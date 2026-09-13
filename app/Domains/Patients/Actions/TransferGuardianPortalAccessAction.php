@@ -6,7 +6,7 @@ namespace App\Domains\Patients\Actions;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class TransferGuardianPortalAccessAction
 {
     public function __construct(
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
         private readonly UpdateSharedPatientIdentityAction $updateIdentityAction,
         private readonly RevokeGuardianAccessAction $revokeGuardianAccessAction,
     ) {}

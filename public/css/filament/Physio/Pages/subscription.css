@@ -1171,17 +1171,6 @@ html[data-theme='dark'] .fi-panel-physio .physio-subscription-usage__chart-empty
     border-color: var(--color-primary);
 }
 
-.physio-subscription-history__empty {
-    margin: 0;
-    padding: 2rem 1rem;
-    text-align: center;
-    font-size: 0.9rem;
-    color: var(--color-muted);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-card);
-    background: #f8fafc;
-}
-
 .physio-subscription-history__table-wrap {
     width: 100%;
     min-width: 0;

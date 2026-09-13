@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository;
+use App\Domains\System_Loggings\Repositories\SystemErrorRepository;
 use App\Domains\System_Loggings\Models\SystemError;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use BackedEnum;
@@ -32,9 +32,9 @@ final class SystemErrors extends Page
 
     protected string $view = 'filament.admin.pages.system-errors';
 
-    private ISystemErrorRepository $systemErrorRepository;
+    private SystemErrorRepository $systemErrorRepository;
 
-    public function boot(ISystemErrorRepository $systemErrorRepository): void
+    public function boot(SystemErrorRepository $systemErrorRepository): void
     {
         $this->systemErrorRepository = $systemErrorRepository;
     }

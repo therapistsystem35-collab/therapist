@@ -9,7 +9,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Jobs\SendPatientCaseReportEmailJob;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -18,7 +18,7 @@ use Throwable;
 final class QueuePatientCaseReportEmailAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(Injury $injury, string $trigger): void

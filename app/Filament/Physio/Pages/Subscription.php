@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
 use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Services\SubscriptionRenewalGate;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
+use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use App\Domains\Users\Models\User;
@@ -43,13 +43,13 @@ class Subscription extends Page
 
     protected SubscriptionPlanPreviewService $previewService;
 
-    protected ITherapistSubscriptionAccountService $accountService;
+    protected TherapistSubscriptionAccountService $accountService;
 
-    protected ISubscriptionRepository $subscriptionRepository;
+    protected SubscriptionRepository $subscriptionRepository;
 
-    protected ITherapistUsageService $usageService;
+    protected TherapistUsageService $usageService;
 
-    protected IAdminSettingService $adminSettingService;
+    protected AdminSettingService $adminSettingService;
 
     protected SubscriptionRenewalGate $renewalGate;
 
@@ -76,10 +76,10 @@ class Subscription extends Page
 
     public function boot(
         SubscriptionPlanPreviewService $previewService,
-        ITherapistSubscriptionAccountService $accountService,
-        ISubscriptionRepository $subscriptionRepository,
-        ITherapistUsageService $usageService,
-        IAdminSettingService $adminSettingService,
+        TherapistSubscriptionAccountService $accountService,
+        SubscriptionRepository $subscriptionRepository,
+        TherapistUsageService $usageService,
+        AdminSettingService $adminSettingService,
         SubscriptionRenewalGate $renewalGate,
     ): void {
         $this->renewalGate = $renewalGate;

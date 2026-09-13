@@ -8,7 +8,7 @@ use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
-use App\Domains\Patients\Interface\Services\IPatientIdentityService;
+use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -319,7 +319,7 @@ class Profile extends Page
         $actorUserId = (int) auth()->id();
         $oldPhone = trim((string) ($targetUser->phone ?? ''));
         $needsPhoneTransfer = $identityData->phone !== null
-            && app(IPatientIdentityService::class)->requiresGuardianPhoneTransferConfirmation(
+            && app(PatientIdentityService::class)->requiresGuardianPhoneTransferConfirmation(
                 $targetUser,
                 $actorUserId,
                 $oldPhone !== '' ? $oldPhone : null,

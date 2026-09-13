@@ -5,32 +5,31 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
-final class PatientPortalService implements IPatientPortalService
+final class PatientPortalService
 {
     public function __construct(
-        private readonly IPatientPortalRepository $repository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly PatientPortalRepository $repository,
+        private readonly AuditLogService $auditLogService,
         private readonly PatientPortalActivationService $activationService,
         private readonly SendPatientActivationAction $sendActivationAction,
-        private readonly INotificationService $notificationService,
+        private readonly NotificationService $notificationService,
         private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
 

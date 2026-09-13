@@ -7,9 +7,9 @@ namespace App\Filament\Admin\Pages;
 use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
 use Illuminate\Database\Eloquent\Collection;
@@ -113,7 +113,7 @@ class Notifications extends BaseNotificationsPage
             return;
         }
 
-        $this->broadcastUserSuggestions = app(INotificationService::class)
+        $this->broadcastUserSuggestions = app(NotificationService::class)
             ->searchBroadcastUsers($term, 8, $this->selectedBroadcastUserIds());
     }
 
@@ -133,7 +133,7 @@ class Notifications extends BaseNotificationsPage
         if ($match === null) {
             $term = trim((string) ($this->broadcastData['user_search'] ?? ''));
             if ($term !== '') {
-                $results = app(INotificationService::class)->searchBroadcastUsers(
+                $results = app(NotificationService::class)->searchBroadcastUsers(
                     $term,
                     8,
                     $this->selectedBroadcastUserIds(),
@@ -144,7 +144,7 @@ class Notifications extends BaseNotificationsPage
         }
 
         if ($match === null) {
-            $match = app(INotificationService::class)->findBroadcastSelectableUser($userId);
+            $match = app(NotificationService::class)->findBroadcastSelectableUser($userId);
         }
 
         if ($match === null) {
@@ -171,7 +171,7 @@ class Notifications extends BaseNotificationsPage
 
         $term = trim((string) ($this->broadcastData['user_search'] ?? ''));
         if ($term !== '') {
-            $this->broadcastUserSuggestions = app(INotificationService::class)
+            $this->broadcastUserSuggestions = app(NotificationService::class)
                 ->searchBroadcastUsers($term, 8, $this->selectedBroadcastUserIds());
         }
 
@@ -204,7 +204,7 @@ class Notifications extends BaseNotificationsPage
         }
 
         try {
-            $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(
+            $ids = app(NotificationService::class)->resolveBroadcastRecipientIds(
                 $audience,
                 $specificIds,
                 $planId,
@@ -294,7 +294,7 @@ class Notifications extends BaseNotificationsPage
      */
     public function getBroadcastSubscriptionPlansProperty(): Collection
     {
-        return app(ISubscriptionPlanRepository::class)->listAll(isActive: true);
+        return app(SubscriptionPlanRepository::class)->listAll(isActive: true);
     }
 
     /**

@@ -320,14 +320,12 @@
                         </p>
                     </div>
                 @elseif (! $hasFilteredPlans)
-                    <div
-                        class="subscription-plans-page__filter-empty"
-                        role="status"
+                    <x-ui.empty-state
+                        title="No plans match this filter"
+                        description="Adjust the filters to see matching plans."
+                        icon="funnel"
                         aria-live="polite"
-                    >
-                        <p class="subscription-plans-page__filter-empty-title">No plans match this filter</p>
-                        <p class="subscription-plans-page__filter-empty-sub">Adjust the filters to see matching plans.</p>
-                    </div>
+                    />
                 @else
                     <div class="subscription-plans-page__grid" id="subscription-plans-cards-grid">
                         @foreach ($this->plans as $plan)

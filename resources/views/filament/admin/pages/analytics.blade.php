@@ -159,10 +159,12 @@
                     @if ($therapistGrowth['has_data'] ?? false)
                         <canvas id="admin-chart-therapist-growth" wire:ignore role="img" aria-label="Line chart of therapist sign-ups"></canvas>
                     @else
-                        <div class="admin-analytics__empty">
-                            <p class="admin-analytics__empty-title">No therapist sign-ups in this period</p>
-                            <p class="admin-analytics__empty-text">Try a wider date range to see platform growth.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No therapist sign-ups in this period"
+                            description="Try a wider date range to see platform growth."
+                            icon="chart-bar"
+                            size="compact"
+                        />
                     @endif
                 </div>
             </article>
@@ -173,10 +175,12 @@
                     @if ($patientGrowth['has_data'] ?? false)
                         <canvas id="admin-chart-patient-growth" wire:ignore role="img" aria-label="Line chart of new patient accounts"></canvas>
                     @else
-                        <div class="admin-analytics__empty">
-                            <p class="admin-analytics__empty-title">No new patient accounts in this period</p>
-                            <p class="admin-analytics__empty-text">Patient counts use account creation dates only — no clinical data.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No new patient accounts in this period"
+                            description="Patient counts use account creation dates only — no clinical data."
+                            icon="chart-bar"
+                            size="compact"
+                        />
                     @endif
                 </div>
             </article>
@@ -195,25 +199,33 @@
                     @if ($subscriptionBreakdown['has_data'] ?? false)
                         <canvas id="admin-chart-subscription-status" wire:ignore role="img" aria-label="Donut chart of subscription statuses (all time)"></canvas>
                     @else
-                        <div class="admin-analytics__empty">
-                            <p class="admin-analytics__empty-title">No subscriptions yet</p>
-                            <p class="admin-analytics__empty-text">Subscription records will appear once therapists are assigned plans.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No subscriptions yet"
+                            description="Subscription records will appear once therapists are assigned plans."
+                            icon="chart-pie"
+                            size="compact"
+                        />
                     @endif
                 </div>
             </article>
 
             <article class="admin-analytics__card admin-analytics__placeholder-card" aria-label="Revenue analytics availability">
                 <h3 class="admin-analytics__chart-title">Revenue analytics</h3>
-                <div class="admin-analytics__empty">
-                    @if ($revenueAvailability['has_sufficient_data'] ?? false)
-                        <p class="admin-analytics__empty-title">Revenue charts coming soon</p>
-                        <p class="admin-analytics__empty-text">Sufficient payment history detected. MRR and revenue-by-plan charts will ship with the Billing module.</p>
-                    @else
-                        <p class="admin-analytics__empty-title">Insufficient payment data</p>
-                        <p class="admin-analytics__empty-text">{{ $revenueAvailability['message'] ?? 'Revenue analytics will populate once the Billing module is live.' }}</p>
-                    @endif
-                </div>
+                @if ($revenueAvailability['has_sufficient_data'] ?? false)
+                    <x-ui.empty-state
+                        title="Revenue charts coming soon"
+                        description="Sufficient payment history detected. MRR and revenue-by-plan charts will ship with the Billing module."
+                        icon="banknotes"
+                        size="compact"
+                    />
+                @else
+                    <x-ui.empty-state
+                        title="Insufficient payment data"
+                        description="{{ $revenueAvailability['message'] ?? 'Revenue analytics will populate once the Billing module is live.' }}"
+                        icon="banknotes"
+                        size="compact"
+                    />
+                @endif
             </article>
         </div>
     </section>
@@ -249,10 +261,12 @@
                     </table>
                 </div>
             @else
-                <div class="admin-analytics__empty">
-                    <p class="admin-analytics__empty-title">No therapists nearing limits</p>
-                    <p class="admin-analytics__empty-text">Therapists within 80% storage usage or expiring within 30 days will appear here.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No therapists nearing limits"
+                    description="Therapists within 80% storage usage or expiring within 30 days will appear here."
+                    icon="exclamation-triangle"
+                    size="compact"
+                />
             @endif
         </div>
     </section>

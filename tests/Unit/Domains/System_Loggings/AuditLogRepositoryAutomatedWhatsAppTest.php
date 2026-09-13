@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
+use App\Domains\System_Loggings\Repositories\AuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
 use Carbon\Carbon;
 
@@ -29,7 +29,7 @@ describe('AuditLogRepository::countAutomatedWhatsAppMessagesSince', function ():
         createPlatformWhatsAppAudit('patient.portal_activation_resent', now()->subHours(1));
         createPlatformWhatsAppAudit('therapist.activation_message_sent', now()->subHours(1));
 
-        $counts = app(IAuditLogRepository::class)->countAutomatedWhatsAppMessagesSince($since);
+        $counts = app(AuditLogRepository::class)->countAutomatedWhatsAppMessagesSince($since);
 
         expect($counts)->toBe([
             'activation' => 1,
@@ -48,7 +48,7 @@ describe('AuditLogRepository::countAutomatedWhatsAppMessagesSince', function ():
         createPlatformWhatsAppAudit('reminder.sent', $since->copy()->addSecond());
         createPlatformWhatsAppAudit('patient.portal_activation_sent', $since->copy()->subSecond());
 
-        $counts = app(IAuditLogRepository::class)->countAutomatedWhatsAppMessagesSince($since);
+        $counts = app(AuditLogRepository::class)->countAutomatedWhatsAppMessagesSince($since);
 
         expect($counts['activation'])->toBe(1)
             ->and($counts['reminders'])->toBe(1)
@@ -60,7 +60,7 @@ describe('AuditLogRepository::countAutomatedWhatsAppMessagesSince', function ():
     it('returns zeros when no matching audit rows exist', function (): void {
         Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
 
-        $counts = app(IAuditLogRepository::class)->countAutomatedWhatsAppMessagesSince(now()->subDay());
+        $counts = app(AuditLogRepository::class)->countAutomatedWhatsAppMessagesSince(now()->subDay());
 
         expect($counts)->toBe([
             'activation' => 0,

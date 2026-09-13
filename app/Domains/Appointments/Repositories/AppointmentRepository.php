@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class AppointmentRepository implements IAppointmentRepository
+class AppointmentRepository
 {
     public const THIS_WEEK_COUNT_TTL_SECONDS = 30;
 

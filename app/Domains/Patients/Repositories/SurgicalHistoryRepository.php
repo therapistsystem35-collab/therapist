@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
 use App\Domains\Patients\Models\SurgicalHistory;
 use Illuminate\Database\Eloquent\Collection;
 
-class SurgicalHistoryRepository implements ISurgicalHistoryRepository
+class SurgicalHistoryRepository
 {
     public function listForPatient(int $patientUserId): Collection
     {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,7 @@ it('caches countForTherapist results for the same therapist and filters', functi
     $therapist = makeTherapistProfile();
     Patient::factory()->count(5)->create(['therapist_id' => $therapist->user_id]);
 
-    $service = app(IPhysioPatientListService::class);
+    $service = app(PhysioPatientListService::class);
     $filters = new PhysioPatientListFilterData();
     $therapistUserId = (int) $therapist->user_id;
 
@@ -30,7 +30,7 @@ it('re-queries after physio patient list cache invalidation', function (): void 
     $therapist = makeTherapistProfile();
     Patient::factory()->count(3)->create(['therapist_id' => $therapist->user_id]);
 
-    $service = app(IPhysioPatientListService::class);
+    $service = app(PhysioPatientListService::class);
     $filters = new PhysioPatientListFilterData();
     $therapistUserId = (int) $therapist->user_id;
 
@@ -49,7 +49,7 @@ it('shares cache between countCaseloadForTherapist and empty-filter countForTher
     $therapist = makeTherapistProfile();
     Patient::factory()->count(4)->create(['therapist_id' => $therapist->user_id]);
 
-    $service = app(IPhysioPatientListService::class);
+    $service = app(PhysioPatientListService::class);
     $therapistUserId = (int) $therapist->user_id;
 
     $service->countForTherapist($therapistUserId, new PhysioPatientListFilterData());

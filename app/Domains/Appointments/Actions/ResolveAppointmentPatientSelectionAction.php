@@ -7,13 +7,13 @@ namespace App\Domains\Appointments\Actions;
 use App\Domains\Appointments\DTO\ResolveAppointmentPatientSelectionData;
 use App\Domains\Appointments\DTO\ResolvedAppointmentPatientSelection;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use Illuminate\Validation\ValidationException;
 
 final class ResolveAppointmentPatientSelectionAction
 {
     public function __construct(
-        private readonly IPatientRepository $patients,
+        private readonly PatientRepository $patients,
     ) {}
 
     public function execute(ResolveAppointmentPatientSelectionData $data): ResolvedAppointmentPatientSelection

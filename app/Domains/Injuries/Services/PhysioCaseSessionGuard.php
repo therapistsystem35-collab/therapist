@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Services;
 
-use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
+use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Sessions\Interface\Repositories\ISessionRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Sessions\Repositories\SessionRepository;
 
 final class PhysioCaseSessionGuard
 {
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
-        private readonly IInjuryRepository $injuryRepository,
-        private readonly ISessionRepository $sessionRepository,
+        private readonly PatientRepository $patientRepository,
+        private readonly InjuryRepository $injuryRepository,
+        private readonly SessionRepository $sessionRepository,
     ) {}
 
     public function authorizePatientOwnership(int $patientId, int $therapistUserId): void

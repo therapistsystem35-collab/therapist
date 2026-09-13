@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Repositories;
 
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Repositories\FileUsageRepository;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class StorageRepository implements IStorageRepository
+final class StorageRepository
 {
     private const int DEFAULT_QUOTA_MB = 5120;
 
     public function __construct(
-        private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly FileUsageRepository $fileUsageRepository,
     ) {}
 
     public function getUsedBytes(int $therapistProfileId): int

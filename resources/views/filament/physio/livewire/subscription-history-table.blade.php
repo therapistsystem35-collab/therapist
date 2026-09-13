@@ -52,13 +52,19 @@
     </div>
 
     @if (count($subscriptionRows) === 0)
-        <p class="physio-subscription-history__empty">
-            @if ($historyTotalForTherapist === 0)
-                No subscription history yet.
-            @else
-                No records match the selected filters.
-            @endif
-        </p>
+        @if ($historyTotalForTherapist === 0)
+            <x-ui.empty-state
+                title="No subscription history yet"
+                description="Your plan changes and renewals will appear here."
+                icon="rectangle-stack"
+            />
+        @else
+            <x-ui.empty-state
+                title="No records match"
+                description="Try adjusting or clearing your filters."
+                icon="magnifying-glass"
+            />
+        @endif
     @else
         <div class="physio-subscription-history__table-wrap">
             <table class="physio-subscription-history__table">

@@ -6,7 +6,7 @@ use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -35,7 +35,7 @@ it('resolves all users excluding admins inactive blocked and soft-deleted', func
     $trashed = User::factory()->therapist()->create(['is_active' => true]);
     $trashed->delete();
 
-    $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(BroadcastAudience::AllUsers);
+    $ids = app(NotificationService::class)->resolveBroadcastRecipientIds(BroadcastAudience::AllUsers);
 
     expect($ids)->toContain((int) $therapist->id)
         ->and($ids)->toContain((int) $patient->id)
@@ -50,7 +50,7 @@ it('resolves all therapists with active and unblocked filters', function (): voi
     $inactiveTherapist = User::factory()->therapist()->create(['is_active' => false]);
     $patient = User::factory()->patient()->create(['is_active' => true]);
 
-    $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(BroadcastAudience::AllTherapists);
+    $ids = app(NotificationService::class)->resolveBroadcastRecipientIds(BroadcastAudience::AllTherapists);
 
     expect($ids)->toBe([(int) $activeTherapist->id])
         ->and($ids)->not->toContain((int) $inactiveTherapist->id)
@@ -87,7 +87,7 @@ it('resolves therapists by current plan subscription', function (): void {
         'plan_id' => $starterPlan->id,
     ]);
 
-    $starterIds = app(INotificationService::class)->resolveBroadcastRecipientIds(
+    $starterIds = app(NotificationService::class)->resolveBroadcastRecipientIds(
         BroadcastAudience::TherapistsByPlan,
         [],
         (int) $starterPlan->id,
@@ -98,7 +98,7 @@ it('resolves therapists by current plan subscription', function (): void {
         ->and($starterIds)->not->toContain((int) $upgradedTherapist->id)
         ->and($starterIds)->not->toContain((int) $inactiveOnStarter->id);
 
-    $basicIds = app(INotificationService::class)->resolveBroadcastRecipientIds(
+    $basicIds = app(NotificationService::class)->resolveBroadcastRecipientIds(
         BroadcastAudience::TherapistsByPlan,
         [],
         (int) $basicPlan->id,
@@ -111,7 +111,7 @@ it('resolves therapists by current plan subscription', function (): void {
 });
 
 it('requires a plan id for therapists by plan broadcasts', function (): void {
-    expect(fn () => app(INotificationService::class)->resolveBroadcastRecipientIds(
+    expect(fn () => app(NotificationService::class)->resolveBroadcastRecipientIds(
         BroadcastAudience::TherapistsByPlan,
     ))->toThrow(InvalidArgumentException::class);
 });
@@ -124,7 +124,7 @@ it('resolves all patients with active and unblocked filters', function (): void 
     ]);
     $therapist = User::factory()->therapist()->create(['is_active' => true]);
 
-    $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(BroadcastAudience::AllPatients);
+    $ids = app(NotificationService::class)->resolveBroadcastRecipientIds(BroadcastAudience::AllPatients);
 
     expect($ids)->toBe([(int) $activePatient->id])
         ->and($ids)->not->toContain((int) $blockedPatient->id)
@@ -139,7 +139,7 @@ it('resolves multiple specific users without active or blocked filters', functio
     ]);
     $adminTarget = User::factory()->admin()->create(['is_active' => true]);
 
-    $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(
+    $ids = app(NotificationService::class)->resolveBroadcastRecipientIds(
         BroadcastAudience::SpecificUser,
         [(int) $inactive->id, (int) $blocked->id, (int) $adminTarget->id],
     );
@@ -156,7 +156,7 @@ it('drops soft-deleted ids from a specific-user list and keeps the rest', functi
     $trashed = User::factory()->therapist()->create(['is_active' => true]);
     $trashed->delete();
 
-    $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(
+    $ids = app(NotificationService::class)->resolveBroadcastRecipientIds(
         BroadcastAudience::SpecificUser,
         [(int) $trashed->id, (int) $alive->id],
     );

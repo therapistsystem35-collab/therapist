@@ -12,23 +12,22 @@ use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
-use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class TemplateService implements ITemplateService
+class TemplateService
 {
     public function __construct(
-        private readonly ITemplateRepository $templateRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly TemplateRepository $templateRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function getAvailableTemplates(int $therapistId, string $context): array

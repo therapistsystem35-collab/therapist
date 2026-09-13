@@ -10,10 +10,10 @@ use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Presenters\UserNamePresenter;
@@ -114,19 +114,19 @@ class Templates extends Page
 
     protected UpdateAdminTemplateAction $updateAction;
 
-    protected ITemplateService $templateService;
+    protected TemplateService $templateService;
 
     public function boot(
         CreateAdminTemplateAction $createAction,
         UpdateAdminTemplateAction $updateAction,
-        ITemplateService $templateService,
+        TemplateService $templateService,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->templateService = $templateService;
     }
 
-    public function mount(ITherapistUserSelectRepository $therapistUserSelectRepository): void
+    public function mount(TherapistUserSelectRepository $therapistUserSelectRepository): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 

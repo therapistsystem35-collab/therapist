@@ -750,18 +750,20 @@
 
                 <div class="tm-settings-card__body">
                     @if($locations->isEmpty())
-                        <div class="appt-location-empty">
-                            <div>
-                                <h3>No clinic locations yet</h3>
-                            </div>
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit"
-                                x-on:click="openCreateLocation()"
-                            >
-                                <span class="pcd-btn__label">Add location</span>
-                            </button>
-                        </div>
+                        <x-ui.empty-state
+                            title="No clinic locations yet"
+                            icon="map-pin"
+                        >
+                            <x-slot:actions>
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit"
+                                    x-on:click="openCreateLocation()"
+                                >
+                                    <span class="pcd-btn__label">Add location</span>
+                                </button>
+                            </x-slot:actions>
+                        </x-ui.empty-state>
                     @else
                         <ul class="appt-location-list">
                             @foreach($locations as $location)
@@ -920,9 +922,11 @@
 
                     <div class="tm-settings-card__body">
                         @if($previewLocation === null)
-                            <div class="appt-location-empty">
-                                <h3>Add a clinic location to preview</h3>
-                            </div>
+                            <x-ui.empty-state
+                                title="Add a clinic location to preview"
+                                icon="map-pin"
+                                size="compact"
+                            />
                         @else
                             <div class="appt-preview-editor">
                                 <x-appointment-reminder-preview />

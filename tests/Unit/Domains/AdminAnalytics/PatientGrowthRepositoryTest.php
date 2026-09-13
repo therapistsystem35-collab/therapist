@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
-use App\Domains\AdminAnalytics\Interface\Repositories\IPatientGrowthRepository;
+use App\Domains\AdminAnalytics\Repositories\PatientGrowthRepository;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 
@@ -26,7 +26,7 @@ it('counts new patient accounts in a date range using created_at only', function
         'created_at' => now()->subMonths(3),
     ]);
 
-    $repo = app(IPatientGrowthRepository::class);
+    $repo = app(PatientGrowthRepository::class);
     $count = $repo->countNewInRange(now()->startOfMonth(), now()->endOfMonth());
 
     expect($count)->toBe(1);

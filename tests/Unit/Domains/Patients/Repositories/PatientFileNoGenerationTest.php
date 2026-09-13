@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +53,7 @@ it('holds the file_no advisory lock so a second session cannot acquire it', func
 });
 
 it('generates monotonically increasing zero-padded P-XXXX file numbers', function () {
-    $repo = app(IPatientRepository::class);
+    $repo = app(PatientRepository::class);
     $therapistUserId = (int) makeTherapistProfile()->user_id;
 
     expect(DB::table('patients')->where('file_no', 'like', 'P-%')->count())->toBe(0);

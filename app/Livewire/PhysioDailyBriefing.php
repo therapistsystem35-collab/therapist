@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService;
-use App\Domains\Subscriptions\Interface\Services\IReferralGiftPopupService;
+use App\Domains\Subscriptions\Services\ExpiryNoticeService;
+use App\Domains\Subscriptions\Services\ReferralGiftPopupService;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\DTO\DailyBriefingData;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
@@ -72,8 +72,8 @@ final class PhysioDailyBriefing extends Component
 
     public function mount(
         DailyBriefingSeenStore $seenStore,
-        IReferralGiftPopupService $giftPopupService,
-        IExpiryNoticeService $noticeService,
+        ReferralGiftPopupService $giftPopupService,
+        ExpiryNoticeService $noticeService,
     ): void {
         $user = Auth::user();
 
@@ -110,8 +110,8 @@ final class PhysioDailyBriefing extends Component
 
     #[On('referral-gift-popup-dismissed')]
     public function onReferralGiftDismissed(
-        IReferralGiftPopupService $giftPopupService,
-        IExpiryNoticeService $noticeService,
+        ReferralGiftPopupService $giftPopupService,
+        ExpiryNoticeService $noticeService,
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
@@ -120,8 +120,8 @@ final class PhysioDailyBriefing extends Component
 
     #[On('expiry-notice-popup-dismissed')]
     public function onExpiryNoticeDismissed(
-        IReferralGiftPopupService $giftPopupService,
-        IExpiryNoticeService $noticeService,
+        ReferralGiftPopupService $giftPopupService,
+        ExpiryNoticeService $noticeService,
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
@@ -162,8 +162,8 @@ final class PhysioDailyBriefing extends Component
     }
 
     private function tryAutoOpenAfterHigherPriority(
-        IReferralGiftPopupService $giftPopupService,
-        IExpiryNoticeService $noticeService,
+        ReferralGiftPopupService $giftPopupService,
+        ExpiryNoticeService $noticeService,
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
@@ -201,8 +201,8 @@ final class PhysioDailyBriefing extends Component
 
     private function higherPriorityPopupPending(
         User $user,
-        IReferralGiftPopupService $giftPopupService,
-        IExpiryNoticeService $noticeService,
+        ReferralGiftPopupService $giftPopupService,
+        ExpiryNoticeService $noticeService,
     ): bool {
         if ($giftPopupService->shouldShowPopup($user)) {
             return true;

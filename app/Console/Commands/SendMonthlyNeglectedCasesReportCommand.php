@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService;
+use App\Domains\Patients\Services\MonthlyNeglectedCasesReportService;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -15,7 +15,7 @@ final class SendMonthlyNeglectedCasesReportCommand extends Command
     protected $description = 'Email therapists their monthly workbook of overdue open cases.';
 
     public function __construct(
-        private readonly IMonthlyNeglectedCasesReportService $reportService,
+        private readonly MonthlyNeglectedCasesReportService $reportService,
     ) {
         parent::__construct();
     }

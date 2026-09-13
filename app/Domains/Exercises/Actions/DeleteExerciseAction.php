@@ -7,18 +7,18 @@ namespace App\Domains\Exercises\Actions;
 use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DeleteExerciseAction
 {
     public function __construct(
-        private readonly IExerciseRepository $exerciseRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly ExerciseRepository $exerciseRepository,
+        private readonly AuditLogService $auditLogService,
         private readonly DeleteExerciseDocumentFileAction $deleteDocumentFileAction,
-        private readonly IExerciseDocumentService $exerciseDocumentService,
+        private readonly ExerciseDocumentService $exerciseDocumentService,
     ) {}
 
     public function execute(DeleteExerciseData $data): void

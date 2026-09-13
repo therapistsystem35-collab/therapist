@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
-use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +47,7 @@ it('medicationm_name remains encrypted after end_date addition', function () {
 it('can create medication with both start and end date', function () {
     $patient = Patient::factory()->create();
 
-    $med = app(IMedicationService::class)->create(new CreateMedicationData(
+    $med = app(MedicationService::class)->create(new CreateMedicationData(
         patientUserId: (int) $patient->user_id,
         medicationName: 'Ibuprofen',
         dosage: '400mg',

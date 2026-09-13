@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\System_Loggings\Services;
 
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Request;
 
-final class AuditLogService implements IAuditLogService
+final class AuditLogService
 {
     public function log(
         string $action,

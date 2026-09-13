@@ -10,18 +10,17 @@ use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPatientIdentityService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PatientIdentityService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
-use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Domains\Users\Models\User;
@@ -256,7 +255,7 @@ trait ManagesPatientSubjectiveSections
             return null;
         }
 
-        $patient = app(IPatientService::class)->findForTherapist($patientId, $this->therapistUserId());
+        $patient = app(PatientService::class)->findForTherapist($patientId, $this->therapistUserId());
         if ($patient !== null) {
             $patient->loadMissing('user');
         }
@@ -299,7 +298,7 @@ trait ManagesPatientSubjectiveSections
 
         $this->authorize('update', $patient);
 
-        $sent = app(IPatientPortalService::class)->resendReportsAccessRequest(
+        $sent = app(PatientPortalService::class)->resendReportsAccessRequest(
             (int) $patient->id,
             $this->therapistUserId(),
         );
@@ -333,7 +332,7 @@ trait ManagesPatientSubjectiveSections
             return collect();
         }
 
-        return app(IPatientRepository::class)
+        return app(PatientRepository::class)
             ->listActiveGuardianLinksForPatient((int) $patient->id);
     }
 
@@ -349,7 +348,7 @@ trait ManagesPatientSubjectiveSections
             return false;
         }
 
-        return app(IPatientIdentityService::class)->canTherapistEditIdentityField($user, $field);
+        return app(PatientIdentityService::class)->canTherapistEditIdentityField($user, $field);
     }
 
     public function therapistIdentityFieldLockNotice(string $field): ?string
@@ -360,7 +359,7 @@ trait ManagesPatientSubjectiveSections
             return null;
         }
 
-        return app(IPatientIdentityService::class)->therapistIdentityFieldLockNotice($user, $field);
+        return app(PatientIdentityService::class)->therapistIdentityFieldLockNotice($user, $field);
     }
 
     public function getHasEditablePortalIdentityFieldsProperty(): bool
@@ -471,7 +470,7 @@ trait ManagesPatientSubjectiveSections
             return null;
         }
 
-        return app(IPatientRepository::class)
+        return app(PatientRepository::class)
             ->firstActiveGuardianLinkForPatient((int) $patient->id);
     }
 

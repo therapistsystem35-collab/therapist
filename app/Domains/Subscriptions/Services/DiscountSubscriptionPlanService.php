@@ -6,14 +6,13 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateDiscountStatusDTO;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Services\IDiscountSubscriptionPlanService;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 
-class DiscountSubscriptionPlanService implements IDiscountSubscriptionPlanService
+class DiscountSubscriptionPlanService
 {
     public function __construct(
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly DiscountSubscriptionPlanRepository $discountRepository,
     ) {}
 
     public function createDiscount(CreateDiscountSubscriptionPlanDTO $dto): DiscountSubscriptionPlan

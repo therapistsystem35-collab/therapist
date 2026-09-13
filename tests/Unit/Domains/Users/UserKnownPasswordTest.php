@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
+use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -22,7 +22,7 @@ it('reports no known password for unactivated token-path accounts', function ():
         'consumed_at' => null,
     ]);
 
-    expect(app(IUserAccountStatusService::class)->hasKnownPassword($user))->toBeFalse();
+    expect(app(UserAccountStatusService::class)->hasKnownPassword($user))->toBeFalse();
 });
 
 it('reports known password after activation token is consumed', function (): void {
@@ -37,7 +37,7 @@ it('reports known password after activation token is consumed', function (): voi
         'consumed_at' => now(),
     ]);
 
-    expect(app(IUserAccountStatusService::class)->hasKnownPassword($user))->toBeTrue();
+    expect(app(UserAccountStatusService::class)->hasKnownPassword($user))->toBeTrue();
 });
 
 it('reports known password for admin-provisioned accounts', function (): void {
@@ -46,7 +46,7 @@ it('reports known password for admin-provisioned accounts', function (): void {
         'account_claimed_at' => null,
     ]);
 
-    expect(app(IUserAccountStatusService::class)->hasKnownPassword($user))->toBeTrue();
+    expect(app(UserAccountStatusService::class)->hasKnownPassword($user))->toBeTrue();
 });
 
 it('marks password as known after admin reset clears pending activation tokens', function (): void {
@@ -64,6 +64,6 @@ it('marks password as known after admin reset clears pending activation tokens',
 
     app(AdminResetUserPasswordAction::class)->execute($user, 'new-password-123');
 
-    expect(app(IUserAccountStatusService::class)->hasKnownPassword($user->fresh()))->toBeTrue()
+    expect(app(UserAccountStatusService::class)->hasKnownPassword($user->fresh()))->toBeTrue()
         ->and(AccountActivationToken::query()->where('user_id', $user->id)->whereNull('consumed_at')->exists())->toBeFalse();
 });

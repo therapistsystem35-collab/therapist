@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -41,7 +41,7 @@ it('keeps newest-first display while numbering sessions oldest-to-newest per cas
 
     $this->actingAs($therapistUser);
 
-    $sessions = app(ISessionService::class)->listForCase($case->id);
+    $sessions = app(SessionService::class)->listForCase($case->id);
 
     expect($sessions->pluck('id')->all())->toBe([$newest->id, $middle->id, $oldest->id])
         ->and($sessions->pluck('case_ordinal', 'id')->all())->toBe([

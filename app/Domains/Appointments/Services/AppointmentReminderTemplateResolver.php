@@ -6,10 +6,9 @@ namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\DTO\AppointmentReminderTemplateData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderTemplateResolver;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 
-final class AppointmentReminderTemplateResolver implements IAppointmentReminderTemplateResolver
+final class AppointmentReminderTemplateResolver
 {
     public function resolve(AppointmentLocationType $locationType): AppointmentReminderTemplateData
     {

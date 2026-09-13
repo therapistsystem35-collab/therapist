@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
-use App\Domains\Appointments\Interface\Services\IAppointmentService;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 
 /**
@@ -21,7 +21,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 class RescheduleAppointmentAction
 {
     public function __construct(
-        private readonly IAppointmentService $service,
+        private readonly AppointmentService $service,
     ) {}
 
     /**

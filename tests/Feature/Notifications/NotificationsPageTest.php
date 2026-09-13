@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -144,7 +144,7 @@ it('bulk deletes selected notifications and rejects foreign ownership', function
     expect(Notification::query()->find($second->id))->toBeNull();
     expect(Notification::query()->find($third->id))->not->toBeNull();
 
-    expect(fn () => app(INotificationService::class)->bulkDelete([(int) $foreign->id], (int) $therapist->id))
+    expect(fn () => app(NotificationService::class)->bulkDelete([(int) $foreign->id], (int) $therapist->id))
         ->toThrow(AuthorizationException::class);
 });
 

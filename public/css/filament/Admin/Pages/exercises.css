@@ -1147,40 +1147,6 @@ a.exercises-page__card-action-btn {
     color: #fecaca;
 }
 
-.exercises-page__empty {
-    text-align: center;
-    padding: 2rem 1rem;
-    border-radius: 0.9rem;
-    border: 1px dashed #d1d5db;
-    background: #fafafa;
-}
-
-.dark .exercises-page__empty {
-    border-color: rgba(148, 163, 184, 0.3);
-    background: rgba(15, 23, 42, 0.45);
-}
-
-.exercises-page__empty-title {
-    margin: 0 0 0.35rem;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #111827;
-}
-
-.dark .exercises-page__empty-title {
-    color: #f8fafc;
-}
-
-.exercises-page__empty-text {
-    margin: 0 0 1rem;
-    font-size: 0.88rem;
-    color: #6b7280;
-}
-
-.dark .exercises-page__empty-text {
-    color: #94a3b8;
-}
-
 .exercises-page__modal-radio-stack {
     display: flex;
     flex-direction: column;

@@ -6,8 +6,7 @@ namespace App\Domains\System_Loggings\Services;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
-use App\Domains\System_Loggings\Interface\Services\ISystemActivityAdminService;
+use App\Domains\System_Loggings\Repositories\AuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\System_Loggings\Support\ActivityLabels;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -20,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
-final class SystemActivityAdminService implements ISystemActivityAdminService
+final class SystemActivityAdminService
 {
     /** @var array<string, list<string>> */
     private const PANEL_PREFIXES = [
@@ -31,7 +30,7 @@ final class SystemActivityAdminService implements ISystemActivityAdminService
     ];
 
     public function __construct(
-        private readonly IAuditLogRepository $auditLogRepository,
+        private readonly AuditLogRepository $auditLogRepository,
         private readonly ActivityLabels $activityLabels,
         private readonly ActivityDescriptionResolver $descriptionResolver,
     ) {}

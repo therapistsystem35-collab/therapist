@@ -9,11 +9,11 @@ use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
@@ -71,7 +71,7 @@ class PatientProfile extends Page
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)->findForTherapist($patientId, (int) auth()->id());
+        $patient = app(PatientService::class)->findForTherapist($patientId, (int) auth()->id());
 
         if ($patient === null) {
             abort(404);
@@ -81,7 +81,7 @@ class PatientProfile extends Page
 
         $this->folders = PatientFolderStore::all($patientId);
 
-        $this->assessmentsCount = app(IFormEntryService::class)
+        $this->assessmentsCount = app(FormEntryService::class)
             ->countForPatientUser((int) $patient->user_id);
 
         $this->syncActivationSendPhoneFromPatient();
@@ -113,7 +113,7 @@ class PatientProfile extends Page
             return null;
         }
 
-        return app(IPatientService::class)->findForTherapist($patientId, $this->therapistUserId());
+        return app(PatientService::class)->findForTherapist($patientId, $this->therapistUserId());
     }
 
     public function deletePatient(string $confirmText = ''): void
@@ -151,7 +151,7 @@ class PatientProfile extends Page
         $this->authorizePatientOwnership($patientId);
 
         try {
-            app(IPatientRepository::class)->assertUnlinkAllowed($patientId);
+            app(PatientRepository::class)->assertUnlinkAllowed($patientId);
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
             $this->captureUnlinkBlocked($exception);
 
@@ -168,7 +168,7 @@ class PatientProfile extends Page
         $patientId = $this->resolvePatientId();
 
         try {
-            app(IPatientRepository::class)->assertUnlinkAllowed($patientId);
+            app(PatientRepository::class)->assertUnlinkAllowed($patientId);
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException) {
             return false;
         }

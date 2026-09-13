@@ -7,26 +7,25 @@ namespace App\Domains\Therapists\Services;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Notifications\Events\System\AccountReactivated;
 use App\Domains\Notifications\Events\System\AccountSuspended;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
@@ -37,22 +36,22 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-class TherapistService implements ITherapistService
+class TherapistService
 {
     public const STATS_CACHE_KEY = 'admin:therapists:stats';
 
     public const SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY = 'admin:dashboard:subscription_stats';
 
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IAuditLogService $auditLogService,
-        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly AuditLogService $auditLogService,
+        private readonly SubscriptionRepository $subscriptionRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
-        private readonly INotificationService $notificationService,
+        private readonly NotificationService $notificationService,
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
-        private readonly ITherapistDeletionGuardRepository $deletionGuardRepository,
+        private readonly TherapistDeletionGuardRepository $deletionGuardRepository,
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly CreateTherapistWithSubscriptionAction $createTherapistWithSubscriptionAction,
     ) {}

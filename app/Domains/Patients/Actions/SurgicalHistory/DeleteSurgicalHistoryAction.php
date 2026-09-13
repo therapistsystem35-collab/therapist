@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\SurgicalHistory;
 
-use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
+use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Patients\Models\SurgicalHistory;
 
 class DeleteSurgicalHistoryAction
 {
     public function __construct(
-        private readonly ISurgicalHistoryService $surgicalHistoryService,
+        private readonly SurgicalHistoryService $surgicalHistoryService,
     ) {}
 
     public function execute(SurgicalHistory $surgicalHistory): void

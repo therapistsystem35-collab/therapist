@@ -6,7 +6,6 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\DTO\TherapistAppointmentStatsData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -21,7 +20,7 @@ final class GetTherapistAppointmentStatsAction
     public const int CACHE_TTL_SECONDS = 30;
 
     public function __construct(
-        private readonly IAppointmentRepository $appointments,
+        private readonly AppointmentRepository $appointments,
     ) {}
 
     public function execute(int $therapistId): TherapistAppointmentStatsData

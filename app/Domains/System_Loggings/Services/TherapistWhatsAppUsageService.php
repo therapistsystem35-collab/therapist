@@ -6,14 +6,13 @@ namespace App\Domains\System_Loggings\Services;
 
 use App\Domains\AdminAnalytics\Support\AdminAnalyticsDateRangeResolver;
 use App\Domains\System_Loggings\DTO\TherapistWhatsAppUsageDTO;
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
-use App\Domains\System_Loggings\Interface\Services\ITherapistWhatsAppUsageService;
+use App\Domains\System_Loggings\Repositories\AuditLogRepository;
 use Carbon\Carbon;
 
-final class TherapistWhatsAppUsageService implements ITherapistWhatsAppUsageService
+final class TherapistWhatsAppUsageService
 {
     public function __construct(
-        private readonly IAuditLogRepository $auditLogRepository,
+        private readonly AuditLogRepository $auditLogRepository,
         private readonly AdminAnalyticsDateRangeResolver $dateRangeResolver,
     ) {}
 

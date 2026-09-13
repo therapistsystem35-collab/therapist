@@ -7,10 +7,10 @@ namespace App\Console\Commands;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -26,8 +26,8 @@ class CheckSubscriptionExpiryCommand extends Command
     protected $description = 'Sends in-app notifications for subscription expiry at 7d, 1d, and past-due.';
 
     public function __construct(
-        private readonly ISubscriptionRepository $subscriptionRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly AuditLogService $auditLogService,
     ) {
         parent::__construct();
     }

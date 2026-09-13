@@ -14,14 +14,14 @@ use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
@@ -84,7 +84,7 @@ class ExerciseDetails extends Page
     public array $documents = [];
 
     public function mount(
-        ITherapistUserSelectRepository $therapistUserSelectRepository,
+        TherapistUserSelectRepository $therapistUserSelectRepository,
         ?int $exerciseId = null,
     ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -220,7 +220,7 @@ class ExerciseDetails extends Page
         $exercise = Exercise::query()->findOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
-        $document = app(IExerciseDocumentService::class)->findById($documentId);
+        $document = app(ExerciseDocumentService::class)->findById($documentId);
         abort_unless($document !== null && (int) $document->exercise_id === $this->exerciseId, 404);
 
         app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
@@ -438,7 +438,7 @@ class ExerciseDetails extends Page
     private function refreshDocuments(): void
     {
         $this->documents = $this->mapDocuments(
-            app(IExerciseDocumentService::class)->listForExercise($this->exerciseId),
+            app(ExerciseDocumentService::class)->listForExercise($this->exerciseId),
         );
     }
 
@@ -454,7 +454,7 @@ class ExerciseDetails extends Page
 
             $rows[] = [
                 'id' => (int) $document->id,
-                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
+                'url' => app(ExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
                 'file_name' => (string) ($document->file_name ?? 'Attachment'),
                 'file_type' => (string) $document->file_type,
                 'file_size' => (string) ($document->formatted_file_size ?? ''),

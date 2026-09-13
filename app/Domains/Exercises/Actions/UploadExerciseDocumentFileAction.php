@@ -7,27 +7,27 @@ namespace App\Domains\Exercises\Actions;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Repositories\FileUsageRepository;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 final class UploadExerciseDocumentFileAction
 {
     public function __construct(
-        private readonly IExerciseDocumentService $documentService,
-        private readonly IFileUsageRepository $fileUsageRepository,
-        private readonly IStorageService $storageService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly ExerciseDocumentService $documentService,
+        private readonly FileUsageRepository $fileUsageRepository,
+        private readonly StorageService $storageService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(UploadExerciseDocumentFileData $data): ExerciseDocument

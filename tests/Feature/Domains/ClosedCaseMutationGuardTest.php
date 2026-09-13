@@ -7,16 +7,16 @@ use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
-use App\Domains\Injuries\Interface\Services\IPainMapService;
+use App\Domains\Injuries\Services\InjuryDocumentService;
+use App\Domains\Injuries\Services\PainMapService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Models\PainPoint;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
-use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
-use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Services\SessionExerciseService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
@@ -38,7 +38,7 @@ describe('Closed case domain mutation guard', function (): void {
             'session_date' => now()->subWeek()->format('Y-m-d'),
         ]);
 
-        expect(fn () => app(ISessionService::class)->updateSession(
+        expect(fn () => app(SessionService::class)->updateSession(
             $session,
             new UpdateSessionData(
                 sessionDate: now()->format('Y-m-d'),
@@ -61,7 +61,7 @@ describe('Closed case domain mutation guard', function (): void {
             'session_date' => now()->subWeek()->format('Y-m-d'),
         ]);
 
-        expect(fn () => app(ISessionService::class)->deleteSession($session))
+        expect(fn () => app(SessionService::class)->deleteSession($session))
             ->toThrow(InvalidSessionStateException::class, 'Cannot delete sessions on a closed case.');
     });
 
@@ -84,7 +84,7 @@ describe('Closed case domain mutation guard', function (): void {
             'created_by' => $case->therapist_id,
         ]);
 
-        expect(fn () => app(ISessionExerciseService::class)->add(new AddExerciseToSessionData(
+        expect(fn () => app(SessionExerciseService::class)->add(new AddExerciseToSessionData(
             sessionId: (int) $session->id,
             exerciseId: (int) $exercise->id,
             sets: 3,
@@ -102,7 +102,7 @@ describe('Closed case domain mutation guard', function (): void {
             'reps' => 10,
         ]);
 
-        expect(fn () => app(ISessionExerciseService::class)->update(
+        expect(fn () => app(SessionExerciseService::class)->update(
             $sessionExercise,
             new AddExerciseToSessionData(
                 sessionId: (int) $session->id,
@@ -116,7 +116,7 @@ describe('Closed case domain mutation guard', function (): void {
             ),
         ))->toThrow(InvalidCaseStateException::class);
 
-        expect(fn () => app(ISessionExerciseService::class)->remove($sessionExercise))
+        expect(fn () => app(SessionExerciseService::class)->remove($sessionExercise))
             ->toThrow(InvalidCaseStateException::class);
     });
 
@@ -125,7 +125,7 @@ describe('Closed case domain mutation guard', function (): void {
             'injury_date' => now()->subMonth(),
         ]);
 
-        expect(fn () => app(IInjuryDocumentService::class)->upload(new UploadInjuryDocumentData(
+        expect(fn () => app(InjuryDocumentService::class)->upload(new UploadInjuryDocumentData(
             injuryId: (int) $case->id,
             uploadedBy: (int) $case->therapist_id,
             filePath: 'cases/closed/doc.pdf',
@@ -149,7 +149,7 @@ describe('Closed case domain mutation guard', function (): void {
             'category' => null,
         ]);
 
-        expect(fn () => app(IInjuryDocumentService::class)->delete($document))
+        expect(fn () => app(InjuryDocumentService::class)->delete($document))
             ->toThrow(InvalidCaseStateException::class, 'Cannot modify documents on a closed case.');
     });
 
@@ -160,7 +160,7 @@ describe('Closed case domain mutation guard', function (): void {
             'injury_date' => now()->subMonth(),
         ]);
 
-        expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+        expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
             injuryId: (int) $case->id,
             therapistUserId: (int) $therapist->user_id,
             patientUserId: (int) $patient->user_id,

@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Collection;
 
-class TherapistUserSelectRepository implements ITherapistUserSelectRepository
+class TherapistUserSelectRepository
 {
     public function allTherapistsForAdminSelectOrderedByLabel(): array
     {

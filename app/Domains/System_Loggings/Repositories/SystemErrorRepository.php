@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\System_Loggings\Repositories;
 
-use App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository;
 use App\Domains\System_Loggings\Models\SystemError;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-final class SystemErrorRepository implements ISystemErrorRepository
+final class SystemErrorRepository
 {
     public function create(string $messageStackTrace, ?string $url, ?int $userId): SystemError
     {

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\System_Loggings\Models\AuditLog;
 
 final class ReconcileStuckReminderClaimsService
@@ -19,8 +19,8 @@ final class ReconcileStuckReminderClaimsService
     public const ACTION_FORCE_CLEARED_BY_SWEEP = 'reminder.stuck_claim_force_cleared_by_sweep';
 
     public function __construct(
-        private readonly IAppointmentReminderRepository $repository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AppointmentReminderRepository $repository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**

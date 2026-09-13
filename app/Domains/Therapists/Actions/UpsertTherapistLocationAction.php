@@ -7,13 +7,13 @@ namespace App\Domains\Therapists\Actions;
 use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationResult;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 final class UpsertTherapistLocationAction
 {
     public function __construct(
-        private readonly ITherapistLocationService $service,
+        private readonly TherapistLocationService $service,
     ) {}
 
     public function execute(UpsertTherapistLocationData $data): UpsertTherapistLocationResult

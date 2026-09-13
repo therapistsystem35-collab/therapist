@@ -5,13 +5,13 @@ declare(strict_types=1);
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\WaitingList\Support\WaitingListVisibility;
 
 function waitingListVisibilityWithSetting(bool $enabled): WaitingListVisibility
 {
-    return new WaitingListVisibility(new class($enabled) implements IAdminSettingService
+    return new WaitingListVisibility(new class($enabled)
     {
         public function __construct(private readonly bool $enabled) {}
 

@@ -6,17 +6,17 @@ namespace App\Domains\AdminAnalytics\Actions;
 
 use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
-use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Core\Export\ExportBinary;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Carbon\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportAdminAnalyticsAction
 {
     public function __construct(
-        private readonly IAdminAnalyticsService $adminAnalyticsService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AdminAnalyticsService $adminAnalyticsService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function generate(AdminAnalyticsExportData $data): ExportBinary

@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistTimezoneData;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistTimezoneAction
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(UpdateTherapistTimezoneData $data): TherapistProfile

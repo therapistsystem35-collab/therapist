@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\System_Loggings\Actions;
 
 use App\Domains\System_Loggings\DTO\RecordSystemErrorData;
-use App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository;
+use App\Domains\System_Loggings\Repositories\SystemErrorRepository;
 use App\Domains\System_Loggings\Models\SystemError;
 use Throwable;
 
 final class RecordSystemErrorAction
 {
     public function __construct(
-        private readonly ISystemErrorRepository $systemErrorRepository,
+        private readonly SystemErrorRepository $systemErrorRepository,
     ) {}
 
     public function execute(RecordSystemErrorData $data): ?SystemError

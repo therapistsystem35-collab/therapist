@@ -6,7 +6,7 @@ namespace App\Domains\Patients\Actions;
 
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class RemoveGuardianRelationshipAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(RemoveGuardianRelationshipData $data): void

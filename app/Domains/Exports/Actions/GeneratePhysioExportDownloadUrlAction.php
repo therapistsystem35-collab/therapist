@@ -8,12 +8,12 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\PhysioExportNotAvailableException;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 
 final class GeneratePhysioExportDownloadUrlAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(PhysioExportRequest $request, int $downloadedByUserId): string

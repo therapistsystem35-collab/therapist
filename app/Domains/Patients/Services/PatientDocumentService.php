@@ -6,18 +6,17 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
-use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
-use App\Domains\Patients\Interface\Services\IPatientDocumentService;
+use App\Domains\Patients\Repositories\PatientDocumentRepository;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 
-class PatientDocumentService implements IPatientDocumentService
+class PatientDocumentService
 {
     public function __construct(
-        private readonly IPatientDocumentRepository $patientDocumentRepository,
+        private readonly PatientDocumentRepository $patientDocumentRepository,
     ) {}
 
     public function listForPatient(int $patientUserId): Collection

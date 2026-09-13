@@ -16,14 +16,14 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
@@ -112,7 +112,7 @@ trait ManagesAppointmentBooking
             return $this->featureAccessService->hasAutomation((int) $userId);
         }
 
-        return app(IFeatureAccessService::class)->hasAutomation((int) $userId);
+        return app(FeatureAccessService::class)->hasAutomation((int) $userId);
     }
 
     /**
@@ -138,7 +138,7 @@ trait ManagesAppointmentBooking
     #[Computed]
     public function therapistLocations(): Collection
     {
-        return app(ITherapistLocationService::class)
+        return app(TherapistLocationService::class)
             ->locationsForTherapistUser(auth()->user())
             ->sortByDesc('is_default')
             ->values();
@@ -205,13 +205,13 @@ trait ManagesAppointmentBooking
         return (int) auth()->id();
     }
 
-    protected function bookingAppointmentRepository(): IAppointmentRepository
+    protected function bookingAppointmentRepository(): AppointmentRepository
     {
         if (isset($this->repository)) {
             return $this->repository;
         }
 
-        return app(IAppointmentRepository::class);
+        return app(AppointmentRepository::class);
     }
 
     /**
@@ -335,7 +335,7 @@ trait ManagesAppointmentBooking
             return $this->patientPickerOptions;
         }
 
-        $results = app(IPatientRepository::class)
+        $results = app(PatientRepository::class)
             ->listOwnedForPicker(
                 therapistUserId: $this->bookingTherapistId(),
                 limit: 150,

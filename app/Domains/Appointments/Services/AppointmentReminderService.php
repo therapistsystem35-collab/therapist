@@ -7,10 +7,9 @@ namespace App\Domains\Appointments\Services;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderTemplateResolver;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentReminderRecipientResolver;
+use App\Domains\Appointments\Services\AppointmentReminderTemplateResolver;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
@@ -19,13 +18,13 @@ use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Users\Presenters\UserNamePresenter;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -34,19 +33,19 @@ use Illuminate\Support\Str;
 use Throwable;
 use Twilio\Exceptions\TwilioException;
 
-final class AppointmentReminderService implements IAppointmentReminderService
+final class AppointmentReminderService
 {
     private const int DELIVERY_MARK_MAX_ATTEMPTS = 3;
 
     public function __construct(
-        private readonly IAppointmentReminderRepository $repository,
-        private readonly IAppointmentReminderRecipientResolver $recipientResolver,
-        private readonly IAppointmentReminderTemplateResolver $templateResolver,
+        private readonly AppointmentReminderRepository $repository,
+        private readonly AppointmentReminderRecipientResolver $recipientResolver,
+        private readonly AppointmentReminderTemplateResolver $templateResolver,
         private readonly IMessageChannel $messageChannel,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IAdminSettingService $adminSettingService,
-        private readonly IFeatureAccessService $featureAccessService,
-        private readonly ITherapistLocationService $therapistLocationService,
+        private readonly AuditLogService $auditLogService,
+        private readonly AdminSettingService $adminSettingService,
+        private readonly FeatureAccessService $featureAccessService,
+        private readonly TherapistLocationService $therapistLocationService,
     ) {}
 
     public function arm(

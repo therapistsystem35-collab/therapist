@@ -6,57 +6,39 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
-use App\Domains\Patients\Actions\MedicalHistory\DeleteMedicalHistoryAction;
-use App\Domains\Patients\Actions\MedicalHistory\UpdateMedicalHistoryAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientSleepPatternAction;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\DownloadPatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
-use App\Domains\Patients\Actions\Rehabilitation\CreateRehabilitationAction;
-use App\Domains\Patients\Actions\Rehabilitation\DeleteRehabilitationAction;
-use App\Domains\Patients\Actions\Rehabilitation\UpdateRehabilitationAction;
-use App\Domains\Patients\Actions\SurgicalHistory\CreateSurgicalHistoryAction;
-use App\Domains\Patients\Actions\SurgicalHistory\DeleteSurgicalHistoryAction;
-use App\Domains\Patients\Actions\SurgicalHistory\UpdateSurgicalHistoryAction;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
-use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
-use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientSleepPatternData;
-use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
-use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
-use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
-use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
-use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
-use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
-use App\Domains\Patients\Interface\Services\IPatientDocumentService;
-use App\Domains\Patients\Interface\Services\IPatientService;
-use App\Domains\Patients\Interface\Services\IRehabilitationService;
-use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
-use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Services\MedicalHistoryService;
+use App\Domains\Patients\Services\PatientDocumentService;
+use App\Domains\Patients\Services\PatientService;
+use App\Domains\Patients\Services\RehabilitationService;
+use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Patients\Models\PreviousRehabilation;
-use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Patients\Requests\PatientDocumentRecordRules;
 use App\Domains\Patients\Requests\PatientSleepPatternRules;
-use App\Domains\Patients\Requests\RehabilitationRecordRules;
-use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
-use App\Domains\Patients\Requests\SurgicalHistoryRecordRules;
-use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
 use App\Domains\Patients\Support\SectionPaginationHelper;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
+use App\Filament\Physio\Patients\Concerns\ClearsMedicalHistorySiblingUi;
+use App\Filament\Physio\Patients\Concerns\ManagesPatientGeneralMedicalHistory;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientMedications;
-use Filament\Notifications\Notification;
+use App\Filament\Physio\Patients\Concerns\ManagesPatientRehabilitation;
+use App\Filament\Physio\Patients\Concerns\ManagesPatientSurgicalHistory;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
@@ -64,27 +46,14 @@ class PatientMedicalHistory extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
+    use ClearsMedicalHistorySiblingUi;
     use DecryptsRouteIds;
+    use ManagesPatientGeneralMedicalHistory;
     use ManagesPatientMedications;
+    use ManagesPatientRehabilitation;
+    use ManagesPatientSurgicalHistory;
+    use NotifiesWithFilament;
     use WithFileUploads;
-
-    public const REHAB_CONDITION_MAX_LENGTH = RehabilitationRecordRules::CONDITION_MAX_LENGTH;
-
-    public const REHAB_TREATMENT_TYPE_MAX_LENGTH = RehabilitationRecordRules::TREATMENT_TYPE_MAX_LENGTH;
-
-    public const REHAB_DURATION_MAX_LENGTH = RehabilitationRecordRules::DURATION_MAX_LENGTH;
-
-    public const REHAB_CLINIC_MAX_LENGTH = RehabilitationRecordRules::CLINIC_MAX_LENGTH;
-
-    public const REHAB_NOTES_MAX_LENGTH = RehabilitationRecordRules::NOTES_MAX_LENGTH;
-
-    public const SURGICAL_NAME_MAX_LENGTH = SurgicalHistoryRecordRules::NAME_MAX_LENGTH;
-
-    public const SURGICAL_HOSPITAL_MAX_LENGTH = SurgicalHistoryRecordRules::HOSPITAL_MAX_LENGTH;
-
-    public const SURGICAL_SURGEON_MAX_LENGTH = SurgicalHistoryRecordRules::SURGEON_MAX_LENGTH;
-
-    public const SURGICAL_NOTES_MAX_LENGTH = SurgicalHistoryRecordRules::NOTES_MAX_LENGTH;
 
     public const FILE_NAME_MAX_LENGTH = PatientDocumentRecordRules::FILE_NAME_MAX_LENGTH;
 
@@ -118,23 +87,7 @@ class PatientMedicalHistory extends Page
 
     public Patient $patient;
 
-    public Collection $chronicRecords;
-
-    public Collection $allergyRecords;
-
-    public Collection $rehabRecords;
-
-    public Collection $surgicalRecords;
-
     public Collection $documents;
-
-    public int $chronicTotal = 0;
-
-    public int $allergyTotal = 0;
-
-    public int $rehabTotal = 0;
-
-    public int $surgicalTotal = 0;
 
     /** @var array<string, bool> */
     public array $loadedSections = [];
@@ -145,85 +98,9 @@ class PatientMedicalHistory extends Page
 
     public string $activeSection = 'chronic';
 
-    public ?string $form_chronic_disease = null;
-
-    public ?string $form_allergies = null;
-
-    public ?string $form_chronic_notes = null;
-
-    public ?string $form_allergy_notes = null;
-
-    public ?string $form_chronic_since = null;
-
-    public ?string $form_allergy_since = null;
-
-    public ?string $form_rehab_notes = null;
-
-    public ?string $form_condition = null;
-
-    public ?string $form_treatment_type = null;
-
-    public ?string $form_duration = null;
-
-    public ?string $form_clinic = null;
-
-    public ?string $form_surgery_name = null;
-
-    public ?string $form_surgery_date = null;
-
-    public ?string $form_hospital = null;
-
-    public ?string $form_surgeon = null;
-
-    public ?string $form_surgical_notes = null;
-
     public ?string $sleepPatternForm = null;
 
     public bool $editingSleepPattern = false;
-
-    public ?int $editingId = null;
-
-    public ?string $editForm_chronic_disease = null;
-
-    public ?string $editForm_allergies = null;
-
-    public ?string $editForm_chronic_notes = null;
-
-    public ?string $editForm_allergy_notes = null;
-
-    public ?string $editForm_chronic_since = null;
-
-    public ?string $editForm_allergy_since = null;
-
-    public ?int $deletingId = null;
-
-    public ?int $rehabEditingId = null;
-
-    public ?string $editForm_condition = null;
-
-    public ?string $editForm_treatment_type = null;
-
-    public ?string $editForm_duration = null;
-
-    public ?string $editForm_clinic = null;
-
-    public ?string $editForm_rehab_notes = null;
-
-    public ?int $rehabDeletingId = null;
-
-    public ?int $surgicalEditingId = null;
-
-    public ?string $editForm_surgery_name = null;
-
-    public ?string $editForm_surgery_date = null;
-
-    public ?string $editForm_hospital = null;
-
-    public ?string $editForm_surgeon = null;
-
-    public ?string $editForm_surgical_notes = null;
-
-    public ?int $surgicalDeletingId = null;
 
     public bool $showUploadForm = false;
 
@@ -241,22 +118,6 @@ class PatientMedicalHistory extends Page
 
     public string $editFileExtension = '';
 
-    public int $chronicPage = 1;
-
-    public int $allergyPage = 1;
-
-    public int $chronicPerPage = 10;
-
-    public int $allergyPerPage = 10;
-
-    public int $rehabPage = 1;
-
-    public int $surgicalPage = 1;
-
-    public int $rehabPerPage = 10;
-
-    public int $surgicalPerPage = 10;
-
     public int $documentsPage = 1;
 
     public int $documentsPerPage = 10;
@@ -271,7 +132,7 @@ class PatientMedicalHistory extends Page
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)
+        $patient = app(PatientService::class)
             ->findForTherapist($patientId, $this->therapistUserId());
         if (! $patient) {
             abort(404);
@@ -334,6 +195,10 @@ class PatientMedicalHistory extends Page
 
         $this->loadedSections[$section] = true;
         $this->loadingSection = null;
+
+        if ($section !== 'documents') {
+            $this->dispatch('load-mh-section', section: $section);
+        }
     }
 
     public function loadDocuments(): void
@@ -379,6 +244,7 @@ class PatientMedicalHistory extends Page
         $this->showAddForm = false;
         $this->activeSection = $section;
         $this->resetAddForm();
+        $this->dispatch('mh-cancel-add-for-tab', section: $section);
     }
 
     public function resetAddForm(): void
@@ -401,280 +267,16 @@ class PatientMedicalHistory extends Page
         $this->form_surgical_notes = null;
     }
 
-    public function saveChronicCondition(): void
+    #[On('medical-history-updated')]
+    public function handleMedicalHistoryUpdated(?string $section = null): void
     {
-        $this->authorize('update', $this->patient);
-        $this->validateMedicalHistory(
-            StoreMedicalHistoryRecordRules::chronicRules(),
-            StoreMedicalHistoryRecordRules::messages(),
-        );
+        $this->refreshSectionCounts();
 
-        $data = new CreateMedicalHistoryData(
-            patientUserId: $this->patient->user_id,
-            chronicDisease: trim((string) $this->form_chronic_disease),
-            allergies: null,
-            since: $this->emptyToNull($this->form_chronic_since),
-            notes: $this->emptyToNull($this->form_chronic_notes),
-        );
-
-        try {
-            app(CreateMedicalHistoryAction::class)->execute($data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->finishSave('Chronic condition added.', 'chronic');
-    }
-
-    public function saveAllergy(): void
-    {
-        $this->authorize('update', $this->patient);
-        $this->validateMedicalHistory(
-            StoreMedicalHistoryRecordRules::allergyRules(),
-            StoreMedicalHistoryRecordRules::messages(),
-        );
-
-        $data = new CreateMedicalHistoryData(
-            patientUserId: $this->patient->user_id,
-            chronicDisease: null,
-            allergies: trim((string) $this->form_allergies),
-            since: $this->emptyToNull($this->form_allergy_since),
-            notes: $this->emptyToNull($this->form_allergy_notes),
-        );
-
-        try {
-            app(CreateMedicalHistoryAction::class)->execute($data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->finishSave('Allergy added.', 'allergy');
-    }
-
-    public function edit(int $id): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedRecord($id);
-        if (! $record instanceof MedicalHistory) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $this->editingId = $id;
-        $this->showAddForm = false;
-        $this->deletingId = null;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-        $this->activeSection = filled($record->chronic_disease) ? 'chronic' : 'allergy';
-        $this->editForm_chronic_disease = $record->chronic_disease;
-        $this->editForm_allergies = $record->allergies;
-        $this->editForm_chronic_notes = filled($record->chronic_disease) ? $record->notes : null;
-        $this->editForm_allergy_notes = filled($record->allergies) ? $record->notes : null;
-        $this->editForm_chronic_since = filled($record->chronic_disease) ? $record->since?->format('Y-m-d') : null;
-        $this->editForm_allergy_since = filled($record->allergies) ? $record->since?->format('Y-m-d') : null;
-
-        if (filled($record->chronic_disease)) {
-            $this->focusChronicPageForRecord($id);
-        } else {
-            $this->focusAllergyPageForRecord($id);
-        }
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->editingId = null;
-    }
-
-    public function update(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedRecord((int) $this->editingId);
-        if (! $record instanceof MedicalHistory) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $isChronic = filled($record->chronic_disease);
-
-        $this->validateMedicalHistory(
-            $isChronic
-                ? UpdateMedicalHistoryRecordRules::chronicRules()
-                : UpdateMedicalHistoryRecordRules::allergyRules(),
-            UpdateMedicalHistoryRecordRules::messages(),
-        );
-
-        $data = new UpdateMedicalHistoryData(
-            chronicDisease: $isChronic ? trim((string) $this->editForm_chronic_disease) : null,
-            allergies: $isChronic ? null : trim((string) $this->editForm_allergies),
-            since: $this->emptyToNull($isChronic ? $this->editForm_chronic_since : $this->editForm_allergy_since),
-            notes: $this->emptyToNull($isChronic ? $this->editForm_chronic_notes : $this->editForm_allergy_notes),
-        );
-
-        try {
-            app(UpdateMedicalHistoryAction::class)->execute($record, $data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->editingId = null;
-
-        if ($isChronic) {
-            $this->reloadChronicSection();
-        } else {
-            $this->reloadAllergySection();
-        }
-
-        $this->notifySuccess($isChronic ? 'Chronic condition updated.' : 'Allergy updated.');
-    }
-
-    public function confirmDelete(int $id): void
-    {
-        $this->authorize('update', $this->patient);
-        $this->deletingId = $id;
-        $this->editingId = null;
-        $this->showAddForm = false;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-
-        $record = $this->findOwnedRecord($id);
-        if ($record instanceof MedicalHistory) {
-            if (filled($record->chronic_disease)) {
-                $this->focusChronicPageForRecord($id);
-            } else {
-                $this->focusAllergyPageForRecord($id);
+        if ($section === 'medications' || $section === null) {
+            if (($this->loadedSections['medications'] ?? false) === true) {
+                $this->reloadMedicationSection();
             }
         }
-    }
-
-    public function cancelDelete(): void
-    {
-        $this->deletingId = null;
-    }
-
-    public function delete(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedRecord((int) $this->deletingId);
-        if (! $record instanceof MedicalHistory) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $isChronic = filled($record->chronic_disease);
-
-        app(DeleteMedicalHistoryAction::class)->execute($record);
-
-        $this->deletingId = null;
-
-        if ($isChronic) {
-            $this->reloadChronicSection();
-        } else {
-            $this->reloadAllergySection();
-        }
-
-        $this->notifySuccess($isChronic ? 'Chronic condition deleted.' : 'Allergy deleted.');
-    }
-
-    public function getChronicLastPageProperty(): int
-    {
-        return SectionPaginationHelper::lastPage($this->chronicTotal, $this->chronicPerPage);
-    }
-
-    public function getAllergyLastPageProperty(): int
-    {
-        return SectionPaginationHelper::lastPage($this->allergyTotal, $this->allergyPerPage);
-    }
-
-    public function getRehabLastPageProperty(): int
-    {
-        return SectionPaginationHelper::lastPage($this->rehabTotal, $this->rehabPerPage);
-    }
-
-    public function getSurgicalLastPageProperty(): int
-    {
-        return SectionPaginationHelper::lastPage($this->surgicalTotal, $this->surgicalPerPage);
-    }
-
-    public function getDocumentsLastPageProperty(): int
-    {
-        return SectionPaginationHelper::lastPage($this->documentTotal, $this->documentsPerPage);
-    }
-
-    public function getEffectiveChronicPageProperty(): int
-    {
-        return SectionPaginationHelper::effectivePage($this->chronicPage, $this->chronicLastPage);
-    }
-
-    public function getEffectiveAllergyPageProperty(): int
-    {
-        return SectionPaginationHelper::effectivePage($this->allergyPage, $this->allergyLastPage);
-    }
-
-    public function getEffectiveRehabPageProperty(): int
-    {
-        return SectionPaginationHelper::effectivePage($this->rehabPage, $this->rehabLastPage);
-    }
-
-    public function getEffectiveSurgicalPageProperty(): int
-    {
-        return SectionPaginationHelper::effectivePage($this->surgicalPage, $this->surgicalLastPage);
-    }
-
-    public function getEffectiveDocumentsPageProperty(): int
-    {
-        return SectionPaginationHelper::effectivePage($this->documentsPage, $this->documentsLastPage);
-    }
-
-    public function getChronicRowOffsetProperty(): int
-    {
-        return SectionPaginationHelper::rowOffset($this->effectiveChronicPage, $this->chronicPerPage);
-    }
-
-    public function getAllergyRowOffsetProperty(): int
-    {
-        return SectionPaginationHelper::rowOffset($this->effectiveAllergyPage, $this->allergyPerPage);
-    }
-
-    public function getRehabRowOffsetProperty(): int
-    {
-        return SectionPaginationHelper::rowOffset($this->effectiveRehabPage, $this->rehabPerPage);
-    }
-
-    public function getSurgicalRowOffsetProperty(): int
-    {
-        return SectionPaginationHelper::rowOffset($this->effectiveSurgicalPage, $this->surgicalPerPage);
-    }
-
-    public function nameMaxLength(): int
-    {
-        return StoreMedicalHistoryRecordRules::NAME_MAX_LENGTH;
-    }
-
-    public function notesMaxLength(): int
-    {
-        return StoreMedicalHistoryRecordRules::NOTES_MAX_LENGTH;
     }
 
     public function sleepPatternMaxLength(): int
@@ -716,15 +318,8 @@ class PatientMedicalHistory extends Page
         $this->authorize('update', $this->patient);
         $this->editingSleepPattern = true;
         $this->sleepPatternForm = $this->patient->sleep_pattern;
-        $this->showAddForm = false;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
+        $this->clearClinicalEditState();
         $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
     }
 
     public function cancelEditSleepPattern(): void
@@ -732,317 +327,6 @@ class PatientMedicalHistory extends Page
         $this->editingSleepPattern = false;
         $this->sleepPatternForm = $this->patient->sleep_pattern;
         $this->resetValidation(['sleepPatternForm']);
-    }
-
-    public function rehabConditionMaxLength(): int
-    {
-        return self::REHAB_CONDITION_MAX_LENGTH;
-    }
-
-    public function rehabTreatmentTypeMaxLength(): int
-    {
-        return self::REHAB_TREATMENT_TYPE_MAX_LENGTH;
-    }
-
-    public function rehabDurationMaxLength(): int
-    {
-        return self::REHAB_DURATION_MAX_LENGTH;
-    }
-
-    public function rehabClinicMaxLength(): int
-    {
-        return self::REHAB_CLINIC_MAX_LENGTH;
-    }
-
-    public function rehabNotesMaxLength(): int
-    {
-        return self::REHAB_NOTES_MAX_LENGTH;
-    }
-
-    public function saveRehab(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $this->validateRehabilitation(RehabilitationRecordRules::storeRules());
-
-        $data = new CreateRehabilitationData(
-            patientUserId: $this->patient->user_id,
-            condition: trim((string) $this->form_condition),
-            treatmentType: $this->emptyToNull($this->form_treatment_type),
-            duration: $this->emptyToNull($this->form_duration),
-            clinic: $this->emptyToNull($this->form_clinic),
-            notes: $this->emptyToNull($this->form_rehab_notes),
-        );
-
-        try {
-            app(CreateRehabilitationAction::class)->execute($data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->completeInlineAddForm();
-        $this->reloadRehabSection();
-        $this->notifySuccess('Rehabilitation record added.');
-    }
-
-    public function editRehab(int $id): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedRehabRecord($id);
-        if (! $record instanceof PreviousRehabilation) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $this->rehabEditingId = $id;
-        $this->showAddForm = false;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-        $this->editForm_condition = $record->condition;
-        $this->editForm_treatment_type = $record->treatment_type;
-        $this->editForm_duration = $record->duration;
-        $this->editForm_clinic = $record->clinic;
-        $this->editForm_rehab_notes = $record->notes;
-    }
-
-    public function cancelEditRehab(): void
-    {
-        $this->rehabEditingId = null;
-    }
-
-    public function updateRehab(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $this->validateRehabilitation(RehabilitationRecordRules::updateRules());
-
-        $record = $this->findOwnedRehabRecord((int) $this->rehabEditingId);
-        if (! $record instanceof PreviousRehabilation) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $data = new UpdateRehabilitationData(
-            condition: trim((string) $this->editForm_condition),
-            treatmentType: $this->emptyToNull($this->editForm_treatment_type),
-            duration: $this->emptyToNull($this->editForm_duration),
-            clinic: $this->emptyToNull($this->editForm_clinic),
-            notes: $this->emptyToNull($this->editForm_rehab_notes),
-        );
-
-        try {
-            app(UpdateRehabilitationAction::class)->execute($record, $data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->rehabEditingId = null;
-        $this->reloadRehabSection();
-        $this->notifySuccess('Rehabilitation record updated.');
-    }
-
-    public function confirmDeleteRehab(int $id): void
-    {
-        $this->authorize('update', $this->patient);
-        $this->rehabDeletingId = $id;
-        $this->rehabEditingId = null;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-        $this->showAddForm = false;
-    }
-
-    public function cancelDeleteRehab(): void
-    {
-        $this->rehabDeletingId = null;
-    }
-
-    public function deleteRehab(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedRehabRecord((int) $this->rehabDeletingId);
-        if (! $record instanceof PreviousRehabilation) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        app(DeleteRehabilitationAction::class)->execute($record);
-
-        $this->rehabDeletingId = null;
-        $this->reloadRehabSection();
-        $this->notifySuccess('Rehabilitation record deleted.');
-    }
-
-    public function surgicalNameMaxLength(): int
-    {
-        return self::SURGICAL_NAME_MAX_LENGTH;
-    }
-
-    public function surgicalHospitalMaxLength(): int
-    {
-        return self::SURGICAL_HOSPITAL_MAX_LENGTH;
-    }
-
-    public function surgicalSurgeonMaxLength(): int
-    {
-        return self::SURGICAL_SURGEON_MAX_LENGTH;
-    }
-
-    public function surgicalNotesMaxLength(): int
-    {
-        return self::SURGICAL_NOTES_MAX_LENGTH;
-    }
-
-    public function saveSurgical(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $this->validateSurgicalHistory(SurgicalHistoryRecordRules::storeRules());
-
-        $data = new CreateSurgicalHistoryData(
-            patientUserId: $this->patient->user_id,
-            surgeryName: trim((string) $this->form_surgery_name),
-            surgeryDate: $this->emptyToNull($this->form_surgery_date),
-            hospital: $this->emptyToNull($this->form_hospital),
-            surgeon: $this->emptyToNull($this->form_surgeon),
-            notes: $this->emptyToNull($this->form_surgical_notes),
-        );
-
-        try {
-            app(CreateSurgicalHistoryAction::class)->execute($data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->completeInlineAddForm();
-        $this->reloadSurgicalSection();
-        $this->notifySuccess('Surgical history record added.');
-    }
-
-    public function editSurgical(int $id): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedSurgicalRecord($id);
-        if (! $record instanceof SurgicalHistory) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $this->surgicalEditingId = $id;
-        $this->showAddForm = false;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-        $this->editForm_surgery_name = $record->surgery_name;
-        $this->editForm_surgery_date = $record->surgery_date?->format('Y-m-d');
-        $this->editForm_hospital = $record->hospital;
-        $this->editForm_surgeon = $record->surgeon;
-        $this->editForm_surgical_notes = $record->notes;
-    }
-
-    public function cancelEditSurgical(): void
-    {
-        $this->surgicalEditingId = null;
-    }
-
-    public function updateSurgical(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $this->validateSurgicalHistory(SurgicalHistoryRecordRules::updateRules());
-
-        $record = $this->findOwnedSurgicalRecord((int) $this->surgicalEditingId);
-        if (! $record instanceof SurgicalHistory) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        $data = new UpdateSurgicalHistoryData(
-            surgeryName: trim((string) $this->editForm_surgery_name),
-            surgeryDate: $this->emptyToNull($this->editForm_surgery_date),
-            hospital: $this->emptyToNull($this->editForm_hospital),
-            surgeon: $this->emptyToNull($this->editForm_surgeon),
-            notes: $this->emptyToNull($this->editForm_surgical_notes),
-        );
-
-        try {
-            app(UpdateSurgicalHistoryAction::class)->execute($record, $data);
-        } catch (ClinicalHistoryRequiredFieldException $exception) {
-            $this->notifyError($exception->getMessage());
-
-            return;
-        }
-
-        $this->surgicalEditingId = null;
-        $this->reloadSurgicalSection();
-        $this->notifySuccess('Surgical history updated.');
-    }
-
-    public function confirmDeleteSurgical(int $id): void
-    {
-        $this->authorize('update', $this->patient);
-        $this->surgicalDeletingId = $id;
-        $this->surgicalEditingId = null;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-        $this->showAddForm = false;
-    }
-
-    public function cancelDeleteSurgical(): void
-    {
-        $this->surgicalDeletingId = null;
-    }
-
-    public function deleteSurgical(): void
-    {
-        $this->authorize('update', $this->patient);
-
-        $record = $this->findOwnedSurgicalRecord((int) $this->surgicalDeletingId);
-        if (! $record instanceof SurgicalHistory) {
-            $this->notifyError('Record not found.');
-
-            return;
-        }
-
-        app(DeleteSurgicalHistoryAction::class)->execute($record);
-
-        $this->surgicalDeletingId = null;
-        $this->reloadSurgicalSection();
-        $this->notifySuccess('Surgical history record deleted.');
     }
 
     /**
@@ -1303,38 +587,14 @@ class PatientMedicalHistory extends Page
         }
     }
 
-    public function sinceDateMax(): string
+    public function getDocumentsLastPageProperty(): int
     {
-        return now()->format('Y-m-d');
+        return SectionPaginationHelper::lastPage($this->documentTotal, $this->documentsPerPage);
     }
 
-    public function formatSince(MedicalHistory $record): string
+    public function getEffectiveDocumentsPageProperty(): int
     {
-        return $record->since?->format('d M Y') ?? '—';
-    }
-
-    public function gotoChronicPage(int $page): void
-    {
-        $this->chronicPage = SectionPaginationHelper::clampPage($page, $this->chronicTotal, $this->chronicPerPage);
-        $this->loadChronicPage();
-    }
-
-    public function gotoAllergyPage(int $page): void
-    {
-        $this->allergyPage = SectionPaginationHelper::clampPage($page, $this->allergyTotal, $this->allergyPerPage);
-        $this->loadAllergyPage();
-    }
-
-    public function gotoRehabPage(int $page): void
-    {
-        $this->rehabPage = SectionPaginationHelper::clampPage($page, $this->rehabTotal, $this->rehabPerPage);
-        $this->loadRehabPage();
-    }
-
-    public function gotoSurgicalPage(int $page): void
-    {
-        $this->surgicalPage = SectionPaginationHelper::clampPage($page, $this->surgicalTotal, $this->surgicalPerPage);
-        $this->loadSurgicalPage();
+        return SectionPaginationHelper::effectivePage($this->documentsPage, $this->documentsLastPage);
     }
 
     public function gotoDocumentsPage(int $page): void
@@ -1347,55 +607,15 @@ class PatientMedicalHistory extends Page
     {
         $userId = $this->patient->user_id;
 
-        $this->chronicTotal = app(IMedicalHistoryService::class)->countChronicForPatient($userId);
-        $this->allergyTotal = app(IMedicalHistoryService::class)->countAllergiesForPatient($userId);
-        $this->rehabTotal = app(IRehabilitationService::class)->countForPatient($userId);
-        $this->surgicalTotal = app(ISurgicalHistoryService::class)->countForPatient($userId);
-    }
-
-    private function loadChronicPage(): void
-    {
-        $this->chronicRecords = app(IMedicalHistoryService::class)
-            ->paginateChronicForPatient(
-                $this->patient->user_id,
-                $this->effectiveChronicPage,
-                $this->chronicPerPage,
-            );
-    }
-
-    private function loadAllergyPage(): void
-    {
-        $this->allergyRecords = app(IMedicalHistoryService::class)
-            ->paginateAllergiesForPatient(
-                $this->patient->user_id,
-                $this->effectiveAllergyPage,
-                $this->allergyPerPage,
-            );
-    }
-
-    private function loadRehabPage(): void
-    {
-        $this->rehabRecords = app(IRehabilitationService::class)
-            ->paginateForPatient(
-                $this->patient->user_id,
-                $this->effectiveRehabPage,
-                $this->rehabPerPage,
-            );
-    }
-
-    private function loadSurgicalPage(): void
-    {
-        $this->surgicalRecords = app(ISurgicalHistoryService::class)
-            ->paginateForPatient(
-                $this->patient->user_id,
-                $this->effectiveSurgicalPage,
-                $this->surgicalPerPage,
-            );
+        $this->chronicTotal = app(MedicalHistoryService::class)->countChronicForPatient($userId);
+        $this->allergyTotal = app(MedicalHistoryService::class)->countAllergiesForPatient($userId);
+        $this->rehabTotal = app(RehabilitationService::class)->countForPatient($userId);
+        $this->surgicalTotal = app(SurgicalHistoryService::class)->countForPatient($userId);
     }
 
     private function loadDocumentsPage(): void
     {
-        $this->documents = app(IPatientDocumentService::class)
+        $this->documents = app(PatientDocumentService::class)
             ->paginateForPatient(
                 (int) $this->patient->user_id,
                 $this->effectiveDocumentsPage,
@@ -1406,65 +626,9 @@ class PatientMedicalHistory extends Page
 
     private function reloadDocumentsSection(): void
     {
-        $this->documentTotal = app(IPatientDocumentService::class)
+        $this->documentTotal = app(PatientDocumentService::class)
             ->countForPatient((int) $this->patient->user_id);
         $this->loadDocumentsPage();
-    }
-
-    private function reloadChronicSection(): void
-    {
-        $this->chronicTotal = app(IMedicalHistoryService::class)
-            ->countChronicForPatient($this->patient->user_id);
-        $this->loadChronicPage();
-    }
-
-    private function reloadAllergySection(): void
-    {
-        $this->allergyTotal = app(IMedicalHistoryService::class)
-            ->countAllergiesForPatient($this->patient->user_id);
-        $this->loadAllergyPage();
-    }
-
-    private function reloadRehabSection(): void
-    {
-        $this->rehabTotal = app(IRehabilitationService::class)
-            ->countForPatient($this->patient->user_id);
-
-        if (($this->loadedSections['rehab'] ?? false) === true) {
-            $this->loadRehabPage();
-        }
-    }
-
-    private function reloadSurgicalSection(): void
-    {
-        $this->surgicalTotal = app(ISurgicalHistoryService::class)
-            ->countForPatient($this->patient->user_id);
-
-        if (($this->loadedSections['surgical'] ?? false) === true) {
-            $this->loadSurgicalPage();
-        }
-    }
-
-    private function focusChronicPageForRecord(int $recordId): void
-    {
-        $this->chronicPage = app(IMedicalHistoryService::class)
-            ->findChronicPageForPatient(
-                $this->patient->user_id,
-                $recordId,
-                $this->chronicPerPage,
-            );
-        $this->loadChronicPage();
-    }
-
-    private function focusAllergyPageForRecord(int $recordId): void
-    {
-        $this->allergyPage = app(IMedicalHistoryService::class)
-            ->findAllergyPageForPatient(
-                $this->patient->user_id,
-                $recordId,
-                $this->allergyPerPage,
-            );
-        $this->loadAllergyPage();
     }
 
     private function completeInlineAddForm(): void
@@ -1474,101 +638,9 @@ class PatientMedicalHistory extends Page
         $this->dispatch('mh-add-saved');
     }
 
-    private function finishSave(string $message, string $section): void
-    {
-        $this->completeInlineAddForm();
-
-        if ($section === 'chronic') {
-            $this->reloadChronicSection();
-            $this->chronicPage = $this->chronicLastPage;
-            $this->loadChronicPage();
-        } else {
-            $this->reloadAllergySection();
-            $this->allergyPage = $this->allergyLastPage;
-            $this->loadAllergyPage();
-        }
-
-        $this->notifySuccess($message);
-    }
-
-    /**
-     * @param  array<string, array<int, mixed>>  $rules
-     * @param  array<string, string>  $messages
-     */
-    private function validateMedicalHistory(array $rules, array $messages): void
-    {
-        try {
-            $this->validate($rules, $messages);
-        } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
-
-            throw $exception;
-        }
-    }
-
-    private function notifySuccess(string $message): void
-    {
-        Notification::make()
-            ->title($message)
-            ->success()
-            ->send();
-    }
-
-    private function notifyError(string $message): void
-    {
-        Notification::make()
-            ->title($message)
-            ->danger()
-            ->send();
-    }
-
-    private function notifyValidationFailure(ValidationException $exception): void
-    {
-        $messages = collect($exception->errors())
-            ->flatten()
-            ->take(3)
-            ->implode("\n");
-
-        Notification::make()
-            ->title('Please fix the highlighted fields')
-            ->body($messages !== '' ? $messages : null)
-            ->danger()
-            ->send();
-    }
-
-    private function findOwnedRecord(int $id): ?MedicalHistory
-    {
-        $record = app(IMedicalHistoryService::class)->findById($id);
-        if (! $record instanceof MedicalHistory || $record->user_id !== $this->patient->user_id) {
-            return null;
-        }
-
-        return $record;
-    }
-
-    private function findOwnedRehabRecord(int $id): ?PreviousRehabilation
-    {
-        $record = app(IRehabilitationService::class)->findById($id);
-        if (! $record instanceof PreviousRehabilation || $record->user_id !== $this->patient->user_id) {
-            return null;
-        }
-
-        return $record;
-    }
-
-    private function findOwnedSurgicalRecord(int $id): ?SurgicalHistory
-    {
-        $record = app(ISurgicalHistoryService::class)->findById($id);
-        if (! $record instanceof SurgicalHistory || $record->user_id !== $this->patient->user_id) {
-            return null;
-        }
-
-        return $record;
-    }
-
     private function findOwnedDocument(int $documentId): ?PatientDocument
     {
-        $document = app(IPatientDocumentService::class)->findById($documentId);
+        $document = app(PatientDocumentService::class)->findById($documentId);
         if (! $document instanceof PatientDocument || $document->user_id !== $this->patient->user_id) {
             return null;
         }
@@ -1617,34 +689,6 @@ class PatientMedicalHistory extends Page
     {
         try {
             $this->validate($rules, $messages);
-        } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
-
-            throw $exception;
-        }
-    }
-
-    /**
-     * @param  array<string, array<int, mixed>>  $rules
-     */
-    private function validateSurgicalHistory(array $rules): void
-    {
-        try {
-            $this->validate($rules, SurgicalHistoryRecordRules::messages());
-        } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
-
-            throw $exception;
-        }
-    }
-
-    /**
-     * @param  array<string, array<int, mixed>>  $rules
-     */
-    private function validateRehabilitation(array $rules): void
-    {
-        try {
-            $this->validate($rules, RehabilitationRecordRules::messages());
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
 

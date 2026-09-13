@@ -4,38 +4,41 @@ This document provides an overview of reusable UI components in the system.
 
 ---
 
-## 📢 Feedback Components
+## Feedback / empty
 
-### `feedback/toast.blade.php`
+### `ui/empty-state.blade.php`
 
-**Purpose:** Shows success / error messages
-
-**Features:**
-- Triggered by Livewire browser events
-- Alpine-powered
-- Global (included once in layout)
-
----
-
-### `feedback/loader.blade.php`
-
-**Purpose:** Spinner only
-
-**Features:**
-- No logic
-- Used with `wire:loading`
-
----
-
-### `feedback/empty-state.blade.php`
-
-**Purpose:** Displays empty state messages
+**Purpose:** Canonical empty state for lists, tables, charts, and section panels.
 
 **Props:**
 - `title` (required)
-- `description` (required)
-- `icon` (optional)
-- `action` (optional)
+- `description` (optional)
+- `icon` (optional) — Heroicon short name (`inbox` → `heroicon-o-inbox`)
+- `size` (optional) — `default` | `compact`
+
+**Slots:**
+- `icon` — custom icon markup (overrides `icon` prop)
+- `actions` — optional CTA buttons (`wire:click` / Alpine)
+
+**CSS:** [`public/css/filament/shared/empty-state.css`](../../../public/css/filament/shared/empty-state.css) (registered on Admin / Physio / Patient panel styles)
+
+**Usage:**
+
+```blade
+<x-ui.empty-state
+    title="Nothing here yet"
+    description="Records will appear here once created."
+    icon="inbox"
+>
+    <x-slot:actions>
+        <button type="button" class="pcd-btn pcd-btn--primary" wire:click="create">Add first</button>
+    </x-slot:actions>
+</x-ui.empty-state>
+```
+
+True empty vs no-results: pass different `title` / `description` (and omit CTA when filters are active).
+
+**Out of scope:** combobox “no matches”, field-level empty copy, JS-injected empties.
 
 ---
 

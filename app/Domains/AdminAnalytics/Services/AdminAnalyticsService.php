@@ -11,16 +11,15 @@ use App\Domains\AdminAnalytics\DTO\GrowthSeriesDTO;
 use App\Domains\AdminAnalytics\DTO\RevenueAvailabilityDTO;
 use App\Domains\AdminAnalytics\DTO\SubscriptionBreakdownDTO;
 use App\Domains\AdminAnalytics\DTO\TherapistLimitRowDTO;
-use App\Domains\AdminAnalytics\Interface\Repositories\IPatientGrowthRepository;
-use App\Domains\AdminAnalytics\Interface\Repositories\ISubscriptionOverviewRepository;
-use App\Domains\AdminAnalytics\Interface\Repositories\ITherapistGrowthRepository;
-use App\Domains\AdminAnalytics\Interface\Repositories\ITherapistLimitsRepository;
-use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Domains\AdminAnalytics\Repositories\PatientGrowthRepository;
+use App\Domains\AdminAnalytics\Repositories\SubscriptionOverviewRepository;
+use App\Domains\AdminAnalytics\Repositories\TherapistGrowthRepository;
+use App\Domains\AdminAnalytics\Repositories\TherapistLimitsRepository;
 use App\Domains\AdminAnalytics\Support\AdminAnalyticsDateRangeResolver;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use Carbon\Carbon;
 
-final class AdminAnalyticsService implements IAdminAnalyticsService
+final class AdminAnalyticsService
 {
     public const string CACHE_PREFIX = 'admin:analytics';
 
@@ -29,11 +28,11 @@ final class AdminAnalyticsService implements IAdminAnalyticsService
     private const int MIN_PAID_PAYMENTS_FOR_REVENUE = 5;
 
     public function __construct(
-        private readonly ITherapistGrowthRepository $therapistGrowthRepository,
-        private readonly IPatientGrowthRepository $patientGrowthRepository,
-        private readonly ISubscriptionOverviewRepository $subscriptionOverviewRepository,
-        private readonly ITherapistLimitsRepository $therapistLimitsRepository,
-        private readonly IStorageService $storageService,
+        private readonly TherapistGrowthRepository $therapistGrowthRepository,
+        private readonly PatientGrowthRepository $patientGrowthRepository,
+        private readonly SubscriptionOverviewRepository $subscriptionOverviewRepository,
+        private readonly TherapistLimitsRepository $therapistLimitsRepository,
+        private readonly StorageService $storageService,
         private readonly AdminAnalyticsDateRangeResolver $dateRangeResolver,
     ) {}
 

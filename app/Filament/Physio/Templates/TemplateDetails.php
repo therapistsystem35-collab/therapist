@@ -7,8 +7,8 @@ namespace App\Filament\Physio\Templates;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
@@ -49,11 +49,11 @@ class TemplateDetails extends Page
 
     public EloquentCollection $caseUsages;
 
-    protected ITemplateService $templateService;
+    protected TemplateService $templateService;
 
-    protected IFormEntryService $formEntryService;
+    protected FormEntryService $formEntryService;
 
-    public function boot(ITemplateService $templateService, IFormEntryService $formEntryService): void
+    public function boot(TemplateService $templateService, FormEntryService $formEntryService): void
     {
         $this->templateService = $templateService;
         $this->formEntryService = $formEntryService;

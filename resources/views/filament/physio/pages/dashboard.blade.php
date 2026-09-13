@@ -29,7 +29,7 @@
                     <div class="physio-dashboard__panel-body">
                         @if ($nextAppointment = $this->nextTodayAppointment)
                             @php
-                                $nextPatientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($nextAppointment->patient);
+                                $nextPatientName = $nextAppointment->patient?->fullName() ?? '';
                                 $nextDisplayName = $nextPatientName !== '' ? $nextPatientName : ($nextAppointment->guest_patient_name ?? 'Guest patient');
                             @endphp
                             <div class="physio-dashboard__next">
@@ -42,7 +42,7 @@
 
                         @forelse ($this->todaySchedulePreview as $appointment)
                             @php
-                                $aptPatientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($appointment->patient);
+                                $aptPatientName = $appointment->patient?->fullName() ?? '';
                                 $aptDisplayName = $aptPatientName !== '' ? $aptPatientName : '—';
                             @endphp
                             <div class="physio-dashboard__schedule-item" wire:key="dashboard-schedule-{{ $appointment->id }}">
@@ -229,8 +229,8 @@
                     <div class="physio-dashboard__panel-body">
                         @forelse ($this->recentPatients as $patient)
                             @php
-                                $recentPatientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient);
-                                $recentPatientInitials = \App\Domains\Patients\Presenters\PatientPresenter::initials($patient);
+                                $recentPatientName = $patient?->fullName() ?? '';
+                                $recentPatientInitials = $patient?->user?->initials() ?? '';
                             @endphp
                             <div class="physio-dashboard__patient-item" wire:key="dashboard-recent-patient-{{ $patient->id }}">
                                 <span class="physio-dashboard__patient-avatar" aria-hidden="true">{{ $recentPatientInitials }}</span>

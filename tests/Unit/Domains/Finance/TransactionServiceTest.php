@@ -6,7 +6,7 @@ use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Repositories\TransactionRepository;
@@ -51,7 +51,7 @@ it('creates a transaction successfully', function (): void {
     $user      = transactionTherapist('create-tx@example.com');
     $profile   = $user->therapistProfile;
     $category  = incomeCategory(null);
-    $service   = app(ITransactionService::class);
+    $service   = app(TransactionService::class);
 
     $transaction = $service->createTransaction(
         new CreateTransactionData(
@@ -74,7 +74,7 @@ it('rejects amount <= 0', function (): void {
     $user    = transactionTherapist('zero-amount@example.com');
     $profile = $user->therapistProfile;
     $cat     = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     expect(fn () => $service->createTransaction(
         new CreateTransactionData(
@@ -92,7 +92,7 @@ it('rejects category/type mismatch on create', function (): void {
     $user    = transactionTherapist('type-mismatch@example.com');
     $profile = $user->therapistProfile;
     $cat     = expenseCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     // Expense category used with Income type
     expect(fn () => $service->createTransaction(
@@ -113,7 +113,7 @@ it('updates a transaction successfully', function (): void {
     $user    = transactionTherapist('update-tx@example.com');
     $profile = $user->therapistProfile;
     $cat     = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     $tx = $service->createTransaction(
         new CreateTransactionData(
@@ -149,7 +149,7 @@ it('throws 403 when therapist B tries to update therapist A transaction', functi
     $profileB = $userB->therapistProfile;
 
     $cat = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     $tx = $service->createTransaction(
         new CreateTransactionData(
@@ -181,7 +181,7 @@ it('deletes a transaction', function (): void {
     $user    = transactionTherapist('delete-tx@example.com');
     $profile = $user->therapistProfile;
     $cat     = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     $tx = $service->createTransaction(
         new CreateTransactionData(
@@ -206,7 +206,7 @@ it('throws 403 when therapist B tries to delete therapist A transaction', functi
     $profileB = $userB->therapistProfile;
 
     $cat     = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     $tx = $service->createTransaction(
         new CreateTransactionData(
@@ -230,7 +230,7 @@ it('calculates statement totals and margin correctly', function (): void {
     $profile = $user->therapistProfile;
     $incCat  = incomeCategory(null);
     $expCat  = expenseCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
@@ -255,7 +255,7 @@ it('calculates statement totals and margin correctly', function (): void {
 it('returns margin of 0 when revenue is zero', function (): void {
     $user    = transactionTherapist('zero-rev@example.com');
     $profile = $user->therapistProfile;
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
 
     $statement = $service->getStatementForPeriod(
         $user->id,
@@ -272,7 +272,7 @@ it('caches stat card totals only for the same period', function (): void {
     $profile = $user->therapistProfile;
     $incCat  = incomeCategory(null);
     $expCat  = expenseCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $from    = Carbon::parse('2026-06-01');
     $to      = Carbon::parse('2026-06-30');
 
@@ -303,7 +303,7 @@ it('busts stat card cache when a transaction is mutated', function (): void {
     $user    = transactionTherapist('cache-bust@example.com');
     $profile = $user->therapistProfile;
     $incCat  = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $from    = Carbon::parse('2026-06-01');
     $to      = Carbon::parse('2026-06-30');
 
@@ -328,7 +328,7 @@ it('does not cache chart data or pdf statement totals', function (): void {
     $user    = transactionTherapist('no-chart-cache@example.com');
     $profile = $user->therapistProfile;
     $incCat  = incomeCategory(null);
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $from    = Carbon::parse('2026-06-01');
     $to      = Carbon::parse('2026-06-30');
 
@@ -355,7 +355,7 @@ it('rolls expense breakdown into top 4 plus Other when more than 4 categories ha
 
     $user    = transactionTherapist('breakdown-top4@example.com');
     $profile = $user->therapistProfile;
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $from    = Carbon::parse('2026-06-01');
     $to      = Carbon::parse('2026-06-30');
 
@@ -398,7 +398,7 @@ it('shows only real categories in expense breakdown when four or fewer have spen
 
     $user    = transactionTherapist('breakdown-few@example.com');
     $profile = $user->therapistProfile;
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $from    = Carbon::parse('2026-06-01');
     $to      = Carbon::parse('2026-06-30');
 

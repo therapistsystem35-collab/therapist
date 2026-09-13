@@ -10,7 +10,7 @@ use App\Domains\PatientPortal\Services\PatientCaseReportEmailRecipientResolver;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -19,7 +19,7 @@ final class SendPatientCaseReportEmailAction
     public function __construct(
         private readonly RenderPatientCaseReportAction $renderReport,
         private readonly PatientCaseReportEmailRecipientResolver $recipientResolver,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(int $injuryId, string $deliveryToken): void

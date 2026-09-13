@@ -9,13 +9,12 @@ use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
-use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Patients\Repositories\PatientRepository;
@@ -27,7 +26,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
-class InjuryService implements IInjuryService
+class InjuryService
 {
     /** @var list<string> */
     private const SEVERITIES = ['mild', 'moderate', 'severe'];
@@ -36,8 +35,8 @@ class InjuryService implements IInjuryService
     private const STATUSES = ['active', 'on_hold', 'closed'];
 
     public function __construct(
-        private readonly IInjuryRepository $injuryRepository,
-        private readonly INotificationService $notificationService,
+        private readonly InjuryRepository $injuryRepository,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function createForPatient(CreateCaseData $data): Injury

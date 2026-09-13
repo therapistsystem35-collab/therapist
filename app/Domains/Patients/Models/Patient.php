@@ -9,6 +9,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Relations\PatientInjuriesRelation;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -98,6 +99,26 @@ class Patient extends Model
     public function guardianLinks(): HasMany
     {
         return $this->hasMany(GuardianPatient::class, 'patient_id');
+    }
+
+    /**
+     * Full display name via the linked user account.
+     */
+    public function fullName(): string
+    {
+        return $this->user?->fullName() ?? '';
+    }
+
+    public function getAgeAttribute(): int
+    {
+        return $this->user?->date_of_birth
+            ? Carbon::parse($this->user->date_of_birth)->age
+            : 0;
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->user?->phone;
     }
 
     public function user(): BelongsTo

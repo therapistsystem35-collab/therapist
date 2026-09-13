@@ -9,7 +9,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Bus\Queueable;
@@ -39,7 +39,7 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
     ) {
     }
 
-    public function handle(IMessageChannel $channel, IAuditLogService $auditLogService): void
+    public function handle(IMessageChannel $channel, AuditLogService $auditLogService): void
     {
         /** @var User|null $user */
         $user = User::query()->find($this->userId);

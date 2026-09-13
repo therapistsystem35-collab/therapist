@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
+use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -45,7 +45,7 @@ it('listForTherapist returns a CursorPaginator', function (): void {
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
+    $result = app(TransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
 
     expect($result)->toBeInstanceOf(CursorPaginator::class)
         ->and($result->count())->toBe(3);
@@ -62,7 +62,7 @@ it('returns at most perPage transactions per page', function (): void {
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist(
+    $result = app(TransactionRepository::class)->listForTherapist(
         (int) $therapist->user_id,
         $from,
         $to,
@@ -83,7 +83,7 @@ it('filters transactions to the requested date range', function (): void {
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
+    $result = app(TransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
 
     expect($result->count())->toBe(1);
 });
@@ -99,7 +99,7 @@ it('eager loads the category relation to prevent N+1', function (): void {
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
+    $result = app(TransactionRepository::class)->listForTherapist((int) $therapist->user_id, $from, $to);
 
     foreach ($result as $transaction) {
         expect($transaction->relationLoaded('category'))->toBeTrue();
@@ -120,7 +120,7 @@ it('does not return transactions from another therapist', function (): void {
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    $result = app(ITransactionRepository::class)->listForTherapist((int) $therapistA->user_id, $from, $to);
+    $result = app(TransactionRepository::class)->listForTherapist((int) $therapistA->user_id, $from, $to);
 
     expect($result->count())->toBe(3);
 
@@ -139,7 +139,7 @@ it('advances pages via encoded cursor', function (): void {
 
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
-    $repo = app(ITransactionRepository::class);
+    $repo = app(TransactionRepository::class);
 
     $page1 = $repo->listForTherapist((int) $therapist->user_id, $from, $to, perPage: 20);
     $next  = $page1->nextCursor();
@@ -170,7 +170,7 @@ it('countForTherapistInPeriod matches filtered rows', function (): void {
     $from = Carbon::parse('2026-06-01');
     $to   = Carbon::parse('2026-06-30');
 
-    expect(app(ITransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, $from, $to))->toBe(4);
+    expect(app(TransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, $from, $to))->toBe(4);
 });
 
 it('listForTherapist with null range returns all therapist transactions', function (): void {
@@ -181,7 +181,7 @@ it('listForTherapist with null range returns all therapist transactions', functi
     createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
     createPaginatedTransaction($therapist->user_id, '2026-12-31', $category);
 
-    $result = app(ITransactionRepository::class)->listForTherapist(
+    $result = app(TransactionRepository::class)->listForTherapist(
         (int) $therapist->user_id,
         null,
         null,
@@ -190,5 +190,5 @@ it('listForTherapist with null range returns all therapist transactions', functi
 
     expect($result)->toBeInstanceOf(CursorPaginator::class)
         ->and($result->count())->toBe(3)
-        ->and(app(ITransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, null, null))->toBe(3);
+        ->and(app(TransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, null, null))->toBe(3);
 });

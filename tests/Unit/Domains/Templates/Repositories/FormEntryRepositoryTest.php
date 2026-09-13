@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
+use App\Domains\Templates\Repositories\FormEntryRepository;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Injuries\Models\Injury;
@@ -39,13 +39,13 @@ it('does not list case entries when listing for a different case', function () {
         'filled_at' => now(),
     ]);
 
-    $results = app(IFormEntryRepository::class)->listForCase((int) $case2->id);
+    $results = app(FormEntryRepository::class)->listForCase((int) $case2->id);
 
     expect($results)->toBeEmpty();
 });
 
 it('returns null when form entry id does not exist', function () {
-    expect(app(IFormEntryRepository::class)->findWithAnswers(999999))->toBeNull();
+    expect(app(FormEntryRepository::class)->findWithAnswers(999999))->toBeNull();
 });
 
 it('lists case usages for a template scoped to the acting therapist only', function () {
@@ -89,14 +89,14 @@ it('lists case usages for a template scoped to the acting therapist only', funct
         'filled_at' => null,
     ]);
 
-    $results = app(IFormEntryRepository::class)->listCaseUsagesForTemplate(
+    $results = app(FormEntryRepository::class)->listCaseUsagesForTemplate(
         (int) $template->id,
         (int) $otherTherapist->user_id,
     );
 
     expect($results)->toBeEmpty();
 
-    $results = app(IFormEntryRepository::class)->listCaseUsagesForTemplate(
+    $results = app(FormEntryRepository::class)->listCaseUsagesForTemplate(
         (int) $template->id,
         (int) $therapist->user_id,
     );
@@ -131,7 +131,7 @@ it('does not find a case usage owned by a different therapist', function () {
         'filled_at' => null,
     ]);
 
-    $repository = app(IFormEntryRepository::class);
+    $repository = app(FormEntryRepository::class);
 
     expect($repository->findCaseUsageForTemplate((int) $entry->id, (int) $template->id, (int) $otherTherapist->user_id))->toBeNull()
         ->and($repository->findCaseUsageForTemplate((int) $entry->id, (int) $template->id, (int) $therapist->user_id)?->id)->toBe($entry->id);
@@ -164,7 +164,7 @@ it('toggles the active flag for a case usage via setActive', function () {
 
     expect($entry->isActive())->toBeTrue();
 
-    $updated = app(IFormEntryRepository::class)->setActive($entry, false);
+    $updated = app(FormEntryRepository::class)->setActive($entry, false);
 
     expect($updated->isActive())->toBeFalse()
         ->and($entry->fresh()->isActive())->toBeFalse();

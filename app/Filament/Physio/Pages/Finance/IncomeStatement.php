@@ -16,8 +16,8 @@ use App\Domains\Finance\DTO\TransactionsTableFilterCriteria;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionCategoryService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Queries\GetIncomeStatementPeriodReportQuery;
@@ -152,13 +152,13 @@ class IncomeStatement extends Page
     public string $currencySymbol = '$';
 
     // ─── Injected services ────────────────────────────────────────────────────
-    private ITransactionService $transactionService;
+    private TransactionService $transactionService;
 
-    private ITransactionCategoryService $categoryService;
+    private TransactionCategoryService $categoryService;
 
     public function boot(
-        ITransactionService $transactionService,
-        ITransactionCategoryService $categoryService,
+        TransactionService $transactionService,
+        TransactionCategoryService $categoryService,
     ): void {
         $this->transactionService = $transactionService;
         $this->categoryService    = $categoryService;

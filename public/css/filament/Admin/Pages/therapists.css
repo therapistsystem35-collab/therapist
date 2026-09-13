@@ -683,12 +683,6 @@ main.fi-main:has(.therapists-page) {
     text-align: right;
 }
 
-.therapists-page__empty {
-    text-align: center;
-    padding: 2rem;
-    color: #9ca3af;
-}
-
 .therapists-page__phone {
     color: #6b7280;
     font-weight: 400;

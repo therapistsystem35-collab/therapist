@@ -7,19 +7,19 @@ namespace App\Domains\Therapists\Actions;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
@@ -39,11 +39,11 @@ use Illuminate\Support\Str;
 final class CreateTherapistWithSubscriptionAction
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly AuditLogService $auditLogService,
+        private readonly DiscountSubscriptionPlanRepository $discountRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
-        private readonly INotificationService $notificationService,
+        private readonly NotificationService $notificationService,
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly UncaughtExceptionReporter $exceptionReporter,

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Repositories;
 
 use App\Domains\Injuries\DTO\CreateCaseData;
-use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
 use App\Domains\Injuries\Models\Injury;
 use Illuminate\Database\Eloquent\Collection;
 
-class InjuryRepository implements IInjuryRepository
+class InjuryRepository
 {
     public function createForPatient(CreateCaseData $data): Injury
     {

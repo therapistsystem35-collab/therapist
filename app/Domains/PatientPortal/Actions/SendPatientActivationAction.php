@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Actions;
 
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 
 /**
- * Thin in-domain wrapper. Cross-domain callers must use {@see IAccountActivationService}.
+ * Thin in-domain wrapper. Cross-domain callers must use {@see AccountActivationService}.
  */
 final class SendPatientActivationAction
 {
@@ -17,7 +16,7 @@ final class SendPatientActivationAction
     public const string RATE_LIMIT_MESSAGE = AccountActivationService::RATE_LIMIT_MESSAGE;
 
     public function __construct(
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
     ) {}
 
     public function execute(SendPatientActivationData $data): void

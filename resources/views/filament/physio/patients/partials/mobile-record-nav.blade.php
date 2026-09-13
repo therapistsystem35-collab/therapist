@@ -10,7 +10,7 @@
 @endphp
 <div class="patient-mobile-context">
     @unless ($this instanceof \App\Filament\Physio\Patients\Pages\PatientProfile)
-        <p class="patient-mobile-context__name">{{ \App\Domains\Patients\Presenters\PatientPresenter::fullName($recordPatient) }}</p>
+        <p class="patient-mobile-context__name">{{ $recordPatient?->fullName() ?? '' }}</p>
     @endunless
     <nav class="patient-mobile-record-nav" aria-label="Patient record sections">
         @foreach ($recordLinks as $label => $pageClass)

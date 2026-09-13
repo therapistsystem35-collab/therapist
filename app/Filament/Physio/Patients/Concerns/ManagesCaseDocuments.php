@@ -9,7 +9,7 @@ use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
-use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Models\Patient;
@@ -153,7 +153,7 @@ trait ManagesCaseDocuments
         abort_unless((int) $document->injury_id === $this->caseId, 403);
 
         try {
-            $url = app(IInjuryDocumentService::class)->temporaryDownloadUrl($docId);
+            $url = app(InjuryDocumentService::class)->temporaryDownloadUrl($docId);
 
             return redirect()->away($url);
         } catch (InjuryDocumentFileNotFoundException) {
@@ -169,7 +169,7 @@ trait ManagesCaseDocuments
             return;
         }
 
-        $document = app(IInjuryDocumentService::class)->findById($id);
+        $document = app(InjuryDocumentService::class)->findById($id);
         abort_unless(
             $document instanceof InjuryDocument
                 && (int) $document->injury_id === $this->caseId,
@@ -194,7 +194,7 @@ trait ManagesCaseDocuments
             return;
         }
 
-        $document = app(IInjuryDocumentService::class)
+        $document = app(InjuryDocumentService::class)
             ->findById((int) $this->deletingDocumentId);
 
         if (! $document instanceof InjuryDocument) {

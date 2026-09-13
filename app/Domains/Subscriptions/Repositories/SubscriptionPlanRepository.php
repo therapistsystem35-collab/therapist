@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Repositories;
 
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use Illuminate\Database\Eloquent\Collection;
 
-class SubscriptionPlanRepository implements ISubscriptionPlanRepository
+class SubscriptionPlanRepository
 {
     public function create(array $data): SubscriptionPlan
     {

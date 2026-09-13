@@ -9,31 +9,30 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
-use App\Domains\Appointments\Interface\Services\IAppointmentService;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-final class AppointmentService implements IAppointmentService
+final class AppointmentService
 {
     public function __construct(
-        private readonly IAppointmentRepository $repository,
-        private readonly IAppointmentReminderService $reminderService,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IPatientRepository $patientRepository,
+        private readonly AppointmentRepository $repository,
+        private readonly AppointmentReminderService $reminderService,
+        private readonly AuditLogService $auditLogService,
+        private readonly PatientRepository $patientRepository,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────

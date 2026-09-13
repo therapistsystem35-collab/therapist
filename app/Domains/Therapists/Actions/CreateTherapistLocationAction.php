@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Therapists\DTO\TherapistLocationData;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 
 class CreateTherapistLocationAction
 {
     public function __construct(
-        private readonly ITherapistLocationService $service,
+        private readonly TherapistLocationService $service,
     ) {}
 
     public function execute(int $therapistProfileId, TherapistLocationData $data): TherapistLocation

@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\Users\Interface\Services\INameSearchService;
+use App\Domains\Users\Services\NameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,10 +16,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-class AdminPatientRepository implements IAdminPatientRepository
+class AdminPatientRepository
 {
     public function __construct(
-        private readonly INameSearchService $nameSearchService,
+        private readonly NameSearchService $nameSearchService,
     ) {}
 
     public function listWithFilters(

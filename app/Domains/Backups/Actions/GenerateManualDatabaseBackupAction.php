@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Backups\Actions;
 
 use App\Domains\Backups\Services\DatabaseDumpServiceInterface;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -16,7 +16,7 @@ final class GenerateManualDatabaseBackupAction
 {
     public function __construct(
         private readonly DatabaseDumpServiceInterface $dumpService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(int $adminUserId, ?\DateTimeInterface $at = null): StreamedResponse

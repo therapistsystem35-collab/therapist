@@ -16,11 +16,10 @@ use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateFillLayoutResolver;
 use App\Filament\Physio\Patients\Support\FormEntryAnswerSaveQueue;
@@ -84,7 +83,7 @@ trait ManagesAssignedTemplates
 
     public function getAssignPickerTemplatesProperty(): array
     {
-        $available = app(ITemplateService::class)->getAvailableTemplates(
+        $available = app(TemplateService::class)->getAvailableTemplates(
             $this->therapistUserId(),
             $this->templateAssignmentContext(),
         );
@@ -715,7 +714,7 @@ trait ManagesAssignedTemplates
 
     protected function resolveOwnedFormEntry(int $entryId): ?FormEntry
     {
-        $entry = app(IFormEntryService::class)->findWithAnswers($entryId);
+        $entry = app(FormEntryService::class)->findWithAnswers($entryId);
 
         if ($entry === null) {
             return null;

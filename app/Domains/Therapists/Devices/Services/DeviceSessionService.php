@@ -7,13 +7,11 @@ namespace App\Domains\Therapists\Devices\Services;
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Therapists\Devices\DTO\DeviceSessionData;
-use App\Domains\Therapists\Devices\Interface\Repositories\IDeviceSessionRepository;
-use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
-
-final class DeviceSessionService implements IDeviceSessionService
+use App\Domains\Therapists\Devices\Repositories\DeviceSessionRepository;
+final class DeviceSessionService
 {
     public function __construct(
-        private readonly IDeviceSessionRepository $repository,
+        private readonly DeviceSessionRepository $repository,
         private readonly ClearStaleDeviceFingerprintSessionsAction $clearStaleSessions,
     ) {}
 

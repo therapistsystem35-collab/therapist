@@ -7,15 +7,14 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
-use App\Domains\Patients\Interface\Services\IRehabilitationService;
+use App\Domains\Patients\Repositories\RehabilitationRepository;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use Illuminate\Database\Eloquent\Collection;
 
-class RehabilitationService implements IRehabilitationService
+class RehabilitationService
 {
     public function __construct(
-        private readonly IRehabilitationRepository $rehabilitationRepository,
+        private readonly RehabilitationRepository $rehabilitationRepository,
     ) {}
 
     public function listForPatient(int $patientUserId): Collection

@@ -25,7 +25,7 @@ declare(strict_types=1);
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -58,7 +58,7 @@ it('links an existing user to a different therapist without triggering uniquenes
         email: $existingUser->email,
     );
 
-    $patient = app(IPatientService::class)->createForTherapist(
+    $patient = app(PatientService::class)->createForTherapist(
         $data,
         (int) $therapistB->user_id,
         (int) $existingUser->id,
@@ -103,7 +103,7 @@ it('dispatches PatientLinkedToExistingTherapist when linking a multi-therapist p
         email: $existingUser->email,
     );
 
-    app(IPatientService::class)->createForTherapist(
+    app(PatientService::class)->createForTherapist(
         $data,
         (int) $therapistB->user_id,
         (int) $existingUser->id,
@@ -137,7 +137,7 @@ it('returns the existing patient silently when the same user is already linked t
         email: null,
     );
 
-    $result = app(IPatientService::class)->createForTherapist(
+    $result = app(PatientService::class)->createForTherapist(
         $data,
         (int) $therapist->user_id,
         (int) $user->id,

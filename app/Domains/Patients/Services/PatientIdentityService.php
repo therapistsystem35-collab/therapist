@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
-use App\Domains\Patients\Interface\Services\IPatientIdentityService;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
+use App\Domains\Patients\Services\PatientSearchService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -20,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
-final class PatientIdentityService implements IPatientIdentityService
+final class PatientIdentityService
 {
     /** @var list<string> */
     public const SHARED_IDENTITY_FIELDS = [
@@ -37,8 +36,8 @@ final class PatientIdentityService implements IPatientIdentityService
     ];
 
     public function __construct(
-        private readonly IPatientSearchService $patientSearchService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly PatientSearchService $patientSearchService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function updateSharedIdentity(

@@ -21,12 +21,12 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentBooking;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
@@ -72,11 +72,11 @@ class Appointments extends Page
 
     // ─── Repository — injected for read queries only ──────────────────────────
 
-    protected IAppointmentRepository $repository;
+    protected AppointmentRepository $repository;
 
-    protected IFeatureAccessService $featureAccessService;
+    protected FeatureAccessService $featureAccessService;
 
-    public function boot(IAppointmentRepository $repository, IFeatureAccessService $featureAccessService): void
+    public function boot(AppointmentRepository $repository, FeatureAccessService $featureAccessService): void
     {
         $this->repository = $repository;
         $this->featureAccessService = $featureAccessService;
@@ -185,7 +185,7 @@ class Appointments extends Page
 
         $term = trim($this->toolbarPatientSearch);
 
-        $results = app(IPatientRepository::class)
+        $results = app(PatientRepository::class)
             ->searchForTherapist(
                 therapistUserId: $this->therapistId(),
                 term: $term,

@@ -322,7 +322,7 @@
                                     $accountStatusVariant = $isActive ? 'success' : 'neutral';
                                     $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                                     $patientName = $patientName !== '' ? $patientName : '—';
-                                    $initials = \App\Domains\Users\Presenters\UserNamePresenter::initials($user);
+                                    $initials = $user?->initials() ?? '';
                                     $initials = $initials !== '' ? $initials : '—';
                                     $fileNo = $firstPatient?->file_no ?? '—';
                                 @endphp
@@ -465,7 +465,7 @@
                             $accountStatusVariant = $isActive ? 'success' : 'neutral';
                             $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                             $patientName = $patientName !== '' ? $patientName : '—';
-                            $initials = \App\Domains\Users\Presenters\UserNamePresenter::initials($user);
+                            $initials = $user?->initials() ?? '';
                             $initials = $initials !== '' ? $initials : '—';
                             $fileNo = $firstPatient?->file_no ?? '—';
                             $firstRecord = $user->patients->first();

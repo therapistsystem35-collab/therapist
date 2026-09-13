@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 final class RearmTherapistUpcomingRemindersAction
 {
     public function __construct(
-        private readonly IAppointmentReminderRepository $reminderRepository,
-        private readonly IAppointmentReminderService $reminderService,
+        private readonly AppointmentReminderRepository $reminderRepository,
+        private readonly AppointmentReminderService $reminderService,
     ) {}
 
     public function execute(int $therapistUserId, ?int $actorId = null): void

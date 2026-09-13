@@ -7,8 +7,8 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\DTO\Patient\PatientPhoneDuplicateResult;
 use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PatientSearchService;
 use App\Domains\Users\Support\UserCredentialGuard;
 
 /**
@@ -23,8 +23,8 @@ use App\Domains\Users\Support\UserCredentialGuard;
 class CheckPatientPhoneDuplicateAction
 {
     public function __construct(
-        private readonly IPatientSearchService $patientSearchService,
-        private readonly IPatientRepository $patientRepository,
+        private readonly PatientSearchService $patientSearchService,
+        private readonly PatientRepository $patientRepository,
     ) {}
 
     public function execute(CheckPatientPhoneDuplicateData $data): PatientPhoneDuplicateResult

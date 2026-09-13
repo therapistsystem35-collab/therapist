@@ -7,8 +7,8 @@ namespace App\Domains\Backups\Console;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Backups\Actions\CreateScheduledDatabaseBackupAction;
 use App\Domains\Notifications\Events\System\BackupFailed;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
@@ -23,8 +23,8 @@ final class RunDatabaseBackupCommand extends Command
 
     public function __construct(
         private readonly CreateScheduledDatabaseBackupAction $createScheduledBackupAction,
-        private readonly IAuditLogService $auditLogService,
-        private readonly INotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
+        private readonly NotificationService $notificationService,
     ) {
         parent::__construct();
     }

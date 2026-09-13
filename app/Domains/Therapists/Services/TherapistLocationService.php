@@ -8,16 +8,15 @@ use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Interface\Repositories\ITherapistLocationRepository;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Repositories\TherapistLocationRepository;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
-class TherapistLocationService implements ITherapistLocationService
+class TherapistLocationService
 {
     public function __construct(
-        private readonly ITherapistLocationRepository $locationRepository,
+        private readonly TherapistLocationRepository $locationRepository,
     ) {}
 
     public function allForProfile(int $therapistProfileId): Collection

@@ -8,10 +8,10 @@ use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
@@ -23,7 +23,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Event;
 
 beforeEach(function (): void {
-    app(IAdminSettingService::class)->getOrCreate()->forceFill([
+    app(AdminSettingService::class)->getOrCreate()->forceFill([
         'whatsapp_reminders_enabled' => false,
     ])->save();
 });
@@ -106,7 +106,7 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
         'user_id' => $user->id,
     ]);
 
-    app(IAccountActivationService::class)->issueActivationUrl($user);
+    app(AccountActivationService::class)->issueActivationUrl($user);
 
     $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 

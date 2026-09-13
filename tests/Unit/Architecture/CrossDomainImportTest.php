@@ -130,7 +130,10 @@ test('Phase 2–9 removed known side-effect Action/Service imports; remaining au
         'App\\Domains\\PatientPortal\\Actions\\NotifyPatientTherapistLinkedAction',
     );
     expect($patientImports)->not->toContain(
-        'App\\Domains\\PatientPortal\\Interface\\Services\\IPatientPortalService',
+        'App\\Domains\\PatientPortal\\Services\\PatientPortalService',
+    );
+    expect($patientImports)->not->toContain(
+        'App\\Domains\\PatientPortal\\Interface\\Services\\PatientPortalService',
     );
     expect($patientImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\SendPatientActivationAction',
@@ -150,10 +153,13 @@ test('Phase 2–9 removed known side-effect Action/Service imports; remaining au
         'App\\Domains\\Subscriptions\\Interface\\Gateways\\ISubscriptionPaymentGateway',
     );
     expect($createOrchestratorImports)->toContain(
-        'App\\Domains\\Subscriptions\\Interface\\Repositories\\IDiscountSubscriptionPlanRepository',
+        'App\\Domains\\Subscriptions\\Repositories\\DiscountSubscriptionPlanRepository',
     );
     expect($therapistServiceImports)->not->toContain(
-        'App\\Domains\\Subscriptions\\Interface\\Repositories\\IDiscountSubscriptionPlanRepository',
+        'App\\Domains\\Subscriptions\\Repositories\\DiscountSubscriptionPlanRepository',
+    );
+    expect($therapistServiceImports)->not->toContain(
+        'App\\Domains\\Subscriptions\\Interface\\Repositories\\DiscountSubscriptionPlanRepository',
     );
 
     // Phase 7 Option A: no cross-domain PatientPortal Action imports
@@ -164,10 +170,10 @@ test('Phase 2–9 removed known side-effect Action/Service imports; remaining au
 
     // Phase 8 accepted orchestrators remain tracked (allowlisted) until further ports
     expect($imports)->toContain(
-        'App\\Domains\\Analytics\\Interface\\Services\\IAnalyticsService',
+        'App\\Domains\\Analytics\\Services\\AnalyticsService',
     );
     expect($imports)->toContain(
-        'App\\Domains\\Subscriptions\\Interface\\Services\\IFeatureAccessService',
+        'App\\Domains\\Subscriptions\\Services\\FeatureAccessService',
     );
     expect($imports)->toContain(
         'App\\Domains\\Analytics\\Actions\\ExportPhysioAnalyticsPdfAction',

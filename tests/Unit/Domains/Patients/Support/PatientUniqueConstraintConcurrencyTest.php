@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -34,7 +34,7 @@ it('returns the existing link when concurrent patient creates hit patients_user_
         'phone' => '+96181'.random_int(100000, 999999),
     ]);
 
-    $repo = app(IPatientRepository::class);
+    $repo = app(PatientRepository::class);
 
     $first = $repo->createPatientRecord([
         'user_id' => $patientUser->id,
@@ -80,7 +80,7 @@ it('keeps a single patients row when two createForTherapist calls race the same 
         email: null,
     );
 
-    $service = app(IPatientService::class);
+    $service = app(PatientService::class);
 
     $a = $service->createForTherapist($dto, (int) $therapist->user_id, (int) $patientUser->id);
     $b = $service->createForTherapist($dto, (int) $therapist->user_id, (int) $patientUser->id);
@@ -107,14 +107,14 @@ it('maps a users_phone_unique race on identity edit to the existing field error'
 
     // Bypass the PHP pre-check (the race window) and hit the repository
     // boundary — it must translate 23505 into the field error PatientDetail maps.
-    $repo = app(\App\Domains\Patients\Interface\Repositories\IAdminPatientRepository::class);
+    $repo = app(\App\Domains\Patients\Repositories\AdminPatientRepository::class);
 
     expect(fn () => $repo->updateUserIdentity((int) $editor->id, [
         'phone' => $takenPhone,
     ]))->toThrow(RuntimeException::class, PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
 
     // Service path still surfaces the same message via the PHP guard (non-race).
-    expect(fn () => app(IAdminPatientService::class)->updateIdentity(
+    expect(fn () => app(AdminPatientService::class)->updateIdentity(
         (int) $editor->id,
         new AdminUpdatePatientIdentityData(
             firstName: (string) $editor->first_name,
@@ -229,7 +229,7 @@ it('allows only one of two concurrent inserts for the same patient-therapist lin
         expect($threwUnique)->toBeTrue();
 
         // Repository boundary must translate the same violation into the existing row.
-        $resolved = app(IPatientRepository::class)->createPatientRecord([
+        $resolved = app(PatientRepository::class)->createPatientRecord([
             'user_id' => $patientUserId,
             'therapist_id' => $therapistUserId,
             'file_no' => 'P-9203',

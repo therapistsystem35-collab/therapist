@@ -18,7 +18,7 @@ use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
@@ -51,7 +51,7 @@ final class GeneratePhysioExportAction
         private readonly ExportAppointmentsDayPdfAction $appointmentsDayAction,
         private readonly ExportAppointmentsWeekPdfAction $appointmentsWeekAction,
         private readonly ExportAppointmentsMonthPdfAction $appointmentsMonthAction,
-        private readonly ITransactionService $transactionService,
+        private readonly TransactionService $transactionService,
     ) {}
 
     public function execute(PhysioExportRequest $request): void

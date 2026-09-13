@@ -14,22 +14,22 @@ use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
-use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Queries\GetCasePainChartQuery;
 use App\Domains\Sessions\Requests\SessionFormRules;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
@@ -197,7 +197,7 @@ class PatientCaseDetail extends Page
 
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)
+        $patient = app(PatientService::class)
             ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {
@@ -206,7 +206,7 @@ class PatientCaseDetail extends Page
 
         $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
 
-        $case = app(IInjuryService::class)
+        $case = app(InjuryService::class)
             ->findForPatient($caseId, $patient->user_id);
 
         if (! $case) {
@@ -240,7 +240,7 @@ class PatientCaseDetail extends Page
             return new EloquentCollection;
         }
 
-        return app(IFormEntryService::class)->listForCase($this->caseId);
+        return app(FormEntryService::class)->listForCase($this->caseId);
     }
 
     public function selectSession(int $sessionId): void
@@ -257,7 +257,7 @@ class PatientCaseDetail extends Page
             return;
         }
 
-        $session = app(ISessionService::class)->findById($sessionId);
+        $session = app(SessionService::class)->findById($sessionId);
 
         if ($session === null || (int) $session->injury_id !== $this->caseId) {
             return;
@@ -465,7 +465,7 @@ class PatientCaseDetail extends Page
             return null;
         }
 
-        return app(IPatientService::class)
+        return app(PatientService::class)
             ->findForTherapist($this->patientId, $this->therapistUserId());
     }
 
@@ -480,7 +480,7 @@ class PatientCaseDetail extends Page
             return null;
         }
 
-        $case = app(IInjuryService::class)
+        $case = app(InjuryService::class)
             ->findForPatient($this->caseId, (int) $patient->user_id);
 
         if ($case === null) {
@@ -529,7 +529,7 @@ class PatientCaseDetail extends Page
             return new Collection;
         }
 
-        return app(ISessionService::class)->listForCase($this->caseId);
+        return app(SessionService::class)->listForCase($this->caseId);
     }
 
     public function initCaseEditFields(?Injury $case = null): void

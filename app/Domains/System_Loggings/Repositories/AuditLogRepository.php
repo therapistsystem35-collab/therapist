@@ -6,7 +6,6 @@ namespace App\Domains\System_Loggings\Repositories;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
 use Carbon\Carbon;
@@ -14,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-final class AuditLogRepository implements IAuditLogRepository
+final class AuditLogRepository
 {
     public function listRecent(int $limit): Collection
     {

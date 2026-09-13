@@ -8,7 +8,7 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -18,7 +18,7 @@ it('does not create a patient limit notification while the therapist remains und
     User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create(['max_patients' => 2]);
 
-    app(IPatientService::class)->createForTherapist(
+    app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111001']),
         (int) $profile->user_id,
     );
@@ -32,7 +32,7 @@ it('does not create a patient limit notification while the therapist remains und
 it('creates one patient limit notification on the last allowed create and does not repeat when the next create is blocked', function (): void {
     User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create(['max_patients' => 1]);
-    $service = app(IPatientService::class);
+    $service = app(PatientService::class);
 
     $service->createForTherapist(
         therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111002']),
@@ -87,7 +87,7 @@ it('does not notify when an already active relationship is selected again', func
         'therapist_id' => $profile->user_id,
     ]);
 
-    app(IPatientService::class)->createForTherapist(
+    app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111005']),
         (int) $profile->user_id,
         (int) $alreadyLinked->user_id,
@@ -110,13 +110,13 @@ it('notifies when a restore reaches the cap and does not repeat for another rest
     $secondUnlinked = Patient::factory()->create(['therapist_id' => $profile->user_id]);
     $secondUnlinked->delete();
 
-    app(IPatientService::class)->createForTherapist(
+    app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111006']),
         (int) $profile->user_id,
         (int) $unlinked->user_id,
     );
 
-    app(IPatientService::class)->createForTherapist(
+    app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111007']),
         (int) $profile->user_id,
         (int) $secondUnlinked->user_id,
@@ -164,7 +164,7 @@ it('dispatches PatientTherapistCountIncreased after a physio create that increas
     User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create(['max_patients' => 5]);
 
-    app(IPatientService::class)->createForTherapist(
+    app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111008']),
         (int) $profile->user_id,
     );

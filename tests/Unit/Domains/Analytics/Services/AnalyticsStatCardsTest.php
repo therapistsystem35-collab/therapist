@@ -3,14 +3,13 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Domains\Analytics\Services\AnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -86,7 +85,7 @@ describe('AnalyticsService::getStatCards active patients', function () {
             'end_date' => null,
         ]);
 
-        $service = app(IAnalyticsService::class);
+        $service = app(AnalyticsService::class);
         $tid = (int) $therapist->user_id;
 
         $weekly = $service->getStatCards(new AnalyticsFilterData(
@@ -109,7 +108,7 @@ describe('AnalyticsService::getStatCards active patients', function () {
             ->and($monthly['active_patients'])->toBe(2)
             ->and($yearly['active_patients'])->toBe(3) // + closedInMay
             ->and($weekly['active_patients'])->toBe(
-                app(IPatientRepository::class)->countPatientsWithOpenCaseDuring(
+                app(PatientRepository::class)->countPatientsWithOpenCaseDuring(
                     $tid,
                     Carbon::parse('2026-06-15'),
                     Carbon::parse('2026-06-21'),
@@ -153,7 +152,7 @@ describe('AnalyticsService::getStatCards active patients', function () {
             'end_date' => null,
         ]);
 
-        $cards = app(IAnalyticsService::class)->getStatCards(new AnalyticsFilterData(
+        $cards = app(AnalyticsService::class)->getStatCards(new AnalyticsFilterData(
             therapistId: (int) $therapist->user_id,
             from: Carbon::parse('2026-06-01'),
             to: Carbon::parse('2026-06-30'),
@@ -212,7 +211,7 @@ describe('AnalyticsService::getStatCards sessions in period', function () {
             'status' => AppointmentStatus::Cancelled->value,
         ]);
 
-        $service = app(IAnalyticsService::class);
+        $service = app(AnalyticsService::class);
         $tid = (int) $therapist->user_id;
 
         $weekly = $service->getStatCards(new AnalyticsFilterData(
@@ -267,7 +266,7 @@ describe('AnalyticsService::getStatCards sessions in period', function () {
             'status' => AppointmentStatus::Completed->value,
         ]);
 
-        $cards = app(IAnalyticsService::class)->getStatCards(new AnalyticsFilterData(
+        $cards = app(AnalyticsService::class)->getStatCards(new AnalyticsFilterData(
             therapistId: (int) $therapist->user_id,
             from: Carbon::parse('2026-06-15'),
             to: Carbon::parse('2026-06-21'),

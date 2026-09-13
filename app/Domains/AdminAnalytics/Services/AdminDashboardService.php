@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\AdminAnalytics\Services;
 
-use App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService;
 use App\Domains\AdminAnalytics\Support\AdminDashboardActivityPresenter;
-use App\Domains\Storage\Interface\Services\IStorageService;
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use App\Domains\Users\Interface\Repositories\IUserPresenceRepository;
+use App\Domains\Storage\Services\StorageService;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
+use App\Domains\System_Loggings\Repositories\AuditLogRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
+use App\Domains\Users\Repositories\UserPresenceRepository;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Presenters\UserNamePresenter;
 
-final class AdminDashboardService implements IAdminDashboardService
+final class AdminDashboardService
 {
     private const ATTENTION_STATS_CACHE_KEY = 'admin:dashboard:attention_stats';
 
@@ -27,11 +26,11 @@ final class AdminDashboardService implements IAdminDashboardService
     private const int ONLINE_WINDOW_MINUTES = 5;
 
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IPaymentRepository $paymentRepository,
-        private readonly IStorageService $storageService,
-        private readonly IAuditLogRepository $auditLogRepository,
-        private readonly IUserPresenceRepository $userPresenceRepository,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly PaymentRepository $paymentRepository,
+        private readonly StorageService $storageService,
+        private readonly AuditLogRepository $auditLogRepository,
+        private readonly UserPresenceRepository $userPresenceRepository,
     ) {}
 
     public function attentionStats(): array

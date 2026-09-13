@@ -6,14 +6,14 @@ namespace App\Domains\System_Loggings\Listeners;
 
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Models\Payment;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 
 final class RecordPaymentAmountAuditLogs
 {
     private const ACTION_AMOUNT_UPDATED = 'payment.amount_updated';
 
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function handle(PaymentAmountUpdated $event): void

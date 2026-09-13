@@ -43,12 +43,6 @@
 
 .mh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-md); padding: 20px 24px; margin-bottom: 12px; }
 .mh-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
-.mh-empty-inline {
-    margin: 0;
-    font-size: var(--physio-font-sm);
-    color: var(--physio-muted, #6b7280);
-    text-align: center;
-}
 .mh-table td.mh-empty-row {
     text-align: center;
     vertical-align: middle;

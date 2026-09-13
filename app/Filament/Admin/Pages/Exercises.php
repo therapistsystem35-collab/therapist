@@ -9,14 +9,14 @@ use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -94,8 +94,8 @@ class Exercises extends Page
     protected static ?int $navigationSort = 13;
 
     public function mount(
-        IExerciseRepository $exerciseRepository,
-        ITherapistUserSelectRepository $therapistUserSelectRepository,
+        ExerciseRepository $exerciseRepository,
+        TherapistUserSelectRepository $therapistUserSelectRepository,
     ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
@@ -232,7 +232,7 @@ class Exercises extends Page
         $this->js('console.log("[admin-exercise-edit][server]", '.$debugPayload.')');
     }
 
-    public function createExercise(IExerciseRepository $exerciseRepository): void
+    public function createExercise(ExerciseRepository $exerciseRepository): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
@@ -321,7 +321,7 @@ class Exercises extends Page
     /**
      * @param  array<string, mixed>  $clientEditData
      */
-    public function submitEditExerciseFromClient(int $exerciseId, array $clientEditData, IExerciseRepository $exerciseRepository): void
+    public function submitEditExerciseFromClient(int $exerciseId, array $clientEditData, ExerciseRepository $exerciseRepository): void
     {
         if ($exerciseId <= 0) {
             return;
@@ -333,7 +333,7 @@ class Exercises extends Page
         $this->updateExercise($exerciseRepository);
     }
 
-    public function updateExercise(IExerciseRepository $exerciseRepository): void
+    public function updateExercise(ExerciseRepository $exerciseRepository): void
     {
         if ($this->editingExerciseId === null || $this->editingExerciseId <= 0) {
             return;
@@ -443,7 +443,7 @@ class Exercises extends Page
      * Seed initial library rows for Alpine (mount / after mutations).
      * Filter refetches use admin.api.exercises JSON — not Livewire.
      */
-    private function refreshExerciseLibrary(IExerciseRepository $exerciseRepository): void
+    private function refreshExerciseLibrary(ExerciseRepository $exerciseRepository): void
     {
         $query = new ExerciseLibraryQueryData(
             page: 1,

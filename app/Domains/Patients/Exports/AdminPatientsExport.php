@@ -9,7 +9,7 @@ use App\Core\Export\SimpleXlsxWriter;
 use App\Core\Export\ExportBinary;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use RuntimeException;
@@ -19,7 +19,7 @@ class AdminPatientsExport
 {
     public function __construct(
         private readonly AdminPatientFilterData $filters,
-        private readonly IAdminPatientRepository $repository,
+        private readonly AdminPatientRepository $repository,
     ) {}
 
     public function generate(): ExportBinary

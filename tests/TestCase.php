@@ -38,7 +38,7 @@ abstract class TestCase extends BaseTestCase
         ]);
 
         // Prevent real Twilio SDK calls in tests.
-        // Tests that assert activation message behaviour mock INotificationDispatcher directly,
+        // Tests that assert activation message behaviour mock NotificationDispatcher directly,
         // which overrides this binding. All other tests get a no-op channel
         // so patient creation does not try to initialise the Twilio client.
         $this->app->bind(

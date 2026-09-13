@@ -7,7 +7,7 @@ namespace App\Domains\Patients\Actions;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -21,7 +21,7 @@ final class RevokeGuardianAccessAction
 
     public function __construct(
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function executeForPatientUser(

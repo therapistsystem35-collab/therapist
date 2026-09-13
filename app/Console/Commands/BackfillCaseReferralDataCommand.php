@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Injuries\Interface\Services\ICaseReferralBackfillService;
+use App\Domains\Injuries\Services\CaseReferralBackfillService;
 use Illuminate\Console\Command;
 
 final class BackfillCaseReferralDataCommand extends Command
@@ -14,7 +14,7 @@ final class BackfillCaseReferralDataCommand extends Command
     protected $description = 'Backfill case-scoped referral and activities fields from legacy patient-level data.';
 
     public function __construct(
-        private readonly ICaseReferralBackfillService $backfillService,
+        private readonly CaseReferralBackfillService $backfillService,
     ) {
         parent::__construct();
     }

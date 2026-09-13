@@ -8,7 +8,7 @@ use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
@@ -242,7 +242,7 @@ class ExerciseDetails extends Page
         $exercise = Exercise::query()->findOrFail((int) $this->exerciseId);
         $this->authorize('update', $exercise);
 
-        $document = app(IExerciseDocumentService::class)->findById($documentId);
+        $document = app(ExerciseDocumentService::class)->findById($documentId);
         abort_unless($document !== null && (int) $document->exercise_id === (int) $this->exerciseId, 404);
 
         app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
@@ -263,7 +263,7 @@ class ExerciseDetails extends Page
         }
 
         $this->documents = $this->mapDocuments(
-            app(IExerciseDocumentService::class)->listForExercise($this->exerciseId),
+            app(ExerciseDocumentService::class)->listForExercise($this->exerciseId),
         );
     }
 
@@ -280,7 +280,7 @@ class ExerciseDetails extends Page
 
             $rows[] = [
                 'id' => (int) $document->id,
-                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
+                'url' => app(ExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
                 'file_name' => (string) ($document->file_name ?? 'Attachment'),
                 'file_type' => (string) $document->file_type,
                 'file_size' => (string) ($document->formatted_file_size ?? ''),

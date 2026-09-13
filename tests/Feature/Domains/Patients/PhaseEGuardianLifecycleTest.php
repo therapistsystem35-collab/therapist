@@ -7,8 +7,8 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
-use App\Domains\Patients\Interface\Services\IPatientIdentityService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientIdentityService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\System_Loggings\Models\AuditLog;
@@ -55,7 +55,7 @@ function phaseECreateGuardianManagedChild(): array
 {
     ['therapistUser' => $therapistUser, 'profile' => $profile] = phaseEPhysioTherapist();
 
-    $patient = app(IPatientService::class)->createForTherapist(
+    $patient = app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $therapistUser->id, guardianPatientData((int) $therapistUser->id, [
             'phone' => null,
             'guardianFirstName' => 'Rana',
@@ -238,7 +238,7 @@ describe('Phase E — guardian removal on child claim', function (): void {
 
         $patient->user?->refresh();
         expect($patient->user?->account_claimed_at)->not->toBeNull()
-            ->and(app(IPatientIdentityService::class)->canTherapistEditIdentityField($patient->user, 'phone'))->toBeFalse();
+            ->and(app(PatientIdentityService::class)->canTherapistEditIdentityField($patient->user, 'phone'))->toBeFalse();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)

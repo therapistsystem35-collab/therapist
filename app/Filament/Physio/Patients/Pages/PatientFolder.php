@@ -7,7 +7,7 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -53,7 +53,7 @@ class PatientFolder extends Page
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($this->patientId);
         $this->authorizePatientOwnership($this->patientId);
 
-        $patient = app(IPatientService::class)
+        $patient = app(PatientService::class)
             ->findForTherapist($this->patientId, $this->therapistUserId());
 
         if ($patient !== null) {

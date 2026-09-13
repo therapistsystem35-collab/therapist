@@ -6,8 +6,8 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -58,7 +58,7 @@ class PatientSubjectiveInfo extends Page
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)->findForTherapist($patientId, (int) auth()->id());
+        $patient = app(PatientService::class)->findForTherapist($patientId, (int) auth()->id());
         if ($patient === null) {
             abort(404);
         }
@@ -110,7 +110,7 @@ class PatientSubjectiveInfo extends Page
             return new Collection;
         }
 
-        return app(IInjuryService::class)
+        return app(InjuryService::class)
             ->listForPatient((int) $patient->user_id, (int) auth()->id());
     }
 }

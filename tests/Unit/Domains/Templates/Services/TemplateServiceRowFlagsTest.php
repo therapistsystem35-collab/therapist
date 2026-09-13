@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -23,7 +23,7 @@ it('marks active system templates as active when not hidden', function (): void 
         'is_active' => true,
     ]);
 
-    $flags = app(ITemplateService::class)->templateRowFlags(
+    $flags = app(TemplateService::class)->templateRowFlags(
         (int) $therapist->user_id,
         new Collection([$system]),
     );
@@ -48,10 +48,10 @@ it('marks hidden system templates as inactive', function (): void {
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
-    $flags = app(ITemplateService::class)->templateRowFlags(
+    $flags = app(TemplateService::class)->templateRowFlags(
         (int) $therapist->user_id,
         new Collection([$system]),
     );
@@ -76,7 +76,7 @@ it('marks inactive custom templates as inactive', function (): void {
         'is_active' => false,
     ]);
 
-    $flags = app(ITemplateService::class)->templateRowFlags(
+    $flags = app(TemplateService::class)->templateRowFlags(
         (int) $therapist->user_id,
         new Collection([$custom]),
     );
@@ -101,7 +101,7 @@ it('marks unused custom templates as hard deletable', function (): void {
         'is_active' => true,
     ]);
 
-    $flags = app(ITemplateService::class)->templateRowFlags(
+    $flags = app(TemplateService::class)->templateRowFlags(
         (int) $therapist->user_id,
         new Collection([$custom]),
     );
@@ -150,7 +150,7 @@ it('marks custom templates with answers as not hard deletable', function (): voi
         'value' => 'Filled value',
     ]);
 
-    $flags = app(ITemplateService::class)->templateRowFlags(
+    $flags = app(TemplateService::class)->templateRowFlags(
         (int) $therapist->user_id,
         new Collection([$custom]),
     );

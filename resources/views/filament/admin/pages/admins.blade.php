@@ -169,8 +169,8 @@
                         <tbody>
                             @forelse ($paginator as $admin)
                                 @php
-                                    $adminName = \App\Domains\Users\Presenters\UserNamePresenter::format($admin);
-                                    $adminInitials = \App\Domains\Users\Presenters\UserNamePresenter::initials($admin);
+                                    $adminName = $admin?->fullName() ?? '';
+                                    $adminInitials = $admin?->initials() ?? '';
                                 @endphp
                                 <tr wire:key="admin-row-{{ $admin->id }}">
                                     <td class="admins-page__col-name">
@@ -211,8 +211,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="admins-page__empty">
-                                        No admin accounts yet.
+                                    <td colspan="5">
+                                        <x-ui.empty-state
+                                            title="No admin accounts yet"
+                                            description="Admin accounts will appear here once created."
+                                            icon="users"
+                                            size="compact"
+                                        />
                                     </td>
                                 </tr>
                             @endforelse

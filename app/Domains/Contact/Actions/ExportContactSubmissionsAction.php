@@ -9,14 +9,14 @@ use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportContactSubmissionsAction
 {
     public function __construct(
         private readonly IContactSubmissionAdminService $contactSubmissionService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function generate(ContactSubmissionExportData $data): ExportBinary

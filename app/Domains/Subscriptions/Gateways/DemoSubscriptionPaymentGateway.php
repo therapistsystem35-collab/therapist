@@ -6,7 +6,7 @@ namespace App\Domains\Subscriptions\Gateways;
 
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
@@ -19,7 +19,7 @@ final class DemoSubscriptionPaymentGateway implements ISubscriptionPaymentGatewa
     public const DEFAULT_CURRENCY = 'USD';
 
     public function __construct(
-        private readonly IPaymentRepository $paymentRepository,
+        private readonly PaymentRepository $paymentRepository,
     ) {}
 
     public function charge(Subscription $subscription, float $amount, string $currency = self::DEFAULT_CURRENCY): Payment

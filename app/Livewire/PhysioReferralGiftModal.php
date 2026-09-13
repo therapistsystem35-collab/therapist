@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Subscriptions\Interface\Services\IReferralGiftPopupService;
+use App\Domains\Subscriptions\Services\ReferralGiftPopupService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +14,7 @@ final class PhysioReferralGiftModal extends Component
 {
     public bool $open = false;
 
-    public function mount(IReferralGiftPopupService $giftPopupService): void
+    public function mount(ReferralGiftPopupService $giftPopupService): void
     {
         $user = Auth::user();
 
@@ -27,7 +27,7 @@ final class PhysioReferralGiftModal extends Component
         }
     }
 
-    public function dismiss(IReferralGiftPopupService $giftPopupService): void
+    public function dismiss(ReferralGiftPopupService $giftPopupService): void
     {
         $user = Auth::user();
 

@@ -11,8 +11,8 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
@@ -58,7 +58,7 @@ trait ManagesPatientAppointmentBooking
             return false;
         }
 
-        return app(IFeatureAccessService::class)->hasAutomation((int) $userId);
+        return app(FeatureAccessService::class)->hasAutomation((int) $userId);
     }
 
     public function openBookingPanel(): void
@@ -108,7 +108,7 @@ trait ManagesPatientAppointmentBooking
     #[Computed]
     public function therapistLocations(): Collection
     {
-        return app(ITherapistLocationService::class)
+        return app(TherapistLocationService::class)
             ->locationsForTherapistUser(auth()->user())
             ->sortByDesc('is_default')
             ->values();

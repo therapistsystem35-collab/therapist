@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Repositories;
 
 use App\Domains\Therapists\Enums\QuotaLimitType;
-use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
 use App\Domains\Therapists\Models\QuotaLimit;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-final class QuotaLimitRepository implements IQuotaLimitRepository
+final class QuotaLimitRepository
 {
     public function paginateForTherapist(int $therapistUserId, int $perPage, int $page = 1): LengthAwarePaginator
     {

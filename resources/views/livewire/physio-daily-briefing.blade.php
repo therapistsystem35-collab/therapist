@@ -66,7 +66,12 @@
                             {{ $todayAppointmentCount }} {{ $todayAppointmentCount === 1 ? 'appointment' : 'appointments' }}
                         </p>
                         @if ($todayAppointments === [])
-                            <p class="physio-daily-briefing__empty">No appointments scheduled for today.</p>
+                            <x-ui.empty-state
+                                title="No appointments today"
+                                description="Your schedule is clear for today."
+                                icon="calendar"
+                                size="compact"
+                            />
                         @else
                             <ul class="physio-daily-briefing__list">
                                 @foreach ($todayAppointments as $index => $appointment)
@@ -95,7 +100,12 @@
                             </a>
                         </div>
                         @if ($followUps === [])
-                            <p class="physio-daily-briefing__empty">No follow-ups due.</p>
+                            <x-ui.empty-state
+                                title="No follow-ups due"
+                                description="Nothing needs attention right now."
+                                icon="check-circle"
+                                size="compact"
+                            />
                         @else
                             <ul class="physio-daily-briefing__list">
                                 @foreach ($followUps as $index => $followUp)

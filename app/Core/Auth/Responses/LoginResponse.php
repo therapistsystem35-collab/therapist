@@ -9,12 +9,12 @@ use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -128,7 +128,7 @@ class LoginResponse implements LoginResponseContract
 
             if ($user->role === UserRole::Patient) {
                 try {
-                    app(IPatientPortalService::class)
+                    app(PatientPortalService::class)
                         ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
                 } catch (\Throwable) {
                     // Must never block the login redirect.
@@ -173,7 +173,7 @@ class LoginResponse implements LoginResponseContract
                 return;
             }
 
-            $auditLogService = app(IAuditLogService::class);
+            $auditLogService = app(AuditLogService::class);
 
             $auditLogService->log(
                 'patient.account_claimed',
@@ -195,7 +195,7 @@ class LoginResponse implements LoginResponseContract
 
             $this->revokeGuardianAccessOnPatientClaim($user, $claimedAt);
 
-            app(IPatientPortalService::class)
+            app(PatientPortalService::class)
                 ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
         } catch (\Throwable $exception) {
             $this->logFirstClaimSideEffectFailure($exception, $user);
@@ -276,7 +276,7 @@ class LoginResponse implements LoginResponseContract
             return;
         }
 
-        $notificationService = app(INotificationService::class);
+        $notificationService = app(NotificationService::class);
 
         Patient::query()
             ->where('user_id', $patientUser->id)

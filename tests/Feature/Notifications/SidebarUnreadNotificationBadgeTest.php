@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -76,7 +76,7 @@ it('counts guardian own and ward unread notifications through the service', func
     ]);
     sidebarBadgeNotification((int) $otherUser->id, ['title' => 'Other unread']);
 
-    expect(app(INotificationService::class)->unreadCount((int) $guardian->id))->toBe(2);
+    expect(app(NotificationService::class)->unreadCount((int) $guardian->id))->toBe(2);
 });
 
 it('shows guardian own and ward rows in the patient notifications inbox', function (): void {
@@ -126,7 +126,7 @@ it('keeps non-guardian notification visibility unchanged', function (): void {
         ->assertSee('Own only')
         ->assertDontSee('Still hidden');
 
-    expect(app(INotificationService::class)->unreadCount((int) $patientUser->id))->toBe(1);
+    expect(app(NotificationService::class)->unreadCount((int) $patientUser->id))->toBe(1);
 });
 
 it('isolates ward notifications between different guardians', function (): void {
@@ -144,7 +144,7 @@ it('isolates ward notifications between different guardians', function (): void 
         ->assertDontSee('Guardian B ward')
         ->assertDontSee('Guardian B own');
 
-    expect(app(INotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
+    expect(app(NotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
 });
 
 it('renders the shared live notification badge with polling and refresh listener behavior', function (): void {

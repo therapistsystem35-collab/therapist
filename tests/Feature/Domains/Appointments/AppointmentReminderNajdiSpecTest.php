@@ -16,8 +16,8 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
-use App\Domains\Appointments\Interface\Services\IAppointmentService;
+use App\Domains\Appointments\Services\AppointmentReminderService;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -39,7 +39,7 @@ describe('Najdi spec — relative mode create', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-24', '14:30:00'),
         );
 
@@ -52,7 +52,7 @@ describe('Najdi spec — relative mode create', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-23', '04:00:00'),
         );
 
@@ -67,7 +67,7 @@ describe('Najdi spec — relative mode create', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '10:05:00'),
         );
 
@@ -80,7 +80,7 @@ describe('Najdi spec — relative mode create', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '08:00:00'),
         );
 
@@ -95,7 +95,7 @@ describe('Najdi spec — fixed-time mode create', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
         );
 
@@ -108,7 +108,7 @@ describe('Najdi spec — fixed-time mode create', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-23', '15:00:00'),
         );
 
@@ -121,7 +121,7 @@ describe('Najdi spec — fixed-time mode create', function (): void {
         [$therapist] = reminderFixedTimeTherapist('09:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '10:07:00'),
         );
 
@@ -136,7 +136,7 @@ describe('Najdi spec — fixed-time mode create', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '08:05:00'),
         );
 
@@ -216,7 +216,7 @@ describe('Najdi spec — reschedule before send', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-25',
             time: '18:00:00',
@@ -240,7 +240,7 @@ describe('Najdi spec — reschedule before send', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-22',
             time: '12:00:00',
@@ -264,7 +264,7 @@ describe('Najdi spec — reschedule before send', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-26',
             time: '14:30:00',
@@ -288,7 +288,7 @@ describe('Najdi spec — reschedule before send', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-23',
             time: '15:00:00',
@@ -313,7 +313,7 @@ describe('Najdi spec — reschedule before send', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-22',
             time: '15:00:00',
@@ -334,14 +334,14 @@ describe('Najdi spec — reschedule before send', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-27', '15:00:00'),
         );
 
         expect($appointment->fresh()->reminder_job_id)->toBeNull();
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-24',
             time: '15:00:00',
@@ -365,13 +365,13 @@ describe('Najdi spec — reschedule before send', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-27', '15:00:00'),
         );
 
         expect($appointment->fresh()->reminder_job_id)->toBeNull();
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-24',
             time: '10:05:00',
@@ -396,7 +396,7 @@ describe('Najdi spec — reschedule before send', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-26',
             time: '16:00:00',
@@ -426,7 +426,7 @@ describe('Najdi spec — reschedule after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-25',
             time: '16:00:00',
@@ -456,7 +456,7 @@ describe('Najdi spec — reschedule after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-22',
             time: '15:00:00',
@@ -483,7 +483,7 @@ describe('Najdi spec — reschedule after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-26',
             time: '14:30:00',
@@ -512,7 +512,7 @@ describe('Najdi spec — reschedule after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-23',
             time: '14:00:00',
@@ -540,7 +540,7 @@ describe('Najdi spec — reschedule after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-25',
             time: '14:30:00',
@@ -568,7 +568,7 @@ describe('Najdi spec — reschedule after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-25',
             time: '16:00:00',
@@ -590,7 +590,7 @@ describe('Najdi spec — restore after cancel', function (): void {
     it('does not resend when restored to scheduled with an unchanged start after a prior send', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $sentAt = now()->subDay();
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-26',
@@ -611,8 +611,8 @@ describe('Najdi spec — restore after cancel', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 9, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
-        $reminder = app(IAppointmentReminderService::class);
+        $service = app(AppointmentService::class);
+        $reminder = app(AppointmentReminderService::class);
         $jobId = (string) Str::uuid();
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-22',
@@ -643,7 +643,7 @@ describe('Najdi spec — restore after cancel', function (): void {
     it('arms normally through the resolver when cancelled before send then restored', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-26',
             'time' => '14:30:00',
@@ -662,7 +662,7 @@ describe('Najdi spec — restore after cancel', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-22',
             'time' => '10:07:00',
@@ -681,7 +681,7 @@ describe('Najdi spec — restore after cancel', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-22',
             'time' => '09:30:00',
@@ -702,7 +702,7 @@ describe('Najdi spec — regression guards', function (): void {
     it('never arms walk-ins on create or when switched to walk-in on reschedule', function (): void {
         [$therapist] = reminderTherapist();
 
-        $walkIn = app(IAppointmentService::class)->create(
+        $walkIn = app(AppointmentService::class)->create(
             reminderCreateData($therapist, null, '2026-07-26'),
         );
         expect($walkIn->reminder_job_id)->toBeNull();
@@ -714,7 +714,7 @@ describe('Najdi spec — regression guards', function (): void {
             'reminder_job_id' => (string) Str::uuid(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $linked->id,
             date: '2026-07-26',
             time: '14:30:00',
@@ -737,10 +737,10 @@ describe('Najdi spec — regression guards', function (): void {
         $patient = reminderPatient($therapist);
         $jobId = (string) Str::uuid();
         $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $service->cancel($appointment->id, $therapist->id);
-        app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
         expect($this->channel->attempts)->toBe(0);
     });
@@ -753,7 +753,7 @@ describe('Najdi spec — regression guards', function (): void {
             'reminder_sent_at' => $sentAt,
             'reminder_job_id' => null,
         ]);
-        app(IAppointmentService::class)->cancel($appointment->id, $therapist->id);
+        app(AppointmentService::class)->cancel($appointment->id, $therapist->id);
 
         expect($appointment->fresh()->reminder_sent_at?->equalTo($sentAt))->toBeTrue();
     });
@@ -763,9 +763,9 @@ describe('Najdi spec — regression guards', function (): void {
         $patient = reminderPatient($therapist);
         $jobId = (string) Str::uuid();
         $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
-        app(IAppointmentService::class)->delete($appointment->id, $therapist->id);
+        app(AppointmentService::class)->delete($appointment->id, $therapist->id);
 
-        app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
         expect($this->channel->attempts)->toBe(0);
     });
 
@@ -781,7 +781,7 @@ describe('Najdi spec — regression guards', function (): void {
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-08-01',
             time: '14:30:00',
@@ -805,8 +805,8 @@ describe('Najdi spec — regression guards', function (): void {
         $jobId = (string) Str::uuid();
         $missed = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
         $completed = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
-        $service = app(IAppointmentService::class);
-        $reminder = app(IAppointmentReminderService::class);
+        $service = app(AppointmentService::class);
+        $reminder = app(AppointmentReminderService::class);
 
         $service->markNoShow($missed->id, $therapist->id);
         $service->complete($completed->id, $therapist->id);

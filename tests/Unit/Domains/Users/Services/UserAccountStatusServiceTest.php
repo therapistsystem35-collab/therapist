@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
-use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\UserAccountStatusService;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 
 beforeEach(function (): void {
-    $this->service = app(IUserAccountStatusService::class);
+    $this->service = app(UserAccountStatusService::class);
 });
 
-it('resolves IUserAccountStatusService from container as UserAccountStatusService', function (): void {
+it('resolves UserAccountStatusService from container as UserAccountStatusService', function (): void {
     expect($this->service)->toBeInstanceOf(UserAccountStatusService::class);
 });
 

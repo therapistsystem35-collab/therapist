@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService;
-use App\Domains\Subscriptions\Interface\Services\IReferralGiftPopupService;
+use App\Domains\Subscriptions\Services\ExpiryNoticeService;
+use App\Domains\Subscriptions\Services\ReferralGiftPopupService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Domains\Users\Models\User;
@@ -94,13 +94,13 @@ it('defers auto-open while referral gift popup is pending', function (): void {
     $user = dailyBriefingTherapist();
     $this->actingAs($user);
 
-    $gift = Mockery::mock(IReferralGiftPopupService::class);
+    $gift = Mockery::mock(ReferralGiftPopupService::class);
     $gift->shouldReceive('shouldShowPopup')->andReturn(true);
-    $this->app->instance(IReferralGiftPopupService::class, $gift);
+    $this->app->instance(ReferralGiftPopupService::class, $gift);
 
-    $expiry = Mockery::mock(IExpiryNoticeService::class);
+    $expiry = Mockery::mock(ExpiryNoticeService::class);
     $expiry->shouldReceive('resolveForUser')->andReturn(null);
-    $this->app->instance(IExpiryNoticeService::class, $expiry);
+    $this->app->instance(ExpiryNoticeService::class, $expiry);
 
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true)
@@ -117,15 +117,15 @@ it('arms pendingAutoOpen after higher-priority popups dismiss', function (): voi
     $this->actingAs($user);
 
     $giftShowing = true;
-    $gift = Mockery::mock(IReferralGiftPopupService::class);
+    $gift = Mockery::mock(ReferralGiftPopupService::class);
     $gift->shouldReceive('shouldShowPopup')->andReturnUsing(function () use (&$giftShowing): bool {
         return $giftShowing;
     });
-    $this->app->instance(IReferralGiftPopupService::class, $gift);
+    $this->app->instance(ReferralGiftPopupService::class, $gift);
 
-    $expiry = Mockery::mock(IExpiryNoticeService::class);
+    $expiry = Mockery::mock(ExpiryNoticeService::class);
     $expiry->shouldReceive('resolveForUser')->andReturn(null);
-    $this->app->instance(IExpiryNoticeService::class, $expiry);
+    $this->app->instance(ExpiryNoticeService::class, $expiry);
 
     $component = Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true);

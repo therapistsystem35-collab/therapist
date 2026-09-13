@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients;
@@ -48,7 +47,7 @@ describe('admin patients split filters — repository', function (): void {
             'therapist_id' => $therapist->user_id,
         ]);
 
-        $repo = app(IAdminPatientRepository::class);
+        $repo = app(AdminPatientRepository::class);
 
         $openIds = $repo->listAllWithFilters(new AdminPatientFilterData(caseStatusFilter: 'open'))
             ->pluck('id')
@@ -89,7 +88,7 @@ describe('admin patients split filters — repository', function (): void {
             'therapist_id' => $therapist->user_id,
         ]);
 
-        $repo = app(IAdminPatientRepository::class);
+        $repo = app(AdminPatientRepository::class);
 
         $activeIds = $repo->listAllWithFilters(new AdminPatientFilterData(accountStatusFilter: 'active'))
             ->pluck('id')
@@ -127,7 +126,7 @@ describe('admin patients split filters — repository', function (): void {
             'therapist_id' => $therapist->user_id,
         ]);
 
-        $ids = app(IAdminPatientRepository::class)
+        $ids = app(AdminPatientRepository::class)
             ->listAllWithFilters(new AdminPatientFilterData(
                 caseStatusFilter: 'open',
                 accountStatusFilter: 'active',
@@ -157,7 +156,7 @@ describe('admin patients split filters — repository', function (): void {
 
         Injury::factory()->forPatient($patientA)->create(['status' => 'active']);
 
-        $repo = app(IAdminPatientRepository::class);
+        $repo = app(AdminPatientRepository::class);
 
         $openIds = $repo->listAllWithFilters(new AdminPatientFilterData(caseStatusFilter: 'open'))
             ->pluck('id')
@@ -194,7 +193,7 @@ describe('admin patients split filters — repository', function (): void {
         Injury::factory()->forPatient($closedPatient)->create(['status' => 'closed']);
         Injury::factory()->forPatient($openPatient)->create(['status' => 'active']);
 
-        $repo = app(IAdminPatientRepository::class);
+        $repo = app(AdminPatientRepository::class);
 
         $openIds = $repo->listAllWithFilters(new AdminPatientFilterData(caseStatusFilter: 'open'))
             ->pluck('id')
@@ -214,7 +213,7 @@ describe('admin patients split filters — repository', function (): void {
             ->and($row->patients)->toHaveCount(2);
 
         Cache::flush();
-        $stats = app(IAdminPatientService::class)->stats();
+        $stats = app(AdminPatientService::class)->stats();
         expect($stats['total'])->toBe(1)
             ->and($stats['open'])->toBe(1)
             ->and($stats['closed'])->toBe(0);
@@ -238,8 +237,8 @@ describe('admin patients split filters — repository', function (): void {
             'therapist_id' => $therapist->user_id,
         ]);
 
-        $stats = app(IAdminPatientService::class)->stats();
-        $repo = app(IAdminPatientRepository::class);
+        $stats = app(AdminPatientService::class)->stats();
+        $repo = app(AdminPatientRepository::class);
 
         expect($stats['total'])->toBe(2)
             ->and($stats['active'])->toBe(1)
@@ -273,12 +272,12 @@ describe('admin patients split filters — repository', function (): void {
         ]);
         $injury = Injury::factory()->forPatient($patient)->create(['status' => 'active']);
 
-        $service = app(IAdminPatientService::class);
+        $service = app(AdminPatientService::class);
         expect($service->stats()['open'])->toBe(1)
             ->and(Cache::has(AdminPatientService::STATS_CACHE_KEY))->toBeTrue();
 
         $this->actingAs($therapistUser);
-        app(\App\Domains\Injuries\Interface\Services\IInjuryService::class)->closeCase($injury);
+        app(\App\Domains\Injuries\Services\InjuryService::class)->closeCase($injury);
 
         expect(Cache::has(AdminPatientService::STATS_CACHE_KEY))->toBeFalse()
             ->and($service->stats()['open'])->toBe(0)

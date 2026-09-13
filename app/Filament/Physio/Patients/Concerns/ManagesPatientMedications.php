@@ -10,7 +10,7 @@ use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
-use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\MedicationHistoryRecordRules;
@@ -184,7 +184,7 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $medication = app(IMedicationService::class)->findById($id);
+        $medication = app(MedicationService::class)->findById($id);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             return;
         }
@@ -239,7 +239,7 @@ trait ManagesPatientMedications
             MedicationHistoryRecordRules::messages(),
         );
 
-        $medication = app(IMedicationService::class)->findById($this->editingMedicationId);
+        $medication = app(MedicationService::class)->findById($this->editingMedicationId);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             return;
         }
@@ -274,7 +274,7 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $medication = app(IMedicationService::class)->findById($id);
+        $medication = app(MedicationService::class)->findById($id);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             return;
         }
@@ -305,7 +305,7 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $medication = app(IMedicationService::class)->findById($this->deletingMedicationId);
+        $medication = app(MedicationService::class)->findById($this->deletingMedicationId);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             $this->deletingMedicationId = null;
 
@@ -328,7 +328,7 @@ trait ManagesPatientMedications
             return;
         }
 
-        $this->medicationRecords = app(IMedicationService::class)
+        $this->medicationRecords = app(MedicationService::class)
             ->paginateForPatient(
                 (int) $patient->user_id,
                 $this->effectiveMedicationPage,
@@ -347,7 +347,7 @@ trait ManagesPatientMedications
             return;
         }
 
-        $this->medicationTotal = app(IMedicationService::class)
+        $this->medicationTotal = app(MedicationService::class)
             ->countForPatient((int) $patient->user_id);
         $this->loadMedicationPage();
     }

@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Services;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
-use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Str;
 
-class AnalyticsService implements IAnalyticsService
+class AnalyticsService
 {
     public function __construct(
-        private readonly IAnalyticsRepository $repository,
+        private readonly AnalyticsRepository $repository,
     ) {}
 
     public function getStatCards(AnalyticsFilterData $filter): array

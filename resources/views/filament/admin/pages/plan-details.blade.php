@@ -96,7 +96,7 @@
 
             $subscriptionsById[(string) $sub->id] = [
                 'id' => (int) $sub->id,
-                'therapist_name' => ($name = \App\Domains\Users\Presenters\UserNamePresenter::format($sub->therapist)) !== '' ? $name : '—',
+                'therapist_name' => ($name = $sub->therapist?->fullName() ?? '') !== '' ? $name : '—',
                 'therapist_email' => ($sub->therapist?->email ?? '') !== '' ? $sub->therapist->email : '—',
                 'plan_name' => $planName !== '' ? $planName : '—',
                 'total_price' => $formatMoney($sub->total_price),
@@ -355,7 +355,12 @@
                 <h2 id="plan-subscriptions-heading" class="plan-details-page__section-title">Subscriptions</h2>
 
                 @if ($plan->subscriptions->isEmpty())
-                    <p class="plan-details-page__empty">No subscriptions use this plan yet.</p>
+                    <x-ui.empty-state
+                        title="No subscriptions yet"
+                        description="No subscriptions use this plan yet."
+                        icon="clipboard-document-list"
+                        size="compact"
+                    />
                 @else
                     <div class="plan-details-page__table-wrap">
                         <table class="plan-details-page__table">
@@ -370,7 +375,7 @@
                             <tbody>
                                 @foreach ($plan->subscriptions as $sub)
                                     @php
-                                        $therapistName = $truncateCell(\App\Domains\Users\Presenters\UserNamePresenter::format($sub->therapist), 28);
+                                        $therapistName = $truncateCell($sub->therapist?->fullName() ?? '', 28);
                                         $therapistEmail = $truncateCell($sub->therapist?->email, 36);
                                     @endphp
                                     <tr>
@@ -459,13 +464,12 @@
                 </div>
 
                 @if (count($discountRows) === 0)
-                    <p class="plan-details-page__empty">
-                        @if ($discountTotalForPlan === 0)
-                            No discounts created for this plan yet.
-                        @else
-                            No discounts match the current filters.
-                        @endif
-                    </p>
+                    <x-ui.empty-state
+                        :title="$discountTotalForPlan === 0 ? 'No discounts yet' : 'No discounts match the current filters'"
+                        :description="$discountTotalForPlan === 0 ? 'No discounts created for this plan yet.' : 'Try adjusting or clearing your filters.'"
+                        icon="tag"
+                        size="compact"
+                    />
                 @else
                     <div class="plan-details-page__table-wrap">
                         <table class="plan-details-page__table">

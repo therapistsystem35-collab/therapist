@@ -14,14 +14,7 @@ final class UserNamePresenter
      */
     public static function format(?User $user): string
     {
-        if ($user === null) {
-            return '';
-        }
-
-        return collect([$user->first_name, $user->middle_name, $user->last_name])
-            ->filter(fn (?string $part): bool => $part !== null && trim($part) !== '')
-            ->map(fn (string $part): string => trim($part))
-            ->implode(' ');
+        return $user?->fullName() ?? '';
     }
 
     /**
@@ -29,15 +22,13 @@ final class UserNamePresenter
      */
     public static function formatPatient(?Patient $patient): string
     {
-        if ($patient === null) {
-            return '';
-        }
-
-        return self::format($patient->user);
+        return $patient?->fullName() ?? '';
     }
 
     /**
      * Get initials for a user, capitalized.
+     *
+     * Null users return "" for backward compatibility; empty-name users return "?".
      */
     public static function initials(?User $user): string
     {
@@ -45,12 +36,7 @@ final class UserNamePresenter
             return '';
         }
 
-        return mb_strtoupper(
-            collect([$user->first_name, $user->last_name])
-                ->filter(fn (?string $part): bool => $part !== null && trim($part) !== '')
-                ->map(fn (string $word): string => mb_substr(trim($word), 0, 1))
-                ->implode('')
-        );
+        return $user->initials();
     }
 
     /**

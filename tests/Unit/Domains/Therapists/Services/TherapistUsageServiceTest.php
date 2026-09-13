@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
+use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -46,7 +46,7 @@ it('returns daily patient and storage trends for the therapist', function (): vo
         'updated_at' => Carbon::parse('2026-04-09 11:00:00'),
     ])->saveQuietly();
 
-    $trends = app(ITherapistUsageService::class)->trendsForTherapist((int) $user->id, 30);
+    $trends = app(TherapistUsageService::class)->trendsForTherapist((int) $user->id, 30);
 
     $patientValues = array_combine($trends['patients']['labels'], $trends['patients']['values']);
     $storageValues = array_combine($trends['storage']['labels'], $trends['storage']['values']);
@@ -82,7 +82,7 @@ it('excludes another therapist activity from usage trends', function (): void {
         'created_at' => Carbon::parse('2026-04-09 11:00:00'),
     ]);
 
-    $trends = app(ITherapistUsageService::class)->trendsForTherapist((int) $user->id, 30);
+    $trends = app(TherapistUsageService::class)->trendsForTherapist((int) $user->id, 30);
 
     expect($trends['patients']['has_data'])->toBeFalse()
         ->and($trends['storage']['has_data'])->toBeFalse();
@@ -102,7 +102,7 @@ it('counts soft-deleted patients on their original create date', function (): vo
 
     $patient->delete();
 
-    $trends = app(ITherapistUsageService::class)->trendsForTherapist((int) $user->id, 30);
+    $trends = app(TherapistUsageService::class)->trendsForTherapist((int) $user->id, 30);
     $patientValues = array_combine($trends['patients']['labels'], $trends['patients']['values']);
 
     expect($trends['patients']['has_data'])->toBeTrue()

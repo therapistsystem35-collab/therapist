@@ -9,7 +9,7 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 
 final class RecordSubscriptionPlanAuditLogs
 {
@@ -20,7 +20,7 @@ final class RecordSubscriptionPlanAuditLogs
     private const ACTION_DELETED = 'subscription_plan.deleted';
 
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function handleCreated(SubscriptionPlanCreated $event): void

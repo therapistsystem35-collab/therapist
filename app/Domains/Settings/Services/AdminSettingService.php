@@ -7,17 +7,16 @@ namespace App\Domains\Settings\Services;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\Interface\Repositories\IAdminSettingRepository;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Repositories\AdminSettingRepository;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Support\AdminSettingDefaults;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 
-class AdminSettingService implements IAdminSettingService
+class AdminSettingService
 {
     public function __construct(
-        private readonly IAdminSettingRepository $repository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AdminSettingRepository $repository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function getOrCreate(): AdminSetting

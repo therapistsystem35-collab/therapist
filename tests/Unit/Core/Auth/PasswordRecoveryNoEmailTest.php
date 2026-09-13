@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Auth\Services\PasswordRecoveryService;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 
 it('audits password_recovery.no_email_on_file and returns true when skipping undeliverable email recovery', function (): void {
@@ -13,7 +13,7 @@ it('audits password_recovery.no_email_on_file and returns true when skipping und
         'phone' => '+96171234111',
     ]);
 
-    $auditLogService = Mockery::mock(IAuditLogService::class);
+    $auditLogService = Mockery::mock(AuditLogService::class);
     $auditLogService->shouldReceive('log')
         ->once()
         ->with(
@@ -37,7 +37,7 @@ it('audits password_recovery.no_email_on_file and returns true when skipping und
 it('detects users without a deliverable email address', function (): void {
     $service = new PasswordRecoveryService(
         app(IMessageChannel::class),
-        app(IAuditLogService::class),
+        app(AuditLogService::class),
     );
 
     $method = new ReflectionMethod(PasswordRecoveryService::class, 'userHasNoDeliverableEmail');
@@ -66,7 +66,7 @@ it('audits whatsapp delivery failure from the dispatch job', function (): void {
 
     $exception = new \App\Domains\Automation\Exceptions\MessageDeliveryException('WhatsApp delivery failed: test');
 
-    $auditLogService = Mockery::mock(IAuditLogService::class);
+    $auditLogService = Mockery::mock(AuditLogService::class);
     $auditLogService->shouldReceive('log')
         ->once()
         ->with(

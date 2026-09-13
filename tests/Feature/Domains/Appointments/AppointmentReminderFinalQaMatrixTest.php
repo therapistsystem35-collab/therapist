@@ -15,8 +15,8 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
-use App\Domains\Appointments\Interface\Services\IAppointmentService;
+use App\Domains\Appointments\Services\AppointmentReminderService;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -69,7 +69,7 @@ describe('C-04 C-09 fixed-time create around the batch clock', function (): void
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
         );
 
@@ -94,7 +94,7 @@ describe('C-04 C-09 fixed-time create around the batch clock', function (): void
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $before = app(IAppointmentService::class)->create(
+        $before = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
         );
         expect($before->reminder_job_id)->toBeNull();
@@ -108,7 +108,7 @@ describe('C-04 C-09 fixed-time create around the batch clock', function (): void
 
         Carbon::setTestNow(Carbon::create(2026, 7, 22, 8, 1, 0, 'Asia/Beirut'));
         Queue::fake();
-        $after = app(IAppointmentService::class)->create(
+        $after = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '16:00:00'),
         );
 
@@ -125,7 +125,7 @@ describe('C-07 C-08 create guards on both modes', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '08:00:00'),
         );
 
@@ -136,7 +136,7 @@ describe('C-07 C-08 create guards on both modes', function (): void {
     it('C-08 never arms a walk-in on a fixed-time therapist', function (): void {
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, null, '2026-07-26', '14:30:00'),
         );
 
@@ -152,7 +152,7 @@ describe('X-02 X-03 X-05 cancel on both modes', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 7, 30, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
@@ -176,7 +176,7 @@ describe('X-02 X-03 X-05 cancel on both modes', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 9, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
@@ -187,7 +187,7 @@ describe('X-02 X-03 X-05 cancel on both modes', function (): void {
         $service->cancel($appointment->id, $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->toBeNull();
-        app(IAppointmentReminderService::class)->send($appointment->id, (string) $jobId, 1);
+        app(AppointmentReminderService::class)->send($appointment->id, (string) $jobId, 1);
         expect($this->channel->attempts)->toBe(0);
     });
 
@@ -195,7 +195,7 @@ describe('X-02 X-03 X-05 cancel on both modes', function (): void {
         [$therapist] = $mode === 'fixed'
             ? reminderFixedTimeTherapist('08:00:00')
             : reminderTherapist();
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $service->create(
             reminderCreateData($therapist, null, '2026-07-26', '14:30:00'),
@@ -214,7 +214,7 @@ describe('D-02 D-03 D-04 delete', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 7, 30, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
@@ -242,7 +242,7 @@ describe('D-02 D-03 D-04 delete', function (): void {
         ]);
         $id = (int) $appointment->id;
 
-        app(IAppointmentService::class)->delete($id, $therapist->id);
+        app(AppointmentService::class)->delete($id, $therapist->id);
 
         expect(AppointmentSchedule::query()->find($id))->toBeNull();
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
@@ -251,7 +251,7 @@ describe('D-02 D-03 D-04 delete', function (): void {
     it('D-04 a delayed job for a deleted row no-ops instead of erroring', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'),
         );
@@ -260,7 +260,7 @@ describe('D-02 D-03 D-04 delete', function (): void {
 
         $service->delete($id, $therapist->id);
 
-        expect(fn () => app(IAppointmentReminderService::class)->send($id, $jobId, 1))
+        expect(fn () => app(AppointmentReminderService::class)->send($id, $jobId, 1))
             ->not->toThrow(Throwable::class);
         expect($this->channel->attempts)->toBe(0);
     });
@@ -270,13 +270,13 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
     it('R-05 relative mode recomputes when moved earlier inside the same calendar day before send', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-25', '18:00:00'),
         );
         $oldToken = $appointment->reminder_job_id;
         Queue::fake();
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, ['time' => '14:30:00']), $therapist->id);
+        app(AppointmentService::class)->update(qaUpdateData($appointment, ['time' => '14:30:00']), $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->not->toBe($oldToken);
         assertSingleReminderJobDelayedAt('2026-07-24 14:30:00');
@@ -286,12 +286,12 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 7, 30, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
         );
         expect($appointment->reminder_job_id)->toBeNull();
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, ['time' => '12:00:00']), $therapist->id);
+        app(AppointmentService::class)->update(qaUpdateData($appointment, ['time' => '12:00:00']), $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->toBeNull();
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
@@ -300,12 +300,12 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
     it('R-06 relative mode recomputes fresh when moved earlier into the previous calendar day', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'),
         );
         Queue::fake();
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, ['date' => '2026-07-25']), $therapist->id);
+        app(AppointmentService::class)->update(qaUpdateData($appointment, ['date' => '2026-07-25']), $therapist->id);
 
         assertSingleReminderJobDelayedAt('2026-07-24 14:30:00');
         expect($appointment->fresh()->date->format('Y-m-d'))->toBe('2026-07-25');
@@ -314,7 +314,7 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
     it('R-07 multiple reschedules before send leave only the final start armed', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-25', '14:30:00'),
         );
@@ -330,8 +330,8 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
             ->and($final->reminder_job_id)->not->toBe($secondToken);
         assertSingleReminderJobDelayedAt('2026-07-25 11:00:00');
 
-        app(IAppointmentReminderService::class)->send((int) $appointment->id, (string) $firstToken, 1);
-        app(IAppointmentReminderService::class)->send((int) $appointment->id, (string) $secondToken, 1);
+        app(AppointmentReminderService::class)->send((int) $appointment->id, (string) $firstToken, 1);
+        app(AppointmentReminderService::class)->send((int) $appointment->id, (string) $secondToken, 1);
         expect($this->channel->attempts)->toBe(0);
     });
 
@@ -339,7 +339,7 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 24, 9, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $viaForm = $service->create(reminderCreateData($therapist, $patient, '2026-07-27', '15:00:00'));
         $viaDrag = $service->create(reminderCreateData($therapist, $patient, '2026-07-27', '16:00:00'));
@@ -382,7 +382,7 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
         ]);
         $token = $appointment->reminder_job_id;
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, ['duration' => 90]), $therapist->id);
+        app(AppointmentService::class)->update(qaUpdateData($appointment, ['duration' => 90]), $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->toBe($token)
             ->and($appointment->fresh()->duration)->toBe(90);
@@ -403,7 +403,7 @@ describe('R-13 R-14 R-15 after send', function (): void {
             'reminder_sent_at' => now()->subHour(),
         ]);
 
-        app(IAppointmentService::class)->update(
+        app(AppointmentService::class)->update(
             qaUpdateData($appointment, ['date' => '2026-07-24', 'time' => '16:00:00']),
             $therapist->id,
         );
@@ -429,7 +429,7 @@ describe('R-13 R-14 R-15 after send', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, ['time' => '14:00:00']), $therapist->id);
+        app(AppointmentService::class)->update(qaUpdateData($appointment, ['time' => '14:00:00']), $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->toBe($token)
             ->and($appointment->fresh()->reminder_sent_at?->equalTo($sentAt))->toBeTrue();
@@ -440,7 +440,7 @@ describe('R-13 R-14 R-15 after send', function (): void {
     it('R-15 a second same-window move after a cross-window resend does not fire a third send', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $token = (string) Str::uuid();
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-25',
@@ -455,7 +455,7 @@ describe('R-13 R-14 R-15 after send', function (): void {
             ->and($afterCross->reminder_job_id)->not->toBe($token);
         $secondToken = $afterCross->reminder_job_id;
 
-        app(IAppointmentReminderService::class)->send((int) $afterCross->id, (string) $secondToken, 1);
+        app(AppointmentReminderService::class)->send((int) $afterCross->id, (string) $secondToken, 1);
         expect($this->channel->attempts)->toBe(1);
         $sentAt = $afterCross->fresh()->reminder_sent_at;
         expect($sentAt)->not->toBeNull();
@@ -481,7 +481,7 @@ describe('P-01 P-03 P-05 patient and location without time change', function ():
             : reminderTherapist();
         $patient = reminderPatient($therapist);
         $newPatient = reminderPatient($therapist, '+96170222222');
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $mode === 'fixed'
             ? $service->create(reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'))
@@ -509,7 +509,7 @@ describe('P-01 P-03 P-05 patient and location without time change', function ():
         [$therapist] = reminderTherapist('Maya', 'Haddad');
         $therapist->forceFill(['phone' => '+96170999999'])->save();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $service->create(reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'));
         $jobId = (string) $appointment->reminder_job_id;
@@ -522,7 +522,7 @@ describe('P-01 P-03 P-05 patient and location without time change', function ():
 
         expect($appointment->fresh()->reminder_job_id)->toBe($jobId);
 
-        app(IAppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);
 
         expect($this->channel->messages)->toHaveCount(1)
             ->and($this->channel->messages[0]->contentSid)->toBe('HX9d4f143b8247ede750a24492396b45ab')
@@ -545,7 +545,7 @@ describe('P-01 P-03 P-05 patient and location without time change', function ():
             'is_default' => true,
         ]);
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = $service->create(new \App\Domains\Appointments\DTO\CreateAppointmentData(
             therapistId: (int) $therapist->id,
             patientId: $patient->id,
@@ -564,7 +564,7 @@ describe('P-01 P-03 P-05 patient and location without time change', function ():
         $location->forceFill(['address' => 'New Address 99'])->save();
 
         expect($appointment->fresh()->reminder_job_id)->toBe($jobId);
-        app(IAppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);
 
         expect($this->channel->messages[0]->variables['5'])->toBe('New Address 99');
         $sentAt = $appointment->fresh()->reminder_sent_at;
@@ -601,7 +601,7 @@ describe('T-03 T-04 time plus identity at send', function (): void {
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, [
+        app(AppointmentService::class)->update(qaUpdateData($appointment, [
             'date' => '2026-07-26',
             'time' => '16:00:00',
             'updatePatient' => true,
@@ -613,7 +613,7 @@ describe('T-03 T-04 time plus identity at send', function (): void {
             ->and($fresh->patient_id)->toBe($newPatient->id);
         $newJobId = (string) $fresh->reminder_job_id;
 
-        app(IAppointmentReminderService::class)->send((int) $fresh->id, $newJobId, 1);
+        app(AppointmentReminderService::class)->send((int) $fresh->id, $newJobId, 1);
 
         expect($this->channel->messages)->toHaveCount(1)
             ->and($this->channel->messages[0]->to)->toBe('+96170222222')
@@ -639,14 +639,14 @@ describe('T-03 T-04 time plus identity at send', function (): void {
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
 
-        app(IAppointmentService::class)->update(qaUpdateData($appointment, [
+        app(AppointmentService::class)->update(qaUpdateData($appointment, [
             'date' => '2026-07-26',
             'locationType' => AppointmentLocationType::Private,
             'therapistLocationId' => null,
         ]), $therapist->id);
 
         $fresh = $appointment->fresh();
-        app(IAppointmentReminderService::class)->send((int) $fresh->id, (string) $fresh->reminder_job_id, 1);
+        app(AppointmentReminderService::class)->send((int) $fresh->id, (string) $fresh->reminder_job_id, 1);
 
         expect($this->channel->messages[0]->contentSid)->toBe('HX9d4f143b8247ede750a24492396b45ab')
             ->and($this->channel->messages[0]->variables)->toHaveCount(5)
@@ -660,7 +660,7 @@ describe('S-03 S-07 S-08 restore and double cancel', function (): void {
     it('S-03 sent then cancelled then restored after a same-window time move does not resend', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $sentAt = now()->subDay();
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-26',
@@ -681,7 +681,7 @@ describe('S-03 S-07 S-08 restore and double cancel', function (): void {
     it('S-07 cancelling twice does not raise a reminder cleanup error', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'),
         );
@@ -694,7 +694,7 @@ describe('S-03 S-07 S-08 restore and double cancel', function (): void {
         expect($appointment->fresh()->reminder_job_id)->toBeNull()
             ->and($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
 
-        app(IAppointmentReminderService::class)->invalidate((int) $appointment->id);
+        app(AppointmentReminderService::class)->invalidate((int) $appointment->id);
         expect($appointment->fresh()->reminder_job_id)->toBeNull();
     });
 
@@ -702,7 +702,7 @@ describe('S-03 S-07 S-08 restore and double cancel', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 8, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = reminderAppointment($therapist, $patient, [
             'date' => '2026-07-22',
             'time' => '15:00:00',
@@ -734,7 +734,7 @@ describe('M-02 M-03 M-04 missed and auto-complete', function (): void {
             'reminder_sent_at' => $sentAt,
         ]);
 
-        app(IAppointmentService::class)->markNoShow($appointment->id, $therapist->id);
+        app(AppointmentService::class)->markNoShow($appointment->id, $therapist->id);
 
         expect($appointment->fresh()->status)->toBe(AppointmentStatus::Missed)
             ->and($appointment->fresh()->reminder_sent_at?->equalTo($sentAt))->toBeTrue()
@@ -745,7 +745,7 @@ describe('M-02 M-03 M-04 missed and auto-complete', function (): void {
     it('M-03 auto-complete by the end-time job blocks a still-pending reminder send', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'),
         );
         $jobId = (string) $appointment->reminder_job_id;
@@ -756,7 +756,7 @@ describe('M-02 M-03 M-04 missed and auto-complete', function (): void {
         (new CloseAppointmentAtEndTimeJob((int) $appointment->id, $closeJobId))->handle();
 
         expect($appointment->fresh()->status)->toBe(AppointmentStatus::Completed);
-        app(IAppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);
         expect($this->channel->attempts)->toBe(0)
             ->and($appointment->fresh()->reminder_sent_at)->toBeNull();
     });
@@ -764,7 +764,7 @@ describe('M-02 M-03 M-04 missed and auto-complete', function (): void {
     it('M-04 missed then mark-scheduled is treated like cancel then restore', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $appointment = $service->create(
             reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'),
         );
@@ -788,7 +788,7 @@ describe('B-02 B-03 fixed-time batch mechanics', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $armed = $service->create(reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'));
         $oldToken = $armed->reminder_job_id;
@@ -837,9 +837,9 @@ describe('B-02 B-03 fixed-time batch mechanics', function (): void {
             'reminder_sent_at' => null,
         ]);
 
-        $real = app(IAppointmentReminderService::class);
+        $real = app(AppointmentReminderService::class);
         $calls = 0;
-        $mock = Mockery::mock(IAppointmentReminderService::class);
+        $mock = Mockery::mock(AppointmentReminderService::class);
         $mock->shouldReceive('queueForFixedTimeBatch')
             ->andReturnUsing(function (AppointmentSchedule $appointment) use ($real, &$calls): void {
                 $calls++;
@@ -848,7 +848,7 @@ describe('B-02 B-03 fixed-time batch mechanics', function (): void {
                 }
                 $real->queueForFixedTimeBatch($appointment);
             });
-        $this->app->instance(IAppointmentReminderService::class, $mock);
+        $this->app->instance(AppointmentReminderService::class, $mock);
 
         Queue::fake();
         $this->artisan(SendFixedTimeAppointmentRemindersCommand::class)->assertSuccessful();
@@ -867,7 +867,7 @@ describe('K-02 mode switch fixed to relative', function (): void {
         reminderBootstrapTestClock(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
         [$therapist] = reminderFixedTimeTherapist('08:00:00');
         $patient = reminderPatient($therapist);
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'),
         );
         expect($appointment->reminder_job_id)->toBeNull();
@@ -896,9 +896,9 @@ describe('V-05 V-07 chained content', function (): void {
         ]);
         $appointment->date = null;
 
-        $method = new ReflectionMethod(app(IAppointmentReminderService::class), 'buildReminderVariables');
+        $method = new ReflectionMethod(app(AppointmentReminderService::class), 'buildReminderVariables');
         $method->setAccessible(true);
-        $variables = $method->invoke(app(IAppointmentReminderService::class), $appointment, 'Rana Saleh');
+        $variables = $method->invoke(app(AppointmentReminderService::class), $appointment, 'Rana Saleh');
 
         expect($variables)->toHaveCount(6)
             ->and($variables['2'])->toBe('soon')
@@ -919,7 +919,7 @@ describe('V-05 V-07 chained content', function (): void {
         $oldPatient = reminderPatient($therapist, '+96170111111');
         $newPatient = reminderPatient($therapist, '+96170222222');
         $newPatient->user->forceFill(['first_name' => 'Karim', 'last_name' => 'Nassar'])->save();
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $appointment = $service->create(reminderCreateData($therapist, $oldPatient, '2026-07-25', '14:30:00'));
         $originalJobId = $appointment->reminder_job_id;
@@ -938,7 +938,7 @@ describe('V-05 V-07 chained content', function (): void {
         expect($fresh->reminder_job_id)->not->toBe($originalJobId);
         $newJobId = (string) $fresh->reminder_job_id;
 
-        app(IAppointmentReminderService::class)->send((int) $fresh->id, $newJobId, 1);
+        app(AppointmentReminderService::class)->send((int) $fresh->id, $newJobId, 1);
 
         expect($this->channel->messages)->toHaveCount(1)
             ->and($this->channel->messages[0]->to)->toBe('+96170222222')
@@ -963,7 +963,7 @@ describe('V-05 V-07 chained content', function (): void {
 describe('G-01 G-04 walk-in and historical mode', function (): void {
     it('G-01 walk-in stays unarmed across reschedule restore and mode switch', function (): void {
         [$therapist] = reminderTherapist();
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
         $walkIn = $service->create(reminderCreateData($therapist, null, '2026-07-26', '14:30:00'));
         expect($walkIn->reminder_job_id)->toBeNull();
 
@@ -986,7 +986,7 @@ describe('G-01 G-04 walk-in and historical mode', function (): void {
     it('G-04 appointments created under successive modes resolve only under the live mode at re-arm', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
-        $service = app(IAppointmentService::class);
+        $service = app(AppointmentService::class);
 
         $createdRelative = $service->create(reminderCreateData($therapist, $patient, '2026-07-26', '14:30:00'));
         expect($createdRelative->reminder_job_id)->not->toBeNull();

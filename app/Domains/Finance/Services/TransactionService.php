@@ -8,22 +8,20 @@ use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
-use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
-use App\Domains\Finance\Interface\Services\ITransactionService;
-use App\Domains\Finance\Models\Transaction;
+use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use App\Domains\Finance\Repositories\TransactionRepository;
+use App\Domains\Finance\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Validation\ValidationException;
 
-class TransactionService implements ITransactionService
+class TransactionService
 {
     public function __construct(
-        private readonly ITransactionRepository $transactionRepository,
-        private readonly ITransactionCategoryRepository $categoryRepository,
+        private readonly TransactionRepository $transactionRepository,
+        private readonly TransactionCategoryRepository $categoryRepository,
     ) {}
 
     public function listTransactions(

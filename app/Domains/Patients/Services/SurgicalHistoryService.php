@@ -7,15 +7,14 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
-use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
+use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 use App\Domains\Patients\Models\SurgicalHistory;
 use Illuminate\Database\Eloquent\Collection;
 
-class SurgicalHistoryService implements ISurgicalHistoryService
+class SurgicalHistoryService
 {
     public function __construct(
-        private readonly ISurgicalHistoryRepository $surgicalHistoryRepository,
+        private readonly SurgicalHistoryRepository $surgicalHistoryRepository,
     ) {}
 
     public function listForPatient(int $patientUserId): Collection

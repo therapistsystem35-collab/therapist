@@ -6,10 +6,9 @@ namespace App\Domains\Users\Services;
 
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
 use App\Domains\Users\Models\User;
 
-final class UserAccountStatusService implements IUserAccountStatusService
+final class UserAccountStatusService
 {
     public function hasKnownPassword(User $user): bool
     {

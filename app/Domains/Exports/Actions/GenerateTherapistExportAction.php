@@ -9,11 +9,11 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Exports\Support\TherapistExportZipBuilder;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
-use App\Domains\Patients\Interface\Services\IPatientDocumentService;
+use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
@@ -36,10 +36,10 @@ final class GenerateTherapistExportAction
     private const int PATIENT_LOOP_PROGRESS_CAP = 95;
 
     public function __construct(
-        private readonly IPatientDocumentService $patientDocumentService,
+        private readonly PatientDocumentService $patientDocumentService,
         private readonly ExportPatientRecordAction $exportPatientRecordAction,
         private readonly RenderTherapistExportCaseReportAction $renderCaseReportAction,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(TherapistExportRequest $request): void

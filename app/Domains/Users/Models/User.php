@@ -169,7 +169,32 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     public function getFilamentName(): string
     {
-        return \App\Domains\Users\Presenters\UserNamePresenter::format($this);
+        return $this->fullName();
+    }
+
+    /**
+     * Full display name from first, middle, and last name parts.
+     */
+    public function fullName(): string
+    {
+        return trim(implode(' ', array_filter(
+            array_map(
+                static fn (mixed $part): string => trim((string) $part),
+                [$this->first_name, $this->middle_name, $this->last_name],
+            ),
+            static fn (string $part): bool => $part !== '',
+        )));
+    }
+
+    /**
+     * Uppercase initials from first and last name (falls back to "?" when empty).
+     */
+    public function initials(): string
+    {
+        $fn = mb_strtoupper(mb_substr(trim((string) $this->first_name), 0, 1));
+        $ln = mb_strtoupper(mb_substr(trim((string) $this->last_name), 0, 1));
+
+        return ($fn.$ln) !== '' ? ($fn.$ln) : '?';
     }
 
     /**

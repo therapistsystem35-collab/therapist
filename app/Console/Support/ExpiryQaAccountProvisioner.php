@@ -7,7 +7,7 @@ namespace App\Console\Support;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
@@ -167,7 +167,7 @@ final class ExpiryQaAccountProvisioner
 
     private function ensurePlanSubscription(TherapistProfile $profile, User $user, SubscriptionPlan $plan): void
     {
-        $repository = app(ISubscriptionRepository::class);
+        $repository = app(SubscriptionRepository::class);
         $subscription = $repository->findLatestPlanSubscriptionForTherapist((int) $user->id);
 
         if ($subscription === null) {

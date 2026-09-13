@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Repositories;
 
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRepository
+class DiscountSubscriptionPlanRepository
 {
     public function create(array $data): DiscountSubscriptionPlan
     {

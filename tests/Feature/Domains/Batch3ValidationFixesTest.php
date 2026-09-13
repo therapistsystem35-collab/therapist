@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
@@ -218,9 +218,9 @@ describe('Batch 3 - storage quota', function (): void {
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
         $usedBytes = 3 * 1024 * 1024 * 1024;
-        expect(app(IStorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
+        expect(app(StorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
 
-        expect(fn () => app(IStorageService::class)->updateQuota(new UpdateStorageQuotaData(
+        expect(fn () => app(StorageService::class)->updateQuota(new UpdateStorageQuotaData(
             therapistProfileId: (int) $profile->id,
             quotaMb: 1024,
         )))->toThrow(QuotaBelowCurrentUsageException::class, 'below current usage');
@@ -242,7 +242,7 @@ describe('Batch 3 - storage quota', function (): void {
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
         $usedBytes = 3 * 1024 * 1024 * 1024;
-        expect(app(IStorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
+        expect(app(StorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
 
         $this->actingAs($admin);
 

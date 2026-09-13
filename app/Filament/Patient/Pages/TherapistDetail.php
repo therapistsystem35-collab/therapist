@@ -7,7 +7,7 @@ namespace App\Filament\Patient\Pages;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
+use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -41,7 +41,7 @@ class TherapistDetail extends Page
         abort_unless($patient instanceof Patient, 404);
 
         abort_unless(
-            app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), $decodedPatientId),
+            app(PatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), $decodedPatientId),
             403,
         );
 

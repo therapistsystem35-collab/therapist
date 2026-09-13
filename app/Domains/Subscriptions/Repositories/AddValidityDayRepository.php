@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Repositories;
 
-use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
-class AddValidityDayRepository implements IAddValidityDayRepository
+class AddValidityDayRepository
 {
     public function paginateForTherapist(int $therapistUserId, int $perPage, int $page = 1): LengthAwarePaginator
     {

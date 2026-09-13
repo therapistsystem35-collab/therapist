@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -15,13 +15,13 @@ final class NotificationBadge extends Component
 {
     public int $count = 0;
 
-    public function mount(INotificationService $notificationService): void
+    public function mount(NotificationService $notificationService): void
     {
         $this->refresh($notificationService);
     }
 
     #[On('refresh-sidebar')]
-    public function refresh(INotificationService $notificationService): void
+    public function refresh(NotificationService $notificationService): void
     {
         $user = Auth::user();
 

@@ -135,12 +135,32 @@
                 </button>
             </div>
 
-            <div class="empty-state" x-show="!loadingList && filteredExercises.length === 0" x-cloak>
-                <h3>No exercises found</h3>
-                <p
-                    x-text="libraryStats.total > 0 ? 'Try changing your search or filters to see more exercises.' : 'Create your first exercise using the New Exercise button.'"
-                ></p>
-            </div>
+            <x-ui.empty-state
+                title="No exercises found"
+                description="Try changing your search or filters to see more exercises."
+                icon="queue-list"
+                x-show="!loadingList && filteredExercises.length === 0 && libraryStats.total > 0"
+                x-cloak
+            >
+                <x-slot:actions>
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                        x-show="hasActiveFilters()"
+                        x-on:click="clearFilters()"
+                        x-cloak
+                    >
+                        <span class="pcd-btn__label">Reset filters</span>
+                    </button>
+                </x-slot:actions>
+            </x-ui.empty-state>
+            <x-ui.empty-state
+                title="No exercises found"
+                description="Create your first exercise using the New Exercise button."
+                icon="queue-list"
+                x-show="!loadingList && filteredExercises.length === 0 && libraryStats.total === 0"
+                x-cloak
+            />
         </div>
         </div>{{-- /wire:ignore library island --}}
 

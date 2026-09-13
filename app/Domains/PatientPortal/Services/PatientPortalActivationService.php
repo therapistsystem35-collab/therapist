@@ -6,19 +6,19 @@ namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
+use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class PatientPortalActivationService
 {
     public function __construct(
-        private readonly IAccountActivationService $activationService,
-        private readonly IUserAccountStatusService $userAccountStatus,
+        private readonly AccountActivationService $activationService,
+        private readonly UserAccountStatusService $userAccountStatus,
     ) {}
 
     public function buildContext(Patient $patient): PatientPortalActivationContextData

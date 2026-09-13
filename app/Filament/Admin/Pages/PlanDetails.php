@@ -14,8 +14,8 @@ use App\Domains\Subscriptions\DTO\UpdateDiscountStatusDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
@@ -81,17 +81,17 @@ class PlanDetails extends Page
 
     protected UpdateDiscountSubscriptionPlanStatusAction $toggleDiscountStatusAction;
 
-    protected ISubscriptionPlanRepository $planRepository;
+    protected SubscriptionPlanRepository $planRepository;
 
-    protected IDiscountSubscriptionPlanRepository $discountRepository;
+    protected DiscountSubscriptionPlanRepository $discountRepository;
 
     public function boot(
         UpdateSubscriptionPlanAction $updatePlanAction,
         DeleteSubscriptionPlanAction $deletePlanAction,
         CreateDiscountSubscriptionPlanAction $createDiscountAction,
         UpdateDiscountSubscriptionPlanStatusAction $toggleDiscountStatusAction,
-        ISubscriptionPlanRepository $planRepository,
-        IDiscountSubscriptionPlanRepository $discountRepository,
+        SubscriptionPlanRepository $planRepository,
+        DiscountSubscriptionPlanRepository $discountRepository,
     ): void {
         $this->updatePlanAction = $updatePlanAction;
         $this->deletePlanAction = $deletePlanAction;

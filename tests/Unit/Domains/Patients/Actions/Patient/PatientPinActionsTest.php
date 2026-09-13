@@ -12,7 +12,7 @@ use App\Domains\Patients\DTO\Patient\ReorderPinnedPatientsData;
 use App\Domains\Patients\DTO\Patient\UnpinPatientData;
 use App\Domains\Patients\Exceptions\InvalidPinnedPatientOrderException;
 use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PatientPinOrder;
@@ -181,7 +181,7 @@ it('clears pin on deactivate and recompacts siblings', function (): void {
         therapistUserId: $therapistUserId,
     ));
 
-    app(IPatientService::class)->deactivatePatient((int) $drop->id, $therapistUserId);
+    app(PatientService::class)->deactivatePatient((int) $drop->id, $therapistUserId);
 
     $drop->refresh();
     $keep->refresh();

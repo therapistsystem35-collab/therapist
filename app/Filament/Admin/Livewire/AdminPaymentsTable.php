@@ -6,8 +6,8 @@ namespace App\Filament\Admin\Livewire;
 
 use App\Domains\Subscriptions\Actions\UpdatePaymentAmountAction;
 use App\Domains\Subscriptions\DTO\UpdatePaymentAmountData;
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
-use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
+use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Filament\Concerns\NotifiesWithFilament;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -43,15 +43,15 @@ final class AdminPaymentsTable extends Component
         'amount' => '',
     ];
 
-    private IAdminBillingService $billingService;
+    private AdminBillingService $billingService;
 
-    private IPaymentRepository $paymentRepository;
+    private PaymentRepository $paymentRepository;
 
     private UpdatePaymentAmountAction $updatePaymentAmountAction;
 
     public function boot(
-        IAdminBillingService $billingService,
-        IPaymentRepository $paymentRepository,
+        AdminBillingService $billingService,
+        PaymentRepository $paymentRepository,
         UpdatePaymentAmountAction $updatePaymentAmountAction,
     ): void {
         $this->billingService = $billingService;

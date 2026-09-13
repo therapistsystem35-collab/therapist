@@ -8,7 +8,6 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -257,7 +256,7 @@ describe('NotificationDispatcher', function (): void {
             'first_name' => 'Ali',
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         expect($sentTo)->toBe('+9611111111');
@@ -281,7 +280,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $activationUrl = 'https://theralink.test/activate/sampletoken123';
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, $activationUrl, 'sampletoken123');
 
         expect($sentBody)->toContain($activationUrl)
@@ -315,7 +314,7 @@ describe('NotificationDispatcher', function (): void {
             'patient_id' => $patient->id,
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         expect($sentTo)->toBe('+9619876543');
@@ -341,7 +340,7 @@ describe('NotificationDispatcher', function (): void {
             'patient_id' => $patient->id,
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         $guardianUser->refresh();
@@ -380,7 +379,7 @@ describe('NotificationDispatcher', function (): void {
             'patient_id' => $childPatient->id,
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         $guardianUser->refresh();
@@ -397,7 +396,7 @@ describe('NotificationDispatcher', function (): void {
 
         $patientUser = User::factory()->patient()->create(['phone' => null]);
 
-        $dispatcher = new NotificationDispatcher($noOpChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($noOpChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
 
         expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123'))
             ->not->toThrow(\Throwable::class);
@@ -419,7 +418,7 @@ describe('NotificationDispatcher', function (): void {
 
         $patientUser = User::factory()->patient()->create(['phone' => '+9611111111']);
 
-        $dispatcher = new NotificationDispatcher($failChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($failChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
 
         expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123'))
             ->not->toThrow(\Throwable::class);
@@ -440,7 +439,7 @@ describe('SendPatientActivationAction — manual send', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class)->execute(
             new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -466,7 +465,7 @@ describe('SendPatientActivationAction — manual send', function (): void {
 
         Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -492,7 +491,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
@@ -517,7 +516,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 

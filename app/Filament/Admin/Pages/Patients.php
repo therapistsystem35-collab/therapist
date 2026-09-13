@@ -17,15 +17,14 @@ use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
@@ -172,16 +171,16 @@ class Patients extends Page
 
     public bool $addExistingSelected = false;
 
-    protected IAdminPatientService $service;
+    protected AdminPatientService $service;
 
-    protected IAdminPatientRepository $repository;
+    protected AdminPatientRepository $repository;
 
-    protected ITherapistUserSelectRepository $therapistUserSelectRepository;
+    protected TherapistUserSelectRepository $therapistUserSelectRepository;
 
     public function boot(
-        IAdminPatientService $service,
-        IAdminPatientRepository $repository,
-        ITherapistUserSelectRepository $therapistUserSelectRepository,
+        AdminPatientService $service,
+        AdminPatientRepository $repository,
+        TherapistUserSelectRepository $therapistUserSelectRepository,
     ): void {
         $this->service = $service;
         $this->repository = $repository;

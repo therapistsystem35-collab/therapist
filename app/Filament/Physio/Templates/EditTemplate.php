@@ -12,8 +12,8 @@ use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
@@ -77,15 +77,15 @@ class EditTemplate extends Page
 
     protected UpdateCustomTemplateAction $updateAction;
 
-    protected ITemplateService $templateService;
+    protected TemplateService $templateService;
 
-    protected IFormEntryService $formEntryService;
+    protected FormEntryService $formEntryService;
 
     public function boot(
         CreateCustomTemplateAction $createAction,
         UpdateCustomTemplateAction $updateAction,
-        ITemplateService $templateService,
-        IFormEntryService $formEntryService,
+        TemplateService $templateService,
+        FormEntryService $formEntryService,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;

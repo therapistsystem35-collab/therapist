@@ -9,7 +9,7 @@ use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
+use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Models\Transaction;
 
 class RecordSessionPaymentAction
@@ -17,7 +17,7 @@ class RecordSessionPaymentAction
     private const SESSION_FEES_CATEGORY = 'Session Fees';
 
     public function __construct(
-        private readonly ITransactionCategoryService $categoryService,
+        private readonly TransactionCategoryService $categoryService,
         private readonly CreateTransactionAction $createTransactionAction,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}

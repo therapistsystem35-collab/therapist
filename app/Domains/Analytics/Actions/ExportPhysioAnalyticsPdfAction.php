@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Actions;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Domains\Analytics\Services\AnalyticsService;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -14,7 +14,7 @@ use Carbon\Carbon;
 final class ExportPhysioAnalyticsPdfAction
 {
     public function __construct(
-        private readonly IAnalyticsService $analyticsService,
+        private readonly AnalyticsService $analyticsService,
     ) {}
 
     /**

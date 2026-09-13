@@ -6,23 +6,22 @@ namespace App\Domains\Patients\Actions\Admin;
 
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IGuardianService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\GuardianService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -40,10 +39,10 @@ use RuntimeException;
 class AdminCreatePatientAction
 {
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IGuardianService $guardianService,
-        private readonly INotificationService $notificationService,
+        private readonly PatientRepository $patientRepository,
+        private readonly AuditLogService $auditLogService,
+        private readonly GuardianService $guardianService,
+        private readonly NotificationService $notificationService,
         private readonly TherapistProfileUsageGuard $profileUsageGuard,
     ) {}
 

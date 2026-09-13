@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Services;
 
-use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Support\NameMetaphone;
 use Illuminate\Database\Eloquent\Builder;
 
-class NameSearchService implements INameSearchService
+class NameSearchService
 {
     private const float SIMILARITY_THRESHOLD = 0.3;
 

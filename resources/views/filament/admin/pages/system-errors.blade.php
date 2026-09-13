@@ -70,11 +70,11 @@
 
         <section class="system-errors-page__panel" aria-label="System errors">
             @if ($errors->isEmpty())
-                <div class="system-errors-page__empty">
-                    <x-filament::icon icon="heroicon-o-exclamation-triangle" aria-hidden="true" />
-                    <p class="system-errors-page__empty-title">No system errors recorded yet.</p>
-                    <p>Uncaught exceptions and operational failures will appear here.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No system errors recorded yet"
+                    description="Uncaught exceptions and operational failures will appear here."
+                    icon="exclamation-triangle"
+                />
             @else
                 <div class="system-errors-page__table-wrap" role="region" aria-label="System errors table" tabindex="0">
                     <table class="system-errors-page__table">

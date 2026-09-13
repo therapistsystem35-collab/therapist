@@ -107,13 +107,11 @@
             </p>
 
             @if ($submissions->isEmpty())
-                <div class="contact-submissions-page__empty">
-                    <x-filament::icon icon="heroicon-o-inbox" aria-hidden="true" />
-                    <p class="contact-submissions-page__empty-title">
-                        {{ $this->hasActiveFilters() ? 'No submissions match your filters.' : 'No contact submissions yet.' }}
-                    </p>
-                    <p>New public contact enquiries will appear here.</p>
-                </div>
+                <x-ui.empty-state
+                    :title="$this->hasActiveFilters() ? 'No submissions match your filters' : 'No contact submissions yet'"
+                    :description="$this->hasActiveFilters() ? 'Try adjusting your search or filters.' : 'New public contact enquiries will appear here.'"
+                    icon="inbox"
+                />
             @else
                 <div class="contact-submissions-page__table-wrap">
                     <table class="contact-submissions-page__table">

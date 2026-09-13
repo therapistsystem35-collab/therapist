@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Repositories;
 
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -17,7 +16,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class AnalyticsRepository implements IAnalyticsRepository
+class AnalyticsRepository
 {
     public const ANALYTICS_TTL_SECONDS = 120;
 
@@ -132,14 +131,14 @@ class AnalyticsRepository implements IAnalyticsRepository
                     ->count();
 
                 // Patients whose case window overlaps the selected period.
-                $activePatients = app(IPatientRepository::class)->countPatientsWithOpenCaseDuring(
+                $activePatients = app(PatientRepository::class)->countPatientsWithOpenCaseDuring(
                     $therapistId,
                     $from,
                     $to,
                 );
 
                 // Non-cancelled / non-missed appointments in the selected range.
-                $sessionsInPeriod = app(IAppointmentRepository::class)->countForWeek(
+                $sessionsInPeriod = app(AppointmentRepository::class)->countForWeek(
                     $therapistId,
                     $fromDate,
                     $toDate,

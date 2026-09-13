@@ -287,7 +287,11 @@
             @if (! ($showAddForm && $activeSection === 'chronic'))
               <tr>
                 <td colspan="5" class="mh-empty-row" data-label="">
-                  <p class="mh-empty-inline">No chronic conditions recorded yet.</p>
+                  <x-ui.empty-state
+                      title="No chronic conditions yet"
+                      icon="heart"
+                      size="compact"
+                  />
                 </td>
               </tr>
             @endif
@@ -470,7 +474,11 @@
             @if (! ($showAddForm && $activeSection === 'allergy'))
               <tr>
                 <td colspan="5" class="mh-empty-row" data-label="">
-                  <p class="mh-empty-inline">No allergy records yet.</p>
+                  <x-ui.empty-state
+                      title="No allergies yet"
+                      icon="exclamation-circle"
+                      size="compact"
+                  />
                 </td>
               </tr>
             @endif
@@ -675,7 +683,11 @@
             @if (! ($showAddForm && $activeSection === 'rehab'))
               <tr>
                 <td colspan="7" class="mh-empty-row" data-label="">
-                  <p class="mh-empty-inline">No rehabilitation records yet.</p>
+                  <x-ui.empty-state
+                      title="No rehab records yet"
+                      icon="arrow-path"
+                      size="compact"
+                  />
                 </td>
               </tr>
             @endif
@@ -894,7 +906,11 @@
             @if (! ($showAddForm && $activeSection === 'surgical'))
               <tr>
                 <td colspan="7" class="mh-empty-row" data-label="">
-                  <p class="mh-empty-inline">No surgical records yet.</p>
+                  <x-ui.empty-state
+                      title="No surgical records yet"
+                      icon="scissors"
+                      size="compact"
+                  />
                 </td>
               </tr>
             @endif

@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
-use App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription;
 
-final class ExpiryNoticeService implements IExpiryNoticeService
+final class ExpiryNoticeService
 {
     public function resolveForUser(User $user): ?ExpiryNoticeData
     {

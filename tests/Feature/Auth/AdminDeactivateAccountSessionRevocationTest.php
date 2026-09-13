@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Models\Session;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -114,7 +114,7 @@ it('revokes active sessions when a patient account is deactivated', function ():
         'last_activity' => now()->timestamp,
     ]);
 
-    app(IPatientService::class)->deactivatePatient((int) $patient->id, (int) $therapist->id);
+    app(PatientService::class)->deactivatePatient((int) $patient->id, (int) $therapist->id);
 
     expect(Session::query()->where('user_id', $patientUser->id)->count())->toBe(0)
         ->and($patientUser->fresh()->is_active)->toBeFalse();
@@ -150,7 +150,7 @@ it('does not revoke sessions when a patient account is reactivated', function ()
 
     $rememberBefore = $patientUser->fresh()->remember_token;
 
-    app(IPatientService::class)->reactivatePatient((int) $patient->id, (int) $therapist->id);
+    app(PatientService::class)->reactivatePatient((int) $patient->id, (int) $therapist->id);
 
     expect(Session::query()->where('user_id', $patientUser->id)->count())->toBe(1)
         ->and(Session::query()->where('id', $sessionId)->exists())->toBeTrue()

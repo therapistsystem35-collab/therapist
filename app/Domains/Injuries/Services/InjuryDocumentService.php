@@ -6,8 +6,7 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
-use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
-use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Support\CaseMutationGuard;
@@ -15,10 +14,10 @@ use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
 use Illuminate\Database\Eloquent\Collection;
 
-class InjuryDocumentService implements IInjuryDocumentService
+class InjuryDocumentService
 {
     public function __construct(
-        private readonly IInjuryDocumentRepository $injuryDocumentRepository,
+        private readonly InjuryDocumentRepository $injuryDocumentRepository,
     ) {}
 
     public function listForCase(int $injuryId): Collection

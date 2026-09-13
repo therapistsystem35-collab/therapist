@@ -5,18 +5,16 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Cache;
 
-final class PhysioPatientListService implements IPhysioPatientListService
+final class PhysioPatientListService
 {
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
+        private readonly PatientRepository $patientRepository,
     ) {}
 
     public function listForTherapist(

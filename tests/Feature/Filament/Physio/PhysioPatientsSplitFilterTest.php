@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -28,7 +28,7 @@ describe('physio patients split filters — repository', function (): void {
 
         $zeroCasePatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-        $repo = app(IPatientRepository::class);
+        $repo = app(PatientRepository::class);
 
         $openIds = $repo->listForTherapist(
             (int) $therapist->user_id,
@@ -72,7 +72,7 @@ describe('physio patients split filters — repository', function (): void {
             'therapist_id' => $therapist->user_id,
         ]);
 
-        $repo = app(IPatientRepository::class);
+        $repo = app(PatientRepository::class);
 
         $activeIds = $repo->listForTherapist(
             (int) $therapist->user_id,
@@ -110,7 +110,7 @@ describe('physio patients split filters — repository', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        $ids = app(IPatientRepository::class)
+        $ids = app(PatientRepository::class)
             ->listForTherapist(
                 (int) $therapist->user_id,
                 new PhysioPatientListFilterData(
@@ -144,7 +144,7 @@ describe('physio patients split filters — repository', function (): void {
 
         Injury::factory()->forPatient($patientA)->create(['status' => 'active']);
 
-        $repo = app(IPatientRepository::class);
+        $repo = app(PatientRepository::class);
 
         expect($repo->listForTherapist(
             (int) $therapistA->user_id,
@@ -166,8 +166,8 @@ describe('physio patients split filters — repository', function (): void {
 
         Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-        $service = app(IPhysioPatientListService::class);
-        $repo = app(IPatientRepository::class);
+        $service = app(PhysioPatientListService::class);
+        $repo = app(PatientRepository::class);
 
         expect($service->countOpenCasesForTherapist((int) $therapist->user_id))->toBe(1)
             ->and($service->countClosedCasesForTherapist((int) $therapist->user_id))->toBe(1)
@@ -358,7 +358,7 @@ describe('physio patients row badges — has_open_case hydration', function (): 
         Injury::factory()->forPatient($openPatient)->create(['status' => 'active']);
         Injury::factory()->forPatient($openPatient)->create(['status' => 'closed']);
 
-        $row = app(IPatientRepository::class)
+        $row = app(PatientRepository::class)
             ->listForTherapist((int) $therapist->user_id)
             ->getCollection()
             ->firstWhere('id', $openPatient->id);
@@ -378,7 +378,7 @@ describe('physio patients row badges — has_open_case hydration', function (): 
 
         $zeroCases = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-        $repo = app(IPatientRepository::class);
+        $repo = app(PatientRepository::class);
         $rows = $repo->listForTherapist((int) $therapist->user_id)->getCollection();
 
         $closedRow = $rows->firstWhere('id', $closedOnly->id);

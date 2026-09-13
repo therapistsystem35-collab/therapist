@@ -12,7 +12,7 @@ use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -211,7 +211,7 @@ final class PhysioExportController extends Controller
         $therapistUserId = (int) auth()->id();
 
         abort_unless(
-            app(IFeatureAccessService::class)->analyticsExportsEnabled($therapistUserId),
+            app(FeatureAccessService::class)->analyticsExportsEnabled($therapistUserId),
             403,
         );
     }

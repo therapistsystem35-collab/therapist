@@ -6,10 +6,10 @@ namespace App\Domains\Subscriptions\Actions;
 
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
+use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Support\ReferralGiftSupport;
 
@@ -17,8 +17,8 @@ final class GrantReferralGiftToTherapistAction
 {
     public function __construct(
         private readonly AssignManualDaysToTherapistAction $assignManualDaysAction,
-        private readonly INotificationRepository $notificationRepository,
-        private readonly ITherapistRepository $therapistRepository,
+        private readonly NotificationRepository $notificationRepository,
+        private readonly TherapistRepository $therapistRepository,
     ) {}
 
     public function execute(GrantReferralGiftData $data): Subscription

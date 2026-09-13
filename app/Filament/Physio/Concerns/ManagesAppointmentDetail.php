@@ -9,13 +9,13 @@ use App\Domains\Appointments\Actions\CompleteAppointmentAction;
 use App\Domains\Appointments\Actions\DeleteAppointmentAction;
 use App\Domains\Appointments\Actions\MarkNoShowAction;
 use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Throwable;
 
@@ -49,7 +49,7 @@ trait ManagesAppointmentDetail
             return null;
         }
 
-        return app(IAppointmentRepository::class)->findForTherapist(
+        return app(AppointmentRepository::class)->findForTherapist(
             $this->detailApptId,
             $this->appointmentDetailTherapistId(),
         )?->loadMissing([
@@ -78,7 +78,7 @@ trait ManagesAppointmentDetail
             ? $this->getLastSessionForPatient($patientUserId)
             : null;
 
-        $visitNumber = app(IAppointmentRepository::class)->visitNumberFor(
+        $visitNumber = app(AppointmentRepository::class)->visitNumberFor(
             $this->appointmentDetailTherapistId(),
             (int) $detail->id,
             $detail->patient_id !== null ? (int) $detail->patient_id : null,
@@ -105,7 +105,7 @@ trait ManagesAppointmentDetail
 
         $empty = ['lastSession' => null, 'daySessions' => []];
 
-        $appointment = app(IAppointmentRepository::class)->findForTherapist(
+        $appointment = app(AppointmentRepository::class)->findForTherapist(
             $id,
             $this->appointmentDetailTherapistId(),
         )?->loadMissing('patient.user:id,first_name,middle_name,last_name');
@@ -242,7 +242,7 @@ trait ManagesAppointmentDetail
 
     protected function findOwnedAppointmentOrNotify(int $id): ?AppointmentSchedule
     {
-        $appt = app(IAppointmentRepository::class)->findForTherapist(
+        $appt = app(AppointmentRepository::class)->findForTherapist(
             $id,
             $this->appointmentDetailTherapistId(),
         );
@@ -296,7 +296,7 @@ trait ManagesAppointmentDetail
     {
         $therapistId = $this->appointmentDetailTherapistId();
 
-        $sessions = app(ISessionService::class)->findDaySessionsForPatient(
+        $sessions = app(SessionService::class)->findDaySessionsForPatient(
             $therapistId,
             (int) $patient->user_id,
             $date,
@@ -306,7 +306,7 @@ trait ManagesAppointmentDetail
             return [];
         }
 
-        $payment = app(ITransactionService::class)->sumSessionPayments(
+        $payment = app(TransactionService::class)->sumSessionPayments(
             $therapistId,
             PatientPresenter::fullName($patient),
             $date,
@@ -356,6 +356,6 @@ trait ManagesAppointmentDetail
 
     private function getLastSessionForPatient(int $patientUserId): ?WorkoutSession
     {
-        return app(ISessionService::class)->findLastSessionForPatient($patientUserId);
+        return app(SessionService::class)->findLastSessionForPatient($patientUserId);
     }
 }

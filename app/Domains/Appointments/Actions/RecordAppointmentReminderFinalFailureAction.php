@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use Throwable;
 
 final class RecordAppointmentReminderFinalFailureAction
 {
     public function __construct(
-        private readonly IAppointmentReminderService $service,
+        private readonly AppointmentReminderService $service,
     ) {}
 
     public function execute(

@@ -6,7 +6,7 @@ namespace App\Console\Commands;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Settings\Models\AdminSetting;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -23,7 +23,7 @@ final class SendSubscriptionExpiryWhatsAppCommand extends Command
     protected $description = 'Queues therapist WhatsApp alerts for subscriptions expiring in less than 24 hours.';
 
     public function __construct(
-        private readonly IFeatureAccessService $featureAccessService,
+        private readonly FeatureAccessService $featureAccessService,
     ) {
         parent::__construct();
     }

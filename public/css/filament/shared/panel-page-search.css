@@ -145,13 +145,6 @@
     box-shadow: var(--panel-search-shadow);
 }
 
-.panel-page-search__empty {
-    margin: 0;
-    padding: 0.85rem 1rem;
-    font-size: 0.8125rem;
-    color: var(--panel-search-muted);
-}
-
 .panel-page-search__results {
     margin: 0;
     padding: 0.35rem;

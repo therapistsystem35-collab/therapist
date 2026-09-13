@@ -6,10 +6,9 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -175,10 +174,10 @@ function assertReminderJobDelayedImmediately(): void
 /**
  * @param  list<bool>  $markSentResults
  */
-function reminderRepositoryWithMarkSentResults(array $markSentResults): IAppointmentReminderRepository
+function reminderRepositoryWithMarkSentResults(array $markSentResults): AppointmentReminderRepository
 {
     $real = app(AppointmentReminderRepository::class);
-    $mock = Mockery::mock(IAppointmentReminderRepository::class);
+    $mock = Mockery::mock(AppointmentReminderRepository::class);
 
     foreach ([
         'findForExecution',

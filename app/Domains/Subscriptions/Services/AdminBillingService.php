@@ -4,22 +4,21 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
-use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
-final class AdminBillingService implements IAdminBillingService
+final class AdminBillingService
 {
     public const string STATS_GLOBAL_CACHE_KEY = 'admin:billing:stats_global';
 
     public const string MONTHLY_REVENUE_CACHE_PREFIX = 'admin:dashboard:monthly_revenue:';
 
     public function __construct(
-        private readonly IPaymentRepository $paymentRepository,
+        private readonly PaymentRepository $paymentRepository,
     ) {}
 
     public function listAll(array $filters): Collection

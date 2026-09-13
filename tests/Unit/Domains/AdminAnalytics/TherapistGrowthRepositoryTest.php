@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\AdminAnalytics\Interface\Repositories\ITherapistGrowthRepository;
+use App\Domains\AdminAnalytics\Repositories\TherapistGrowthRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -20,7 +20,7 @@ it('counts new therapists in a date range', function (): void {
         'created_at' => now()->subMonths(2),
     ]);
 
-    $repo = app(ITherapistGrowthRepository::class);
+    $repo = app(TherapistGrowthRepository::class);
     $count = $repo->countNewInRange(now()->startOfMonth(), now()->endOfMonth());
 
     expect($count)->toBe(1);
@@ -36,7 +36,7 @@ it('returns growth buckets for therapist sign-ups', function (): void {
         'created_at' => Carbon::parse('2026-07-02 10:00:00'),
     ]);
 
-    $repo = app(ITherapistGrowthRepository::class);
+    $repo = app(TherapistGrowthRepository::class);
     $buckets = $repo->getGrowthBuckets(
         Carbon::parse('2026-07-01')->startOfDay(),
         Carbon::parse('2026-07-03')->endOfDay(),

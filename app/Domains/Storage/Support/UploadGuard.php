@@ -7,8 +7,8 @@ namespace App\Domains\Storage\Support;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Storage\Repositories\StorageRepository;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -93,7 +93,7 @@ final class UploadGuard
         int $therapistProfileId,
         int $incomingFileBytes,
     ): StorageQuotaReservation {
-        $repository = app(IStorageRepository::class);
+        $repository = app(StorageRepository::class);
 
         if (! $repository->tryReserveBytes($therapistProfileId, $incomingFileBytes)) {
             $quotaMb = $repository->getQuotaMb($therapistProfileId);
@@ -121,7 +121,7 @@ final class UploadGuard
 
     public static function release(StorageQuotaReservation $reservation): void
     {
-        app(IStorageRepository::class)->releaseReservedBytes(
+        app(StorageRepository::class)->releaseReservedBytes(
             $reservation->therapistProfileId,
             $reservation->reservedBytes,
         );
@@ -178,7 +178,7 @@ final class UploadGuard
         int $incomingFileBytes,
     ): void {
         try {
-            app(IAuditLogService::class)->log(
+            app(AuditLogService::class)->log(
                 'storage.upload_blocked_quota',
                 actorId: auth()->id(),
                 newValues: [

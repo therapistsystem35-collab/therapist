@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Queries\GetCasePainChartQuery;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 it('returns hasChart false when there are fewer than 2 data points', function (): void {
-    $service = Mockery::mock(ISessionService::class);
+    $service = Mockery::mock(SessionService::class);
     $query = new GetCasePainChartQuery($service);
 
     $session = new WorkoutSession([
@@ -31,7 +31,7 @@ it('returns hasChart false when there are fewer than 2 data points', function ()
 });
 
 it('returns hasChart true and sorted points when 2 or more points exist', function (): void {
-    $service = Mockery::mock(ISessionService::class);
+    $service = Mockery::mock(SessionService::class);
     $query = new GetCasePainChartQuery($service);
 
     $session1 = new WorkoutSession([
@@ -69,7 +69,7 @@ it('returns hasChart true and sorted points when 2 or more points exist', functi
 });
 
 it('fetches sessions from sessionService when not provided', function (): void {
-    $service = Mockery::mock(ISessionService::class);
+    $service = Mockery::mock(SessionService::class);
     $service->shouldReceive('listForCase')->with(42)->andReturn(new Collection);
 
     $query = new GetCasePainChartQuery($service);

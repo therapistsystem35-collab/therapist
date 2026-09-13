@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Storage\Support\UploadGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Console\Command;
@@ -17,7 +17,7 @@ class ReconcileStorageUsage extends Command
     protected $description = 'Recalculate storage_used_bytes for all therapists from the file_usage ledger';
 
     public function __construct(
-        private readonly IStorageRepository $repository,
+        private readonly StorageRepository $repository,
     ) {
         parent::__construct();
     }

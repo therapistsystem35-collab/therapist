@@ -6,7 +6,7 @@ namespace Database\Seeders;
 
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -78,7 +78,7 @@ class DemoTherapistAccountSeeder extends Seeder
             ],
         );
 
-        $subscriptionRepository = app(ISubscriptionRepository::class);
+        $subscriptionRepository = app(SubscriptionRepository::class);
 
         $latestSubscription = $subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapist->id);
 

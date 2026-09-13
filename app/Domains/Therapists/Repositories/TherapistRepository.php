@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Repositories;
 
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
-use App\Domains\Users\Interface\Services\INameSearchService;
+use App\Domains\Users\Services\NameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
-class TherapistRepository implements ITherapistRepository
+class TherapistRepository
 {
     public function __construct(
-        private readonly INameSearchService $nameSearchService,
+        private readonly NameSearchService $nameSearchService,
     ) {}
 
     public function findById(int $id): TherapistProfile

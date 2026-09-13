@@ -6,12 +6,12 @@ namespace App\Domains\Subscriptions\Actions;
 
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\DTO\TherapistSubscribeResult;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSelfSubscriptionService;
+use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 
 final class SubscribeTherapistToPlanAction
 {
     public function __construct(
-        private readonly ITherapistSelfSubscriptionService $selfSubscriptionService,
+        private readonly TherapistSelfSubscriptionService $selfSubscriptionService,
     ) {}
 
     public function execute(SubscribeTherapistPlanData $data): TherapistSubscribeResult

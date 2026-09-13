@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
 use App\Domains\Patients\Models\MedicationHistory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class MedicationRepository implements IMedicationRepository
+class MedicationRepository
 {
     public function listForPatient(int $patientUserId): Collection
     {

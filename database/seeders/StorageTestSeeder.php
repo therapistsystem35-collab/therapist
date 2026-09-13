@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\UploadGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -95,8 +95,8 @@ final class StorageTestSeeder extends Seeder
             ->first();
 
         if ($warningProfile !== null) {
-            /** @var IStorageService $storageService */
-            $storageService = app(IStorageService::class);
+            /** @var StorageService $storageService */
+            $storageService = app(StorageService::class);
             $storageService->notifyAfterUpload($warningProfile->id, 'normal', 79.0);
         }
 

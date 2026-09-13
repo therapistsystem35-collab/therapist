@@ -6,10 +6,10 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -62,7 +62,7 @@ class PatientAppointmentsChain extends Page
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($this->patientId);
         $this->authorizePatientOwnership($this->patientId);
 
-        $patient = app(IPatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
+        $patient = app(PatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
         if ($patient === null) {
             abort(404);
         }
@@ -76,7 +76,7 @@ class PatientAppointmentsChain extends Page
      */
     public function getAppointmentsProperty(): Collection
     {
-        return app(IAppointmentRepository::class)->listForPatient(
+        return app(AppointmentRepository::class)->listForPatient(
             (int) auth()->id(),
             (int) $this->patient->id,
         );

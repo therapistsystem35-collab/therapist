@@ -279,7 +279,7 @@
                     'female' => 'Female',
                     default => null,
                 };
-                $patientAge = \App\Domains\Patients\Presenters\PatientPresenter::age($patient);
+                $patientAge = $patient?->age ?? 0;
                 $ageDisplay = $patient->user?->date_of_birth === null || $patientAge <= 0 ? null : (string) $patientAge;
 
                 $nextAppointment = $patient->appointments()
@@ -312,8 +312,8 @@
             {{-- header row --}}
             <div class="pp-header">
                 <div class="pp-header-identity">
-                    <div class="pp-avatar" aria-hidden="true">{{ \App\Domains\Patients\Presenters\PatientPresenter::initials($patient) }}</div>
-                    <h1 class="pp-header-name">{{ \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient) }}</h1>
+                    <div class="pp-avatar" aria-hidden="true">{{ $patient?->user?->initials() ?? '' }}</div>
+                    <h1 class="pp-header-name">{{ $patient?->fullName() ?? '' }}</h1>
                 </div>
                 <div class="pp-header-actions">
                     <a href="#section-cases" x-on:click.prevent="scrollToCases()" class="patient-mobile-action pp-btn-secondary">Cases</a>
@@ -422,7 +422,7 @@
 
         @include('filament.physio.patients.partials.export-modal', [
             'modalTitle' => 'Export patient record',
-            'modalSubtitle' => $patient ? \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient).' · File No '.$patient->file_no : null,
+            'modalSubtitle' => $patient ? $patient->fullName().' · File No '.$patient->file_no : null,
             'showScopeToggle' => true,
             'exportRoute' => 'filament.physio.exports.patient-record',
             'encryptedPatientId' => $encryptedPatientId,

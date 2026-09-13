@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Addons\Repositories;
 
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 
-final class TherapistAddonRepository implements ITherapistAddonRepository
+final class TherapistAddonRepository
 {
     public function create(array $data): TherapistAddon
     {

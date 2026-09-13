@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Repositories;
 
 use App\Domains\Subscriptions\Enums\PaymentStatus;
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
-class PaymentRepository implements IPaymentRepository
+class PaymentRepository
 {
     public function create(array $data): Payment
     {

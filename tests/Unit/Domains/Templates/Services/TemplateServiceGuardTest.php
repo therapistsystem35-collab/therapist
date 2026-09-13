@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
-use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Repositories\TemplateRepository;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -62,7 +62,7 @@ it('throws when deleting a custom template that has answered fields and leaves a
         ->whereIn('template_field_id', $fieldIds)
         ->pluck('id');
 
-    expect(fn () => app(ITemplateService::class)->deleteCustomTemplate($template))
+    expect(fn () => app(TemplateService::class)->deleteCustomTemplate($template))
         ->toThrow(TemplateHasAnsweredDataException::class);
 
     expect(DB::table('templates')->where('id', $template->id)->exists())->toBeTrue()
@@ -75,7 +75,7 @@ it('deactivates an owned custom template regardless of answered data', function 
     $patient = makePatient((int) $therapist->user_id);
     $template = makeAnsweredCustomTemplate((int) $therapist->user_id, (int) $patient->user_id);
 
-    app(ITemplateService::class)->deactivateTemplate(
+    app(TemplateService::class)->deactivateTemplate(
         $template,
         (int) $therapist->user_id,
     );
@@ -109,13 +109,13 @@ it('excludes deactivated templates from picker queries but not from direct load'
         'is_active' => true,
     ]);
 
-    $pickerResults = app(ITemplateRepository::class)
+    $pickerResults = app(TemplateRepository::class)
         ->getCustomTemplates((int) $therapist->user_id, 'case');
 
     expect($pickerResults->pluck('id'))->not->toContain($inactive->id)
         ->and($pickerResults->pluck('name'))->toContain('Active custom');
 
-    $loaded = app(ITemplateRepository::class)->findWithFields((int) $inactive->id);
+    $loaded = app(TemplateRepository::class)->findWithFields((int) $inactive->id);
 
     expect($loaded)->not->toBeNull()
         ->and($loaded->name)->toBe('Inactive custom');
@@ -135,7 +135,7 @@ it('still lists deactivated templates in the therapist library query', function 
         'is_active' => false,
     ]);
 
-    $library = app(ITemplateRepository::class)->getAllCustomTemplates((int) $therapist->user_id);
+    $library = app(TemplateRepository::class)->getAllCustomTemplates((int) $therapist->user_id);
 
     expect($library->pluck('id'))->toContain($inactive->id);
 });
@@ -155,7 +155,7 @@ it('throws when deactivating a template the caller does not own and leaves is_ac
         'is_active' => true,
     ]);
 
-    expect(fn () => app(ITemplateService::class)->deactivateTemplate(
+    expect(fn () => app(TemplateService::class)->deactivateTemplate(
         $template,
         (int) $intruder->user_id,
     ))->toThrow(TemplateCannotBeDeactivatedException::class, 'You cannot deactivate a template you do not own.');
@@ -177,17 +177,17 @@ it('allows a therapist to hide a shared system template without changing global 
         'is_active' => true,
     ]);
 
-    app(ITemplateService::class)->hideSystemTemplateForTherapist(
+    app(TemplateService::class)->hideSystemTemplateForTherapist(
         $system,
         (int) $therapist->user_id,
     );
 
     expect($system->fresh()->is_active)->toBeTrue()
-        ->and(app(ITemplateRepository::class)->isSystemTemplateHiddenForTherapist((int) $system->id, (int) $therapist->user_id))
+        ->and(app(TemplateRepository::class)->isSystemTemplateHiddenForTherapist((int) $system->id, (int) $therapist->user_id))
         ->toBeTrue()
-        ->and(app(ITemplateRepository::class)->listVisibleToTherapist((int) $therapist->user_id)->pluck('id'))
+        ->and(app(TemplateRepository::class)->listVisibleToTherapist((int) $therapist->user_id)->pluck('id'))
         ->toContain($system->id)
-        ->and(app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id)->pluck('id'))
+        ->and(app(TemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id)->pluck('id'))
         ->not->toContain($system->id);
 });
 
@@ -205,7 +205,7 @@ it('forbids non-admin users from deactivating system templates globally', functi
         'is_active' => true,
     ]);
 
-    expect(fn () => app(ITemplateService::class)->deactivateTemplate(
+    expect(fn () => app(TemplateService::class)->deactivateTemplate(
         $system,
         (int) $therapist->user_id,
     ))->toThrow(TemplateCannotBeDeactivatedException::class, 'System templates can only be deactivated by an administrator.');
@@ -227,7 +227,7 @@ it('allows an admin user to deactivate system templates', function () {
         'is_active' => true,
     ]);
 
-    app(ITemplateService::class)->deactivateTemplate(
+    app(TemplateService::class)->deactivateTemplate(
         $system,
         (int) $admin->id,
     );
@@ -249,7 +249,7 @@ it('activates a deactivated owned custom template', function () {
         'is_active' => false,
     ]);
 
-    app(ITemplateService::class)->activateTemplate(
+    app(TemplateService::class)->activateTemplate(
         $template,
         (int) $therapist->user_id,
     );
@@ -273,7 +273,7 @@ it('throws when activating a template the caller does not own and leaves is_acti
         'is_active' => false,
     ]);
 
-    expect(fn () => app(ITemplateService::class)->activateTemplate(
+    expect(fn () => app(TemplateService::class)->activateTemplate(
         $template,
         (int) $intruder->user_id,
     ))->toThrow(TemplateCannotBeDeactivatedException::class, 'You cannot deactivate a template you do not own.');
@@ -295,7 +295,7 @@ it('forbids non-admin users from activating system templates', function () {
         'is_active' => false,
     ]);
 
-    expect(fn () => app(ITemplateService::class)->activateTemplate(
+    expect(fn () => app(TemplateService::class)->activateTemplate(
         $system,
         (int) $therapist->user_id,
     ))->toThrow(TemplateCannotBeDeactivatedException::class, 'System templates can only be deactivated by an administrator.');
@@ -310,7 +310,7 @@ it('archives a field with answers while keeping form answers intact', function (
     $field = $template->fields->first();
     $answerCount = FormAnswer::query()->where('template_field_id', $field->id)->count();
 
-    $archived = app(ITemplateService::class)->archiveField($field);
+    $archived = app(TemplateService::class)->archiveField($field);
 
     expect($archived->archived_at)->not->toBeNull()
         ->and(TemplateField::query()->active()->where('template_id', $template->id)->count())->toBe(0)
@@ -340,7 +340,7 @@ it('hard-deletes an unanswered field via removeFieldFromTemplate', function () {
         'order_indx' => 1,
     ]);
 
-    app(ITemplateService::class)->removeFieldFromTemplate($field);
+    app(TemplateService::class)->removeFieldFromTemplate($field);
 
     expect(DB::table('template_fields')->where('id', $field->id)->exists())->toBeFalse();
 });
@@ -351,7 +351,7 @@ it('archives an answered field via removeFieldFromTemplate instead of deleting i
     $template = makeAnsweredCustomTemplate((int) $therapist->user_id, (int) $patient->user_id);
     $field = $template->fields->first();
 
-    app(ITemplateService::class)->removeFieldFromTemplate($field);
+    app(TemplateService::class)->removeFieldFromTemplate($field);
 
     expect(DB::table('template_fields')->where('id', $field->id)->exists())->toBeTrue()
         ->and($field->fresh()->archived_at)->not->toBeNull()
@@ -363,7 +363,7 @@ it('detects answered data at repository level for templates and fields', functio
     $patient = makePatient((int) $therapist->user_id);
     $template = makeAnsweredCustomTemplate((int) $therapist->user_id, (int) $patient->user_id);
     $field = $template->fields->first();
-    $repository = app(ITemplateRepository::class);
+    $repository = app(TemplateRepository::class);
 
     expect($repository->templateHasAnsweredData($template))->toBeTrue()
         ->and($repository->fieldHasAnsweredData($field))->toBeTrue();
@@ -392,7 +392,7 @@ it('rejects grid as a field type through domain normalization since it is seed-d
         'scale_step' => 1,
     ]];
 
-    expect(fn () => app(ITemplateService::class)->normalizeCustomTemplateFields($fields))
+    expect(fn () => app(TemplateService::class)->normalizeCustomTemplateFields($fields))
         ->toThrow(ValidationException::class);
 });
 
@@ -407,6 +407,6 @@ it('rejects a select option that exceeds the maximum length', function (): void 
         'scale_step' => 1,
     ]];
 
-    expect(fn () => app(ITemplateService::class)->normalizeCustomTemplateFields($fields))
+    expect(fn () => app(TemplateService::class)->normalizeCustomTemplateFields($fields))
         ->toThrow(ValidationException::class);
 });

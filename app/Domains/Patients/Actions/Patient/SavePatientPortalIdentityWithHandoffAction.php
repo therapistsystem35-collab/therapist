@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffResult;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
-use App\Domains\Patients\Interface\Services\IPatientIdentityService;
+use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,10 +29,10 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 class SavePatientPortalIdentityWithHandoffAction
 {
     public function __construct(
-        private readonly IPatientIdentityService $patientIdentityService,
+        private readonly PatientIdentityService $patientIdentityService,
         private readonly UpdateSharedPatientIdentityAction $updateSharedPatientIdentityAction,
         private readonly UpdatePatientProfileDetailsAction $updatePatientProfileDetailsAction,
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
     ) {}
 
     public function execute(SavePatientPortalIdentityWithHandoffData $data): SavePatientPortalIdentityWithHandoffResult

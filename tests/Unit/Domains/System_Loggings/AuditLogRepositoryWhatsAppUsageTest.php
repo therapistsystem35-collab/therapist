@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
+use App\Domains\System_Loggings\Repositories\AuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -92,7 +92,7 @@ describe('AuditLogRepository::whatsAppUsageCounts', function (): void {
         createWhatsAppReminderAudit($therapistA, $patientA, Carbon::parse('2026-06-11 09:00:00'));
         createWhatsAppReminderAudit($therapistB, $patientB, Carbon::parse('2026-06-11 10:00:00'));
 
-        $repository = app(IAuditLogRepository::class);
+        $repository = app(AuditLogRepository::class);
         $countsA = $repository->whatsAppUsageCounts((int) $therapistA->id, $from, $to);
         $countsB = $repository->whatsAppUsageCounts((int) $therapistB->id, $from, $to);
 
@@ -113,7 +113,7 @@ describe('AuditLogRepository::whatsAppUsageCounts', function (): void {
         createWhatsAppActivationAudit($patient, Carbon::parse('2026-06-10 10:00:00'));
         createWhatsAppResendAudit($patient, Carbon::parse('2026-06-10 10:01:00'));
 
-        $counts = app(IAuditLogRepository::class)->whatsAppUsageCounts((int) $therapistUser->id, $from, $to);
+        $counts = app(AuditLogRepository::class)->whatsAppUsageCounts((int) $therapistUser->id, $from, $to);
 
         expect($counts['activation'])->toBe(1)
             ->and($counts['reminders'])->toBe(0);
@@ -133,7 +133,7 @@ describe('AuditLogRepository::whatsAppUsageCounts', function (): void {
         createWhatsAppActivationAudit($patient, Carbon::parse('2026-06-10 23:59:59'));
         createWhatsAppActivationAudit($patient, Carbon::parse('2026-06-11 00:00:00'));
 
-        $counts = app(IAuditLogRepository::class)->whatsAppUsageCounts((int) $therapistUser->id, $from, $to);
+        $counts = app(AuditLogRepository::class)->whatsAppUsageCounts((int) $therapistUser->id, $from, $to);
 
         expect($counts['activation'])->toBe(2)
             ->and($counts['reminders'])->toBe(0);
@@ -142,7 +142,7 @@ describe('AuditLogRepository::whatsAppUsageCounts', function (): void {
     it('returns zeros for a therapist with no matching audit rows', function (): void {
         ['therapistUser' => $therapistUser] = createWhatsAppAuditTherapist();
 
-        $counts = app(IAuditLogRepository::class)->whatsAppUsageCounts(
+        $counts = app(AuditLogRepository::class)->whatsAppUsageCounts(
             (int) $therapistUser->id,
             Carbon::parse('2026-01-01')->startOfDay(),
             Carbon::parse('2026-12-31')->endOfDay(),

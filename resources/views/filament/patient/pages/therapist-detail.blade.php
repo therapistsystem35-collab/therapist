@@ -120,7 +120,11 @@
                 </div>
                 @endforeach
             @else
-                <p class="td-cases-empty">No cases on record yet.</p>
+                <x-ui.empty-state
+                    title="No cases yet"
+                    description="Cases opened by your therapist will appear here."
+                    icon="folder"
+                />
             @endif
         </section>
 

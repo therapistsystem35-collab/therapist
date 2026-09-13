@@ -6,8 +6,8 @@ namespace App\Filament\Admin\Pages\Therapist;
 
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Subscriptions\Enums\DiscountType;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
@@ -18,8 +18,8 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Therapists\Repositories\TherapistRepository;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
@@ -110,23 +110,23 @@ class Therapists extends Page
 
     protected ToggleTherapistStatusAction $toggleAction;
 
-    protected ITherapistService $therapistService;
+    protected TherapistService $therapistService;
 
-    protected ITherapistRepository $therapistRepository;
+    protected TherapistRepository $therapistRepository;
 
-    protected IDiscountSubscriptionPlanRepository $discountRepository;
+    protected DiscountSubscriptionPlanRepository $discountRepository;
 
-    protected ISubscriptionPlanRepository $planRepository;
+    protected SubscriptionPlanRepository $planRepository;
 
     public function boot(
         CreateTherapistAction $createAction,
         UpdateTherapistAction $updateAction,
         DeleteTherapistAction $deleteAction,
         ToggleTherapistStatusAction $toggleAction,
-        ITherapistService $therapistService,
-        ITherapistRepository $therapistRepository,
-        IDiscountSubscriptionPlanRepository $discountRepository,
-        ISubscriptionPlanRepository $planRepository,
+        TherapistService $therapistService,
+        TherapistRepository $therapistRepository,
+        DiscountSubscriptionPlanRepository $discountRepository,
+        SubscriptionPlanRepository $planRepository,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
 use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -63,7 +62,7 @@ function analyticsMakeActiveInjury(
 }
 
 beforeEach(function () {
-    $this->repo = app(IAnalyticsRepository::class);
+    $this->repo = app(AnalyticsRepository::class);
 });
 
 describe('getStatCards', function () {

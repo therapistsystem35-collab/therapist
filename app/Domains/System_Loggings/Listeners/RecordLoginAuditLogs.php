@@ -8,7 +8,7 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Events\Failed;
 
@@ -21,7 +21,7 @@ final class RecordLoginAuditLogs
     private const ACTION_LOGIN_BLOCKED = 'auth.login.blocked';
 
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function handleLoginFailed(Failed $event): void

@@ -9,7 +9,7 @@ use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
@@ -144,7 +144,7 @@ class Exercises extends Page
         return ExerciseDifficultyLevels::options();
     }
 
-    public function mount(IExerciseRepository $exerciseRepository): void
+    public function mount(ExerciseRepository $exerciseRepository): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 

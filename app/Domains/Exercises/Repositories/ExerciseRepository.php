@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Repositories;
 
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class ExerciseRepository implements IExerciseRepository
+class ExerciseRepository
 {
     /**
      * Columns needed for the physio library list (avoids loading unused attributes).

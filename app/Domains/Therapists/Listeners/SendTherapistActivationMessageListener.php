@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Listeners;
 
 use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Users\Enums\UserRole;
@@ -30,8 +30,8 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
 
     public function __construct(
         private readonly SendTherapistActivationMessageAction $sendMessageAction,
-        private readonly IAuditLogService $auditLogService,
-        private readonly INotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function handle(TherapistAccountCreated $event): void

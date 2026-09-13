@@ -10,14 +10,14 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Services\IAppointmentService;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
@@ -103,7 +103,7 @@ describe('appointment reminder arming', function (): void {
         [$therapist] = gatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::starterFeatures());
         $patient = gatingPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             gatingCreateData($therapist, $patient),
         );
 
@@ -116,7 +116,7 @@ describe('appointment reminder arming', function (): void {
         [$therapist] = gatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
         $patient = gatingPatient($therapist);
 
-        $appointment = app(IAppointmentService::class)->create(
+        $appointment = app(AppointmentService::class)->create(
             gatingCreateData($therapist, $patient),
         );
 
@@ -137,7 +137,7 @@ describe('appointment reminder arming', function (): void {
             'reminder_sent_at' => now()->subDay(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-26',
             time: '16:00:00',
@@ -164,7 +164,7 @@ describe('appointment reminder arming', function (): void {
             'reminder_sent_at' => now()->subDay(),
         ]);
 
-        app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        app(AppointmentService::class)->update(new UpdateAppointmentData(
             appointmentId: $appointment->id,
             date: '2026-07-26',
             time: '16:00:00',
@@ -191,7 +191,7 @@ describe('appointment reminder arming', function (): void {
             'reminder_sent_at' => null,
         ]);
 
-        app(IAppointmentService::class)->revertToScheduled($appointment->id, $therapist->id);
+        app(AppointmentService::class)->revertToScheduled($appointment->id, $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->toBeNull();
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
@@ -210,7 +210,7 @@ describe('appointment reminder arming', function (): void {
             'reminder_sent_at' => null,
         ]);
 
-        app(IAppointmentService::class)->revertToScheduled($appointment->id, $therapist->id);
+        app(AppointmentService::class)->revertToScheduled($appointment->id, $therapist->id);
 
         expect($appointment->fresh()->reminder_job_id)->not->toBeNull();
         Queue::assertPushed(SendAppointmentReminderJob::class);
@@ -298,7 +298,7 @@ describe('OTP and activation paths remain ungated', function (): void {
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
 
         (new DispatchPasswordResetOtpJob((int) $therapist->id, '123456', 'whatsapp', '+96170333333'))
-            ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class));
+            ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Services\AuditLogService::class));
     });
 
     it('still sends manual patient activation for a Starter-plan therapist', function (): void {
@@ -306,10 +306,10 @@ describe('OTP and activation paths remain ungated', function (): void {
         assignTherapistStarterPlan($therapistUser);
         $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
-        $dispatcher = $this->mock(INotificationDispatcher::class);
+        $dispatcher = $this->mock(NotificationDispatcher::class);
         $dispatcher->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $therapistUser->id,
                 firstName: 'Test',

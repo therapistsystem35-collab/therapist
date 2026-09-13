@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,8 +19,8 @@ use Illuminate\Support\Facades\Cache;
 class CleanupOrphanedPatientUserAction
 {
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly PatientRepository $patientRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(int $userId, int $actorUserId): void

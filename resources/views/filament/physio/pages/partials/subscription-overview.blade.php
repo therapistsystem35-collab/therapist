@@ -46,10 +46,11 @@
                     <canvas id="physio-usage-patients-chart"></canvas>
                 </div>
             @else
-                <div class="physio-subscription-usage__chart-empty">
-                    <x-heroicon-o-chart-bar class="physio-subscription-usage__chart-empty-icon" />
-                    <p>No new patients in the last 30 days.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No new patients in the last 30 days."
+                    icon="chart-bar"
+                    size="compact"
+                />
             @endif
         </div>
     </article>

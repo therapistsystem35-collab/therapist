@@ -69,7 +69,7 @@ describe('admin patient hard delete — impact summary', function (): void {
 
         $this->actingAs($admin);
 
-        $summary = app(\App\Domains\Patients\Interface\Services\IAdminPatientService::class)
+        $summary = app(\App\Domains\Patients\Services\AdminPatientService::class)
             ->describeHardDeleteImpact($patient->id);
 
         expect($summary->relationshipCount)->toBe(2)
@@ -181,7 +181,7 @@ describe('admin patient hard delete — full account wipe', function (): void {
 
         $this->actingAs($admin);
 
-        $summary = app(\App\Domains\Patients\Interface\Services\IAdminPatientService::class)
+        $summary = app(\App\Domains\Patients\Services\AdminPatientService::class)
             ->describeHardDeleteImpact($patient->id);
 
         expect($summary->exerciseDocuments)->toBe(1);
@@ -221,7 +221,7 @@ describe('admin patient hard delete — full account wipe', function (): void {
 
         $this->actingAs($admin);
 
-        $summary = app(\App\Domains\Patients\Interface\Services\IAdminPatientService::class)
+        $summary = app(\App\Domains\Patients\Services\AdminPatientService::class)
             ->describeHardDeleteImpact($patient->id);
 
         expect($summary->guardianOfOthersCount)->toBe(2)

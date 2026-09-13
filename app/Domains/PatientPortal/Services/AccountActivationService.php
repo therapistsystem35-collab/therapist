@@ -12,14 +12,13 @@ use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Support\PhoneNumberRules;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -29,7 +28,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-final class AccountActivationService implements IAccountActivationService
+final class AccountActivationService
 {
     public const string SENDER_RATE_LIMIT_MESSAGE = 'You have sent the maximum number of activation links for this hour. Please wait before sending more.';
 
@@ -52,9 +51,9 @@ final class AccountActivationService implements IAccountActivationService
     private const int EXPIRY_HOURS = 48;
 
     public function __construct(
-        private readonly IAdminSettingService $adminSettingService,
-        private readonly IPatientPortalRepository $repository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AdminSettingService $adminSettingService,
+        private readonly PatientPortalRepository $repository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function resolveActivationTargetUser(User $patientUser): User

@@ -118,7 +118,7 @@
         'female' => 'Female',
         default => null,
     };
-    $patientAge = \App\Domains\Patients\Presenters\PatientPresenter::age($patient);
+    $patientAge = $patient?->age ?? 0;
     $ageYrs = $patient->user?->date_of_birth && $patientAge > 0 ? $patientAge.' yrs' : null;
 
     $cases = $this->cases;

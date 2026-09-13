@@ -15,9 +15,8 @@ use App\Domains\Exports\Queries\GetTherapistExportStatusQuery;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
-use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Services\StorageService;
-use App\Domains\System_Loggings\Interface\Services\ITherapistWhatsAppUsageService;
+use App\Domains\System_Loggings\Services\TherapistWhatsAppUsageService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
@@ -25,8 +24,8 @@ use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Enums\DiscountType;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
@@ -41,8 +40,8 @@ use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\QuotaLimitRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Queries\LoadTherapistAdminDetailQuery;
@@ -275,9 +274,9 @@ class TherapistDetails extends Page
 
     protected ToggleTherapistStatusAction $toggleAction;
 
-    protected IStorageService $storageService;
+    protected StorageService $storageService;
 
-    protected IDiscountSubscriptionPlanRepository $discountRepository;
+    protected DiscountSubscriptionPlanRepository $discountRepository;
 
     protected AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction;
 
@@ -289,34 +288,34 @@ class TherapistDetails extends Page
 
     protected RemoveQuotaLimitAction $removeQuotaLimitAction;
 
-    protected IQuotaLimitRepository $quotaLimitRepository;
+    protected QuotaLimitRepository $quotaLimitRepository;
 
-    protected ITherapistRepository $therapistRepository;
+    protected TherapistRepository $therapistRepository;
 
-    protected ISubscriptionPlanRepository $planRepository;
+    protected SubscriptionPlanRepository $planRepository;
 
     protected ResendTherapistActivationAction $resendActivationAction;
 
     protected RequestTherapistExportAction $requestExportAction;
 
-    protected ITherapistWhatsAppUsageService $whatsappUsageService;
+    protected TherapistWhatsAppUsageService $whatsappUsageService;
 
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
-        IStorageService $storageService,
-        IDiscountSubscriptionPlanRepository $discountRepository,
+        StorageService $storageService,
+        DiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
         GrantReferralGiftToTherapistAction $grantReferralGiftAction,
         AddQuotaLimitAction $addQuotaLimitAction,
         RemoveQuotaLimitAction $removeQuotaLimitAction,
-        IQuotaLimitRepository $quotaLimitRepository,
-        ITherapistRepository $therapistRepository,
-        ISubscriptionPlanRepository $planRepository,
+        QuotaLimitRepository $quotaLimitRepository,
+        TherapistRepository $therapistRepository,
+        SubscriptionPlanRepository $planRepository,
         ResendTherapistActivationAction $resendActivationAction,
         RequestTherapistExportAction $requestExportAction,
-        ITherapistWhatsAppUsageService $whatsappUsageService,
+        TherapistWhatsAppUsageService $whatsappUsageService,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
@@ -495,7 +494,7 @@ class TherapistDetails extends Page
             return;
         }
 
-        $profile = app(ITherapistRepository::class)->findById((int) $this->therapistId);
+        $profile = app(TherapistRepository::class)->findById((int) $this->therapistId);
         $this->authorize('assignPlan', $profile);
         $this->authorize('assignForTherapist', Subscription::class);
 
@@ -571,7 +570,7 @@ class TherapistDetails extends Page
             return;
         }
 
-        $profile = app(ITherapistRepository::class)->findById((int) $this->therapistId);
+        $profile = app(TherapistRepository::class)->findById((int) $this->therapistId);
         $this->authorize('assignPlan', $profile);
         $this->authorize('assignForTherapist', Subscription::class);
 
@@ -639,7 +638,7 @@ class TherapistDetails extends Page
             return;
         }
 
-        $profile = app(ITherapistRepository::class)->findById((int) $this->therapistId);
+        $profile = app(TherapistRepository::class)->findById((int) $this->therapistId);
         $this->authorize('assignPlan', $profile);
         $this->authorize('assignForTherapist', Subscription::class);
 
@@ -1574,7 +1573,7 @@ class TherapistDetails extends Page
                 abort(404);
             }
 
-            $this->authorize('view', app(ITherapistRepository::class)->findById($therapistId));
+            $this->authorize('view', app(TherapistRepository::class)->findById($therapistId));
 
             $this->therapistUserId = $detail->therapistUserId;
             $this->therapistHasKnownPassword = $detail->therapistHasKnownPassword;

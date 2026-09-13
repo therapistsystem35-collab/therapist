@@ -11,8 +11,8 @@ use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
-use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Repositories\FormEntryRepository;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -69,7 +69,7 @@ it('assigns the same case template twice as independent rows', function () {
     ));
 
     expect($first->id)->not->toBe($second->id)
-        ->and(app(IFormEntryService::class)->listForCase((int) $case->id))->toHaveCount(2);
+        ->and(app(FormEntryService::class)->listForCase((int) $case->id))->toHaveCount(2);
 });
 
 it('assigns different templates to the same case', function () {
@@ -103,7 +103,7 @@ it('assigns different templates to the same case', function () {
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    $listed = app(IFormEntryService::class)->listForCase((int) $case->id);
+    $listed = app(FormEntryService::class)->listForCase((int) $case->id);
 
     expect($listed)->toHaveCount(2)
         ->and($listed->pluck('template_id')->sort()->values()->all())
@@ -136,8 +136,8 @@ it('assigns a session template independently of case assignments', function () {
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(app(IFormEntryService::class)->listForCase((int) $case->id))->toHaveCount(1)
-        ->and(app(IFormEntryService::class)->listForSession((int) $session->id))->toHaveCount(1)
+    expect(app(FormEntryService::class)->listForCase((int) $case->id))->toHaveCount(1)
+        ->and(app(FormEntryService::class)->listForSession((int) $session->id))->toHaveCount(1)
         ->and($sessionEntry->session_id)->toBe($session->id)
         ->and($sessionEntry->injury_id)->toBeNull();
 });
@@ -227,7 +227,7 @@ it('rejects assigning an inactive template while keeping existing rows loadable 
         therapistUserId: (int) $therapist->user_id,
     )))->toThrow(TemplateCannotBeAssignedException::class, 'Inactive templates cannot be assigned.');
 
-    expect(app(IFormEntryService::class)->findWithAnswers((int) $existing->id)?->id)->toBe($existing->id);
+    expect(app(FormEntryService::class)->findWithAnswers((int) $existing->id)?->id)->toBe($existing->id);
 });
 
 it('rejects assigning a session-only template to a case', function () {
@@ -267,7 +267,7 @@ it('rejects assigning a case-only template to a session', function () {
 });
 
 it('refuses to create a row with both injury_id and session_id set', function () {
-    expect(fn () => app(IFormEntryRepository::class)->createAssignment([
+    expect(fn () => app(FormEntryRepository::class)->createAssignment([
         'template_id' => 1,
         'injury_id' => 1,
         'session_id' => 2,
@@ -418,7 +418,7 @@ it('rejects case assignment when the therapist has hidden a shared system templa
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
@@ -450,7 +450,7 @@ it('rejects session assignment when the therapist has hidden a shared system tem
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(

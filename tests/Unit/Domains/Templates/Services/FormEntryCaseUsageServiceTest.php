@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 
@@ -39,7 +39,7 @@ it('activates and deactivates a case usage owned by the acting therapist', funct
 
     $entry = makeCaseUsageEntry((int) $therapist->user_id, (int) $patient->user_id, (int) $template->id, (int) $case->id);
 
-    $updated = app(IFormEntryService::class)->setCaseUsageActive(
+    $updated = app(FormEntryService::class)->setCaseUsageActive(
         (int) $entry->id,
         (int) $template->id,
         (int) $therapist->user_id,
@@ -48,7 +48,7 @@ it('activates and deactivates a case usage owned by the acting therapist', funct
 
     expect($updated->isActive())->toBeFalse();
 
-    $updated = app(IFormEntryService::class)->setCaseUsageActive(
+    $updated = app(FormEntryService::class)->setCaseUsageActive(
         (int) $entry->id,
         (int) $template->id,
         (int) $therapist->user_id,
@@ -76,7 +76,7 @@ it('throws when toggling a case usage owned by a different therapist and leaves 
 
     $entry = makeCaseUsageEntry((int) $therapist->user_id, (int) $patient->user_id, (int) $template->id, (int) $case->id);
 
-    expect(fn () => app(IFormEntryService::class)->setCaseUsageActive(
+    expect(fn () => app(FormEntryService::class)->setCaseUsageActive(
         (int) $entry->id,
         (int) $template->id,
         (int) $intruder->user_id,
@@ -115,7 +115,7 @@ it('deactivates a session assignment owned by the acting therapist through the g
         'filled_at' => null,
     ]);
 
-    $updated = app(IFormEntryService::class)->setAssignmentActive(
+    $updated = app(FormEntryService::class)->setAssignmentActive(
         (int) $entry->id,
         (int) $therapist->user_id,
         false,

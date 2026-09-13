@@ -7,12 +7,11 @@ namespace App\Domains\Notifications\Repositories;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Notifications\Models\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
-final class NotificationRepository implements INotificationRepository
+final class NotificationRepository
 {
     public function create(CreateNotificationData $data): Notification
     {

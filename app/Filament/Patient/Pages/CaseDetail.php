@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Patient\Pages;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
-use App\Domains\Sessions\Interface\Services\IPainProgressionService;
+use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
@@ -56,7 +56,7 @@ class CaseDetail extends Page
         abort_unless($patient instanceof Patient, 404);
 
         abort_unless(
-            app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id),
+            app(PatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id),
             403,
         );
 
@@ -144,7 +144,7 @@ class CaseDetail extends Page
             return [];
         }
 
-        return app(ITransactionService::class)->sessionPaymentPaidFlagsByDates(
+        return app(TransactionService::class)->sessionPaymentPaidFlagsByDates(
             $therapistId,
             $patientName,
             $dates->all(),
@@ -155,7 +155,7 @@ class CaseDetail extends Page
     {
         abort_unless(auth()->user()?->isPatient(), 403);
 
-        return app(IExerciseDocumentService::class)->temporaryUrlForPatient(
+        return app(ExerciseDocumentService::class)->temporaryUrlForPatient(
             documentId: $documentId,
             authenticatedUserId: (int) auth()->id(),
             patientId: $this->patientId,
@@ -167,7 +167,7 @@ class CaseDetail extends Page
     /**
      * Pain-progression chart payload for the patient progress summary block.
      * Delegates to PainProgressionService so the gate logic (≥2 sessions with
-     * any pain value) is kept in one place — see IPainProgressionService.
+     * any pain value) is kept in one place — see PainProgressionService.
      *
      * Zero new queries: injury.workoutSessions is already eager-loaded.
      *
@@ -181,7 +181,7 @@ class CaseDetail extends Page
     #[Computed]
     public function painProgressionPayload(): array
     {
-        return app(IPainProgressionService::class)
+        return app(PainProgressionService::class)
             ->buildChartPayload($this->injury->workoutSessions);
     }
 }

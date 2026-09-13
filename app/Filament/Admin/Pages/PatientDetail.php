@@ -10,7 +10,7 @@ use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
@@ -82,9 +82,9 @@ class PatientDetail extends Page
 
     public string $editPasswordConfirmation = '';
 
-    protected IAdminPatientService $service;
+    protected AdminPatientService $service;
 
-    public function boot(IAdminPatientService $service): void
+    public function boot(AdminPatientService $service): void
     {
         $this->service = $service;
     }

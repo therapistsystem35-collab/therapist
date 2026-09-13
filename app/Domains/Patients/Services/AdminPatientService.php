@@ -12,17 +12,16 @@ use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PatientSearchService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -31,7 +30,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use RuntimeException;
 
-class AdminPatientService implements IAdminPatientService
+class AdminPatientService
 {
     private const MAX_SEARCH_RESULTS = 20;
 
@@ -46,13 +45,13 @@ class AdminPatientService implements IAdminPatientService
     public const TOTAL_COUNT_CACHE_KEY = 'admin:patients:total_count';
 
     public function __construct(
-        private readonly IAdminPatientRepository $repository,
-        private readonly IPatientSearchService $patientSearchService,
-        private readonly IPatientService $patientService,
-        private readonly IPatientRepository $patientRepository,
+        private readonly AdminPatientRepository $repository,
+        private readonly PatientSearchService $patientSearchService,
+        private readonly PatientService $patientService,
+        private readonly PatientRepository $patientRepository,
         private readonly UnlinkPatientFromTherapistAction $unlinkPatientFromTherapistAction,
         private readonly HardDeletePatientAction $hardDeletePatientAction,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function list(

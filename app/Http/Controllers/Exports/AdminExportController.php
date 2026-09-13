@@ -6,14 +6,14 @@ namespace App\Http\Controllers\Exports;
 
 use App\Domains\AdminAnalytics\Actions\ExportAdminAnalyticsAction;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
-use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
 use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Exports\AdminPatientsExport;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
@@ -25,7 +25,7 @@ final class AdminExportController extends Controller
     public function analytics(
         Request $request,
         ExportAdminAnalyticsAction $action,
-        IAdminAnalyticsService $adminAnalyticsService,
+        AdminAnalyticsService $adminAnalyticsService,
     ): StreamedResponse {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
@@ -46,7 +46,7 @@ final class AdminExportController extends Controller
 
     public function patients(
         Request $request,
-        IAdminPatientRepository $repository,
+        AdminPatientRepository $repository,
     ): BinaryFileResponse {
         abort_unless(auth()->user()?->isAdmin(), 403);
 

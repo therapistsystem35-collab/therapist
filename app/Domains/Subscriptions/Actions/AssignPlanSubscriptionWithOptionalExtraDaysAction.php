@@ -7,7 +7,7 @@ namespace App\Domains\Subscriptions\Actions;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysResult;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\PlanDurationTokenParser;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
@@ -21,7 +21,7 @@ use Throwable;
 final class AssignPlanSubscriptionWithOptionalExtraDaysAction
 {
     public function __construct(
-        private readonly IDiscountSubscriptionPlanRepository $discounts,
+        private readonly DiscountSubscriptionPlanRepository $discounts,
         private readonly AssignPlanSubscriptionToTherapistAction $assignPlan,
         private readonly AssignManualDaysToTherapistAction $assignManualDays,
     ) {}

@@ -7,9 +7,9 @@ namespace App\Domains\Subscriptions\Services;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Throwable;
 use App\Core\ExceptionHandling\SystemErrorReporter;
@@ -18,8 +18,8 @@ final class SubscriptionExpiryWhatsAppSenderService
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IAdminSettingService $adminSettingService,
+        private readonly AuditLogService $auditLogService,
+        private readonly AdminSettingService $adminSettingService,
     ) {}
 
     public function sendIfStillDue(int $deliveryId): void

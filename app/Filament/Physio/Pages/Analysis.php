@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Domains\Analytics\Services\AnalyticsService;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
@@ -13,7 +13,7 @@ use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -79,11 +79,11 @@ class Analysis extends Page
     /** @var array<string, mixed> */
     public array $keyInsight = [];
 
-    private IAnalyticsService $analyticsService;
+    private AnalyticsService $analyticsService;
 
-    private IFeatureAccessService $featureAccessService;
+    private FeatureAccessService $featureAccessService;
 
-    public function boot(IAnalyticsService $analyticsService, IFeatureAccessService $featureAccessService): void
+    public function boot(AnalyticsService $analyticsService, FeatureAccessService $featureAccessService): void
     {
         $this->analyticsService = $analyticsService;
         $this->featureAccessService = $featureAccessService;

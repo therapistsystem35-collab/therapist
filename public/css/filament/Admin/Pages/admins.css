@@ -163,12 +163,6 @@ main.fi-main:has(.admins-page) {
     white-space: nowrap;
 }
 
-.admins-page__empty {
-    text-align: center;
-    padding: 2rem;
-    color: #9ca3af;
-}
-
 .admins-page__actions-col {
     width: 6.5rem;
     min-width: 6.5rem;

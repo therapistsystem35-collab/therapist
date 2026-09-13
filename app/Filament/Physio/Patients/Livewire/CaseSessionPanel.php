@@ -6,10 +6,10 @@ namespace App\Filament\Physio\Patients\Livewire;
 
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
@@ -20,13 +20,13 @@ use App\Domains\Sessions\Actions\UpdateSessionAction;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
-use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
-use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Services\SessionExerciseService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
-use App\Domains\Templates\Interface\Services\IFormEntryService;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\Transaction;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
@@ -167,7 +167,7 @@ class CaseSessionPanel extends Component
 
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)
+        $patient = app(PatientService::class)
             ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {
@@ -176,7 +176,7 @@ class CaseSessionPanel extends Component
 
         $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
 
-        $case = app(IInjuryService::class)
+        $case = app(InjuryService::class)
             ->findForPatient($caseId, $patient->user_id);
 
         if (! $case) {
@@ -185,7 +185,7 @@ class CaseSessionPanel extends Component
 
         $this->authorizeSessionBelongsToCase($sessionId, $caseId);
 
-        $session = app(ISessionService::class)
+        $session = app(SessionService::class)
             ->findById($sessionId);
 
         if (! $session || $session->injury_id !== $case->id) {
@@ -223,7 +223,7 @@ class CaseSessionPanel extends Component
             return new Collection;
         }
 
-        return app(IFormEntryService::class)->listForSession($this->sessionId);
+        return app(FormEntryService::class)->listForSession($this->sessionId);
     }
 
     /**
@@ -239,7 +239,7 @@ class CaseSessionPanel extends Component
             return null;
         }
 
-        return app(IPatientService::class)
+        return app(PatientService::class)
             ->findForTherapist($this->patientId, $this->therapistUserId());
     }
 
@@ -254,7 +254,7 @@ class CaseSessionPanel extends Component
             return null;
         }
 
-        $case = app(IInjuryService::class)
+        $case = app(InjuryService::class)
             ->findForPatient($this->caseId, (int) $patient->user_id);
 
         return $case;
@@ -266,7 +266,7 @@ class CaseSessionPanel extends Component
             return null;
         }
 
-        $session = app(ISessionService::class)->findById($this->sessionId);
+        $session = app(SessionService::class)->findById($this->sessionId);
 
         if ($session === null || $session->injury_id !== $this->caseId) {
             return null;
@@ -291,7 +291,7 @@ class CaseSessionPanel extends Component
             return ['total' => 0.0, 'count' => 0];
         }
 
-        return app(ITransactionService::class)->sumSessionPayments(
+        return app(TransactionService::class)->sumSessionPayments(
             $this->therapistUserId(),
             PatientPresenter::fullName($patient),
             $session->session_date->format('Y-m-d'),
@@ -305,7 +305,7 @@ class CaseSessionPanel extends Component
             return new Collection;
         }
 
-        return app(ISessionExerciseService::class)
+        return app(SessionExerciseService::class)
             ->listForSession($this->sessionId);
     }
 
@@ -379,7 +379,7 @@ class CaseSessionPanel extends Component
             );
         }
 
-        return app(IExerciseRepository::class)
+        return app(ExerciseRepository::class)
             ->allOrderedByName()
             ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
             ->values();
@@ -889,7 +889,7 @@ class CaseSessionPanel extends Component
 
     private function findOwnedSessionExercise(int $sessionExerciseId): SessionExercise
     {
-        $sessionExercise = app(ISessionExerciseService::class)->findById($sessionExerciseId);
+        $sessionExercise = app(SessionExerciseService::class)->findById($sessionExerciseId);
 
         abort_unless(
             $sessionExercise !== null && (int) $sessionExercise->session_id === $this->sessionId,

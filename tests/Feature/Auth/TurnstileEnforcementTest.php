@@ -6,7 +6,7 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Core\Security\Interface\Services\ITurnstileService;
 use App\Core\Security\Services\TurnstileService;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -69,7 +69,7 @@ function fakeCloudflareSiteverifyTimeout(): void
 
 function activationTokenFor(User $user): string
 {
-    $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+    $url = app(AccountActivationService::class)->issueActivationUrl($user);
 
     return (string) str($url)->afterLast('/activate/');
 }

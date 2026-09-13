@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Queries;
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Therapists\DTO\TherapistAdminDetailData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Enums\ReminderMode;
-use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\QuotaLimitRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
+use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use BackedEnum;
 use Illuminate\Support\Carbon;
@@ -21,10 +21,10 @@ use Illuminate\Support\Carbon;
 final class LoadTherapistAdminDetailQuery
 {
     public function __construct(
-        private readonly ITherapistRepository $therapists,
-        private readonly IPatientRepository $patients,
-        private readonly IQuotaLimitRepository $quotaLimits,
-        private readonly IUserAccountStatusService $userAccountStatus,
+        private readonly TherapistRepository $therapists,
+        private readonly PatientRepository $patients,
+        private readonly QuotaLimitRepository $quotaLimits,
+        private readonly UserAccountStatusService $userAccountStatus,
     ) {}
 
     public function execute(int $therapistProfileId): ?TherapistAdminDetailData

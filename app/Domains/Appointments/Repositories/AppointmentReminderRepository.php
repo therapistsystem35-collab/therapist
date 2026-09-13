@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
-final class AppointmentReminderRepository implements IAppointmentReminderRepository
+final class AppointmentReminderRepository
 {
     public function findForExecution(int $appointmentId): ?AppointmentSchedule
     {

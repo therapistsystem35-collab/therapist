@@ -10,10 +10,10 @@ use App\Domains\Exercises\Models\ExerciseImage;
 use App\Domains\Exercises\Support\ExerciseImageUploadValidator;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -23,8 +23,8 @@ use InvalidArgumentException;
 final class UploadExerciseImageFileAction
 {
     public function __construct(
-        private readonly IStorageService $storageService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly StorageService $storageService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(UploadExerciseImageFileData $data): ExerciseImage

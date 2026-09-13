@@ -10,8 +10,8 @@ use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
+use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Carbon;
@@ -48,14 +48,14 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     private const string OTP_FORMAT_PATTERN = '/^\d{6}$/';
 
-    private readonly IUserAccountStatusService $userAccountStatus;
+    private readonly UserAccountStatusService $userAccountStatus;
 
     public function __construct(
         private readonly IMessageChannel $channel,
-        private readonly IAuditLogService $auditLogService,
-        ?IUserAccountStatusService $userAccountStatus = null,
+        private readonly AuditLogService $auditLogService,
+        ?UserAccountStatusService $userAccountStatus = null,
     ) {
-        $this->userAccountStatus = $userAccountStatus ?? app(IUserAccountStatusService::class);
+        $this->userAccountStatus = $userAccountStatus ?? app(UserAccountStatusService::class);
     }
 
     public function initiateRecovery(string $input): bool

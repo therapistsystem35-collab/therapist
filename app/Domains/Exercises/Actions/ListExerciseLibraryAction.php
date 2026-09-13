@@ -6,7 +6,7 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\ListExerciseLibraryData;
 use App\Domains\Exercises\Enums\ExerciseApiPanel;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
@@ -17,7 +17,7 @@ use InvalidArgumentException;
 final class ListExerciseLibraryAction
 {
     public function __construct(
-        private readonly IExerciseRepository $exerciseRepository,
+        private readonly ExerciseRepository $exerciseRepository,
     ) {}
 
     /**

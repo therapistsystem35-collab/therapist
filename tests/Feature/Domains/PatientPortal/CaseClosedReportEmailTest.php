@@ -7,7 +7,7 @@ use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\PatientPortal\Jobs\SendPatientCaseReportEmailJob;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -162,7 +162,7 @@ it('defers an unapproved close and sends automatically after approval', function
             ->where('new_values->reason', 'not_approved')
             ->exists())->toBeTrue();
 
-    app(IPatientPortalService::class)->approveReportsAccess(
+    app(PatientPortalService::class)->approveReportsAccess(
         (int) $fixture['patient']->id,
         (int) $fixture['patient_user']->id,
     );

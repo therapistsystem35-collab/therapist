@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Presenters;
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Presenters\UserNamePresenter;
-use Carbon\Carbon;
 
 final class PatientPresenter
 {
@@ -16,7 +15,7 @@ final class PatientPresenter
      */
     public static function fullName(?Patient $patient): string
     {
-        return UserNamePresenter::formatPatient($patient);
+        return $patient?->fullName() ?? '';
     }
 
     /**
@@ -32,13 +31,7 @@ final class PatientPresenter
      */
     public static function age(?Patient $patient): int
     {
-        $dateOfBirth = $patient?->user?->date_of_birth;
-
-        if ($dateOfBirth === null) {
-            return 0;
-        }
-
-        return Carbon::parse($dateOfBirth)->age;
+        return $patient?->age ?? 0;
     }
 
     /**
@@ -46,7 +39,7 @@ final class PatientPresenter
      */
     public static function phone(?Patient $patient): ?string
     {
-        return $patient?->user?->phone;
+        return $patient?->phone;
     }
 
     /**
@@ -77,6 +70,6 @@ final class PatientPresenter
             });
         }
 
-        return app(IPatientRepository::class)->hasActiveInjury((int) $patient->id);
+        return app(PatientRepository::class)->hasActiveInjury((int) $patient->id);
     }
 }

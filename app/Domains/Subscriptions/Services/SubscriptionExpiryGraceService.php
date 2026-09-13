@@ -6,7 +6,7 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
+use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
@@ -24,7 +24,7 @@ final class SubscriptionExpiryGraceService
 
     public function __construct(
         private readonly AssignManualDaysToTherapistAction $assignManualDaysAction,
-        private readonly INotificationRepository $notificationRepository,
+        private readonly NotificationRepository $notificationRepository,
     ) {}
 
     /**

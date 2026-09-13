@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Exports\InactivePatientsExport;
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
@@ -143,7 +143,7 @@ it('exports inactive patients from live data independent of the widget cache', f
     [$therapist, $user] = analysisInactiveMakeTherapist();
     $patient = analysisInactiveSeedPatient($therapist, 45);
 
-    app(IAnalyticsRepository::class)->getInactivePatients($therapist->user_id);
+    app(AnalyticsRepository::class)->getInactivePatients($therapist->user_id);
 
     analysisInactiveMakeAppointment($therapist, $patient, [
         'date' => Carbon::today()->subDays(5)->toDateString(),

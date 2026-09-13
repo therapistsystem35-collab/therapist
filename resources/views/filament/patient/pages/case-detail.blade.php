@@ -324,7 +324,11 @@
                     @endforeach
                 </div>
             @else
-                <p class="cd-sessions-empty">No sessions recorded yet.</p>
+                <x-ui.empty-state
+                    title="No sessions yet"
+                    description="Sessions for this case will appear here once your therapist logs them."
+                    icon="calendar-days"
+                />
             @endif
         </section>
 
@@ -515,11 +519,21 @@
                                 @endif
                             </article>
                         @empty
-                            <p class="cd-session-exercises-empty">No exercises recorded for this session.</p>
+                            <x-ui.empty-state
+                                title="No exercises yet"
+                                description="No exercises recorded for this session."
+                                icon="heart"
+                                size="compact"
+                            />
                         @endforelse
                     </div>
                 @empty
-                    <p class="cd-session-exercises-empty">No sessions recorded yet.</p>
+                    <x-ui.empty-state
+                        title="No sessions yet"
+                        description="No sessions recorded yet."
+                        icon="calendar-days"
+                        size="compact"
+                    />
                 @endforelse
             </div>
 

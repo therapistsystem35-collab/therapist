@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Actions;
 
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 
 class DeleteTransactionAction
 {
     public function __construct(
-        private readonly ITransactionService $transactionService,
+        private readonly TransactionService $transactionService,
     ) {}
 
     /**

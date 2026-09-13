@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Services;
 
-use App\Domains\Sessions\Interface\Services\IPainProgressionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Support\Collection;
 
@@ -19,7 +18,7 @@ use Illuminate\Support\Collection;
  * Do NOT alter the gate or thresholds without also updating the physio page
  * and the tests in CaseSessionEmbedTest.php.
  */
-class PainProgressionService implements IPainProgressionService
+class PainProgressionService
 {
     /**
      * @param  Collection<int, WorkoutSession>  $sessions

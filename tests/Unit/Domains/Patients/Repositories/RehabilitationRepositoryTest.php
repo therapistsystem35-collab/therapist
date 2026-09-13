@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
+use App\Domains\Patients\Repositories\RehabilitationRepository;
 use App\Domains\Patients\Models\PreviousRehabilation;
 
 it('counts and paginates rehabilitation records for a patient', function (): void {
     $patient = makePatient();
-    $repository = app(IRehabilitationRepository::class);
+    $repository = app(RehabilitationRepository::class);
 
     PreviousRehabilation::factory()->count(5)->create(['user_id' => $patient->user_id]);
 

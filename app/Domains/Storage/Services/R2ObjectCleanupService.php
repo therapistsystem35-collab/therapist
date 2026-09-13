@@ -6,7 +6,7 @@ namespace App\Domains\Storage\Services;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -26,7 +26,7 @@ final class R2ObjectCleanupService
     ];
 
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**

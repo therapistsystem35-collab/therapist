@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
 use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Providers\AdminAnalyticsServiceProvider;
 use Illuminate\Support\Facades\Cache;
@@ -11,13 +10,13 @@ it('registers admin analytics service provider bindings', function (): void {
     $providers = require base_path('bootstrap/providers.php');
 
     expect($providers)->toContain(AdminAnalyticsServiceProvider::class)
-        ->and(app(IAdminAnalyticsService::class))->toBeInstanceOf(AdminAnalyticsService::class);
+        ->and(app(AdminAnalyticsService::class))->toBeInstanceOf(AdminAnalyticsService::class);
 });
 
 it('caches summary data under admin:analytics keys', function (): void {
     Cache::flush();
 
-    $service = app(IAdminAnalyticsService::class);
+    $service = app(AdminAnalyticsService::class);
     $filter = $service->buildFilter('monthly', '', '');
 
     $service->getSummary($filter);
@@ -30,7 +29,7 @@ it('caches summary data under admin:analytics keys', function (): void {
 it('reports insufficient revenue data when paid payments are below threshold', function (): void {
     Cache::flush();
 
-    $availability = app(IAdminAnalyticsService::class)->getRevenueAvailability();
+    $availability = app(AdminAnalyticsService::class)->getRevenueAvailability();
 
     expect($availability->hasSufficientData)->toBeFalse()
         ->and($availability->message)->toContain('Revenue analytics will populate');

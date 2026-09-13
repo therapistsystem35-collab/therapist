@@ -10,11 +10,11 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Repositories\FileUsageRepository;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
@@ -27,10 +27,10 @@ use Illuminate\Support\Facades\DB;
 final class UploadInjuryDocumentFileAction
 {
     public function __construct(
-        private readonly IStorageService $storageService,
+        private readonly StorageService $storageService,
         private readonly UploadInjuryDocumentAction $uploadInjuryDocumentAction,
-        private readonly IFileUsageRepository $fileUsageRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly FileUsageRepository $fileUsageRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(UploadInjuryDocumentFileData $data): InjuryDocument

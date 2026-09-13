@@ -6,7 +6,7 @@ namespace App\Domains\Notifications\Jobs;
 
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
+use App\Domains\Notifications\Repositories\NotificationRepository;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -37,7 +37,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
         public readonly array $recipientUserIds,
     ) {}
 
-    public function handle(INotificationRepository $notificationRepository): void
+    public function handle(NotificationRepository $notificationRepository): void
     {
         foreach ($this->recipientUserIds as $recipientUserId) {
             $toUserId = (int) $recipientUserId;

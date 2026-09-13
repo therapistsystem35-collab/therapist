@@ -245,16 +245,23 @@
             <div class="system-activity-page__loading" wire:loading.delay role="status">Updating activity…</div>
 
             @if ($activity->isEmpty())
-                <div class="system-activity-page__empty">
-                    <x-filament::icon icon="heroicon-o-clipboard-document-list" aria-hidden="true" />
-                    <p class="system-activity-page__empty-title">
-                        {{ $this->hasActiveFilters() ? 'No activity matches your filters.' : 'No activity recorded yet.' }}
-                    </p>
-                    <p>{{ $this->hasActiveFilters() ? 'Try another search or clear your filters to see more events.' : 'Events will appear here as people use the app and scheduled tasks run.' }}</p>
-                    @if ($this->hasActiveFilters())
-                        <button type="button" class="system-activity-page__details-button" wire:click="clearFilters">Clear filters</button>
-                    @endif
-                </div>
+                @if ($this->hasActiveFilters())
+                    <x-ui.empty-state
+                        title="No activity matches your filters"
+                        description="Try another search or clear your filters to see more events."
+                        icon="clipboard-document-list"
+                    >
+                        <x-slot:actions>
+                            <button type="button" class="system-activity-page__details-button" wire:click="clearFilters">Clear filters</button>
+                        </x-slot:actions>
+                    </x-ui.empty-state>
+                @else
+                    <x-ui.empty-state
+                        title="No activity recorded yet"
+                        description="Events will appear here as people use the app and scheduled tasks run."
+                        icon="clipboard-document-list"
+                    />
+                @endif
             @else
                 <div class="system-activity-page__table-wrap" role="region" aria-label="Activity feed" tabindex="0">
                     <table class="system-activity-page__table" role="table">

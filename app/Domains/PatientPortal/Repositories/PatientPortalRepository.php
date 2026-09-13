@@ -6,9 +6,7 @@ namespace App\Domains\PatientPortal\Repositories;
 
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
-
-final class PatientPortalRepository implements IPatientPortalRepository
+final class PatientPortalRepository
 {
     public function findWithUser(int $patientId): Patient
     {

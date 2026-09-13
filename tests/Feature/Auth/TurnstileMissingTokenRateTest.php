@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Models\User;
 use Illuminate\Log\Events\MessageLogged;
@@ -52,7 +52,7 @@ function missingTokenForgotPost(array $server = []): void
 
 function activationTokenForUser(User $user): string
 {
-    $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+    $url = app(AccountActivationService::class)->issueActivationUrl($user);
 
     return (string) str($url)->afterLast('/activate/');
 }

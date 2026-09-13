@@ -62,6 +62,27 @@ class TherapistProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Reminder sender display name: override, else linked user name, else "Therapist".
+     */
+    public function reminderDisplayName(): string
+    {
+        $override = trim((string) ($this->reminder_display_name ?? ''));
+
+        if ($override !== '') {
+            return $override;
+        }
+
+        $name = trim($this->user?->fullName() ?? '');
+
+        return $name !== '' ? $name : 'Therapist';
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->user?->phone;
+    }
+
     public function locations(): HasMany
     {
         return $this->hasMany(TherapistLocation::class);

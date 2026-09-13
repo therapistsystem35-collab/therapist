@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Domains\Therapists\Actions\UpdateTherapistPanelThemeAction;
-use App\Domains\Therapists\Interface\Services\ITherapistUiPreferenceService;
+use App\Domains\Therapists\Services\TherapistUiPreferenceService;
 use App\Domains\Users\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
@@ -18,9 +18,9 @@ final class PhysioThemeSelector extends Component
 {
     public string $currentTheme = 'colored';
 
-    protected ITherapistUiPreferenceService $therapistUiPreferenceService;
+    protected TherapistUiPreferenceService $therapistUiPreferenceService;
 
-    public function boot(ITherapistUiPreferenceService $therapistUiPreferenceService): void
+    public function boot(TherapistUiPreferenceService $therapistUiPreferenceService): void
     {
         $this->therapistUiPreferenceService = $therapistUiPreferenceService;
     }

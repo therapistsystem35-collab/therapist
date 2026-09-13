@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
 use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
 use App\Domains\Therapists\Actions\UpdateTherapistLocationAction;
 use App\Domains\Therapists\Actions\UpsertTherapistLocationAction;
 use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
-use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Therapists\Devices\Services\DeviceSessionService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
@@ -137,16 +137,16 @@ class Settings extends Page
 
     public string $formReminderTime = '';
 
-    protected IStorageService $storageService;
+    protected StorageService $storageService;
 
-    protected IDeviceSessionService $deviceSessionService;
+    protected DeviceSessionService $deviceSessionService;
 
-    protected IFeatureAccessService $featureAccessService;
+    protected FeatureAccessService $featureAccessService;
 
     public function boot(
-        IStorageService $storageService,
-        IDeviceSessionService $deviceSessionService,
-        IFeatureAccessService $featureAccessService,
+        StorageService $storageService,
+        DeviceSessionService $deviceSessionService,
+        FeatureAccessService $featureAccessService,
     ): void {
         $this->storageService = $storageService;
         $this->deviceSessionService = $deviceSessionService;
@@ -1057,7 +1057,7 @@ class Settings extends Page
             return 0;
         }
 
-        return app(IAppointmentRepository::class)->countForRange(
+        return app(AppointmentRepository::class)->countForRange(
             therapistId: $userId,
             start: now()->toDateString(),
             end: now()->copy()->addYears(10)->toDateString(),
@@ -1226,7 +1226,7 @@ class Settings extends Page
 
     private function locationForCurrentTherapist(int $locationId): ?TherapistLocation
     {
-        $location = app(ITherapistLocationService::class)->find($locationId);
+        $location = app(TherapistLocationService::class)->find($locationId);
         $profileId = Auth::user()?->therapistProfile?->id;
 
         if ($location === null || $profileId === null || (int) $location->therapist_profile_id !== (int) $profileId) {
@@ -1410,7 +1410,7 @@ class Settings extends Page
 
         $user->load('therapistProfile.locations');
 
-        return app(ITherapistLocationService::class)
+        return app(TherapistLocationService::class)
             ->locationsForTherapistUser($user)
             ->sortByDesc('is_default')
             ->values();

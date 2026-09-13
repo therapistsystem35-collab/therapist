@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
+use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -21,7 +21,7 @@ it('does not return custom templates belonging to another therapist', function (
         'is_default' => false,
     ]);
 
-    $results = app(ITemplateRepository::class)
+    $results = app(TemplateRepository::class)
         ->getCustomTemplates((int) $therapist2->user_id, 'case');
 
     expect($results)->toBeEmpty();
@@ -40,7 +40,7 @@ it('returns custom templates for the correct therapist and context', function ()
         'is_default' => false,
     ]);
 
-    $results = app(ITemplateRepository::class)
+    $results = app(TemplateRepository::class)
         ->getCustomTemplates((int) $therapist->user_id, 'case');
 
     expect($results->pluck('id'))->toContain($template->id);
@@ -69,7 +69,7 @@ it('returns only system templates for a given context', function () {
 
     $therapist = makeTherapistProfile();
 
-    $results = app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
+    $results = app(TemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('System case');
@@ -100,9 +100,9 @@ it('excludes therapist-hidden system templates from picker queries', function ()
         'is_active' => true,
     ]);
 
-    app(ITemplateRepository::class)->hideSystemTemplateForTherapist((int) $hidden->id, (int) $therapist->user_id);
+    app(TemplateRepository::class)->hideSystemTemplateForTherapist((int) $hidden->id, (int) $therapist->user_id);
 
-    $results = app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
+    $results = app(TemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('Visible system');
@@ -132,7 +132,7 @@ it('excludes inactive system templates from picker queries', function () {
         'is_active' => true,
     ]);
 
-    $results = app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
+    $results = app(TemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('Active system');
@@ -166,7 +166,7 @@ it('loads template fields ordered by order_indx', function () {
         ],
     ]);
 
-    $loaded = app(ITemplateRepository::class)->findWithFields((int) $template->id);
+    $loaded = app(TemplateRepository::class)->findWithFields((int) $template->id);
 
     expect($loaded)->not->toBeNull()
         ->and($loaded->fields->first()->label)->toBe('First');
@@ -196,7 +196,7 @@ it('lists only default templates for admin library', function () {
         'is_default' => false,
     ]);
 
-    $results = app(ITemplateRepository::class)->listAllForAdmin();
+    $results = app(TemplateRepository::class)->listAllForAdmin();
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('Admin default');
@@ -228,7 +228,7 @@ it('returns hidden system template ids only for the given therapist', function (
         'is_active' => true,
     ]);
 
-    $repository = app(ITemplateRepository::class);
+    $repository = app(TemplateRepository::class);
     $repository->hideSystemTemplateForTherapist((int) $hiddenForTherapist1->id, (int) $therapist1->user_id);
     $repository->hideSystemTemplateForTherapist((int) $hiddenForTherapist2->id, (int) $therapist2->user_id);
 
@@ -286,7 +286,7 @@ it('returns only template ids that have answered data', function (): void {
         'value' => 'Filled value',
     ]);
 
-    $repository = app(ITemplateRepository::class);
+    $repository = app(TemplateRepository::class);
 
     expect($repository->templateIdsWithAnsweredData([]))->toBe([])
         ->and($repository->templateIdsWithAnsweredData([(int) $unusedTemplate->id, (int) $usedTemplate->id]))

@@ -6,7 +6,7 @@ namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 
@@ -135,7 +135,7 @@ class DeviceDetectionService
             'last_seen_at' => now(),
         ]);
 
-        app(IAuditLogService::class)->log(
+        app(AuditLogService::class)->log(
             'device.new_login',
             $user,
             (int) $user->id,

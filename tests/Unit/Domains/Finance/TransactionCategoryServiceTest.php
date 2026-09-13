@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
+use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -26,7 +26,7 @@ beforeEach(function (): void {
 
 it('system-default categories are visible to any therapist', function (): void {
     $profile = catTherapist('visible-to-all@example.com');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $incomeCategories = $service->listForTherapist($profile->user_id, TransactionType::Income);
 
@@ -35,7 +35,7 @@ it('system-default categories are visible to any therapist', function (): void {
 });
 
 it('findSystemCategory returns seeded Session Fees income category', function (): void {
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $category = $service->findSystemCategory('Session Fees', TransactionType::Income);
 
@@ -46,14 +46,14 @@ it('findSystemCategory returns seeded Session Fees income category', function ()
 });
 
 it('findSystemCategory returns null for a nonexistent name', function (): void {
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     expect($service->findSystemCategory('Not A Real Category', TransactionType::Income))->toBeNull();
 });
 
 it('findSystemCategory ignores therapist-owned custom categories with the same name', function (): void {
     $profile = catTherapist('custom-session-fees@example.com');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $custom = $service->createCustomCategory('Session Fees', TransactionType::Income, $profile->user_id);
 
@@ -67,7 +67,7 @@ it('findSystemCategory ignores therapist-owned custom categories with the same n
 it('custom category is only visible to the creating therapist', function (): void {
     $profileA = catTherapist('cat-owner-a@example.com');
     $profileB = catTherapist('cat-owner-b@example.com');
-    $service  = app(ITransactionCategoryService::class);
+    $service  = app(TransactionCategoryService::class);
 
     $service->createCustomCategory('My Private Income', TransactionType::Income, $profileA->user_id);
 
@@ -80,7 +80,7 @@ it('custom category is only visible to the creating therapist', function (): voi
 
 it('rejects duplicate custom category name for the same therapist', function (): void {
     $profile = catTherapist('dup-cat@example.com');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $service->createCustomCategory('My Service', TransactionType::Income, $profile->user_id);
 
@@ -90,7 +90,7 @@ it('rejects duplicate custom category name for the same therapist', function ():
 
 it('allows same name in different types for same therapist', function (): void {
     $profile = catTherapist('same-name-diff-type@example.com');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $service->createCustomCategory('Consulting', TransactionType::Income, $profile->user_id);
     // Same name but different type — should NOT throw
@@ -102,7 +102,7 @@ it('allows same name in different types for same therapist', function (): void {
 it('allows same custom category name for two different therapists', function (): void {
     $profileA = catTherapist('shared-name-a@example.com');
     $profileB = catTherapist('shared-name-b@example.com');
-    $service  = app(ITransactionCategoryService::class);
+    $service  = app(TransactionCategoryService::class);
 
     $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileA->user_id);
     $catB = $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileB->user_id);
@@ -112,7 +112,7 @@ it('allows same custom category name for two different therapists', function ():
 
 it('rejects empty category name', function (): void {
     $profile = catTherapist('empty-name@example.com');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     expect(fn () => $service->createCustomCategory('   ', TransactionType::Income, $profile->user_id))
         ->toThrow(ValidationException::class);

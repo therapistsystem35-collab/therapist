@@ -7,9 +7,9 @@ namespace App\Domains\Subscriptions\Whish\Services;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -19,8 +19,8 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -29,11 +29,11 @@ final class WhishSubscriptionFulfillmentService
     public const PROVIDER = 'whish';
 
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly ISubscriptionRepository $subscriptionRepository,
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
-        private readonly IPaymentRepository $paymentRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly DiscountSubscriptionPlanRepository $discountRepository,
+        private readonly PaymentRepository $paymentRepository,
+        private readonly AuditLogService $auditLogService,
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
     ) {}
 

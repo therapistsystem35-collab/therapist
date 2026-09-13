@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -25,7 +25,7 @@ function sessionPaymentSumTherapist(string $email): User
 }
 
 function recordFee(
-    ITransactionService $service,
+    TransactionService $service,
     User $user,
     int $categoryId,
     string $description,
@@ -46,7 +46,7 @@ function recordFee(
 
 it('sums multiple matching Session Fees payments for one session', function (): void {
     $user = sessionPaymentSumTherapist('sum-multi@example.com');
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $sessionFees = TransactionCategory::query()
         ->whereNull('therapist_id')
         ->where('name', 'Session Fees')
@@ -63,7 +63,7 @@ it('sums multiple matching Session Fees payments for one session', function (): 
 
 it('excludes payments for a different patient or session date', function (): void {
     $user = sessionPaymentSumTherapist('sum-exclude-session@example.com');
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $sessionFees = TransactionCategory::query()
         ->whereNull('therapist_id')
         ->where('name', 'Session Fees')
@@ -81,7 +81,7 @@ it('excludes payments for a different patient or session date', function (): voi
 
 it('excludes non-Session Fees categories even with matching description', function (): void {
     $user = sessionPaymentSumTherapist('sum-exclude-cat@example.com');
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $sessionFees = TransactionCategory::query()
         ->whereNull('therapist_id')
         ->where('name', 'Session Fees')
@@ -102,7 +102,7 @@ it('excludes non-Session Fees categories even with matching description', functi
 
 it('escapes % and _ in patient names so they do not act as LIKE wildcards', function (): void {
     $user = sessionPaymentSumTherapist('sum-escape@example.com');
-    $service = app(ITransactionService::class);
+    $service = app(TransactionService::class);
     $sessionFees = TransactionCategory::query()
         ->whereNull('therapist_id')
         ->where('name', 'Session Fees')

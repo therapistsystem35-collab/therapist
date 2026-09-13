@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients as AdminPatientsPage;
@@ -193,7 +193,7 @@ describe('Task 13 fuzzy name search — Admin Therapists', function (): void {
             ->and($ids)->not->toContain($suspendedProfile->id);
 
         $repoIds = collect(
-            app(ITherapistRepository::class)->filterTherapists(
+            app(TherapistRepository::class)->filterTherapists(
                 new FilterTherapistsDTO(search: 'Husein', status: 'suspended', planId: null),
             )->items(),
         )->pluck('id')->all();

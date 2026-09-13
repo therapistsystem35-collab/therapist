@@ -7,19 +7,18 @@ namespace App\Domains\Automation\Services;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 
-final class NotificationDispatcher implements INotificationDispatcher
+final class NotificationDispatcher
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
-        private readonly IAdminSettingService $adminSettingService,
+        private readonly AdminSettingService $adminSettingService,
     ) {}
 
     public function sendActivationMessage(User $patient, string $activationUrl, string $activationToken): bool

@@ -180,13 +180,11 @@
     @endif
 
     @if ($paginator->total() === 0)
-        <p class="billing-page__empty">
-            @if ($paymentsUnfilteredCount === 0)
-                No payments yet.
-            @else
-                No payments match the selected filters.
-            @endif
-        </p>
+        <x-ui.empty-state
+            :title="$paymentsUnfilteredCount === 0 ? 'No payments yet' : 'No payments match the selected filters'"
+            :description="$paymentsUnfilteredCount === 0 ? 'Payments will appear here once therapists are billed.' : 'Try adjusting or clearing your filters.'"
+            icon="banknotes"
+        />
     @else
         <div class="billing-page__table-wrap">
             <table class="billing-page__table">

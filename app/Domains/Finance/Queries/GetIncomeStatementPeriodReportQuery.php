@@ -7,7 +7,7 @@ namespace App\Domains\Finance\Queries;
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
 use App\Domains\Finance\DTO\IncomeStatementPeriodRange;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 
 /**
@@ -17,7 +17,7 @@ use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 final class GetIncomeStatementPeriodReportQuery
 {
     public function __construct(
-        private readonly ITransactionService $transactions,
+        private readonly TransactionService $transactions,
         private readonly IncomeStatementPeriodResolver $periods,
     ) {}
 

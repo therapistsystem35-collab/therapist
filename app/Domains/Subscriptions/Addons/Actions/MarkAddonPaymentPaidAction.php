@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Actions;
 
-use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository;
+use App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonPayment;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use DomainException;
@@ -12,7 +12,7 @@ use DomainException;
 final class MarkAddonPaymentPaidAction
 {
     public function __construct(
-        private readonly IAddonPaymentRepository $paymentRepository,
+        private readonly AddonPaymentRepository $paymentRepository,
     ) {}
 
     public function execute(AddonPayment $payment, ?string $transactionId = null): AddonPayment

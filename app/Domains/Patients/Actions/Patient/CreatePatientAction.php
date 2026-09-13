@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Users\Support\NameCasing;
@@ -20,8 +20,8 @@ use Illuminate\Validation\ValidationException;
 class CreatePatientAction
 {
     public function __construct(
-        private readonly IPatientService $patientService,
-        private readonly INotificationService $notificationService,
+        private readonly PatientService $patientService,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function execute(

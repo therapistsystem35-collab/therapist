@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsFilterData;
-use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
+use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -57,9 +57,9 @@ class Analytics extends Page
     /** @var array<string, mixed> */
     public array $storageOverview = [];
 
-    protected IAdminAnalyticsService $adminAnalyticsService;
+    protected AdminAnalyticsService $adminAnalyticsService;
 
-    public function boot(IAdminAnalyticsService $adminAnalyticsService): void
+    public function boot(AdminAnalyticsService $adminAnalyticsService): void
     {
         $this->adminAnalyticsService = $adminAnalyticsService;
     }
@@ -113,7 +113,7 @@ class Analytics extends Page
      */
     public function getCacheMetaProperty(): array
     {
-        $seconds = app(IAdminAnalyticsService::class)->cacheTtlSeconds();
+        $seconds = app(AdminAnalyticsService::class)->cacheTtlSeconds();
         $minutes = (int) round($seconds / 60);
 
         return [

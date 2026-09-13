@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\Carbon;
 
@@ -19,13 +19,13 @@ trait ManagesLegacyCalendarViews
     /** @legacy-inactive */
     protected ?array $cachedHourSlots = null;
 
-    protected function appointmentLegacyRepository(): IAppointmentRepository
+    protected function appointmentLegacyRepository(): AppointmentRepository
     {
         if (isset($this->repository)) {
             return $this->repository;
         }
 
-        return app(IAppointmentRepository::class);
+        return app(AppointmentRepository::class);
     }
 
     protected function legacyTherapistId(): int

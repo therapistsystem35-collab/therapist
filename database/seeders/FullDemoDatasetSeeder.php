@@ -18,7 +18,7 @@ use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
@@ -65,7 +65,7 @@ class FullDemoDatasetSeeder extends Seeder
 
     private string $passwordHash = '';
 
-    private IPatientRepository $patientRepository;
+    private PatientRepository $patientRepository;
 
     /** @var array<string, TransactionCategory> */
     private array $categories = [];
@@ -101,7 +101,7 @@ class FullDemoDatasetSeeder extends Seeder
         NotificationFacade::fake();
 
         $this->scale = FullDemoScale::fromEnvironment();
-        $this->patientRepository = app(IPatientRepository::class);
+        $this->patientRepository = app(PatientRepository::class);
         $this->passwordHash = Hash::make('password');
 
         $startedAt = microtime(true);

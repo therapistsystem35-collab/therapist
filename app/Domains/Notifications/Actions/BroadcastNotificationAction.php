@@ -6,11 +6,11 @@ namespace App\Domains\Notifications\Actions;
 
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
@@ -21,8 +21,8 @@ final class BroadcastNotificationAction
     private const int AUDIT_BODY_MAX_CHARS = 200;
 
     public function __construct(
-        private readonly INotificationService $notificationService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly NotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**

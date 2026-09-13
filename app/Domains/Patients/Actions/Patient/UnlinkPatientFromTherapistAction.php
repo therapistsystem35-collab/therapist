@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
-use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -27,8 +26,8 @@ use Illuminate\Support\Facades\DB;
 class UnlinkPatientFromTherapistAction
 {
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly PatientRepository $patientRepository,
+        private readonly AuditLogService $auditLogService,
         private readonly CleanupOrphanedPatientUserAction $cleanupOrphanedPatientUserAction,
     ) {}
 

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Repositories;
 
-use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
 use App\Domains\Injuries\Models\InjuryDocument;
 use Illuminate\Database\Eloquent\Collection;
 
-class InjuryDocumentRepository implements IInjuryDocumentRepository
+class InjuryDocumentRepository
 {
     public function listForCase(int $injuryId): Collection
     {

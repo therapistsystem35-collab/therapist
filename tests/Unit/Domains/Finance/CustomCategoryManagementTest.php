@@ -6,7 +6,7 @@ use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
+use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -131,7 +131,7 @@ it('DeleteCustomCategoryAction succeeds when category has zero transactions', fu
 it('getCategoriesForManagement marks system vs custom and includes transaction counts', function (): void {
     $profile = customCatTherapist('manage-list@example.com');
     $custom  = customExpenseCategory($profile->user_id, 'Counted Cat');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     Transaction::create([
         'therapist_id'            => $profile->user_id,
@@ -154,7 +154,7 @@ it('getCategoriesForManagement marks system vs custom and includes transaction c
 
 it('updateCustomCategory rejects duplicate name for same therapist', function (): void {
     $profile = customCatTherapist('dup-rename@example.com');
-    $service = app(ITransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $first  = customExpenseCategory($profile->user_id, 'Alpha');
     customExpenseCategory($profile->user_id, 'Beta');

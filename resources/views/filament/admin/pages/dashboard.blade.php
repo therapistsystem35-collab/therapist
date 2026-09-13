@@ -34,7 +34,12 @@
                     <p class="admin-dashboard__stat-value">{{ number_format($therapistStats['total']) }}</p>
                     <p class="admin-dashboard__stat-meta">Across all clinics</p>
                     @if ((int) $therapistStats['total'] === 0)
-                        <p class="admin-dashboard__stat-empty">No therapists yet. Add your first from Therapist Management.</p>
+                        <x-ui.empty-state
+                            title="No therapists yet"
+                            description="Add your first from Therapist Management."
+                            icon="users"
+                            size="compact"
+                        />
                     @endif
                 </article>
 
@@ -48,7 +53,12 @@
                     <p class="admin-dashboard__stat-value">{{ number_format($patientStats['total']) }}</p>
                     <p class="admin-dashboard__stat-meta">{{ number_format($patientStats['active']) }} active · {{ number_format($patientStats['disabled']) }} disabled</p>
                     @if ((int) $patientStats['total'] === 0)
-                        <p class="admin-dashboard__stat-empty">No patients yet. They will appear here once therapists add them.</p>
+                        <x-ui.empty-state
+                            title="No patients yet"
+                            description="They will appear here once therapists add them."
+                            icon="heart"
+                            size="compact"
+                        />
                     @endif
                 </article>
 
@@ -79,7 +89,11 @@
                         </ul>
                     @endif
                     @if ((int) ($onlineStats['total'] ?? 0) === 0)
-                        <p class="admin-dashboard__stat-empty">No one active in the last 5 minutes.</p>
+                        <x-ui.empty-state
+                            title="No one active in the last 5 minutes"
+                            icon="signal"
+                            size="compact"
+                        />
                     @endif
                 </article>
 
@@ -312,7 +326,11 @@
                     </div>
                     <div class="admin-dashboard__online-sheet-body">
                         @if (count($onlineTherapistNames ?? []) === 0)
-                            <p class="admin-dashboard__online-sheet-empty">No therapists online in the last 5 minutes.</p>
+                            <x-ui.empty-state
+                                title="No therapists online in the last 5 minutes"
+                                icon="users"
+                                size="compact"
+                            />
                         @else
                             <table class="admin-dashboard__online-table">
                                 <thead>

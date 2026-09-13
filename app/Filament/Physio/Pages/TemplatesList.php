@@ -6,7 +6,7 @@ namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -46,9 +46,9 @@ class TemplatesList extends Page
 
     public bool $showActionModal = false;
 
-    protected ITemplateService $templateService;
+    protected TemplateService $templateService;
 
-    public function boot(ITemplateService $templateService): void
+    public function boot(TemplateService $templateService): void
     {
         $this->templateService = $templateService;
     }

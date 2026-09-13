@@ -6,13 +6,13 @@ use App\Core\Auth\Actions\NotifyAccountLockoutAction;
 use App\Core\Auth\Jobs\DispatchAccountLockoutNotificationJob;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
 
 beforeEach(function (): void {
-    app(IAdminSettingService::class)->getOrCreate()->forceFill([
+    app(AdminSettingService::class)->getOrCreate()->forceFill([
         'whatsapp_reminders_enabled' => false,
     ])->save();
 });
@@ -28,7 +28,7 @@ it('still sends password reset otp when whatsapp reminders are disabled', functi
     $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
 
     (new DispatchPasswordResetOtpJob((int) $user->id, '123456', 'whatsapp', '+96170123456'))
-        ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class));
+        ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Services\AuditLogService::class));
 });
 
 it('still dispatches and sends account lockout whatsapp notifications when whatsapp reminders are disabled', function (): void {
@@ -52,7 +52,7 @@ it('still dispatches and sends account lockout whatsapp notifications when whats
     $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
 
     (new DispatchAccountLockoutNotificationJob((int) $user->id, 'whatsapp', '+96170123457'))
-        ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class));
+        ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Services\AuditLogService::class));
 
     expect(AuditLog::query()
         ->where('action', 'user.account_lockout_notified')

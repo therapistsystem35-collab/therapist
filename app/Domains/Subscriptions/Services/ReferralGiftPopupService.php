@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Subscriptions\Interface\Services\IReferralGiftPopupService;
 use App\Domains\Users\Models\User;
 
-final class ReferralGiftPopupService implements IReferralGiftPopupService
+final class ReferralGiftPopupService
 {
     public function shouldShowPopup(User $user): bool
     {

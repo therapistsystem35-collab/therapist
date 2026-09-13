@@ -41,7 +41,7 @@ test('expired activation link shows expired state', function (): void {
         'is_active' => true,
     ]);
 
-    $url = app(\App\Domains\PatientPortal\Interface\Services\IAccountActivationService::class)
+    $url = app(\App\Domains\PatientPortal\Services\AccountActivationService::class)
         ->issueActivationUrl($user);
 
     expect($url)->toMatch('#/activate/[A-Za-z0-9]+$#');

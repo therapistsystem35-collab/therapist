@@ -317,30 +317,6 @@
     border-top: 1px solid var(--cs-border-soft);
 }
 
-.contact-submissions-page__empty {
-    display: grid;
-    justify-items: center;
-    gap: 0.35rem;
-    padding: 3.5rem 1.25rem;
-    color: var(--cs-text-muted);
-    text-align: center;
-}
-
-.contact-submissions-page__empty svg {
-    width: 2.5rem;
-    height: 2.5rem;
-    color: #9ca3af;
-}
-
-.contact-submissions-page__empty p {
-    margin: 0;
-}
-
-.contact-submissions-page__empty-title {
-    color: #1f2937;
-    font-weight: 600;
-}
-
 /* Bounded modal */
 .contact-submissions-page__details-modal {
     width: min(42rem, calc(100vw - 2rem));

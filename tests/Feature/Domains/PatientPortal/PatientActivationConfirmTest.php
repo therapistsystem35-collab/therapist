@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
@@ -65,7 +65,7 @@ function makeB2PatientWithGuardian(?string $patientPhone = null, ?string $guardi
 describe('Manual-only activation on patient creation', function (): void {
     it('does not send WhatsApp message when physio creates a new patient', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeB2Therapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = new CreatePatientData(
             therapistUserId: (int) $therapistUser->id,
@@ -78,7 +78,7 @@ describe('Manual-only activation on patient creation', function (): void {
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         expect(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeFalse();
         expect(AccountActivationToken::query()->count())->toBe(0);
@@ -86,7 +86,7 @@ describe('Manual-only activation on patient creation', function (): void {
 
     it('does not send WhatsApp message when admin creates a new patient', function (): void {
         ['profile' => $profile] = makeB2Therapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = new AdminCreatePatientData(
             phone: '+96171000099',
@@ -111,7 +111,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
     it('sends exactly one activation WhatsApp message via B1 listener path', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -127,7 +127,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient('+96171111111');
         $corrected = '+96172222222';
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -144,7 +144,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
         $admin = User::factory()->admin()->create();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
@@ -162,7 +162,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
     it('throws ActivationRateLimitException after 1 send per hour for the same patient', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
@@ -250,7 +250,7 @@ describe('B2 — admin PatientDetail activation section', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientDetail::class)
@@ -276,7 +276,7 @@ describe('B2 — physio PatientProfile manual send', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2PatientWithGuardian();
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -302,7 +302,7 @@ describe('B2 — physio PatientProfile manual send', function (): void {
         $patientUser->forceFill(['account_claimed_at' => now()])->save();
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)

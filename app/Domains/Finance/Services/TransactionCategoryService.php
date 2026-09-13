@@ -6,17 +6,16 @@ namespace App\Domains\Finance\Services;
 
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
-use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
+use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use App\Domains\Finance\Models\TransactionCategory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
-class TransactionCategoryService implements ITransactionCategoryService
+class TransactionCategoryService
 {
     public function __construct(
-        private readonly ITransactionCategoryRepository $categoryRepository,
+        private readonly TransactionCategoryRepository $categoryRepository,
     ) {}
 
     public function listForTherapist(int $therapistId, TransactionType $type): Collection

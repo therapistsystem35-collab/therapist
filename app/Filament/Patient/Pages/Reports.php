@@ -10,8 +10,8 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use BackedEnum;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -43,7 +43,7 @@ class Reports extends Page
         $sessionKey = 'patient_portal_promoted_'.auth()->id();
         if (! session()->has($sessionKey)) {
             session()->put($sessionKey, true);
-            app(IPatientPortalService::class)
+            app(PatientPortalService::class)
                 ->promoteNotApplicableReportsAccessForPortalViewer((int) auth()->id());
         }
     }
@@ -283,7 +283,7 @@ class Reports extends Page
 
     public function pendingCountdown(Patient $patient): ?string
     {
-        if (! app(IPatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id)) {
+        if (! app(PatientPortalRepository::class)->userOwnsPatient((int) auth()->id(), (int) $patient->id)) {
             return null;
         }
 
@@ -360,7 +360,7 @@ class Reports extends Page
         $patient = Patient::query()->findOrFail($patientId);
         $this->authorize('updateReportsAccess', $patient);
 
-        app(IPatientPortalService::class)->approveReportsAccess($patientId, (int) auth()->id());
+        app(PatientPortalService::class)->approveReportsAccess($patientId, (int) auth()->id());
 
         $this->clearRelationshipCaches();
 
@@ -375,7 +375,7 @@ class Reports extends Page
         $patient = Patient::query()->findOrFail($patientId);
         $this->authorize('updateReportsAccess', $patient);
 
-        app(IPatientPortalService::class)->declineReportsAccess($patientId, (int) auth()->id());
+        app(PatientPortalService::class)->declineReportsAccess($patientId, (int) auth()->id());
 
         $this->clearRelationshipCaches();
 

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Models\Patient;
 use Illuminate\Support\Facades\DB;
 
 it('creates a patient with correct fields', function () {
@@ -119,7 +118,7 @@ it('rolls back patient creation when patient record insert fails', function () {
         ->once()
         ->andThrow(new RuntimeException('patient insert failed'));
 
-    app()->instance(IPatientRepository::class, $repository);
+    app()->instance(PatientRepository::class, $repository);
 
     expect(fn () => app(CreatePatientAction::class)->execute($data))
         ->toThrow(RuntimeException::class);

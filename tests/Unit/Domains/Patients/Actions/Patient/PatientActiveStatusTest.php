@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -69,7 +69,7 @@ it('deactivates a patient column flag for admin use', function (): void {
         'is_active' => true,
     ]);
 
-    app(IPatientService::class)->deactivatePatient($patient->id, $therapist->user_id);
+    app(PatientService::class)->deactivatePatient($patient->id, $therapist->user_id);
 
     $raw = \Illuminate\Support\Facades\DB::table('patients')
         ->where('id', $patient->id)
@@ -84,7 +84,7 @@ it('reactivates a patient column flag for admin use', function (): void {
         'therapist_id' => $therapist->user_id,
     ]);
 
-    app(IPatientService::class)->reactivatePatient($patient->id, $therapist->user_id);
+    app(PatientService::class)->reactivatePatient($patient->id, $therapist->user_id);
 
     $raw = \Illuminate\Support\Facades\DB::table('patients')
         ->where('id', $patient->id)
@@ -98,7 +98,7 @@ it('deactivate action aborts 403 if patient belongs to another therapist', funct
     $therapistB = TherapistProfile::factory()->create();
     $patient = Patient::factory()->create(['therapist_id' => $therapistA->user_id]);
 
-    expect(fn () => app(IPatientService::class)->deactivatePatient($patient->id, $therapistB->id))
+    expect(fn () => app(PatientService::class)->deactivatePatient($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
 
     $raw = \Illuminate\Support\Facades\DB::table('patients')
@@ -113,7 +113,7 @@ it('reactivate action aborts 403 if patient belongs to another therapist', funct
     $therapistB = TherapistProfile::factory()->create();
     $patient = Patient::factory()->inactive()->create(['therapist_id' => $therapistA->user_id]);
 
-    expect(fn () => app(IPatientService::class)->reactivatePatient($patient->id, $therapistB->id))
+    expect(fn () => app(PatientService::class)->reactivatePatient($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
 
     $raw = \Illuminate\Support\Facades\DB::table('patients')
@@ -151,7 +151,7 @@ it('countOpenCasesForTherapist returns only patients with open cases for that th
         ]);
     }
 
-    $count = app(IPatientRepository::class)->countOpenCasesForTherapist($therapist->user_id);
+    $count = app(PatientRepository::class)->countOpenCasesForTherapist($therapist->user_id);
 
     expect($count)->toBe(3);
 });

@@ -7,15 +7,14 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
-use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
-use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Repositories\MedicationRepository;
 use App\Domains\Patients\Models\MedicationHistory;
 use Illuminate\Database\Eloquent\Collection;
 
-class MedicationService implements IMedicationService
+class MedicationService
 {
     public function __construct(
-        private readonly IMedicationRepository $medicationRepository,
+        private readonly MedicationRepository $medicationRepository,
     ) {}
 
     public function listForPatient(int $patientUserId): Collection

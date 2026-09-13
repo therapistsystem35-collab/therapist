@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Analytics\Services\AnalyticsService;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use Carbon\Carbon;
 
 it('leads case completion presentation with rate and contextual trend vs previous month', function (): void {
-    $repository = Mockery::mock(IAnalyticsRepository::class);
+    $repository = Mockery::mock(AnalyticsRepository::class);
     $repository->shouldReceive('getCaseCompletionRate')
         ->once()
         ->andReturn([
@@ -22,8 +22,8 @@ it('leads case completion presentation with rate and contextual trend vs previou
 
     $service = new AnalyticsService(
         $repository,
-        Mockery::mock(IPatientRepository::class),
-        Mockery::mock(IAppointmentRepository::class),
+        Mockery::mock(PatientRepository::class),
+        Mockery::mock(AppointmentRepository::class),
     );
 
     $result = $service->getCaseCompletionRate(new AnalyticsFilterData(
@@ -46,7 +46,7 @@ it('leads case completion presentation with rate and contextual trend vs previou
 });
 
 it('labels weekly and yearly comparison windows for the case completion trend', function (string $from, string $to, string $label): void {
-    $repository = Mockery::mock(IAnalyticsRepository::class);
+    $repository = Mockery::mock(AnalyticsRepository::class);
     $repository->shouldReceive('getCaseCompletionRate')
         ->once()
         ->andReturn([
@@ -58,8 +58,8 @@ it('labels weekly and yearly comparison windows for the case completion trend', 
 
     $service = new AnalyticsService(
         $repository,
-        Mockery::mock(IPatientRepository::class),
-        Mockery::mock(IAppointmentRepository::class),
+        Mockery::mock(PatientRepository::class),
+        Mockery::mock(AppointmentRepository::class),
     );
 
     $result = $service->getCaseCompletionRate(new AnalyticsFilterData(

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
 final class AppointmentCalendarQueryService
 {
     public function __construct(
-        private readonly IAppointmentRepository $appointments,
+        private readonly AppointmentRepository $appointments,
     ) {}
 
     /**

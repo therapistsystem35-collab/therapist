@@ -77,7 +77,12 @@
                     @empty
                         <tr>
                             <td colspan="{{ $folderType === 'notes' ? 4 : 5 }}">
-                                <div class="table-empty-state">No items in this folder yet.</div>
+                                <x-ui.empty-state
+                                    title="No items yet"
+                                    description="Nothing in this folder yet."
+                                    icon="folder-open"
+                                    size="compact"
+                                />
                             </td>
                         </tr>
                     @endforelse

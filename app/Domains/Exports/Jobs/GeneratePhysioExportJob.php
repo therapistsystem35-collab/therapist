@@ -10,8 +10,8 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Notifications\Events\System\ExportFailed;
 use App\Domains\Notifications\Events\System\ExportReady;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Presenters\UserNamePresenter;
@@ -43,8 +43,8 @@ final class GeneratePhysioExportJob implements ShouldQueue
 
     public function handle(
         GeneratePhysioExportAction $action,
-        IAuditLogService $auditLogService,
-        INotificationService $notificationService,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
     ): void {
         $request = PhysioExportRequest::query()->find($this->physioExportRequestId);
 
@@ -94,16 +94,16 @@ final class GeneratePhysioExportJob implements ShouldQueue
         $this->markFailed(
             $request,
             $exception,
-            app(IAuditLogService::class),
-            app(INotificationService::class),
+            app(AuditLogService::class),
+            app(NotificationService::class),
         );
     }
 
     private function markFailed(
         PhysioExportRequest $request,
         Throwable $exception,
-        IAuditLogService $auditLogService,
-        INotificationService $notificationService,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
     ): void {
         $reason = LogRedactor::maskSensitiveSubstrings($exception->getMessage());
 

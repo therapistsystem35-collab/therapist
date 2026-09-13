@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
-use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Support\CaseMutationGuard;
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 final class DeleteInjuryDocumentAction
 {
     public function __construct(
-        private readonly IInjuryDocumentService $injuryDocumentService,
+        private readonly InjuryDocumentService $injuryDocumentService,
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}

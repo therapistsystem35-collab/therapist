@@ -6,7 +6,7 @@ namespace App\Console\Commands;
 
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -19,7 +19,7 @@ class ReconcileStuckPhysioExports extends Command
     private const int STUCK_AFTER_SECONDS = 2100;
 
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {
         parent::__construct();
     }

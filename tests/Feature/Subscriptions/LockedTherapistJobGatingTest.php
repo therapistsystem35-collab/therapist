@@ -42,7 +42,7 @@ it('skips appointment reminder arming for locked therapists', function (): void 
         'status' => AppointmentStatus::Scheduled->value,
     ]);
 
-    app(\App\Domains\Appointments\Interface\Services\IAppointmentReminderService::class)
+    app(\App\Domains\Appointments\Services\AppointmentReminderService::class)
         ->arm($appointment, 'test');
 
     expect($appointment->fresh()->reminder_job_id)->toBeNull();
@@ -55,7 +55,7 @@ it('skips monthly neglected cases report for locked therapists', function (): vo
     $therapist = lockedJobGatingTherapist();
     assignTherapistBasicAutomationPlan($therapist);
 
-    $result = app(\App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService::class)
+    $result = app(\App\Domains\Patients\Services\MonthlyNeglectedCasesReportService::class)
         ->send(Carbon::now()->startOfMonth()->toImmutable());
 
     expect($result->sent)->toBe(0);

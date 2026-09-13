@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Livewire;
 
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentBooking;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -21,11 +21,11 @@ final class AppointmentBookingModal extends Component
 
     public bool $mobileAppointmentPage = true;
 
-    protected IAppointmentRepository $repository;
+    protected AppointmentRepository $repository;
 
-    protected IFeatureAccessService $featureAccessService;
+    protected FeatureAccessService $featureAccessService;
 
-    public function boot(IAppointmentRepository $repository, IFeatureAccessService $featureAccessService): void
+    public function boot(AppointmentRepository $repository, FeatureAccessService $featureAccessService): void
     {
         $this->repository = $repository;
         $this->featureAccessService = $featureAccessService;

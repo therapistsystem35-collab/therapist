@@ -259,8 +259,8 @@
                                 @forelse ($therapists as $profile)
                                     @php
                                         $user = $profile->user;
-                                        $userName = \App\Domains\Users\Presenters\UserNamePresenter::format($user);
-                                        $userInitials = \App\Domains\Users\Presenters\UserNamePresenter::initials($user);
+                                        $userName = $user?->fullName() ?? '';
+                                        $userInitials = $user?->initials() ?? '';
                                         $therapistDetailsUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl([
                                             'therapist_id' => encrypt($profile->id),
                                         ]);
@@ -366,8 +366,13 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="therapists-page__empty">
-                                            No therapists found.
+                                        <td colspan="6">
+                                            <x-ui.empty-state
+                                                title="No therapists found"
+                                                description="Try adjusting your filters or add a new therapist."
+                                                icon="users"
+                                                size="compact"
+                                            />
                                         </td>
                                     </tr>
                                 @endforelse

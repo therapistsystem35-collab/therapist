@@ -8,7 +8,7 @@ use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\StoreCaseRules;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
@@ -71,7 +71,7 @@ trait ManagesPatientCasesList
             return new Collection;
         }
 
-        return app(IInjuryService::class)
+        return app(InjuryService::class)
             ->listForPatient((int) $patient->user_id, (int) auth()->id())
             ->sortBy(function ($case) {
                 return match ($case->status) {
@@ -322,7 +322,7 @@ trait ManagesPatientCasesList
 
     private function findOwnedCase(int $caseId, Patient $patient): ?Injury
     {
-        return app(IInjuryService::class)
+        return app(InjuryService::class)
             ->findForPatient($caseId, (int) $patient->user_id);
     }
 }

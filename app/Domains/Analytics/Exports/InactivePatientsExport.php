@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Exports;
 
 use App\Core\Export\SpreadsheetFormulaGuard;
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -23,7 +23,7 @@ final class InactivePatientsExport implements FromCollection, ShouldAutoSize, Wi
 
     public function collection(): Collection
     {
-        $patients = app(IAnalyticsRepository::class)->getInactivePatientsForExport($this->therapistId);
+        $patients = app(AnalyticsRepository::class)->getInactivePatientsForExport($this->therapistId);
 
         return collect($patients)->map(static function (array $patient): array {
             $hasSession = filled($patient['last_session_date'] ?? null);

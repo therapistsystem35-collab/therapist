@@ -10,7 +10,6 @@ use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -19,7 +18,7 @@ use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Actions\AssignUserRoleAction;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Interface\Services\INameSearchService;
+use App\Domains\Users\Services\NameSearchService;
 use App\Domains\Users\Models\User;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -39,7 +38,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
-class PatientRepository implements IPatientRepository
+class PatientRepository
 {
     public const PENDING_FOLLOW_UP_DAYS = 30;
 
@@ -47,7 +46,7 @@ class PatientRepository implements IPatientRepository
     private const OPEN_INJURY_STATUSES = ['active', 'on_hold'];
 
     public function __construct(
-        private readonly INameSearchService $nameSearchService,
+        private readonly NameSearchService $nameSearchService,
         private readonly TherapistPortalStatusResolver $therapistPortalStatusResolver,
         private readonly AssignUserRoleAction $assignUserRole,
     ) {}

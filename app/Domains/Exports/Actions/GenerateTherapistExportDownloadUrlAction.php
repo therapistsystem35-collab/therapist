@@ -8,13 +8,13 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class GenerateTherapistExportDownloadUrlAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(TherapistExportRequest $request, int $downloadedByAdminId): string

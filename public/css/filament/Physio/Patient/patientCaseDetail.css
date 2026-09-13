@@ -2200,15 +2200,6 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     color: #6b7280;
 }
 
-.pcd-docs-empty {
-    font-size: var(--physio-font-sm);
-    color: var(--physio-muted);
-    font-style: italic;
-    text-align: center;
-    padding: 20px 24px;
-    margin: 0;
-}
-
 @media (max-width: 768px) {
     .pcd-documents-upload__grid {
         grid-template-columns: 1fr;

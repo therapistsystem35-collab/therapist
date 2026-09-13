@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
-use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
+use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -122,7 +120,7 @@ it('applies the configured cache prefix to dashboard stat keys at runtime', func
 
     TherapistProfile::factory()->create();
 
-    app(ITherapistService::class)->stats();
+    app(TherapistService::class)->stats();
 
     expect(Cache::has(TherapistService::STATS_CACHE_KEY))->toBeTrue()
         ->and(config('cache.prefix'))->toBe('staging-app-cache-');
@@ -138,8 +136,8 @@ it('shows therapist and patient totals consistent with repository counts', funct
     makePatient($therapistUserId);
     makePatient($therapistUserId);
 
-    $therapistStats = app(ITherapistService::class)->stats();
-    $patientStats = app(IAdminPatientService::class)->stats();
+    $therapistStats = app(TherapistService::class)->stats();
+    $patientStats = app(AdminPatientService::class)->stats();
 
     expect($therapistStats['active'])->toBeLessThanOrEqual($therapistStats['total']);
 
@@ -154,7 +152,7 @@ it('shows therapist and patient totals consistent with repository counts', funct
 it('busts therapist stats cache when a therapist is hard-deleted', function (): void {
     $profile = TherapistProfile::factory()->create();
 
-    $service = app(ITherapistService::class);
+    $service = app(TherapistService::class);
     expect($service->stats()['total'])->toBe(1);
 
     $service->deleteTherapist((int) $profile->id);
@@ -166,7 +164,7 @@ it('busts therapist stats cache when a therapist is hard-deleted', function (): 
 it('busts patient stats cache when admin creates a patient', function (): void {
     $therapist = makeTherapistProfile();
 
-    $service = app(IAdminPatientService::class);
+    $service = app(AdminPatientService::class);
     expect($service->stats()['total'])->toBe(0);
 
     app(\App\Domains\Patients\Actions\Admin\AdminCreatePatientAction::class)->execute(
@@ -181,7 +179,7 @@ it('busts patient stats cache when admin creates a patient', function (): void {
 it('physio patient create busts admin patient stats cache', function (): void {
     $therapist = makeTherapistProfile();
 
-    $service = app(IAdminPatientService::class);
+    $service = app(AdminPatientService::class);
     expect($service->stats()['total'])->toBe(0);
 
     app(CreatePatientAction::class)->execute(
@@ -197,7 +195,7 @@ it('physio patient unlink busts admin patient stats cache', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
 
-    $service = app(IAdminPatientService::class);
+    $service = app(AdminPatientService::class);
     expect($service->stats()['total'])->toBe(1);
 
     app(UnlinkPatientFromTherapistAction::class)->execute(
@@ -267,8 +265,8 @@ it('renders live subscription billing and expiry metrics from a hand-seeded scen
         'paid_at' => '2026-06-20 10:00:00',
     ]);
 
-    $subscriptionStats = app(ITherapistService::class)->subscriptionDashboardStats();
-    $monthlyRevenue = app(IAdminBillingService::class)->monthlyRevenueDashboardStats();
+    $subscriptionStats = app(TherapistService::class)->subscriptionDashboardStats();
+    $monthlyRevenue = app(AdminBillingService::class)->monthlyRevenueDashboardStats();
 
     expect($subscriptionStats['active_count'])->toBe(6)
         ->and($subscriptionStats['expiring_seven_days'])->toBe(2)
@@ -309,7 +307,7 @@ it('shows no prior-month data yet when the prior calendar month has no paid paym
         'paid_at' => '2026-07-05 10:00:00',
     ]);
 
-    $monthlyRevenue = app(IAdminBillingService::class)->monthlyRevenueDashboardStats();
+    $monthlyRevenue = app(AdminBillingService::class)->monthlyRevenueDashboardStats();
 
     expect($monthlyRevenue['current_amount'])->toBe(360.0)
         ->and($monthlyRevenue['prior_amount'])->toBe(0.0)
@@ -338,7 +336,7 @@ it('counts a blocked therapist with future subscription ends at as an active sub
         'subscription_ends_at' => now()->addMonths(2),
     ]);
 
-    expect(app(ITherapistService::class)->subscriptionDashboardStats()['active_count'])->toBe(2);
+    expect(app(TherapistService::class)->subscriptionDashboardStats()['active_count'])->toBe(2);
 });
 
 it('still marks unbuilt dashboard sections as preview or sample data', function (): void {
@@ -380,7 +378,7 @@ it('renders live attention metrics and audit-log recent activity', function (): 
         'failed_at' => now()->subHours(3),
     ]);
 
-    app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class)->log(
+    app(\App\Domains\System_Loggings\Services\AuditLogService::class)->log(
         'therapist.created',
         TherapistProfile::query()->where('user_id', $pendingUser->id)->first(),
         (int) $admin->id,
@@ -390,7 +388,7 @@ it('renders live attention metrics and audit-log recent activity', function (): 
 
     Cache::flush();
 
-    $attentionStats = app(\App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService::class)->attentionStats();
+    $attentionStats = app(\App\Domains\AdminAnalytics\Services\AdminDashboardService::class)->attentionStats();
 
     expect($attentionStats['expired_subscriptions'])->toBe(1)
         ->and($attentionStats['pending_activations'])->toBe(1)
@@ -415,7 +413,7 @@ it('shows get-started messaging when therapist and patient counts are zero', fun
         ->toContain('>0<')
         ->toContain('No therapists yet')
         ->toContain('No patients yet')
-        ->toContain('admin-dashboard__stat-empty', false);
+        ->toContain('tl-empty-state');
 });
 
 it('shows System Errors quick link on the admin dashboard', function (): void {
@@ -498,7 +496,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
 
     Cache::flush();
 
-    $whatsappStats = app(\App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService::class)
+    $whatsappStats = app(\App\Domains\AdminAnalytics\Services\AdminDashboardService::class)
         ->whatsappMessagesLast24h();
 
     expect($whatsappStats)->toBe([

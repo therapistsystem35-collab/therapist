@@ -13,7 +13,7 @@ use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Actions\UpdateAdminProfileAction;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
@@ -92,7 +92,7 @@ class SystemSettings extends Page
         'confirm_password' => '',
     ];
 
-    public function mount(IAdminSettingService $service): void
+    public function mount(AdminSettingService $service): void
     {
         $row = $service->getOrCreate();
 
@@ -170,7 +170,7 @@ class SystemSettings extends Page
         ];
     }
 
-    public function saveGeneral(UpdateGeneralSettingsAction $action, IAdminSettingService $service): void
+    public function saveGeneral(UpdateGeneralSettingsAction $action, AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -256,7 +256,7 @@ class SystemSettings extends Page
         }
     }
 
-    public function saveNotifications(UpdateNotificationSettingsAction $action, IAdminSettingService $service): void
+    public function saveNotifications(UpdateNotificationSettingsAction $action, AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -275,7 +275,7 @@ class SystemSettings extends Page
         }
     }
 
-    public function saveActivationLimits(UpdateActivationLimitSettingsAction $action, IAdminSettingService $service): void
+    public function saveActivationLimits(UpdateActivationLimitSettingsAction $action, AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 

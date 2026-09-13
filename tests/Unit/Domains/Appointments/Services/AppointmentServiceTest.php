@@ -9,16 +9,16 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -123,17 +123,17 @@ function svcUpdateData(
 // ─────────────────────────────────────────────────────────────────────────────
 
 beforeEach(function () {
-    $reminderService = Mockery::mock(IAppointmentReminderService::class);
+    $reminderService = Mockery::mock(AppointmentReminderService::class);
     $reminderService->shouldIgnoreMissing();
 
-    $auditLogService = Mockery::mock(IAuditLogService::class);
+    $auditLogService = Mockery::mock(AuditLogService::class);
     $auditLogService->shouldReceive('log')->andReturn(new AuditLog)->byDefault();
 
     $this->service = new AppointmentService(
         new AppointmentRepository,
         $reminderService,
         $auditLogService,
-        app(IPatientRepository::class),
+        app(PatientRepository::class),
     );
 });
 
@@ -1282,7 +1282,7 @@ describe('job dispatch', function () {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// location_type audit logging — routed exclusively through IAuditLogService,
+// location_type audit logging — routed exclusively through AuditLogService,
 // never an inline AuditLog::create().
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -1297,10 +1297,10 @@ describe('location_type audit logging', function () {
     });
 
     it('logs appointment.location_type.set once on create', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService = Mockery::mock(AppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService = Mockery::mock(AuditLogService::class);
         $auditLogService->shouldReceive('log')
             ->once()
             ->withArgs(function (
@@ -1321,7 +1321,7 @@ describe('location_type audit logging', function () {
             new AppointmentRepository,
             $reminderService,
             $auditLogService,
-            app(IPatientRepository::class),
+            app(PatientRepository::class),
         );
 
         [$therapist] = svcMakeTherapist();
@@ -1331,10 +1331,10 @@ describe('location_type audit logging', function () {
     });
 
     it('logs appointment.location_type.changed when location_type actually changes', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService = Mockery::mock(AppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService = Mockery::mock(AuditLogService::class);
         $auditLogService->shouldReceive('log')
             ->once()
             ->withArgs(function (
@@ -1354,7 +1354,7 @@ describe('location_type audit logging', function () {
             new AppointmentRepository,
             $reminderService,
             $auditLogService,
-            app(IPatientRepository::class),
+            app(PatientRepository::class),
         );
 
         [$therapist] = svcMakeTherapist();
@@ -1379,17 +1379,17 @@ describe('location_type audit logging', function () {
     });
 
     it('does not log when location_type is unchanged on update', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService = Mockery::mock(AppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService = Mockery::mock(AuditLogService::class);
         $auditLogService->shouldNotReceive('log');
 
         $service = new AppointmentService(
             new AppointmentRepository,
             $reminderService,
             $auditLogService,
-            app(IPatientRepository::class),
+            app(PatientRepository::class),
         );
 
         [$therapist] = svcMakeTherapist();
@@ -1425,10 +1425,10 @@ describe('datetime audit logging', function () {
     });
 
     it('logs appointment.datetime.changed when date or time changes', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService = Mockery::mock(AppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService = Mockery::mock(AuditLogService::class);
         $auditLogService->shouldReceive('log')
             ->once()
             ->withArgs(function (
@@ -1448,7 +1448,7 @@ describe('datetime audit logging', function () {
             new AppointmentRepository,
             $reminderService,
             $auditLogService,
-            app(IPatientRepository::class),
+            app(PatientRepository::class),
         );
 
         [$therapist] = svcMakeTherapist();
@@ -1459,17 +1459,17 @@ describe('datetime audit logging', function () {
     });
 
     it('does not log appointment.datetime.changed when date and time are unchanged', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService = Mockery::mock(AppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService = Mockery::mock(AuditLogService::class);
         $auditLogService->shouldNotReceive('log');
 
         $service = new AppointmentService(
             new AppointmentRepository,
             $reminderService,
             $auditLogService,
-            app(IPatientRepository::class),
+            app(PatientRepository::class),
         );
 
         [$therapist] = svcMakeTherapist();

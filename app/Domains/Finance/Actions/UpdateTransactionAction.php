@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Finance\Actions;
 
 use App\Domains\Finance\DTO\UpdateTransactionData;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\Transaction;
 
 class UpdateTransactionAction
 {
     public function __construct(
-        private readonly ITransactionService $transactionService,
+        private readonly TransactionService $transactionService,
     ) {}
 
     /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -50,7 +50,7 @@ it('lists default active exercises and therapist-owned exercises for a physio', 
         'is_default' => false,
     ]);
 
-    $results = app(IExerciseRepository::class)
+    $results = app(ExerciseRepository::class)
         ->listForPhysioTherapistOrderedByName((int) $therapist->user_id);
 
     expect($results->pluck('name'))->toContain('Default active', 'Therapist custom')
@@ -124,7 +124,7 @@ it('aggregates physio library stats in a single query', function () {
         'is_active' => true,
     ]);
 
-    $stats = app(IExerciseRepository::class)->physioLibraryStats((int) $therapist->user_id);
+    $stats = app(ExerciseRepository::class)->physioLibraryStats((int) $therapist->user_id);
 
     expect($stats)->toBe([
         'total' => 3,
@@ -160,7 +160,7 @@ it('reports when an exercise is referenced by session_exercise', function () {
         'notes' => null,
     ]);
 
-    expect(app(IExerciseRepository::class)->isReferencedBySessionExercise((int) $exercise->id))->toBeTrue();
+    expect(app(ExerciseRepository::class)->isReferencedBySessionExercise((int) $exercise->id))->toBeTrue();
 });
 
 it('returns false when exercise is not referenced by session_exercise', function () {
@@ -176,7 +176,7 @@ it('returns false when exercise is not referenced by session_exercise', function
         'is_default' => true,
     ]);
 
-    expect(app(IExerciseRepository::class)->isReferencedBySessionExercise((int) $exercise->id))->toBeFalse();
+    expect(app(ExerciseRepository::class)->isReferencedBySessionExercise((int) $exercise->id))->toBeFalse();
 });
 
 it('finds an exercise by id', function () {
@@ -192,7 +192,7 @@ it('finds an exercise by id', function () {
         'is_default' => true,
     ]);
 
-    $found = app(IExerciseRepository::class)->findById((int) $exercise->id);
+    $found = app(ExerciseRepository::class)->findById((int) $exercise->id);
 
     expect($found)->not->toBeNull()
         ->and($found->name)->toBe('Find me');
@@ -227,7 +227,7 @@ it('paginates the physio exercise library and filters by body area', function ()
         'is_default' => true,
     ]);
 
-    $page = app(IExerciseRepository::class)->paginateForPhysioTherapist(
+    $page = app(ExerciseRepository::class)->paginateForPhysioTherapist(
         (int) $therapist->user_id,
         new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(
             page: 1,
@@ -266,7 +266,7 @@ it('paginates the admin exercise card list and filters by active status', functi
         'is_default' => true,
     ]);
 
-    $page = app(IExerciseRepository::class)->paginateForAdminCardList(
+    $page = app(ExerciseRepository::class)->paginateForAdminCardList(
         new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(
             page: 1,
             perPage: 10,

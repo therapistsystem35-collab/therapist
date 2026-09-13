@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -93,7 +93,7 @@ describe('Therapist create post-commit failure handling', function (): void {
         $logs = listenForLogBullEntries();
         $auditCalls = 0;
 
-        $this->mock(IAuditLogService::class, function (MockInterface $mock) use (&$auditCalls): void {
+        $this->mock(AuditLogService::class, function (MockInterface $mock) use (&$auditCalls): void {
             $mock->shouldReceive('log')
                 ->twice()
                 ->andReturnUsing(function () use (&$auditCalls): AuditLog {

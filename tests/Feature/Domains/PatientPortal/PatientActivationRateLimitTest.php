@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -36,7 +35,7 @@ function rateLimitPatientSetup(?string $phone = null): array
 
 function rateLimitSettings(int $senderLimit = 30, int $patientLimit = 3): void
 {
-    $settings = app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class)->getOrCreate();
+    $settings = app(\App\Domains\Settings\Services\AdminSettingService::class)->getOrCreate();
     $settings->forceFill([
         'activation_sends_per_therapist_per_hour' => $senderLimit,
         'activation_sends_per_patient_per_15min' => $patientLimit,
@@ -45,7 +44,7 @@ function rateLimitSettings(int $senderLimit = 30, int $patientLimit = 3): void
 
 function activationTargetFixedWindowKey(User $patientUser): string
 {
-    $targetUser = app(IAccountActivationService::class)->resolveActivationTargetUser($patientUser);
+    $targetUser = app(AccountActivationService::class)->resolveActivationTargetUser($patientUser);
     $windowStart = intdiv(now()->timestamp, 3600) * 3600;
 
     return 'portal-activation:'.$targetUser->id.':'.$windowStart;
@@ -72,7 +71,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData(
@@ -94,7 +93,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData(
@@ -151,7 +150,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         ['patientUser' => $patientAUser, 'patient' => $patientA, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
         ['patientUser' => $patientBUser, 'patient' => $patientB] = rateLimitPatientSetup();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
 
@@ -173,7 +172,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
         $guardianPhone = '+96178119988';
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData(
                 (int) $therapistUser->id,
                 guardianPatientData((int) $therapistUser->id, [
@@ -185,10 +184,10 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         );
 
         $patientUser = $patient->user;
-        $targetUser = app(IAccountActivationService::class)->resolveActivationTargetUser($patientUser);
+        $targetUser = app(AccountActivationService::class)->resolveActivationTargetUser($patientUser);
         expect((int) $targetUser->id)->not->toBe((int) $patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -228,7 +227,7 @@ describe('Activation resend UI — rate limit surfacing', function (): void {
         $this->actingAs($therapistUser);
 
         Cache::put(activationTargetFixedWindowKey($patientUser), 1, 3600);
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -248,7 +247,7 @@ describe('Activation resend UI — rate limit surfacing', function (): void {
         $this->actingAs($admin);
 
         Cache::put(senderFixedWindowKey((int) $admin->id), 1, 3600);
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $component = Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patientB->id)])
             ->test(PatientDetail::class)

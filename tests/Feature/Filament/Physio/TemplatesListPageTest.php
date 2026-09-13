@@ -189,7 +189,7 @@ it('deactivates a shared system template on the list but keeps it visible as ina
 
     expect(Template::query()->whereKey($system->id)->exists())->toBeTrue()
         ->and($system->fresh()->is_active)->toBeTrue()
-        ->and(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+        ->and(app(\App\Domains\Templates\Services\TemplateService::class)
             ->isActiveForTherapist($system, (int) $therapist->user_id))
         ->toBeFalse();
 });
@@ -209,7 +209,7 @@ it('reactivates a deactivated shared system template from the list', function ()
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     Livewire::actingAs($user)
@@ -220,7 +220,7 @@ it('reactivates a deactivated shared system template from the list', function ()
         ->call('performTemplateAction')
         ->assertSee('aria-label="Deactivate"', false);
 
-    expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+    expect(app(\App\Domains\Templates\Services\TemplateService::class)
         ->isActiveForTherapist($system, (int) $therapist->user_id))
         ->toBeTrue();
 });
@@ -240,7 +240,7 @@ it('cannot delete a shared system template from the list action', function (): v
         'is_active' => true,
     ]);
 
-    expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)->canHardDelete($system))->toBeFalse();
+    expect(app(\App\Domains\Templates\Services\TemplateService::class)->canHardDelete($system))->toBeFalse();
 });
 
 it('issues no per-row hidden or answered-data queries when rendering the templates list', function (): void {
@@ -261,7 +261,7 @@ it('issues no per-row hidden or answered-data queries when rendering the templat
         ]);
 
         if ($i <= 2) {
-            app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+            app(\App\Domains\Templates\Repositories\TemplateRepository::class)
                 ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
         }
     }

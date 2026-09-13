@@ -1618,13 +1618,6 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.is-categories-table__empty {
-    text-align: center;
-    padding: 32px 16px !important;
-    color: var(--physio-muted);
-    font-size: var(--physio-font-base);
-    vertical-align: middle;
-}
 .is-categories-table__empty-row td {
     text-align: center;
 }

@@ -9,13 +9,13 @@ use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageRowPresenter;
 use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageStatsPresenter;
 use App\Domains\Exercises\Presenters\PhysioExerciseSessionUsageRowPresenter;
-use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
+use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 
 final class ListExerciseSessionUsageAction
 {
     public function __construct(
-        private readonly ISessionExerciseRepository $sessionExerciseRepository,
+        private readonly SessionExerciseRepository $sessionExerciseRepository,
     ) {}
 
     /**

@@ -1924,12 +1924,6 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-meta__value {
     margin-top: 4px;
 }
 
-.table-empty-state {
-    padding: 20px 0 8px;
-    text-align: center;
-    color: #6b7280;
-}
-
 [x-cloak] {
     display: none !important;
 }

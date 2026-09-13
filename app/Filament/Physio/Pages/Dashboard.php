@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -56,7 +56,7 @@ class Dashboard extends Page
             return new Collection();
         }
 
-        return app(IPatientRepository::class)
+        return app(PatientRepository::class)
             ->recentForTherapist($therapistUserId, 5);
     }
 
@@ -72,7 +72,7 @@ class Dashboard extends Page
             return collect();
         }
 
-        return app(IPatientRepository::class)
+        return app(PatientRepository::class)
             ->findPendingFollowUpsForTherapist($therapistUserId, 6);
     }
 
@@ -92,7 +92,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        return app(IPhysioPatientListService::class)->countOpenCasesForTherapist($therapistUserId);
+        return app(PhysioPatientListService::class)->countOpenCasesForTherapist($therapistUserId);
     }
 
     /**
@@ -112,7 +112,7 @@ class Dashboard extends Page
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_today_count",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countForDate($therapistUserId, $today),
+            fn (): int => app(AppointmentRepository::class)->countForDate($therapistUserId, $today),
         );
     }
 
@@ -133,7 +133,7 @@ class Dashboard extends Page
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_remaining_week",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countForRange(
+            fn (): int => app(AppointmentRepository::class)->countForRange(
                 therapistId: $therapistUserId,
                 start:       $today,
                 end:         $weekEnd,
@@ -159,7 +159,7 @@ class Dashboard extends Page
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_missed_week",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countByStatusForWeek(
+            fn (): int => app(AppointmentRepository::class)->countByStatusForWeek(
                 therapistId: $therapistUserId,
                 status:      AppointmentStatus::Missed,
                 start:       $weekStart,
@@ -182,7 +182,7 @@ class Dashboard extends Page
             return new Collection();
         }
 
-        return app(IAppointmentRepository::class)->getForDate(
+        return app(AppointmentRepository::class)->getForDate(
             therapistId: $therapistUserId,
             date:        Carbon::now()->format('Y-m-d'),
         );

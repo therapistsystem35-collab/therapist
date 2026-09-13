@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use Illuminate\Database\Eloquent\Collection;
 
-class RehabilitationRepository implements IRehabilitationRepository
+class RehabilitationRepository
 {
     public function listForPatient(int $patientUserId): Collection
     {

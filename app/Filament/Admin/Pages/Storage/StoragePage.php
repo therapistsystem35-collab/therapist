@@ -7,9 +7,9 @@ namespace App\Filament\Admin\Pages\Storage;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Core\Support\EncryptedId;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -49,13 +49,13 @@ class StoragePage extends Page
 
     public string $quotaError = '';
 
-    protected IStorageService $storageService;
+    protected StorageService $storageService;
 
-    protected ITherapistRepository $therapistRepository;
+    protected TherapistRepository $therapistRepository;
 
     public function boot(
-        IStorageService $storageService,
-        ITherapistRepository $therapistRepository,
+        StorageService $storageService,
+        TherapistRepository $therapistRepository,
     ): void {
         $this->storageService = $storageService;
         $this->therapistRepository = $therapistRepository;

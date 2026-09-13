@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Domains\Analytics\Services\AnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
+use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Finance\Support\CurrencyHelper;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Therapists\DTO\DailyBriefingAppointmentRow;
 use App\Domains\Therapists\DTO\DailyBriefingData;
@@ -33,12 +33,12 @@ final class GetDailyBriefingAction
     private const FOLLOW_UP_PREVIEW_LIMIT = 5;
 
     public function __construct(
-        private readonly IAppointmentRepository $appointmentRepository,
-        private readonly IPatientRepository $patientRepository,
-        private readonly IPhysioPatientListService $patientListService,
-        private readonly INotificationService $notificationService,
-        private readonly IAnalyticsService $analyticsService,
-        private readonly ITransactionRepository $transactionRepository,
+        private readonly AppointmentRepository $appointmentRepository,
+        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListService $patientListService,
+        private readonly NotificationService $notificationService,
+        private readonly AnalyticsService $analyticsService,
+        private readonly TransactionRepository $transactionRepository,
     ) {}
 
     public function execute(User $therapist): DailyBriefingData

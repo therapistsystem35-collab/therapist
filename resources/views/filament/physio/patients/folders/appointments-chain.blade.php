@@ -288,7 +288,7 @@
             <p class="pac-eyebrow">Patient</p>
             <h1 class="pac-title">Appointment chain</h1>
             <p class="pac-sub">
-                {{ \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient) }}
+                {{ $patient?->fullName() ?? '' }}
                 <span class="pac-sub__sep" aria-hidden="true">·</span>
                 {{ $appointments->count() }} {{ $appointments->count() === 1 ? 'visit' : 'visits' }}
             </p>

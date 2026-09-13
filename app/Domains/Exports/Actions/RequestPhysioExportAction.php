@@ -9,12 +9,12 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Exports\Models\PhysioExportRequest;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 
 final class RequestPhysioExportAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(RequestPhysioExportData $data): PhysioExportRequest

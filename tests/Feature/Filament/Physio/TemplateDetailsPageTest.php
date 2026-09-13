@@ -119,7 +119,7 @@ it('deactivates a shared system template from the details page without removing 
         ->call('toggleTemplateActive');
 
     expect($system->fresh()->isActive())->toBeTrue()
-        ->and(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+        ->and(app(\App\Domains\Templates\Services\TemplateService::class)
             ->isActiveForTherapist($system, (int) $therapist->user_id))
         ->toBeFalse();
 });
@@ -139,7 +139,7 @@ it('reactivates a deactivated shared system template from the details page', fun
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     Livewire::actingAs($user)
@@ -147,7 +147,7 @@ it('reactivates a deactivated shared system template from the details page', fun
         ->test(TemplateDetails::class)
         ->call('toggleTemplateActive');
 
-    expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+    expect(app(\App\Domains\Templates\Services\TemplateService::class)
         ->isActiveForTherapist($system, (int) $therapist->user_id))
         ->toBeTrue();
 });

@@ -5,7 +5,7 @@
     use Illuminate\Support\Str;
 
     $user = $patient->user;
-    $generatedBy = \App\Domains\Users\Presenters\UserNamePresenter::format($therapist) ?: ($therapist?->email ?? '—');
+    $generatedBy = ($therapist?->fullName() ?? '') ?: ($therapist?->email ?? '—');
 
     $fullName = trim(implode(' ', array_filter([
         $user?->first_name,

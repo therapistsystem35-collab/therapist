@@ -107,7 +107,12 @@
           @if (! $this->showAddMedication)
             <tr>
               <td colspan="7" class="mh-empty-row" data-label="">
-                <p class="mh-empty-inline">No chronic medication records yet.</p>
+                <x-ui.empty-state
+                    title="No medications yet"
+                    description="Chronic medication records will appear here."
+                    icon="beaker"
+                    size="compact"
+                />
               </td>
             </tr>
           @endif

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Users\Enums\UserRole;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -104,7 +104,7 @@ it('allows only one of two concurrent reservations that together would exceed qu
         expect($used)->toBe($chunk);
 
         // Repository path agrees with the SQL used above.
-        expect(app(IStorageRepository::class)->tryReserveBytes($profileId, $chunk))->toBeFalse();
+        expect(app(StorageRepository::class)->tryReserveBytes($profileId, $chunk))->toBeFalse();
     } finally {
         $setup->table('therapist_profiles')->where('id', $profileId)->delete();
         $setup->table('users')->where('id', $userId)->delete();

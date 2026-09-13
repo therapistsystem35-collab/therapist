@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
-use App\Domains\System_Loggings\Interface\Services\ITherapistWhatsAppUsageService;
+use App\Domains\System_Loggings\Repositories\AuditLogRepository;
+use App\Domains\System_Loggings\Services\TherapistWhatsAppUsageService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -42,7 +42,7 @@ describe('TherapistWhatsAppUsageService', function (): void {
             'entity_id' => $patient->id,
         ], Carbon::parse('2026-06-03 09:00:00'));
 
-        $usage = app(ITherapistWhatsAppUsageService::class)->getUsage(
+        $usage = app(TherapistWhatsAppUsageService::class)->getUsage(
             (int) $therapistUser->id,
             'daily',
             null,
@@ -78,7 +78,7 @@ describe('TherapistWhatsAppUsageService', function (): void {
             'entity_id' => $patient->id,
         ], Carbon::parse('2026-04-01 12:00:00'));
 
-        $usage = app(ITherapistWhatsAppUsageService::class)->getUsage(
+        $usage = app(TherapistWhatsAppUsageService::class)->getUsage(
             (int) $therapistUser->id,
             'monthly',
             '2026-03-01',
@@ -96,7 +96,7 @@ describe('TherapistWhatsAppUsageService', function (): void {
         $therapistUser = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
-        $this->mock(IAuditLogRepository::class)
+        $this->mock(AuditLogRepository::class)
             ->shouldReceive('whatsAppUsageCounts')
             ->once()
             ->withArgs(function (int $therapistId, Carbon $from, Carbon $to): bool {
@@ -106,7 +106,7 @@ describe('TherapistWhatsAppUsageService', function (): void {
             })
             ->andReturn(['activation' => 0, 'reminders' => 0]);
 
-        $usage = app(ITherapistWhatsAppUsageService::class)->getUsage(
+        $usage = app(TherapistWhatsAppUsageService::class)->getUsage(
             (int) $therapistUser->id,
             'monthly',
             '2026-03-01',

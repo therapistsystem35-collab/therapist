@@ -379,12 +379,12 @@
                                     @endif
                                 @endforeach
                             @else
-                                <div class="patient-detail__empty">
-                                    <p class="patient-detail__empty-title">No therapist assigned yet.</p>
-                                    <p class="patient-detail__empty-text">
-                                        Once the patient is linked to a therapist, the assignment will appear here.
-                                    </p>
-                                </div>
+                                <x-ui.empty-state
+                                    title="No therapist assigned yet."
+                                    description="Once the patient is linked to a therapist, the assignment will appear here."
+                                    icon="user"
+                                    size="compact"
+                                />
                             @endif
                         </article>
                     </div>

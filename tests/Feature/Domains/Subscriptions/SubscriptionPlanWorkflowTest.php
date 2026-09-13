@@ -10,24 +10,22 @@ use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('binds the repository interface to the eloquent implementation', function () {
-    expect(app(ISubscriptionPlanRepository::class))
+    expect(app(SubscriptionPlanRepository::class))
         ->toBeInstanceOf(SubscriptionPlanRepository::class);
 });
 
 it('binds the service interface to the concrete service', function () {
-    expect(app(ISubscriptionPlanService::class))
+    expect(app(SubscriptionPlanService::class))
         ->toBeInstanceOf(SubscriptionPlanService::class);
 });
 
@@ -184,7 +182,7 @@ it('lists all plans ordered by name then id', function () {
     $alpha = SubscriptionPlan::factory()->create(['name' => 'Alpha']);
     $gamma = SubscriptionPlan::factory()->create(['name' => 'Gamma']);
 
-    $listed = app(ISubscriptionPlanRepository::class)->listAll(null);
+    $listed = app(SubscriptionPlanRepository::class)->listAll(null);
 
     expect($listed)->toHaveCount(3)
         ->and($listed->pluck('id')->all())->toBe([
@@ -198,9 +196,9 @@ it('filters listAll by is_active when given a boolean', function () {
     SubscriptionPlan::factory()->create(['is_active' => true]);
     SubscriptionPlan::factory()->inactive()->create();
 
-    expect(app(ISubscriptionPlanRepository::class)->listAll(true))->toHaveCount(1)
-        ->and(app(ISubscriptionPlanRepository::class)->listAll(false))->toHaveCount(1)
-        ->and(app(ISubscriptionPlanRepository::class)->listAll(null))->toHaveCount(2);
+    expect(app(SubscriptionPlanRepository::class)->listAll(true))->toHaveCount(1)
+        ->and(app(SubscriptionPlanRepository::class)->listAll(false))->toHaveCount(1)
+        ->and(app(SubscriptionPlanRepository::class)->listAll(null))->toHaveCount(2);
 });
 
 it('filters listFiltered by billing period at the query level', function () {
@@ -215,7 +213,7 @@ it('filters listFiltered by billing period at the query level', function () {
         'has_12_month' => true,
     ]);
 
-    $repository = app(ISubscriptionPlanRepository::class);
+    $repository = app(SubscriptionPlanRepository::class);
 
     expect($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1)))
         ->toHaveCount(1)
@@ -226,7 +224,7 @@ it('filters listFiltered by billing period at the query level', function () {
 it('reports existsByName accurately', function () {
     SubscriptionPlan::factory()->create(['name' => 'Pro']);
 
-    $repo = app(ISubscriptionPlanRepository::class);
+    $repo = app(SubscriptionPlanRepository::class);
 
     expect($repo->existsByName('Pro'))->toBeTrue()
         ->and($repo->existsByName('does-not-exist'))->toBeFalse();

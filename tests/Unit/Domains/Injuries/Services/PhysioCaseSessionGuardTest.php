@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
-use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
+use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Sessions\Interface\Repositories\ISessionRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Sessions\Repositories\SessionRepository;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 it('authorizes patient ownership when link exists and blocks when missing or therapist is 0', function (): void {
-    $patients = Mockery::mock(IPatientRepository::class);
-    $injuries = Mockery::mock(IInjuryRepository::class);
-    $sessions = Mockery::mock(ISessionRepository::class);
+    $patients = Mockery::mock(PatientRepository::class);
+    $injuries = Mockery::mock(InjuryRepository::class);
+    $sessions = Mockery::mock(SessionRepository::class);
 
     $patients->shouldReceive('therapistOwnsPatient')->with(10, 5)->andReturn(true);
     $patients->shouldReceive('therapistOwnsPatient')->with(11, 5)->andReturn(false);
@@ -37,9 +37,9 @@ it('authorizes patient ownership when link exists and blocks when missing or the
 });
 
 it('authorizes case belonging to patient', function (): void {
-    $patients = Mockery::mock(IPatientRepository::class);
-    $injuries = Mockery::mock(IInjuryRepository::class);
-    $sessions = Mockery::mock(ISessionRepository::class);
+    $patients = Mockery::mock(PatientRepository::class);
+    $injuries = Mockery::mock(InjuryRepository::class);
+    $sessions = Mockery::mock(SessionRepository::class);
 
     $injuries->shouldReceive('caseBelongsToPatient')->with(1, 20)->andReturn(true);
     $injuries->shouldReceive('caseBelongsToPatient')->with(2, 20)->andReturn(false);
@@ -55,9 +55,9 @@ it('authorizes case belonging to patient', function (): void {
 });
 
 it('authorizes session belonging to case', function (): void {
-    $patients = Mockery::mock(IPatientRepository::class);
-    $injuries = Mockery::mock(IInjuryRepository::class);
-    $sessions = Mockery::mock(ISessionRepository::class);
+    $patients = Mockery::mock(PatientRepository::class);
+    $injuries = Mockery::mock(InjuryRepository::class);
+    $sessions = Mockery::mock(SessionRepository::class);
 
     $sessions->shouldReceive('sessionBelongsToCase')->with(100, 1)->andReturn(true);
     $sessions->shouldReceive('sessionBelongsToCase')->with(101, 1)->andReturn(false);
@@ -73,9 +73,9 @@ it('authorizes session belonging to case', function (): void {
 });
 
 it('checks if case is closed and asserts case is open', function (): void {
-    $patients = Mockery::mock(IPatientRepository::class);
-    $injuries = Mockery::mock(IInjuryRepository::class);
-    $sessions = Mockery::mock(ISessionRepository::class);
+    $patients = Mockery::mock(PatientRepository::class);
+    $injuries = Mockery::mock(InjuryRepository::class);
+    $sessions = Mockery::mock(SessionRepository::class);
 
     $guard = new PhysioCaseSessionGuard($patients, $injuries, $sessions);
 

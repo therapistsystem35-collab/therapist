@@ -22,11 +22,10 @@ use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PhysioPatientListService;
+use App\Domains\Patients\Services\PatientSearchService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
@@ -104,12 +103,12 @@ class PatientsList extends Page
 
     public string $draftPracticeTypeFilter = 'all';
 
-    protected IPhysioPatientListService $physioPatientListService;
+    protected PhysioPatientListService $physioPatientListService;
 
     protected TherapistPortalStatusResolver $therapistPortalStatusResolver;
 
     public function boot(
-        IPhysioPatientListService $physioPatientListService,
+        PhysioPatientListService $physioPatientListService,
         TherapistPortalStatusResolver $therapistPortalStatusResolver,
     ): void
     {
@@ -709,7 +708,7 @@ class PatientsList extends Page
     public function togglePin(string $encryptedPatientId): void
     {
         $therapistUserId = (int) auth()->id();
-        $patient = app(IPatientRepository::class)->findForTherapist(
+        $patient = app(PatientRepository::class)->findForTherapist(
             EncryptedId::decode($encryptedPatientId),
             $therapistUserId,
         );
@@ -746,7 +745,7 @@ class PatientsList extends Page
     public function reorderPinned(array $orderedEncryptedIds): void
     {
         $therapistUserId = (int) auth()->id();
-        $patientRepository = app(IPatientRepository::class);
+        $patientRepository = app(PatientRepository::class);
 
         try {
             $orderedIds = [];
@@ -980,7 +979,7 @@ class PatientsList extends Page
         // result-payload construction) live in PatientSearchService.
         // This page stays a thin coordinator — read the docblock on
         // the service for the full business contract.
-        $result = app(IPatientSearchService::class)->search(
+        $result = app(PatientSearchService::class)->search(
             criteria: [
                 'phone' => $this->addForm_phone,
                 'firstName' => $this->addForm_firstName,
@@ -1024,7 +1023,7 @@ class PatientsList extends Page
         // path (PatientService::createForTherapist looks them up from
         // the existing users row) — they are filled here only to
         // satisfy the DTO's non-null string types.
-        $existingUser = app(IPatientSearchService::class)->findUserById($userId);
+        $existingUser = app(PatientSearchService::class)->findUserById($userId);
 
         if ($existingUser === null) {
             throw (new ModelNotFoundException)->setModel(\App\Domains\Users\Models\User::class, [$userId]);

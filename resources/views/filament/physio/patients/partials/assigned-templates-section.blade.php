@@ -97,7 +97,11 @@
     @endunless
 
             @if ($assignedTemplates->isEmpty())
-                <p class="at-empty">No templates assigned yet.</p>
+                <x-ui.empty-state
+                    title="No templates assigned yet"
+                    description="Assign a form template when this patient needs one."
+                    icon="document-duplicate"
+                />
             @else
                 <div class="at-table-shell">
                     <table class="patient-mobile-table pcd-table at-table">

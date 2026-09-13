@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\CreateExerciseData;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Support\NameCasing;
 
 class CreateExerciseAction
 {
     public function __construct(
-        private readonly IExerciseRepository $exerciseRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly ExerciseRepository $exerciseRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(CreateExerciseData $data): Exercise

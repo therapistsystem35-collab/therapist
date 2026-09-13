@@ -8,7 +8,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -131,7 +131,7 @@ it('filters physio patient list by practice type inclusively', function (): void
     $privateOnly = Patient::factory()->privatePatient()->create(['therapist_id' => $therapistUserId]);
     $both = Patient::factory()->bothPracticeSettings()->create(['therapist_id' => $therapistUserId]);
 
-    $repo = app(IPatientRepository::class);
+    $repo = app(PatientRepository::class);
 
     $clinicIds = $repo->listForTherapist(
         $therapistUserId,

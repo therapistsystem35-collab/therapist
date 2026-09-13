@@ -8,12 +8,12 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -236,17 +236,17 @@ describe('service integration', function () {
         Queue::fake();
         Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
 
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService = Mockery::mock(AppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService = Mockery::mock(AuditLogService::class);
         $auditLogService->shouldReceive('log')->andReturn(new AuditLog())->byDefault();
 
         $this->service = new AppointmentService(
             new AppointmentRepository(),
             $reminderService,
             $auditLogService,
-            app(\App\Domains\Patients\Interface\Repositories\IPatientRepository::class),
+            app(\App\Domains\Patients\Repositories\PatientRepository::class),
         );
     });
 

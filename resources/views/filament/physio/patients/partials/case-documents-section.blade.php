@@ -202,11 +202,13 @@
                 @endforeach
             </div>
         @else
-            <p x-show="! $wire.showDocumentUpload"
-               x-cloak
-               class="pcd-docs-empty">
-                No documents uploaded yet.
-            </p>
+            <x-ui.empty-state
+                x-show="! $wire.showDocumentUpload"
+                x-cloak
+                title="No documents yet"
+                description="Upload X-rays, referrals, or other case files."
+                icon="paper-clip"
+            />
         @endif
     </div>
 </div>

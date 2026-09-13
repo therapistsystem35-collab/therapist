@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\AdminAnalytics\Repositories;
 
-use App\Domains\AdminAnalytics\Interface\Repositories\IPatientGrowthRepository;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
-final class PatientGrowthRepository implements IPatientGrowthRepository
+final class PatientGrowthRepository
 {
     public function countNewInRange(Carbon $from, Carbon $to): int
     {

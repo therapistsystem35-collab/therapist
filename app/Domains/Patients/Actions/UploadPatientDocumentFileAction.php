@@ -10,11 +10,11 @@ use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Repositories\FileUsageRepository;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\DocumentUploadValidator;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
@@ -24,10 +24,10 @@ use Illuminate\Support\Facades\DB;
 final class UploadPatientDocumentFileAction
 {
     public function __construct(
-        private readonly IStorageService $storageService,
+        private readonly StorageService $storageService,
         private readonly UploadPatientDocumentAction $uploadPatientDocumentAction,
-        private readonly IFileUsageRepository $fileUsageRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly FileUsageRepository $fileUsageRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(

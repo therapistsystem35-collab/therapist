@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Console\Commands\SendMonthlyNeglectedCasesReportCommand;
 use App\Core\Export\ExportBinary;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesMailer;
+use App\Domains\Patients\Services\LaravelMonthlyNeglectedCasesMailer;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -176,7 +176,7 @@ it('continues to later therapists when one report delivery fails', function (): 
     assignTherapistBasicAutomationPlan($successfulTherapist->user);
     makeNeglectedCase($successfulTherapist);
 
-    $mailer = new class((int) $failingTherapist->user_id) implements IMonthlyNeglectedCasesMailer
+    $mailer = new class((int) $failingTherapist->user_id)
     {
         /** @var list<int> */
         public array $sentTo = [];
@@ -197,7 +197,7 @@ it('continues to later therapists when one report delivery fails', function (): 
         }
     };
 
-    $this->app->instance(IMonthlyNeglectedCasesMailer::class, $mailer);
+    $this->app->instance(LaravelMonthlyNeglectedCasesMailer::class, $mailer);
 
     $this->artisan(SendMonthlyNeglectedCasesReportCommand::class)->assertSuccessful();
 

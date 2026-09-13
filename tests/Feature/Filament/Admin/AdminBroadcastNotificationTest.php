@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -155,7 +155,7 @@ it('excludes already-selected users from subsequent search results', function ()
         'phone' => '+96170999002',
     ]);
 
-    $results = app(INotificationService::class)
+    $results = app(NotificationService::class)
         ->searchBroadcastUsers('Shared', 8, [(int) $picked->id]);
 
     expect(collect($results)->pluck('id')->all())->toContain((int) $other->id)
@@ -176,7 +176,7 @@ it('searchBroadcastUsers excludes inactive users but includes admins', function 
         'phone' => '+96170111001',
     ]);
 
-    $results = app(INotificationService::class)
+    $results = app(NotificationService::class)
         ->searchBroadcastUsers('Ops', 8);
 
     expect(collect($results)->pluck('id')->all())->toContain((int) $admin->id)

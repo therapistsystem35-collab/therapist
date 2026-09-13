@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Services;
 
 use App\Domains\Notifications\Events\System\PatientLimitReached;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Enums\UserRole;
@@ -19,10 +19,10 @@ use Throwable;
 final class PatientLimitNotificationService
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IPatientRepository $patientRepository,
-        private readonly INotificationRepository $notificationRepository,
-        private readonly INotificationService $notificationService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly PatientRepository $patientRepository,
+        private readonly NotificationRepository $notificationRepository,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function notifyAfterCountIncrease(

@@ -101,26 +101,35 @@ final class CrossDomainImportScanner
                 return true;
             }
 
-            if ($rest === 'Interface\\Services\\INotificationService') {
+            if ($rest === 'Services\\NotificationService'
+                || $rest === 'Interface\\Services\\NotificationService') {
                 return true;
             }
         }
 
         // B — audit infra
         if ($target === 'System_Loggings' && (
-            $rest === 'Interface\\Services\\IAuditLogService'
-            || $rest === 'Interface\\Repositories\\IAuditLogRepository'
+            $rest === 'Services\\AuditLogService'
+            || $rest === 'Repositories\\AuditLogRepository'
+            || $rest === 'Interface\\Services\\AuditLogService'
+            || $rest === 'Interface\\Repositories\\AuditLogRepository'
         )) {
             return true;
         }
 
         // B — settings kill switches
-        if ($target === 'Settings' && $rest === 'Interface\\Services\\IAdminSettingService') {
+        if ($target === 'Settings' && (
+            $rest === 'Services\\AdminSettingService'
+            || $rest === 'Interface\\Services\\AdminSettingService'
+        )) {
             return true;
         }
 
         // A/B — activation kernel port (Phase 7 Option A; identity, not portal writes)
-        if ($target === 'PatientPortal' && $rest === 'Interface\\Services\\IAccountActivationService') {
+        if ($target === 'PatientPortal' && (
+            $rest === 'Services\\AccountActivationService'
+            || $rest === 'Interface\\Services\\AccountActivationService'
+        )) {
             return true;
         }
 
@@ -132,13 +141,14 @@ final class CrossDomainImportScanner
             return true;
         }
 
-        // B — Storage infra (interfaces, support, cleanup)
+        // B — Storage infra (support, cleanup, quota service)
         if ($target === 'Storage') {
             if (str_starts_with($rest, 'Interface\\')
                 || str_starts_with($rest, 'Support\\')
                 || str_starts_with($rest, 'DTO\\')
                 || str_starts_with($rest, 'Exceptions\\')
                 || str_starts_with($rest, 'Enums\\')
+                || $rest === 'Services\\StorageService'
                 || $rest === 'Services\\R2ObjectCleanupService'
                 || $rest === 'Actions\\FinalizeDocumentDeletionAction'
             ) {

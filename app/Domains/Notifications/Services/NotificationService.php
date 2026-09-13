@@ -7,12 +7,11 @@ namespace App\Domains\Notifications\Services;
 use App\Domains\Notifications\Contracts\NotifiableEvent;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Routing\NotificationRouter;
-use App\Domains\PatientPortal\Interface\Services\INotificationVisibleUserResolver;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\PatientPortal\Services\NotificationVisibleUserResolver;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Presenters\UserNamePresenter;
@@ -20,13 +19,13 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
-final class NotificationService implements INotificationService
+final class NotificationService
 {
     public function __construct(
-        private readonly INotificationRepository $repository,
+        private readonly NotificationRepository $repository,
         private readonly NotificationRouter $router,
-        private readonly INotificationVisibleUserResolver $visibleUserResolver,
-        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly NotificationVisibleUserResolver $visibleUserResolver,
+        private readonly SubscriptionRepository $subscriptionRepository,
     ) {}
 
     public function notify(NotifiableEvent $event): void

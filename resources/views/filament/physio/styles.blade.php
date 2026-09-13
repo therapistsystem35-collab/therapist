@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/theme-tokens.css') }}?v={{ filemtime(public_path('css/filament/Physio/theme-tokens.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/physio-panel.css') }}?v={{ filemtime(public_path('css/filament/Physio/physio-panel.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/filament/shared/empty-state.css') }}?v={{ filemtime(public_path('css/filament/shared/empty-state.css')) }}">
 {{-- LaralCN-UI (sidebar-01 trial): Vite Tailwind + theme tokens --}}
 @vite(['resources/css/filament-panel.css'])
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/laralcn-sidebar.css') }}?v={{ filemtime(public_path('css/filament/Physio/laralcn-sidebar.css')) }}">

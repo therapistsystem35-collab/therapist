@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -675,7 +674,7 @@ it('busts FeatureAccessService plan cache after a real edit-plan save', function
         ),
     ]);
     $therapist = therapistSubscribedToPlan($plan);
-    $service = app(IFeatureAccessService::class);
+    $service = app(FeatureAccessService::class);
     $therapistUserId = (int) $therapist->id;
 
     expect($service->hasAutomation($therapistUserId))->toBeTrue();

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
@@ -22,9 +22,9 @@ final class SendFixedTimeAppointmentRemindersCommand extends Command
     protected $description = 'Queues WhatsApp appointment reminders for therapists on a fixed daily time for appointments starting within the next 24 hours.';
 
     public function __construct(
-        private readonly IAppointmentReminderRepository $reminderRepository,
-        private readonly IAppointmentReminderService $reminderService,
-        private readonly IFeatureAccessService $featureAccessService,
+        private readonly AppointmentReminderRepository $reminderRepository,
+        private readonly AppointmentReminderService $reminderService,
+        private readonly FeatureAccessService $featureAccessService,
     ) {
         parent::__construct();
     }

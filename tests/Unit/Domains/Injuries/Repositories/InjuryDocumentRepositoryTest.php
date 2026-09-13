@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
+use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 
@@ -18,7 +18,7 @@ it('does not list documents belonging to another case', function () {
         'category' => null,
     ]);
 
-    $results = app(IInjuryDocumentRepository::class)->listForCase((int) $case2->id);
+    $results = app(InjuryDocumentRepository::class)->listForCase((int) $case2->id);
 
     expect($results->pluck('id'))->not->toContain($document->id);
 });
@@ -34,11 +34,11 @@ it('returns documents for the correct case', function () {
         'category' => null,
     ]);
 
-    $results = app(IInjuryDocumentRepository::class)->listForCase((int) $case->id);
+    $results = app(InjuryDocumentRepository::class)->listForCase((int) $case->id);
 
     expect($results->pluck('id'))->toContain($document->id);
 });
 
 it('returns null when document id does not exist', function () {
-    expect(app(IInjuryDocumentRepository::class)->findById(999999))->toBeNull();
+    expect(app(InjuryDocumentRepository::class)->findById(999999))->toBeNull();
 });

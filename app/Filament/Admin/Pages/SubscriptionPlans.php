@@ -6,14 +6,14 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
 use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
+use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
@@ -104,17 +104,17 @@ class SubscriptionPlans extends Page
 
     protected UpdateSubscriptionPlanAction $updatePlanAction;
 
-    protected ISubscriptionPlanRepository $planRepository;
+    protected SubscriptionPlanRepository $planRepository;
 
-    protected IAddonCatalogRepository $addonCatalogRepository;
+    protected AddonCatalogRepository $addonCatalogRepository;
 
     protected UpdateAddonCatalogAction $updateAddonCatalogAction;
 
     public function boot(
         CreateSubscriptionPlanAction $createPlanAction,
         UpdateSubscriptionPlanAction $updatePlanAction,
-        ISubscriptionPlanRepository $planRepository,
-        IAddonCatalogRepository $addonCatalogRepository,
+        SubscriptionPlanRepository $planRepository,
+        AddonCatalogRepository $addonCatalogRepository,
         UpdateAddonCatalogAction $updateAddonCatalogAction,
     ): void {
         $this->createPlanAction = $createPlanAction;

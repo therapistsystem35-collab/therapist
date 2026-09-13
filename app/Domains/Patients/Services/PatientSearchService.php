@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Enums\UserRole;
@@ -30,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * behaviour byte-for-byte so the existing feature-test coverage
  * (PatientsListPageTest) continues to pin every rule.
  */
-class PatientSearchService implements IPatientSearchService
+class PatientSearchService
 {
     /**
      * Hard cap on the result list. > MAX_RESULTS matches collapse to
@@ -47,7 +45,7 @@ class PatientSearchService implements IPatientSearchService
     private const MIN_PHONE_DIGITS = 4;
 
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
+        private readonly PatientRepository $patientRepository,
         private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 

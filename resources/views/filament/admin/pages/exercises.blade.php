@@ -230,16 +230,26 @@
                 </div>
             </div>
 
-            <div class="exercises-page__empty" x-show="!libraryLoading && filteredExercises.length === 0" x-cloak>
-                <h2 class="exercises-page__empty-title">No exercises match</h2>
-                <p class="exercises-page__empty-text">
-                    <span x-show="stats.total > 0">Try clearing filters or changing your search.</span>
-                    <span x-show="stats.total === 0">There are no exercises in the database yet.</span>
-                </p>
-                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="clearFilters()" x-show="hasActiveClientFilters()">
-                    <span class="pcd-btn__label">Reset filters</span>
-                </button>
-            </div>
+            <x-ui.empty-state
+                title="No exercises match"
+                description="Try clearing filters or changing your search."
+                icon="queue-list"
+                x-show="!libraryLoading && filteredExercises.length === 0 && stats.total > 0"
+                x-cloak
+            >
+                <x-slot:actions>
+                    <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="clearFilters()" x-show="hasActiveClientFilters()">
+                        <span class="pcd-btn__label">Reset filters</span>
+                    </button>
+                </x-slot:actions>
+            </x-ui.empty-state>
+            <x-ui.empty-state
+                title="No exercises yet"
+                description="There are no exercises in the database yet."
+                icon="queue-list"
+                x-show="!libraryLoading && filteredExercises.length === 0 && stats.total === 0"
+                x-cloak
+            />
             </div>{{-- /wire:ignore library island --}}
 
         @include('filament.admin.pages.partials.add-admin-exercise-modal')

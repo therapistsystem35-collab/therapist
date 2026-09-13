@@ -2,81 +2,30 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\Eloquent\Model;
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 /*
 |--------------------------------------------------------------------------
-| Model Responsibility Architecture Guard (Phase 6)
+| Model Responsibility Architecture Guard (Pragmatic Architecture — Phase 2)
 |--------------------------------------------------------------------------
 |
-| TheraLink DDD Rule:
-| "Models may contain ONLY: fillable, casts, relationships, scopes.
-|  Never place business logic in Models."
+| Source: docs/[01] Checkpoints/pragmatic-architecture/[02] phased-simplification-plan.md
 |
-| Source: docs/[01] Checkpoints/model-helpers/[01] phased-model-helpers-cleanup-plan.md
-|
-| Enforces:
-| 1. Target models from model-helpers cleanup (User, Patient, Notification,
-|    TherapistProfile) have 0 presentation, 0 mutation, and 0 cross-table query methods.
-| 2. No model contains accessors that execute database queries (get*Attribute).
-| 3. All domain models only declare Relations, Scopes, framework interface methods,
-|    or methods recorded on the frozen legacy allowlist. No new non-standard methods allowed.
+| Guard 1 — No database queries inside Eloquent accessors (get*Attribute).
+| Guard 2 — Target models may (and must) expose pure in-memory accessors +
+|           relations; cleaned-away mutation/query helpers must stay gone.
+| Guard 3 — All domain models declare strict_types.
 |
 */
 
-test('cleaned target models do not contain forbidden business, presentation, or query methods', function (): void {
-    $forbiddenByModel = [
-        \App\Domains\Users\Models\User::class => [
-            'assignRole',
-            'fullName',
-            'initials',
-            'hasKnownPassword',
-            'wasProvisionedWithAdminPassword',
-            'hasPendingActivationToken',
-            'canReceiveActivationResend',
-            'canRequestPasswordReset',
-        ],
-        \App\Domains\Notifications\Models\Notification::class => [
-            'displayBody',
-            'displaySenderName',
-            'displayTypeLabel',
-            'displayCategory',
-            'shouldDisplaySystemSenderName',
-            'resolveNotificationType',
-            'isUnread',
-        ],
-        \App\Domains\Patients\Models\Patient::class => [
-            'fullName',
-            'initials',
-            'getAgeAttribute',
-            'getPhoneAttribute',
-            'getIsActiveAttribute',
-        ],
-        \App\Domains\Therapists\Models\TherapistProfile::class => [
-            'reminderDisplayName',
-            'getPhoneAttribute',
-        ],
-    ];
-
-    $violations = [];
-
-    foreach ($forbiddenByModel as $class => $forbiddenMethods) {
-        $reflection = new ReflectionClass($class);
-
-        foreach ($forbiddenMethods as $method) {
-            if ($reflection->hasMethod($method) && $reflection->getMethod($method)->getDeclaringClass()->getName() === $class) {
-                $violations[] = "{$class}::{$method}() must not exist (violates strict model responsibility).";
-            }
-        }
-    }
-
-    expect($violations)->toBeEmpty(
-        "Target model violations found:\n".implode("\n", $violations),
-    );
-});
-
-test('no domain models define query-executing accessors or hidden queries in getAttribute methods', function (): void {
+/**
+ * Guard 1: accessors must not execute database queries.
+ */
+test('no domain models define query-executing accessors', function (): void {
     $domainsDir = dirname(__DIR__, 3).'/app/Domains';
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($domainsDir, FilesystemIterator::SKIP_DOTS),
@@ -90,6 +39,7 @@ test('no domain models define query-executing accessors or hidden queries in get
         'get' => '/->get\s*\(/',
         'find' => '/->find\s*\(/',
         'raw_db' => '/\bDB::/',
+        'query' => '/->query\s*\(/',
     ];
 
     $violations = [];
@@ -106,16 +56,22 @@ test('no domain models define query-executing accessors or hidden queries in get
         $content = file_get_contents($fileInfo->getPathname());
         $shortPath = str_replace(dirname(__DIR__, 3).'/', '', $fileInfo->getPathname());
 
-        // Find all get*Attribute accessor methods
-        if (preg_match_all('/public\s+function\s+(get\w+Attribute)\s*\([^)]*\)\s*(?::\s*[^{]+)?\{([^}]+)\}/m', $content, $matches, PREG_SET_ORDER)) {
-            foreach ($matches as $match) {
-                $methodName = $match[1];
-                $methodBody = $match[2];
+        if (! preg_match_all(
+            '/public\s+function\s+(get\w+Attribute)\s*\([^)]*\)\s*(?::\s*[^{]+)?\{([\s\S]*?)\n\s*\}/m',
+            $content,
+            $matches,
+            PREG_SET_ORDER,
+        )) {
+            continue;
+        }
 
-                foreach ($queryPatterns as $type => $pattern) {
-                    if (preg_match($pattern, $methodBody)) {
-                        $violations[] = "{$shortPath}::{$methodName}() executes a database query ('{$type}') in an accessor.";
-                    }
+        foreach ($matches as $match) {
+            $methodName = $match[1];
+            $methodBody = $match[2];
+
+            foreach ($queryPatterns as $type => $pattern) {
+                if (preg_match($pattern, $methodBody)) {
+                    $violations[] = "{$shortPath}::{$methodName}() executes a database query ('{$type}') in an accessor.";
                 }
             }
         }
@@ -126,121 +82,133 @@ test('no domain models define query-executing accessors or hidden queries in get
     );
 });
 
-test('domain models only define relations, scopes, framework contract methods, or frozen allowlisted helpers', function (): void {
-    $domainsDir = dirname(__DIR__, 3).'/app/Domains';
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($domainsDir, FilesystemIterator::SKIP_DOTS),
-    );
-
-    // Frozen baseline of legacy helpers on models (no new entries may be added)
-    $frozenAllowlist = [
-        'App\Domains\Appointments\Models\AppointmentSchedule' => ['endTime', 'isPast', 'isTerminal'],
-        'App\Domains\Exercises\Models\ExerciseDocument' => ['resolvedCategory', 'isImage', 'isPdf'],
-        'App\Domains\Exports\Models\PhysioExportRequest' => ['isReadyAndNotExpired'],
-        'App\Domains\Exports\Models\TherapistExportRequest' => ['isReadyAndNotExpired'],
-        'App\Domains\Injuries\Models\Injury' => ['hasReport'],
-        'App\Domains\Injuries\Models\InjuryDocument' => ['displayFileSize'],
-        'App\Domains\PatientPortal\Models\AccountActivationToken' => ['isExpired', 'isConsumed'],
-        'App\Domains\Patients\Models\GuardianPatient' => ['isRevoked', 'markRevoked'],
-        'App\Domains\Patients\Models\PatientDocument' => ['displayFileSize'],
-        'App\Domains\Subscriptions\Models\SubscriptionPlan' => ['hasAutomation', 'analyticsExportsEnabled', 'hasAnalyticsMetric'],
-        'App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent' => ['appendEvent'],
-        'App\Domains\Templates\Models\FormEntry' => ['isActive'],
-        'App\Domains\Templates\Models\Template' => ['isActive'],
-        'App\Domains\Templates\Models\TemplateField' => ['isArchived'],
-        'App\Domains\Therapists\Models\TherapistLocation' => ['formattedReminderLocationLine', 'reminderContactPhoneLine'],
-        'App\Domains\Users\Models\User' => [
-            'allowedRoles',
-            'isAdmin',
-            'isTherapist',
-            'isBlocked',
-            'isLocked',
-            'isPatient',
-            'hasClaimedAccount',
-            'isPhysioTherapist',
-            'isTherapistType',
+/**
+ * Guard 2: pure in-memory accessors are allowed (and required) on target models;
+ * relations remain first-class; cleaned mutation/query helpers must not return.
+ */
+test('target models expose pure in-memory accessors and relations without cleaned-away debt', function (): void {
+    $requiredMethods = [
+        User::class => [
+            'fullName',
+            'initials',
+            'therapistProfile',
+            'patient',
+        ],
+        Patient::class => [
+            'fullName',
+            'getAgeAttribute',
+            'getPhoneAttribute',
+            'user',
+            'therapist',
+        ],
+        TherapistProfile::class => [
+            'reminderDisplayName',
+            'getPhoneAttribute',
+            'user',
+            'locations',
         ],
     ];
 
-    $frameworkAllowedMethods = [
-        'casts',
-        'booted',
-        'prunable',
-        'canAccessPanel',
-        'getFilamentName',
-    ];
+    $missing = [];
 
-    $violations = [];
+    foreach ($requiredMethods as $class => $methods) {
+        $reflection = new ReflectionClass($class);
 
-    foreach ($iterator as $fileInfo) {
-        if (! $fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
-            continue;
-        }
+        foreach ($methods as $method) {
+            if (! $reflection->hasMethod($method)) {
+                $missing[] = "{$class}::{$method}() is required (pure accessor or relation).";
 
-        if (! str_contains($fileInfo->getPath(), DIRECTORY_SEPARATOR.'Models')) {
-            continue;
-        }
-
-        $content = file_get_contents($fileInfo->getPathname());
-
-        if (! preg_match('/namespace\s+([^;]+);/', $content, $nsMatch) ||
-            ! preg_match('/class\s+(\w+)/', $content, $classMatch)) {
-            continue;
-        }
-
-        $className = $nsMatch[1].'\\'.$classMatch[1];
-
-        if (! class_exists($className) || ! is_subclass_of($className, Model::class)) {
-            continue;
-        }
-
-        $reflection = new ReflectionClass($className);
-
-        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            // Only inspect methods declared directly in this class file (ignore base Model and traits)
-            if ($method->getDeclaringClass()->getName() !== $className ||
-                $method->getFileName() !== $reflection->getFileName()) {
                 continue;
             }
 
-            $methodName = $method->getName();
-
-            // 1. Eloquent relations
-            $returnType = $method->getReturnType();
-            if ($returnType instanceof ReflectionNamedType) {
-                $typeName = $returnType->getName();
-                if (is_subclass_of($typeName, Relation::class) ||
-                    $typeName === Relation::class ||
-                    str_ends_with($typeName, 'Relation')) {
-                    continue;
-                }
+            $declaredOn = $reflection->getMethod($method)->getDeclaringClass()->getName();
+            if ($declaredOn !== $class) {
+                $missing[] = "{$class}::{$method}() must be declared on {$class}, found on {$declaredOn}.";
             }
-
-            // 2. Query scopes
-            if (str_starts_with($methodName, 'scope')) {
-                continue;
-            }
-
-            // 3. Framework contract methods
-            if (in_array($methodName, $frameworkAllowedMethods, true)) {
-                continue;
-            }
-
-            // 4. Frozen allowlist check
-            $allowedForClass = $frozenAllowlist[$className] ?? [];
-            if (in_array($methodName, $allowedForClass, true)) {
-                continue;
-            }
-
-            $violations[] = "{$className}::{$methodName}() is not a relation, scope, or framework method. Add to a dedicated Action, Service, or Presenter instead.";
         }
     }
 
-    expect($violations)->toBeEmpty(
-        "Non-standard model methods found (new methods must not be added to models):\n".implode("\n", $violations),
+    expect($missing)->toBeEmpty(
+        "Missing required pure accessors / relations:\n".implode("\n", $missing),
+    );
+
+    // Relations on target models must type-hint Relation (or a Relation subclass).
+    $relationMethods = [
+        User::class => ['therapistProfile', 'patient'],
+        Patient::class => ['user', 'therapist'],
+        TherapistProfile::class => ['user', 'locations'],
+    ];
+
+    $relationViolations = [];
+
+    foreach ($relationMethods as $class => $methods) {
+        $reflection = new ReflectionClass($class);
+
+        foreach ($methods as $methodName) {
+            $method = $reflection->getMethod($methodName);
+            $returnType = $method->getReturnType();
+
+            if (! $returnType instanceof ReflectionNamedType) {
+                $relationViolations[] = "{$class}::{$methodName}() must declare a Relation return type.";
+
+                continue;
+            }
+
+            $typeName = $returnType->getName();
+            if ($typeName !== Relation::class && ! is_subclass_of($typeName, Relation::class) && ! str_ends_with($typeName, 'Relation')) {
+                $relationViolations[] = "{$class}::{$methodName}() return type {$typeName} is not a Relation.";
+            }
+        }
+    }
+
+    expect($relationViolations)->toBeEmpty(
+        "Relation typing violations:\n".implode("\n", $relationViolations),
+    );
+
+    // Regression: do not reintroduce cleaned mutation / query / presentation debt.
+    $forbiddenByModel = [
+        User::class => [
+            'assignRole',
+            'hasKnownPassword',
+            'wasProvisionedWithAdminPassword',
+            'hasPendingActivationToken',
+            'canReceiveActivationResend',
+            'canRequestPasswordReset',
+        ],
+        Notification::class => [
+            'displayBody',
+            'displaySenderName',
+            'displayTypeLabel',
+            'displayCategory',
+            'shouldDisplaySystemSenderName',
+            'resolveNotificationType',
+            'isUnread',
+        ],
+        Patient::class => [
+            'getIsActiveAttribute', // was a query-in-accessor; stay gone
+        ],
+    ];
+
+    $forbiddenViolations = [];
+
+    foreach ($forbiddenByModel as $class => $forbiddenMethods) {
+        $reflection = new ReflectionClass($class);
+
+        foreach ($forbiddenMethods as $method) {
+            if ($reflection->hasMethod($method) && $reflection->getMethod($method)->getDeclaringClass()->getName() === $class) {
+                $forbiddenViolations[] = "{$class}::{$method}() must not exist (cleaned debt / query-in-accessor).";
+            }
+        }
+    }
+
+    expect($forbiddenViolations)->toBeEmpty(
+        "Forbidden model methods reintroduced:\n".implode("\n", $forbiddenViolations),
     );
 });
 
+/**
+ * Guard 3: every domain model declares strict types.
+ */
 test('all domain model classes declare strict types', function (): void {
     $domainsDir = dirname(__DIR__, 3).'/app/Domains';
     $iterator = new RecursiveIteratorIterator(

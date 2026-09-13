@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +13,7 @@ describe('therapist path — PatientService::createForTherapist()', function ():
     it('allows phone-only creation without guardian fields', function (): void {
         $therapist = makeTherapistProfile();
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, [
                 'phone' => '+96171110001',
             ]),
@@ -26,7 +26,7 @@ describe('therapist path — PatientService::createForTherapist()', function ():
     it('allows null phone when a complete guardian set is provided and creates a guardian link', function (): void {
         $therapist = makeTherapistProfile();
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, [
                 'phone' => null,
                 'firstName' => 'Minor',
@@ -47,7 +47,7 @@ describe('therapist path — PatientService::createForTherapist()', function ():
         $therapist = makeTherapistProfile();
         $before = patientCreationTableCounts();
 
-        expect(fn () => app(IPatientService::class)->createForTherapist(
+        expect(fn () => app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, [
                 'phone' => null,
             ]),
@@ -62,7 +62,7 @@ describe('therapist path — PatientService::createForTherapist()', function ():
         $therapist = makeTherapistProfile();
         $before = patientCreationTableCounts();
 
-        expect(fn () => app(IPatientService::class)->createForTherapist(
+        expect(fn () => app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, [
                 'phone' => null,
                 'guardianPhone' => '+96170444444',
@@ -77,7 +77,7 @@ describe('therapist path — PatientService::createForTherapist()', function ():
     it('allows phone and a complete guardian set together', function (): void {
         $therapist = makeTherapistProfile();
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, [
                 'phone' => '+96171555555',
                 'guardianFirstName' => 'Samir',

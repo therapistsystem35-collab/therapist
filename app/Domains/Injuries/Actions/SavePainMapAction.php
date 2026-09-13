@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\DTO\SavePainMapData;
-use App\Domains\Injuries\Interface\Services\IPainMapService;
+use App\Domains\Injuries\Services\PainMapService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 
 class SavePainMapAction
 {
     public function __construct(
-        private readonly IPainMapService $painMapService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly PainMapService $painMapService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(SavePainMapData $data): Injury

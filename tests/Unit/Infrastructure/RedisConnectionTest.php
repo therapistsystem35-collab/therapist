@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,12 +69,12 @@ it('patient count is cached after first call', function (): void {
 
     Cache::forget($cacheKey);
 
-    $count1 = app(IPatientRepository::class)
+    $count1 = app(PatientRepository::class)
         ->countOpenCasesForTherapist((int) $therapist->user_id);
 
     expect(Cache::has($cacheKey))->toBeTrue();
 
-    $count2 = app(IPatientRepository::class)
+    $count2 = app(PatientRepository::class)
         ->countOpenCasesForTherapist((int) $therapist->user_id);
 
     expect($count1)->toBe($count2);
@@ -86,7 +85,7 @@ it('patient count cache is invalidated when patient is created', function (): vo
     $cacheKey = PatientRepository::openCaseCountKey((int) $therapist->user_id);
 
     // Prime the cache.
-    app(IPatientRepository::class)
+    app(PatientRepository::class)
         ->countOpenCasesForTherapist((int) $therapist->user_id);
 
     expect(Cache::has($cacheKey))->toBeTrue();

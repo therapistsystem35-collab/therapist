@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Finance\Repositories;
 
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
 use App\Domains\Finance\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Pagination\Cursor;
@@ -14,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class TransactionRepository implements ITransactionRepository
+class TransactionRepository
 {
     public const STAT_CARD_TTL_SECONDS = 60;
 

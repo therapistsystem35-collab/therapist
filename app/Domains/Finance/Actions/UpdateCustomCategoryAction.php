@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Actions;
 
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
+use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Models\TransactionCategory;
 
 class UpdateCustomCategoryAction
 {
     public function __construct(
-        private readonly ITransactionCategoryService $categoryService,
+        private readonly TransactionCategoryService $categoryService,
     ) {}
 
     /**

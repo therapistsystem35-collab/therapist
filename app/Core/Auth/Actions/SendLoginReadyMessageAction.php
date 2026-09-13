@@ -7,8 +7,8 @@ namespace App\Core\Auth\Actions;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Core\ExceptionHandling\SystemErrorReporter;
@@ -17,8 +17,8 @@ final class SendLoginReadyMessageAction
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IAdminSettingService $adminSettingService,
+        private readonly AuditLogService $auditLogService,
+        private readonly AdminSettingService $adminSettingService,
     ) {}
 
     public function execute(User $user): void

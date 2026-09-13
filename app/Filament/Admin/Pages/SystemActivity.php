@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\System_Loggings\Interface\Services\ISystemActivityAdminService;
+use App\Domains\System_Loggings\Services\SystemActivityAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -57,9 +57,9 @@ final class SystemActivity extends Page
 
     public string $appliedDateTo = '';
 
-    private ISystemActivityAdminService $systemActivityService;
+    private SystemActivityAdminService $systemActivityService;
 
-    public function boot(ISystemActivityAdminService $systemActivityService): void
+    public function boot(SystemActivityAdminService $systemActivityService): void
     {
         $this->systemActivityService = $systemActivityService;
     }

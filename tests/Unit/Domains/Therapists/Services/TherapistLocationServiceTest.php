@@ -8,14 +8,14 @@ use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
-function therapistLocationService(): ITherapistLocationService
+function therapistLocationService(): TherapistLocationService
 {
-    return app(ITherapistLocationService::class);
+    return app(TherapistLocationService::class);
 }
 
 function createLocation(

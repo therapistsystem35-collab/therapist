@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
@@ -16,7 +16,7 @@ class ResetUserPassword implements ResetsUserPasswords
 
     public function __construct(
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**

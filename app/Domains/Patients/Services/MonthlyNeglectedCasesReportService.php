@@ -7,12 +7,11 @@ namespace App\Domains\Patients\Services;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Actions\ExportMonthlyNeglectedCasesReportAction;
 use App\Domains\Patients\DTO\Patient\MonthlyNeglectedCasesReportResultData;
-use App\Domains\Patients\Interface\Repositories\IMonthlyNeglectedCasesReportDeliveryRepository;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesMailer;
-use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Patients\Repositories\MonthlyNeglectedCasesReportDeliveryRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\LaravelMonthlyNeglectedCasesMailer;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -22,15 +21,15 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
-final class MonthlyNeglectedCasesReportService implements IMonthlyNeglectedCasesReportService
+final class MonthlyNeglectedCasesReportService
 {
     public function __construct(
-        private readonly IPatientRepository $patientRepository,
-        private readonly IMonthlyNeglectedCasesReportDeliveryRepository $deliveryRepository,
+        private readonly PatientRepository $patientRepository,
+        private readonly MonthlyNeglectedCasesReportDeliveryRepository $deliveryRepository,
         private readonly ExportMonthlyNeglectedCasesReportAction $exportAction,
-        private readonly IMonthlyNeglectedCasesMailer $mailer,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IFeatureAccessService $featureAccessService,
+        private readonly LaravelMonthlyNeglectedCasesMailer $mailer,
+        private readonly AuditLogService $auditLogService,
+        private readonly FeatureAccessService $featureAccessService,
     ) {}
 
     public function send(CarbonImmutable $reportMonth): MonthlyNeglectedCasesReportResultData

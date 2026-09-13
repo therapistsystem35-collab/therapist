@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use App\Domains\Users\Interface\Services\IUserAccountStatusService;
+use App\Domains\Therapists\Repositories\TherapistRepository;
+use App\Domains\Users\Services\UserAccountStatusService;
 use RuntimeException;
 
 final class ResendTherapistActivationAction
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IAccountActivationService $activationService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly AccountActivationService $activationService,
         private readonly SendTherapistActivationMessageAction $sendMessageAction,
-        private readonly IAuditLogService $auditLogService,
-        private readonly IUserAccountStatusService $userAccountStatus,
+        private readonly AuditLogService $auditLogService,
+        private readonly UserAccountStatusService $userAccountStatus,
     ) {}
 
     /**

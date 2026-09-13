@@ -7,7 +7,7 @@ namespace App\Domains\PatientPortal\Jobs;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Actions\SendPatientCaseReportEmailAction;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Services\AuditLogService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -75,7 +75,7 @@ final class SendPatientCaseReportEmailJob implements ShouldQueue
         ];
 
         try {
-            app(IAuditLogService::class)->log(
+            app(AuditLogService::class)->log(
                 'patient.case_report_email_failed',
                 $injury,
                 null,

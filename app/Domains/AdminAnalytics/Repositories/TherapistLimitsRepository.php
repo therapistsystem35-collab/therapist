@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\AdminAnalytics\Repositories;
 
 use App\Domains\AdminAnalytics\DTO\TherapistLimitRowDTO;
-use App\Domains\AdminAnalytics\Interface\Repositories\ITherapistLimitsRepository;
 use Illuminate\Support\Facades\DB;
 
-final class TherapistLimitsRepository implements ITherapistLimitsRepository
+final class TherapistLimitsRepository
 {
     private const int DEFAULT_QUOTA_MB = 5120;
 

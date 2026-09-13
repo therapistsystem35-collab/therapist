@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -107,7 +107,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: null,
         );
 
-        $firstPatient = app(IPatientService::class)->createForTherapist($dto1, (int) $p1->user_id, (int) $patientUser->id);
+        $firstPatient = app(PatientService::class)->createForTherapist($dto1, (int) $p1->user_id, (int) $patientUser->id);
 
         expect($firstPatient->pending_since)->toBeNull();
 
@@ -123,7 +123,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: null,
         );
 
-        $secondPatient = app(IPatientService::class)->createForTherapist($dto2, (int) $p2->user_id, (int) $patientUser->id);
+        $secondPatient = app(PatientService::class)->createForTherapist($dto2, (int) $p2->user_id, (int) $patientUser->id);
 
         $secondPatient->refresh();
         expect($secondPatient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -144,7 +144,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: '+96170000001',
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $p1->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $p1->user_id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);
