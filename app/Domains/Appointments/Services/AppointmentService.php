@@ -18,7 +18,7 @@ use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -31,7 +31,7 @@ final class AppointmentService
         private readonly AppointmentRepository $repository,
         private readonly AppointmentReminderService $reminderService,
         private readonly AuditLogService $auditLogService,
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────

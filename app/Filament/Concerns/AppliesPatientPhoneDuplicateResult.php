@@ -8,7 +8,7 @@ use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\DTO\Patient\PatientPhoneDuplicateResult;
 use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -50,7 +50,7 @@ trait AppliesPatientPhoneDuplicateResult
         }
 
         if ($result->shouldForgetPatientUserListCache) {
-            Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+            Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
         }
 
         $this->addError($result->errorField, $result->message);

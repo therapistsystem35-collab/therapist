@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminPatientModal;
 use App\Filament\Admin\Pages\Patients;
 use Filament\Notifications\Notification;
 use Livewire\Livewire;
@@ -61,7 +62,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
 
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
-        $component = Livewire::test(Patients::class)->call('resetAddModal');
+        $component = Livewire::test(AdminPatientModal::class)->call('resetAddModal');
 
         for ($i = 0; $i < AdminPatientSearchRateLimiter::MAX_ATTEMPTS; $i++) {
             $component
@@ -91,7 +92,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
 
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
-        $component = Livewire::test(Patients::class)->call('resetAddModal');
+        $component = Livewire::test(AdminPatientModal::class)->call('resetAddModal');
 
         foreach (range(1, 5) as $i) {
             $component
@@ -110,17 +111,19 @@ describe('admin add patient modal search — rate limiting', function (): void {
 
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
-        $component = Livewire::test(Patients::class);
+        $list = Livewire::test(Patients::class);
 
         for ($i = 0; $i < 30; $i++) {
-            $component
+            $list
                 ->set('draftSearch', "SharedList{$i}")
                 ->call('applyFilters')
                 ->assertHasNoErrors();
         }
 
+        $modal = Livewire::test(AdminPatientModal::class);
+
         for ($i = 0; $i < 30; $i++) {
-            $component
+            $modal
                 ->call('resetAddModal')
                 ->set('addForm_firstName', 'Shared')
                 ->set('addForm_lastName', "Modal{$i}")
@@ -129,7 +132,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
                 ->assertHasNoErrors();
         }
 
-        $component
+        $list
             ->set('draftSearch', 'SharedBlocked')
             ->call('applyFilters')
             ->assertNotified(

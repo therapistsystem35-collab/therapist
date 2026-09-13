@@ -29,9 +29,7 @@ use Livewire\Attributes\Locked;
 /**
  * Admin Patients create / unlink / hard-delete modal state and mutations.
  *
- * Shared by {@see \App\Filament\Admin\Livewire\AdminPatientModal}
- * (production) and {@see \App\Filament\Admin\Pages\Patients}
- * (Pest test bridge / dual-host, Phase 13 pattern).
+ * Owned by {@see \App\Filament\Admin\Livewire\AdminPatientModal} only.
  *
  * Host must expose `$service` ({@see AdminPatientService}) and
  * `$therapistUserSelectRepository` ({@see TherapistUserSelectRepository}).

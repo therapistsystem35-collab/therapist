@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -62,7 +62,7 @@ it('returns a CursorPaginator for therapist patient list', function (): void {
     $therapist = TherapistProfile::factory()->create();
     Patient::factory()->count(30)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist((int) $therapist->user_id);
+    $result = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result)->toBeInstanceOf(CursorPaginator::class)
         ->and($result->count())->toBe(20);
@@ -72,7 +72,7 @@ it('does not overwrite patients.id with users.id on joined query', function (): 
     $therapist = TherapistProfile::factory()->create();
     $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist((int) $therapist->user_id);
+    $result = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result->first()->id)->toBe($patient->id);
 });

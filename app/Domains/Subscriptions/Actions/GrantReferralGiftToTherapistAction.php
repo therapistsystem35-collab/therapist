@@ -10,6 +10,7 @@ use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Support\ReferralGiftSupport;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 

@@ -8,7 +8,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
-use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals;
 use Livewire\Livewire;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -44,17 +44,25 @@ function caseDetailMutationFixture(User $user, bool $closed = false): array
     return compact('patient', 'case', 'session');
 }
 
+/**
+ * @return array{patientId: int, caseId: int, encryptedPatientId: string}
+ */
+function caseFieldModalsParams(object $patient, object $case): array
+{
+    return [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+    ];
+}
+
 it('updates case notes preserving other case properties', function (): void {
     $user = caseDetailMutationTherapist();
     ['patient' => $patient, 'case' => $case] = caseDetailMutationFixture($user);
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseFieldModalsParams($patient, $case))
         ->assertSuccessful()
         ->set('caseFieldEdit_notes', 'Patient shows significant mobility improvements.')
         ->call('saveCaseNotes')
@@ -74,11 +82,7 @@ it('updates case discharge summary preserving other case properties', function (
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseFieldModalsParams($patient, $case))
         ->assertSuccessful()
         ->set('caseFieldEdit_discharge_summary', 'Full range of motion restored. Discharged with home exercises.')
         ->call('saveCaseDischargeSummary')
@@ -99,12 +103,7 @@ it('closes and reopens a case with policy authorization and updates status', fun
 
     $closeDate = now()->format('Y-m-d');
 
-    // Close case
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseFieldModalsParams($patient, $case))
         ->assertSuccessful()
         ->set('closeCaseForm_end_date', $closeDate)
         ->call('closeCase')
@@ -115,12 +114,7 @@ it('closes and reopens a case with policy authorization and updates status', fun
     expect($case->status)->toBe('closed')
         ->and($case->end_date?->format('Y-m-d'))->toBe($closeDate);
 
-    // Reopen case
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseFieldModalsParams($patient, $case))
         ->assertSuccessful()
         ->call('reopenCase')
         ->assertNotified('Case reopened.');
@@ -136,14 +130,12 @@ it('executes open case -> edit session -> delete session smoke flow', function (
 
     $this->actingAs($user);
 
-    // Mount session panel for the session
     $panel = Livewire::test(CaseSessionPanel::class, [
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,
     ])->assertSuccessful();
 
-    // Edit session
     $panel->set('sessionEdit_date', now()->subDays(2)->format('Y-m-d'))
         ->set('sessionEdit_duration', 60)
         ->set('sessionEdit_pain_before', 5)
@@ -161,7 +153,6 @@ it('executes open case -> edit session -> delete session smoke flow', function (
         ->and($session->pain_level_after)->toBe(2)
         ->and($session->progression_evaluation)->toBe('improved');
 
-    // Delete session smoke
     $panel->set('deleteSessionConfirmText', 'DELETE')
         ->call('deleteSession')
         ->assertDispatched('session-deleted', sessionId: $session->id)

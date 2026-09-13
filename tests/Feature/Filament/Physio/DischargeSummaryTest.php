@@ -6,6 +6,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Livewire\Livewire;
@@ -16,6 +17,18 @@ function dischargeSummaryTherapist(): User
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     return $user;
+}
+
+/**
+ * @return array{patientId: int, caseId: int, encryptedPatientId: string}
+ */
+function dischargeFieldModalsParams(object $patient, object $case): array
+{
+    return [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+    ];
 }
 
 describe('Discharge summary — display card', function (): void {
@@ -84,11 +97,7 @@ describe('Discharge summary — edited like Notes on the case detail page', func
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->call('editCaseInfo')
             ->set('caseEdit_discharge_summary', 'Progressing well, mid-course note.')
             ->call('saveCaseInfo')
@@ -108,11 +117,7 @@ describe('Discharge summary — edited like Notes on the case detail page', func
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->set('closeCaseForm_end_date', now()->format('Y-m-d'))
             ->call('closeCase')
             ->assertHasNoErrors();
@@ -132,11 +137,7 @@ describe('Discharge summary — edited like Notes on the case detail page', func
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->call('editCaseInfo')
             ->assertDispatched('close-edit-case-modal')
             ->assertNotified()
@@ -157,11 +158,7 @@ describe('Discharge summary — edited like Notes on the case detail page', func
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->call('reopenCase')
             ->assertNotified();
 
@@ -185,11 +182,7 @@ describe('Case notes & discharge — dedicated field edit modals', function (): 
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->call('openEditCaseNotes')
             ->set('caseFieldEdit_notes', 'Updated notes only.')
             ->call('saveCaseNotes')
@@ -214,11 +207,7 @@ describe('Case notes & discharge — dedicated field edit modals', function (): 
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->call('openEditCaseDischargeSummary')
             ->set('caseFieldEdit_discharge_summary', 'Updated discharge only.')
             ->call('saveCaseDischargeSummary')
@@ -241,11 +230,7 @@ describe('Case notes & discharge — dedicated field edit modals', function (): 
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
+        Livewire::test(PatientCaseFieldModals::class, dischargeFieldModalsParams($patient, $case))
             ->call('openEditCaseNotes')
             ->assertDispatched('close-edit-case-notes-modal')
             ->set('caseFieldEdit_notes', 'Should not save.')

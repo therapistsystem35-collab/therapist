@@ -20,19 +20,20 @@
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
             /**
-             * Production: nested AdminPatientModal. Tests: parent Patients
-             * (modal HTML included via runningUnitTests bridge).
+             * Nested AdminPatientModal owns create / unlink / hard-delete state.
              */
             patientModalWire() {
                 const el = document.querySelector('[data-admin-patient-modal] [wire\\:id]');
-                if (el && typeof Livewire !== 'undefined') {
-                    const component = Livewire.find(el.getAttribute('wire:id'));
-                    if (component) {
-                        return component;
-                    }
+                if (!el || typeof Livewire === 'undefined') {
+                    throw new Error('AdminPatientModal Livewire component not found');
                 }
 
-                return $wire;
+                const component = Livewire.find(el.getAttribute('wire:id'));
+                if (!component) {
+                    throw new Error('AdminPatientModal Livewire component not found');
+                }
+
+                return component;
             },
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
@@ -579,20 +580,13 @@
             </section>
 
         {{--
-            Patient create / unlink / hard-delete modals (Phase 18 Slice A).
-
-            Production mounts nested Livewire AdminPatientModal.
-            Pest uses the parent include bridge so Livewire::test(Patients)
-            still owns form methods via ManagesAdminPatientModal (Phase 13 pattern).
+            Patient create / unlink / hard-delete modals.
+            Nested AdminPatientModal owns form + confirm state.
             Alpine `createModalOpen` on this page wrapper remains the visibility
             source of truth for Add Patient; open also Livewire.dispatch('open-admin-add-patient').
         --}}
-        @if(app()->runningUnitTests())
-            @include('filament.admin.livewire.admin-patient-modal')
-        @else
-            <div data-admin-patient-modal>
-                @livewire(\App\Filament\Admin\Livewire\AdminPatientModal::class, key('admin-patient-modal'))
-            </div>
-        @endif
+        <div data-admin-patient-modal>
+            @livewire(\App\Filament\Admin\Livewire\AdminPatientModal::class, key('admin-patient-modal'))
+        </div>
     </div>
 </x-filament::page>

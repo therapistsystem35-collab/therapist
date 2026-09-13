@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
-use App\Domains\Patients\Repositories\PatientRepository;
 use Carbon\Carbon;
 
 it('leads case completion presentation with rate and contextual trend vs previous month', function (): void {
@@ -20,11 +18,7 @@ it('leads case completion presentation with rate and contextual trend vs previou
             'previous_closed' => 1,
         ]);
 
-    $service = new AnalyticsService(
-        $repository,
-        Mockery::mock(PatientRepository::class),
-        Mockery::mock(AppointmentRepository::class),
-    );
+    $service = new AnalyticsService($repository);
 
     $result = $service->getCaseCompletionRate(new AnalyticsFilterData(
         therapistId: 1,
@@ -56,11 +50,7 @@ it('labels weekly and yearly comparison windows for the case completion trend', 
             'previous_closed' => 0,
         ]);
 
-    $service = new AnalyticsService(
-        $repository,
-        Mockery::mock(PatientRepository::class),
-        Mockery::mock(AppointmentRepository::class),
-    );
+    $service = new AnalyticsService($repository);
 
     $result = $service->getCaseCompletionRate(new AnalyticsFilterData(
         therapistId: 1,

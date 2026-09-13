@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Patients as AdminPatients;
+use App\Filament\Admin\Livewire\AdminPatientModal;
 use App\Filament\Physio\Livewire\PhysioPatientModal;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
@@ -33,7 +33,7 @@ function seedTherapistPair(): array
 
 function createGuardianOnlyAccount(array $overrides = []): User
 {
-    Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+    Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
     return User::factory()->patient()->create(array_merge([
         'first_name' => 'guardain',
@@ -158,7 +158,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
 
         $this->actingAs($admin);
 
-        $component = Livewire::test(AdminPatients::class)
+        $component = Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_firstName', 'Admin')
             ->set('addForm_lastName', 'Guardian')
@@ -183,7 +183,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
 
         $this->actingAs($admin);
 
-        $component = Livewire::test(AdminPatients::class)
+        $component = Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_email', 'email.only@example.com')
             ->set('addForm_dob', '1985-07-22')
@@ -208,7 +208,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
 
         $this->actingAs($admin);
 
-        $component = Livewire::test(AdminPatients::class)
+        $component = Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_firstName', 'Dob')
             ->set('addForm_dob', '1978-11-30')
@@ -232,7 +232,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
 
         $this->actingAs($admin);
 
-        $component = Livewire::test(AdminPatients::class)
+        $component = Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170001234')
             ->set('addForm_firstName', 'Phone')
@@ -262,7 +262,7 @@ describe('physio add patient search — accounts with patients rows', function (
             'therapist_id' => $therapistAProfile->user_id,
         ]);
 
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
         $this->actingAs($therapistBUser);
 

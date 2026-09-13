@@ -20,7 +20,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
@@ -290,8 +290,9 @@ describe('B2 — physio PatientProfile manual send', function (): void {
         $patientUser->forceFill(['account_claimed_at' => now()])->save();
         $this->actingAs($therapistUser);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->assertSee('Portal active')
             ->assertDontSee('Send activation link');
     });

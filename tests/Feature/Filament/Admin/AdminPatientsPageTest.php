@@ -8,12 +8,13 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminPatientModal;
 use App\Filament\Admin\Pages\Patients;
 use Livewire\Livewire;
 
 function confirmAdminPatientUnlink(Patient $patient, string $patientName = 'Test Patient', string $therapistName = '', int $relationshipCount = 1): void
 {
-    Livewire::test(Patients::class)
+    Livewire::test(AdminPatientModal::class)
         ->call(
             'openDeleteModal',
             EncryptedId::encode((int) $patient->id),
@@ -30,7 +31,7 @@ describe('admin add patient modal — guardian capture', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_firstName', 'Minor')
             ->set('addForm_lastName', 'Patient')
@@ -57,7 +58,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_firstName', 'Minor')
             ->set('addForm_lastName', 'Child')
@@ -109,7 +110,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $beforeCount = Patient::query()->where('therapist_id', $therapistUser->id)->count();
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170999333')
             ->set('addForm_firstName', 'Blocked')
@@ -128,7 +129,7 @@ describe('admin add patient modal — guardian capture', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_firstName', 'No')
             ->set('addForm_lastName', 'Contact')
@@ -158,7 +159,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170444555')
             ->set('addForm_firstName', 'PhoneOnly')
@@ -188,7 +189,7 @@ describe('admin add patient modal — guardian capture', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->set('addForm_hasGuardian', true)
             ->set('addForm_guardianFirstName', 'Mary')
             ->set('addForm_guardianLastName', 'Guardian')
@@ -208,7 +209,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $countBefore = Patient::query()->count();
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170888777')
             ->set('addForm_firstName', 'Minor')
@@ -235,7 +236,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $countBefore = Patient::query()->count();
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170999888')
             ->set('addForm_firstName', 'No')
@@ -255,7 +256,7 @@ describe('admin add patient modal — guardian capture', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->set('addForm_hasGuardian', true)
             ->set('addForm_guardianFirstName', 'Mary')
             ->set('addForm_guardianLastName', 'Guardian')
@@ -274,7 +275,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $guardianPhone = '+96170999123';
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_hasGuardian', true)
             ->set('addForm_guardianPhone', $guardianPhone)
@@ -300,7 +301,7 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170999111')
             ->set('addForm_email', 'taken@example.com')
@@ -381,7 +382,7 @@ describe('admin confirmDelete — per-relationship unlink', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('openDeleteModal', EncryptedId::encode((int) $patient->id), 'Clinical Patient')
             ->set('deleteConfirmText', 'DELETE')
             ->call('confirmDelete')
@@ -670,7 +671,7 @@ describe('admin add patient modal — search field minimum', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
@@ -682,7 +683,7 @@ describe('admin add patient modal — search field minimum', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_middleName', 'Hassan')
             ->set('addForm_gender', 'male')
@@ -705,7 +706,7 @@ describe('admin add patient modal — search field minimum', function (): void {
         ];
 
         foreach ($singleFieldCombinations as $combination) {
-            $component = Livewire::test(Patients::class)->call('resetAddModal');
+            $component = Livewire::test(AdminPatientModal::class)->call('resetAddModal');
 
             foreach ($combination as $field => $value) {
                 $component->set($field, $value);
@@ -724,7 +725,7 @@ describe('admin add patient modal — search field minimum', function (): void {
 
         // String length ≥ 4 so Laravel min:4 passes; digit count < 4 so the
         // search gate still rejects (middle name / gender do not help).
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '1-2-3')
             ->set('addForm_isClinicPatient', true)
@@ -745,7 +746,7 @@ describe('admin add patient modal — createNewPatient (notfound branch)', funct
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170111222')
             ->set('addForm_firstName', 'Nour')
@@ -780,7 +781,7 @@ describe('admin add patient modal — createNewPatient (notfound branch)', funct
 
         $countBefore = Patient::query()->count();
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170111333')
             ->set('addForm_firstName', 'Skip')
@@ -817,7 +818,7 @@ describe('admin add patient modal — link existing via createNewPatient', funct
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170111444')
             ->set('addForm_firstName', 'Existing')

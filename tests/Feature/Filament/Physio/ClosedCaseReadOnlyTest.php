@@ -10,6 +10,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
@@ -58,12 +59,18 @@ describe('Closed case read-only — case detail', function (): void {
             ->assertSee('Documents')
             ->assertDontSee('Upload doc')
             ->assertDontSee('Assign template')
+            ->call('openSessionModal')
+            ->assertSet('showSessionModal', false)
+            ->assertNotified();
+
+        Livewire::test(PatientCaseFieldModals::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->call('saveCaseInfo')
             ->call('saveCaseReferral')
             ->call('saveCaseActivities')
-            ->assertNotified()
-            ->call('openSessionModal')
-            ->assertSet('showSessionModal', false)
             ->assertNotified();
     });
 
@@ -91,11 +98,11 @@ describe('Closed case read-only — case detail', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
+        Livewire::test(PatientCaseFieldModals::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
         ])
-            ->test(PatientCaseDetail::class)
             ->call('reopenCase')
             ->assertNotified();
 

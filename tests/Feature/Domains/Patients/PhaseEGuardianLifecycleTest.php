@@ -17,7 +17,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Patient\Pages\Profile;
 use App\Filament\Patient\Pages\Reports;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -79,9 +79,10 @@ function phaseECreateGuardianManagedChild(): array
 
 function phaseEHandoffPhoneViaSubjectiveInfo(User $therapistUser, $patient, string $phone, bool $confirm = true): void
 {
-    $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->actingAs($therapistUser)
-        ->test(PatientSubjectiveInfo::class)
+    $component = Livewire::actingAs($therapistUser)
+        ->test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
         ->set('profileForm_phone', $phone)
         ->call('savePortalIdentity');
 
@@ -96,9 +97,10 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
     it('allows saving other portal identity fields without a patient phone when guardian-managed', function (): void {
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->actingAs($therapistUser)
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::actingAs($therapistUser)
+        ->test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_middle_name', 'Karim')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -110,9 +112,10 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
     it('requires confirmation before saving a blank phone on a guardian-managed child', function (): void {
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->actingAs($therapistUser)
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::actingAs($therapistUser)
+        ->test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', true);
@@ -125,9 +128,10 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->actingAs($therapistUser)
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::actingAs($therapistUser)
+        ->test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', true)
@@ -164,9 +168,10 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
         $messagesBeforeReEdit = $messageCapture->count;
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->actingAs($therapistUser)
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::actingAs($therapistUser)
+        ->test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_phone', '+96179876543')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', false)
@@ -241,9 +246,10 @@ describe('Phase E — guardian removal on child claim', function (): void {
         expect($patient->user?->account_claimed_at)->not->toBeNull()
             ->and(app(PatientIdentityService::class)->canTherapistEditIdentityField($patient->user, 'phone'))->toBeFalse();
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->actingAs($therapistUser)
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::actingAs($therapistUser)
+        ->test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->assertDontSeeHtml('wire:model="profileForm_phone"');
     });
 });

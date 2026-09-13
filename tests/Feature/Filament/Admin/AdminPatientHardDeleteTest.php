@@ -16,7 +16,7 @@ use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Patients;
+use App\Filament\Admin\Livewire\AdminPatientModal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -95,7 +95,7 @@ describe('admin patient hard delete — full account wipe', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('openHardDeleteModal', EncryptedId::encode($patient->id), 'Test Patient', 'Therapist A')
             ->set('hardDeleteConfirmText', 'DELETE')
             ->call('confirmHardDelete')
@@ -253,7 +253,7 @@ describe('admin patient hard delete — full account wipe', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('openHardDeleteModal', EncryptedId::encode($patient->id), 'Test Patient')
             ->assertSet('hardDeleteRequiresGuardianAck', true)
             ->set('hardDeleteConfirmText', 'DELETE')
@@ -261,7 +261,7 @@ describe('admin patient hard delete — full account wipe', function (): void {
 
         expect(User::query()->find($patient->user_id))->not->toBeNull();
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('openHardDeleteModal', EncryptedId::encode($patient->id), 'Test Patient')
             ->set('hardDeleteConfirmText', 'DELETE')
             ->set('hardDeleteGuardianAcknowledged', true)

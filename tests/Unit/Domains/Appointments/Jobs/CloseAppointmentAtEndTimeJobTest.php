@@ -239,7 +239,7 @@ describe('service integration', function () {
             new AppointmentRepository,
             app(AppointmentReminderService::class),
             app(AuditLogService::class),
-            app(\App\Domains\Patients\Repositories\PatientRepository::class),
+            app(\App\Domains\Patients\Repositories\PhysioPatientListRepository::class),
         );
     });
 

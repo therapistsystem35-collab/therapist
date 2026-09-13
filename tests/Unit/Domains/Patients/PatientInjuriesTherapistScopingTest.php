@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -101,6 +101,6 @@ it('countOpenCasesForTherapist ignores open cases owned by another therapist for
         'status' => 'active',
     ]);
 
-    expect(app(PatientRepository::class)->countOpenCasesForTherapist($therapistA->user_id))->toBe(1)
-        ->and(app(PatientRepository::class)->countOpenCasesForTherapist($therapistB->user_id))->toBe(0);
+    expect(app(PatientCaseMetricsRepository::class)->countOpenCasesForTherapist($therapistA->user_id))->toBe(1)
+        ->and(app(PatientCaseMetricsRepository::class)->countOpenCasesForTherapist($therapistB->user_id))->toBe(0);
 });

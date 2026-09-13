@@ -17,7 +17,6 @@ use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Users\Enums\UserRole;

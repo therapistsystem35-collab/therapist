@@ -12,7 +12,7 @@ use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Services\PatientSearchService;
 use App\Filament\Concerns\AppliesPatientPhoneDuplicateResult;
@@ -199,7 +199,7 @@ trait ManagesAddPatientCreate
         // service-level forget, the very next Add Patient search by
         // ANY therapist on this page still observes the new row
         // instead of waiting out the 2 min TTL.
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
         $this->closeAddModal();
 
@@ -273,7 +273,7 @@ trait ManagesAddPatientCreate
             throw $exception;
         }
 
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
         $this->closeAddModal();
 

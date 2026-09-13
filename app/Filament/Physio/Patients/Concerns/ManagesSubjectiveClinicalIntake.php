@@ -122,33 +122,12 @@ trait ManagesSubjectiveClinicalIntake
 
         $this->authorize('update', $patient);
 
-        // Legacy patientInfoRules still validate identity keys — sync overview props when present.
-        if (method_exists($this, 'syncOverviewArrayProfileFormFromProperties')) {
-            $this->syncOverviewArrayProfileFormFromProperties($patient);
-        }
-        if (method_exists($this, 'normalizeOverviewPhoneFields')) {
-            $this->normalizeOverviewPhoneFields();
-        }
-        if (method_exists($this, 'normalizeNationalityPresetForForm')) {
-            $this->normalizeNationalityPresetForForm();
-        }
-
         $this->syncClinicalArrayProfileFormFromProperties();
         $this->normalizeNbChildrenForForm();
         $this->normalizeClinicalPhoneFields();
 
-        $phoneRequired = true;
-        if (method_exists($this, 'patientHasLinkedGuardian')) {
-            $phoneRequired = ! $this->patientHasLinkedGuardian();
-        } elseif (method_exists($this, 'getGuardianLinksProperty')) {
-            $phoneRequired = $this->guardianLinks->isEmpty();
-        }
-
         $this->validate(
-            UpdatePhysioPatientProfileRules::patientInfoRules(
-                $patient->id,
-                phoneRequired: $phoneRequired,
-            ),
+            UpdatePhysioPatientProfileRules::clinicalSocialRules(),
             UpdatePhysioPatientProfileRules::messages(),
         );
 

@@ -9,6 +9,7 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\AppointmentBookingModal;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Carbon\Carbon;
 use Livewire\Livewire;
@@ -23,10 +24,15 @@ function subjectiveBookingTherapist(): User
     return $user;
 }
 
-function subjectiveBookingComponent(int $patientId)
+function subjectiveBookingPage(int $patientId)
 {
     return Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patientId)])
         ->test(PatientSubjectiveInfo::class);
+}
+
+function subjectiveBookingModal()
+{
+    return Livewire::test(AppointmentBookingModal::class);
 }
 
 beforeEach(function (): void {
@@ -42,43 +48,48 @@ it('opens the booking form from book now instead of linking to the patient profi
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
-    $html = subjectiveBookingComponent($patient->id)->html();
+    $html = subjectiveBookingPage($patient->id)->html();
 
     expect($html)
         ->toContain('x-on:click="openBookingModal()"')
         ->toContain('Book now')
-        ->toContain('patient-booking-appointment-title')
+        ->toContain('appointment-form-title')
         ->toContain('New appointment')
         ->not->toMatch('/<a[^>]*class="pp-info-chip pp-info-chip--action"[^>]*>\s*<span class="pp-info-chip__k">Next visit<\/span>/s');
 });
 
-it('openBookingPanel sets booking form defaults on subjective info', function (): void {
+it('open-appointment-booking sets booking form defaults for the current patient', function (): void {
     $user = subjectiveBookingTherapist();
     $patient = makePatient((int) $user->id);
+    $patientName = trim(($patient->user?->first_name ?? '').' '.($patient->user?->last_name ?? ''));
     actingAs($user);
 
-    subjectiveBookingComponent($patient->id)
-        ->call('openBookingPanel')
-        ->assertSet('bookingDate', '2026-06-01')
-        ->assertSet('bookingType', AppointmentType::FollowUp->value)
-        ->assertSet('bookingLocationType', AppointmentLocationType::Clinic->value)
-        ->assertSet('bookingTime', '09:00')
-        ->assertSet('bookingDuration', '45');
+    subjectiveBookingModal()
+        ->dispatch('open-appointment-booking', patientId: (int) $patient->id, patientName: $patientName)
+        ->assertSet('showSlideover', true)
+        ->assertSet('newDate', '2026-06-01')
+        ->assertSet('newType', AppointmentType::FollowUp->value)
+        ->assertSet('newLocationType', AppointmentLocationType::Clinic->value)
+        ->assertSet('newTime', '09:00')
+        ->assertSet('newDuration', '45')
+        ->assertSet('selectedPatientId', (int) $patient->id)
+        ->assertSet('newPatient', $patientName);
 });
 
-it('saveBooking creates an appointment from the subjective info page', function (): void {
+it('saveAppointment creates an appointment from the shared booking modal on subjective context', function (): void {
     $user = subjectiveBookingTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
-    subjectiveBookingComponent($patient->id)
-        ->call('openBookingPanel')
-        ->set('bookingDate', '2026-06-10')
-        ->set('bookingTime', '10:00')
-        ->set('bookingDuration', '45')
-        ->set('bookingType', AppointmentType::FollowUp->value)
-        ->call('saveBooking')
-        ->assertDispatched('close-booking-modal')
+    subjectiveBookingModal()
+        ->call('openSlideover')
+        ->call('selectPatient', (int) $patient->id, 'Subjective Patient')
+        ->set('newDate', '2026-06-10')
+        ->set('newTime', '10:00')
+        ->set('newDuration', '45')
+        ->set('newType', AppointmentType::FollowUp->value)
+        ->call('saveAppointment')
+        ->assertDispatched('close-appointment-modal')
         ->assertNotified()
         ->assertNoRedirect();
 

@@ -20,7 +20,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Twilio\Exceptions\TwilioException;
@@ -566,8 +566,9 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
         $this->actingAs($therapistUser);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->assertSee('Portal not activated');
     });
 
@@ -582,8 +583,9 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         ]);
         $this->actingAs($therapistUser);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->assertSee('Activation pending');
     });
 
@@ -592,8 +594,9 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         $patientUser->forceFill(['portal_enabled_at' => now(), 'account_claimed_at' => now()])->save();
         $this->actingAs($therapistUser);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->assertSee('Portal active')
             ->assertDontSee('Identity and contact details can only be set at creation');
     });
@@ -603,8 +606,9 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         $patientUser->forceFill(['is_active' => false])->save();
         $this->actingAs($therapistUser);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->assertSee('Portal not activated')
             ->assertDontSee('Disabled');
     });

@@ -16,7 +16,8 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Filament\Physio\Livewire\PhysioPatientModal;
 use App\Filament\Physio\Patients\Livewire\PatientMedicationsSection;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
+use App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
@@ -148,8 +149,9 @@ describe('Batch 1 — phone normalization', function (): void {
 
         $this->actingAs($therapistTwo);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $profilePatient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $profilePatient->id),
+        ])
             ->set('profileForm_phone', '96171110004')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -169,8 +171,9 @@ describe('Batch 1 — portal identity email validation', function (): void {
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_email', 'portal-dup@example.com')
             ->call('savePortalIdentity')
             ->assertHasErrors(['profileForm.email']);
@@ -218,8 +221,9 @@ describe('Batch 1 — referral and profile field rules', function (): void {
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveClinicalIntakeSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->call('editReferral')
             ->set('profileForm_referred_date', now()->addDay()->toDateString())
             ->call('saveReferral')

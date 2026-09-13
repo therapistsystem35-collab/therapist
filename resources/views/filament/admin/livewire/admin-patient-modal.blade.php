@@ -1,9 +1,7 @@
 {{--
     Admin patient create / unlink / hard-delete modals.
 
-    Production: rendered by AdminPatientModal Livewire (owns form + confirm state).
-    Pest bridge: included from patients.blade.php so Livewire::test(Patients)
-    still owns the same methods via ManagesAdminPatientModal.
+    Rendered by AdminPatientModal Livewire (owns form + confirm state).
 
     Add-patient form stays outside the confirm Alpine scope so parent
     `createModalOpen` remains visible (Alpine nested scopes do not inherit).

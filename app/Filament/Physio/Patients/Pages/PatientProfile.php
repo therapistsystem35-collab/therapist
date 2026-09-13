@@ -10,7 +10,7 @@ use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
@@ -144,7 +144,7 @@ class PatientProfile extends Page
         $this->authorizePatientOwnership($patientId);
 
         try {
-            app(PatientRepository::class)->assertUnlinkAllowed($patientId);
+            app(PatientRelationshipGuardRepository::class)->assertUnlinkAllowed($patientId);
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
             $this->captureUnlinkBlocked($exception);
 
@@ -161,7 +161,7 @@ class PatientProfile extends Page
         $patientId = $this->resolvePatientId();
 
         try {
-            app(PatientRepository::class)->assertUnlinkAllowed($patientId);
+            app(PatientRelationshipGuardRepository::class)->assertUnlinkAllowed($patientId);
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException) {
             return false;
         }

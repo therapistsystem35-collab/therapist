@@ -32,12 +32,19 @@ final class AppointmentBookingModal extends Component
     }
 
     #[On('open-appointment-booking')]
-    public function handleOpenBooking(?string $dateStr = null): void
-    {
+    public function handleOpenBooking(
+        ?string $dateStr = null,
+        ?int $patientId = null,
+        ?string $patientName = null,
+    ): void {
         if ($dateStr !== null && $dateStr !== '') {
             $this->openSlideoverForDate($dateStr);
         } else {
             $this->openSlideover();
+        }
+
+        if ($patientId !== null && $patientId > 0 && is_string($patientName) && $patientName !== '') {
+            $this->selectPatient($patientId, $patientName);
         }
     }
 

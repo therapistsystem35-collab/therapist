@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,16 +65,16 @@ it('cache stores and retrieves values via redis', function (): void {
 
 it('patient count is cached after first call', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    $cacheKey = PatientRepository::openCaseCountKey((int) $therapist->user_id);
+    $cacheKey = PatientCaseMetricsRepository::openCaseCountKey((int) $therapist->user_id);
 
     Cache::forget($cacheKey);
 
-    $count1 = app(PatientRepository::class)
+    $count1 = app(PatientCaseMetricsRepository::class)
         ->countOpenCasesForTherapist((int) $therapist->user_id);
 
     expect(Cache::has($cacheKey))->toBeTrue();
 
-    $count2 = app(PatientRepository::class)
+    $count2 = app(PatientCaseMetricsRepository::class)
         ->countOpenCasesForTherapist((int) $therapist->user_id);
 
     expect($count1)->toBe($count2);
@@ -82,10 +82,10 @@ it('patient count is cached after first call', function (): void {
 
 it('patient count cache is invalidated when patient is created', function (): void {
     $therapist = TherapistProfile::factory()->create();
-    $cacheKey = PatientRepository::openCaseCountKey((int) $therapist->user_id);
+    $cacheKey = PatientCaseMetricsRepository::openCaseCountKey((int) $therapist->user_id);
 
     // Prime the cache.
-    app(PatientRepository::class)
+    app(PatientCaseMetricsRepository::class)
         ->countOpenCasesForTherapist((int) $therapist->user_id);
 
     expect(Cache::has($cacheKey))->toBeTrue();

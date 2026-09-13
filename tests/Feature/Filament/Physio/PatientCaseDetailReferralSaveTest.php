@@ -7,6 +7,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -26,6 +27,19 @@ function caseDetailReferralQueryParams(object $patient, object $case): array
         'case_id' => EncryptedId::encode((int) $case->id),
     ];
 }
+
+/**
+ * @return array{patientId: int, caseId: int, encryptedPatientId: string}
+ */
+function caseDetailReferralFieldModalsParams(object $patient, object $case): array
+{
+    return [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+    ];
+}
+
 
 it('saveCaseReferral persists referral reason fields to patients without writing injuries referral columns', function (): void {
     $user = caseDetailReferralPhysio();
@@ -52,8 +66,7 @@ it('saveCaseReferral persists referral reason fields to patients without writing
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $case))
         ->set('caseReferralEdit_reffered_by', 'Dr. Patient Level')
         ->set('caseReferralEdit_referred_date', '2026-08-01')
         ->set('caseReferralEdit_note', 'Shared chief complaint')
@@ -108,8 +121,7 @@ it('saveCaseActivities persists only case-scoped activities columns on injuries'
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $case))
         ->set('caseActivitiesEdit_activities_personal', 'Case A personal')
         ->set('caseActivitiesEdit_activities_work', 'Case A work')
         ->set('caseActivitiesEdit_activities_leisure', 'Case A leisure')
@@ -173,8 +185,7 @@ it('editing referral from one case updates what the other case displays', functi
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $caseA))
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $caseA))
         ->set('caseReferralEdit_reffered_by', 'Dr. From Case A')
         ->set('caseReferralEdit_note', 'Updated from case A')
         ->set('caseReferralEdit_referral_medication', 'Updated medication from case A')
@@ -200,8 +211,7 @@ it('saveCaseReferral rejects referred-by longer than 255 characters without pers
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $case))
         ->set('caseReferralEdit_reffered_by', str_repeat('a', 256))
         ->set('caseReferralEdit_note', 'Keep complaint')
         ->call('saveCaseReferral')
@@ -224,8 +234,7 @@ it('saveCaseReferral rejects chief complaint longer than 5000 characters without
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $case))
         ->set('caseReferralEdit_reffered_by', 'Keep Referrer')
         ->set('caseReferralEdit_note', str_repeat('b', 5001))
         ->call('saveCaseReferral')
@@ -248,8 +257,7 @@ it('saveCaseReferral rejects a future referral date without persisting', functio
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
-        ->test(PatientCaseDetail::class)
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $case))
         ->set('caseReferralEdit_reffered_by', 'Keep Referrer')
         ->set('caseReferralEdit_referred_date', now()->addDay()->format('Y-m-d'))
         ->call('saveCaseReferral')

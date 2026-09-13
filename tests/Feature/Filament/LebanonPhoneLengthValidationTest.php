@@ -7,9 +7,9 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneNumberRules;
-use App\Filament\Admin\Pages\Patients;
+use App\Filament\Admin\Livewire\AdminPatientModal;
 use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Livewire\Livewire;
 
 function lebanonPhonePanelTherapist(): User
@@ -28,7 +28,7 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170111222')
             ->set('addForm_firstName', 'Valid')
@@ -56,7 +56,7 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
 
         $this->actingAs($admin);
 
-        $component = Livewire::test(Patients::class)
+        $component = Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '3123456')
             ->set('addForm_firstName', 'Padded')
@@ -90,7 +90,7 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+9613720545')
             ->set('addForm_firstName', 'Zero')
@@ -119,7 +119,7 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
         $this->actingAs($admin);
 
         foreach (['+961372054', '+961701112222'] as $phone) {
-            Livewire::test(Patients::class)
+            Livewire::test(AdminPatientModal::class)
                 ->call('resetAddModal')
                 ->set('addForm_phone', $phone)
                 ->set('addForm_firstName', 'Bad')
@@ -141,7 +141,7 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
 
         $this->actingAs($admin);
 
-        Livewire::test(Patients::class)
+        Livewire::test(AdminPatientModal::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '+12025551234')
             ->set('addForm_firstName', 'Us')
@@ -162,14 +162,16 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_phone', '+961372054')
             ->call('savePortalIdentity')
             ->assertHasErrors(['profileForm.phone']);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_phone', '+96170111222')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -177,22 +179,25 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
         expect($patient->user->fresh()->phone)->toBe('+96170111222');
 
         // Non-Lebanon E.164 on a non-locked contact field (portal identity phone locks once set).
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_family_tel', '+447911123456')
             ->call('savePatientContact')
             ->assertHasNoErrors();
 
         expect($patient->fresh()->family_tel)->toBe('+447911123456');
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_family_tel', '+961701112222')
             ->call('savePatientContact')
             ->assertHasErrors(['profileForm.family_tel']);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_family_tel', '3123456')
             ->call('savePatientContact')
             ->assertHasNoErrors()

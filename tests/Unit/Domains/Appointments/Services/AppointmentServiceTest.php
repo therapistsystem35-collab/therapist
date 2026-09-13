@@ -18,7 +18,7 @@ use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -128,7 +128,7 @@ beforeEach(function () {
         new AppointmentRepository,
         app(AppointmentReminderService::class),
         app(AuditLogService::class),
-        app(PatientRepository::class),
+        app(PhysioPatientListRepository::class),
     );
 });
 

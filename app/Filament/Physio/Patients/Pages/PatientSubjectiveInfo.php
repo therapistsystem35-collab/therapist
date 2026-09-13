@@ -9,13 +9,7 @@ use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
-use App\Filament\Concerns\ManagesPatientPortalActivation;
-use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientAppointmentBooking;
-use App\Filament\Physio\Patients\Concerns\ManagesSubjectiveClinicalIntake;
-use App\Filament\Physio\Patients\Concerns\ManagesSubjectiveOverview;
-use App\Filament\Physio\Patients\Concerns\PersistsSubjectiveProfileSection;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -25,12 +19,6 @@ class PatientSubjectiveInfo extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
-    use ManagesPatientAppointmentBooking;
-    use ManagesPatientPortalActivation;
-    use ManagesSubjectiveClinicalIntake;
-    use ManagesSubjectiveOverview;
-    use NotifiesWithFilament;
-    use PersistsSubjectiveProfileSection;
 
     public string $encryptedPatientId = '';
 
@@ -58,7 +46,8 @@ class PatientSubjectiveInfo extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $patientId = $this->resolvePatientId();
+        $patientId = $this->decryptPatientId();
+        $this->patientId = $patientId;
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
@@ -68,18 +57,20 @@ class PatientSubjectiveInfo extends Page
         }
 
         $this->authorize('view', $patient);
-        $this->fillProfileFormFromPatient($patient);
-        $this->syncActivationSendPhoneFromPatient();
     }
 
-    protected function resolvePatientForPortalActivation(): ?Patient
+    public function getPatientProperty(): ?Patient
     {
-        return $this->patient;
-    }
+        if ($this->patientId <= 0) {
+            return null;
+        }
 
-    protected function authorizePortalActivationSend(Patient $patient): void
-    {
-        $this->authorize('update', $patient);
+        $patient = app(PatientService::class)->findForTherapist($this->patientId, $this->therapistUserId());
+        if ($patient !== null) {
+            $patient->loadMissing('user');
+        }
+
+        return $patient;
     }
 
     /**

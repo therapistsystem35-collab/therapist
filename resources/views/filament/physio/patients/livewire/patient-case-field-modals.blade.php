@@ -1,7 +1,6 @@
 {{--
-    Production host for case field modals (Phase 16).
+    Sole host for case field modals.
     Delete-case stays on the parent (Livewire showDeleteCaseModal).
-    Pest uses the parent page include bridge instead of this component.
 --}}
 <div data-patient-case-field-modals>
     @include('filament.physio.patients.partials.close-case-modal')

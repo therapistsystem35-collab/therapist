@@ -3,12 +3,14 @@
 @endphp
 <x-filament::page>
 @include('filament.physio.partials.modal-draft-js')
+@include('filament.physio.partials.appointment-booking-host-alpine')
 @include('filament.physio.patients._responsive-utils')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientSubjectiveInfo.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSubjectiveInfo.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/appointments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments.css')) }}">
 @endpush
 
 @script
@@ -142,76 +144,56 @@
         panel: 'physio',
     );
     $subjectivePatientId = (int) $patient->id;
-    $bookingFields = [
-        'bookingDate',
-        'bookingTimeHour',
-        'bookingTimeMinute',
-        'bookingTimePeriod',
-        'bookingDuration',
-        'bookingType',
-        'bookingLocationType',
-        'bookingTherapistLocationId',
-        'bookingNotes',
-    ];
+    $bookingPatientName = trim(implode(' ', array_filter([
+        $patient->user?->first_name,
+        $patient->user?->last_name,
+    ], static fn (?string $part): bool => filled($part))));
+    $defaultTherapistLocationId = \App\Domains\Appointments\Support\AppointmentBookingComposer::defaultLocationId(
+        app(\App\Domains\Therapists\Services\TherapistLocationService::class)
+            ->locationsForTherapistUser(auth()->user())
+            ->sortByDesc('is_default')
+            ->values(),
+    );
 @endphp
 @script
 <script>
 (() => {
     const patientId = @js($subjectivePatientId);
-    const bookingFields = @js($bookingFields);
+    const bookingPatientName = @js($bookingPatientName);
+    const defaultTherapistLocationId = @js($defaultTherapistLocationId);
 
-    window.physioSubjectiveInfoPage = () => ({
-        activeTab: 'overview',
-        infoOpen: true,
-        bookingModalOpen: false,
-        bookingSubmitting: false,
-        guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
-        guardianHandoffSubmitting: false,
-        init() {
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'booking',
-                key: `modal-booking:${patientId}`,
-                fields: bookingFields,
-                alpineShow: 'bookingModalOpen',
-                wireResetMethod: 'resetBookingForm',
-                isSubmitting: (c) => c.bookingSubmitting,
-            }));
-        },
-        goToTab(tab, sectionId = null) {
-            if (sectionId != null) {
-                this.activeTab = tab;
-                this.$nextTick(() => {
-                    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-                return;
-            }
-            this.activeTab = tab;
-        },
-        openBookingModal() {
-            if (this.bookingSubmitting) {
-                return;
-            }
+    window.physioSubjectiveInfoPage = () => {
+        const bookingHost = typeof window.theralinkAppointmentBookingHost === 'function'
+            ? window.theralinkAppointmentBookingHost()
+            : {};
 
-            this.bookingModalOpen = true;
-            this.bookingDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.openBookingPanel();
+        return {
+            ...bookingHost,
+            activeTab: 'overview',
+            infoOpen: true,
+            bookingPatientId: patientId,
+            bookingPatientName,
+            defaultTherapistLocationId,
+            init() {
+                if (typeof this.initAppointmentBookingHost === 'function') {
+                    this.initAppointmentBookingHost();
                 }
-            });
-        },
-        confirmGuardianHandoffSave() {
-            if (this.guardianHandoffSubmitting) return;
-            this.guardianHandoffSubmitting = true;
-            $wire.confirmGuardianHandoffSave().finally(() => { this.guardianHandoffSubmitting = false; });
-        },
-        cancelGuardianHandoffSave() {
-            if (this.guardianHandoffSubmitting) return;
-            this.guardianHandoffModalOpen = false;
-            $wire.cancelGuardianHandoffSave();
-        },
-        confirmGuardianHandoff() { this.confirmGuardianHandoffSave(); },
-        closeGuardianHandoffModal() { this.cancelGuardianHandoffSave(); },
-    });
+            },
+            goToTab(tab, sectionId = null) {
+                if (sectionId != null) {
+                    this.activeTab = tab;
+                    this.$nextTick(() => {
+                        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                    return;
+                }
+                this.activeTab = tab;
+            },
+            openBookingModal() {
+                this.openSharedAppointmentBooking();
+            },
+        };
+    };
 })();
 </script>
 @endscript
@@ -219,15 +201,11 @@
      x-data="window.physioSubjectiveInfoPage ? physioSubjectiveInfoPage() : {
          activeTab: 'overview',
          infoOpen: true,
-         bookingModalOpen: false,
-         bookingSubmitting: false,
-         guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
-         guardianHandoffSubmitting: false,
-         confirmGuardianHandoff() { $wire.confirmGuardianHandoffSave(); },
-         closeGuardianHandoffModal() { $wire.cancelGuardianHandoffSave(); },
+         appointmentModalOpen: false,
+         openBookingModal() {},
      }"
-     x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
-     x-effect="window.theralinkBodyScrollLock?.syncOwner('subjective-info', (guardianHandoffModalOpen || bookingModalOpen))">
+     x-on:close-appointment-modal.window="typeof handleSharedAppointmentBookingClosed === 'function' && handleSharedAppointmentBookingClosed()"
+     x-effect="window.theralinkBodyScrollLock?.syncOwner('subjective-info', appointmentModalOpen)">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
     @include('filament.physio.patients.partials.mobile-record-nav')
@@ -273,28 +251,19 @@
 
             {{-- ═══ OVERVIEW TAB ═══ --}}
             <div x-show="activeTab === 'overview'" x-cloak class="pp-tab-panel">
-            @if(app()->runningUnitTests())
-                @include('filament.physio.patients.partials.subjective.overview-body', ['patient' => $patient])
-            @else
                 @livewire(\App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection::class, [
                     'encryptedPatientId' => $this->encryptedPatientId,
                 ], key('subjective-overview-'.$this->encryptedPatientId))
-            @endif
             </div>{{-- /overview tab --}}
 
             {{-- ═══ CLINICAL INTAKE TAB ═══ --}}
             <div x-show="activeTab === 'clinical'" x-cloak class="pp-tab-panel">
-            @if(app()->runningUnitTests())
-                @include('filament.physio.patients.partials.subjective.clinical-body', ['patient' => $patient])
-            @else
                 @livewire(\App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection::class, [
                     'encryptedPatientId' => $this->encryptedPatientId,
                 ], key('subjective-clinical-'.$this->encryptedPatientId))
-            @endif
             </div>{{-- /clinical tab --}}
 
-  @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
-  @include('filament.physio.patients.partials.booking-appointment-form-modal')
+  @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal-subjective'))
 </div>
 @endif
 </x-filament::page>

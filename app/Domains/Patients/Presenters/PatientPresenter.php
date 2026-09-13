@@ -45,7 +45,7 @@ final class PatientPresenter
      * Check if a patient has any active cases/injuries.
      *
      * In-memory only — callers must eager-load `injuries` (or use
-     * {@see \App\Domains\Patients\Repositories\PatientRepository::hasActiveInjury()}).
+     * {@see \App\Domains\Patients\Repositories\PatientRelationshipGuardRepository::hasActiveInjury()}).
      */
     public static function hasActiveCase(?Patient $patient): bool
     {

@@ -9,8 +9,10 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Carbon;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 function physioTherapistWithProfile(): User
@@ -20,6 +22,25 @@ function physioTherapistWithProfile(): User
 
     return $user;
 }
+
+function subjectiveOverviewSection(User $user, int $patientId): Testable
+{
+    test()->actingAs($user);
+
+    return Livewire::test(SubjectiveOverviewSection::class, [
+        'encryptedPatientId' => EncryptedId::encode($patientId),
+    ]);
+}
+
+function subjectiveClinicalSection(User $user, int $patientId): Testable
+{
+    test()->actingAs($user);
+
+    return Livewire::test(SubjectiveClinicalIntakeSection::class, [
+        'encryptedPatientId' => EncryptedId::encode($patientId),
+    ]);
+}
+
 
 it('allows the owning therapist to mount the patient profile page', function (): void {
     $user = physioTherapistWithProfile();
@@ -83,10 +104,7 @@ it('updates patient info from the subjective info page', function (): void {
     $patient->user->forceFill(['phone' => '+96171110088'])->save();
     $originalFirstName = $patient->user->first_name;
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    subjectiveClinicalSection($user, (int) $patient->id)
         ->set('profileForm_profession', 'UpdatedProfession')
         ->call('savePatientInfo')
         ->assertHasNoErrors();
@@ -192,10 +210,7 @@ it('saves referral and diagnosis from the subjective info page', function (): vo
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    subjectiveClinicalSection($user, (int) $patient->id)
         ->set('profileForm_reffered_by', 'Dr. Referrer')
         ->set('profileForm_referred_date', '2026-01-10')
         ->set('profileForm_diagnosis', 'Chronic low back pain')
@@ -217,10 +232,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => null,
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->assertSee('Save changes')
             ->assertSet('hasEditablePortalIdentityFields', true)
             ->assertSeeHtml('wire:model="form_blood_type"');
@@ -237,8 +249,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
 
         $this->actingAs($user);
 
-        $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class);
+        $component = subjectiveOverviewSection($user, (int) $patient->id);
 
         $component
             ->assertSee('LockedName')
@@ -262,10 +273,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->assertSet('hasEditablePortalIdentityFields', true)
             ->assertSee('Save changes')
             ->assertSeeHtml('wire:model="form_blood_type"')
@@ -289,10 +297,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->assertSet('hasEditablePortalIdentityFields', false)
             ->assertSee('Already set')
             ->assertSee('Save changes')
@@ -319,10 +324,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
 
         $plaintext = 'tarik matar';
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_address', $plaintext)
             ->call('saveOverviewDetails')
             ->assertHasNoErrors();
@@ -349,10 +351,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => null,
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('form_blood_type', 'A+')
             ->call('saveOverviewDetails')
             ->assertHasNoErrors();
@@ -371,10 +370,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => null,
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_emergency_contact_name', 'Sam Contact')
             ->set('profileForm_emergency_contact_relation', 'Sibling')
             ->call('saveOverviewDetails')
@@ -390,10 +386,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
         $patient = makePatient((int) $user->id);
         $patient->user->forceFill(['middle_name' => null])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_middle_name', 'ali')
             ->call('savePortalIdentity')
             ->assertHasNoErrors()
@@ -413,10 +406,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -438,10 +428,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => null,
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -459,10 +446,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => null,
         ])->save();
 
-        $this->actingAs($user);
-
-        $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        $component = subjectiveOverviewSection($user, (int) $patient->id)
             ->set('form_blood_type', 'A+');
 
         $patient->user->forceFill(['blood_type' => 'B+'])->save();
@@ -479,10 +463,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             'account_claimed_at' => Carbon::parse('2026-06-20 10:00:00'),
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_emergency_contact_name', 'Emergency Person')
             ->call('savePatientContact')
             ->assertHasNoErrors();
@@ -496,10 +477,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
         $patient->user->forceFill(['phone' => '+96171110088'])->save();
         $patientUser = $patient->user;
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveClinicalSection($user, (int) $patient->id)
             ->set('profileForm_profession', 'Architect')
             ->call('savePatientInfo')
             ->assertHasNoErrors();
@@ -518,10 +496,7 @@ describe('Physio PatientSubjectiveInfo - reports file access status', function (
         ])->save();
         $patient->user->forceFill(['account_claimed_at' => now()])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->assertSee('Files access: Declined')
             ->assertSee('Resend access request')
             ->call('resendReportsAccessRequest')
@@ -537,10 +512,7 @@ describe('Physio PatientSubjectiveInfo - reports file access status', function (
             'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved->value,
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        subjectiveOverviewSection($user, (int) $patient->id)
             ->assertSee('Files access: Accepted')
             ->assertDontSee('Resend access request');
     });

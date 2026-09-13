@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Pagination\CursorPaginator;
@@ -32,7 +32,7 @@ it('listForTherapist returns a CursorPaginator', function (): void {
     $therapist = TherapistProfile::factory()->create();
     Patient::factory()->count(5)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist((int) $therapist->user_id);
+    $result = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result)->toBeInstanceOf(CursorPaginator::class);
 });
@@ -41,7 +41,7 @@ it('returns at most perPage patients per page', function (): void {
     $therapist = TherapistProfile::factory()->create();
     Patient::factory()->count(25)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist(
+    $result = app(PhysioPatientListRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
         perPage: 20,
     );
@@ -53,7 +53,7 @@ it('eager loads the user relation to prevent N+1', function (): void {
     $therapist = TherapistProfile::factory()->create();
     Patient::factory()->count(3)->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist((int) $therapist->user_id);
+    $result = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->user_id);
 
     foreach ($result as $patient) {
         expect($patient->relationLoaded('user'))->toBeTrue();
@@ -67,7 +67,7 @@ it('does not return patients from another therapist', function (): void {
     Patient::factory()->count(3)->create(['therapist_id' => $therapistA->user_id]);
     Patient::factory()->count(2)->create(['therapist_id' => $therapistB->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist((int) $therapistA->user_id);
+    $result = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapistA->user_id);
 
     expect($result->count())->toBe(3);
 
@@ -101,7 +101,7 @@ it('filters patients by search term across name and email', function (): void {
         'user_id' => $userB->id,
     ]);
 
-    $result = app(PatientRepository::class)->listForTherapist(
+    $result = app(PhysioPatientListRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
         filters: new PhysioPatientListFilterData(search: 'ahmad'),
     );
@@ -127,11 +127,11 @@ it('filters patients by open and closed case status', function (): void {
         'therapist_id' => $therapist->user_id,
     ]);
 
-    $open = app(PatientRepository::class)->listForTherapist(
+    $open = app(PhysioPatientListRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
         filters: new PhysioPatientListFilterData(caseStatusFilter: 'open'),
     );
-    $closed = app(PatientRepository::class)->listForTherapist(
+    $closed = app(PhysioPatientListRepository::class)->listForTherapist(
         therapistUserId: (int) $therapist->user_id,
         filters: new PhysioPatientListFilterData(caseStatusFilter: 'closed'),
     );
@@ -149,7 +149,7 @@ it('hydrates Patient models (not users) when joining users', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-    $result = app(PatientRepository::class)->listForTherapist((int) $therapist->user_id);
+    $result = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->user_id);
 
     expect($result->first())->toBeInstanceOf(Patient::class)
         ->and($result->first()->id)->toBe($patient->id)

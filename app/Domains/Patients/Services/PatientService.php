@@ -41,7 +41,6 @@ class PatientService
         private readonly PatientRepository $patientRepository,
         private readonly PatientFileNoRepository $fileNoRepository,
         private readonly PhysioPatientListRepository $listRepository,
-        private readonly PatientCaseMetricsRepository $metricsRepository,
         private readonly PatientRelationshipGuardRepository $guardRepository,
         private readonly AuditLogService $auditLogService,
         private readonly GuardianService $guardianService,

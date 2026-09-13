@@ -6,7 +6,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\MedicalHistory;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -31,7 +31,7 @@ it('shows only the therapists next future scheduled visit on patient list cards'
         AppointmentSchedule::factory()->create(['patient_id' => $patient->id, 'therapist_id' => $owner, 'date' => '2026-09-10', 'time' => $time, 'status' => $status]);
     }
     $this->actingAs($therapist);
-    $row = app(PatientRepository::class)->listForTherapist((int) $therapist->id)->first();
+    $row = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->id)->first();
     expect(substr((string) $row->next_appointment_at, 0, 16))->toBe('2026-09-10 14:00');
 });
 

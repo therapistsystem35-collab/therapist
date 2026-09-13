@@ -483,8 +483,8 @@ Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair
 | Sub | Finding | Work | Status |
 |-----|---------|------|--------|
 | 6a | H5 | Shared export engine; keep panel Action entrypoints if product language differs | ☐ |
-| 6b | H11 | Split `PatientRepository` (~1075 LOC) by concern (list, identity/file-no, unlink/hard-delete) — **no** new 1:1 interfaces | ☐ |
-| 6c | H12 | Trim `NotificationRepository` `forUser`/`forUsers` aliases; consider merging MessageBuilder+Rules; keep `notify` + router | ☐ |
+| 6b | H11 | Split `PatientRepository` (~1075 LOC) by concern (list, identity/file-no, unlink/hard-delete) — **no** new 1:1 interfaces | ☑ |
+| 6c | H12 | Trim `NotificationRepository` `forUser`/`forUsers` aliases; consider merging MessageBuilder+Rules; keep `notify` + router | ☑ |
 
 **Verify:** no new interfaces; PatientRepository no longer one god object; Notifications aliases gone.
 
@@ -504,7 +504,7 @@ Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair
 
 | Item | Work | Status |
 |------|------|--------|
-| H7 | Delete Action classes that only wrap one Service method; merge Subscriptions expiry/popup micro-services; move name-search off cross-domain repo injection into Core/Support | ☐ |
+| H7 | Delete Action classes that only wrap one Service method; merge Subscriptions expiry/popup micro-services; move name-search off cross-domain repo injection into Core/Support | ☑ |
 | H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ☑ |
 | H9 | Move Livewire aliases out of `AppServiceProvider` for readability; keep `Gate::policy` | ☐ |
 | H10 | Do not expand `LogsFilterApplyDebug`; optional single helper for DevTools emission | ☐ |
@@ -523,10 +523,10 @@ Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair
 | `PatientsList` modal coupling | Production path only; no `ManagesAddPatient*` on the list page | ☐ |
 | Upload Action unique logic | One shared pipeline; domain Actions &lt; ~40 LOC adapters | ☐ |
 | Clinical-history domain clones | Shared CRUD backbone or one service; not 4× full stacks | ☐ |
-| `PatientRepository` | Split by concern; no new 1:1 interfaces | ☐ |
+| `PatientRepository` | Split by concern; no new 1:1 interfaces | ☑ |
 | New 1:1 Interfaces | 0 | ☐ |
 | New Concern files | Allowed only with a deleted parent ownership path or a new Livewire host | ☐ |
-| Action vs Service | Single-aggregate CRUD → Service (Sessions rule); multi-step → Action | ☐ |
+| Action vs Service | Single-aggregate CRUD → Service (Sessions rule); multi-step → Action | ☑ |
 
 ---
 

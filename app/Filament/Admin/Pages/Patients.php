@@ -8,8 +8,8 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
+use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Filament\Admin\Concerns\ManagesAdminPatientModal;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
@@ -24,7 +24,6 @@ class Patients extends Page
 {
     use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
-    use ManagesAdminPatientModal;
     use WithPagination;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
@@ -267,8 +266,6 @@ class Patients extends Page
                         'patients' => $patients,
                         'totalCount' => $patients->total(),
                         'stats' => $this->service->stats(),
-                        // Pest bridge include of add-patient-modal still reads this.
-                        'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
                     ],
                 ];
             },
@@ -334,5 +331,25 @@ class Patients extends Page
     private function buildTherapistSuggestions(string $term): array
     {
         return $this->therapistUserSelectRepository->suggestTherapistsForAdminFilter($term);
+    }
+
+    /**
+     * List-filter Apply shares the same per-minute bucket as add-modal search
+     * ({@see \App\Filament\Admin\Livewire\AdminPatientModal} via {@see AdminPatientSearchRateLimiter}).
+     */
+    private function guardPatientSearchRateLimit(): bool
+    {
+        if (AdminPatientSearchRateLimiter::attempt()) {
+            return true;
+        }
+
+        Notification::make()
+            ->title('Too many searches')
+            ->body('Please wait a moment before searching again.')
+            ->warning()
+            ->duration(5000)
+            ->send();
+
+        return false;
     }
 }

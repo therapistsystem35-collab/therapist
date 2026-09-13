@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Carbon\Carbon;
 
@@ -26,7 +26,7 @@ it('PendingFollowUp includes an open case whose last session was 35 days ago', f
         'session_date' => now()->subDays(35)->toDateString(),
     ]);
 
-    $results = app(PatientRepository::class)
+    $results = app(PatientCaseMetricsRepository::class)
         ->findPendingFollowUpsForTherapist((int) $therapist->user_id);
 
     expect($results)->toHaveCount(1)
@@ -46,7 +46,7 @@ it('PendingFollowUp excludes an open case with a session 10 days ago', function 
         'session_date' => now()->subDays(10)->toDateString(),
     ]);
 
-    expect(app(PatientRepository::class)
+    expect(app(PatientCaseMetricsRepository::class)
         ->findPendingFollowUpsForTherapist((int) $therapist->user_id))->toBeEmpty();
 });
 
@@ -61,7 +61,7 @@ it('PendingFollowUp excludes a closed case regardless of session recency', funct
         'session_date' => now()->subDays(60)->toDateString(),
     ]);
 
-    expect(app(PatientRepository::class)
+    expect(app(PatientCaseMetricsRepository::class)
         ->findPendingFollowUpsForTherapist((int) $therapist->user_id))->toBeEmpty();
 });
 
@@ -72,7 +72,7 @@ it('PendingFollowUp excludes cases belonging to another therapist', function ():
 
     Injury::factory()->forPatient($otherPatient)->create(['status' => 'active']);
 
-    expect(app(PatientRepository::class)
+    expect(app(PatientCaseMetricsRepository::class)
         ->findPendingFollowUpsForTherapist((int) $therapist->user_id))->toBeEmpty();
 });
 
@@ -81,7 +81,7 @@ it('PendingFollowUp includes an open case that has never had a session', functio
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->forPatient($patient)->create(['status' => 'active']);
 
-    $result = app(PatientRepository::class)
+    $result = app(PatientCaseMetricsRepository::class)
         ->findPendingFollowUpsForTherapist((int) $therapist->user_id)
         ->sole();
 

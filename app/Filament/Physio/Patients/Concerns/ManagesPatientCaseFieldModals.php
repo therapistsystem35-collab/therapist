@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Models\Injury;
@@ -15,15 +14,13 @@ use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 
 /**
  * Case detail field modals: edit case, notes, referral, activities,
- * discharge summary, close/delete/reopen.
+ * discharge summary, close/reopen.
  *
- * Dual-hosted by {@see \App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals}
- * (production) and {@see \App\Filament\Physio\Patients\Pages\PatientCaseDetail}
- * (Pest test bridge / Phase 10–13 pattern).
+ * Sole runtime owner: {@see \App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals}.
+ * Delete-case stays on {@see \App\Filament\Physio\Patients\Pages\PatientCaseDetail}.
  */
 trait ManagesPatientCaseFieldModals
 {
@@ -72,10 +69,6 @@ trait ManagesPatientCaseFieldModals
     public ?string $caseEdit_body_area = null;
 
     public string $closeCaseForm_end_date = '';
-
-    public bool $showDeleteCaseModal = false;
-
-    public string $deleteConfirmText = '';
 
     public function initCaseEditFields(?Injury $case = null): void
     {
@@ -397,86 +390,6 @@ trait ManagesPatientCaseFieldModals
         return $trimmed === '' ? null : $trimmed;
     }
 
-    public function combinedReferralDisplay(): string
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            return 'No referral details';
-        }
-
-        $referral = collect([
-            filled($patient->reffered_by) ? 'Referred by Dr.: '.$patient->reffered_by : null,
-            filled($patient->referred_date) ? 'Date of referral: '.$patient->referred_date?->format('M d, Y') : null,
-        ])->filter()->implode("\n");
-
-        $reason = collect([
-            filled($patient->note) ? "Chief Complaint:\n".$patient->note : null,
-            filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
-            filled($patient->family_history) ? "Family History:\n".$patient->family_history : null,
-            filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
-            filled($patient->referral_medication) ? "Medication:\n".$patient->referral_medication : null,
-            filled($patient->diagnosis) ? "Referral Diagnosis:\n".$patient->diagnosis : null,
-        ])->filter()->implode("\n\n");
-
-        $combined = collect([$referral, $reason])
-            ->filter(static fn (string $block): bool => $block !== '')
-            ->implode("\n\n");
-
-        return $combined !== '' ? $combined : 'No referral details';
-    }
-
-    /**
-     * @return array<int, array{label: string, value: string}>
-     */
-    public function referralSourceFields(): array
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            return [];
-        }
-
-        return $this->filledDisplayFields([
-            ['label' => 'Referred by Dr.', 'value' => $patient->reffered_by],
-            ['label' => 'Date of referral', 'value' => $patient->referred_date?->format('M d, Y')],
-        ]);
-    }
-
-    /**
-     * @return array<int, array{label: string, value: string}>
-     */
-    public function clinicalBackgroundFields(): array
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            return [];
-        }
-
-        return $this->filledDisplayFields([
-            ['label' => 'Chief Complaint', 'value' => $patient->note],
-            ['label' => 'Past Medical History', 'value' => $patient->pmh],
-            ['label' => 'Family History', 'value' => $patient->family_history],
-            ['label' => 'General Health Status', 'value' => $patient->general_health_status],
-            ['label' => 'Medication', 'value' => $patient->referral_medication],
-            ['label' => 'Referral Diagnosis', 'value' => $patient->diagnosis],
-        ]);
-    }
-
-    /**
-     * @param  list<array{label: string, value: mixed}>  $fields
-     * @return array<int, array{label: string, value: string}>
-     */
-    protected function filledDisplayFields(array $fields): array
-    {
-        return collect($fields)
-            ->filter(static fn (array $field): bool => filled($field['value']))
-            ->map(static fn (array $field): array => [
-                'label' => $field['label'],
-                'value' => (string) $field['value'],
-            ])
-            ->values()
-            ->all();
-    }
-
     protected function fillCaseReferralFieldsFromPatient(Patient $patient): void
     {
         $this->caseReferralEdit_reffered_by = $patient->reffered_by;
@@ -545,48 +458,6 @@ trait ManagesPatientCaseFieldModals
         $this->dispatch('close-close-case-modal');
         $this->dispatch('case-updated');
         $this->notifySuccess('Case closed.');
-    }
-
-    public function openDeleteCaseModal(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $this->deleteConfirmText = '';
-        $this->showDeleteCaseModal = true;
-    }
-
-    public function closeDeleteCaseModal(): void
-    {
-        $this->deleteConfirmText = '';
-        $this->showDeleteCaseModal = false;
-    }
-
-    public function deleteCase(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        if ($this->deleteConfirmText !== 'DELETE') {
-            return;
-        }
-
-        $case = $this->ensureCase();
-        $patient = $this->ensurePatient();
-
-        $this->authorizePatientOwnership($this->patientId);
-        $this->authorizeCaseBelongsToPatient($case->id, (int) $patient->user_id);
-        $this->authorize('delete', $case);
-
-        app(DeleteCaseAction::class)->execute($case->id);
-
-        session()->flash('success', 'Case deleted successfully.');
-
-        $this->redirect(
-            PatientProfile::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio').'#section-cases'
-        );
     }
 
     public function reopenCase(): void

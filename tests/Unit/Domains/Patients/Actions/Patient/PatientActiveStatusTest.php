@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
@@ -151,7 +151,7 @@ it('countOpenCasesForTherapist returns only patients with open cases for that th
         ]);
     }
 
-    $count = app(PatientRepository::class)->countOpenCasesForTherapist($therapist->user_id);
+    $count = app(PatientCaseMetricsRepository::class)->countOpenCasesForTherapist($therapist->user_id);
 
     expect($count)->toBe(3);
 });

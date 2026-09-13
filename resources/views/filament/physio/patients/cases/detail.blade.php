@@ -253,20 +253,20 @@
             setTimeout(() => { this.caseExportSubmitting = false }, 6000);
         },
         /**
-         * Resolve Livewire host for case field modals (edit/notes/referral/
-         * activities/discharge/close/delete). Production: nested
-         * PatientCaseFieldModals. Pest bridge: parent PatientCaseDetail.
+         * Nested PatientCaseFieldModals owns case field modal state.
          */
         caseFormsWire() {
             const el = document.querySelector('[data-patient-case-field-modals] [wire\\:id]');
-            if (el && typeof Livewire !== 'undefined') {
-                const component = Livewire.find(el.getAttribute('wire:id'));
-                if (component) {
-                    return component;
-                }
+            if (!el || typeof Livewire === 'undefined') {
+                throw new Error('PatientCaseFieldModals Livewire component not found');
             }
 
-            return $wire;
+            const component = Livewire.find(el.getAttribute('wire:id'));
+            if (!component) {
+                throw new Error('PatientCaseFieldModals Livewire component not found');
+            }
+
+            return component;
         },
         openEditCaseDetailModal() {
             this.editCaseSubmitting = false;
@@ -587,13 +587,10 @@
                         <button
                             type="button"
                             class="pcd-dropdown-item"
-                            wire:click="reopenCase"
-                            wire:loading.attr="disabled"
-                            wire:target="reopenCase"
-                            x-on:click="open = false"
+                            x-on:click="open = false; caseFormsWire().reopenCase()"
                         >
-                            <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm" wire:loading.remove wire:target="reopenCase" aria-hidden="true" />
-                            <x-loading.busy-button wire-target="reopenCase" idle-label="Reopen Case" busy-label="Reopening…" />
+                            <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            Reopen Case
                         </button>
                     @endif
 
@@ -1094,28 +1091,12 @@
     {{-- Delete uses Livewire showDeleteCaseModal on the parent host. --}}
     @include('filament.physio.patients.partials.delete-case-confirm-modal')
 
-    {{--
-        Case field modals (Phase 16). Production: nested PatientCaseFieldModals.
-        Pest: parent include bridge so Livewire::test(PatientCaseDetail) keeps methods.
-    --}}
-    @if(app()->runningUnitTests())
-        @include('filament.physio.patients.partials.close-case-modal')
-        @include('filament.physio.patients.partials.edit-case-modal')
-        @include('filament.physio.patients.partials.edit-case-notes-modal')
-        <div wire:ignore>
-            @include('filament.physio.patients.partials.edit-case-referral-modal')
-        </div>
-        <div wire:ignore>
-            @include('filament.physio.patients.partials.edit-case-activities-modal')
-        </div>
-        @include('filament.physio.patients.partials.edit-case-discharge-modal')
-    @else
-        @livewire(\App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals::class, [
-            'patientId' => $patientId,
-            'caseId' => $caseId,
-            'encryptedPatientId' => $encryptedPatientId,
-        ], key('patient-case-field-modals-'.$caseId))
-    @endif
+    {{-- Case field modals: nested PatientCaseFieldModals (sole runtime owner). --}}
+    @livewire(\App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals::class, [
+        'patientId' => $patientId,
+        'caseId' => $caseId,
+        'encryptedPatientId' => $encryptedPatientId,
+    ], key('patient-case-field-modals-'.$caseId))
 
     @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.upload-case-document-modal')

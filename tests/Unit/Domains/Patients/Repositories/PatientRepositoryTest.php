@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Users\Models\User;
 
 it('does not return patients belonging to another therapist', function () {
@@ -36,7 +37,7 @@ it('lists only patients linked to the requesting therapist', function () {
     makePatient((int) $therapist2->user_id);
 
     // listForTherapist takes the therapist user id directly.
-    $results = app(PatientRepository::class)->listForTherapist((int) $therapist1->user_id);
+    $results = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist1->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->id)->toBe($owned->id);
@@ -72,7 +73,7 @@ it('filters patients by search term for the therapist', function () {
         'email' => 'roland.smith@example.com',
     ]);
 
-    $repo = app(PatientRepository::class);
+    $repo = app(PhysioPatientListRepository::class);
     $therapistUserId = (int) $therapist->user_id;
 
     expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'Aurelia')))
@@ -118,7 +119,7 @@ it('searchForTherapist returns patients matching name for this therapist', funct
     $other = makePatient((int) $therapist->user_id);
     $other->user->update(['first_name' => 'Roland', 'last_name' => 'Smith']);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, 'aurelia');
 
     expect($results)->toHaveCount(1)
@@ -135,7 +136,7 @@ it('searchForTherapist does not return patients belonging to another therapist',
     $foreign = makePatient((int) $t2->user_id);
     $foreign->user->update(['first_name' => 'Shared', 'last_name' => 'Name']);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $t1->user_id, 'shared');
 
     expect($results)->toHaveCount(1)
@@ -147,7 +148,7 @@ it('searchForTherapist is case insensitive', function () {
     $patient = makePatient((int) $therapist->user_id);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
-    $repo = app(PatientRepository::class);
+    $repo = app(PhysioPatientListRepository::class);
     $therapistUserId = (int) $therapist->user_id;
 
     expect($repo->searchForTherapist($therapistUserId, 'aurelia'))->toHaveCount(1)
@@ -161,7 +162,7 @@ it('searchForTherapist returns an empty collection when no patient matches', fun
     $patient = makePatient((int) $therapist->user_id);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, 'zzznosuchname');
 
     expect($results)->toBeEmpty();
@@ -175,7 +176,7 @@ it('searchForTherapist respects the limit parameter', function () {
         $p->user->update(['first_name' => 'Shared'.$i, 'last_name' => 'Lastname']);
     }
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, 'shared', 3);
 
     expect($results)->toHaveCount(3);
@@ -189,7 +190,7 @@ it('searchForTherapist returns at most 10 results by default', function () {
         $p->user->update(['first_name' => 'Bulk'.$i, 'last_name' => 'Sample']);
     }
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, 'bulk');
 
     expect($results)->toHaveCount(10);
@@ -204,7 +205,7 @@ it('searchForTherapist eager loads user first_name, last_name, and phone', funct
         'phone' => '+1-555-0142',
     ]);
 
-    $result = app(PatientRepository::class)
+    $result = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, 'aurelia')
         ->first();
 
@@ -233,7 +234,7 @@ it('searchForTherapist matches an exact stored phone number', function () {
     $noise = makePatient((int) $therapist->user_id);
     $noise->user->update(['phone' => '+1-555-9999']);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, '+1-555-0142');
 
     $ids = $results->pluck('id')->all();
@@ -256,7 +257,7 @@ it('searchForTherapist matches a partial phone substring of digits', function ()
 
     // "0142" is the trailing slice of $match's phone; the repository must
     // strip non-digits from both sides before comparing.
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, '0142');
 
     $ids = $results->pluck('id')->all();
@@ -276,7 +277,7 @@ it('searchForTherapist ignores formatting punctuation in the phone term', functi
 
     // Caller types "(555) 0142" — the digits-only normalisation must still
     // find the patient even though the punctuation does not match.
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, '(555) 0142');
 
     expect($results->pluck('id')->all())->toContain($match->id);
@@ -296,7 +297,7 @@ it('searchForTherapist routes a digits-only term through the phone branch (Round
         'phone' => '+1-555-0142',
     ]);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, '555');
 
     expect($results->pluck('id')->all())->toContain($patient->id);
@@ -322,7 +323,7 @@ it('searchForTherapist routes a term with letters through the SQL name branch (R
         'phone' => '+1-555-9999',
     ]);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, 'hassan');
 
     $ids = $results->pluck('id')->all();
@@ -344,7 +345,7 @@ it('searchForTherapist does not return another therapist patients via phone matc
     $mine->user->update(['phone' => '+1-555-0142']);
     $other->user->update(['phone' => '+1-444-0142']);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $t1->user_id, '0142');
 
     $ids = $results->pluck('id')->all();
@@ -367,7 +368,7 @@ it('searchForTherapist returns a single row per patient when the phone branch fi
         'phone' => '+1-555-2873542',
     ]);
 
-    $results = app(PatientRepository::class)
+    $results = app(PhysioPatientListRepository::class)
         ->searchForTherapist((int) $therapist->user_id, '2873');
 
     expect($results)->toHaveCount(1)
@@ -392,22 +393,4 @@ it('createPatientUser rejects a duplicate email when the phone is new', function
         'role' => 'patient',
         'is_active' => true,
     ]))->toThrow(RuntimeException::class, 'This email address is already registered.');
-});
-
-it('searchDropdown scopes correlated subqueries to the therapist via bound parameters', function () {
-    $therapist = makeTherapistProfile();
-    $otherTherapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-    $patient->update(['file_no' => 'TL-9001']);
-
-    makePatient((int) $otherTherapist->user_id);
-
-    $results = app(PatientRepository::class)
-        ->searchDropdown((int) $therapist->user_id, $patient->user->first_name, 10);
-
-    expect($results)->toHaveCount(1)
-        ->and((int) $results->first()->id)->toBe((int) $patient->user_id)
-        ->and($results->first()->file_no)->toBe('TL-9001')
-        ->and((int) $results->first()->patient_id)->toBe((int) $patient->id)
-        ->and((bool) $results->first()->is_my_patient)->toBeTrue();
 });

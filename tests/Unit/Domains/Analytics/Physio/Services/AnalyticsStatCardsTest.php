@@ -9,7 +9,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -108,7 +108,7 @@ describe('AnalyticsService::getStatCards active patients', function () {
             ->and($monthly['active_patients'])->toBe(2)
             ->and($yearly['active_patients'])->toBe(3) // + closedInMay
             ->and($weekly['active_patients'])->toBe(
-                app(PatientRepository::class)->countPatientsWithOpenCaseDuring(
+                app(PatientCaseMetricsRepository::class)->countPatientsWithOpenCaseDuring(
                     $tid,
                     Carbon::parse('2026-06-15'),
                     Carbon::parse('2026-06-21'),
@@ -229,7 +229,7 @@ describe('AnalyticsService::getStatCards sessions in period', function () {
             ->and($monthly['sessions_in_period'])->toBe(3)
             ->and($weekly['sessions_in_period'])->not->toBe($monthly['sessions_in_period'])
             ->and(AppointmentRepository::THIS_WEEK_COUNT_TTL_SECONDS)->toBe(30)
-            ->and(PatientRepository::ACTIVE_COUNT_TTL_SECONDS)->toBe(60);
+            ->and(PatientCaseMetricsRepository::ACTIVE_COUNT_TTL_SECONDS)->toBe(60);
     });
 
     it('trends sessions against the previous period of equal length', function () {
