@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\TherapistLeads\Actions;
 
-use App\Domains\TherapistLeads\DTOs\UpdateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\UpdateTherapistLeadData;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\TherapistLeads\Models\TherapistLead;

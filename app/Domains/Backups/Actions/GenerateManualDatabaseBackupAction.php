@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Backups\Actions;
 
 use App\Domains\Backups\Services\DatabaseDumpService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**

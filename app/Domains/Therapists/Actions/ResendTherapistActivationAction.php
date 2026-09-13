@@ -6,7 +6,7 @@ namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Services\UserAccountStatusService;

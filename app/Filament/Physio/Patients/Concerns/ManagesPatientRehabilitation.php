@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Patients\Actions\Rehabilitation\CreateRehabilitationAction;
-use App\Domains\Patients\Actions\Rehabilitation\DeleteRehabilitationAction;
-use App\Domains\Patients\Actions\Rehabilitation\UpdateRehabilitationAction;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
@@ -110,7 +107,7 @@ trait ManagesPatientRehabilitation
         );
 
         try {
-            app(CreateRehabilitationAction::class)->execute($data);
+            app(RehabilitationService::class)->create($data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -171,7 +168,7 @@ trait ManagesPatientRehabilitation
         );
 
         try {
-            app(UpdateRehabilitationAction::class)->execute($record, $data);
+            app(RehabilitationService::class)->update($record, $data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -208,7 +205,7 @@ trait ManagesPatientRehabilitation
             return;
         }
 
-        app(DeleteRehabilitationAction::class)->execute($record);
+        app(RehabilitationService::class)->delete($record);
 
         $this->rehabDeletingId = null;
         $this->reloadRehabSection();

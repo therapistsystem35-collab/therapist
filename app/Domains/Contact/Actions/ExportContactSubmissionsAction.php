@@ -9,7 +9,7 @@ use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Contact\Services\ContactSubmissionAdminService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportContactSubmissionsAction

@@ -7,10 +7,9 @@ namespace App\Filament\Admin\Pages;
 use App\Domains\TherapistLeads\Actions\CreateTherapistLeadAction;
 use App\Domains\TherapistLeads\Actions\DeleteTherapistLeadAction;
 use App\Domains\TherapistLeads\Actions\UpdateTherapistLeadAction;
-use App\Domains\TherapistLeads\DTOs\CreateTherapistLeadData;
-use App\Domains\TherapistLeads\DTOs\DeleteTherapistLeadData;
-use App\Domains\TherapistLeads\DTOs\TherapistLeadFilterData;
-use App\Domains\TherapistLeads\DTOs\UpdateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\CreateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\TherapistLeadFilterData;
+use App\Domains\TherapistLeads\DTO\UpdateTherapistLeadData;
 use App\Domains\TherapistLeads\Enums\TherapistLeadSource;
 use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
@@ -370,7 +369,7 @@ final class Leads extends Page
         $this->authorize('delete', $lead);
 
         try {
-            $this->deleteTherapistLeadAction->execute(new DeleteTherapistLeadData($leadId));
+            $this->deleteTherapistLeadAction->execute($leadId);
         } catch (ModelNotFoundException) {
             $this->notifyLeadNotFound();
             $this->dispatch('close-delete-lead-modal');

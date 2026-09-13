@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
-use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
-use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
@@ -161,7 +158,7 @@ trait ManagesPatientMedications
         );
 
         try {
-            app(CreateMedicationAction::class)->execute($data);
+            app(MedicationService::class)->create($data);
         } catch (MedicationEndDateBeforeStartDateException $exception) {
             $this->addError('medForm_end_date', $exception->getMessage());
 
@@ -254,7 +251,7 @@ trait ManagesPatientMedications
         );
 
         try {
-            app(UpdateMedicationAction::class)->execute($medication, $data);
+            app(MedicationService::class)->update($medication, $data);
         } catch (MedicationEndDateBeforeStartDateException $exception) {
             $this->addError('medEditForm_end_date', $exception->getMessage());
 
@@ -314,7 +311,7 @@ trait ManagesPatientMedications
             return;
         }
 
-        app(DeleteMedicationAction::class)->execute($medication);
+        app(MedicationService::class)->delete($medication);
 
         $this->deletingMedicationId = null;
         $this->refreshMedications();

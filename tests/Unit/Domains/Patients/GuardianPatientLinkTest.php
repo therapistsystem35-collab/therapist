@@ -7,7 +7,7 @@ use App\Domains\Patients\Services\GuardianService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 

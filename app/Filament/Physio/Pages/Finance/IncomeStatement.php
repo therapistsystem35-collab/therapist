@@ -20,7 +20,7 @@ use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
-use App\Domains\Finance\Queries\GetIncomeStatementPeriodReportQuery;
+use App\Domains\Finance\Services\IncomeStatementReportService;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
@@ -956,7 +956,7 @@ class IncomeStatement extends Page
 
         $this->authorize('viewStatement', Transaction::class);
 
-        $report = app(GetIncomeStatementPeriodReportQuery::class)->execute(
+        $report = app(IncomeStatementReportService::class)->execute(
             $therapistId,
             $this->statementPeriodCriteria(),
         );

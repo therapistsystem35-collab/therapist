@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Patient\UpdatePatientSleepPatternAction;
-use App\Domains\Patients\DTO\Patient\UpdatePatientSleepPatternData;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 
 it('stores sleep_pattern encrypted in the database', function (): void {
@@ -26,7 +25,7 @@ it('writes an audit log when sleep pattern is updated', function (): void {
 
     app(UpdatePatientSleepPatternAction::class)->execute(
         $patient,
-        new UpdatePatientSleepPatternData(sleepPattern: 'Seven hours, unbroken'),
+        'Seven hours, unbroken',
     );
 
     expect(AuditLog::query()

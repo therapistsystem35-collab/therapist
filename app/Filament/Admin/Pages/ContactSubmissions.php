@@ -6,7 +6,6 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Contact\Actions\DeleteContactSubmissionAction;
 use App\Domains\Contact\DTO\ContactSubmissionFilterData;
-use App\Domains\Contact\DTO\DeleteContactSubmissionDTO;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Services\ContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
@@ -185,7 +184,7 @@ final class ContactSubmissions extends Page
 
         $this->authorize('delete', $submission);
 
-        $this->deleteContactSubmissionAction->execute(new DeleteContactSubmissionDTO($submissionId));
+        $this->deleteContactSubmissionAction->execute($submissionId);
 
         $this->closeDetails();
 

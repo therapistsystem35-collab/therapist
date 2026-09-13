@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;

@@ -8,7 +8,7 @@ use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
 use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Core\Export\ExportBinary;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Carbon\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 

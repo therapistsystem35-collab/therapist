@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\WaitingList\Services;
 
 use App\Domains\WaitingList\DTO\JoinWaitingListData;
-use App\Domains\WaitingList\DTO\WaitingListFilterData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
 use App\Domains\WaitingList\Repositories\WaitingListEntryRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -22,10 +21,10 @@ class WaitingListService
     }
 
     public function paginateForAdmin(
-        WaitingListFilterData $filters,
+        ?string $search,
         int $perPage,
         int $page = 1,
     ): LengthAwarePaginator {
-        return $this->repository->paginate($filters, $perPage, $page);
+        return $this->repository->paginate($search, $perPage, $page);
     }
 }

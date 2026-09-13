@@ -18,7 +18,7 @@ use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;

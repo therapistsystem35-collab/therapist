@@ -37,8 +37,8 @@
 | `SubscriptionPlan` | `app/Domains/Subscriptions/Models/SubscriptionPlan.php` | `subscription_plans` | |
 | `Subscription` | `app/Domains/Subscriptions/Models/Subscription.php` | `subscriptions` | |
 | `Payment` | `app/Domains/Subscriptions/Models/Payment.php` | `payments` | |
-| `AuditLog` | `app/Domains/System_Loggings/Models/AuditLog.php` | `audit_logs` | |
-| `SystemError` | `app/Domains/System_Loggings/Models/SystemError.php` | `system_errors` | Global exception reporting |
+| `AuditLog` | `app/Domains/SystemLoggings/Models/AuditLog.php` | `audit_logs` | |
+| `SystemError` | `app/Domains/SystemLoggings/Models/SystemError.php` | `system_errors` | Global exception reporting |
 | `AdminSetting` | `app/Domains/Settings/Models/AdminSetting.php` | `admin_settings` | |
 | `Session` | `app/Core/Auth/Models/Session.php` | `sessions` | Auth sessions (not workout) |
 | `DeviceFingerprint` | `app/Core/Auth/Models/DeviceFingerprint.php` | `device_fingerprints` | |

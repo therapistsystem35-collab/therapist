@@ -6,7 +6,7 @@ use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
 use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Services\ContactSubmissionAdminService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ContactSubmissions;
 use Carbon\CarbonImmutable;

@@ -58,7 +58,7 @@ describe('Najdi spec — relative mode create', function (): void {
 
         expect($appointment->reminder_job_id)->not->toBeNull();
         assertSingleReminderJobDelayedAt('2026-07-22 10:10:00');
-        expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+        expect(\App\Domains\SystemLoggings\Models\AuditLog::query()
             ->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
     });
 
@@ -127,7 +127,7 @@ describe('Najdi spec — fixed-time mode create', function (): void {
 
         expect($appointment->reminder_job_id)->not->toBeNull();
         assertReminderJobDelayedImmediately();
-        expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+        expect(\App\Domains\SystemLoggings\Models\AuditLog::query()
             ->where('action', 'reminder.skipped_fixed_time_too_soon')->count())->toBe(0);
     });
 
@@ -354,7 +354,7 @@ describe('Najdi spec — reschedule before send', function (): void {
 
         expect($appointment->fresh()->reminder_job_id)->not->toBeNull();
         assertSingleReminderJobDelayedAt('2026-07-24 09:10:00');
-        expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+        expect(\App\Domains\SystemLoggings\Models\AuditLog::query()
             ->where('action', 'reminder.armed_immediate_fixed_time_fallback')
             ->where('new_values->trigger', 'reschedule')
             ->count())->toBe(1);

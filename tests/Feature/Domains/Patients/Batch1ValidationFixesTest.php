@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
+use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
@@ -248,10 +248,10 @@ describe('Batch 1 — referral and profile field rules', function (): void {
 });
 
 describe('Batch 1 — clinical history domain guards', function (): void {
-    it('rejects CreateMedicalHistoryAction with blank chronic_disease and allergies', function (): void {
+    it('rejects MedicalHistoryService with blank chronic_disease and allergies', function (): void {
         $user = User::factory()->create();
 
-        expect(fn () => app(CreateMedicalHistoryAction::class)->execute(new CreateMedicalHistoryData(
+        expect(fn () => app(MedicalHistoryService::class)->create(new CreateMedicalHistoryData(
             patientUserId: (int) $user->id,
             chronicDisease: '',
             allergies: null,

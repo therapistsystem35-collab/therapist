@@ -20,7 +20,7 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Services\TherapistLocationService;

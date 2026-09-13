@@ -7,7 +7,7 @@ namespace App\Domains\Backups\Actions;
 use App\Domains\Backups\DTO\BackupResultDTO;
 use App\Domains\Backups\Repositories\BackupRepository;
 use App\Domains\Backups\Services\DatabaseDumpService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 
 final class CreateScheduledDatabaseBackupAction
 {

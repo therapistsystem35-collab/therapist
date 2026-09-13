@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\AdminAnalytics\Support;
 
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use Illuminate\Support\Str;
 
 final class AdminDashboardActivityPresenter

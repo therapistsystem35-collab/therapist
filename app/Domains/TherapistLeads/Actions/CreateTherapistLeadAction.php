@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\TherapistLeads\Actions;
 
-use App\Domains\TherapistLeads\DTOs\CreateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\CreateTherapistLeadData;
 use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;

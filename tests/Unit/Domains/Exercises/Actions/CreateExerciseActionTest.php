@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 
 it('creates an exercise with target_munscle and difficulety_klevel columns', function () {
     $data = new CreateExerciseData(

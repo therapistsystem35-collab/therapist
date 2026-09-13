@@ -22,7 +22,7 @@ use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;

@@ -8,7 +8,7 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 final class GenerateTherapistExportDownloadUrlAction
 {
     public function __construct(

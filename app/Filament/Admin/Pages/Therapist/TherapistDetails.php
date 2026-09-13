@@ -11,12 +11,12 @@ use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Exports\Actions\RequestTherapistExportAction;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\Exports\Queries\GetTherapistExportStatusQuery;
+use App\Domains\Exports\Services\TherapistExportStatusService;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Services\StorageService;
-use App\Domains\System_Loggings\Services\TherapistWhatsAppUsageService;
+use App\Domains\SystemLoggings\Services\TherapistWhatsAppUsageService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
@@ -44,7 +44,7 @@ use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Queries\LoadTherapistAdminDetailQuery;
+use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -1549,7 +1549,7 @@ class TherapistDetails extends Page
      */
     public function refreshExportStatus(): void
     {
-        $status = app(GetTherapistExportStatusQuery::class)->execute(
+        $status = app(TherapistExportStatusService::class)->execute(
             (int) ($this->therapistUserId ?? 0),
         );
 
@@ -1567,7 +1567,7 @@ class TherapistDetails extends Page
         $this->suppressEditRealtimeValidation = true;
 
         try {
-            $detail = app(LoadTherapistAdminDetailQuery::class)->execute($therapistId);
+            $detail = app(TherapistAdminDetailService::class)->execute($therapistId);
 
             if ($detail === null) {
                 abort(404);

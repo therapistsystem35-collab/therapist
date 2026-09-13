@@ -12,7 +12,7 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;

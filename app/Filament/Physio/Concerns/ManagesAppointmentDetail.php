@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Concerns;
 
-use App\Domains\Appointments\Actions\CancelAppointmentAction;
-use App\Domains\Appointments\Actions\CompleteAppointmentAction;
-use App\Domains\Appointments\Actions\DeleteAppointmentAction;
-use App\Domains\Appointments\Actions\MarkNoShowAction;
 use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
@@ -139,7 +136,7 @@ trait ManagesAppointmentDetail
         $this->authorize('update', $appt);
 
         try {
-            app(CompleteAppointmentAction::class)->execute($id, $this->appointmentDetailTherapistId());
+            app(AppointmentService::class)->complete($id, $this->appointmentDetailTherapistId());
 
             $this->closeDetail();
             $this->afterAppointmentDetailMutation();
@@ -161,7 +158,7 @@ trait ManagesAppointmentDetail
         $this->authorize('update', $appt);
 
         try {
-            app(CancelAppointmentAction::class)->execute($id, $this->appointmentDetailTherapistId());
+            app(AppointmentService::class)->cancel($id, $this->appointmentDetailTherapistId());
 
             $this->closeDetail();
             $this->afterAppointmentDetailMutation();
@@ -183,7 +180,7 @@ trait ManagesAppointmentDetail
         $this->authorize('update', $appt);
 
         try {
-            app(MarkNoShowAction::class)->execute($id, $this->appointmentDetailTherapistId());
+            app(AppointmentService::class)->markNoShow($id, $this->appointmentDetailTherapistId());
 
             $this->closeDetail();
             $this->afterAppointmentDetailMutation();
@@ -227,7 +224,7 @@ trait ManagesAppointmentDetail
         $this->authorize('delete', $appt);
 
         try {
-            app(DeleteAppointmentAction::class)->execute($id, $this->appointmentDetailTherapistId());
+            app(AppointmentService::class)->delete($id, $this->appointmentDetailTherapistId());
 
             $this->showDetail = false;
             $this->detailApptId = 0;

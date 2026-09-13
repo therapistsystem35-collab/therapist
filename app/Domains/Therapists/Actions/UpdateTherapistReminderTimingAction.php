@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;

@@ -9,7 +9,7 @@ use App\Domains\Backups\Repositories\BackupRepository;
 use App\Domains\Backups\Services\DatabaseDumpService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
 use Carbon\Carbon;

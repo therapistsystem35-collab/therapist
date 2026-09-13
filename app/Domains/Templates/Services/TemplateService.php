@@ -16,7 +16,7 @@ use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;

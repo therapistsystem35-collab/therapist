@@ -83,7 +83,7 @@ Migrated paths:
 
 ### Have `Policies/`
 
-Appointments, Contact, Exercises, Exports (`PhysioExportRequestPolicy`, `TherapistExportRequestPolicy`), Finance, Injuries, Notifications, PatientPortal (`AccountActivationTokenPolicy`), Patients, Sessions, Settings, Storage (`FileUsagePolicy`), Subscriptions (`SubscriptionPlanPolicy`, `SubscriptionPolicy`, `PaymentPolicy`, `AddonCatalogPolicy`), System_Loggings, Templates, Therapists, Users, WaitingList.
+Appointments, Contact, Exercises, Exports (`PhysioExportRequestPolicy`, `TherapistExportRequestPolicy`), Finance, Injuries, Notifications, PatientPortal (`AccountActivationTokenPolicy`), Patients, Sessions, Settings, Storage (`FileUsagePolicy`), Subscriptions (`SubscriptionPlanPolicy`, `SubscriptionPolicy`, `PaymentPolicy`, `AddonCatalogPolicy`), SystemLoggings, Templates, Therapists, Users, WaitingList.
 
 ### Have `Models/` but no `Policies/` (should be empty after Phase 5)
 

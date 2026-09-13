@@ -97,7 +97,7 @@ describe('Therapist details — resend activation link', function (): void {
             ->assertHasNoErrors();
 
         expect(AccountActivationToken::query()->where('user_id', $user->id)->count())->toBe(2)
-            ->and(\App\Domains\System_Loggings\Models\AuditLog::query()
+            ->and(\App\Domains\SystemLoggings\Models\AuditLog::query()
                 ->where('action', 'therapist.activation_message_resent')
                 ->exists())->toBeTrue();
     });
@@ -175,7 +175,7 @@ describe('Therapist details — resend activation link', function (): void {
             ->test(TherapistDetails::class)
             ->call('resendActivationLink');
 
-        expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+        expect(\App\Domains\SystemLoggings\Models\AuditLog::query()
             ->whereIn('action', ['therapist.activation_message_sent', 'therapist.activation_message_resent'])
             ->exists())->toBeFalse();
     });

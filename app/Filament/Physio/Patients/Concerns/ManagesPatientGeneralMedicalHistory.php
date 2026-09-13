@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
-use App\Domains\Patients\Actions\MedicalHistory\DeleteMedicalHistoryAction;
-use App\Domains\Patients\Actions\MedicalHistory\UpdateMedicalHistoryAction;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
@@ -89,7 +86,7 @@ trait ManagesPatientGeneralMedicalHistory
         );
 
         try {
-            app(CreateMedicalHistoryAction::class)->execute($data);
+            app(MedicalHistoryService::class)->create($data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -116,7 +113,7 @@ trait ManagesPatientGeneralMedicalHistory
         );
 
         try {
-            app(CreateMedicalHistoryAction::class)->execute($data);
+            app(MedicalHistoryService::class)->create($data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -188,7 +185,7 @@ trait ManagesPatientGeneralMedicalHistory
         );
 
         try {
-            app(UpdateMedicalHistoryAction::class)->execute($record, $data);
+            app(MedicalHistoryService::class)->update($record, $data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -242,7 +239,7 @@ trait ManagesPatientGeneralMedicalHistory
 
         $isChronic = filled($record->chronic_disease);
 
-        app(DeleteMedicalHistoryAction::class)->execute($record);
+        app(MedicalHistoryService::class)->delete($record);
 
         $this->deletingId = null;
 

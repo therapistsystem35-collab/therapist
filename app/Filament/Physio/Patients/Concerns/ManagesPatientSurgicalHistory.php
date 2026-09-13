@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Patients\Actions\SurgicalHistory\CreateSurgicalHistoryAction;
-use App\Domains\Patients\Actions\SurgicalHistory\DeleteSurgicalHistoryAction;
-use App\Domains\Patients\Actions\SurgicalHistory\UpdateSurgicalHistoryAction;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
@@ -103,7 +100,7 @@ trait ManagesPatientSurgicalHistory
         );
 
         try {
-            app(CreateSurgicalHistoryAction::class)->execute($data);
+            app(SurgicalHistoryService::class)->create($data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -164,7 +161,7 @@ trait ManagesPatientSurgicalHistory
         );
 
         try {
-            app(UpdateSurgicalHistoryAction::class)->execute($record, $data);
+            app(SurgicalHistoryService::class)->update($record, $data);
         } catch (ClinicalHistoryRequiredFieldException $exception) {
             $this->notifyError($exception->getMessage());
 
@@ -201,7 +198,7 @@ trait ManagesPatientSurgicalHistory
             return;
         }
 
-        app(DeleteSurgicalHistoryAction::class)->execute($record);
+        app(SurgicalHistoryService::class)->delete($record);
 
         $this->surgicalDeletingId = null;
         $this->reloadSurgicalSection();

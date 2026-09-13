@@ -24,7 +24,7 @@ use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -298,7 +298,7 @@ describe('OTP and activation paths remain ungated', function (): void {
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
 
         (new DispatchPasswordResetOtpJob((int) $therapist->id, '123456', 'whatsapp', '+96170333333'))
-            ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Services\AuditLogService::class));
+            ->handle(app(IMessageChannel::class), app(\App\Domains\SystemLoggings\Services\AuditLogService::class));
     });
 
     it('still sends manual patient activation for a Starter-plan therapist', function (): void {

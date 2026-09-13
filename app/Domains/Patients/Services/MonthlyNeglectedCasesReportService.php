@@ -11,7 +11,7 @@ use App\Domains\Patients\Repositories\MonthlyNeglectedCasesReportDeliveryReposit
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\LaravelMonthlyNeglectedCasesMailer;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;

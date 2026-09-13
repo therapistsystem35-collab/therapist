@@ -7,7 +7,7 @@ namespace App\Domains\AdminAnalytics\Services;
 use App\Domains\AdminAnalytics\Support\AdminDashboardActivityPresenter;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Repositories\PaymentRepository;
-use App\Domains\System_Loggings\Repositories\AuditLogRepository;
+use App\Domains\SystemLoggings\Repositories\AuditLogRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Repositories\UserPresenceRepository;
 use App\Domains\Users\Models\User;

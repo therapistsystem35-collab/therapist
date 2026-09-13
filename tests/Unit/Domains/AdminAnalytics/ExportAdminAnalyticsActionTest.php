@@ -6,7 +6,7 @@ use App\Domains\AdminAnalytics\Actions\ExportAdminAnalyticsAction;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsFilterData;
 use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 

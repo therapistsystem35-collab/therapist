@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\TherapistLeads\Actions\CreateTherapistLeadAction;
 use App\Domains\TherapistLeads\Actions\UpdateTherapistLeadAction;
-use App\Domains\TherapistLeads\DTOs\CreateTherapistLeadData;
-use App\Domains\TherapistLeads\DTOs\UpdateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\CreateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\UpdateTherapistLeadData;
 use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\TherapistLeads\Models\TherapistLead;

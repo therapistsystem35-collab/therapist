@@ -8,7 +8,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 

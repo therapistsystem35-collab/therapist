@@ -6,7 +6,7 @@ namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 

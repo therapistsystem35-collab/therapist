@@ -10,7 +10,7 @@ use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;

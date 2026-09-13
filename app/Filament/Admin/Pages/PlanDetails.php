@@ -9,7 +9,6 @@ use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateDiscountSubscriptionPlanStatusAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
-use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateDiscountStatusDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
@@ -315,7 +314,7 @@ class PlanDetails extends Page
         $this->authorize('delete', $plan);
 
         try {
-            $this->deletePlanAction->execute(new DeleteSubscriptionPlanDTO(planId: $this->planId));
+            $this->deletePlanAction->execute($this->planId);
         } catch (SubscriptionPlanCannotBeDeleted $e) {
             Notification::make()
                 ->title($e->getMessage())

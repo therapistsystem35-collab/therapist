@@ -9,7 +9,7 @@ use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\PatientPortal\Services\PatientCaseReportEmailRecipientResolver;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 

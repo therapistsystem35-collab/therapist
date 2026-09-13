@@ -3,7 +3,7 @@
 use App\Core\Auth\Models\Session;
 use App\Core\Auth\Support\PasswordResetSubmitGuard;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;

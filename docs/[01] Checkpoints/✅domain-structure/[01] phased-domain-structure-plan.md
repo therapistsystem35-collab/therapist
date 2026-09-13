@@ -29,7 +29,7 @@ Audit §3.5 is three structural problems, not a rewrite of business logic:
 | Pattern A modals / loading / shell CSS | `docs/[01] Checkpoints/forms/` |
 | Cross-domain Events / ports | `docs/[01] Checkpoints/Cross-domain coupling/` |
 | ValueObjects introduction, UUID migration | Separate decision — do **not** mix into rename PRs |
-| `System_Loggings` underscore domain rename | Optional later; high churn, zero audit §3.5 requirement |
+| `SystemLoggings` underscore domain rename | Optional later; high churn, zero audit §3.5 requirement |
 | Changing Action signatures to DTO-only | Separate DDD track (audit §3.2) — do **not** mix with folder renames |
 
 ### Coordination with forms plan (critical)
@@ -130,7 +130,7 @@ Update `.cursor/rules/theralink-ddd-laravel-architecture.mdc` naming line to say
 
 | Style | Domains / packages | ~PHP files |
 |-------|--------------------|------------|
-| **`DTO/` (majority — keep)** | AdminAnalytics, Analytics, Appointments, Automation, Exercises, Exports, Finance, Injuries, PatientPortal, Patients, Sessions, Settings, Storage, Subscriptions (+ Addons), System_Loggings, Templates, Therapists (+ Devices), Users | ~125 |
+| **`DTO/` (majority — keep)** | AdminAnalytics, Analytics, Appointments, Automation, Exercises, Exports, Finance, Injuries, PatientPortal, Patients, Sessions, Settings, Storage, Subscriptions (+ Addons), SystemLoggings, Templates, Therapists (+ Devices), Users | ~125 |
 | **`DTOs/` (migrate)** | Backups, Contact, Notifications, WaitingList, Subscriptions/Whish | ~13 |
 
 Approx. import blast radius (files referencing minority namespaces): Backups ~2, Contact ~22, Notifications ~16, WaitingList ~7, Whish ~9.
@@ -147,7 +147,7 @@ None extend `Illuminate\Foundation\Http\FormRequest`.
 
 ### 3.3 Policies coverage
 
-**Have Policies (13 files / 10 domains):** Contact, Exercises, Notifications, Patients, Settings, Subscriptions (3), System_Loggings (2), Templates, Users, WaitingList.
+**Have Policies (13 files / 10 domains):** Contact, Exercises, Notifications, Patients, Settings, Subscriptions (3), SystemLoggings (2), Templates, Users, WaitingList.
 
 **No Policies folder (12 domains):**
 

@@ -8,7 +8,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Throwable;

@@ -48,27 +48,26 @@ That direction is correct. This audit asks what **still** remains after that wav
 
 ---
 
-## Finding 1 — Leftover 1:1 interfaces (finish the track)
+## Finding 1 — Leftover 1:1 interfaces ✅ (mostly)
 
 **Severity:** High (clarity) / Low (runtime)
 
+**Almost done.** Only `IPasswordRecoveryService` remains as a 1:1 delete-candidate.
+
 ### Delete-candidates (one concrete impl, no alt driver)
 
-| Interface | Path |
-|-----------|------|
-| `IContactSubmissionRepository` | `app/Domains/Contact/Repositories/Contracts/` |
-| `IContactSubmissionReadStatusRepository` | same |
-| `IContactSubmissionService` | `app/Domains/Contact/Services/Contracts/` |
-| `IContactSubmissionAdminService` | same |
-| `IWaitingListEntryRepository` | `app/Domains/WaitingList/Repositories/Contracts/` |
-| `IWaitingListService` | `app/Domains/WaitingList/Services/Contracts/` |
-| `ITherapistLeadRepository` | `app/Domains/TherapistLeads/Repositories/Contracts/` |
-| `BackupRepositoryInterface` | `app/Domains/Backups/Repositories/` |
-| `DatabaseDumpServiceInterface` | `app/Domains/Backups/Services/` |
-| `IWhishCheckoutService` | `app/Domains/Subscriptions/Whish/Services/Contracts/` |
-| `IPasswordRecoveryService` | `app/Core/Auth/Contracts/` |
+| Interface | Path | Status |
+|-----------|------|--------|
+| `IContactSubmissionRepository` (+ ReadStatus) | `Contact/.../Contracts/` | ✅ gone |
+| `IContactSubmissionService` / `AdminService` | `Contact/.../Contracts/` | ✅ gone |
+| `IWaitingListEntryRepository` / `IWaitingListService` | `WaitingList/.../Contracts/` | ✅ gone |
+| `ITherapistLeadRepository` | `TherapistLeads/.../Contracts/` | ✅ gone |
+| `BackupRepositoryInterface` / `DatabaseDumpServiceInterface` | `Backups/` | ✅ gone |
+| `IWhishCheckoutService` | `Subscriptions/Whish/.../Contracts/` | ✅ gone |
+| `IPasswordRecoveryService` | `Core/Auth/Contracts/` | still present (1:1) |
 
-Also delete/stop registering the providers that exist mainly to bind these: `ContactServiceProvider`, `WaitingListServiceProvider`, `TherapistLeadsServiceProvider`, `BackupServiceProvider` (once interfaces go).
+Providers that still have **real** boot work (rate limiters / commands) — keep:
+`ContactServiceProvider`, `WaitingListServiceProvider`, `BackupServiceProvider`.
 
 ### Keep (polymorphic / multi-impl seams)
 
@@ -79,7 +78,7 @@ Also delete/stop registering the providers that exist mainly to bind these: `Con
 | `ITurnstileService` | Prod vs test/no-op stub |
 | `NotifiableEvent` / `NotificationRecipient` / `ProvidesNotificationMetadata` | Event contracts, not 1:1 repos |
 
-**Architecture implication:** None new. Completing the same policy already adopted on this branch.
+**Architecture implication:** None new. Completing the same policy already adopted on this branch. Remaining 1:1: `IPasswordRecoveryService` only.
 
 ---
 
@@ -122,14 +121,20 @@ Some Services are themselves near pass-throughs to repositories (e.g. `DiscountS
 
 ---
 
-## Finding 3 — DTO / folder grammar leftovers
+## Finding 3 — DTO / folder grammar leftovers ✅
 
 **Severity:** Medium
 
-- **164 DTOs**; ~35 have ≤2 constructor fields. Strongest delete candidates are **1-field ID wrappers** (`DeleteTherapistLeadData`, `DeleteContactSubmissionDTO`, `DeleteSubscriptionPlanDTO`, `DeleteExerciseData`, `UpdatePatientSleepPatternData`, `WaitingListFilterData` with only `search`).
-- **TherapistLeads** still uses plural `DTOs/` (only domain still doing so) — rename to `DTO/` when touched.
-- Sparse `Queries/` leftovers (naming without a CQRS architecture) — rename to Service/Repository reads when touched.
-- Domain name `System_Loggings` breaks folder grammar (underscore).
+**Done:**
+- Removed 1-field ID / filter wrapper DTOs; Actions/Services now take primitives (`int $id`, `?string $search`, `?string $sleepPattern`):
+  `DeleteTherapistLeadData`, `DeleteContactSubmissionDTO`, `DeleteSubscriptionPlanDTO`, `DeleteExerciseData`, `UpdatePatientSleepPatternData`, `WaitingListFilterData`.
+- Renamed TherapistLeads `DTOs/` → `DTO/`.
+- Renamed leftover `Queries/` to Services (or folded into existing Service):
+  - `LoadTherapistAdminDetailQuery` → `TherapistAdminDetailService`
+  - `GetIncomeStatementPeriodReportQuery` → `IncomeStatementReportService`
+  - `GetTherapistExportStatusQuery` → `TherapistExportStatusService`
+  - `GetCasePainChartQuery` → folded into `PainProgressionService`
+- Renamed domain `System_Loggings` → `SystemLoggings` (folder grammar; shared-kernel relocation remains Finding 5 / P3).
 
 ---
 
@@ -142,8 +147,10 @@ Some Services are themselves near pass-throughs to repositories (e.g. `DiscountS
 
 `PatientPortalActivationService` now relies on container auto-wiring (singleton registration was unnecessary for a stateless service).
 
-**Still registered (Finding 1 debt — keep until 1:1 interfaces go):**
-`TherapistLeadsServiceProvider`, `ContactServiceProvider`, `WaitingListServiceProvider`, `BackupServiceProvider`.
+**Still registered (not stubs — real boot work; keep):**
+`ContactServiceProvider` (contact rate limiter), `WaitingListServiceProvider` (waiting-list rate limiter), `BackupServiceProvider` (registers backup console command).
+
+`TherapistLeadsServiceProvider` ✅ already removed with its 1:1 interface.
 
 ---
 
@@ -151,13 +158,13 @@ Some Services are themselves near pass-throughs to repositories (e.g. `DiscountS
 
 **Severity:** High (discipline) / Wrong fix if treated as “new architecture”
 
-### `System_Loggings`
+### `SystemLoggings`
 
 - ~72 domain files call `AuditLogService` directly (~264 touches).
 - Acts as a shared sink, not a bounded context.
 - Misplaced analytics coupling exists inside the domain (e.g. WhatsApp usage vs AdminAnalytics date resolver).
 
-**Simplify inside current architecture:** treat audit/error logging as **Core** or a true shared kernel; prefer domain events → listeners where atomicity allows (some listeners already exist). Rename folder when touching.
+**Simplify inside current architecture:** treat audit/error logging as **Core** or a true shared kernel; prefer domain events → listeners where atomicity allows (some listeners already exist). Folder renamed `System_Loggings` → `SystemLoggings` (Finding 3); relocation still open.
 
 ### `Users`
 
@@ -284,8 +291,8 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 ### P0 — Same architecture, finish the wave
 
-1. Delete Contact / WaitingList / TherapistLeads / Backups / Whish / PasswordRecovery 1:1 interfaces; type-hint concretes; prune providers.
-2. Rename TherapistLeads `DTOs/` → `DTO/`; remove 1-field delete DTOs when touched.
+1. ✅ Delete Contact / WaitingList / TherapistLeads / Backups / Whish 1:1 interfaces. Remaining: `IPasswordRecoveryService` only.
+2. ✅ Rename TherapistLeads `DTOs/` → `DTO/`; remove 1-field delete DTOs; rename leftover `Queries/` → Services; rename `System_Loggings` → `SystemLoggings`.
 3. ✅ Unregister empty ServiceProviders.
 
 ### P1 — Layer policy (largest remaining simplification)
@@ -302,7 +309,7 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 ### P3 — Shared-kernel discipline
 
-10. Rename / relocate `System_Loggings`; migrate new audit writes toward events where safe.
+10. Relocate `SystemLoggings` toward Core / shared kernel; migrate new audit writes toward events where safe.
 11. Single create-therapist-with-billing orchestrator; shrink billing out of `TherapistService`.
 12. Optional: merge public-intake micro-domains; unify Analytics pair.
 

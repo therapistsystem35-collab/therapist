@@ -6,7 +6,6 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
-use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Models\Exercise;
@@ -43,7 +42,7 @@ trait HandlesPhysioExerciseWrite
         $this->authorize('delete', $exercise);
 
         try {
-            app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: $id));
+            app(DeleteExerciseAction::class)->execute($id);
         } catch (ExerciseCannotBeDeleted $e) {
             $this->notifyError($e->getMessage());
 

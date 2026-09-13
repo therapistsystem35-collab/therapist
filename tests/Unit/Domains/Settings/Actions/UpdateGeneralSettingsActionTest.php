@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Settings\Actions\UpdateGeneralSettingsAction;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\Models\AdminSetting;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use Illuminate\Support\Facades\DB;
 
 it('updates general settings in the database', function () {

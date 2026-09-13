@@ -8,7 +8,6 @@ use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
-use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
@@ -331,7 +330,7 @@ class ExerciseDetails extends Page
         $this->authorize('delete', $exercise);
 
         try {
-            app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: $this->exerciseId));
+            app(DeleteExerciseAction::class)->execute($this->exerciseId);
         } catch (ExerciseCannotBeDeleted $e) {
             Notification::make()
                 ->title($e->getMessage())

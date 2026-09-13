@@ -8,7 +8,7 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\AccountLockedNotification;
 use Illuminate\Bus\Queueable;

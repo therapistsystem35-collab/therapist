@@ -10,7 +10,7 @@ use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 
 it('rejects create when both practice settings are false', function (): void {

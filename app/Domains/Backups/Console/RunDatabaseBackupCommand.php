@@ -8,7 +8,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Backups\Actions\CreateScheduledDatabaseBackupAction;
 use App\Domains\Notifications\Events\System\BackupFailed;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;

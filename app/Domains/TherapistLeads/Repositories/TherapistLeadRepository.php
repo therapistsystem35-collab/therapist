@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\TherapistLeads\Repositories;
 
-use App\Domains\TherapistLeads\DTOs\CreateTherapistLeadData;
-use App\Domains\TherapistLeads\DTOs\TherapistLeadFilterData;
-use App\Domains\TherapistLeads\DTOs\UpdateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\CreateTherapistLeadData;
+use App\Domains\TherapistLeads\DTO\TherapistLeadFilterData;
+use App\Domains\TherapistLeads\DTO\UpdateTherapistLeadData;
 use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Models\TherapistLead;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

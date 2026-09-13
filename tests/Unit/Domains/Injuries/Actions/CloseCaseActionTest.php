@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Actions\CloseCaseAction;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 
 it('sets end_date when closing a case', function () {
     $case = Injury::factory()->create(['status' => 'active', 'end_date' => null]);

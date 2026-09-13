@@ -9,7 +9,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Reports;

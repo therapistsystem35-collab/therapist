@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Core\ExceptionHandling;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\System_Loggings\Actions\RecordSystemErrorAction;
-use App\Domains\System_Loggings\DTO\RecordSystemErrorData;
+use App\Domains\SystemLoggings\Actions\RecordSystemErrorAction;
+use App\Domains\SystemLoggings\DTO\RecordSystemErrorData;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 

@@ -27,7 +27,7 @@ use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Sessions\Queries\GetCasePainChartQuery;
+use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
@@ -357,7 +357,7 @@ class PatientCaseDetail extends Page
      */
     public function painChartPayload(): array
     {
-        return app(GetCasePainChartQuery::class)->execute($this->caseId, $this->sessions);
+        return app(PainProgressionService::class)->buildChartPayload($this->sessions);
     }
 
     private function isSessionPanelCached(int $sessionId): bool

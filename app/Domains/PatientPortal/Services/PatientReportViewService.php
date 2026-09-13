@@ -11,7 +11,7 @@ use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientReportViewService

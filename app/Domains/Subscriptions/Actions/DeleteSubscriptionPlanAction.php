@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Actions;
 
-use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 
 final class DeleteSubscriptionPlanAction
@@ -13,8 +12,8 @@ final class DeleteSubscriptionPlanAction
         private readonly SubscriptionPlanService $planService,
     ) {}
 
-    public function execute(DeleteSubscriptionPlanDTO $dto): void
+    public function execute(int $planId): void
     {
-        $this->planService->deletePlan($dto->planId);
+        $this->planService->deletePlan($planId);
     }
 }

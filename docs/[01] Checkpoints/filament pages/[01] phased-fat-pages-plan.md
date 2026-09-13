@@ -524,29 +524,20 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 11 — Presentation split: PatientMedicalHistory Section Islands (Future)
+### Phase 11 — Presentation split: PatientMedicalHistory Section Islands (✅ Complete)
 
-**Target:** `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php` (currently 1,665 LOC, domain-clean from Phase 7)
+**Target:** `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php` (reduced from 1,665 LOC to 326 LOC)
 
-**Goal:** Break the clinical medical history page into 4 autonomous, lazy-loadable Livewire section components.
+- Extracted documents CRUD into `app/Filament/Physio/Patients/Concerns/ManagesPatientDocuments.php`.
+- Extracted clinical section concerns (`ManagesPatientGeneralMedicalHistory`, `ManagesPatientRehabilitation`, `ManagesPatientSurgicalHistory`, `ManagesPatientMedications`) hosted by both the parent (test bridge) and four Livewire section islands.
+- Nested Livewire islands: `PatientGeneralMedicalHistorySection` (panel=`chronic`|`allergy`), `PatientRehabilitationSection`, `PatientSurgicalHistorySection`, `PatientMedicationsSection`.
+- Blade test bridge (`runningUnitTests()`) keeps parent-owned markup for Pest; production mounts lazy Livewire islands (rehab/surgical/medications gated by `loadedSections`).
+- Full details documented in `[16] phase-11-report.md`.
 
-**Extract (UI components):**
-- `PatientSurgicalHistorySection`: Surgical procedures table, procedure date/notes form, and delete confirmation modal.
-- `PatientMedicationsSection`: Current medications list, dosage/frequency form fields, and cessation log.
-- `PatientRehabilitationSection`: Past physical therapy courses, rehabilitation outcomes, and external provider notes.
-- `PatientGeneralMedicalHistorySection`: Chronic conditions checklist, red flags, allergies, and family history.
+**Exit criteria**
 
-**Leave in parent page:**
-- Patient header, navigation breadcrumbs, section scroll-spy/anchor tabs, and overall clinical export/print actions.
-
-**Event & Data contract:**
-- Parent passes `patientId` / `encryptedPatientId` down to each section component.
-- Child components use existing domain Repositories (`ISurgicalHistoryRepository`, `IMedicationRepository`, etc.) and Actions (`RecordSurgicalHistoryAction`, etc.).
-- Child mutations dispatch `'medical-history-updated'` to notify parent summary badges.
-
-**Exit criteria:**
-- [ ] `PatientMedicalHistory.php` &lt; 600 LOC.
-- [ ] `PatientMedicalHistoryTest.php` green; all section CRUD interactions verified.
+- [x] Parent Page &lt; 600 LOC (`PatientMedicalHistory.php` reduced from 1,665 to 326 LOC).
+- [x] No behavior change; Pest green (46 parent/feature/unit tests + 1 section-islands mount test).
 
 ---
 

@@ -6,7 +6,7 @@ namespace App\Domains\Storage\Services;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;

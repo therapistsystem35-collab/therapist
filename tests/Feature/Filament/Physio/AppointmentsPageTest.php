@@ -3,12 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Appointments\Actions\CancelAppointmentAction;
-use App\Domains\Appointments\Actions\CompleteAppointmentAction;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
-use App\Domains\Appointments\Actions\DeleteAppointmentAction;
-use App\Domains\Appointments\Actions\MarkNoShowAction;
-use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -1151,7 +1147,7 @@ describe('soft-deleted therapist_location validation', function (): void {
     });
 });
 
-it('completeAppointment calls CompleteAppointmentAction with the therapist id', function (): void {
+it('completeAppointment calls AppointmentService with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
     $appt = apptPageMakeAppt($therapist, $patient);
@@ -1159,9 +1155,9 @@ it('completeAppointment calls CompleteAppointmentAction with the therapist id', 
     actingAs($user);
 
     $this->mock(
-        CompleteAppointmentAction::class,
+        AppointmentService::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('complete')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1173,7 +1169,7 @@ it('completeAppointment calls CompleteAppointmentAction with the therapist id', 
         ->assertNotified();
 });
 
-it('cancelAppointment calls CancelAppointmentAction with the therapist id', function (): void {
+it('cancelAppointment calls AppointmentService with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
     $appt = apptPageMakeAppt($therapist, $patient);
@@ -1181,9 +1177,9 @@ it('cancelAppointment calls CancelAppointmentAction with the therapist id', func
     actingAs($user);
 
     $this->mock(
-        CancelAppointmentAction::class,
+        AppointmentService::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('cancel')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1195,7 +1191,7 @@ it('cancelAppointment calls CancelAppointmentAction with the therapist id', func
         ->assertNotified();
 });
 
-it('markNoShow calls MarkNoShowAction with the therapist id', function (): void {
+it('markNoShow calls AppointmentService with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
     $appt = apptPageMakeAppt($therapist, $patient);
@@ -1203,9 +1199,9 @@ it('markNoShow calls MarkNoShowAction with the therapist id', function (): void 
     actingAs($user);
 
     $this->mock(
-        MarkNoShowAction::class,
+        AppointmentService::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('markNoShow')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1231,7 +1227,7 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
     $this->mock(
         RescheduleToScheduledAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('update')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1277,7 +1273,7 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
         );
 });
 
-it('deleteAppointment calls DeleteAppointmentAction with the therapist id', function (): void {
+it('deleteAppointment calls AppointmentService with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
     $appt = apptPageMakeAppt($therapist, $patient);
@@ -1285,9 +1281,9 @@ it('deleteAppointment calls DeleteAppointmentAction with the therapist id', func
     actingAs($user);
 
     $this->mock(
-        DeleteAppointmentAction::class,
+        AppointmentService::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('delete')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1685,7 +1681,7 @@ it('clears the stat-card cache after completing an appointment', function (): vo
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
-        CompleteAppointmentAction::class,
+        AppointmentService::class,
         fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
     );
 
@@ -1707,7 +1703,7 @@ it('clears the stat-card cache after cancelling an appointment', function (): vo
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
-        CancelAppointmentAction::class,
+        AppointmentService::class,
         fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
     );
 
@@ -1729,7 +1725,7 @@ it('clears the stat-card cache after marking an appointment as no-show', functio
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
-        MarkNoShowAction::class,
+        AppointmentService::class,
         fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
     );
 
@@ -1751,7 +1747,7 @@ it('clears the stat-card cache after deleting an appointment', function (): void
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
-        DeleteAppointmentAction::class,
+        AppointmentService::class,
         fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
     );
 
@@ -2049,7 +2045,7 @@ describe('openEdit', function () {
 
 describe('saveAppointment in edit mode', function () {
 
-    it('calls RescheduleAppointmentAction with an UpdateAppointmentData DTO', function (): void {
+    it('calls AppointmentService with an UpdateAppointmentData DTO', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient = apptPageMakePatient($therapist);
         $appt = apptPageMakeAppt($therapist, $patient);
@@ -2063,9 +2059,9 @@ describe('saveAppointment in edit mode', function () {
         );
 
         $this->mock(
-            RescheduleAppointmentAction::class,
+            AppointmentService::class,
             function (MockInterface $mock) use ($appt, $therapist): void {
-                $mock->shouldReceive('execute')
+                $mock->shouldReceive('update')
                     ->once()
                     ->withArgs(function ($data, int $therapistId) use ($appt, $therapist): bool {
                         return $data instanceof UpdateAppointmentData
@@ -2187,7 +2183,7 @@ describe('saveAppointment in edit mode', function () {
         actingAs($user);
 
         $this->mock(
-            RescheduleAppointmentAction::class,
+            AppointmentService::class,
             function (MockInterface $mock): void {
                 $mock->shouldReceive('execute')
                     ->once()

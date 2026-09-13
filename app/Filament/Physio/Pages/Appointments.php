@@ -15,7 +15,6 @@ namespace App\Filament\Physio\Pages;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
-use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
 use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -24,6 +23,7 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -480,7 +480,7 @@ class Appointments extends Page
                 : null,
         );
 
-        app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
+        app(AppointmentService::class)->update($data, $this->therapistId());
 
         $this->invalidateCache(refreshCalendar: true);
     }

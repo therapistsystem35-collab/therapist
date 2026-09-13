@@ -7,8 +7,8 @@ namespace App\Domains\Appointments\Services;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\System_Loggings\Services\AuditLogService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Models\AuditLog;
 
 final class ReconcileStuckReminderClaimsService
 {

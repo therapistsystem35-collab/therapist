@@ -7,7 +7,6 @@ namespace App\Filament\Physio\Concerns;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
-use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
 use App\Domains\Appointments\Actions\ResolveAppointmentPatientSelectionAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\ResolveAppointmentPatientSelectionData;
@@ -18,6 +17,7 @@ use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Repositories\PatientRepository;
@@ -728,7 +728,7 @@ trait ManagesAppointmentBooking
                     guestPatientName: $patientSelection['guestPatientName'],
                 );
 
-                app(RescheduleAppointmentAction::class)->execute($data, $this->bookingTherapistId());
+                app(AppointmentService::class)->update($data, $this->bookingTherapistId());
 
                 $this->resetAppointmentForm();
                 $this->afterAppointmentBookingMutation();

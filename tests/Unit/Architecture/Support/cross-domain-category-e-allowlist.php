@@ -63,7 +63,7 @@ return [
     'Therapists|App\\Domains\\Finance\\Repositories\\TransactionRepository|Therapists/Actions/GetDailyBriefingAction.php',
     'Therapists|App\\Domains\\Notifications\\Repositories\\NotificationRepository|Therapists/Services/PatientLimitNotificationService.php',
     'Therapists|App\\Domains\\Patients\\Repositories\\PatientRepository|Therapists/Actions/GetDailyBriefingAction.php',
-    'Therapists|App\\Domains\\Patients\\Repositories\\PatientRepository|Therapists/Queries/LoadTherapistAdminDetailQuery.php',
+    'Therapists|App\\Domains\\Patients\\Repositories\\PatientRepository|Therapists/Services/TherapistAdminDetailService.php',
     'Therapists|App\\Domains\\Patients\\Repositories\\PatientRepository|Therapists/Services/PatientLimitNotificationService.php',
     'Therapists|App\\Domains\\Patients\\Repositories\\PatientRepository|Therapists/Services/TherapistQuotaLimitService.php',
     'Therapists|App\\Domains\\Patients\\Repositories\\PatientRepository|Therapists/Services/TherapistUsageService.php',

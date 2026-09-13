@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\AuditLog;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('updates exercise fields using typo column names', function () {

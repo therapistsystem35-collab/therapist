@@ -6,7 +6,7 @@ namespace App\Domains\Therapists\Listeners;
 
 use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Users\Enums\UserRole;

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Actions;
 
-use App\Domains\Contact\DTO\DeleteContactSubmissionDTO;
 use App\Domains\Contact\Repositories\ContactSubmissionRepository;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -14,9 +13,9 @@ final class DeleteContactSubmissionAction
         private readonly ContactSubmissionRepository $repository,
     ) {}
 
-    public function execute(DeleteContactSubmissionDTO $dto): void
+    public function execute(int $submissionId): void
     {
-        if (! $this->repository->delete($dto->submissionId)) {
+        if (! $this->repository->delete($submissionId)) {
             throw new ModelNotFoundException('Contact submission not found.');
         }
     }

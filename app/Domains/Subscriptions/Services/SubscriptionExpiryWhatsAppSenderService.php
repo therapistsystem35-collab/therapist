@@ -9,7 +9,7 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Throwable;
 use App\Core\ExceptionHandling\SystemErrorReporter;

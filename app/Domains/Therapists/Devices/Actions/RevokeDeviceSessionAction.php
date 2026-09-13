@@ -7,7 +7,7 @@ namespace App\Domains\Therapists\Devices\Actions;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
 use App\Domains\Therapists\Devices\Repositories\DeviceSessionRepository;
-use App\Domains\System_Loggings\Services\AuditLogService;
+use App\Domains\SystemLoggings\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 
 final class RevokeDeviceSessionAction

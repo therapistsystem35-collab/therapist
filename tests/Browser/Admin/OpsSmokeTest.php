@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\System_Loggings\Models\AuditLog;
-use App\Domains\System_Loggings\Models\SystemError;
+use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Domains\SystemLoggings\Models\SystemError;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Admins;

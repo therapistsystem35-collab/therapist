@@ -108,7 +108,7 @@ final class CrossDomainImportScanner
         }
 
         // B — audit infra
-        if ($target === 'System_Loggings' && (
+        if ($target === 'SystemLoggings' && (
             $rest === 'Services\\AuditLogService'
             || $rest === 'Repositories\\AuditLogRepository'
             || $rest === 'Interface\\Services\\AuditLogService'

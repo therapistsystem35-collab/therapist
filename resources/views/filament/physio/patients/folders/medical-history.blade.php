@@ -283,6 +283,19 @@
   @endif
 
   {{-- Tab: Documents (stays on parent — no Livewire island) --}}
+  @php
+      $docFileIcon = static function (?string $type, ?string $name = null): array {
+          $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
+          if ($ext === 'pdf') {
+              return ['file-text', 'text-red-500 dark:text-red-400'];
+          }
+          if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+              return ['photo', 'text-emerald-600 dark:text-emerald-400'];
+          }
+
+          return ['document', 'text-gray-400 dark:text-gray-500'];
+      };
+  @endphp
   <div
     id="mh-panel-documents"
     class="mh-tab-panel"

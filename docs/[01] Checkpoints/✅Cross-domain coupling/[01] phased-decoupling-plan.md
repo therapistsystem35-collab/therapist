@@ -128,7 +128,7 @@ Registered in `AppServiceProvider`:
 | `Subscriptions\PaymentAmountUpdated` | audit + `BustAdminBillingCacheListener` | Good (hits AdminAnalytics cache — D/B) |
 | `PatientPortal\PatientPortalAccountCreated` | `SendActivationMessageListener` | Template for Phase 1–2 |
 | `Therapists\TherapistAccountCreated` | `SendTherapistActivationMessageListener` | Template for queued I/O |
-| Login / lock / health | System_Loggings + session | Infra |
+| Login / lock / health | SystemLoggings + session | Infra |
 
 **Dispatched with no listeners (cleaned in Phase 9):** ~~`DiscountSubscriptionPlanCreated/StatusChanged`~~, ~~`Exercises\ExerciseCreated/Updated/Deleted`~~ — deleted; producers no longer dispatch.
 

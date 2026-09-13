@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\WaitingList\Repositories;
 
 use App\Domains\WaitingList\DTO\JoinWaitingListData;
-use App\Domains\WaitingList\DTO\WaitingListFilterData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +23,7 @@ class WaitingListEntryRepository
     }
 
     public function paginate(
-        WaitingListFilterData $filters,
+        ?string $search,
         int $perPage,
         int $page = 1,
     ): LengthAwarePaginator {
@@ -32,8 +31,8 @@ class WaitingListEntryRepository
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 
-        if ($filters->search !== null && $filters->search !== '') {
-            $like = '%'.$filters->search.'%';
+        if ($search !== null && $search !== '') {
+            $like = '%'.$search.'%';
 
             $query->where(function (Builder $builder) use ($like): void {
                 $builder->whereRaw('LOWER(full_name) LIKE LOWER(?)', [$like])

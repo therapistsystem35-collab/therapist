@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Patients\Services\MedicalHistoryService;
+use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
+use App\Domains\Patients\Models\MedicalHistory;
+use Illuminate\Support\Facades\DB;
+
+it('creates a medical history record with correct fields', function () {
+    $patient = makePatient();
+
+    $data = new CreateMedicalHistoryData(
+        patientUserId: (int) $patient->user_id,
+        chronicDisease: 'Asthma',
+        allergies: null,
+        since: '2019-06-01',
+        notes: 'Mild symptoms',
+    );
+
+    $record = app(MedicalHistoryService::class)->create($data);
+
+    expect($record)->toBeInstanceOf(MedicalHistory::class)
+        ->and($record->chronic_disease)->toBe('Asthma')
+        ->and($record->since?->format('Y-m-d'))->toBe('2019-06-01');
+});
+
+it('persists medical history in the database', function () {
+    $patient = makePatient();
+
+    $data = new CreateMedicalHistoryData(
+        patientUserId: (int) $patient->user_id,
+        chronicDisease: 'Hypertension',
+        allergies: null,
+        since: null,
+        notes: null,
+    );
+
+    $record = app(MedicalHistoryService::class)->create($data);
+
+    expect(DB::table('medical_history')->where('id', $record->id)->exists())->toBeTrue();
+});
+
+it('returns a MedicalHistory model instance', function () {
+    $patient = makePatient();
+
+    $data = new CreateMedicalHistoryData(
+        patientUserId: (int) $patient->user_id,
+        chronicDisease: null,
+        allergies: 'Penicillin',
+        since: null,
+        notes: 'Note',
+    );
+
+    $result = app(MedicalHistoryService::class)->create($data);
+
+    expect($result)->toBeInstanceOf(MedicalHistory::class)
+        ->and($result->allergies)->toBe('Penicillin');
+});

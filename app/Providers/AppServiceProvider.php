@@ -21,13 +21,13 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
-use App\Domains\System_Loggings\Events\LoginAccountBlocked;
-use App\Domains\System_Loggings\Events\LoginAccountLocked;
-use App\Domains\System_Loggings\Listeners\RecordAdminUserAuditLogs;
-use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
-use App\Domains\System_Loggings\Listeners\RecordPaymentAmountAuditLogs;
-use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
-use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
+use App\Domains\SystemLoggings\Events\LoginAccountBlocked;
+use App\Domains\SystemLoggings\Events\LoginAccountLocked;
+use App\Domains\SystemLoggings\Listeners\RecordAdminUserAuditLogs;
+use App\Domains\SystemLoggings\Listeners\RecordLoginAuditLogs;
+use App\Domains\SystemLoggings\Listeners\RecordPaymentAmountAuditLogs;
+use App\Domains\SystemLoggings\Listeners\RecordSubscriptionPlanAuditLogs;
+use App\Domains\SystemLoggings\Listeners\UpdateLastLoginAt;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener;
@@ -160,12 +160,12 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\System_Loggings\Models\AuditLog::class,
-            \App\Domains\System_Loggings\Policies\AuditLogPolicy::class,
+            \App\Domains\SystemLoggings\Models\AuditLog::class,
+            \App\Domains\SystemLoggings\Policies\AuditLogPolicy::class,
         );
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\System_Loggings\Models\SystemError::class,
-            \App\Domains\System_Loggings\Policies\SystemErrorPolicy::class,
+            \App\Domains\SystemLoggings\Models\SystemError::class,
+            \App\Domains\SystemLoggings\Policies\SystemErrorPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
