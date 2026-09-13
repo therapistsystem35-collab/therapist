@@ -28,6 +28,13 @@ it('normalizes hour and minute clamps without rewriting period', function (): vo
     ]);
 });
 
+it('normalizes period toggles to AM or PM', function (): void {
+    expect(AppointmentBookingComposer::normalizePeriod('pm'))->toBe('PM')
+        ->and(AppointmentBookingComposer::normalizePeriod(' PM '))->toBe('PM')
+        ->and(AppointmentBookingComposer::normalizePeriod('am'))->toBe('AM')
+        ->and(AppointmentBookingComposer::normalizePeriod('xx'))->toBe('AM');
+});
+
 it('treats unrecognized periods as AM when composing 24-hour time', function (): void {
     expect(AppointmentBookingComposer::composeTime24('9', '00', 'XX'))->toBe('09:00')
         ->and(AppointmentBookingComposer::composeTime24('2', '30', 'pm'))->toBe('14:30');

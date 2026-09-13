@@ -12,23 +12,24 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Services\TherapistLocationService;
+use App\Filament\Physio\Livewire\Concerns\ResolvesAppointmentBookingLocations;
 use Exception;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Computed;
 
 /**
  * Inline appointment booking modal (Pattern A) for patient profile-style pages.
  *
  * Host page must expose `patientId` and use NotifiesWithFilament.
+ * Location defaults / clinic gate: {@see ResolvesAppointmentBookingLocations}.
+ * Clock math: {@see AppointmentBookingComposer}.
  *
  * @property int $patientId
  */
 trait ManagesPatientAppointmentBooking
 {
+    use ResolvesAppointmentBookingLocations;
+
     public string $bookingDate = '';
 
     public string $bookingTime = '09:00';
@@ -50,16 +51,6 @@ trait ManagesPatientAppointmentBooking
     public string $bookingNotes = '';
 
     public bool $bookingConflictWarn = false;
-
-    public function requiresClinicLocationSelection(): bool
-    {
-        $userId = auth()->id();
-
-        return AppointmentBookingComposer::clinicLocationSelectionRequired(
-            $userId !== null ? (int) $userId : null,
-            $userId !== null && app(FeatureAccessService::class)->hasAutomation((int) $userId),
-        );
-    }
 
     public function openBookingPanel(): void
     {
@@ -99,29 +90,9 @@ trait ManagesPatientAppointmentBooking
         $this->bookingTherapistLocationId = $this->defaultTherapistLocationId();
     }
 
-    /**
-     * The authenticated therapist's clinic locations, scoped through
-     * therapistProfile.locations — never all therapist_locations rows.
-     * Cached for the component's lifecycle via #[Computed]; accessed in
-     * the blade as $this->therapistLocations.
-     */
-    #[Computed]
-    public function therapistLocations(): Collection
-    {
-        return app(TherapistLocationService::class)
-            ->locationsForTherapistUser(auth()->user())
-            ->sortByDesc('is_default')
-            ->values();
-    }
-
-    private function defaultTherapistLocationId(): string
-    {
-        return AppointmentBookingComposer::defaultLocationId($this->therapistLocations);
-    }
-
     public function setBookingTimePeriod(string $period): void
     {
-        $this->bookingTimePeriod = strtoupper($period) === 'PM' ? 'PM' : 'AM';
+        $this->bookingTimePeriod = AppointmentBookingComposer::normalizePeriod($period);
         $this->syncBookingTimeFromFields();
     }
 

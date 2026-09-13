@@ -16,14 +16,10 @@ use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Sessions\Services\SessionService;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
-use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesSessionPanelExercises;
-use App\Filament\Physio\Patients\Concerns\ManagesTemplateFillModal;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -32,9 +28,7 @@ class CaseSessionPanel extends Component
 {
     use AuthorizesPhysioPatientAccess;
     use GuardsClosedPhysioCase;
-    use ManagesAssignedTemplates;
     use ManagesSessionPanelExercises;
-    use ManagesTemplateFillModal;
     use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
@@ -75,12 +69,6 @@ class CaseSessionPanel extends Component
     public ?string $sessionEdit_feedback = null;
 
     public ?string $sessionEdit_treatment = null;
-
-    public ?string $sessionTreatmentDraft = null;
-
-    public bool $treatmentEditing = false;
-
-    public bool $sessionTreatmentOpen = true;
 
     public bool $showDeleteSessionModal = false;
 
@@ -126,28 +114,8 @@ class CaseSessionPanel extends Component
         $this->encryptedSessionId = EncryptedId::encode($this->sessionId);
 
         $this->initSessionEditFields($session);
-        $this->initializeAssignedTemplateSupport();
 
         $this->dispatch('session-panel-mounted', sessionId: $this->sessionId);
-    }
-
-    protected function templateAssignmentContext(): string
-    {
-        return 'session';
-    }
-
-    protected function templateAssignmentTargetId(): int
-    {
-        return $this->sessionId;
-    }
-
-    protected function assignedTemplatesList(): Collection
-    {
-        if ($this->sessionId <= 0) {
-            return new Collection;
-        }
-
-        return app(FormEntryService::class)->listForSession($this->sessionId);
     }
 
     /**
@@ -234,6 +202,13 @@ class CaseSessionPanel extends Component
         unset($this->sessionPaymentSummary);
     }
 
+    #[On('session-treatment-updated')]
+    public function refreshSessionAfterTreatmentUpdate(): void
+    {
+        unset($this->session);
+        $this->initSessionEditFields();
+    }
+
     public function initSessionEditFields(?WorkoutSession $session = null): void
     {
         $session ??= $this->session;
@@ -291,61 +266,6 @@ class CaseSessionPanel extends Component
     {
         $this->resetEditSessionForm();
         $this->dispatch('close-edit-session-modal');
-    }
-
-    public function startTreatmentEdit(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $session = $this->ensureSession();
-        $this->resetValidation(['sessionTreatmentDraft']);
-        $this->sessionTreatmentDraft = $session->treatment ?? '';
-        $this->treatmentEditing = true;
-        $this->sessionTreatmentOpen = true;
-        $this->dispatch('session-treatment-focus', sessionId: $this->sessionId);
-    }
-
-    public function cancelTreatmentEdit(): void
-    {
-        $this->resetValidation(['sessionTreatmentDraft']);
-        $this->sessionTreatmentDraft = null;
-        $this->treatmentEditing = false;
-    }
-
-    public function saveTreatment(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $session = $this->ensureSession();
-        $this->authorize('update', $session);
-
-        $this->validate([
-            'sessionTreatmentDraft' => SessionFormRules::treatmentRule(),
-        ]);
-
-        $treatment = $this->sessionTreatmentDraft === '' ? null : $this->sessionTreatmentDraft;
-
-        $data = new UpdateSessionData(
-            sessionDate: $session->session_date->format('Y-m-d'),
-            durationMinutes: $session->duration_minutes,
-            painLevelBefore: $session->pain_level_before,
-            painLevelAfter: $session->pain_level_after,
-            progressionEvaluation: $session->progression_evaluation,
-            notes: $session->notes,
-            feedback: $session->feedback,
-            treatment: $treatment,
-        );
-
-        app(SessionService::class)->updateSession($session, $data);
-
-        $this->sessionEdit_treatment = $treatment;
-        $this->sessionTreatmentDraft = null;
-        $this->treatmentEditing = false;
-        $this->notifySuccess('Treatment notes saved.');
     }
 
     public function saveSession(): void

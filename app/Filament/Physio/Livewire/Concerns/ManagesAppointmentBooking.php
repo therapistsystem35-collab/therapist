@@ -23,14 +23,10 @@ use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Services\TherapistLocationService;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Throwable;
 
@@ -39,9 +35,13 @@ use Throwable;
  * and create/update mutations for appointments.
  *
  * Owned exclusively by {@see \App\Filament\Physio\Livewire\AppointmentBookingModal}.
+ * Location defaults / clinic gate: {@see ResolvesAppointmentBookingLocations}.
+ * Clock math: {@see AppointmentBookingComposer}.
  */
 trait ManagesAppointmentBooking
 {
+    use ResolvesAppointmentBookingLocations;
+
     // ─── Slide-over state ─────────────────────────────────────────────────────
     public bool $showSlideover = false;
 
@@ -103,21 +103,6 @@ trait ManagesAppointmentBooking
 
     // ─── Helpers & Options ───────────────────────────────────────────────────
 
-    public function requiresClinicLocationSelection(): bool
-    {
-        $userId = auth()->id();
-
-        if ($userId === null) {
-            return AppointmentBookingComposer::clinicLocationSelectionRequired(null, false);
-        }
-
-        $hasAutomation = isset($this->featureAccessService)
-            ? $this->featureAccessService->hasAutomation((int) $userId)
-            : app(FeatureAccessService::class)->hasAutomation((int) $userId);
-
-        return AppointmentBookingComposer::clinicLocationSelectionRequired((int) $userId, $hasAutomation);
-    }
-
     /**
      * Display labels for the type selector in the slide-over.
      */
@@ -132,24 +117,6 @@ trait ManagesAppointmentBooking
     public function getDurationOptions(): array
     {
         return AppointmentBookingComposer::durationPresetValues();
-    }
-
-    /**
-     * The authenticated therapist's clinic locations, scoped through
-     * therapistProfile.locations — never all therapist_locations rows.
-     */
-    #[Computed]
-    public function therapistLocations(): Collection
-    {
-        return app(TherapistLocationService::class)
-            ->locationsForTherapistUser(auth()->user())
-            ->sortByDesc('is_default')
-            ->values();
-    }
-
-    public function defaultTherapistLocationId(): string
-    {
-        return AppointmentBookingComposer::defaultLocationId($this->therapistLocations);
     }
 
     public function getDurationMin(): int
@@ -252,7 +219,7 @@ trait ManagesAppointmentBooking
 
     public function setAppointmentTimePeriod(string $period): void
     {
-        $this->newTimePeriod = strtoupper($period) === 'PM' ? 'PM' : 'AM';
+        $this->newTimePeriod = AppointmentBookingComposer::normalizePeriod($period);
         $this->syncNewTimeFromFields();
     }
 
@@ -527,7 +494,9 @@ trait ManagesAppointmentBooking
         $this->newDate = trim((string) ($clientData['newDate'] ?? ''));
         $this->newTimeHour = (string) ($clientData['newTimeHour'] ?? '');
         $this->newTimeMinute = (string) ($clientData['newTimeMinute'] ?? '');
-        $this->newTimePeriod = strtoupper(trim((string) ($clientData['newTimePeriod'] ?? 'AM')));
+        $this->newTimePeriod = AppointmentBookingComposer::normalizePeriod(
+            (string) ($clientData['newTimePeriod'] ?? 'AM'),
+        );
         $this->newDuration = (string) ($clientData['newDuration'] ?? '');
         $this->newType = (string) ($clientData['newType'] ?? '');
         $this->newLocationType = (string) ($clientData['newLocationType'] ?? '');

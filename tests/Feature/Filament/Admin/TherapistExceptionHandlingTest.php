@@ -9,8 +9,8 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
-use App\Filament\Admin\Pages\Therapist\Therapists;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
@@ -35,26 +35,6 @@ function therapistExceptionHandlingCreatePayload(int $planId, array $overrides =
         'duration_months' => 1,
         'include_discount' => '0',
         'discount_id' => '',
-        'password' => '',
-        'password_confirmation' => '',
-    ], $overrides);
-}
-
-/**
- * @return array<string, mixed>
- */
-function therapistExceptionHandlingEditPayload(TherapistProfile $profile, array $overrides = []): array
-{
-    return array_merge([
-        'first_name' => 'Edit',
-        'middle_name' => '',
-        'last_name' => 'Target',
-        'email' => 'edit-target@example.test',
-        'phone' => '+96171110002',
-        'date_of_birth' => '1990-01-01',
-        'type' => TherapistType::PhysicalTherapist->value,
-        'license_nb' => 'LIC-EDIT',
-        'clinic_address' => 'Edit clinic',
         'password' => '',
         'password_confirmation' => '',
     ], $overrides);
@@ -93,7 +73,7 @@ describe('Therapist create exception handling', function (): void {
                 ->andThrow(new InvalidTherapistDataException('This email is already registered.'));
         });
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', therapistExceptionHandlingCreatePayload((int) $plan->id))
             ->assertNotified(
                 Notification::make()
@@ -121,64 +101,12 @@ describe('Therapist create exception handling', function (): void {
                 ->andThrow(new \RuntimeException('database exploded'));
         });
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', therapistExceptionHandlingCreatePayload((int) $plan->id))
             ->assertNotified(
                 Notification::make()
                     ->title('Could not create therapist')
                     ->body('An unexpected error occurred while creating the therapist. Please try again.')
-                    ->danger(),
-            );
-
-        Exceptions::assertReported(\RuntimeException::class);
-    });
-});
-
-describe('Therapists list update exception handling', function (): void {
-    it('surfaces InvalidTherapistDataException messages instead of crashing', function (): void {
-        $admin = User::factory()->admin()->create();
-        $profile = makeTherapistExceptionHandlingProfile();
-
-        $this->actingAs($admin);
-        Exceptions::fake();
-
-        $this->mock(UpdateTherapistAction::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('execute')
-                ->once()
-                ->andThrow(new InvalidTherapistDataException('Please enter a valid date of birth.'));
-        });
-
-        Livewire::test(Therapists::class)
-            ->call('updateTherapist', (int) $profile->id, therapistExceptionHandlingEditPayload($profile))
-            ->assertNotified(
-                Notification::make()
-                    ->title('Could not update therapist')
-                    ->body('Please enter a valid date of birth.')
-                    ->danger(),
-            );
-
-        Exceptions::assertNothingReported();
-    });
-
-    it('reports unexpected throwables and shows the generic update failure message', function (): void {
-        $admin = User::factory()->admin()->create();
-        $profile = makeTherapistExceptionHandlingProfile();
-
-        $this->actingAs($admin);
-        Exceptions::fake();
-
-        $this->mock(UpdateTherapistAction::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('execute')
-                ->once()
-                ->andThrow(new \RuntimeException('update failed unexpectedly'));
-        });
-
-        Livewire::test(Therapists::class)
-            ->call('updateTherapist', (int) $profile->id, therapistExceptionHandlingEditPayload($profile))
-            ->assertNotified(
-                Notification::make()
-                    ->title('Could not update therapist')
-                    ->body('An unexpected error occurred while updating the therapist. Please try again.')
                     ->danger(),
             );
 

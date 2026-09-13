@@ -10,7 +10,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Filament\Notifications\Notification;
 use Livewire\Livewire;
 use Mockery\MockInterface;
@@ -108,7 +108,7 @@ describe('Therapist create post-commit failure handling', function (): void {
         });
 
         $email = 'postcommit-audit@example.test';
-        $component = Livewire::test(Therapists::class)
+        $component = Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', postCommitFailureCreatePayload(
                 (int) $this->plan->id,
                 $email,
@@ -128,7 +128,7 @@ describe('Therapist create post-commit failure handling', function (): void {
         app()->instance('cache', $cacheManager);
 
         $email = 'postcommit-cache@example.test';
-        $component = Livewire::test(Therapists::class)
+        $component = Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', postCommitFailureCreatePayload(
                 (int) $this->plan->id,
                 $email,
@@ -149,7 +149,7 @@ describe('Therapist create post-commit failure handling', function (): void {
         });
 
         $email = 'postcommit-password@example.test';
-        $component = Livewire::test(Therapists::class)
+        $component = Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', postCommitFailureCreatePayload(
                 (int) $this->plan->id,
                 $email,

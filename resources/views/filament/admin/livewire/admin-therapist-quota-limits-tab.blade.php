@@ -1,5 +1,5 @@
 <div
-    class="therapist-details__tab-panel space-y-6"
+    class="therapist-details__tab-island space-y-6"
     wire:key="admin-therapist-quota-tab-{{ $therapistId }}"
     x-data="{
         livewireId: @js($this->getId()),

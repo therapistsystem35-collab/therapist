@@ -53,19 +53,20 @@
                 }
             },
             /**
-             * Production: nested AdminTherapistCreateModal. Tests: parent
-             * Therapists (modal HTML via runningUnitTests bridge).
+             * Nested AdminTherapistCreateModal owns create form state.
              */
             therapistCreateWire() {
                 const el = document.querySelector('[data-admin-therapist-create-modal] [wire\\:id]');
-                if (el && typeof Livewire !== 'undefined') {
-                    const component = Livewire.find(el.getAttribute('wire:id'));
-                    if (component) {
-                        return component;
-                    }
+                if (!el || typeof Livewire === 'undefined') {
+                    throw new Error('AdminTherapistCreateModal Livewire component not found');
                 }
 
-                return $wire;
+                const component = Livewire.find(el.getAttribute('wire:id'));
+                if (!component) {
+                    throw new Error('AdminTherapistCreateModal Livewire component not found');
+                }
+
+                return component;
             },
             closeCreateTherapistModal() {
                 if (this.therapistCreateSubmitting) {
@@ -427,20 +428,10 @@
                 />
             </section>
 
-        {{--
-            Therapist create modal (Phase 20).
-
-            Production mounts nested Livewire AdminTherapistCreateModal.
-            Pest uses the parent include bridge so Livewire::test(Therapists)
-            still owns form methods via ManagesAdminTherapistCreate.
-        --}}
-        @if(app()->runningUnitTests())
-            @include('filament.admin.TherapistPage.AddTherapist')
-        @else
-            <div data-admin-therapist-create-modal>
-                @livewire(\App\Filament\Admin\Livewire\AdminTherapistCreateModal::class, key('admin-therapist-create-modal'))
-            </div>
-        @endif
+        {{-- Therapist create modal — nested Livewire owns form state. --}}
+        <div data-admin-therapist-create-modal>
+            @livewire(\App\Filament\Admin\Livewire\AdminTherapistCreateModal::class, key('admin-therapist-create-modal'))
+        </div>
 
         @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>

@@ -33,17 +33,21 @@ final class AppointmentBookingComposer
         ];
     }
 
+    /**
+     * UI period toggle: only PM stays PM; everything else becomes AM.
+     */
+    public static function normalizePeriod(string $period): string
+    {
+        return strtoupper(trim($period)) === 'PM' ? 'PM' : 'AM';
+    }
+
     public static function composeTime24(string $hour, string $minute, string $period): string
     {
         $fields = self::normalizeAmPmFields($hour, $minute, $period);
 
         $hourInt = (int) $fields['hour'];
         $minuteInt = (int) $fields['minute'];
-        $normalizedPeriod = strtoupper(trim($period));
-
-        if ($normalizedPeriod !== 'AM' && $normalizedPeriod !== 'PM') {
-            $normalizedPeriod = 'AM';
-        }
+        $normalizedPeriod = self::normalizePeriod($period);
 
         $hour24 = $hourInt % 12;
 

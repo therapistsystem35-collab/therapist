@@ -7,8 +7,6 @@ namespace App\Filament\Admin\Livewire;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
-use App\Domains\Therapists\Actions\UpdateTherapistAction;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Filament\Admin\Concerns\ManagesAdminTherapistCreate;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -20,24 +18,16 @@ final class AdminTherapistCreateModal extends Component
 
     protected CreateTherapistAction $createAction;
 
-    protected UpdateTherapistAction $updateAction;
-
-    protected TherapistRepository $therapistRepository;
-
     protected DiscountSubscriptionPlanRepository $discountRepository;
 
     protected SubscriptionPlanRepository $planRepository;
 
     public function boot(
         CreateTherapistAction $createAction,
-        UpdateTherapistAction $updateAction,
-        TherapistRepository $therapistRepository,
         DiscountSubscriptionPlanRepository $discountRepository,
         SubscriptionPlanRepository $planRepository,
     ): void {
         $this->createAction = $createAction;
-        $this->updateAction = $updateAction;
-        $this->therapistRepository = $therapistRepository;
         $this->discountRepository = $discountRepository;
         $this->planRepository = $planRepository;
     }

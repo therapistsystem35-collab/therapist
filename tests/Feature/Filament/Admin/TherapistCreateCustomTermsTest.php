@@ -10,7 +10,7 @@ use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Livewire\Livewire;
 
 /**
@@ -60,7 +60,7 @@ it('creates a therapist with custom duration and a one-off discount', function (
 
     $this->actingAs($admin);
 
-    $component = Livewire::test(Therapists::class);
+    $component = Livewire::test(AdminTherapistCreateModal::class);
 
     expect($component->get('plansPayload')[(string) $plan->id]['allows_custom'] ?? null)->toBeTrue();
 
@@ -98,7 +98,7 @@ it('stores no discount snapshot when the custom percent is zero', function (): v
 
     $this->actingAs($admin);
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', customTermsCreatePayload((int) $plan->id, [
             'duration_months' => 'c:3',
             'custom_discount_percent' => '0',
@@ -125,7 +125,7 @@ it('rejects custom terms on a free trial plan at create time', function (): void
 
     $this->actingAs($admin);
 
-    $component = Livewire::test(Therapists::class);
+    $component = Livewire::test(AdminTherapistCreateModal::class);
 
     expect($component->get('plansPayload')[(string) $plan->id]['allows_custom'] ?? null)->toBeFalse();
 
@@ -148,7 +148,7 @@ it('rejects out-of-range custom duration and percent at create time', function (
 
     $this->actingAs($admin);
 
-    $component = Livewire::test(Therapists::class);
+    $component = Livewire::test(AdminTherapistCreateModal::class);
 
     $component->call('submitNewTherapist', customTermsCreatePayload((int) $plan->id, [
         'duration_months' => 'c:13',
@@ -184,7 +184,7 @@ it('ignores the catalog discount toggle when custom terms are used', function ()
 
     $this->actingAs($admin);
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', customTermsCreatePayload((int) $plan->id, [
             'duration_months' => 'c:4',
             'custom_discount_percent' => '30',
@@ -222,7 +222,7 @@ it('rejects a catalog discount that does not cover the selected period', functio
 
     $this->actingAs($admin);
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', customTermsCreatePayload((int) $plan->id, [
             'duration_months' => '1',
             'custom_discount_percent' => '',

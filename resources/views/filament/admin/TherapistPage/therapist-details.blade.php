@@ -178,14 +178,8 @@
                     endsState: wire.subscriptionEndsState ?? 'none',
                 };
             },
-            activeTab: @js($activeTab),
             goToTab(tab) {
-                if (this.activeTab === tab) {
-                    return;
-                }
-
-                this.activeTab = tab;
-                this.livewire().loadTab(tab);
+                this.livewire()?.call('loadTab', tab);
             },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
@@ -339,42 +333,43 @@
 
             <nav class="therapist-details__tabs" role="tablist" aria-label="Therapist detail sections">
                 <button type="button" role="tab" class="therapist-details__tab"
-                        :class="{ 'therapist-details__tab--active': activeTab === 'profile' }"
-                        :aria-selected="(activeTab === 'profile').toString()"
+                        x-bind:class="{ 'therapist-details__tab--active': $wire.activeTab === 'profile' }"
+                        x-bind:aria-selected="($wire.activeTab === 'profile').toString()"
                         aria-controls="td-panel-profile"
                         id="td-tab-profile"
                         x-on:click="goToTab('profile')">Profile</button>
                 <button type="button" role="tab" class="therapist-details__tab"
-                        :class="{ 'therapist-details__tab--active': activeTab === 'subscription' }"
-                        :aria-selected="(activeTab === 'subscription').toString()"
+                        x-bind:class="{ 'therapist-details__tab--active': $wire.activeTab === 'subscription' }"
+                        x-bind:aria-selected="($wire.activeTab === 'subscription').toString()"
                         aria-controls="td-panel-subscription"
                         id="td-tab-subscription"
                         x-on:click="goToTab('subscription')">Subscription</button>
                 <button type="button" role="tab" class="therapist-details__tab"
-                        :class="{ 'therapist-details__tab--active': activeTab === 'quota' }"
-                        :aria-selected="(activeTab === 'quota').toString()"
+                        x-bind:class="{ 'therapist-details__tab--active': $wire.activeTab === 'quota' }"
+                        x-bind:aria-selected="($wire.activeTab === 'quota').toString()"
                         aria-controls="td-panel-quota"
                         id="td-tab-quota"
                         x-on:click="goToTab('quota')">Quota</button>
                 <button type="button" role="tab" class="therapist-details__tab"
-                        :class="{ 'therapist-details__tab--active': activeTab === 'activity' }"
-                        :aria-selected="(activeTab === 'activity').toString()"
+                        x-bind:class="{ 'therapist-details__tab--active': $wire.activeTab === 'activity' }"
+                        x-bind:aria-selected="($wire.activeTab === 'activity').toString()"
                         aria-controls="td-panel-activity"
                         id="td-tab-activity"
                         x-on:click="goToTab('activity')">Activity</button>
             </nav>
 
             {{--
-                Profile Livewire stays mounted (edit modal + activate/resend). Only the
-                information body is hidden off-tab so the Pattern A edit overlay remains usable.
+                Profile Livewire stays mounted (edit modal + activate/resend). The whole
+                panel collapses off-tab; the edit modal teleports to body so header Edit
+                still works from other tabs.
             --}}
             <div
                 id="td-panel-profile"
                 class="therapist-details__tab-panel"
                 role="tabpanel"
                 aria-labelledby="td-tab-profile"
-                x-bind:class="{ 'therapist-details__tab-panel--inactive': activeTab !== 'profile' }"
-                x-bind:aria-hidden="(activeTab !== 'profile').toString()"
+                x-bind:class="{ 'therapist-details__tab-panel--inactive': $wire.activeTab !== 'profile' }"
+                x-bind:aria-hidden="($wire.activeTab !== 'profile').toString()"
             >
                 @livewire(\App\Filament\Admin\Livewire\AdminTherapistProfileTab::class, [
                     'therapistId' => $therapistId,
@@ -387,7 +382,7 @@
                 class="therapist-details__tab-panel"
                 role="tabpanel"
                 aria-labelledby="td-tab-subscription"
-                x-show="activeTab === 'subscription'"
+                x-show="$wire.activeTab === 'subscription'"
                 x-cloak
             >
                 @livewire(\App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab::class, [
@@ -401,7 +396,7 @@
                 class="therapist-details__tab-panel"
                 role="tabpanel"
                 aria-labelledby="td-tab-quota"
-                x-show="activeTab === 'quota'"
+                x-show="$wire.activeTab === 'quota'"
                 x-cloak
             >
                 @if (($loadedTabs['quota'] ?? false) || $activeTab === 'quota')
@@ -417,7 +412,7 @@
                 class="therapist-details__tab-panel"
                 role="tabpanel"
                 aria-labelledby="td-tab-activity"
-                x-show="activeTab === 'activity'"
+                x-show="$wire.activeTab === 'activity'"
                 x-cloak
             >
                 @if (($loadedTabs['activity'] ?? false) || $activeTab === 'activity')

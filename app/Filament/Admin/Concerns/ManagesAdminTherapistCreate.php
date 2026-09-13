@@ -8,7 +8,6 @@ use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
-use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
@@ -21,14 +20,11 @@ use Illuminate\Support\Facades\Validator;
 use Throwable;
 
 /**
- * Admin Therapists create (+ list-page updateTherapist for Pest) and plans payload.
+ * Admin Therapists create form + plans payload.
  *
- * Shared by {@see \App\Filament\Admin\Livewire\AdminTherapistCreateModal}
- * (production) and {@see \App\Filament\Admin\Pages\Therapist\Therapists}
- * (Pest test bridge / dual-host, Phase 13 pattern).
+ * Sole host: {@see \App\Filament\Admin\Livewire\AdminTherapistCreateModal}.
  *
- * Host must expose via boot(): `$createAction`, `$updateAction`,
- * `$therapistRepository`, `$discountRepository`, `$planRepository`.
+ * Host must expose via boot(): `$createAction`, `$discountRepository`, `$planRepository`.
  */
 trait ManagesAdminTherapistCreate
 {
@@ -250,109 +246,6 @@ trait ManagesAdminTherapistCreate
             ->send();
     }
 
-    protected function notifyUpdateTherapistFailed(?string $message = null): void
-    {
-        Notification::make()
-            ->title('Could not update therapist')
-            ->body($message ?? 'Please correct the errors and try again.')
-            ->danger()
-            ->send();
-    }
-
-    // ── Called from edit form submit ──
-    public function updateTherapist(int $therapistId, array $data): void
-    {
-        $profile = $this->therapistRepository->find($therapistId);
-
-        if ($profile === null) {
-            Notification::make()
-                ->title('Could not update therapist')
-                ->body('Therapist not found.')
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        $this->authorize('update', $profile);
-
-        $payload = array_merge(
-            [
-                'first_name' => '',
-                'middle_name' => '',
-                'last_name' => '',
-                'email' => '',
-                'phone' => '',
-                'date_of_birth' => '',
-                'type' => '',
-                'license_nb' => '',
-                'clinic_address' => '',
-                'password' => '',
-                'password_confirmation' => '',
-            ],
-            array_intersect_key($data, array_flip([
-                'first_name',
-                'middle_name',
-                'last_name',
-                'email',
-                'phone',
-                'date_of_birth',
-                'type',
-                'license_nb',
-                'clinic_address',
-                'password',
-                'password_confirmation',
-            ])),
-        );
-
-        $payload['email'] = trim((string) ($payload['email'] ?? ''));
-        $payload['date_of_birth'] = trim((string) ($payload['date_of_birth'] ?? ''));
-        $payload['phone'] = app(PhoneE164Normalizer::class)->format($payload['phone']) ?? '';
-
-        $validator = Validator::make(
-            ['editData' => $payload],
-            TherapistValidationRules::editRules((int) $profile->user_id),
-            TherapistValidationRules::editMessages(),
-        );
-
-        if ($validator->fails()) {
-            Notification::make()
-                ->title('Could not update therapist')
-                ->body($validator->errors()->first())
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        $dto = UpdateTherapistDTO::fromArray($payload);
-
-        try {
-            $this->updateAction->execute($therapistId, $dto);
-        } catch (InvalidTherapistDataException $exception) {
-            $this->notifyUpdateTherapistFailed($exception->getMessage());
-
-            return;
-        } catch (UniqueConstraintViolationException $exception) {
-            $this->notifyUpdateTherapistFailed($this->duplicateUserFieldMessage($exception));
-
-            return;
-        } catch (Throwable $throwable) {
-            report($throwable);
-
-            $this->notifyUpdateTherapistFailed(
-                'An unexpected error occurred while updating the therapist. Please try again.',
-            );
-
-            return;
-        }
-
-        Notification::make()
-            ->title('Therapist updated')
-            ->success()
-            ->send();
-    }
-
     public function getSelectableSubscriptionPlansProperty(): Collection
     {
         return $this->planRepository->listAll(isActive: true);
@@ -435,15 +328,10 @@ trait ManagesAdminTherapistCreate
     }
 
     /**
-     * Notify the parent directory to re-query. Dual-host (Pest): also
-     * resetPage when this trait is hosted by the Therapists page itself.
+     * Notify the parent directory to re-query after a successful create.
      */
     protected function refreshAdminTherapistDirectory(): void
     {
         $this->dispatch('admin-therapist-directory-changed');
-
-        if (method_exists($this, 'resetPage')) {
-            $this->resetPage();
-        }
     }
 }

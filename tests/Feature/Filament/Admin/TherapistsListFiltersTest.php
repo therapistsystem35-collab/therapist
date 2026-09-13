@@ -8,6 +8,7 @@ use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 use Livewire\Livewire;
 
@@ -113,7 +114,7 @@ it('creates a therapist with the admin free trial from the add-therapist plan pa
 
     $this->actingAs($admin);
 
-    $component = Livewire::test(Therapists::class);
+    $component = Livewire::test(AdminTherapistCreateModal::class);
 
     expect($component->get('selectableSubscriptionPlans')->pluck('id')->all())->toContain($plan->id);
     expect($component->get('plansPayload')[(string) $plan->id]['duration_days'] ?? null)->toBe(3);

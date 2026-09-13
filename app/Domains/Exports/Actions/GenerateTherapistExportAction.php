@@ -122,8 +122,7 @@ final class GenerateTherapistExportAction
         $timestamp = now()->format('Ymd_His');
         $r2Path = R2PathBuilder::therapistExportPath($therapistId, $timestamp);
 
-        $this->exportLifecycle->putPrivateLocalFile($r2Path, $localZipPath);
-        $this->exportLifecycle->markReady($request, $r2Path, [
+        $this->exportLifecycle->completeWithLocalFile($request, $r2Path, $localZipPath, [
             'patient_count' => $patientCount,
             'progress_percent' => 100,
             'current_step' => null,

@@ -4,7 +4,7 @@
 **Branch:** `dev` (working tree included)  
 **Method:** Code-only scan of `app/`, `resources/views/filament/`, `bootstrap/`, and `tests/` as needed for ownership. **No prior checkpoint reports, plans, or audit markdown were read.** Supplemental passes folded in after verification: Filament ([Scan Filament fat/duplication](e5d6c597-ac12-4afd-91e0-8a30feaceed8)) → §1 / H1 / H1b; Domains ([Scan Domains layering bloat](923b5862-6b8d-445b-bb75-5dd98f9aa396)) → §4.3 / H4b / H7 / H11–H12.  
 **Question:** Can the code related to this branch be simplified using a broader view?  
-**Fix status:** Phases 0–8 in **§8 Phased fix plan** — ☐ not started
+**Fix status:** Phase 0–1 ✅ · Phase 2 (H1b) ✅ · Phase 3–4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ⚠️ partial — see §8 tracker
 
 ---
 
@@ -14,13 +14,13 @@
 
 The branch already moved a lot of UI weight into Concerns and Livewire children. From a system-wide view, remaining complexity clusters into four shapes:
 
-1. **Dual ownership (systemic)** — ~20 `Manages*` traits are still composed on **both** a Page (often Pest bridge) and a Livewire island whose Blade is already production. Not just medical history / subjective / add-patient: also Settings tabs, income-statement transactions, case field modals, Admin patient modal, Admin therapist tabs.
-2. **Parallel twins** — Admin/Physio patient create + exercise payload helpers, calendar vs patient-chain booking time UI, patient vs case document Concerns, document upload Actions, Physio/Therapist export Actions.
-3. **Presentation fat that is still real workflow** — appointment booking, case session panel, subscription-plan admin — large because the product surface is large, not because folders are wrong. (Income-statement / settings look “fat” mainly because of dual-host, not missing folders.)
-4. **Domain micro-layering + clones** — thin Action→Service forwards; Subscriptions micro-Services; **four parallel clinical-history Service+Repo+DTO stacks**; god `PatientRepository` (~1075 LOC); Notifications domain overbuilt vs ~4 Filament touchpoints; document-upload Action clones (see H4).
-5. **Legacy dead weight** — `ManagesLegacyCalendarViews` (~396 LOC) is marked `@legacy-inactive` on `Appointments` but still inflates composed size.
+1. ✅ **Dual ownership (systemic)** — H1 purge done for Settings, income, medical history, subjective, case field modals, Admin patient modal, Admin therapist **tabs**, Physio add-patient, Admin therapist create (`AdminTherapistCreateModal` sole host).
+2. ⚠️ **Parallel twins** — patient vs case document Concerns. ✅ Document upload Actions share `DocumentFileUploader`. ✅ Physio/Therapist export lifecycle/download/expire/reconcile share engines + `ExportTenantStrategy`. ✅ Admin patient modal split (FormState / Search / Create / Delete facade). ✅ Booking time/location algorithm shared (`AppointmentBookingComposer` + `ResolvesAppointmentBookingLocations`); panel chrome remains separate by design.
+3. ⚠️ **Presentation fat that is still real workflow** — appointment booking, case session panel, subscription-plan admin — large because the product surface is large. (Income-statement / settings dual-host ✅ removed.)
+4. ⚠️ **Domain micro-layering + clones** — thin Action→Service forwards (H7 partly addressed); Subscriptions micro-Services; ✅ clinical-history CRUD shares `PatientOwnedCrud` + `ForwardsPatientOwnedCrud` (thin section Services remain for create/update asserts); ✅ `PatientRepository` split (~230 LOC + focused repos); ✅ Notifications trim started; ✅ document-upload choreography in `DocumentFileUploader` (H4).
+5. ✅ **Legacy dead weight** — `ManagesLegacyCalendarViews` removed from production `Appointments` (file gone).
 
-**Net:** Meaningful simplification is still available (~15–25% of Patients/Notifications/upload boilerplate is removable without dissolving domain boundaries). Highest ROI is ending **dual-host trait mirroring**, **collapsing parallel CRUD/upload twins**, and **trimming god/dual-API repos** — not inventing another round of trait files or 1:1 Interfaces.
+**Net:** Highest-ROI dual-host purge (H1) ✅ · H2 Admin modal Concern split ✅ · H3 booking algorithm merge ✅ · H4/H4b/H5 ✅ · H6 CaseSessionPanel children ✅ · H8–H10 ✅. Still available: Phase 8 dead weight.
 
 **Composed size reality check** (host file lines ≠ what Livewire hydrates):
 
@@ -32,7 +32,7 @@ The branch already moved a lot of UI weight into Concerns and Livewire children.
 | `Settings` | 127 | ~1940 |
 | `PatientsList` (+ AddPatient nest) | 687 | ~1920 |
 | `TherapistDetails` | 420 | ~1910 |
-| `CaseSessionPanel` | 752 | ~1510 |
+| `CaseSessionPanel` | 384 | ~1100 |
 | `Appointments` | 633 | ~1490 |
 | `IncomeStatement` | 593 | ~1480 |
 
@@ -84,9 +84,9 @@ Livewire child + parent still composing same Concern = complexity relocated, not
 |------:|------|
 | 765 | `app/Filament/Physio/Livewire/Concerns/ManagesAppointmentBooking.php` |
 | 764 | `app/Filament/Physio/Concerns/ManagesIncomeStatementTransactions.php` |
-| 752 | `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` |
+| 384 | `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` |
 | 712 | `app/Filament/Admin/Pages/SubscriptionPlans.php` |
-| 711 | `app/Filament/Admin/Concerns/ManagesAdminPatientModal.php` |
+| 23 | `app/Filament/Admin/Concerns/ManagesAdminPatientModal.php` (facade; FormState/Search/Create/Delete) |
 | 687 | `app/Filament/Physio/Pages/PatientsList.php` |
 | 672 | `app/Filament/Physio/Concerns/ManagesPhysioSettingsReminders.php` |
 | 654 | `app/Filament/Admin/Pages/Templates.php` |
@@ -108,7 +108,7 @@ Livewire child + parent still composing same Concern = complexity relocated, not
 
 | Domain | Actions | Services | Notes |
 |--------|--------:|---------:|-------|
-| Patients | 21 | 13 | Fat creates + **4× clinical-history CRUD clones**; `PatientRepository` ~1075 LOC / ~38 methods |
+| Patients | 21 | 13 | Fat creates; clinical-history CRUD shared via traits; `PatientRepository` split (H11) |
 | Therapists | 19 | 9 | Includes 341-line `CreateTherapistWithSubscriptionAction` |
 | Subscriptions | 9+ addon | 18 | Real billing call volume; many 2–3 method Services around expiry/popups |
 | Exports | 11 | 1 | Twin Physio/Therapist generate Actions (~750 LOC combined) |
@@ -119,146 +119,147 @@ Livewire child + parent still composing same Concern = complexity relocated, not
 
 True polymorphic Interfaces remaining: payment gateway + automation message channel + Turnstile (+ behavioral Notification contracts). **No 1:1 IService/IRepository maze** — keep it that way.
 
-**Dead / leftover:** `Patients/Presenters/PatientPresenter` — no production `app/` callers (tests only). Patients phone Support files are `@deprecated` `class_alias` → Users — finish migration and delete.
+⚠️ **Dead / leftover:** `Patients/Presenters/PatientPresenter` — no production `app/` callers (tests only). Patients phone Support files are `@deprecated` `class_alias` → Users — finish migration and delete.
 
 ---
 
 ## 5. Ranked simplification opportunities
 
-### H1 — End dual-host trait mirroring (High) — largest lever
+### H1 — End dual-host trait mirroring (High) — largest lever ✅
 
-Pattern: Blade mounts a thin Livewire shell; Page still `use`s the same fat Concern so Pest can call methods on the page. Runtime hydrates **two** public property graphs.
+Pattern (historical): Blade mounts a thin Livewire shell; Page still `use`s the same fat Concern so Pest can call methods on the page. Runtime hydrates **two** public property graphs.
 
-| Concern family | Page (bridge) | Livewire (production) |
-|----------------|---------------|------------------------|
-| `ManagesAddPatient*` | `PatientsList` | `PhysioPatientModal` |
-| `ManagesAdminPatientModal` | Admin `Patients` | `AdminPatientModal` |
-| Settings ×4 | `Settings` | `PhysioSettings*Tab` |
-| Medical history ×4 | `PatientMedicalHistory` | `Patient*Section` |
-| Subjective ×2 (+ portal) | `PatientSubjectiveInfo` | `Subjective*Section` |
-| Case fields / templates | `PatientCaseDetail` | `PatientCaseFieldModals`, `CaseSessionPanel` |
-| Income transactions | `IncomeStatement` | `IncomeStatementTransactionsTable` (47 L shell + 764 L trait) |
-| Admin therapist tabs ×4 | `TherapistDetails` | `AdminTherapist*Tab` |
+| Concern family | Page (bridge) | Livewire (production) | Status |
+|----------------|---------------|------------------------|--------|
+| `ManagesAddPatient*` | `PatientsList` | `PhysioPatientModal` | ✅ |
+| `ManagesAdminPatientModal` | Admin `Patients` | `AdminPatientModal` | ✅ dual-host ended · ✅ Concern split (FormState/Search/Create/Delete) |
+| Settings ×4 | `Settings` | `PhysioSettings*Tab` | ✅ |
+| Medical history ×4 | `PatientMedicalHistory` | `Patient*Section` | ✅ clinical on islands; docs/sleep stay page-owned |
+| Subjective ×2 (+ portal) | `PatientSubjectiveInfo` | `Subjective*Section` | ✅ · booking on this page → `AppointmentBookingModal` |
+| Case fields / templates | `PatientCaseDetail` | `PatientCaseFieldModals`, `SessionAssignedTemplates` | ✅ fields island-only · templates one host per context (`case` / `session`) |
+| Income transactions | `IncomeStatement` | `IncomeStatementTransactionsTable` | ✅ (+ Quick Entry on island) |
+| Admin therapist tabs ×4 | `TherapistDetails` | `AdminTherapist*Tab` | ✅ |
 
-**Order that actually simplifies:** (1) own behavior only on the Livewire component → (2) test that component → (3) drop trait from the Page → (4) only then split leftover fat. More traits *before* step 3 is filing.
+**Order that actually simplifies:** (1) own behavior only on the Livewire component → (2) test that component → (3) drop trait from the Page → (4) only then split leftover fat. More traits *before* step 3 is filing. — ✅ followed for H1 waves.
 
-**Medical history (concrete):** Parent still `use`s all clinical Concerns + documents while islands already own writes; `mount()` still loads chronic/allergy collections the islands own. Keep shell only — auth, breadcrumbs, sleep pattern, section counts, documents (if page-owned), event relays.
+**Medical history (concrete):** ✅ Parent is shell (auth, breadcrumbs, sleep, counts, documents, event relays); clinical Concerns dropped; `loadSection` is lazy flag + event only.
 
-**Subjective (concrete):** Same. Prefer shared `AppointmentBookingModal` over a second `ManagesPatientAppointmentBooking` (~288 LOC) time-field stack on profile/subjective pages.
+**Subjective (concrete):** ✅ Overview/clinical/portal on islands. ✅ Shared `AppointmentBookingModal` on subjective page. ✅ Profile / AppointmentsChain keep panel-specific `ManagesPatientAppointmentBooking` chrome; shared clock/location algorithm via H3.
 
-**Case templates (concrete):** `ManagesAssignedTemplates` + `ManagesTemplateFillModal` on **both** `PatientCaseDetail` and `CaseSessionPanel` — pick one host per context via `templateAssignmentContext()` hooks.
+**Case templates (concrete):** ✅ One host per context via `templateAssignmentContext()` — Page=`case`, `SessionAssignedTemplates`=`session` (not Pest dual-host).
 
-**Income statement / Settings (concrete):** Classic “extracted but not owned” — 47–45 L tab shells still leave the 600–760 L Concern on the parent Page.
+**Income statement / Settings (concrete):** ✅ Concerns dropped from parent Pages; islands sole owners.
 
----
-
-### H1b — Delete or quarantine legacy calendar (High)
-
-`ManagesLegacyCalendarViews` (~396 LOC) on `Appointments` is explicitly `@legacy-inactive` (“FullCalendar replacement — do not call from new code”) but still contributes to ~1490 composed LOC on that page. If only tests keep it alive, move behind a test-only harness or delete with test updates. Pure dead weight relative to product.
-
-### H2 — Collapse the add-patient “production + Pest bridge” tax (High)
-
-Current pattern (coherent but costly):
-
-- Facade: `ManagesAddPatientModal` → FormState + Search + Create (good composition).
-- Production: nested `PhysioPatientModal` Livewire.
-- Tests: `PatientsList` still `use`s the full modal Concern; Blade includes the modal partial only when `app()->runningUnitTests()`.
-
-**Broader cost:** `PatientsList` remains 687 LOC and permanently coupled to create/search state it does not own in production.
-
-**Simplification options (pick one):**
-
-1. Point Pest at `PhysioPatientModal` directly (preferred) and remove modal Concern from `PatientsList`.
-2. Keep a tiny test-only harness component — never the list page.
-
-Admin side is worse for the same family: `ManagesAdminPatientModal` is still a **711-line monolith** (search, create, link, soft/hard delete). Physio already showed the split shape; Admin has not followed.
+✅ **Nearby leftover (not in table):** Admin `Therapists` list dual-host of `ManagesAdminTherapistCreate` ended — `AdminTherapistCreateModal` is sole host; Pest retargeted.
 
 ---
 
-### H3 — Shared UI algorithm: appointment time / location composers (High)
+### H1b — Delete or quarantine legacy calendar (High) ✅
 
-Near-duplicate public APIs:
+✅ `ManagesLegacyCalendarViews` removed from production `Appointments` (Concern file gone from `app/`).
 
-| Concern | Lines | Role |
+### H2 — Collapse the add-patient “production + Pest bridge” tax (High) ✅
+
+✅ **Physio done:** Pest targets `PhysioPatientModal`; `ManagesAddPatient*` removed from `PatientsList`; no Pest-only modal include on list Blade.
+
+✅ **Admin done:** dual-host of `ManagesAdminPatientModal` on Admin `Patients` page ended (island sole owner); Concern split to Physio-shaped facade:
+
+```
+ManagesAdminPatientModal (facade ~23 LOC)
+ ├── ManagesAdminPatientFormState   // props, reset, practice flags
+ ├── ManagesAdminPatientSearch      // search / select / rate-limit
+ ├── ManagesAdminPatientCreate      // create + link + DTO
+ └── ManagesAdminPatientDelete     // unlink + hard-delete (Admin-only)
+```
+
+---
+
+### H3 — Shared UI algorithm: appointment time / location composers (High) ✅
+
+✅ Pure collaborator: `Domains/Appointments/Support/AppointmentBookingComposer` (AM/PM ↔ 24h, duration presets, location default / save resolve, clinic-selection gate).
+
+✅ Shared Livewire hooks: `Livewire/Concerns/ResolvesAppointmentBookingLocations` used by calendar booking, patient-chain booking, and `Appointments` page Alpine defaults.
+
+| Concern | ~LOC | Role |
 |---------|------:|------|
-| `Livewire/Concerns/ManagesAppointmentBooking` | 765 | Calendar / global booking modal |
-| `Patients/Concerns/ManagesPatientAppointmentBooking` | 288 | Patient-chain booking panel |
+| `Livewire/Concerns/ManagesAppointmentBooking` | ~700 | Calendar / global booking modal (save/authorize stay here) |
+| `Patients/Concerns/ManagesPatientAppointmentBooking` | ~230 | Patient-chain booking panel (save/authorize stay here) |
 
-Shared concepts already duplicated by name: `requiresClinicLocationSelection`, `therapistLocations`, hour/minute/period sync, `compose*Time24`, duration options.
-
-**Broader fix:** Extract a small pure collaborator (or shared Concern with hooks) for time-field normalization + location defaults. Keep save/authorize paths panel-specific. Do **not** merge both UIs into one mega-component — merge the algorithm, not the chrome.
-
-Moving booking under `Livewire/Concerns` (WIP) is directionally right for calendar ownership; it does not by itself remove the patient-chain twin.
+Hosts keep separate chrome and property names (`new*` vs `booking*`); algorithms are not duplicated. Subjective page ✅ uses shared `AppointmentBookingModal`. Profile / AppointmentsChain correctly retain the patient-chain panel (not a mega-merge).
 
 ---
 
-### H4 — Shared Application pipeline: document uploads (High)
+### H4 — Shared Application pipeline: document uploads (High) ✅
 
-| Action | Lines |
+| Action | Lines (adapter) |
 |--------|------:|
-| `UploadExerciseDocumentFileAction` | 178 |
-| `UploadInjuryDocumentFileAction` | 178 |
-| `UploadPatientDocumentFileAction` | 163 |
-| `UploadExerciseImageFileAction` | 135 |
+| `UploadExerciseDocumentFileAction` | ~109 |
+| `UploadInjuryDocumentFileAction` | ~116 |
+| `UploadPatientDocumentFileAction` | ~101 |
+| `UploadExerciseImageFileAction` | removed (gone) |
 
-Same choreography: hash → duplicate path → quota reserve → disk put → DB transaction → rollback delete.
+**Shared risk surface:** `Storage\Support\DocumentFileUploader` (+ `DocumentUploadPipeline`) owns validate → hash → duplicate resolve → quota → disk put → DB persist → file usage → audit → rollback delete.
 
-Storage facade is already centralized (`Storage\Support\PatientDocumentStorage`; Patients namespace is a deprecated `class_alias`). The **Actions** are still copy-pasted.
+Domain Actions are adapters: ownership checks, path builder, persist DTO, duplicate lookup. FileUsage no longer imported cross-domain into Actions (allowlist lines removed).
 
-**Broader fix:** One internal uploader (Support/Service) parameterized by table/path/DTO mapper; thin domain Actions become adapters. This removes ~400–500 LOC of near-identical risk surface (quota + R2 + duplicates).
+### H4b — Collapse clinical-history CRUD stacks (High) ✅
 
-### H4b — Collapse clinical-history CRUD stacks (High)
+Kept thin section Services (Sessions shape: Service + DTO, Filament calls Services) with shared CRUD backbone:
 
-Domain-side twin of medical-history UI fat. Four near-identical pipelines serve **one** Physio medical-history surface:
-
-- Services: `MedicalHistoryService`, `MedicationService`, `SurgicalHistoryService`, `RehabilitationService`
-- Matching Repos + Create/Update DTO pairs
-
-Same shape: list/count/paginate/create/update/delete + light validation. **Sessions already shows the target:** Service + DTO, **0 Actions**, Filament calls Services directly.
-
-**Broader fix (pick one):** one `ClinicalHistoryService` with typed section handlers, **or** keep thin Services but share a patient-owned CRUD repository/trait. Pairs with H1 UI ownership purge — don’t only thin Concerns while leaving 4× domain clones.
+- Repos: `PatientOwnedCrud` trait
+- Services: `ForwardsPatientOwnedCrud` trait (list/count/paginate/find/delete)
+- Create/update + light asserts stay on each Service (`MedicalHistory`, `Medication`, `SurgicalHistory`, `Rehabilitation`)
 
 ---
 
-### H5 — Export twins (Medium–High)
+### H5 — Export twins (Medium–High) ✅
 
-`GeneratePhysioExportAction` (348) + `GenerateTherapistExportAction` (402) are structural twins. Same for expire/download URL Actions.
+Shared export engine stack:
 
-**Broader fix:** Shared export engine with panel/tenant strategy objects. Keep separate Action entrypoints if product language differs, but stop maintaining two full pipelines.
+- `SharedExportLifecycle` (Generating → put → Ready + TTL; `completeWithContents` / `completeWithLocalFile`)
+- `ExportTenantStrategy` + `ExportDownloadUrlEngine` / `ExpireExportsEngine` / `ReconcileStuckExportsEngine`
+- Thin panel Action entrypoints for download / expire / reconcile
+
+`GeneratePhysioExportAction` / `GenerateTherapistExportAction` keep product-specific producers (typed file vs bulk ZIP) but share the lifecycle shell.
 
 ---
 
-### H6 — Stop treating “more Concerns” as the default next step on remaining fat (Medium)
+### H6 — Stop treating “more Concerns” as the default next step on remaining fat (Medium) ✅
 
-WIP that **is** coherent:
+WIP that **is** coherent (✅ landed):
 
 | Change | Why it helps |
 |--------|----------------|
 | `ManagesAddPatientModal` facade over FormState/Search/Create | Clear seams; single import |
+| `ManagesAdminPatientModal` facade over FormState/Search/Create/Delete | Same seams as Physio + Admin delete chrome |
 | Booking Concern moved beside `AppointmentBookingModal` | Ownership closer to runtime host |
 | `ManagesTemplateFillModal` split from assignment list | Separates fill vs assign |
 | `SessionExerciseLogModal` extracted from session panel | Real component boundary |
+| `SessionPaymentModal` extracted from session panel | Payment writes leave the panel host |
+| `SessionTreatmentSection` extracted from session panel | Inline treatment edit as child |
+| `SessionAssignedTemplates` extracted from session panel | Session templates/fill sole-owned by island; case context stays on `PatientCaseDetail` |
 | Admin `ManagesAdminTherapistCreate` extracted | Matches physio split direction |
 | Template `ManagesTemplateDesignerFields` / SurveyPreview | EditTemplate was a designer kitchen sink |
 
-WIP / direction risk:
+Direction (kept):
 
-- Facade traits that only `use` other traits are fine **once**; stacking facades of facades will obscure call graphs.
-- Splitting without deleting parent ownership (H1) increases file count while Pages stay fat.
-- `CaseSessionPanel` is still 752 LOC after exercise-log extraction — next cuts should be payment / template / treatment edit as **children**, not more traits on the same component.
+- ✅ H1 parent dual-host largely deleted for listed surfaces.
+- ⚠️ Facade traits that only `use` other traits are fine **once**; stacking facades of facades will obscure call graphs.
+- ✅ `CaseSessionPanel` children: payment / template / treatment (not more traits on the same host). Panel keeps session edit/delete + exercise list.
+- ✅ Admin patient modal Concern split (H2): FormState / Search / Create / Delete facade.
 
-Remaining giants that are mostly **essential product surface** (simplify carefully):
+Remaining giants that are mostly **essential product surface** (leave alone unless a real island boundary appears):
 
-- Income statement transactions Concern (764)
+- Income statement transactions Concern (764) — ✅ sole-owned by island
 - SubscriptionPlans / PlanDetails admin pages
-- Physio settings reminders (672)
-- Patient Profile (597) / Admin Exercises list (533)
+- Physio settings reminders (672) — ✅ sole-owned by tab island
+- Patient Profile / Admin Exercises list
 
 For these, prefer **Livewire islands or domain query services**, not trait shards that remain on the same Page.
 
 ---
 
-### H7 — Domain layer: thin forwards, Subscriptions micro-services, Action vs Service rule (Medium)
+### H7 — Domain layer: thin forwards, Subscriptions micro-services, Action vs Service rule (Medium) ✅ (per §8 Phase 8)
 
 **North star already in tree:** Sessions (0 Actions) + clinical-history Services called from Filament. Prefer that for single-aggregate CRUD. Keep Actions for multi-aggregate / tx / upload / export.
 
@@ -280,29 +281,25 @@ Subscriptions has many Services with **2–3 public methods** (`SubscriptionExpi
 - Do **not** reintroduce Interface folders for single implementations.
 - Do **not** invent an `ExerciseService` *and* keep all Exercise Actions — pick Service-first *or* Action→Repo, not both later.
 
-Large Actions that should **stay** Actions (multi-step): `AdminCreatePatientAction` (490), `CreateTherapistWithSubscriptionAction` (341), export generators, upload pipelines (until H4 lands).
+Large Actions that should **stay** Actions (multi-step): `AdminCreatePatientAction` (490), `CreateTherapistWithSubscriptionAction` (341), export generators, upload Actions (now thin adapters over `DocumentFileUploader`).
 
-### H11 — Split `PatientRepository` god object (High–Medium)
+### H11 — Split `PatientRepository` god object (High–Medium) ✅
 
-`Patients/Repositories/PatientRepository.php` (~1075 LOC, ~38 methods) mixes list/search, counts/analytics, ownership finds, mutations, file-no generation, guardian, hard-delete/clinical guards (`assertUnlinkAllowed`, `buildHardDeleteSummary`).
+✅ `PatientRepository` trimmed (~230 LOC) with focused repos (`PhysioPatientListRepository`, `PatientFileNoRepository`, `PatientRelationshipGuardRepository`, etc.) — **no** new 1:1 interfaces.
 
-**Broader fix:** focused query objects / repos (list, identity/file-no, unlink/hard-delete) **without** adding interfaces. Keep business guards out of the list/search path.
+### H12 — Shrink Notifications dual API / over-layer (Medium) ✅
 
-### H12 — Shrink Notifications dual API / over-layer (Medium)
-
-`NotificationRepository` (~406 LOC) duplicates almost every op as `forUser` **and** `forUsers`, plus aliases (`markRead` → `markAsRead`). Domain has ~45 PHP files (Events/Routing/Recipients/Messages/Contracts) for ~4 Filament touchpoints.
-
-Architecture is coherent for multi-audience routing, but cost/benefit is poor. **Keep** `notify(NotifiableEvent)` + router if typed events stay; delete repo aliases; consider merging per-channel MessageBuilder+Rules into fewer files. Not a “delete the domain” item.
+✅ Trim landed (`NotificationRepository` ~270 LOC). Keep `notify(NotifiableEvent)` + router; further MessageBuilder+Rules merges optional.
 
 ---
 
-### H8 — Admin ↔ Physio exercise write path + document Concern twins (Medium)
+### H8 — Admin ↔ Physio exercise write path + document Concern twins (Medium) ✅ (per §8 Phase 8)
 
-Parallel stacks:
+Parallel stacks (historical / residual):
 
-- Admin: `HandlesAdminExercisePayload` (367) + fat `ExerciseDetails` / `Exercises` pages
-- Physio: `HandlesPhysioExerciseWrite` (213) + `ManagesPhysioExerciseCreateForm` + page/details + `SessionExerciseLogModal`
-- Documents: `ManagesPatientDocuments` (398) ↔ `ManagesCaseDocuments` (234) — same authorize→upload/update/delete→`FileUsage` shape
+- Admin: `HandlesAdminExercisePayload` + fat `ExerciseDetails` / `Exercises` pages
+- Physio: `HandlesPhysioExerciseWrite` + `ManagesPhysioExerciseCreateForm` + page/details + `SessionExerciseLogModal`
+- Documents: `ManagesPatientDocuments` ↔ `ManagesCaseDocuments` — same authorize→upload/update/delete→`FileUsage` shape
 
 Validation/payload shaping overlaps; authorization and creater-type side effects differ. Exercise write reuse on the new session modal is already a good pattern.
 
@@ -310,17 +307,19 @@ Validation/payload shaping overlaps; authorization and creater-type side effects
 
 ---
 
-### H9 — AppServiceProvider as registry dump (Low–Medium)
+### H9 — AppServiceProvider as registry dump (Low–Medium) ✅
 
-`AppServiceProvider` (~357 LOC): only **2** polymorphic `bind()`s (gateway + Turnstile) — correct. Weight is **26** `Gate::policy` (earned without Shield) + Livewire aliases + Event listens.
+`AppServiceProvider`: only **2** polymorphic `bind()`s (gateway + Turnstile) — correct. Weight is **26** `Gate::policy` (earned without Shield) + Event listens.
 
-**Broader fix:** Move Livewire aliases to a Filament/Livewire provider for readability; keep policy registration. Not binding soup — don’t “simplify” by inventing Interface folders.
+**Done:** Livewire aliases live in `FilamentLivewireServiceProvider` (registered in `bootstrap/providers.php`). Policy registration stays in `AppServiceProvider`. Not binding soup — no invented Interface folders.
 
 ---
 
-### H10 — Debug / operational traits on hot pages (Low)
+### H10 — Debug / operational traits on hot pages (Low) ✅
 
-`LogsFilterApplyDebug` (~213 LOC) is toggled by config and used from list pages. Fine as ops tooling; do not expand it. If filter Apply logging stays rare, consider moving browser DevTools emission behind a single helper so list pages do not feel heavier than they are.
+`LogsFilterApplyDebug` is toggled by config and used from list pages. Fine as ops tooling; not expanded.
+
+**Done:** Browser DevTools emission lives in `App\Core\Logging\FilterApplyBrowserDebug` (script builder). The trait only `$this->js(...)` when `APP_DEBUG` is on — list pages stay thin.
 
 ---
 
@@ -344,16 +343,17 @@ Validation/payload shaping overlaps; authorization and creater-type side effects
 
 | Item | Verdict |
 |------|---------|
-| Add-patient 3-way Concern + facade | **Good** — clear seams |
-| PatientsList still using facade for Pest | **Debt** — remove after tests retarget (H2) |
-| Booking moved to `Livewire/Concerns` | **Ownership move, not a shrink** — still ~765 LOC / ~38 methods; twin on patient pages remains (H3). Prefer domain/UI helpers over further trait shards. |
-| `ManagesTemplateFillModal` extraction | **Good** file split; dual host on CaseDetail + CaseSessionPanel remains (H1) |
-| `SessionExerciseLogModal` | **Good** real component boundary |
-| Admin therapist create Concern | **Good**; Admin patient modal still monolith (H2) |
-| Template designer Concerns | **Good** direction for EditTemplate |
-| Domain repo/service touch-ups in WIP | Neutral — keep Filament out of query details |
+| Add-patient 3-way Concern + facade | ✅ **Good** — clear seams |
+| PatientsList still using facade for Pest | ✅ **Done** — Pest retargeted to `PhysioPatientModal`; Concern off list page |
+| Booking moved to `Livewire/Concerns` | ✅ **Ownership + shared algorithm** — `AppointmentBookingComposer` + `ResolvesAppointmentBookingLocations`; patient-chain panel chrome kept by design. Subjective page ✅ uses shared modal. |
+| `ManagesTemplateFillModal` extraction | ✅ **Good** file split; ✅ one host per context (case vs session) |
+| `SessionExerciseLogModal` | ✅ **Good** real component boundary |
+| Admin therapist create Concern | ✅ extracted · ✅ sole host `AdminTherapistCreateModal` (list Pest bridge removed) |
+| Admin patient modal | ✅ dual-host ended · ✅ FormState/Search/Create/Delete facade |
+| Template designer Concerns | ✅ **Good** direction for EditTemplate |
+| Domain repo/service touch-ups | ✅ PatientRepository / Notifications trim landed (H11/H12) |
 
-Overall: the WIP pattern is **coherent** when it creates a new runtime owner. It is **incomplete** when it only relocates methods while parents keep the same `use` list.
+Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concern split done. ✅ H3 booking algorithm shared. ✅ H4/H4b/H5 twin merges done. ✅ Phase 7 CaseSessionPanel children done. Remaining debt is Phase 8 dead weight, not unfinished Pest bridges on those surfaces.
 
 ---
 
@@ -366,19 +366,19 @@ Overall: the WIP pattern is **coherent** when it creates a new runtime owner. It
 
 | Phase | Findings | Theme | Status |
 |------:|----------|-------|--------|
-| 0 | — | Freeze “one runtime owner” rule + dual-host inventory | ☐ |
-| 1 | H1 | Dual-host purge (Settings, income, medical, subjective, case, Admin therapist) | ☐ |
-| 2 | H1b | Delete / quarantine `ManagesLegacyCalendarViews` | ☐ |
-| 3 | H2 | Retarget Pest add-patient; split Admin patient modal | ☐ |
-| 4 | H3 | Shared booking time/location composers | ☐ |
-| 5 | H4, H4b | Upload pipeline Support + clinical-history CRUD collapse | ☐ |
-| 6 | H5, H11, H12 | Export engine (if churn) + PatientRepository split + Notifications trim | ☐ |
-| 7 | H6 follow-on | CaseSessionPanel children (payment / template / treatment) | ☐ |
-| 8 | H7, H8, H9, H10 | Thin Actions, exercise/document twins, provider hygiene, debug traits | ☐ |
+| 0 | — | Freeze “one runtime owner” rule + dual-host inventory | ✅ |
+| 1 | H1 | Dual-host purge (Settings, income, medical, subjective, case, Admin therapist) | ✅ |
+| 2 | H1b | Delete / quarantine `ManagesLegacyCalendarViews` | ✅ |
+| 3 | H2 | Retarget Pest add-patient; split Admin patient modal | ✅ |
+| 4 | H3 | Shared booking time/location composers | ✅ |
+| 5 | H4, H4b | Upload pipeline Support + clinical-history CRUD collapse | ✅ |
+| 6 | H5, H11, H12 | Export engine + PatientRepository split + Notifications trim | ✅ |
+| 7 | H6 follow-on | CaseSessionPanel children (payment / template / treatment) | ✅ |
+| 8 | H7, H8, H9, H10 | Thin Actions, exercise/document twins, provider hygiene, debug traits | ⚠️ H7–H10 ✅ · dead ☐ |
 
 ---
 
-### Phase 0 — Ownership contract + inventory ☐
+### Phase 0 — Ownership contract + inventory ✅
 
 **Goal:** Everyone agrees: Page *or* Livewire child owns a workflow Concern — never both.
 
@@ -391,20 +391,22 @@ Overall: the WIP pattern is **coherent** when it creates a new runtime owner. It
 
 ---
 
-### Phase 1 — H1: Dual-host purge ☐
+### Phase 1 — H1: Dual-host purge ✅
 
 **Goal:** Runtime hydrates one public property graph per workflow.
 
 **Order inside this phase (can be multiple PRs, same rules)**
 
-| Wave | Surface | Page (drop trait) | Livewire (sole owner) |
-|------|---------|-------------------|------------------------|
-| 1a | Settings ×4 | `Settings` | `PhysioSettings*Tab` |
-| 1b | Income transactions | `IncomeStatement` | `IncomeStatementTransactionsTable` |
-| 1c | Medical history ×4 | `PatientMedicalHistory` | `Patient*Section` |
-| 1d | Subjective ×2 (+ portal) | `PatientSubjectiveInfo` | `Subjective*Section` |
-| 1e | Case fields / templates | `PatientCaseDetail` | `PatientCaseFieldModals` / pick one host via `templateAssignmentContext()` |
-| 1f | Admin therapist tabs ×4 | `TherapistDetails` | `AdminTherapist*Tab` |
+| Wave | Surface | Page (drop trait) | Livewire (sole owner) | Status |
+|------|---------|-------------------|------------------------|--------|
+| 1a | Settings ×4 | `Settings` | `PhysioSettings*Tab` | ✅ |
+| 1b | Income transactions | `IncomeStatement` | `IncomeStatementTransactionsTable` | ✅ |
+| 1c | Medical history ×4 | `PatientMedicalHistory` | `Patient*Section` | ✅ |
+| 1d | Subjective ×2 (+ portal) | `PatientSubjectiveInfo` | `Subjective*Section` | ✅ (+ booking modal on this page) |
+| 1e | Case fields / templates | `PatientCaseDetail` | `PatientCaseFieldModals` / pick one host via `templateAssignmentContext()` | ✅ |
+| 1f | Admin therapist tabs ×4 | `TherapistDetails` | `AdminTherapist*Tab` | ✅ |
+| — | Physio add-patient (also H2) | `PatientsList` | `PhysioPatientModal` | ✅ |
+| — | Admin patient modal dual-host | Admin `Patients` | `AdminPatientModal` | ✅ (+ Concern split FormState/Search/Create/Delete) |
 
 **Per wave**
 1. Own behavior only on the Livewire component.
@@ -412,13 +414,13 @@ Overall: the WIP pattern is **coherent** when it creates a new runtime owner. It
 3. Drop trait from the Page (shell keeps auth, breadcrumbs, counts, event relays only).
 4. Only then split leftover fat — not before.
 
-**Medical / subjective concrete:** stop parent `mount()` loading collections the islands own. Prefer shared `AppointmentBookingModal` over a second patient-chain time-field stack (pairs with Phase 4).
+**Medical / subjective concrete:** ✅ stop parent `mount()` loading collections the islands own. ✅ Prefer shared `AppointmentBookingModal` on subjective (H3 shares clock/location algorithm with Profile/AppointmentsChain panels).
 
-**Verify:** dual-owned Concerns for these surfaces = 0.
+**Verify:** dual-owned Concerns for these surfaces = 0. ✅
 
 ---
 
-### Phase 2 — H1b: Legacy calendar out ☐
+### Phase 2 — H1b: Legacy calendar out ✅
 
 **Goal:** Stop inflating `Appointments` composed LOC with `@legacy-inactive` code.
 
@@ -426,89 +428,93 @@ Overall: the WIP pattern is **coherent** when it creates a new runtime owner. It
 
 **Do:** Delete or move behind a test-only harness; update tests that still call it.
 
-**Verify:** trait gone from production `Appointments`.
+**Verify:** trait gone from production `Appointments`. ✅
 
 ---
 
-### Phase 3 — H2: Add-patient Pest bridge + Admin modal split ☐
+### Phase 3 — H2: Add-patient Pest bridge + Admin modal split ✅
 
 **Goal:** `PatientsList` is not permanently coupled to create/search state it does not own in production; Admin catches up to Physio split shape.
 
 **Do**
-1. Point Pest at `PhysioPatientModal` (preferred) or a tiny test-only harness — never the list page.
-2. Remove `ManagesAddPatient*` from `PatientsList`.
-3. Split `ManagesAdminPatientModal` (711 LOC monolith) like Physio: FormState / Search / Create (or equivalent) + Livewire host; then drop Page dual-host.
+1. ✅ Point Pest at `PhysioPatientModal` (preferred) — never the list page.
+2. ✅ Remove `ManagesAddPatient*` from `PatientsList`.
+3. ✅ Split `ManagesAdminPatientModal` like Physio: FormState / Search / Create / Delete (Admin unlink+hard-delete) behind a thin facade — dual-host already ended.
 
-**Verify:** production path only; no modal Concern on list page; Admin modal no longer single 700+ LOC blob on Page.
+**Verify:** ✅ production path only; no modal Concern on Physio list page. ✅ Admin modal facade ≪ 400 LOC; logic in focused traits.
 
 ---
 
-### Phase 4 — H3: Shared booking time/location helper ☐
+### Phase 4 — H3: Shared booking time/location helper ✅
 
 **Goal:** One algorithm for time-field / location defaults; keep panel-specific save/authorize.
 
-**Touch:** `Livewire/Concerns/ManagesAppointmentBooking` (765), `Patients/Concerns/ManagesPatientAppointmentBooking` (288).
+**Touch:** `Livewire/Concerns/ManagesAppointmentBooking`, `Patients/Concerns/ManagesPatientAppointmentBooking`, `Pages/Appointments`.
 
 **Do**
-1. Extract pure collaborator (or shared Concern with hooks) for `requiresClinicLocationSelection`, location defaults, hour/minute/period sync, `compose*Time24`, duration options.
-2. Do **not** merge both UIs into one mega-component.
-3. Do **not** shard the 765-line booking Concern further before this extract.
+1. ✅ Extract pure collaborator `AppointmentBookingComposer` for location defaults, hour/minute/period sync, `compose*Time24`, duration options, clinic-selection gate.
+2. ✅ Shared Livewire Concern `ResolvesAppointmentBookingLocations` for `requiresClinicLocationSelection` / `therapistLocations` / `defaultTherapistLocationId`.
+3. ✅ Do **not** merge both UIs into one mega-component.
+4. ✅ Do **not** shard the booking Concern further before this extract.
 
-**Verify:** duplicated composers deleted; both hosts call shared helper.
+**Verify:** ✅ duplicated composers deleted; both hosts (+ Appointments Alpine defaults) call shared helper.
 
 ---
 
-### Phase 5 — H4 / H4b: Upload pipeline + clinical-history CRUD ☐
+### Phase 5 — H4 / H4b: Upload pipeline + clinical-history CRUD ✅
 
 **Goal:** One risk surface for uploads; one CRUD backbone for medical-history domain clones.
 
 **Upload (H4)**
-1. Internal Support/Service: hash → duplicate → quota → disk → DB → rollback delete.
-2. Thin domain Actions (`Upload*Document*`, image) become adapters (&lt; ~40 LOC).
+1. ✅ `DocumentFileUploader` (+ `DocumentUploadPipeline`): hash → duplicate → quota → disk → DB → usage → audit → rollback delete.
+2. ✅ Domain Actions (`Upload*Document*`) are adapters (ownership / path / DTO / duplicate). Image upload Action removed earlier.
 
-**Clinical history (H4b)** — pick one
-- One `ClinicalHistoryService` with typed section handlers, **or**
-- Keep thin Services but share a patient-owned CRUD repository/trait.
+**Clinical history (H4b)**
+- ✅ Keep thin Services; share `PatientOwnedCrud` (repos) + `ForwardsPatientOwnedCrud` (services). Create/update asserts stay per section.
 
-Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair with Phase 1 UI ownership — don’t only thin Concerns while leaving 4× domain clones.
-
-**Verify:** upload unique logic in one pipeline; not 4× full history stacks.
+**Verify:** ✅ upload unique logic in one pipeline; not 4× full history stacks.
 
 ---
 
-### Phase 6 — H5 / H11 / H12: Exports + god/dual-API repos ☐
+### Phase 6 — H5 / H11 / H12: Exports + god/dual-API repos ✅
 
 **Goal:** Stop twin pipelines and trim repo surface where call volume is tiny.
 
 | Sub | Finding | Work | Status |
 |-----|---------|------|--------|
-| 6a | H5 | Shared export engine; keep panel Action entrypoints if product language differs | ☐ |
-| 6b | H11 | Split `PatientRepository` (~1075 LOC) by concern (list, identity/file-no, unlink/hard-delete) — **no** new 1:1 interfaces | ☑ |
-| 6c | H12 | Trim `NotificationRepository` `forUser`/`forUsers` aliases; consider merging MessageBuilder+Rules; keep `notify` + router | ☑ |
+| 6a | H5 | Shared export engine; keep panel Action entrypoints if product language differs | ✅ |
+| 6b | H11 | Split `PatientRepository` (~1075 LOC) by concern (list, identity/file-no, unlink/hard-delete) — **no** new 1:1 interfaces | ✅ |
+| 6c | H12 | Trim `NotificationRepository` `forUser`/`forUsers` aliases; consider merging MessageBuilder+Rules; keep `notify` + router | ✅ |
 
-**Verify:** no new interfaces; PatientRepository no longer one god object; Notifications aliases gone.
+**Verify:** ✅ no new interfaces; PatientRepository no longer one god object; Notifications aliases gone; export download/expire/reconcile/lifecycle shared.
 
 ---
 
-### Phase 7 — H6 follow-on: CaseSessionPanel children ☐
+### Phase 7 — H6 follow-on: CaseSessionPanel children ✅
 
 **Goal:** Further cuts are **children**, not more traits on the same component.
 
-**Do:** Extract payment / template / treatment edit as Livewire children (follow `SessionExerciseLogModal` pattern). Leave essential giants (SubscriptionPlans, reminders, Profile) alone unless a real island boundary appears.
+**Do:** ✅ Extract payment / template / treatment edit as Livewire children (follow `SessionExerciseLogModal` pattern). Leave essential giants (SubscriptionPlans, reminders, Profile) alone unless a real island boundary appears.
 
-**Verify:** `CaseSessionPanel` LOC drops via child ownership, not trait shards on the same host.
+| Child | Owns |
+|-------|------|
+| `SessionPaymentModal` | Session fee quick-entry (already landed) |
+| `SessionTreatmentSection` | Inline treatment notes edit / preview |
+| `SessionAssignedTemplates` | Session assign / remove / fill (`ManagesAssignedTemplates` + `ManagesTemplateFillModal`) |
+
+**Verify:** ✅ `CaseSessionPanel` ~384 LOC; template/treatment Concerns off the panel host; Pest targets the children.
 
 ---
 
-### Phase 8 — Opportunistic domain / twin hygiene (H7–H10) ☐
+### Phase 8 — Opportunistic domain / twin hygiene (H7–H10) ⚠️ partial
 
 | Item | Work | Status |
 |------|------|--------|
-| H7 | Delete Action classes that only wrap one Service method; merge Subscriptions expiry/popup micro-services; move name-search off cross-domain repo injection into Core/Support | ☑ |
-| H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ☑ |
-| H9 | Move Livewire aliases out of `AppServiceProvider` for readability; keep `Gate::policy` | ☐ |
-| H10 | Do not expand `LogsFilterApplyDebug`; optional single helper for DevTools emission | ☐ |
-| Dead weight | Delete unused `PatientPresenter` + finish phone `class_alias` → Users migration | ☐ |
+| H7 | Delete Action classes that only wrap one Service method; merge Subscriptions expiry/popup micro-services; move name-search off cross-domain repo injection into Core/Support | ✅ |
+| H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ✅ |
+| H9 | Move Livewire aliases out of `AppServiceProvider` for readability; keep `Gate::policy` | ✅ |
+| H10 | Do not expand `LogsFilterApplyDebug`; optional single helper for DevTools emission | ✅ |
+| Dead weight | Delete unused `PatientPresenter` + finish phone `class_alias` → Users migration | ⚠️ |
 
 **Must not:** reintroduce 1:1 `I*Service` / `I*Repository`; invent `ExerciseService` *and* keep all Exercise Actions.
 
@@ -518,15 +524,15 @@ Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair
 
 | Metric | Suggest | Status |
 |--------|---------|--------|
-| Dual-owned Concerns | 0 islanded Concerns `use`d by both Page and its Livewire child | ☐ |
-| Legacy calendar | `ManagesLegacyCalendarViews` gone from production `Appointments` | ☐ |
-| `PatientsList` modal coupling | Production path only; no `ManagesAddPatient*` on the list page | ☐ |
-| Upload Action unique logic | One shared pipeline; domain Actions &lt; ~40 LOC adapters | ☐ |
-| Clinical-history domain clones | Shared CRUD backbone or one service; not 4× full stacks | ☐ |
-| `PatientRepository` | Split by concern; no new 1:1 interfaces | ☑ |
-| New 1:1 Interfaces | 0 | ☐ |
-| New Concern files | Allowed only with a deleted parent ownership path or a new Livewire host | ☐ |
-| Action vs Service | Single-aggregate CRUD → Service (Sessions rule); multi-step → Action | ☑ |
+| Dual-owned Concerns | 0 islanded Concerns `use`d by both Page and its Livewire child | ✅ H1 table · ⚠️ Admin therapist **create** list bridge remains |
+| Legacy calendar | `ManagesLegacyCalendarViews` gone from production `Appointments` | ✅ |
+| `PatientsList` modal coupling | Production path only; no `ManagesAddPatient*` on the list page | ✅ |
+| Upload Action unique logic | One shared pipeline (`DocumentFileUploader`); domain Actions are adapters (ownership/DTO/path) | ✅ |
+| Clinical-history domain clones | Shared CRUD backbone (`PatientOwnedCrud` + `ForwardsPatientOwnedCrud`); thin section Services | ✅ |
+| `PatientRepository` | Split by concern; no new 1:1 interfaces | ✅ |
+| New 1:1 Interfaces | 0 | ✅ keep |
+| New Concern files | Allowed only with a deleted parent ownership path or a new Livewire host | ✅ rule in force |
+| Action vs Service | Single-aggregate CRUD → Service (Sessions rule); multi-step → Action | ✅ |
 
 ---
 
@@ -544,4 +550,4 @@ Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair
 
 Do **not** chase: more 1:1 Interfaces, wrapping every Service in an Action, or dissolving Patients/Subscriptions/Therapists product domains.
 
-The branch is already mid-flight on the right structural idea (Livewire hosts + Concern seams + lean polymorphic Interfaces). The broader-view gap is **completing deletes and twin merges**, so complexity leaves the system instead of changing directory.
+The branch is already mid-flight on the right structural idea (Livewire hosts + Concern seams + lean polymorphic Interfaces). ✅ H1 dual-host purge completed for the §5 table. ✅ H2 Admin Concern split done. ✅ H3 booking algorithm shared. ✅ H4/H4b/H5 upload/clinical-history/export twins done. ✅ H6/Phase 7 CaseSessionPanel children done. ✅ H9/H10 provider + filter-debug hygiene done. The broader-view gap that remains is **Phase 8 dead weight**, so complexity leaves the system instead of changing directory.

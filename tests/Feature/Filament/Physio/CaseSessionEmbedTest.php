@@ -10,6 +10,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
+use App\Filament\Physio\Patients\Livewire\SessionTreatmentSection;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use Illuminate\Support\Facades\DB;
@@ -391,7 +392,14 @@ it('keeps the session panel read-only on a closed case', function (): void {
         ->assertSuccessful()
         ->assertDontSee('Add Payment')
         ->assertDontSee('Edit Session')
-        ->assertDontSee('Delete Session')
+        ->assertDontSee('Delete Session');
+
+    Livewire::test(SessionTreatmentSection::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->assertSuccessful()
         ->assertDontSee('Write treatment');
 });
 
@@ -412,7 +420,7 @@ it('saves treatment notes inline from the treatment section', function (): void 
         'treatment' => null,
     ]);
 
-    Livewire::test(CaseSessionPanel::class, [
+    Livewire::test(SessionTreatmentSection::class, [
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,
@@ -444,7 +452,7 @@ it('toggles the treatment section open and closed via Livewire', function (): vo
         'session_date' => now()->subDay()->format('Y-m-d'),
     ]);
 
-    Livewire::test(CaseSessionPanel::class, [
+    Livewire::test(SessionTreatmentSection::class, [
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,

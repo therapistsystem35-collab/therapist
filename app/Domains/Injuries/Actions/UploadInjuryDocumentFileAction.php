@@ -4,23 +4,21 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Services\InjuryDocumentService;
+use App\Domains\Storage\DTO\DocumentFileUsageSpec;
+use App\Domains\Storage\DTO\DocumentUploadAudit;
 use App\Domains\Storage\DTO\DocumentUploadPlan;
 use App\Domains\Storage\DTO\HashedUploadBytes;
-use App\Domains\Storage\DTO\RecordFileUsageData;
-use App\Domains\Storage\Repositories\FileUsageRepository;
-use App\Domains\Storage\Services\StorageService;
-use App\Domains\Storage\Support\DocumentUploadPipeline;
-use App\Domains\Storage\Support\DocumentUploadValidator;
+use App\Domains\Storage\Support\DocumentFileUploader;
 use App\Domains\Storage\Support\R2PathBuilder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Owns the full "therapist uploads a case document" workflow.
@@ -29,17 +27,12 @@ use InvalidArgumentException;
 final class UploadInjuryDocumentFileAction
 {
     public function __construct(
-        private readonly StorageService $storageService,
         private readonly InjuryDocumentService $injuryDocumentService,
-        private readonly FileUsageRepository $fileUsageRepository,
-        private readonly DocumentUploadPipeline $uploadPipeline,
-        private readonly AuditLogService $auditLogService,
+        private readonly DocumentFileUploader $documentFileUploader,
     ) {}
 
     public function execute(UploadInjuryDocumentFileData $data): InjuryDocument
     {
-        DocumentUploadValidator::validate($data->file);
-
         $injury = Injury::query()
             ->with('patient')
             ->findOrFail($data->injuryId);
@@ -56,27 +49,22 @@ final class UploadInjuryDocumentFileAction
         $patientId = (int) $patient->id;
         $caseId = (int) $injury->id;
 
-        $bytes = HashedUploadBytes::fromUploadedFile($data->file);
-        $stats = $this->storageService->getStats($therapistProfileId);
-
-        $document = $this->uploadPipeline->run(
+        $document = $this->documentFileUploader->upload(
+            $data->file,
             new DocumentUploadPlan(
                 therapistProfileId: $therapistProfileId,
                 uploaderIsAdmin: false,
                 uploadedBy: $data->uploadedBy,
-                existingPath: $this->findDuplicatePath($therapistUserId, $bytes->hash),
+                existingPath: null,
                 buildPath: fn (string $extension): string => R2PathBuilder::caseDocumentPath(
                     $therapistProfileId,
                     $patientId,
                     $caseId,
                     $extension,
                 ),
-                previousStatus: $stats['status'],
-                previousPercent: (float) $stats['used_percent'],
             ),
-            $bytes,
-            function (string $storagePath, HashedUploadBytes $bytes) use ($data, $patient): InjuryDocument {
-                $document = $this->injuryDocumentService->upload(
+            function (string $storagePath, HashedUploadBytes $bytes) use ($data): InjuryDocument {
+                return $this->injuryDocumentService->upload(
                     new UploadInjuryDocumentData(
                         injuryId: $data->injuryId,
                         uploadedBy: $data->uploadedBy,
@@ -89,35 +77,27 @@ final class UploadInjuryDocumentFileAction
                         fileHash: $bytes->hash,
                     ),
                 );
-
-                $this->fileUsageRepository->record(
-                    new RecordFileUsageData(
-                        userId: (int) $patient->user_id,
-                        uploadedBy: $data->uploadedBy,
-                        sourceType: 'injury_document',
-                        sourceId: (int) $document->id,
-                        fileName: $bytes->originalName,
-                        fileSize: $bytes->size,
-                        filePath: $storagePath,
-                    ),
-                );
-
-                return $document;
             },
+            new DocumentFileUsageSpec(
+                userId: (int) $patient->user_id,
+                sourceType: 'injury_document',
+            ),
+            new DocumentUploadAudit(
+                action: 'injury.document_uploaded',
+                context: [
+                    'injury_id' => $caseId,
+                    'category' => $data->category,
+                ],
+            ),
+            duplicatePathResolver: fn (HashedUploadBytes $bytes): ?string => $this->findDuplicatePath(
+                $therapistUserId,
+                $bytes->hash,
+            ),
         );
 
-        $this->auditLogService->log(
-            'injury.document_uploaded',
-            $document,
-            $data->uploadedBy,
-            [],
-            [
-                'injury_id' => $caseId,
-                'file_name' => $bytes->originalName,
-                'file_size' => $bytes->size,
-                'category' => $data->category,
-            ],
-        );
+        if (! $document instanceof InjuryDocument) {
+            throw new RuntimeException('Expected InjuryDocument from upload pipeline.');
+        }
 
         return $document;
     }

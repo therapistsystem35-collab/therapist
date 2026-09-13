@@ -23,8 +23,10 @@ use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use App\Filament\Physio\Livewire\PhysioSettingsLocationsTab;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
 use App\Filament\Physio\Patients\Livewire\SessionPaymentModal;
+use App\Filament\Physio\Patients\Livewire\SessionTreatmentSection;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Illuminate\Support\Facades\Gate;
@@ -262,6 +264,20 @@ describe('Cases and Sessions cross-tenant IDOR protection', function (): void {
 
         // SessionExerciseLogModal mount forbidden
         Livewire::test(SessionExerciseLogModal::class, [
+            'patientId' => $patient->id,
+            'caseId' => $case->id,
+            'sessionId' => $session->id,
+        ])->assertForbidden();
+
+        // SessionTreatmentSection mount forbidden
+        Livewire::test(SessionTreatmentSection::class, [
+            'patientId' => $patient->id,
+            'caseId' => $case->id,
+            'sessionId' => $session->id,
+        ])->assertForbidden();
+
+        // SessionAssignedTemplates mount forbidden
+        Livewire::test(SessionAssignedTemplates::class, [
             'patientId' => $patient->id,
             'caseId' => $case->id,
             'sessionId' => $session->id,

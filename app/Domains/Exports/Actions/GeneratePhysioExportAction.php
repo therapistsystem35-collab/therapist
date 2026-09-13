@@ -81,8 +81,7 @@ final class GeneratePhysioExportAction
             $request->export_type->extension(),
         );
 
-        $this->exportLifecycle->putPrivateObject($r2Path, $result['contents']);
-        $this->exportLifecycle->markReady($request, $r2Path, [
+        $this->exportLifecycle->completeWithContents($request, $r2Path, $result['contents'], [
             'file_name' => $result['file_name'],
             'mime_type' => $result['mime_type'],
         ]);

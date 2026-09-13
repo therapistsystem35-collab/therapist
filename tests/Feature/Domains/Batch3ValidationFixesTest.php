@@ -20,10 +20,10 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use App\Filament\Admin\Pages\SubscriptionPlans;
 use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab;
-use App\Filament\Admin\Pages\Therapist\Therapists;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
@@ -99,7 +99,7 @@ describe('Batch 3 - therapist phone normalization', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', validTherapistCreatePayload((int) $plan->id, [
                 'email' => 'spaced-phone@example.test',
                 'phone' => '+961 71 110 001',
@@ -261,7 +261,7 @@ describe('Batch 3 - therapist create plan guard', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', validTherapistCreatePayload((int) $plan->id, [
                 'email' => 'inactive-plan@example.test',
             ]));
@@ -318,7 +318,7 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 });
 
-describe('Batch 3 - Therapists list updateTherapist validation', function (): void {
+describe('Batch 3 - Admin therapist profile updateTherapistData validation', function (): void {
     it('rejects invalid phone the same way therapist details edit does', function (): void {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->therapist()->create([
@@ -332,8 +332,8 @@ describe('Batch 3 - Therapists list updateTherapist validation', function (): vo
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
-            ->call('updateTherapist', (int) $profile->id, [
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
+            ->call('updateTherapistData', [
                 'first_name' => 'List',
                 'middle_name' => '',
                 'last_name' => 'Edit',
@@ -343,7 +343,8 @@ describe('Batch 3 - Therapists list updateTherapist validation', function (): vo
                 'type' => TherapistType::PhysicalTherapist->value,
                 'license_nb' => '',
                 'clinic_address' => '',
-            ]);
+            ])
+            ->assertHasErrors(['editData.phone']);
 
         expect($user->fresh()->phone)->toBe('+96171110088');
     });
@@ -356,7 +357,7 @@ describe('Batch 3 - license and name server-side patterns', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', validTherapistCreatePayload((int) $plan->id, [
                 'email' => 'bad-license@example.test',
                 'license_nb' => 'LIC@123',

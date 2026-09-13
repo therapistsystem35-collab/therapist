@@ -1,4 +1,4 @@
-<div class="therapist-details__tab-panel" wire:key="admin-therapist-activity-tab-{{ $therapistId }}">
+<div class="therapist-details__tab-island" wire:key="admin-therapist-activity-tab-{{ $therapistId }}">
     @include('filament.admin.TherapistPage.partials.therapist-whatsapp-usage-section', [
         'reminderMode' => $reminderMode,
         'reminderModeLabel' => $reminderModeLabel,

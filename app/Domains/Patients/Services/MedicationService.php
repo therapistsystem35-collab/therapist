@@ -9,27 +9,23 @@ use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Repositories\MedicationRepository;
-use Illuminate\Database\Eloquent\Collection;
+use App\Domains\Patients\Services\Concerns\ForwardsPatientOwnedCrud;
 
+/**
+ * @phpstan-use ForwardsPatientOwnedCrud<MedicationHistory, MedicationRepository>
+ */
 class MedicationService
 {
+    /** @use ForwardsPatientOwnedCrud<MedicationHistory, MedicationRepository> */
+    use ForwardsPatientOwnedCrud;
+
     public function __construct(
         private readonly MedicationRepository $medicationRepository,
     ) {}
 
-    public function listForPatient(int $patientUserId): Collection
+    protected function patientOwnedRepository(): MedicationRepository
     {
-        return $this->medicationRepository->listForPatient($patientUserId);
-    }
-
-    public function countForPatient(int $patientUserId): int
-    {
-        return $this->medicationRepository->countForPatient($patientUserId);
-    }
-
-    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
-    {
-        return $this->medicationRepository->paginateForPatient($patientUserId, $page, $perPage);
+        return $this->medicationRepository;
     }
 
     public function create(CreateMedicationData $data): MedicationHistory
@@ -57,16 +53,6 @@ class MedicationService
             'start_date' => $data->startDate,
             'end_date' => $data->endDate,
         ]);
-    }
-
-    public function delete(MedicationHistory $medication): void
-    {
-        $this->medicationRepository->delete($medication);
-    }
-
-    public function findById(int $id): ?MedicationHistory
-    {
-        return $this->medicationRepository->findById($id);
     }
 
     private function assertValidDateRange(?string $startDate, ?string $endDate): void

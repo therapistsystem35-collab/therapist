@@ -1,5 +1,5 @@
 <div
-    class="therapist-details__tab-panel"
+    class="therapist-details__tab-island"
     data-admin-therapist-profile-tab
     wire:key="admin-therapist-profile-tab-{{ $therapistId }}"
 >

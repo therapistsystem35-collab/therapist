@@ -4,31 +4,26 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Services\PatientDocumentService;
+use App\Domains\Storage\DTO\DocumentFileUsageSpec;
+use App\Domains\Storage\DTO\DocumentUploadAudit;
 use App\Domains\Storage\DTO\DocumentUploadPlan;
 use App\Domains\Storage\DTO\HashedUploadBytes;
-use App\Domains\Storage\DTO\RecordFileUsageData;
-use App\Domains\Storage\Repositories\FileUsageRepository;
-use App\Domains\Storage\Services\StorageService;
-use App\Domains\Storage\Support\DocumentUploadPipeline;
-use App\Domains\Storage\Support\DocumentUploadValidator;
+use App\Domains\Storage\Support\DocumentFileUploader;
 use App\Domains\Storage\Support\R2PathBuilder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 final class UploadPatientDocumentFileAction
 {
     public function __construct(
-        private readonly StorageService $storageService,
         private readonly PatientDocumentService $patientDocumentService,
-        private readonly FileUsageRepository $fileUsageRepository,
-        private readonly DocumentUploadPipeline $uploadPipeline,
-        private readonly AuditLogService $auditLogService,
+        private readonly DocumentFileUploader $documentFileUploader,
     ) {}
 
     public function execute(
@@ -38,30 +33,24 @@ final class UploadPatientDocumentFileAction
         string $category,
         int $uploadedBy,
     ): PatientDocument {
-        DocumentUploadValidator::validate($file);
-
         $patient = Patient::query()->findOrFail($patientId);
-        $bytes = HashedUploadBytes::fromUploadedFile($file);
+        $therapistUserId = (int) $patient->therapist_id;
 
-        $stats = $this->storageService->getStats($therapistProfileId);
-
-        $document = $this->uploadPipeline->run(
+        $document = $this->documentFileUploader->upload(
+            $file,
             new DocumentUploadPlan(
                 therapistProfileId: $therapistProfileId,
                 uploaderIsAdmin: false,
                 uploadedBy: $uploadedBy,
-                existingPath: $this->findDuplicatePath((int) $patient->therapist_id, $bytes->hash),
+                existingPath: null,
                 buildPath: fn (string $extension): string => R2PathBuilder::patientDocumentPath(
                     $therapistProfileId,
                     $patientId,
                     $extension,
                 ),
-                previousStatus: $stats['status'],
-                previousPercent: (float) $stats['used_percent'],
             ),
-            $bytes,
             function (string $storagePath, HashedUploadBytes $bytes) use ($patient, $uploadedBy, $category): PatientDocument {
-                $document = $this->patientDocumentService->upload(
+                return $this->patientDocumentService->upload(
                     new UploadPatientDocumentData(
                         patientUserId: (int) $patient->user_id,
                         uploadedBy: $uploadedBy,
@@ -74,35 +63,27 @@ final class UploadPatientDocumentFileAction
                         fileHash: $bytes->hash,
                     ),
                 );
-
-                $this->fileUsageRepository->record(
-                    new RecordFileUsageData(
-                        userId: (int) $patient->user_id,
-                        uploadedBy: $uploadedBy,
-                        sourceType: 'patient_document',
-                        sourceId: (int) $document->id,
-                        fileName: $bytes->originalName,
-                        fileSize: $bytes->size,
-                        filePath: $storagePath,
-                    ),
-                );
-
-                return $document;
             },
+            new DocumentFileUsageSpec(
+                userId: (int) $patient->user_id,
+                sourceType: 'patient_document',
+            ),
+            new DocumentUploadAudit(
+                action: 'patient.document_uploaded',
+                context: [
+                    'patient_id' => $patientId,
+                    'category' => $category !== '' ? $category : null,
+                ],
+            ),
+            duplicatePathResolver: fn (HashedUploadBytes $bytes): ?string => $this->findDuplicatePath(
+                $therapistUserId,
+                $bytes->hash,
+            ),
         );
 
-        $this->auditLogService->log(
-            'patient.document_uploaded',
-            $document,
-            $uploadedBy,
-            [],
-            [
-                'patient_id' => $patientId,
-                'file_name' => $bytes->originalName,
-                'file_size' => $bytes->size,
-                'category' => $category !== '' ? $category : null,
-            ],
-        );
+        if (! $document instanceof PatientDocument) {
+            throw new RuntimeException('Expected PatientDocument from upload pipeline.');
+        }
 
         return $document;
     }

@@ -11,6 +11,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals;
+use App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
@@ -204,7 +205,9 @@ describe('Closed case read-only — session panel', function (): void {
             ->call('editSession')
             ->assertNotified()
             ->call('saveSession')
-            ->assertNotified()
+            ->assertNotified();
+
+        Livewire::test(SessionAssignedTemplates::class, $params)
             ->call('openAssignTemplateModal')
             ->set('assignPickerTemplateId', 1)
             ->call('assignSelectedTemplate')

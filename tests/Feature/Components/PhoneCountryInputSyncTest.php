@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
 
@@ -50,7 +50,7 @@ it('creates a therapist from an immediately submitted Lebanon phone value', func
 
     $this->actingAs($admin);
 
-    $component = Livewire::test(Therapists::class)
+    $component = Livewire::test(AdminTherapistCreateModal::class)
         ->set('createData.phone', '+96181995013')
         ->call('submitNewTherapist', [
             'email' => 'immediate-phone-sync@example.test',

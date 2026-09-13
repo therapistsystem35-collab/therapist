@@ -68,4 +68,26 @@ final class SharedExportLifecycle
             ...$extra,
         ])->save();
     }
+
+    /**
+     * Put bytes then mark Ready (physio typed exports).
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function completeWithContents(Model $request, string $r2Path, mixed $contents, array $extra = []): void
+    {
+        $this->putPrivateObject($r2Path, $contents);
+        $this->markReady($request, $r2Path, $extra);
+    }
+
+    /**
+     * Stream a local file then mark Ready (therapist ZIP exports).
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function completeWithLocalFile(Model $request, string $r2Path, string $localPath, array $extra = []): void
+    {
+        $this->putPrivateLocalFile($r2Path, $localPath);
+        $this->markReady($request, $r2Path, $extra);
+    }
 }

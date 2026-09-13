@@ -6,6 +6,7 @@
     alpine-close-method="closeEditTherapistModal"
     lock-when="editSubmitting"
     dialog-id="edit-therapist-modal"
+    :teleport="true"
 >
         <form id="et-form" x-on:submit.prevent="submitEditTherapist($el)">
             <fieldset class="tm-form-body" x-bind:disabled="editSubmitting">

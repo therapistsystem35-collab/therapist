@@ -12,14 +12,13 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
+use App\Filament\Physio\Livewire\Concerns\ResolvesAppointmentBookingLocations;
 use App\Filament\Physio\Support\AppointmentDetailPayload;
 use BackedEnum;
 use Carbon\Carbon;
@@ -33,6 +32,7 @@ class Appointments extends Page
     use ManagesAppointmentDetail;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
+    use ResolvesAppointmentBookingLocations;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
@@ -131,20 +131,6 @@ class Appointments extends Page
     protected function therapistId(): int
     {
         return (int) auth()->id();
-    }
-
-    /**
-     * Default clinic location id for calendar Alpine booking drafts.
-     * Booking mutations themselves live on AppointmentBookingModal.
-     */
-    public function defaultTherapistLocationId(): string
-    {
-        $locations = app(TherapistLocationService::class)
-            ->locationsForTherapistUser(auth()->user())
-            ->sortByDesc('is_default')
-            ->values();
-
-        return AppointmentBookingComposer::defaultLocationId($locations);
     }
 
     // ─── Stat card helpers — cached for 30s per therapist ─────────────────────

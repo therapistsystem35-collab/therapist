@@ -4,14 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
-use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
-use App\Domains\Therapists\Actions\CreateTherapistAction;
-use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistService;
-use App\Filament\Admin\Concerns\ManagesAdminTherapistCreate;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
@@ -27,7 +22,6 @@ class Therapists extends Page
 {
     use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
-    use ManagesAdminTherapistCreate;
     use WithPagination;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
@@ -69,32 +63,16 @@ class Therapists extends Page
     public string $draftEndingWithin = 'all';
 
     // ── Injected via constructor ──
-    protected CreateTherapistAction $createAction;
-
-    protected UpdateTherapistAction $updateAction;
-
     protected TherapistService $therapistService;
 
     protected TherapistRepository $therapistRepository;
 
-    protected DiscountSubscriptionPlanRepository $discountRepository;
-
-    protected SubscriptionPlanRepository $planRepository;
-
     public function boot(
-        CreateTherapistAction $createAction,
-        UpdateTherapistAction $updateAction,
         TherapistService $therapistService,
         TherapistRepository $therapistRepository,
-        DiscountSubscriptionPlanRepository $discountRepository,
-        SubscriptionPlanRepository $planRepository,
     ): void {
-        $this->createAction = $createAction;
-        $this->updateAction = $updateAction;
         $this->therapistService = $therapistService;
         $this->therapistRepository = $therapistRepository;
-        $this->discountRepository = $discountRepository;
-        $this->planRepository = $planRepository;
     }
 
     #[On('admin-therapist-directory-changed')]

@@ -29,7 +29,13 @@ it('mounts each admin therapist details tab island and lazy-loads quota/activity
         ->assertSet('activeTab', 'quota')
         ->call('loadTab', 'activity')
         ->assertSet('loadedTabs.activity', true)
-        ->assertSet('activeTab', 'activity');
+        ->assertSet('activeTab', 'activity')
+        ->call('loadTab', 'profile')
+        ->assertSet('activeTab', 'profile')
+        ->call('loadTab', 'subscription')
+        ->assertSet('activeTab', 'subscription')
+        ->call('loadTab', 'profile')
+        ->assertSet('activeTab', 'profile');
 
     Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
         ->assertSet('therapistId', (int) $profile->id)
