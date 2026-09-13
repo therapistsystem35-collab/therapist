@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Backup\Services;
 
-use App\Core\Logging\LogRedactor;
 use App\Core\Backup\Exceptions\BackupFailedException;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Throwable;

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 
 it('rejects create when both practice settings are false', function (): void {

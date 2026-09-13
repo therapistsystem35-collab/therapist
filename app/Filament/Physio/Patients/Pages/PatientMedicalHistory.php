@@ -6,12 +6,12 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\PatientSleepPatternRules;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Services\SurgicalHistoryService;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\PatientSleepPatternRules;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Patients\Concerns\ClearsMedicalHistorySiblingUi;

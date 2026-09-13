@@ -6,16 +6,15 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Core\Security\Interface\Services\ITurnstileService;
 use App\Core\Security\Services\TurnstileService;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -335,8 +334,8 @@ describe('scenario 4 — expired or replayed token (timeout-or-duplicate)', func
         $user = User::factory()->create(['login_attempts' => 0]);
 
         test()->post(route('login.store'), [
-            'email'                => $user->email,
-            'password'             => 'password',
+            'email' => $user->email,
+            'password' => 'password',
             'cf-turnstile-response' => 'stale-token',
         ])
             ->assertRedirect(route('login'))
@@ -353,7 +352,7 @@ describe('scenario 4 — expired or replayed token (timeout-or-duplicate)', func
 
         test()->from(route('password.request'))
             ->post(route('password.email'), [
-                'input'                 => 'user@theralink.test',
+                'input' => 'user@theralink.test',
                 'cf-turnstile-response' => 'stale-token',
             ])
             ->assertRedirect(route('password.request'))
@@ -366,12 +365,12 @@ describe('scenario 4 — expired or replayed token (timeout-or-duplicate)', func
         bindRealTurnstileService();
         fakeCloudflareSiteverifyWithError('timeout-or-duplicate');
 
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
+        $user = User::factory()->patient()->create(['account_claimed_at' => null]);
         $token = activationTokenFor($user);
         $originalHash = (string) $user->password;
 
         test()->post(route('activate.store', ['token' => $token]), [
-            'password'              => 'SecurePass1!',
+            'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',
             'cf-turnstile-response' => 'stale-token',
         ])->assertOk();
@@ -389,8 +388,8 @@ describe('scenario 5 — siteverify unreachable (B1 reliability hardening)', fun
         $user = User::factory()->create(['login_attempts' => 0]);
 
         test()->post(route('login.store'), [
-            'email'                => $user->email,
-            'password'             => 'password',
+            'email' => $user->email,
+            'password' => 'password',
             'cf-turnstile-response' => 'any-token',
         ])
             ->assertRedirect(route('login'))
@@ -407,7 +406,7 @@ describe('scenario 5 — siteverify unreachable (B1 reliability hardening)', fun
 
         test()->from(route('password.request'))
             ->post(route('password.email'), [
-                'input'                 => 'user@theralink.test',
+                'input' => 'user@theralink.test',
                 'cf-turnstile-response' => 'any-token',
             ])
             ->assertRedirect(route('password.request'))
@@ -420,12 +419,12 @@ describe('scenario 5 — siteverify unreachable (B1 reliability hardening)', fun
         bindRealTurnstileService();
         fakeCloudflareSiteverifyTimeout();
 
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
+        $user = User::factory()->patient()->create(['account_claimed_at' => null]);
         $token = activationTokenFor($user);
         $originalHash = (string) $user->password;
 
         test()->post(route('activate.store', ['token' => $token]), [
-            'password'              => 'SecurePass1!',
+            'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',
             'cf-turnstile-response' => 'any-token',
         ])->assertOk();
@@ -445,8 +444,8 @@ describe('scenario 7 — valid turnstile token, wrong password increments lockou
         // Fortify redirects back to url()->previous(); set it via from() so the redirect
         // target is predictable. The key assertion is that login_attempts increments.
         test()->from(route('login'))->post(route('login.store'), [
-            'email'                => $user->email,
-            'password'             => 'wrong-password',
+            'email' => $user->email,
+            'password' => 'wrong-password',
             'cf-turnstile-response' => 'cloudflare-valid-token',
         ])->assertRedirect(route('login'));
 
@@ -498,8 +497,8 @@ describe('scenario 9 — failure logging (B4)', function (): void {
         });
 
         test()->post(route('login.store'), [
-            'email'                => 'attacker@evil.test',
-            'password'             => 'guess',
+            'email' => 'attacker@evil.test',
+            'password' => 'guess',
             'cf-turnstile-response' => 'garbage',
         ]);
 
@@ -523,8 +522,8 @@ describe('scenario 9 — failure logging (B4)', function (): void {
         });
 
         test()->post(route('login.store'), [
-            'email'                => 'user@theralink.test',
-            'password'             => 'p',
+            'email' => 'user@theralink.test',
+            'password' => 'p',
             'cf-turnstile-response' => 'any-token',
         ]);
 
@@ -550,7 +549,7 @@ describe('scenario 9 — failure logging (B4)', function (): void {
 
         test()->from(route('password.request'))
             ->post(route('password.email'), [
-                'input'                 => 'attacker@evil.test',
+                'input' => 'attacker@evil.test',
                 'cf-turnstile-response' => 'garbage',
             ]);
 
@@ -564,7 +563,7 @@ describe('scenario 9 — failure logging (B4)', function (): void {
         bindRealTurnstileService();
         fakeCloudflareSiteverify(success: false);
 
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
+        $user = User::factory()->patient()->create(['account_claimed_at' => null]);
         $token = activationTokenFor($user);
 
         /** @var list<MessageLogged> $captured */
@@ -576,7 +575,7 @@ describe('scenario 9 — failure logging (B4)', function (): void {
         });
 
         test()->post(route('activate.store', ['token' => $token]), [
-            'password'              => 'SecurePass1!',
+            'password' => 'SecurePass1!',
             'password_confirmation' => 'SecurePass1!',
             'cf-turnstile-response' => 'garbage',
         ]);

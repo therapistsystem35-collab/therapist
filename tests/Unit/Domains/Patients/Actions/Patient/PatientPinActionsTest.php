@@ -12,9 +12,9 @@ use App\Domains\Patients\DTO\Patient\ReorderPinnedPatientsData;
 use App\Domains\Patients\DTO\Patient\UnpinPatientData;
 use App\Domains\Patients\Exceptions\InvalidPinnedPatientOrderException;
 use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Users\Models\User;
 
@@ -148,7 +148,7 @@ it('orders pinned patients first on the default list and ignores pin order when 
 
     $repo = app(PatientRepository::class);
 
-    $defaultPage = $repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(), 20);
+    $defaultPage = $repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData, 20);
     $defaultIds = collect($defaultPage->items())->pluck('id')->all();
 
     expect($defaultIds[0])->toBe((int) $pinnedFirst->id)

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\PatientPortal\DTO\PatientCaseReportEmailRecipientData;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
+
 final class PatientCaseReportEmailRecipientResolver
 {
     public function __construct(

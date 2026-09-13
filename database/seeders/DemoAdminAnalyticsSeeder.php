@@ -14,7 +14,6 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;

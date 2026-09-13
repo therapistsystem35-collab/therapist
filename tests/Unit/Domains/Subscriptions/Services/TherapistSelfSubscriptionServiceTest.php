@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -9,8 +11,6 @@ use App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;

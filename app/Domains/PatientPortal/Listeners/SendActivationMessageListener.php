@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Listeners;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Automation\Actions\SendPatientActivationMessageAction;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Models\Patient;
 
 /**
  * Patient portal activation WhatsApp is intentionally never gated by subscription plan features.

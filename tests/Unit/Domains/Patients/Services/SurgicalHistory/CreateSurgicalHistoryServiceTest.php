@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Patients\Services\SurgicalHistoryService;
 use Illuminate\Support\Facades\DB;
 
 it('creates a surgical history record with correct fields', function () {

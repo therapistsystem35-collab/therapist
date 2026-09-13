@@ -6,6 +6,4 @@ namespace App\Domains\Sessions\Exceptions;
 
 use RuntimeException;
 
-class InvalidSessionStateException extends RuntimeException
-{
-}
+class InvalidSessionStateException extends RuntimeException {}

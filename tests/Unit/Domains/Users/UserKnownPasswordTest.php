@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
 use Illuminate\Support\Facades\Hash;
 
 it('reports no known password for unactivated token-path accounts', function (): void {

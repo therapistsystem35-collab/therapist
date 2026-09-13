@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Services\AuditLogService;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Throwable;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SubscriptionExpiryWhatsAppSenderService
 {

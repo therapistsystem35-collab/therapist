@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
-use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Sessions\Repositories\SessionRepository;

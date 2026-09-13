@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Services\RehabilitationService;
 
 it('updates rehabilitation fields in the database', function () {
     $record = PreviousRehabilation::factory()->create(['condition' => 'Old']);

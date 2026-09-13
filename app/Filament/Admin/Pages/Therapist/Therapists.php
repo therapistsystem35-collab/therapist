@@ -8,11 +8,10 @@ use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
-use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Repositories\TherapistRepository;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Filament\Admin\Concerns\ManagesAdminTherapistCreate;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
@@ -69,7 +68,6 @@ class Therapists extends Page
     public string $draftPlanId = 'all';
 
     public string $draftEndingWithin = 'all';
-
 
     // ── Injected via constructor ──
     protected CreateTherapistAction $createAction;

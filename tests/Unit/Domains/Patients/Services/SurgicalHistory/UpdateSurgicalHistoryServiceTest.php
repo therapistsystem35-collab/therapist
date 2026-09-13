@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Patients\Services\SurgicalHistoryService;
 
 it('updates surgical history fields in the database', function () {
     $record = SurgicalHistory::factory()->create(['surgery_name' => 'Old']);

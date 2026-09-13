@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Phase 2 — Public site smoke journeys.
  */
-
 test('public home landing renders hero copy', function (): void {
     visit('/en/home')
         ->assertSee('Connecting therapists and patients')

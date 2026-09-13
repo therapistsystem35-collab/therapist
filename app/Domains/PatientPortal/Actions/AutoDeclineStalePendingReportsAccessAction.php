@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Services\AuditLogService;
 
 final class AutoDeclineStalePendingReportsAccessAction
 {

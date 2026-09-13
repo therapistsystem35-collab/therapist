@@ -3,9 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
-use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 

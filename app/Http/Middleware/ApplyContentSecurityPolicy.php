@@ -72,7 +72,7 @@ final class ApplyContentSecurityPolicy
             $this->fontSrc(),
             $this->imgSrc(),
             $this->connectSrc(),
-            "frame-src https://challenges.cloudflare.com",
+            'frame-src https://challenges.cloudflare.com',
             "frame-ancestors 'self'",
             "script-src-attr 'none'",
         ];

@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;

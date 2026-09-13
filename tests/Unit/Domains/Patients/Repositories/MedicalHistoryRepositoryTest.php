@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 
 it('does not return medical history belonging to another patient', function () {
     $patient1 = makePatient();

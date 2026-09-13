@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Actions\ExportMonthlyNeglectedCasesReportAction;
 use App\Domains\Patients\DTO\Patient\MonthlyNeglectedCasesReportResultData;
 use App\Domains\Patients\Repositories\MonthlyNeglectedCasesReportDeliveryRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Services\LaravelMonthlyNeglectedCasesMailer;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;

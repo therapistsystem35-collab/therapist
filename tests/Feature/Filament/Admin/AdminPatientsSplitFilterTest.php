@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients;
@@ -55,7 +55,7 @@ describe('admin patients split filters — repository', function (): void {
         $closedIds = $repo->listAllWithFilters(new AdminPatientFilterData(caseStatusFilter: 'closed'))
             ->pluck('id')
             ->all();
-        $allIds = $repo->listAllWithFilters(new AdminPatientFilterData())
+        $allIds = $repo->listAllWithFilters(new AdminPatientFilterData)
             ->pluck('id')
             ->all();
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 
 it('persists a subscription plan through the action', function () {
     $dto = new CreateSubscriptionPlanDTO(

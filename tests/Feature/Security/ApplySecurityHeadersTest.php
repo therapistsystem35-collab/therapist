@@ -6,7 +6,7 @@ use App\Http\Middleware\ApplySecurityHeaders;
 use Illuminate\Http\Request;
 
 it('sets baseline security headers on every response', function (): void {
-    $middleware = new ApplySecurityHeaders();
+    $middleware = new ApplySecurityHeaders;
     $request = Request::create('/en/home', 'GET');
 
     $response = $middleware->handle($request, static fn () => response('ok'));
@@ -23,7 +23,7 @@ it('sets HSTS only in production on secure requests', function (): void {
     app()['env'] = 'production';
 
     try {
-        $middleware = new ApplySecurityHeaders();
+        $middleware = new ApplySecurityHeaders;
         $request = Request::create('https://theralink.cloud/en/home', 'GET');
 
         $response = $middleware->handle($request, static fn () => response('ok'));
@@ -40,7 +40,7 @@ it('does not set HSTS in production on insecure requests', function (): void {
     app()['env'] = 'production';
 
     try {
-        $middleware = new ApplySecurityHeaders();
+        $middleware = new ApplySecurityHeaders;
         $request = Request::create('http://theralink.cloud/en/home', 'GET');
 
         $response = $middleware->handle($request, static fn () => response('ok'));

@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
-use App\Domains\Patients\Models\Patient;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
-use Filament\Panel;
 use Filament\Pages\Page;
+use Filament\Panel;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
@@ -52,7 +52,7 @@ class Dashboard extends Page
         $therapistUserId = (int) (auth()->id() ?? 0);
 
         if ($therapistUserId === 0) {
-            return new Collection();
+            return new Collection;
         }
 
         return app(PatientRepository::class)
@@ -106,7 +106,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        $today   = Carbon::now()->format('Y-m-d');
+        $today = Carbon::now()->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_today_count",
@@ -134,9 +134,9 @@ class Dashboard extends Page
             Carbon::now()->addSeconds(30),
             fn (): int => app(AppointmentRepository::class)->countForRange(
                 therapistId: $therapistUserId,
-                start:       $today,
-                end:         $weekEnd,
-                status:      AppointmentStatus::Scheduled->value,
+                start: $today,
+                end: $weekEnd,
+                status: AppointmentStatus::Scheduled->value,
             ),
         );
     }
@@ -153,16 +153,16 @@ class Dashboard extends Page
         }
 
         $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
-        $weekEnd   = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_missed_week",
             Carbon::now()->addSeconds(30),
             fn (): int => app(AppointmentRepository::class)->countByStatusForWeek(
                 therapistId: $therapistUserId,
-                status:      AppointmentStatus::Missed,
-                start:       $weekStart,
-                end:         $weekEnd,
+                status: AppointmentStatus::Missed,
+                start: $weekStart,
+                end: $weekEnd,
             ),
         );
     }
@@ -178,12 +178,12 @@ class Dashboard extends Page
         $therapistUserId = (int) (auth()->id() ?? 0);
 
         if ($therapistUserId === 0) {
-            return new Collection();
+            return new Collection;
         }
 
         return app(AppointmentRepository::class)->getForDate(
             therapistId: $therapistUserId,
-            date:        Carbon::now()->format('Y-m-d'),
+            date: Carbon::now()->format('Y-m-d'),
         );
     }
 

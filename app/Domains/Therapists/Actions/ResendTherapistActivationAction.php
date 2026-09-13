@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Services\UserAccountStatusService;

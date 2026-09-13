@@ -4,23 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
-use App\Core\ExceptionHandling\SystemErrorReporter;
-use App\Core\Health\Listeners\CheckDependencyHealth;
-use App\Core\Logging\LogRedactor;
-use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
-use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
-use App\Domains\PatientPortal\Listeners\QueueCaseReportEmailOnCaseClosedListener;
-use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
-use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
-use App\Domains\Patients\Events\PatientTherapistCountIncreased;
-use App\Domains\Injuries\Events\CaseClosedWithReport;
-use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
-use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
-use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
-use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
-use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
-use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Core\Audit\Events\LoginAccountBlocked;
 use App\Core\Audit\Events\LoginAccountLocked;
 use App\Core\Audit\Listeners\RecordAdminUserAuditLogs;
@@ -28,11 +11,28 @@ use App\Core\Audit\Listeners\RecordLoginAuditLogs;
 use App\Core\Audit\Listeners\RecordPaymentAmountAuditLogs;
 use App\Core\Audit\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Core\Audit\Listeners\UpdateLastLoginAt;
+use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
+use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\Health\Listeners\CheckDependencyHealth;
+use App\Core\Logging\LogRedactor;
+use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
+use App\Domains\Injuries\Events\CaseClosedWithReport;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
+use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
+use App\Domains\PatientPortal\Listeners\QueueCaseReportEmailOnCaseClosedListener;
+use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
+use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
+use App\Domains\Patients\Events\PatientTherapistCountIncreased;
+use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
+use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
+use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
+use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
+use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
-use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
 use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
 use Illuminate\Auth\Events\Failed;
@@ -62,7 +62,8 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\Security\Interface\Services\ITurnstileService::class,
             function ($app) {
                 if ($app->environment('testing')) {
-                    return new class implements \App\Core\Security\Interface\Services\ITurnstileService {
+                    return new class implements \App\Core\Security\Interface\Services\ITurnstileService
+                    {
                         public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
                         {
                             return new \App\Core\Security\DTO\TurnstileVerificationResult(
@@ -72,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
                     };
                 }
 
-                return new \App\Core\Security\Services\TurnstileService();
+                return new \App\Core\Security\Services\TurnstileService;
             },
         );
     }

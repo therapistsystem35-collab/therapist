@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\Models\FileUsage;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 it('deletes the R2 file when no other document shares the file_path', function (): void {

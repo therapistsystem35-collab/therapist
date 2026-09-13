@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Listeners;
 
-use App\Core\Auth\Services\LoginAttemptService;
-use App\Core\Logging\LogRedactor;
 use App\Core\Audit\Events\LoginAccountBlocked;
 use App\Core\Audit\Events\LoginAccountLocked;
 use App\Core\Audit\Services\AuditLogService;
+use App\Core\Auth\Services\LoginAttemptService;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Events\Failed;
 
@@ -95,5 +95,4 @@ final class RecordLoginAuditLogs
             ],
         );
     }
-
 }

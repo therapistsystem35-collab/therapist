@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Services;
 
+use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Domains\Analytics\Admin\DTO\TherapistWhatsAppUsageDTO;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDateRangeResolver;
-use App\Core\Audit\Repositories\AuditLogRepository;
 use Carbon\Carbon;
 
 /**

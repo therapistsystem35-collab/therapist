@@ -5,15 +5,15 @@ declare(strict_types=1);
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 });
 
 function sessionPaymentSumTherapist(string $email): User

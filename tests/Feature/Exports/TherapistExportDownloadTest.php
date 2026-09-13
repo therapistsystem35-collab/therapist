@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;

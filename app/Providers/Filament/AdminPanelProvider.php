@@ -6,6 +6,8 @@ use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Http\Controllers\Exports\AdminExportController;
+use App\Http\Controllers\Exports\TherapistExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -23,8 +25,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Http\Controllers\Exports\AdminExportController;
-use App\Http\Controllers\Exports\TherapistExportDownloadController;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -36,8 +36,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin-dashboard')
             ->login(false)
             ->brandName('TheraLink')
-            ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
+            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#3E6AB3',

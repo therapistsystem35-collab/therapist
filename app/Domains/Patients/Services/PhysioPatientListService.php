@@ -49,7 +49,7 @@ final class PhysioPatientListService
 
     public function countCaseloadForTherapist(int $therapistUserId): int
     {
-        return $this->countForTherapist($therapistUserId, new PhysioPatientListFilterData());
+        return $this->countForTherapist($therapistUserId, new PhysioPatientListFilterData);
     }
 
     public function countOpenCasesForTherapist(int $therapistUserId): int

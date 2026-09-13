@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use Carbon\Carbon;
 
 /**

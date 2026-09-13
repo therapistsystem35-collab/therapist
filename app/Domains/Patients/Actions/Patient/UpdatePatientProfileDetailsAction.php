@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Support\NameCasing;
 
 class UpdatePatientProfileDetailsAction

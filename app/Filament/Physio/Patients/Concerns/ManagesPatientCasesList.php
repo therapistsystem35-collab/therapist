@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Domains\Injuries\Actions\CreateCaseAction;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\StoreCaseRules;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Models\Patient;
 use Filament\Notifications\Notification;

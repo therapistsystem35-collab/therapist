@@ -13,9 +13,9 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Messages\Clinical\ClinicalMessageBuilder;
 use App\Domains\Notifications\Messages\Discipline\Physio\PhysioMessageBuilder;
 use App\Domains\Notifications\Messages\System\SystemMessageBuilder;
-use App\Domains\Notifications\Recipients\RequestingUserRecipientResolver;
 use App\Domains\Notifications\Recipients\AdminRecipientResolver;
 use App\Domains\Notifications\Recipients\PatientRecipientResolver;
+use App\Domains\Notifications\Recipients\RequestingUserRecipientResolver;
 use App\Domains\Notifications\Recipients\TherapistRecipientResolver;
 use App\Domains\Notifications\Routing\Rules\Clinical\ClinicalNotificationRules;
 use App\Domains\Notifications\Routing\Rules\Discipline\PhysioNotificationRules;
@@ -36,22 +36,22 @@ final class NotificationRouter
     public function __construct()
     {
         $this->rules = [
-            new SystemNotificationRules(),
-            new ClinicalNotificationRules(),
-            new PhysioNotificationRules(),
+            new SystemNotificationRules,
+            new ClinicalNotificationRules,
+            new PhysioNotificationRules,
         ];
 
         $this->resolvers = [
-            'therapist' => new TherapistRecipientResolver(),
-            'admin'     => new AdminRecipientResolver(),
-            'patient'   => new PatientRecipientResolver(),
-            'requesting_user' => new RequestingUserRecipientResolver(),
+            'therapist' => new TherapistRecipientResolver,
+            'admin' => new AdminRecipientResolver,
+            'patient' => new PatientRecipientResolver,
+            'requesting_user' => new RequestingUserRecipientResolver,
         ];
 
         $this->messageBuilders = [
-            'system'   => new SystemMessageBuilder(),
-            'clinical' => new ClinicalMessageBuilder(),
-            'physio'   => new PhysioMessageBuilder(),
+            'system' => new SystemMessageBuilder,
+            'clinical' => new ClinicalMessageBuilder,
+            'physio' => new PhysioMessageBuilder,
         ];
     }
 

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Physio\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -736,4 +736,3 @@ class AnalyticsRepository
         ];
     }
 }
-

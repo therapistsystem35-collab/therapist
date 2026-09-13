@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Storage\Models\FileUsage;
+use App\Domains\Storage\Repositories\StorageRepository;
 use Illuminate\Support\Facades\DB;
 
 it('reads used bytes from file_usage by therapist user id', function (): void {

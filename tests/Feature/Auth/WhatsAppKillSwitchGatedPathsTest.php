@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Events\TherapistAccountCreated;

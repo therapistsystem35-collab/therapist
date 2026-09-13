@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Livewire;
 
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
-use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Filament\Admin\Concerns\ManagesAdminTherapistProfile;
 use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use App\Filament\Concerns\NotifiesWithFilament;

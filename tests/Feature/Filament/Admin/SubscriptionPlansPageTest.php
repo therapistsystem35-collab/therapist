@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;

@@ -4,27 +4,24 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\HardDeletePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
-use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Services\PatientSearchService;
-use App\Domains\Patients\Services\PatientService;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
@@ -101,7 +98,7 @@ class AdminPatientService
         $user = $this->repository->findWithIdentity($patientId);
 
         if ($user === null) {
-            throw (new ModelNotFoundException())->setModel(User::class, [$patientId]);
+            throw (new ModelNotFoundException)->setModel(User::class, [$patientId]);
         }
 
         return $user;

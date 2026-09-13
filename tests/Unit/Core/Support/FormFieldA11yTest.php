@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Support\FormFieldA11y;
-use Illuminate\Support\ViewErrorBag;
 use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 
 it('builds a stable error id from dotted wire keys', function (): void {
     expect(FormFieldA11y::errorId('createData.first_name'))->toBe('createData-first-name-error')

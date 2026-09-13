@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 

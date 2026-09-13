@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Analytics\Admin\Actions\ExportAdminAnalyticsAction;
 use App\Domains\Analytics\Admin\DTO\AdminAnalyticsExportData;
 use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 

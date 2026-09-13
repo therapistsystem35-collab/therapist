@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('deletes an exercise when it is not referenced by session_exercise', function (): void {

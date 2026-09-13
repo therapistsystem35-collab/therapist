@@ -6,8 +6,8 @@ namespace App\Domains\Therapists\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistPanelThemeData;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistPanelThemeAction

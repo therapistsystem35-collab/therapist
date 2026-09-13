@@ -6,12 +6,12 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
-use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Support\CaseMutationGuard;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use Illuminate\Database\Eloquent\Collection;
 
 class InjuryDocumentService

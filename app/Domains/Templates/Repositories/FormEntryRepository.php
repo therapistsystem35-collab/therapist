@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Repositories;
 
+use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
-use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 

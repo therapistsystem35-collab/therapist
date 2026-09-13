@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 

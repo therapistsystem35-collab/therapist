@@ -7,8 +7,8 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
-use App\Domains\Patients\Repositories\MedicationRepository;
 use App\Domains\Patients\Models\MedicationHistory;
+use App\Domains\Patients\Repositories\MedicationRepository;
 use Illuminate\Database\Eloquent\Collection;
 
 class MedicationService
@@ -79,7 +79,7 @@ class MedicationService
         }
 
         if ($end < $start) {
-            throw new MedicationEndDateBeforeStartDateException();
+            throw new MedicationEndDateBeforeStartDateException;
         }
     }
 }

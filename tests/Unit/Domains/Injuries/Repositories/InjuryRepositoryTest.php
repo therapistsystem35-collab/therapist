@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Repositories\InjuryRepository;
 
 it('does not return a case belonging to a different patient', function () {
     $patient1 = makePatient();

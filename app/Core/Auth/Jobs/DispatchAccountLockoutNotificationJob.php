@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Jobs;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\AccountLockedNotification;
 use Illuminate\Bus\Queueable;
@@ -33,8 +33,7 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
         public readonly int $userId,
         public readonly string $deliveryChannel,
         public readonly ?string $phone = null,
-    ) {
-    }
+    ) {}
 
     public function handle(IMessageChannel $messageChannel, AuditLogService $auditLogService): void
     {

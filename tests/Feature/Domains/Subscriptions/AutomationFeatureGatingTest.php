@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 use App\Console\Commands\SendMonthlyNeglectedCasesReportCommand;
 use App\Console\Commands\SendSubscriptionExpiryWhatsAppCommand;
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Services\PatientService;
-use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -90,7 +90,7 @@ function gatingCreateData(User $therapist, \App\Domains\Patients\Models\Patient 
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: null,
-            locationType: AppointmentLocationType::Clinic,
+        locationType: AppointmentLocationType::Clinic,
     );
 }
 
@@ -232,7 +232,8 @@ describe('subscription expiry WhatsApp batch', function (): void {
         ]);
 
         $sent = [];
-        $this->app->instance(IMessageChannel::class, new class($sent) implements IMessageChannel {
+        $this->app->instance(IMessageChannel::class, new class($sent) implements IMessageChannel
+        {
             public function __construct(private array &$sent) {}
 
             public function send(\App\Domains\Automation\DTO\MessageData $data): void

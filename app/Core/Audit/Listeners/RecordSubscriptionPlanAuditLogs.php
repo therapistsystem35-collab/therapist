@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Listeners;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
-use App\Core\Audit\Services\AuditLogService;
 
 final class RecordSubscriptionPlanAuditLogs
 {

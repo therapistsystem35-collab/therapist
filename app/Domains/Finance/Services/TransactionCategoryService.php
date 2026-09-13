@@ -6,8 +6,8 @@ namespace App\Domains\Finance\Services;
 
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
-use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +41,7 @@ class TransactionCategoryService
     public function getCategoriesForManagement(int $therapistId, TransactionType $type): array
     {
         $categories = $this->categoryRepository->listForTherapist($therapistId, $type);
-        $customIds  = $categories
+        $customIds = $categories
             ->filter(fn (TransactionCategory $c): bool => $c->therapist_id !== null)
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
@@ -56,9 +56,9 @@ class TransactionCategoryService
             ])
             ->values()
             ->map(fn (TransactionCategory $c): array => [
-                'id'               => (int) $c->id,
-                'name'             => $c->name,
-                'isSystem'         => $c->therapist_id === null,
+                'id' => (int) $c->id,
+                'name' => $c->name,
+                'isSystem' => $c->therapist_id === null,
                 'transactionCount' => $counts[$c->id] ?? 0,
             ])
             ->all();
@@ -82,15 +82,15 @@ class TransactionCategoryService
 
         return $this->categoryRepository->create([
             'therapist_id' => $therapistId,
-            'type'         => $type->value,
-            'name'         => $name,
+            'type' => $type->value,
+            'name' => $name,
         ]);
     }
 
     public function updateCustomCategory(int $categoryId, string $name, int $therapistId): TransactionCategory
     {
         $category = $this->resolveOwnedCustomCategory($categoryId, $therapistId);
-        $name     = trim($name);
+        $name = trim($name);
 
         if ($name === '') {
             throw ValidationException::withMessages([

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;

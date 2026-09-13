@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Livewire\Livewire;

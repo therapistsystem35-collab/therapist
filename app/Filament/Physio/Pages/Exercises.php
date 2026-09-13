@@ -9,9 +9,9 @@ use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
@@ -445,5 +445,4 @@ class Exercises extends Page
 
         return null;
     }
-
 }

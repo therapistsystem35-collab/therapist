@@ -3,14 +3,13 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Models\FormAnswer;
-use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Services\FormEntryService;
 
 function makeSaveAnswerCaseTemplate(int $therapistUserId): Template
 {

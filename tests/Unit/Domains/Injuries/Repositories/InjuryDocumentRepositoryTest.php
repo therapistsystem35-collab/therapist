@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 
 it('does not list documents belonging to another case', function () {
     $case1 = Injury::factory()->create();

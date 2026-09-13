@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Core\Audit\Models\SystemError;
+use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;

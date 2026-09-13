@@ -9,8 +9,8 @@ use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageRowPresenter;
 use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageStatsPresenter;
 use App\Domains\Exercises\Presenters\PhysioExerciseSessionUsageRowPresenter;
-use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 
 final class ListExerciseSessionUsageAction
 {

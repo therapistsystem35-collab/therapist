@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
-use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;

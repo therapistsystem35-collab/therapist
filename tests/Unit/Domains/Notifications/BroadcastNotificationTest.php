@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

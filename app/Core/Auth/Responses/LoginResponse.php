@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Responses;
 
-use App\Core\Logging\LogRedactor;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
+use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -21,7 +22,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 
 class LoginResponse implements LoginResponseContract
 {
@@ -204,8 +204,7 @@ class LoginResponse implements LoginResponseContract
     private function revokeGuardianAccessOnPatientClaim(
         User $patientUser,
         \Illuminate\Support\Carbon $claimedAt,
-    ): void
-    {
+    ): void {
         try {
             app(RevokeGuardianAccessAction::class)->executeForPatientUser(
                 $patientUser,

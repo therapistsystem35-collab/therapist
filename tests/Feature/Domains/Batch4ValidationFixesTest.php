@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
-use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -255,7 +255,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
 
         $this->mock(
             CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($therapist, $patient): void {
+            function (MockInterface $mock) use ($patient): void {
                 $mock->shouldReceive('execute')
                     ->once()
                     ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id
@@ -345,7 +345,7 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
 
         $this->mock(
             CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($user, $patient): void {
+            function (MockInterface $mock) use ($patient): void {
                 $mock->shouldReceive('execute')
                     ->once()
                     ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id

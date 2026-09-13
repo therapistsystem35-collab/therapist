@@ -8,8 +8,8 @@ use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Repositories\TherapistLocationRepository;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Repositories\TherapistLocationRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -33,7 +33,7 @@ class TherapistLocationService
     {
         $therapistUser->loadMissing('therapistProfile.locations');
 
-        return $therapistUser->therapistProfile?->locations ?? new Collection();
+        return $therapistUser->therapistProfile?->locations ?? new Collection;
     }
 
     public function defaultLocationForTherapistUser(User $therapistUser): ?TherapistLocation
@@ -81,15 +81,15 @@ class TherapistLocationService
         $locations = $this->locationRepository->allForProfile($location->therapist_profile_id);
 
         if ($locations->count() <= 1) {
-            throw new CannotDeleteLastLocationException();
+            throw new CannotDeleteLastLocationException;
         }
 
         if ($this->locationRepository->hasFutureAppointments($location)) {
-            throw new LocationHasFutureAppointmentsException();
+            throw new LocationHasFutureAppointmentsException;
         }
 
         if ($location->is_default) {
-            throw new CannotDeleteDefaultLocationException();
+            throw new CannotDeleteDefaultLocationException;
         }
 
         $this->locationRepository->delete($location);

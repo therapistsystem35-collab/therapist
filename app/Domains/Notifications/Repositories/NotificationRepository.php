@@ -247,9 +247,9 @@ final class NotificationRepository
         )->first();
 
         return [
-            'total'    => (int) ($row?->total ?? 0),
-            'unread'   => (int) ($row?->unread_count ?? 0),
-            'system'   => (int) ($row?->system_count ?? 0),
+            'total' => (int) ($row?->total ?? 0),
+            'unread' => (int) ($row?->unread_count ?? 0),
+            'system' => (int) ($row?->system_count ?? 0),
             'activity' => (int) ($row?->activity_count ?? 0),
         ];
     }
@@ -315,7 +315,7 @@ final class NotificationRepository
     }
 
     /**
-     * @param list<int> $userIds
+     * @param  list<int>  $userIds
      */
     private function baseQueryForUsers(array $userIds)
     {

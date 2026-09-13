@@ -128,7 +128,7 @@ final class PatientPortalRepository
 
     /**
      * @param  list<array{user_id: int, therapist_user_id: int}>  $pairs
-     * @return Collection<int, string>  "userId|therapistUserId" keys that have an active injury
+     * @return Collection<int, string> "userId|therapistUserId" keys that have an active injury
      */
     public function activeInjuryPairKeys(array $pairs): Collection
     {

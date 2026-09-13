@@ -6,8 +6,8 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Repositories\PainPointRepository;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Repositories\PainPointRepository;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 
 class PainMapService

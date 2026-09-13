@@ -7,9 +7,9 @@ namespace App\Filament\Physio\Patients\Concerns;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Patients\Requests\SurgicalHistoryRecordRules;
+use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Domains\Patients\Support\SectionPaginationHelper;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +23,6 @@ use Illuminate\Validation\ValidationException;
  */
 trait ManagesPatientSurgicalHistory
 {
-
     public const SURGICAL_NAME_MAX_LENGTH = SurgicalHistoryRecordRules::NAME_MAX_LENGTH;
 
     public const SURGICAL_HOSPITAL_MAX_LENGTH = SurgicalHistoryRecordRules::HOSPITAL_MAX_LENGTH;
@@ -270,5 +269,4 @@ trait ManagesPatientSurgicalHistory
 
         return $record;
     }
-
 }

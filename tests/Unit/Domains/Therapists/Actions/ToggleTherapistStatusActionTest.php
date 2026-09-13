@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 
 it('deactivates the therapist user', function () {
     $profile = TherapistProfile::factory()->create();

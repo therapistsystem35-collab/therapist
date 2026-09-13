@@ -2,30 +2,29 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Services\NotificationDispatcher;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\PatientPortal\Services\PatientPortalService;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
+use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Patient\Pages\Profile;
 use App\Filament\Patient\Pages\Reports;
-use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Patient\Pages\TherapistDetail;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,12 +43,12 @@ function securityFutureAppointment(int $patientId, int $therapistUserId): Appoin
 {
     return AppointmentSchedule::create([
         'therapist_id' => $therapistUserId,
-        'patient_id'   => $patientId,
-        'date'         => now()->addDays(3)->toDateString(),
-        'time'         => '10:00:00',
-        'duration'     => 60,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Scheduled->value,
+        'patient_id' => $patientId,
+        'date' => now()->addDays(3)->toDateString(),
+        'time' => '10:00:00',
+        'duration' => 60,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
     ]);
 }
 
@@ -59,7 +58,8 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
 
     $activationUrl = null;
 
-    $mockChannel = new class ($activationUrl) implements IMessageChannel {
+    $mockChannel = new class($activationUrl) implements IMessageChannel
+    {
         public function __construct(private mixed &$capturedUrl) {}
 
         public function send(MessageData $data): void

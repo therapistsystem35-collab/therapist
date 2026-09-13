@@ -7,8 +7,8 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 use Illuminate\Database\Eloquent\Collection;
 
 class MedicalHistoryService

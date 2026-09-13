@@ -37,8 +37,8 @@ class PatientPanelProvider extends PanelProvider
             ->path('patient-dashboard')
             ->login(null)
             ->brandName('TheraLink · Patient Portal')
-            ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
+            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('50px')
             ->colors([
                 'primary' => '#1A6B9E',

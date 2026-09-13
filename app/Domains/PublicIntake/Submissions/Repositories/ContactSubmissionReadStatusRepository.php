@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\Submissions\Repositories;
 
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
+
 final class ContactSubmissionReadStatusRepository
 {
     public function countUnviewed(): int

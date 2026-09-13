@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Analytics\Admin\Repositories\PatientGrowthRepository;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 

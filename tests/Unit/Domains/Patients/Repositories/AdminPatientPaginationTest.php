@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Repositories\AdminPatientRepository;
-use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\CursorPaginator;

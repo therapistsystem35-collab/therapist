@@ -102,8 +102,8 @@ class Dashboard extends Page
 
         return [
             'therapistStats' => app(TherapistService::class)->stats(),
-            'patientStats'   => app(AdminPatientService::class)->stats(),
-            'systemStats'    => $systemStats,
+            'patientStats' => app(AdminPatientService::class)->stats(),
+            'systemStats' => $systemStats,
             'subscriptionStats' => app(TherapistService::class)->subscriptionDashboardStats(),
             'monthlyRevenue' => app(AdminBillingService::class)->monthlyRevenueDashboardStats(),
             'attentionStats' => app(AdminDashboardService::class)->attentionStats(),

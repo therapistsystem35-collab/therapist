@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;

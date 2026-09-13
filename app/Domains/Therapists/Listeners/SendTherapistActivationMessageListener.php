@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Listeners;
 
+use App\Core\Audit\Services\AuditLogService;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Users\Enums\UserRole;
@@ -14,7 +15,6 @@ use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 
 /**
  * Therapist account activation WhatsApp is intentionally never gated by subscription plan features.

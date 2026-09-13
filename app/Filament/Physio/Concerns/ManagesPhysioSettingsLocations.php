@@ -6,7 +6,6 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Actions\UpsertTherapistLocationAction;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
@@ -14,6 +13,7 @@ use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;

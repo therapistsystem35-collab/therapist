@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Core\Backup\Console;
 
-use App\Core\Logging\LogRedactor;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Backup\Actions\CreateScheduledDatabaseBackupAction;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\System\BackupFailed;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;

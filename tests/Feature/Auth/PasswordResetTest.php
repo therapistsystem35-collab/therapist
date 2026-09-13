@@ -1,9 +1,9 @@
 <?php
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Models\Session;
 use App\Core\Auth\Support\PasswordResetSubmitGuard;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;

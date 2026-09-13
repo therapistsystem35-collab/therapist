@@ -6,7 +6,6 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -21,7 +20,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 function progressTestTherapist(): array
 {
-    $user    = User::factory()->therapist()->create();
+    $user = User::factory()->therapist()->create();
     $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     return ['user' => $user, 'profile' => $profile];
@@ -30,9 +29,9 @@ function progressTestTherapist(): array
 function progressTestPatient(TherapistProfile $profile): array
 {
     $patientUser = User::factory()->patient()->create(['is_active' => true]);
-    $patient     = Patient::factory()->create([
-        'user_id'               => $patientUser->id,
-        'therapist_id'          => $profile->user_id,
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $profile->user_id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ]);
 
@@ -47,7 +46,7 @@ function progressTestCase(Patient $patient, array $attributes = []): Injury
 function progressTestSession(int $injuryId, int $therapistId, array $attributes = []): WorkoutSession
 {
     return WorkoutSession::query()->create(array_merge([
-        'injury_id'    => $injuryId,
+        'injury_id' => $injuryId,
         'therapist_id' => $therapistId,
         'session_date' => now()->toDateString(),
     ], $attributes));
@@ -64,7 +63,7 @@ it('hides the pain-progression section when no sessions have pain data', functio
 
     progressTestSession((int) $case->id, (int) $t->id, [
         'pain_level_before' => null,
-        'pain_level_after'  => null,
+        'pain_level_after' => null,
     ]);
 
     $this->actingAs($u);
@@ -83,7 +82,7 @@ it('shows the sessions-with-pain-data stat when at least one session has pain da
 
     progressTestSession((int) $case->id, (int) $t->id, [
         'pain_level_before' => 6,
-        'pain_level_after'  => 3,
+        'pain_level_after' => 3,
     ]);
 
     $this->actingAs($u);
@@ -104,12 +103,12 @@ it('hides the pain chart canvas when fewer than two sessions have pain data', fu
 
     progressTestSession((int) $case->id, (int) $t->id, [
         'pain_level_before' => 5,
-        'pain_level_after'  => 3,
+        'pain_level_after' => 3,
     ]);
     progressTestSession((int) $case->id, (int) $t->id, [
-        'session_date'      => now()->subDay()->toDateString(),
+        'session_date' => now()->subDay()->toDateString(),
         'pain_level_before' => null,
-        'pain_level_after'  => null,
+        'pain_level_after' => null,
     ]);
 
     $this->actingAs($u);
@@ -127,14 +126,14 @@ it('renders the pain chart canvas when two or more sessions have pain data', fun
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'session_date'      => '2026-05-01',
+        'session_date' => '2026-05-01',
         'pain_level_before' => 8,
-        'pain_level_after'  => 6,
+        'pain_level_after' => 6,
     ]);
     progressTestSession((int) $case->id, (int) $t->id, [
-        'session_date'      => '2026-05-08',
+        'session_date' => '2026-05-08',
         'pain_level_before' => 6,
-        'pain_level_after'  => 4,
+        'pain_level_after' => 4,
     ]);
 
     $this->actingAs($u);
@@ -154,14 +153,14 @@ it('embeds correct JSON payload for the chart', function (): void {
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'session_date'      => '2026-06-01',
+        'session_date' => '2026-06-01',
         'pain_level_before' => 7,
-        'pain_level_after'  => 5,
+        'pain_level_after' => 5,
     ]);
     progressTestSession((int) $case->id, (int) $t->id, [
-        'session_date'      => '2026-06-08',
+        'session_date' => '2026-06-08',
         'pain_level_before' => 5,
-        'pain_level_after'  => 3,
+        'pain_level_after' => 3,
     ]);
 
     $this->actingAs($u);
@@ -241,7 +240,7 @@ it('renders a neutral dot when pain_level_after is null', function (): void {
 
     progressTestSession((int) $case->id, (int) $t->id, [
         'pain_level_before' => null,
-        'pain_level_after'  => null,
+        'pain_level_after' => null,
     ]);
 
     $this->actingAs($u);
@@ -299,9 +298,9 @@ it('shows session notes in the exercises modal when notes are set', function ():
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'notes'    => 'Patient showed good mobility today.',
+        'notes' => 'Patient showed good mobility today.',
         'feedback' => null,
-        'treatment'=> null,
+        'treatment' => null,
     ]);
 
     $this->actingAs($u);
@@ -321,9 +320,9 @@ it('shows feedback in the exercises modal when feedback is set', function (): vo
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'notes'    => null,
+        'notes' => null,
         'feedback' => 'Keep up the stretches at home.',
-        'treatment'=> null,
+        'treatment' => null,
     ]);
 
     $this->actingAs($u);
@@ -342,8 +341,8 @@ it('shows treatment in the exercises modal when treatment is set', function (): 
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'notes'     => null,
-        'feedback'  => null,
+        'notes' => null,
+        'feedback' => null,
         'treatment' => 'Manual therapy + ultrasound.',
     ]);
 
@@ -363,8 +362,8 @@ it('hides the session info block entirely when all three fields are empty', func
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'notes'     => null,
-        'feedback'  => null,
+        'notes' => null,
+        'feedback' => null,
         'treatment' => null,
     ]);
 
@@ -383,8 +382,8 @@ it('renders all three fields when notes, feedback, and treatment are all filled'
     $case = progressTestCase($patient);
 
     progressTestSession((int) $case->id, (int) $t->id, [
-        'notes'     => 'Session notes content.',
-        'feedback'  => 'Feedback content.',
+        'notes' => 'Session notes content.',
+        'feedback' => 'Feedback content.',
         'treatment' => 'Treatment content.',
     ]);
 

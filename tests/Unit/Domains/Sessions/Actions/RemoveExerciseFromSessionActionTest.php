@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionExerciseService;
 use Illuminate\Support\Facades\DB;
 
 it('removes the session exercise row from the database', function () {

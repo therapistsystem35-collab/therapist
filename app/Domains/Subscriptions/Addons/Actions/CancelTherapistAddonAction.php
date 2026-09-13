@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Addons\Actions;
 
 use App\Domains\Subscriptions\Addons\DTO\CancelTherapistAddonData;
-use App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository;
 use DomainException;
 
 final class CancelTherapistAddonAction

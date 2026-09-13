@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Domains\Users\Models\User;
 
 it('records patient quota limit and increments max_patients', function (): void {

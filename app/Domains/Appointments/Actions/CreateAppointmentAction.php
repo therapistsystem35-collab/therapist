@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\DTO\CreateAppointmentData;
-use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Users\Support\NameCasing;
 
 class CreateAppointmentAction

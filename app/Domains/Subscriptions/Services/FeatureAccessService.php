@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use Illuminate\Support\Facades\Cache;
 
 final class FeatureAccessService

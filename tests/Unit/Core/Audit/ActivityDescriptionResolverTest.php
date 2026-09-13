@@ -7,7 +7,7 @@ use App\Core\Audit\Services\ActivityDescriptionResolver;
 use App\Core\Audit\Support\ActivityLabels;
 
 it('describes known audit actions in human language', function (): void {
-    $resolver = new ActivityDescriptionResolver(new ActivityLabels());
+    $resolver = new ActivityDescriptionResolver(new ActivityLabels);
     $log = new AuditLog([
         'action' => 'admin.broadcast_notification_sent',
         'entity_type' => 'admin_broadcast',
@@ -24,7 +24,7 @@ it('describes known audit actions in human language', function (): void {
 });
 
 it('describes therapists-by-plan broadcasts with the plan name', function (): void {
-    $resolver = new ActivityDescriptionResolver(new ActivityLabels());
+    $resolver = new ActivityDescriptionResolver(new ActivityLabels);
     $log = new AuditLog([
         'action' => 'admin.broadcast_notification_sent',
         'entity_type' => 'admin_broadcast',
@@ -42,7 +42,7 @@ it('describes therapists-by-plan broadcasts with the plan name', function (): vo
 });
 
 it('falls back to readable labels for unknown audit actions', function (): void {
-    $resolver = new ActivityDescriptionResolver(new ActivityLabels());
+    $resolver = new ActivityDescriptionResolver(new ActivityLabels);
     $log = new AuditLog([
         'action' => 'custom.deep_audit_event',
         'entity_type' => 'injury',

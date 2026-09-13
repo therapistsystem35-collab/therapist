@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use Illuminate\Support\Facades\DB;
+use App\Domains\Patients\Services\PatientService;
 
 describe('therapist path — PatientService::createForTherapist()', function (): void {
     it('allows phone-only creation without guardian fields', function (): void {

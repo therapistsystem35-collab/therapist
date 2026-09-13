@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Actions;
 
-use App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonPayment;
+use App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use DomainException;
 

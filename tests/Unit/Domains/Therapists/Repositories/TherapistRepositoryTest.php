@@ -5,9 +5,8 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Models\User;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 
 it('finds a therapist profile by id', function () {
     $profile = TherapistProfile::factory()->create();

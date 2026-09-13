@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Repositories\PainPointRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\PainPoint;
+use App\Domains\Injuries\Repositories\PainPointRepository;
 use Illuminate\Database\QueryException;
 
 it('replaces the full point set for an injury', function () {

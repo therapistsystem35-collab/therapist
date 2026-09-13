@@ -59,8 +59,7 @@ final class ContactSubmissions extends Page
 
     public function boot(
         ContactSubmissionAdminService $contactSubmissionService,
-    ): void
-    {
+    ): void {
         $this->contactSubmissionService = $contactSubmissionService;
     }
 

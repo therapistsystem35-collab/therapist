@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Actions;
 
+use App\Core\Export\ExportBinary;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Exports\AnalyticsExport;
-use App\Core\Export\ExportBinary;
-use Carbon\Carbon;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 

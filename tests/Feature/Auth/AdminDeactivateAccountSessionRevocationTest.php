@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Models\Session;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

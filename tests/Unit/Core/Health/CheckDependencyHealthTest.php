@@ -30,7 +30,7 @@ it('passes when database is fine and redis is not in use', function (): void {
 
     Redis::shouldReceive('connection')->never();
 
-    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth());
+    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth);
 
     expect(true)->toBeTrue();
 });
@@ -51,7 +51,7 @@ it('passes redis check when redis is in use and connection is fine', function ()
         ->once()
         ->andReturn('PONG');
 
-    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth());
+    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth);
 
     expect(true)->toBeTrue();
 });
@@ -76,7 +76,7 @@ it('passes redis check when only one driver uses redis', function (): void {
         ->once()
         ->andReturn(true);
 
-    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth());
+    app(CheckDependencyHealth::class)->handle(new DiagnosingHealth);
 
     expect(true)->toBeTrue();
 });
@@ -87,7 +87,7 @@ it('throws a generic message when database check fails', function (): void {
         ->with('SELECT 1')
         ->andThrow(new RuntimeException('SQLSTATE connection to secret-db.internal failed'));
 
-    expect(fn () => app(CheckDependencyHealth::class)->handle(new DiagnosingHealth()))
+    expect(fn () => app(CheckDependencyHealth::class)->handle(new DiagnosingHealth))
         ->toThrow(RuntimeException::class, 'Database unreachable');
 });
 
@@ -107,6 +107,6 @@ it('throws a generic message when redis check fails and redis is in use', functi
         ->once()
         ->andThrow(new RuntimeException('Connection refused tcp://secret-redis:6379'));
 
-    expect(fn () => app(CheckDependencyHealth::class)->handle(new DiagnosingHealth()))
+    expect(fn () => app(CheckDependencyHealth::class)->handle(new DiagnosingHealth))
         ->toThrow(RuntimeException::class, 'Redis unreachable');
 });

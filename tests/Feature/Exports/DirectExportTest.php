@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Injuries\Models\Injury;
@@ -10,7 +11,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;

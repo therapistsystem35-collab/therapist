@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
-use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Carbon;

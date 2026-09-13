@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
@@ -15,12 +15,11 @@ use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
-use App\Domains\Templates\Repositories\FormEntryRepository;
-use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Repositories\FormEntryRepository;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use Illuminate\Database\Eloquent\Collection;
@@ -149,9 +148,6 @@ class FormEntryService
         return $answers;
     }
 
-    /**
-     * @return string
-     */
     public function serializeFillAnswerValue(FormEntry $entry, int $fieldId, mixed $value): string
     {
         $field = $entry->template?->fields->firstWhere('id', $fieldId);

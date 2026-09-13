@@ -7,8 +7,8 @@ namespace App\Domains\Finance\DTO;
 readonly class IncomeStatementData
 {
     /**
-     * @param  list<array{category: string, total: float}>                      $expenseBreakdown
-     * @param  list<array{label: string, income: float, expense: float}>         $series
+     * @param  list<array{category: string, total: float}>  $expenseBreakdown
+     * @param  list<array{label: string, income: float, expense: float}>  $series
      */
     public function __construct(
         public float $totalRevenue,

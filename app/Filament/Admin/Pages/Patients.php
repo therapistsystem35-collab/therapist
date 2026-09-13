@@ -199,7 +199,7 @@ class Patients extends Page
     }
 
     /**
-     * @return non-empty-string|null  Null = match all (*) for this text field.
+     * @return non-empty-string|null Null = match all (*) for this text field.
      */
     private function wildcardText(string $value): ?string
     {

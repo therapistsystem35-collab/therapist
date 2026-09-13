@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Repositories\MedicationRepository;
 use App\Domains\Patients\Models\MedicationHistory;
+use App\Domains\Patients\Repositories\MedicationRepository;
 
 it('does not return medications belonging to another patient', function () {
     $patient1 = makePatient();

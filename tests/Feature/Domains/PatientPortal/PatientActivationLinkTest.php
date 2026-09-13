@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -34,7 +33,8 @@ function captureActivationMessage(): \stdClass
     $state = new \stdClass;
     $state->url = null;
 
-    $mockChannel = new class ($state) implements IMessageChannel {
+    $mockChannel = new class($state) implements IMessageChannel
+    {
         public function __construct(private \stdClass $state) {}
 
         public function send(MessageData $data): void

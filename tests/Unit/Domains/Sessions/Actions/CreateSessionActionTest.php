@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionService;
 use Illuminate\Support\Facades\DB;
 
 it('creates a workout session with correct fields', function () {

@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Services\AppointmentReminderService;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Audit\Models\AuditLog;
 
 require_once __DIR__.'/../Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
 

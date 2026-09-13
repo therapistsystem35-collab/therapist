@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Repositories\RehabilitationRepository;
 use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Repositories\RehabilitationRepository;
 
 it('counts and paginates rehabilitation records for a patient', function (): void {
     $patient = makePatient();

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;

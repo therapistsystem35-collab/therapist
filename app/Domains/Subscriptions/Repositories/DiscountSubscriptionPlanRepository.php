@@ -94,7 +94,7 @@ class DiscountSubscriptionPlanRepository
 
     /**
      * @param  list<int>  $planIds
-     * @return array<int, DiscountSubscriptionPlan>  keyed by subscription_plan_id
+     * @return array<int, DiscountSubscriptionPlan> keyed by subscription_plan_id
      */
     public function findActiveForPlanIds(array $planIds): array
     {

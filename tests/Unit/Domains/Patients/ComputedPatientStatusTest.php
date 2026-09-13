@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
+use App\Domains\Patients\Repositories\PatientRepository;
 use Illuminate\Support\Facades\DB;
 
 it('patient has active case when they have at least one open case', function (): void {

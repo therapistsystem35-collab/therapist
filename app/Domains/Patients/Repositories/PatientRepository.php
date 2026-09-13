@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
-use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
-use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Users\Services\UserService;
-use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Services\NameSearchService;
-use App\Domains\Users\Models\User;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\NameSearchService;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Users\Support\UserPhoneNormalized;
@@ -30,11 +30,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Carbon;
 use RuntimeException;
 
 class PatientRepository
@@ -135,7 +135,7 @@ class PatientRepository
      */
     public function listForTherapist(
         int $therapistUserId,
-        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData(),
+        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData,
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
@@ -174,7 +174,7 @@ class PatientRepository
 
     public function countForTherapist(
         int $therapistUserId,
-        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData(),
+        PhysioPatientListFilterData $filters = new PhysioPatientListFilterData,
     ): int {
         // Reuses the SAME builder as listForTherapist so the count and
         // the page rows can never drift apart (a copy-pasted second
@@ -479,7 +479,6 @@ class PatientRepository
             )->count(),
         );
     }
-
 
     public function allUsersWithPatients(): Collection
     {
@@ -858,7 +857,7 @@ class PatientRepository
 
     public function searchForTherapist(int $therapistUserId, string $term, int $limit = 10): SupportCollection
     {
-        $term      = trim($term);
+        $term = trim($term);
         $termLower = strtolower($term);
         $digitTerm = (string) preg_replace('/\D/', '', $term);
 

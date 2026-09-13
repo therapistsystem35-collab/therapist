@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionExerciseService;
 use Illuminate\Support\Facades\DB;
 
 function makeExerciseRow(): Exercise

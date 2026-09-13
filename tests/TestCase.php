@@ -44,7 +44,8 @@ abstract class TestCase extends BaseTestCase
         // so patient creation does not try to initialise the Twilio client.
         $this->app->bind(
             \App\Domains\Automation\Interface\Channels\IMessageChannel::class,
-            fn () => new class implements \App\Domains\Automation\Interface\Channels\IMessageChannel {
+            fn () => new class implements \App\Domains\Automation\Interface\Channels\IMessageChannel
+            {
                 public function send(\App\Domains\Automation\DTO\MessageData $data): void {}
             }
         );
@@ -52,7 +53,8 @@ abstract class TestCase extends BaseTestCase
         if ($this->app->environment('testing')) {
             $this->app->bind(
                 \App\Core\Security\Interface\Services\ITurnstileService::class,
-                fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService {
+                fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService
+                {
                     public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
                     {
                         return new \App\Core\Security\DTO\TurnstileVerificationResult(

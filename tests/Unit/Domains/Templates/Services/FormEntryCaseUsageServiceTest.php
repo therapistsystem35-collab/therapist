@@ -5,9 +5,9 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Services\FormEntryService;
 
 function makeCaseUsageEntry(int $therapistUserId, int $patientUserId, int $templateId, int $injuryId): FormEntry
 {

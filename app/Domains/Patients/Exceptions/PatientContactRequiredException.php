@@ -6,6 +6,4 @@ namespace App\Domains\Patients\Exceptions;
 
 use RuntimeException;
 
-class PatientContactRequiredException extends RuntimeException
-{
-}
+class PatientContactRequiredException extends RuntimeException {}

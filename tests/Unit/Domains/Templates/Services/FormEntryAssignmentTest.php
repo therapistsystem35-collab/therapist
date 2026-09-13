@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
-use App\Domains\Templates\Repositories\FormEntryRepository;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Users\Models\User;
+use App\Domains\Templates\Repositories\FormEntryRepository;
+use App\Domains\Templates\Services\FormEntryService;
 
 function makeCaseTemplate(int $therapistUserId, bool $isActive = true): Template
 {

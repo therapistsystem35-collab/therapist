@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Admin\Services\AdminDashboardService;
-use App\Domains\Users\Repositories\UserPresenceRepository;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Repositories\UserPresenceRepository;
 use Illuminate\Support\Carbon;
 
 it('counts distinct users seen since the cutoff by role', function (): void {

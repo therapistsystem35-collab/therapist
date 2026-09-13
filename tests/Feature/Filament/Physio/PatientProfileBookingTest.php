@@ -46,7 +46,7 @@ afterEach(function (): void {
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('openBookingPanel sets booking form defaults', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -63,7 +63,7 @@ it('openBookingPanel sets booking form defaults', function (): void {
 });
 
 it('opening booking panel defaults bookingDate to today', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -73,7 +73,7 @@ it('opening booking panel defaults bookingDate to today', function (): void {
 });
 
 it('resetBookingForm clears validation and conflict flag', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -90,7 +90,7 @@ it('resetBookingForm clears validation and conflict flag', function (): void {
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('saveBooking creates an appointment with the profile patient pre-filled', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -109,7 +109,7 @@ it('saveBooking creates an appointment with the profile patient pre-filled', fun
 });
 
 it('saveBooking sets status to scheduled', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -126,7 +126,7 @@ it('saveBooking sets status to scheduled', function (): void {
 });
 
 it('saveBooking uses the therapist from the auth session — not a user-supplied value', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     $profile = $user->therapistProfile;
     actingAs($user);
@@ -144,7 +144,7 @@ it('saveBooking uses the therapist from the auth session — not a user-supplied
 });
 
 it('saveBooking closes the panel and dispatches a success notify', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -160,7 +160,7 @@ it('saveBooking closes the panel and dispatches a success notify', function (): 
 });
 
 it('stays on the patient profile page after booking — no redirect', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -177,7 +177,7 @@ it('stays on the patient profile page after booking — no redirect', function (
 });
 
 it('saves optional notes when provided', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -195,7 +195,7 @@ it('saves optional notes when provided', function (): void {
 });
 
 it('saves null notes when bookingNotes is blank', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -217,7 +217,7 @@ it('saves null notes when bookingNotes is blank', function (): void {
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('requires bookingDate to save', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -229,7 +229,7 @@ it('requires bookingDate to save', function (): void {
 });
 
 it('requires a valid bookingTimePeriod to save', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -242,7 +242,7 @@ it('requires a valid bookingTimePeriod to save', function (): void {
 });
 
 it('setBookingTimePeriod updates the 24-hour bookingTime', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -256,7 +256,7 @@ it('setBookingTimePeriod updates the 24-hour bookingTime', function (): void {
 });
 
 it('requires bookingType to be a valid enum value', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -271,7 +271,7 @@ it('requires bookingType to be a valid enum value', function (): void {
 });
 
 it('does not dispatch close-booking-modal when validation fails', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -288,7 +288,7 @@ it('does not dispatch close-booking-modal when validation fails', function (): v
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('persists location_type clinic by default', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -305,7 +305,7 @@ it('persists location_type clinic by default', function (): void {
 });
 
 it('persists an explicit private location selection', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -323,7 +323,7 @@ it('persists an explicit private location selection', function (): void {
 });
 
 it('requires bookingLocationType to be a valid enum value', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -339,7 +339,7 @@ it('requires bookingLocationType to be a valid enum value', function (): void {
 });
 
 it('resetBookingForm restores bookingLocationType to clinic', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
 
@@ -351,7 +351,7 @@ it('resetBookingForm restores bookingLocationType to clinic', function (): void 
 });
 
 it('rejects a clinic booking whose bookingTherapistLocationId points at a soft-deleted location', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     $profile = $user->therapistProfile;
 
@@ -377,11 +377,11 @@ it('rejects a clinic booking whose bookingTherapistLocationId points at a soft-d
 });
 
 it('accepts a clinic booking against an active location when another is soft-deleted', function (): void {
-    $user    = bookingMakeTherapist();
+    $user = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     $profile = $user->therapistProfile;
 
-    $active  = $profile->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
+    $active = $profile->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
     $trashed = $profile->locations()->create(['name' => 'Old Clinic', 'is_default' => false]);
     $trashed->delete();
 
@@ -406,9 +406,9 @@ it('accepts a clinic booking against an active location when another is soft-del
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('cannot mount the profile for a patient owned by another therapist', function (): void {
-    $owner    = bookingMakeTherapist();
+    $owner = bookingMakeTherapist();
     $intruder = bookingMakeTherapist();
-    $patient  = makePatient((int) $owner->id);
+    $patient = makePatient((int) $owner->id);
     actingAs($intruder);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patient->id)])

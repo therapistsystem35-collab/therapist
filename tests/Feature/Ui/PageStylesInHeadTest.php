@@ -8,7 +8,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Analysis;
-use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 

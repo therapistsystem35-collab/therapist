@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
+use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Patients\Actions\Patient\PinPatientAction;
 use App\Domains\Patients\Actions\Patient\ReorderPinnedPatientsAction;
 use App\Domains\Patients\Actions\Patient\UnpinPatientAction;
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\PinPatientData;
 use App\Domains\Patients\DTO\Patient\ReorderPinnedPatientsData;
 use App\Domains\Patients\DTO\Patient\UnpinPatientData;
 use App\Domains\Patients\Exceptions\InvalidPinnedPatientOrderException;
 use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
-use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientPinOrder;
-use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
-use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use App\Filament\Physio\Concerns\ManagesAddPatientModal;
@@ -96,8 +96,7 @@ class PatientsList extends Page
     public function boot(
         PhysioPatientListService $physioPatientListService,
         TherapistPortalStatusResolver $therapistPortalStatusResolver,
-    ): void
-    {
+    ): void {
         $this->physioPatientListService = $physioPatientListService;
         $this->therapistPortalStatusResolver = $therapistPortalStatusResolver;
     }
@@ -128,7 +127,6 @@ class PatientsList extends Page
      * page 0, even if Prev is somehow clicked twice on page 1.
      */
     public int $currentPage = 1;
-
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
@@ -668,7 +666,6 @@ class PatientsList extends Page
         }
     }
 
-
     public function getTitle(): string
     {
         return 'Patients';
@@ -683,5 +680,4 @@ class PatientsList extends Page
     {
         return null;
     }
-
 }

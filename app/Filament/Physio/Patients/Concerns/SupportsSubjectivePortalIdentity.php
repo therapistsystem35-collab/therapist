@@ -311,5 +311,4 @@ trait SupportsSubjectivePortalIdentity
     {
         return trim((string) ($original ?? '')) !== trim($submitted);
     }
-
 }

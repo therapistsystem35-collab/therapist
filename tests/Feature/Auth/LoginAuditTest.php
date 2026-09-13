@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Core\Logging\LogRedactor;
-use App\Core\Auth\Services\LoginAttemptService;
-use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\Notifications\Models\Notification;
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Auth\Models\DeviceFingerprint;
+use App\Core\Auth\Services\LoginAttemptService;
+use App\Core\Logging\LogRedactor;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;

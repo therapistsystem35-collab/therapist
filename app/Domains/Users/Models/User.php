@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Models;
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Models\Session;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -15,7 +16,6 @@ use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -30,7 +30,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 class User extends Authenticatable implements FilamentUser, HasName
@@ -159,11 +158,11 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function canAccessPanel(Panel $panel): bool
     {
         return match ($panel->getId()) {
-            'admin'   => $this->isAdmin() && (bool) $this->is_active,
-            'physio'  => $this->isPhysioTherapist()
+            'admin' => $this->isAdmin() && (bool) $this->is_active,
+            'physio' => $this->isPhysioTherapist()
                 && (bool) $this->is_active,
             'patient' => $this->isPatient() && (bool) $this->is_active,
-            default   => false,
+            default => false,
         };
     }
 

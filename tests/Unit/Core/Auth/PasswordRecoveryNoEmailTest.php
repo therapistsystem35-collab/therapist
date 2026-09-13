@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Services\PasswordRecoveryService;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 
 it('audits password_recovery.no_email_on_file and returns true when skipping undeliverable email recovery', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\ActivationLinkData;
@@ -13,14 +14,13 @@ use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
-use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

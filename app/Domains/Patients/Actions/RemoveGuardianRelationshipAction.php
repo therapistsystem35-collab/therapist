@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;

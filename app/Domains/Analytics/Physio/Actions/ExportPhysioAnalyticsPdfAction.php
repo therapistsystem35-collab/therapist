@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Actions;
 
-use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
+use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 

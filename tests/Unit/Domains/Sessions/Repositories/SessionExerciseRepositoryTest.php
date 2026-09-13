@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 
 it('does not list session exercises belonging to another session', function () {
     $session1 = WorkoutSession::factory()->create();

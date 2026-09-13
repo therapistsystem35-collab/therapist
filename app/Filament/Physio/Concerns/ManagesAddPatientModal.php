@@ -17,7 +17,7 @@ namespace App\Filament\Physio\Concerns;
  */
 trait ManagesAddPatientModal
 {
+    use ManagesAddPatientCreate;
     use ManagesAddPatientFormState;
     use ManagesAddPatientSearch;
-    use ManagesAddPatientCreate;
 }

@@ -64,7 +64,7 @@ return new class extends Migration
     }
 
     /**
-     * @param list<array{id: int, phone_digits: ?string, normalized_phone_digits: ?string}> $rows
+     * @param  list<array{id: int, phone_digits: ?string, normalized_phone_digits: ?string}>  $rows
      * @return array<string, list<int>>
      */
     private function collisions(array $rows): array

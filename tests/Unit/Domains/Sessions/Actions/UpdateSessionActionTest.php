@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionService;
 
 it('updates session fields in the database', function () {
     $session = WorkoutSession::factory()

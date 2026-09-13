@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Audit\Actions;
 
 use App\Core\Audit\DTO\RecordSystemErrorData;
-use App\Core\Audit\Repositories\SystemErrorRepository;
 use App\Core\Audit\Models\SystemError;
+use App\Core\Audit\Repositories\SystemErrorRepository;
 use Throwable;
 
 final class RecordSystemErrorAction

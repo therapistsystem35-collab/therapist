@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients as AdminPatientsPage;
 use App\Filament\Admin\Pages\Therapist\Therapists as AdminTherapistsPage;

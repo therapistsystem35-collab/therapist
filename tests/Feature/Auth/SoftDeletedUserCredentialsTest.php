@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;

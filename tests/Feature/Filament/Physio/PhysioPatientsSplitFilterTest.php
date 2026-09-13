@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;

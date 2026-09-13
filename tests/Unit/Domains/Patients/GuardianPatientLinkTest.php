@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
-use App\Domains\Patients\Services\GuardianService;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Services\GuardianService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 
@@ -245,12 +245,14 @@ describe('admin path — guardian find-or-create + link', function (): void {
 
     it('populates GuardianResolutionData::existingFullName when reusing an existing guardian phone', function (): void {
         $therapist = makeTherapistProfile();
-        $holder = new class {
+        $holder = new class
+        {
             public ?\App\Domains\Patients\DTO\GuardianResolutionData $resolution = null;
         };
 
         $inner = app(GuardianService::class);
-        app()->instance(GuardianService::class, new class($inner, $holder) {
+        app()->instance(GuardianService::class, new class($inner, $holder)
+        {
             public function __construct(
                 private readonly GuardianService $inner,
                 private readonly object $holder,

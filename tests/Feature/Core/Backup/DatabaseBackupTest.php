@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Backup\Actions\CreateScheduledDatabaseBackupAction;
 use App\Core\Backup\Actions\GenerateManualDatabaseBackupAction;
 use App\Core\Backup\Exceptions\BackupFailedException;
@@ -9,7 +10,6 @@ use App\Core\Backup\Repositories\BackupRepository;
 use App\Core\Backup\Services\DatabaseDumpService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
 use Carbon\Carbon;

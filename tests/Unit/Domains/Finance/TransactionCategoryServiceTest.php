@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +20,7 @@ function catTherapist(string $email = 'cat-test@example.com'): TherapistProfile
 }
 
 beforeEach(function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 });
 
 it('system-default categories are visible to any therapist', function (): void {
@@ -66,7 +66,7 @@ it('findSystemCategory ignores therapist-owned custom categories with the same n
 it('custom category is only visible to the creating therapist', function (): void {
     $profileA = catTherapist('cat-owner-a@example.com');
     $profileB = catTherapist('cat-owner-b@example.com');
-    $service  = app(TransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $service->createCustomCategory('My Private Income', TransactionType::Income, $profileA->user_id);
 
@@ -101,7 +101,7 @@ it('allows same name in different types for same therapist', function (): void {
 it('allows same custom category name for two different therapists', function (): void {
     $profileA = catTherapist('shared-name-a@example.com');
     $profileB = catTherapist('shared-name-b@example.com');
-    $service  = app(TransactionCategoryService::class);
+    $service = app(TransactionCategoryService::class);
 
     $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileA->user_id);
     $catB = $service->createCustomCategory('Physio Fee', TransactionType::Income, $profileB->user_id);
@@ -129,7 +129,7 @@ it('createCustomCategory persists the selected type', function (): void {
 });
 
 it('re-running transaction category seeder does not duplicate system rows', function (): void {
-    $seeder = new TransactionCategorySeeder();
+    $seeder = new TransactionCategorySeeder;
     $seeder->run();
 
     $countAfterFirst = TransactionCategory::whereNull('therapist_id')->count();
@@ -140,7 +140,7 @@ it('re-running transaction category seeder does not duplicate system rows', func
 });
 
 it('seeder creates the final system category set without retired categories', function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $incomeNames = TransactionCategory::query()
         ->whereNull('therapist_id')

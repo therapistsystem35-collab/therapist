@@ -13,7 +13,7 @@ use Livewire\Livewire;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 });
 
 it('mounts the income statement transactions table island for a therapist', function (): void {

@@ -4,8 +4,8 @@ namespace App\Providers;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Responses\TwoFactorLoginResponse;
-use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\CreateNewUser;
+use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
 use App\Domains\Users\Models\User;

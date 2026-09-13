@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 it('rejects duplicate payment mutations within the dedup window', function (): void {
     Cache::flush();
 
-    $guard = new PaymentMutationDedupGuard();
+    $guard = new PaymentMutationDedupGuard;
 
     $guard->guard('session-payment', 42, 'session-1', 25.50);
 
@@ -20,7 +20,7 @@ it('rejects duplicate payment mutations within the dedup window', function (): v
 it('allows the same payment mutation after different actors or amounts', function (): void {
     Cache::flush();
 
-    $guard = new PaymentMutationDedupGuard();
+    $guard = new PaymentMutationDedupGuard;
 
     $guard->guard('session-payment', 42, 'session-1', 25.50);
 

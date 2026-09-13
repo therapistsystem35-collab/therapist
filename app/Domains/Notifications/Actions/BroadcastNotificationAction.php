@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;

@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Console\Commands\CheckSubscriptionExpiryCommand;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
-use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;

@@ -30,7 +30,7 @@ use Tests\Browser\Support\PatientCaseDetailBrowser;
  */
 function patientPaymentBadgeFixture(): array
 {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-pay-physio@example.com',
@@ -157,5 +157,3 @@ test('patient notifications page renders and displays unread notification', func
     $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Notifications::getUrl(panel: 'patient')))
         ->assertSee('E2e Patient Notice');
 })->group('e2e', 'e2e-phase-3');
-
-

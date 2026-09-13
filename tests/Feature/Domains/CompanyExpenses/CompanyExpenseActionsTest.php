@@ -97,7 +97,7 @@ it('creates an expense category with a unique slug', function (): void {
 
 it('denies non-admin users via company expense policy', function (): void {
     $therapist = User::factory()->create();
-    $expense = new CompanyExpense();
+    $expense = new CompanyExpense;
 
     expect(Gate::forUser($therapist)->allows('viewAny', CompanyExpense::class))->toBeFalse()
         ->and(Gate::forUser($therapist)->allows('create', CompanyExpense::class))->toBeFalse()
@@ -107,7 +107,7 @@ it('denies non-admin users via company expense policy', function (): void {
 
 it('allows admin users via company expense policy', function (): void {
     $admin = User::factory()->admin()->create();
-    $expense = new CompanyExpense();
+    $expense = new CompanyExpense;
 
     expect(Gate::forUser($admin)->allows('viewAny', CompanyExpense::class))->toBeTrue()
         ->and(Gate::forUser($admin)->allows('create', CompanyExpense::class))->toBeTrue()
@@ -117,7 +117,7 @@ it('allows admin users via company expense policy', function (): void {
 
 it('denies non-admin users via expense category policy', function (): void {
     $therapist = User::factory()->create();
-    $category = new ExpenseCategory();
+    $category = new ExpenseCategory;
 
     expect(Gate::forUser($therapist)->allows('viewAny', ExpenseCategory::class))->toBeFalse()
         ->and(Gate::forUser($therapist)->allows('create', ExpenseCategory::class))->toBeFalse()

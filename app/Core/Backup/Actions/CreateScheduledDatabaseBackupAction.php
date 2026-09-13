@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core\Backup\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Backup\DTO\BackupResultDTO;
 use App\Core\Backup\Repositories\BackupRepository;
 use App\Core\Backup\Services\DatabaseDumpService;
-use App\Core\Audit\Services\AuditLogService;
 
 final class CreateScheduledDatabaseBackupAction
 {

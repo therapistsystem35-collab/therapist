@@ -25,7 +25,6 @@ use Tests\Browser\Support\BrowserPath;
 /**
  * Phase 7 — Admin people and library (smoke). Therapist hard-delete: blocked path only.
  */
-
 test('admin dashboard shows key metrics shell', function (): void {
     $admin = User::factory()->admin()->create([
         'email' => 'e2e-admin-dash@example.com',

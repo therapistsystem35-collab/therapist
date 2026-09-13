@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Core\Audit\Models\AuditLog;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 

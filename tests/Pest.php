@@ -168,9 +168,9 @@ function seedLiveSessionStore(string $sessionId): void
     app('session')->getHandler()->write($sessionId, 'test-live-session');
 }
 
+use App\Core\Audit\Models\SystemError;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
-use App\Core\Audit\Models\SystemError;
 
 /**
  * @return object{entries: list<MessageLogged>}
@@ -188,6 +188,7 @@ function listenForLogEntries(): object
 
 /**
  * @deprecated Use listenForLogEntries()
+ *
  * @return object{entries: list<MessageLogged>}
  */
 function listenForLogBullEntries(): object
@@ -217,6 +218,7 @@ function assertLogged(object $bag, string $message, string $level = 'error', ?ca
 
 /**
  * @deprecated Use assertLogged()
+ *
  * @param  object{entries: list<MessageLogged>}  $bag
  * @param  callable(array<string, mixed>): bool|null  $contextMatcher
  */
@@ -239,6 +241,7 @@ function logContexts(object $bag): array
 
 /**
  * @deprecated Use logContexts()
+ *
  * @param  object{entries: list<MessageLogged>}  $bag
  * @return list<array<string, mixed>>
  */

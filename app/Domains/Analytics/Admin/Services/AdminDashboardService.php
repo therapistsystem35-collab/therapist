@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Services;
 
+use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Domains\Analytics\Admin\Support\AdminDashboardActivityPresenter;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Repositories\PaymentRepository;
-use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
-use App\Domains\Users\Repositories\UserPresenceRepository;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Repositories\UserPresenceRepository;
+
 final class AdminDashboardService
 {
     private const ATTENTION_STATS_CACHE_KEY = 'admin:dashboard:attention_stats';

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;

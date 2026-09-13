@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Therapists\Models\TherapistProfile;
 
 it('lists default active exercises and therapist-owned exercises for a physio', function () {
     $therapist = makeTherapistProfile();

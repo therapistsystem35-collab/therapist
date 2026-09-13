@@ -7,8 +7,8 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Repositories\RehabilitationRepository;
 use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Repositories\RehabilitationRepository;
 use Illuminate\Database\Eloquent\Collection;
 
 class RehabilitationService

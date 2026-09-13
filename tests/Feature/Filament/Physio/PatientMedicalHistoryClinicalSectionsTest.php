@@ -8,7 +8,6 @@ use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Livewire\Livewire;

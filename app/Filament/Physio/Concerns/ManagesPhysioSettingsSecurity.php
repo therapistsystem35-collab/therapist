@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Concerns;
 
-use App\Domains\Users\Services\UserService;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;

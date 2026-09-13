@@ -4,20 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Concerns;
 
-use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Subscriptions\Enums\DiscountType;
-use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\Therapists\Actions\CreateTherapistAction;
-use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
@@ -439,7 +434,6 @@ trait ManagesAdminTherapistCreate
         return $payload;
     }
 
-
     /**
      * Notify the parent directory to re-query. Dual-host (Pest): also
      * resetPage when this trait is hosted by the Therapists page itself.
@@ -452,5 +446,4 @@ trait ManagesAdminTherapistCreate
             $this->resetPage();
         }
     }
-
 }

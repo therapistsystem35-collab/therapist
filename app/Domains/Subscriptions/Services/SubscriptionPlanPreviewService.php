@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use Illuminate\Database\Eloquent\Collection;
 

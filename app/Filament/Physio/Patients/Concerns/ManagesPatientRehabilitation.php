@@ -7,9 +7,9 @@ namespace App\Filament\Physio\Patients\Concerns;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Requests\RehabilitationRecordRules;
+use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Support\SectionPaginationHelper;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +23,6 @@ use Illuminate\Validation\ValidationException;
  */
 trait ManagesPatientRehabilitation
 {
-
     public const REHAB_CONDITION_MAX_LENGTH = RehabilitationRecordRules::CONDITION_MAX_LENGTH;
 
     public const REHAB_TREATMENT_TYPE_MAX_LENGTH = RehabilitationRecordRules::TREATMENT_TYPE_MAX_LENGTH;
@@ -277,5 +276,4 @@ trait ManagesPatientRehabilitation
 
         return $record;
     }
-
 }

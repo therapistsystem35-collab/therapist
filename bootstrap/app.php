@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Authenticated users visiting /login (guest route) redirect to their dashboard by role.
         $middleware->redirectUsersTo(function (Request $request): string {
             $path = LoginResponse::redirectPathForUser($request->user());
+
             return $path ?? '/login';
         });
 

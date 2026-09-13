@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -14,7 +15,6 @@ use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Filament\Notifications\Notification;
@@ -199,7 +199,6 @@ trait ManagesSubjectiveOverview
         return app(PatientRepository::class)
             ->listActiveGuardianLinksForPatient((int) $patient->id);
     }
-
 
     public function openPatientInfoSection(): void
     {

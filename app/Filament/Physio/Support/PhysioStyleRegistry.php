@@ -61,7 +61,7 @@ final class PhysioStyleRegistry
     }
 
     /**
-     * @param list<string> $bundles
+     * @param  list<string>  $bundles
      * @return list<string>
      */
     private static function pathsForBundles(array $bundles): array

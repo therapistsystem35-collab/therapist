@@ -37,7 +37,7 @@ final class UpdateTherapistLeadAction
         $phoneDigits = $this->leadPhone->digits($normalizedPhone);
 
         if ($this->repository->existsByPhoneDigits($phoneDigits, $data->leadId)) {
-            throw new DuplicateTherapistLeadPhoneException();
+            throw new DuplicateTherapistLeadPhoneException;
         }
 
         $lastContactedAt = $lead->status !== $data->status

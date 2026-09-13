@@ -39,7 +39,7 @@ it('formats user name with whitespace and trims properly', function (): void {
 
 it('returns empty string for null user or empty names', function (): void {
     expect(UserNamePresenter::format(null))->toBe('')
-        ->and(UserNamePresenter::format(new User()))->toBe('');
+        ->and(UserNamePresenter::format(new User))->toBe('');
 });
 
 it('generates uppercase initials for user', function (): void {
@@ -70,7 +70,7 @@ it('formats patient full name and initials via PatientPresenter and UserNamePres
         'middle_name' => 'J.',
         'last_name' => 'Fox',
     ]);
-    $patient = new Patient();
+    $patient = new Patient;
     $patient->setRelation('user', $user);
 
     expect(UserNamePresenter::formatPatient($patient))->toBe('Michael J. Fox')

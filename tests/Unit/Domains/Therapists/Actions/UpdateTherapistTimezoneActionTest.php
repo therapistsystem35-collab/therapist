@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\UpdateTherapistTimezoneAction;
 use App\Domains\Therapists\DTO\UpdateTherapistTimezoneData;
 use App\Domains\Therapists\Models\TherapistProfile;

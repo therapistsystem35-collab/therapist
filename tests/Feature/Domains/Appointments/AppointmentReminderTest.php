@@ -2,26 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Services\AppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Services\AppointmentReminderService;
-use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
-use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -36,7 +34,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
-use Twilio\Exceptions\TwilioException;
 
 require_once __DIR__.'/Support/AppointmentReminderTestHelpers.php';
 

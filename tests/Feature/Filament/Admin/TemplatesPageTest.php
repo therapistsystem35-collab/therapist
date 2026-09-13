@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Templates;
 use Livewire\Livewire;

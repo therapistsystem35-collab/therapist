@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Core\Audit\Services\AuditLogService;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;

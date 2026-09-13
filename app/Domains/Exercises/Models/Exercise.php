@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Models;
 
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

@@ -31,7 +31,7 @@ use Tests\Browser\Support\PhysioPatientsBrowser;
  */
 function crossPanelPaymentFixture(): array
 {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-xpay-physio@example.com',
@@ -311,4 +311,3 @@ test('subscription grace period shows expiry notice chrome on physio dashboard',
         ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
         ->assertSee('Compare plans and manage your TheraLink subscription.');
 })->group('e2e', 'e2e-phase-9');
-

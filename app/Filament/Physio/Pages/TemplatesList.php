@@ -6,8 +6,8 @@ namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Services\TemplateService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Templates\EditTemplate;
@@ -203,7 +203,7 @@ class TemplatesList extends Page
 
         return $template->type === TemplateType::System
             ? "Shared templates are managed by the clinic and can't be edited."
-            : "You can only edit custom templates you created.";
+            : 'You can only edit custom templates you created.';
     }
 
     public function hasContextualAction(Template $template): bool

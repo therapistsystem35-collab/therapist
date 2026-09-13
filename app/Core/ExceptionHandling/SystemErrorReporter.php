@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\ExceptionHandling;
 
-use App\Core\Logging\LogRedactor;
 use App\Core\Audit\Actions\RecordSystemErrorAction;
 use App\Core\Audit\DTO\RecordSystemErrorData;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -115,21 +115,25 @@ final class SystemErrorReporter
 
             if (is_string($value)) {
                 $redacted[$keyString] = LogRedactor::maskSensitiveSubstrings($value);
+
                 continue;
             }
 
             if (is_int($value) || is_float($value) || is_bool($value) || $value === null) {
                 $redacted[$keyString] = $value;
+
                 continue;
             }
 
             if (is_array($value)) {
                 $redacted[$keyString] = self::redactContext($value);
+
                 continue;
             }
 
             if ($value instanceof Throwable) {
                 $redacted[$keyString] = LogRedactor::exceptionContext($value, null, null);
+
                 continue;
             }
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Filament\Physio\Pages\Analysis;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\Analysis;
 use Illuminate\Support\Facades\Vite;
 use Livewire\Livewire;
 

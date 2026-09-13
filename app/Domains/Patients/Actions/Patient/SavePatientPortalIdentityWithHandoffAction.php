@@ -11,8 +11,8 @@ use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffResult;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\PortalIdentitySaveMode;
-use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 

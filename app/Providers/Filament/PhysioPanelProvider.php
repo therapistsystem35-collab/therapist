@@ -8,11 +8,13 @@ use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Support\PhysioStyleRegistry;
+use App\Http\Controllers\Exports\PhysioExportController;
+use App\Http\Controllers\Exports\PhysioExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
-use App\Filament\Physio\Pages\Settings;
-use App\Filament\Physio\Support\PhysioStyleRegistry;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,8 +31,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Http\Controllers\Exports\PhysioExportController;
-use App\Http\Controllers\Exports\PhysioExportDownloadController;
 
 class PhysioPanelProvider extends PanelProvider
 {
@@ -41,8 +41,8 @@ class PhysioPanelProvider extends PanelProvider
             ->path('physio-dashboard')
             ->login(false)
             ->brandName('TheraLink')
-            ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
+            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#1A6B9E',

@@ -16,14 +16,14 @@ describe('CreateAppointmentData', function () {
     it('constructs with all fields', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -40,14 +40,14 @@ describe('CreateAppointmentData', function () {
     it('constructs with optional fields set', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    60,
-            type:        AppointmentType::Initial,
-            injuryId:    5,
-            notes:       'Patient arrives at 9:50',
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 60,
+            type: AppointmentType::Initial,
+            injuryId: 5,
+            notes: 'Patient arrives at 9:50',
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -59,14 +59,14 @@ describe('CreateAppointmentData', function () {
         foreach (AppointmentType::cases() as $type) {
             $dto = new CreateAppointmentData(
                 therapistId: 1,
-                patientId:   2,
+                patientId: 2,
                 guestPatientName: null,
-                date:        '2026-05-26',
-                time:        '10:00:00',
-                duration:    45,
-                type:        $type,
-                injuryId:    null,
-                notes:       null,
+                date: '2026-05-26',
+                time: '10:00:00',
+                duration: 45,
+                type: $type,
+                injuryId: null,
+                notes: null,
                 locationType: AppointmentLocationType::Clinic,
             );
 
@@ -79,35 +79,35 @@ describe('CreateAppointmentData', function () {
     it('is readonly — therapistId cannot be changed', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
-        expect(fn() => $dto->therapistId = 99)->toThrow(\Error::class);
+        expect(fn () => $dto->therapistId = 99)->toThrow(\Error::class);
     });
 
     it('is readonly — patientId cannot be changed', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
-        expect(fn() => $dto->patientId = 99)->toThrow(\Error::class);
+        expect(fn () => $dto->patientId = 99)->toThrow(\Error::class);
     });
 
     // ── What is NOT in this DTO ───────────────────────────────────────────────
@@ -115,14 +115,14 @@ describe('CreateAppointmentData', function () {
     it('has no status property', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -132,14 +132,14 @@ describe('CreateAppointmentData', function () {
     it('has no workoutSessionId property', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -159,14 +159,14 @@ describe('CreateAppointmentData', function () {
     it('therapistId is an int', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -176,14 +176,14 @@ describe('CreateAppointmentData', function () {
     it('duration is an int', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -193,14 +193,14 @@ describe('CreateAppointmentData', function () {
     it('type is an AppointmentType enum instance', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::Initial,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::Initial,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -210,14 +210,14 @@ describe('CreateAppointmentData', function () {
     it('injuryId accepts null', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -227,14 +227,14 @@ describe('CreateAppointmentData', function () {
     it('injuryId accepts an integer', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    7,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: 7,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -244,14 +244,14 @@ describe('CreateAppointmentData', function () {
     it('notes accepts null', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       null,
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -261,14 +261,14 @@ describe('CreateAppointmentData', function () {
     it('notes accepts a string', function () {
         $dto = new CreateAppointmentData(
             therapistId: 1,
-            patientId:   2,
+            patientId: 2,
             guestPatientName: null,
-            date:        '2026-05-26',
-            time:        '10:00:00',
-            duration:    45,
-            type:        AppointmentType::FollowUp,
-            injuryId:    null,
-            notes:       'Bring x-ray',
+            date: '2026-05-26',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: 'Bring x-ray',
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -287,12 +287,12 @@ describe('UpdateAppointmentData', function () {
     it('constructs with all fields', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::ReAssessment,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::ReAssessment,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -309,12 +309,12 @@ describe('UpdateAppointmentData', function () {
         // null injuryId means "remove the case link" — this is intentional
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -324,12 +324,12 @@ describe('UpdateAppointmentData', function () {
     it('constructs with notes set to explicitly clear notes', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -341,16 +341,16 @@ describe('UpdateAppointmentData', function () {
     it('is readonly — appointmentId cannot be changed', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
-        expect(fn() => $dto->appointmentId = 99)->toThrow(\Error::class);
+        expect(fn () => $dto->appointmentId = 99)->toThrow(\Error::class);
     });
 
     // ── What is NOT in this DTO ───────────────────────────────────────────────
@@ -358,12 +358,12 @@ describe('UpdateAppointmentData', function () {
     it('defaults patient reassignment off', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -375,12 +375,12 @@ describe('UpdateAppointmentData', function () {
     it('has no therapistId property', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -390,12 +390,12 @@ describe('UpdateAppointmentData', function () {
     it('has no status property', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -405,12 +405,12 @@ describe('UpdateAppointmentData', function () {
     it('has no workoutSessionId property', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -430,12 +430,12 @@ describe('UpdateAppointmentData', function () {
     it('appointmentId is an int', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::FollowUp,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -445,12 +445,12 @@ describe('UpdateAppointmentData', function () {
     it('type is an AppointmentType enum instance', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
-            date:          '2026-05-28',
-            time:          '14:00:00',
-            duration:      60,
-            type:          AppointmentType::Discharge,
-            injuryId:      null,
-            notes:         null,
+            date: '2026-05-28',
+            time: '14:00:00',
+            duration: 60,
+            type: AppointmentType::Discharge,
+            injuryId: null,
+            notes: null,
             locationType: AppointmentLocationType::Clinic,
         );
 
@@ -462,13 +462,13 @@ describe('UpdateAppointmentData', function () {
         foreach (AppointmentType::cases() as $type) {
             $dto = new UpdateAppointmentData(
                 appointmentId: 10,
-                date:          '2026-05-28',
-                time:          '14:00:00',
-                duration:      60,
-                type:          $type,
-                injuryId:      null,
-                notes:         null,
-            locationType: AppointmentLocationType::Clinic,
+                date: '2026-05-28',
+                time: '14:00:00',
+                duration: 60,
+                type: $type,
+                injuryId: null,
+                notes: null,
+                locationType: AppointmentLocationType::Clinic,
             );
 
             expect($dto->type)->toBe($type);

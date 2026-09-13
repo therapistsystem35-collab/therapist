@@ -3,9 +3,9 @@
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use Illuminate\Database\Eloquent\Collection;
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -79,7 +79,7 @@ describe('AppointmentRepository', function () {
 
         expect($type)->not->toBeNull();
         expect($type->allowsNull())->toBeTrue();
-        expect((string) $type)->toBe('?' . AppointmentSchedule::class);
+        expect((string) $type)->toBe('?'.AppointmentSchedule::class);
     });
 
     it('create returns AppointmentSchedule', function () {

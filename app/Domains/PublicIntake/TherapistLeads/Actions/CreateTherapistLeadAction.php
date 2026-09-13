@@ -31,7 +31,7 @@ final class CreateTherapistLeadAction
         $phoneDigits = $this->leadPhone->digits($normalizedPhone);
 
         if ($this->repository->existsByPhoneDigits($phoneDigits)) {
-            throw new DuplicateTherapistLeadPhoneException();
+            throw new DuplicateTherapistLeadPhoneException;
         }
 
         $lastContactedAt = $data->status === TherapistLeadStatus::NotContacted

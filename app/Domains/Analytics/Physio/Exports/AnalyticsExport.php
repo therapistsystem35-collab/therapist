@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Exports;
 
-use App\Domains\Analytics\Physio\Exports\Sheets\AppointmentStatusSheet;
 use App\Domains\Analytics\Physio\Exports\Sheets\AppointmentsSheet;
+use App\Domains\Analytics\Physio\Exports\Sheets\AppointmentStatusSheet;
 use App\Domains\Analytics\Physio\Exports\Sheets\BodyAreasSheet;
 use App\Domains\Analytics\Physio\Exports\Sheets\CaseSeveritySheet;
 use App\Domains\Analytics\Physio\Exports\Sheets\CasesSheet;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Subscriptions\Support\ValidityDayRowFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

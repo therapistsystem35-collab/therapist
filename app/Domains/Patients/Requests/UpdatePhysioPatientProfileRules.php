@@ -6,8 +6,8 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Support\NationalityHelper;
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PersonNameRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Validation\Rule;
 
 final class UpdatePhysioPatientProfileRules
@@ -19,6 +19,7 @@ final class UpdatePhysioPatientProfileRules
         'University',
         'Postgraduate',
     ];
+
     /**
      * Shared identity fields on `users` (therapist path — pre-activation only).
      *
@@ -135,7 +136,7 @@ final class UpdatePhysioPatientProfileRules
     /**
      * Patient Info card (identity + demographics + contact), excluding referral/diagnosis.
      *
-     * @param  int       $patientId             primary key of the patient being edited
+     * @param  int  $patientId  primary key of the patient being edited
      * @param  int|null  $emailEditableForUserId  when not null, append email rules for
      *                                            this `users.id` (the patient row's user).
      *                                            null means the email field is locked and

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Models\Injury;
-use App\Core\Audit\Models\AuditLog;
 
 it('saves the pain map and writes an audit log entry through AuditLogService', function () {
     $therapist = makeTherapistProfile();

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Services\RehabilitationService;
 use Illuminate\Support\Facades\DB;
 
 it('removes the rehabilitation record from the database', function () {

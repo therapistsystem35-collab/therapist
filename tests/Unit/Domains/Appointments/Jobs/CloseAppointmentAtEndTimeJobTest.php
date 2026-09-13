@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
-use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  */
 function jobMakeTherapist(): array
 {
-    $user      = User::factory()->therapist()->create();
+    $user = User::factory()->therapist()->create();
     $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     return [$therapist, $user];
@@ -41,13 +41,13 @@ function jobMakePatient(TherapistProfile $therapist): Patient
     $patientUser = User::factory()->patient()->create();
 
     return Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 }
 
 /**
- * @param array<string, mixed> $overrides
+ * @param  array<string, mixed>  $overrides
  */
 function jobMakeAppt(
     TherapistProfile $therapist,
@@ -56,12 +56,12 @@ function jobMakeAppt(
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-06-01',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Scheduled->value,
+        'patient_id' => $patient->id,
+        'date' => '2026-06-01',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
     ], $overrides));
 }
 
@@ -69,14 +69,14 @@ function jobCreateData(TherapistProfile $therapist, Patient $patient): CreateApp
 {
     return new CreateAppointmentData(
         therapistId: $therapist->user_id,
-        patientId:   $patient->id,
+        patientId: $patient->id,
         guestPatientName: null,
-        date:        '2026-06-15',
-        time:        '14:30:00',
-        duration:    60,
-        type:        AppointmentType::Initial,
-        injuryId:    null,
-        notes:       null,
+        date: '2026-06-15',
+        time: '14:30:00',
+        duration: 60,
+        type: AppointmentType::Initial,
+        injuryId: null,
+        notes: null,
         locationType: AppointmentLocationType::Clinic,
     );
 }
@@ -120,8 +120,8 @@ describe('handle', function () {
 
     it('completes a scheduled appointment whose token still matches', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $jobId       = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $jobId = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient);
         AppointmentSchedule::query()
@@ -135,8 +135,8 @@ describe('handle', function () {
 
     it('clears close_job_id to null after running', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $jobId       = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $jobId = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient);
         AppointmentSchedule::query()
@@ -156,8 +156,8 @@ describe('handle', function () {
 
     it('does not modify a cancelled appointment', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $jobId       = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $jobId = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Cancelled->value,
@@ -173,8 +173,8 @@ describe('handle', function () {
 
     it('does not modify a missed appointment', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $jobId       = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $jobId = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Missed->value,
@@ -190,8 +190,8 @@ describe('handle', function () {
 
     it('does not modify an already-completed appointment', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $jobId       = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $jobId = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
@@ -207,9 +207,9 @@ describe('handle', function () {
 
     it('exits silently when the token no longer matches (superseded)', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $staleJobId  = (string) Str::uuid();
-        $freshJobId  = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $staleJobId = (string) Str::uuid();
+        $freshJobId = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient);
         AppointmentSchedule::query()
@@ -236,7 +236,7 @@ describe('service integration', function () {
         Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
 
         $this->service = new AppointmentService(
-            new AppointmentRepository(),
+            new AppointmentRepository,
             app(AppointmentReminderService::class),
             app(AuditLogService::class),
             app(\App\Domains\Patients\Repositories\PatientRepository::class),
@@ -249,7 +249,7 @@ describe('service integration', function () {
 
     it('create() dispatches CloseAppointmentAtEndTimeJob after saving', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
+        $patient = jobMakePatient($therapist);
 
         $appt = $this->service->create(jobCreateData($therapist, $patient));
 
@@ -260,7 +260,7 @@ describe('service integration', function () {
 
     it('create() stores close_job_id on the appointment', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
+        $patient = jobMakePatient($therapist);
 
         $appt = $this->service->create(jobCreateData($therapist, $patient));
 
@@ -270,7 +270,7 @@ describe('service integration', function () {
 
     it('create() embeds the same token on the job as on the appointment row', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
+        $patient = jobMakePatient($therapist);
 
         $appt = $this->service->create(jobCreateData($therapist, $patient));
 
@@ -281,8 +281,8 @@ describe('service integration', function () {
 
     it('update() supersedes the old job and dispatches a fresh one on reschedule', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
-        $oldToken    = (string) Str::uuid();
+        $patient = jobMakePatient($therapist);
+        $oldToken = (string) Str::uuid();
 
         $appt = jobMakeAppt($therapist, $patient, [
             'date' => '2026-06-01',
@@ -295,13 +295,13 @@ describe('service integration', function () {
         $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
-                date:          '2026-07-05',
-                time:          '09:00:00',
-                duration:      30,
-                type:          AppointmentType::FollowUp,
-                injuryId:      null,
-                notes:         null,
-                locationType:  AppointmentLocationType::Clinic,
+                date: '2026-07-05',
+                time: '09:00:00',
+                duration: 30,
+                type: AppointmentType::FollowUp,
+                injuryId: null,
+                notes: null,
+                locationType: AppointmentLocationType::Clinic,
             ),
             $therapist->user_id,
         );
@@ -318,7 +318,7 @@ describe('service integration', function () {
 
     it('cancel() clears close_job_id', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
+        $patient = jobMakePatient($therapist);
 
         $appt = jobMakeAppt($therapist, $patient);
         AppointmentSchedule::query()
@@ -332,7 +332,7 @@ describe('service integration', function () {
 
     it('markNoShow() clears close_job_id', function () {
         [$therapist] = jobMakeTherapist();
-        $patient     = jobMakePatient($therapist);
+        $patient = jobMakePatient($therapist);
 
         $appt = jobMakeAppt($therapist, $patient);
         AppointmentSchedule::query()

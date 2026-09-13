@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Services;
 
 use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
-use App\Domains\Exercises\Repositories\ExerciseDocumentRepository;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
-use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\Storage\Support\ContentDispositionFilename;
+use App\Domains\Exercises\Repositories\ExerciseDocumentRepository;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\Storage\Support\ContentDispositionFilename;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 use RuntimeException;

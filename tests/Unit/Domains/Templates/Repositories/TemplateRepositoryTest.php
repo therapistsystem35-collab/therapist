@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Models\Template;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Users\Models\User;
 
 it('does not return custom templates belonging to another therapist', function () {

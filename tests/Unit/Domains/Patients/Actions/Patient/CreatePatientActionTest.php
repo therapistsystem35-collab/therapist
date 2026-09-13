@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use Illuminate\Support\Facades\DB;
 
 it('creates a patient with correct fields', function () {

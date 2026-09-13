@@ -7,10 +7,10 @@ namespace App\Filament\Physio\Patients\Concerns;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
 use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
+use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Support\SectionPaginationHelper;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 trait ManagesPatientGeneralMedicalHistory
 {
-
     public Collection $chronicRecords;
 
     public Collection $allergyRecords;
@@ -413,5 +412,4 @@ trait ManagesPatientGeneralMedicalHistory
     {
         return now()->format('Y-m-d');
     }
-
 }

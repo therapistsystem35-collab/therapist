@@ -8,7 +8,6 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Support\ExerciseImageStorage;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Throwable;
 
 /**

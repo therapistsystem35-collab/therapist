@@ -306,8 +306,7 @@ final class SystemActivity extends Page
     }
 
     /**
-     * @param array<string, string> $options
-     *
+     * @param  array<string, string>  $options
      * @return array<string, string>
      */
     private function filterOptions(array $options, string $search, int $limit): array

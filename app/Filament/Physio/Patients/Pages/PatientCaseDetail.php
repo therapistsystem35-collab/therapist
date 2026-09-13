@@ -10,15 +10,15 @@ use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Services\PatientService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Services\SessionService;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Sessions\Services\PainProgressionService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -104,7 +104,6 @@ class PatientCaseDetail extends Page
     public ?string $sessionForm_notes = null;
 
     public ?string $sessionForm_feedback = null;
-
 
     public bool $showPainMapModal = false;
 
@@ -477,7 +476,6 @@ class PatientCaseDetail extends Page
         return app(SessionService::class)->listForCase($this->caseId);
     }
 
-
     public function openSessionModal(): void
     {
         if (! $this->assertCaseOpenForMutation('Cannot add sessions to a closed case.')) {
@@ -648,5 +646,4 @@ class PatientCaseDetail extends Page
 
         $this->notifySuccess('Pain map saved.');
     }
-
 }

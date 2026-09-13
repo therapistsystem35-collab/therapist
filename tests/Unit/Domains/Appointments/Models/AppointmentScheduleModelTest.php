@@ -4,9 +4,7 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -38,18 +36,18 @@ it('persists explicit scheduled status and rehydrates as the enum case', functio
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Scheduled->value,
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
     ]);
 
     expect($appt->status)->toBe(AppointmentStatus::Scheduled);
@@ -64,18 +62,18 @@ it('casts status to AppointmentStatus enum', function () {
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => 'scheduled',
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => 'scheduled',
     ]);
 
     expect($appt->fresh()->status)->toBeInstanceOf(AppointmentStatus::class);
@@ -87,18 +85,18 @@ it('casts type to AppointmentType enum', function () {
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => 'followup',
-        'status'       => 'scheduled',
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => 'scheduled',
     ]);
 
     expect($appt->fresh()->type)->toBeInstanceOf(AppointmentType::class);
@@ -110,18 +108,18 @@ it('casts location_type to AppointmentLocationType enum', function () {
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
-        'therapist_id'  => $therapist->user_id,
-        'patient_id'    => $patient->id,
-        'date'          => '2026-05-26',
-        'time'          => '10:00:00',
-        'duration'      => 45,
-        'type'          => 'followup',
-        'status'        => 'scheduled',
+        'therapist_id' => $therapist->user_id,
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => 'scheduled',
         'location_type' => 'private',
     ]);
 
@@ -134,18 +132,18 @@ it('defaults location_type to clinic when not supplied', function () {
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => 'followup',
-        'status'       => 'scheduled',
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => 'scheduled',
     ]);
 
     expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Clinic);
@@ -156,18 +154,18 @@ it('casts date to Carbon instance', function () {
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => 'followup',
-        'status'       => 'scheduled',
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => 'scheduled',
     ]);
 
     expect($appt->fresh()->date)->toBeInstanceOf(Carbon::class);
@@ -178,18 +176,18 @@ it('casts duration to integer', function () {
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
     $patientUser = User::factory()->create();
     $patient = Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
     $appt = AppointmentSchedule::create([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => 'followup',
-        'status'       => 'scheduled',
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => 'scheduled',
     ]);
 
     expect($appt->fresh()->duration)->toBeInt();
@@ -202,11 +200,11 @@ it('casts duration to integer', function () {
 
 it('endTime returns correct Carbon adding duration to start', function () {
     $appt = new AppointmentSchedule([
-        'date'     => '2026-05-26',
-        'time'     => '10:00:00',
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
         'duration' => 45,
-        'status'   => 'scheduled',
-        'type'     => 'followup',
+        'status' => 'scheduled',
+        'type' => 'followup',
     ]);
 
     $end = $appt->endTime();
@@ -217,11 +215,11 @@ it('endTime returns correct Carbon adding duration to start', function () {
 
 it('endTime handles hour boundary correctly', function () {
     $appt = new AppointmentSchedule([
-        'date'     => '2026-05-26',
-        'time'     => '10:30:00',
+        'date' => '2026-05-26',
+        'time' => '10:30:00',
         'duration' => 60,
-        'status'   => 'scheduled',
-        'type'     => 'followup',
+        'status' => 'scheduled',
+        'type' => 'followup',
     ]);
 
     expect($appt->endTime()->format('H:i'))->toBe('11:30');
@@ -229,11 +227,11 @@ it('endTime handles hour boundary correctly', function () {
 
 it('isPast returns true for past appointment', function () {
     $appt = new AppointmentSchedule([
-        'date'     => '2020-01-01',
-        'time'     => '09:00:00',
+        'date' => '2020-01-01',
+        'time' => '09:00:00',
         'duration' => 45,
-        'status'   => 'scheduled',
-        'type'     => 'followup',
+        'status' => 'scheduled',
+        'type' => 'followup',
     ]);
 
     expect($appt->isPast())->toBeTrue();
@@ -241,11 +239,11 @@ it('isPast returns true for past appointment', function () {
 
 it('isPast returns false for future appointment', function () {
     $appt = new AppointmentSchedule([
-        'date'     => '2099-12-31',
-        'time'     => '09:00:00',
+        'date' => '2099-12-31',
+        'time' => '09:00:00',
         'duration' => 45,
-        'status'   => 'scheduled',
-        'type'     => 'followup',
+        'status' => 'scheduled',
+        'type' => 'followup',
     ]);
 
     expect($appt->isPast())->toBeFalse();
@@ -258,7 +256,7 @@ it('isTerminal delegates to status enum (Round 2: never terminal)', function () 
     $scheduled = new AppointmentSchedule(['status' => AppointmentStatus::Scheduled]);
     $completed = new AppointmentSchedule(['status' => AppointmentStatus::Completed]);
     $cancelled = new AppointmentSchedule(['status' => AppointmentStatus::Cancelled]);
-    $missed    = new AppointmentSchedule(['status' => AppointmentStatus::Missed]);
+    $missed = new AppointmentSchedule(['status' => AppointmentStatus::Missed]);
 
     expect($scheduled->isTerminal())->toBeFalse();
     expect($completed->isTerminal())->toBeFalse();

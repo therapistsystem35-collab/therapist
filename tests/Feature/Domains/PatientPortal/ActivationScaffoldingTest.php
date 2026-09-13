@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\DTO\MessageData;
@@ -10,12 +11,10 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Automation\Support\PortalPasswordGenerator;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
@@ -92,7 +91,7 @@ describe('PortalPasswordGenerator', function (): void {
 
     it('returns the correct XXXX-XXXX-XXXX format with safe-alphabet characters only', function () use ($safeAlphabet): void {
         $password = PortalPasswordGenerator::generate();
-        $pattern = '/^[' . preg_quote($safeAlphabet, '/') . ']{4}-[' . preg_quote($safeAlphabet, '/') . ']{4}-[' . preg_quote($safeAlphabet, '/') . ']{4}$/';
+        $pattern = '/^['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}$/';
         expect($password)->toMatch($pattern);
     });
 
@@ -128,12 +127,14 @@ describe('WhatsAppChannel', function (): void {
             'services.twilio.whatsapp_activation_template' => 'HXtesttemplate',
         ]);
 
-        $mockClient = new class ($calls) {
+        $mockClient = new class($calls)
+        {
             public object $messages;
 
             public function __construct(array &$callsRef)
             {
-                $this->messages = new class ($callsRef) {
+                $this->messages = new class($callsRef)
+                {
                     public function __construct(private array &$ref) {}
 
                     public function create(string $to, array $params): object
@@ -167,12 +168,14 @@ describe('WhatsAppChannel', function (): void {
         ]);
 
         $calls = [];
-        $mockClient = new class ($calls) {
+        $mockClient = new class($calls)
+        {
             public object $messages;
 
             public function __construct(array &$callsRef)
             {
-                $this->messages = new class ($callsRef) {
+                $this->messages = new class($callsRef)
+                {
                     public function __construct(private array &$ref) {}
 
                     public function create(string $to, array $params): object
@@ -204,12 +207,14 @@ describe('WhatsAppChannel', function (): void {
             'services.twilio.whatsapp_activation_template' => 'HXtesttemplate',
         ]);
 
-        $failingClient = new class {
+        $failingClient = new class
+        {
             public object $messages;
 
             public function __construct()
             {
-                $this->messages = new class {
+                $this->messages = new class
+                {
                     public function create(string $to, array $params): never
                     {
                         throw new TwilioException('Network error', 503);
@@ -242,7 +247,8 @@ describe('NotificationDispatcher', function (): void {
     it('sends to the patient own phone when available', function (): void {
         $sentTo = null;
 
-        $mockChannel = new class ($sentTo) implements IMessageChannel {
+        $mockChannel = new class($sentTo) implements IMessageChannel
+        {
             public function __construct(public mixed &$captured) {}
 
             public function send(MessageData $data): void
@@ -265,7 +271,8 @@ describe('NotificationDispatcher', function (): void {
     it('includes the activation URL in the template variables', function (): void {
         $sentBody = null;
 
-        $mockChannel = new class ($sentBody) implements IMessageChannel {
+        $mockChannel = new class($sentBody) implements IMessageChannel
+        {
             public function __construct(public mixed &$captured) {}
 
             public function send(MessageData $data): void
@@ -291,7 +298,8 @@ describe('NotificationDispatcher', function (): void {
     it('falls back to the first linked guardian phone when patient has no phone', function (): void {
         $sentTo = null;
 
-        $mockChannel = new class ($sentTo) implements IMessageChannel {
+        $mockChannel = new class($sentTo) implements IMessageChannel
+        {
             public function __construct(public mixed &$captured) {}
 
             public function send(MessageData $data): void
@@ -321,7 +329,8 @@ describe('NotificationDispatcher', function (): void {
     });
 
     it('does not write a password to the guardian when WhatsApp goes to guardian phone', function (): void {
-        $mockChannel = new class implements IMessageChannel {
+        $mockChannel = new class implements IMessageChannel
+        {
             public function send(MessageData $data): void {}
         };
 
@@ -350,7 +359,8 @@ describe('NotificationDispatcher', function (): void {
     });
 
     it('does not overwrite credentials for a guardian who is also a direct patient', function (): void {
-        $mockChannel = new class implements IMessageChannel {
+        $mockChannel = new class implements IMessageChannel
+        {
             public function send(MessageData $data): void {}
         };
 
@@ -390,7 +400,8 @@ describe('NotificationDispatcher', function (): void {
     it('logs and does not throw when no phone is available', function (): void {
         $logs = listenForLogBullEntries();
 
-        $noOpChannel = new class implements IMessageChannel {
+        $noOpChannel = new class implements IMessageChannel
+        {
             public function send(MessageData $data): void {}
         };
 
@@ -409,7 +420,8 @@ describe('NotificationDispatcher', function (): void {
     it('swallows MessageDeliveryException and logs — never throws', function (): void {
         $logs = listenForLogBullEntries();
 
-        $failChannel = new class implements IMessageChannel {
+        $failChannel = new class implements IMessageChannel
+        {
             public function send(MessageData $data): void
             {
                 throw new MessageDeliveryException('delivery failed');

@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\PatientPortalActivationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Models\User;
 
 describe('Portal access badge', function (): void {

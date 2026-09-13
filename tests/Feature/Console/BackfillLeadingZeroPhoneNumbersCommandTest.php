@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Core\Logging\LogRedactor;
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Users\Models\User;
 
 it('dry-run reports clean 7-digit user phones without writing changes', function (): void {

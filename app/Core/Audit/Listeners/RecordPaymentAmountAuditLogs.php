@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Listeners;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Models\Payment;
-use App\Core\Audit\Services\AuditLogService;
 
 final class RecordPaymentAmountAuditLogs
 {

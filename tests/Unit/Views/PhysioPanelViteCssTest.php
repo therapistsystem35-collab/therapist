@@ -15,8 +15,8 @@ it('loads a purged panel Tailwind entry on Physio, Admin, and Patient (no Flux a
 
     foreach ([$physio, $admin, $patient] as $styles) {
         expect($styles)
-            ->toContain("resources/css/filament-panel.css")
-            ->not->toContain("resources/css/app.css");
+            ->toContain('resources/css/filament-panel.css')
+            ->not->toContain('resources/css/app.css');
     }
 
     expect($vite)

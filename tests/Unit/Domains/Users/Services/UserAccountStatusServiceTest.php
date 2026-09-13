@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
 use Illuminate\Support\Carbon;
 
 beforeEach(function (): void {

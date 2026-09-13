@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Injuries\Actions\CloseCaseAction;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\PatientPortal\Jobs\SendPatientCaseReportEmailJob;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;

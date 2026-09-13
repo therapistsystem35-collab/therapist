@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;

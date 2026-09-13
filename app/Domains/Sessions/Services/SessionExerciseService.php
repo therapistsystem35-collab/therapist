@@ -8,9 +8,9 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
-use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 use App\Domains\Sessions\Support\SessionExerciseFieldGuard;
 use Illuminate\Database\Eloquent\Collection;
 

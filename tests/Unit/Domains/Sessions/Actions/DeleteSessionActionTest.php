@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionService;
 use Illuminate\Support\Facades\Storage;
 
 it('deletes session document objects before deleting the session', function (): void {

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\DTO\AppointmentReminderRecipientData;
-use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+
 final class AppointmentReminderRecipientResolver
 {
     public function __construct(

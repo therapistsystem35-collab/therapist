@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;

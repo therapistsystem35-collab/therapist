@@ -321,7 +321,7 @@ it('renders session info after cached remounts and does not leak a wire:id stub'
         'notes' => 'Newest session notes unique to the info panel.',
     ]);
 
-    $assertSessionInfo = function ($component, WorkoutSession $session) use ($user): void {
+    $assertSessionInfo = function ($component, WorkoutSession $session): void {
         $component
             ->assertSeeHtml('pcd-session-panel')
             ->assertSeeHtml('psd-session-info-heading')

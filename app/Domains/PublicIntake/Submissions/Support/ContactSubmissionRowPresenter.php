@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\PublicIntake\Submissions\Support;
 
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
-use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use Illuminate\Support\Str;
 
 final class ContactSubmissionRowPresenter

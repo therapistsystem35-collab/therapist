@@ -8,9 +8,9 @@ use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Finance\Services\TransactionService;
-use App\Domains\Finance\Models\Transaction;
 
 class RecordSessionPaymentAction
 {

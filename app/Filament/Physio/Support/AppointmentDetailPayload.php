@@ -8,11 +8,10 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Appointments\Support\TherapistTimezone;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use Illuminate\Support\Carbon;
 
 /**
  * View payload for the shared appointment detail overlay.

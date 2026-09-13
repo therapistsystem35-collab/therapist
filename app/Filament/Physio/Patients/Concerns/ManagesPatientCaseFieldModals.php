@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Domains\Injuries\Actions\DeleteCaseAction;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Models\Patient;
@@ -625,5 +625,4 @@ trait ManagesPatientCaseFieldModals
 
         return $case;
     }
-
 }

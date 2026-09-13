@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Services\MedicalHistoryService;
 use Illuminate\Support\Facades\DB;
 
 it('creates a medical history record with correct fields', function () {

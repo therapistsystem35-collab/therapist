@@ -6,7 +6,6 @@ namespace App\Domains\Automation;
 
 use App\Domains\Automation\Channels\WhatsAppChannel;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Services\NotificationDispatcher;
 use Illuminate\Support\ServiceProvider;
 
 final class AutomationServiceProvider extends ServiceProvider

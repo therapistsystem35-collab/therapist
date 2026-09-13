@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Storage\Models\FileUsage;
-use App\Core\Audit\Models\AuditLog;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 it('deletes injury and session document objects before deleting a case', function (): void {

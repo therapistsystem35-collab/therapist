@@ -117,7 +117,7 @@ trait ManagesPatientAppointmentBooking
     private function defaultTherapistLocationId(): string
     {
         $locations = $this->therapistLocations;
-        $default   = $locations->firstWhere('is_default', true) ?? $locations->first();
+        $default = $locations->firstWhere('is_default', true) ?? $locations->first();
 
         return $default !== null ? (string) $default->id : '';
     }

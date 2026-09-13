@@ -6,9 +6,9 @@ namespace App\Domains\Subscriptions\Gateways;
 
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use Illuminate\Support\Str;
 

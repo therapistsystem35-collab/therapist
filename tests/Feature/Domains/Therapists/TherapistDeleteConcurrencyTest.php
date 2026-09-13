@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 /**

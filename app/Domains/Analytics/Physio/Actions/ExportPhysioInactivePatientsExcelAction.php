@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Actions;
 
-use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
 use App\Core\Export\ExportBinary;
+use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;

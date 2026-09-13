@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Repositories\AuditLogRepository;
 use Carbon\Carbon;
 
 function createPlatformWhatsAppAudit(string $action, Carbon $createdAt): AuditLog

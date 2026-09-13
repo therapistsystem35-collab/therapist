@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -28,7 +27,6 @@ function profileSaveBugPhysio(): User
  * real /livewire/update payloads; these tests guard DB persistence + partial
  * section writes + rendered HTML after save.
  */
-
 it('saveNote persists clinical note to DB and renders it', function (): void {
     $user = profileSaveBugPhysio();
     $patient = makePatient((int) $user->id);

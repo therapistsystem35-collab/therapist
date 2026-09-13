@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Core\Audit\Support\ActivityLabels;
 
 it('provides friendly action and entity labels with readable fallbacks', function (): void {
-    $labels = new ActivityLabels();
+    $labels = new ActivityLabels;
 
     expect($labels->actionLabel('patient.case_report_viewed'))->toBe('Case Report Viewed')
         ->and($labels->actionLabel('custom.deep_audit_event'))->toBe('Custom Deep Audit Event')
@@ -14,7 +14,7 @@ it('provides friendly action and entity labels with readable fallbacks', functio
 });
 
 it('returns sorted labeled filter options keyed by raw values', function (): void {
-    $labels = new ActivityLabels();
+    $labels = new ActivityLabels;
 
     expect($labels->labelActionOptions([
         'password_recovery.otp_sent',

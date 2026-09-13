@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Patient\Pages;
 
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\PatientPortal\Services\PatientPortalService;
-use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\Patient;
 use BackedEnum;
 use Filament\Notifications\Notification as FilamentNotification;
-use Filament\Panel;
 use Filament\Pages\Page;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -220,7 +220,7 @@ class Reports extends Page
     /**
      * One grouped query for all visible patients instead of one per card.
      *
-     * @return array<int, int>  keyed by patient id
+     * @return array<int, int> keyed by patient id
      */
     #[Computed]
     public function injuryCountsByPatientId(): array

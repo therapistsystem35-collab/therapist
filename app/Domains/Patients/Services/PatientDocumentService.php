@@ -6,10 +6,10 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
-use App\Domains\Patients\Repositories\PatientDocumentRepository;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\Patients\Repositories\PatientDocumentRepository;
 use App\Domains\Storage\Support\ContentDispositionFilename;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 

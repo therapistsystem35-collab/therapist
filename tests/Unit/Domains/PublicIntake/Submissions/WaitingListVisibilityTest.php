@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domains\PublicIntake\Submissions\Support\WaitingListVisibility;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Settings\Models\AdminSetting;
-use App\Domains\PublicIntake\Submissions\Support\WaitingListVisibility;
 
 function waitingListVisibilityWithSetting(bool $enabled): WaitingListVisibility
 {

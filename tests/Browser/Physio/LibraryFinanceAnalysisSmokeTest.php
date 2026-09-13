@@ -24,7 +24,6 @@ use Tests\Browser\Support\BrowserPath;
 /**
  * Phase 6 — Physio exercises, templates, finance, analysis (smoke).
  */
-
 function e2ePhysioLibraryTherapist(string $email): User
 {
     $user = User::factory()->therapist()->create([
@@ -89,7 +88,7 @@ test('physio templates list opens template details', function (): void {
 })->group('e2e', 'e2e-phase-6');
 
 test('physio income statement renders without Whish checkout', function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-income@example.com');
 
     AuthBrowser::loginToDashboard($therapist)
@@ -158,4 +157,3 @@ test('physio template builder page renders create form', function (): void {
         ->assertPresent('#template-name')
         ->assertSee('Applies to');
 })->group('e2e', 'e2e-phase-6');
-

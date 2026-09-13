@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 

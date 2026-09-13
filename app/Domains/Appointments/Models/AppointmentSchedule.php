@@ -52,11 +52,11 @@ class AppointmentSchedule extends Model
     protected function casts(): array
     {
         return [
-            'status'         => AppointmentStatus::class,
-            'type'           => AppointmentType::class,
-            'location_type'  => AppointmentLocationType::class,
-            'date'           => 'date',
-            'duration'       => 'integer',
+            'status' => AppointmentStatus::class,
+            'type' => AppointmentType::class,
+            'location_type' => AppointmentLocationType::class,
+            'date' => 'date',
+            'duration' => 'integer',
             'reminder_sent_at' => 'datetime',
         ];
     }
@@ -98,7 +98,7 @@ class AppointmentSchedule extends Model
     public function endTime(): Carbon
     {
         $start = Carbon::parse(
-            $this->date->format('Y-m-d') . ' ' . $this->time
+            $this->date->format('Y-m-d').' '.$this->time
         );
 
         return $start->addMinutes($this->duration);

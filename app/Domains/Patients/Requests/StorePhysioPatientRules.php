@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PersonNameRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Closure;
 use Illuminate\Validation\Rule;

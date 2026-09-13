@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Models\MedicationHistory;
+use App\Domains\Patients\Services\MedicationService;
 
 it('updates medication fields in the database', function () {
     $patient = makePatient();

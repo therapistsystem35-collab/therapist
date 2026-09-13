@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;

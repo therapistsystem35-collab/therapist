@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -272,7 +272,7 @@ it('deleteAllFiltered deletes all matching notifications not just loaded', funct
     for ($i = 1; $i <= 25; $i++) {
         sharedNotifCreate((int) $admin->id, (int) $admin->id, [
             'title' => "System notice {$i}",
-            'type'  => 'system',
+            'type' => 'system',
         ]);
     }
 

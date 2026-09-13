@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Services\PatientService;
-use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Reports;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -619,7 +618,7 @@ describe('PatientPortalService::resendReportsAccessRequest', function (): void {
         $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
 
         $patient = Patient::factory()->create([
-            'user_id'               => $patientUser->id,
+            'user_id' => $patientUser->id,
             'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ]);
@@ -647,7 +646,7 @@ describe('PatientPortalService::resendReportsAccessRequest', function (): void {
         $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
 
         $patient = Patient::factory()->create([
-            'user_id'               => $patientUser->id,
+            'user_id' => $patientUser->id,
             'therapist_id' => $profile->user_id,
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ]);

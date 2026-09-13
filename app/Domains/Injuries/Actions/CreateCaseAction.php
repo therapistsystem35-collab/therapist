@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
-use App\Domains\Injuries\DTO\CreateCaseData;
-use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Models\Injury;
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\InjuryService;
 
 class CreateCaseAction
 {

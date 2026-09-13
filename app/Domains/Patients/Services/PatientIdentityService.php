@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
-use App\Domains\Patients\Services\PatientSearchService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;

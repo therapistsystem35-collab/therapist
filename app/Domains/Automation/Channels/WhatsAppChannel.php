@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Channels;
 
+use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Logging\LogRedactor;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class WhatsAppChannel implements IMessageChannel
 {
     /**
      * @param  Client|object|null  $client  Pass a real Client in production.
-     *                                       An object with a `messages->create()` method
-     *                                       can be injected in tests.
+     *                                      An object with a `messages->create()` method
+     *                                      can be injected in tests.
      */
     public function __construct(private readonly mixed $client = null) {}
 

@@ -10,7 +10,6 @@ use App\Domains\Analytics\Admin\DTO\GrowthPointDTO;
 use App\Domains\Analytics\Admin\DTO\GrowthSeriesDTO;
 use App\Domains\Analytics\Admin\DTO\RevenueAvailabilityDTO;
 use App\Domains\Analytics\Admin\DTO\SubscriptionBreakdownDTO;
-use App\Domains\Analytics\Admin\DTO\TherapistLimitRowDTO;
 use App\Domains\Analytics\Admin\Repositories\PatientGrowthRepository;
 use App\Domains\Analytics\Admin\Repositories\SubscriptionOverviewRepository;
 use App\Domains\Analytics\Admin\Repositories\TherapistGrowthRepository;

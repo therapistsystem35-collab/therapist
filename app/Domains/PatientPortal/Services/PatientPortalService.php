@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
-
+use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientDocumentService;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -99,8 +98,8 @@ final class PatientPortalService
         $pairs = $patients
             ->filter(fn (Patient $patient): bool => $patient->therapist !== null)
             ->map(fn (Patient $patient): array => [
-                'patient_id'        => (int) $patient->id,
-                'user_id'           => (int) $patient->user_id,
+                'patient_id' => (int) $patient->id,
+                'user_id' => (int) $patient->user_id,
                 'therapist_user_id' => (int) $patient->therapist->id,
             ])
             ->values()
@@ -165,7 +164,7 @@ final class PatientPortalService
                 }
 
                 return [
-                    'notice'  => $notice,
+                    'notice' => $notice,
                     'patient' => $patient,
                 ];
             })
@@ -175,7 +174,7 @@ final class PatientPortalService
 
     /**
      * @param  EloquentCollection<int, Patient>|Collection<int, Patient>  $patients
-     * @return array<int, int>  keyed by patient id
+     * @return array<int, int> keyed by patient id
      */
     public function injuryCountsByPatientId(EloquentCollection|Collection $patients): array
     {
@@ -184,8 +183,8 @@ final class PatientPortalService
         }
 
         $pairs = $patients->map(fn (Patient $p): array => [
-            'patient_id'   => (int) $p->id,
-            'user_id'      => (int) $p->user_id,
+            'patient_id' => (int) $p->id,
+            'user_id' => (int) $p->user_id,
             'therapist_id' => (int) $p->therapist_id,
         ])->values()->all();
 
@@ -389,11 +388,11 @@ final class PatientPortalService
 
         Notification::query()->create([
             'from_user_id' => $therapistUserId,
-            'to_user_id'   => (int) $patientUser->id,
-            'title'        => 'Reports access request',
-            'message'      => 'Your therapist has requested access to share reports with you.',
-            'type'         => 'reports_access_request',
-            'status'       => 'unread',
+            'to_user_id' => (int) $patientUser->id,
+            'title' => 'Reports access request',
+            'message' => 'Your therapist has requested access to share reports with you.',
+            'type' => 'reports_access_request',
+            'status' => 'unread',
         ]);
 
         return true;

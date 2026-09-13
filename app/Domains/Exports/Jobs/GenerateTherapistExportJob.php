@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Jobs;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Actions\GenerateTherapistExportAction;
 use App\Domains\Exports\Enums\TherapistExportStatus;
@@ -11,7 +12,6 @@ use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Notifications\Events\System\ExportFailed;
 use App\Domains\Notifications\Events\System\ExportReady;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;

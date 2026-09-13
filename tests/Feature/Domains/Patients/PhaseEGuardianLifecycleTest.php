@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Services\PatientService;
-use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\Profile;
+use App\Filament\Patient\Pages\Reports;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -36,7 +36,8 @@ function phaseECaptureMessage(): \stdClass
     $state->url = null;
     $state->count = 0;
 
-    test()->instance(IMessageChannel::class, new class ($state) implements IMessageChannel {
+    test()->instance(IMessageChannel::class, new class($state) implements IMessageChannel
+    {
         public function __construct(private \stdClass $state) {}
 
         public function send(MessageData $data): void

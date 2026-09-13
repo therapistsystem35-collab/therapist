@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Services\MedicalHistoryService;
 
 it('updates medical history fields in the database', function () {
     $record = MedicalHistory::factory()->chronic()->create(['notes' => 'Initial']);

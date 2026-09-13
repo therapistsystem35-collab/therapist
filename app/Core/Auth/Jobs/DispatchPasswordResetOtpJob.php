@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Jobs;
 
-use App\Core\Auth\Services\PasswordRecoveryService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Bus\Queueable;
@@ -36,8 +35,7 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
         public readonly string $plainOtp,
         public readonly string $channel,
         public readonly ?string $phone = null,
-    ) {
-    }
+    ) {}
 
     public function handle(IMessageChannel $channel, AuditLogService $auditLogService): void
     {

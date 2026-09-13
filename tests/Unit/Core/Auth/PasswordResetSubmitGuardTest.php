@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Auth\Exceptions\PasswordResetSubmitRateLimitException;
 use App\Core\Auth\Support\PasswordResetSubmitGuard;
-use App\Domains\Users\Models\User;
 
 it('allows five password reset submit attempts within fifteen minutes', function (): void {
     PasswordResetSubmitGuard::check('user@theralink.test', '127.0.0.1');

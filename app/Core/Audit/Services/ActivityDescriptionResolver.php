@@ -124,7 +124,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function value(array $values, string $key): ?string
     {
@@ -144,7 +144,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function loginTarget(array $values, string $fallback): string
     {
@@ -156,7 +156,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function broadcastDescription(string $actor, array $values): string
     {
@@ -180,8 +180,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function appointmentDatetimeDescription(string $actor, string $target, array $old, array $new): string
     {
@@ -210,8 +210,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function practiceSettingDescription(string $actor, string $target, array $old, array $new): string
     {
@@ -226,7 +226,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function practiceSettingLabel(array $values): ?string
     {
@@ -260,8 +260,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function panelThemeDescription(string $actor, string $target, array $old, array $new): string
     {
@@ -276,8 +276,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function reminderDisplayNameDescription(string $actor, string $target, array $old, array $new): string
     {
@@ -300,8 +300,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function reminderTimingDescription(string $actor, string $target, array $old, array $new): string
     {
@@ -325,8 +325,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function quotaChangedDescription(string $actor, string $target, array $old, array $new): string
     {
@@ -341,7 +341,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function quotaBlockedDescription(string $actor, string $target, array $values): string
     {
@@ -357,8 +357,8 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $old
-     * @param array<string, mixed> $new
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
      */
     private function changedFieldsSuffix(array $old, array $new): string
     {
@@ -384,7 +384,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function planSuffix(array $values): string
     {
@@ -394,7 +394,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function daysSuffix(array $values): string
     {
@@ -404,7 +404,7 @@ final class ActivityDescriptionResolver
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param  array<string, mixed>  $values
      */
     private function patientCountSuffix(array $values): string
     {

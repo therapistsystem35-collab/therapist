@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 
 it('updates a subscription plan through the action', function () {
     $existing = SubscriptionPlan::factory()->create([

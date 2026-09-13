@@ -8,7 +8,7 @@ use Carbon\Carbon;
 it('resolves daily period to today start through end of day', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-06-04 15:30:00'));
 
-    $resolver = new AdminAnalyticsDateRangeResolver();
+    $resolver = new AdminAnalyticsDateRangeResolver;
     [$from, $to] = $resolver->resolve('daily', '', '');
 
     expect($from->toDateTimeString())->toBe('2026-06-04 00:00:00')
@@ -20,7 +20,7 @@ it('resolves daily period to today start through end of day', function (): void 
 it('resolves weekly period to current week Monday through Sunday', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-06-04 12:00:00'));
 
-    $resolver = new AdminAnalyticsDateRangeResolver();
+    $resolver = new AdminAnalyticsDateRangeResolver;
     [$from, $to] = $resolver->resolve('weekly', '', '');
 
     expect($from->toDateString())->toBe('2026-06-01')
@@ -32,7 +32,7 @@ it('resolves weekly period to current week Monday through Sunday', function (): 
 it('resolves monthly period to current calendar month', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-06-15 10:00:00'));
 
-    $resolver = new AdminAnalyticsDateRangeResolver();
+    $resolver = new AdminAnalyticsDateRangeResolver;
     [$from, $to] = $resolver->resolve('monthly', '', '');
 
     expect($from->toDateString())->toBe('2026-06-01')
@@ -44,7 +44,7 @@ it('resolves monthly period to current calendar month', function (): void {
 it('resolves yearly period to current calendar year', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-06-15 10:00:00'));
 
-    $resolver = new AdminAnalyticsDateRangeResolver();
+    $resolver = new AdminAnalyticsDateRangeResolver;
     [$from, $to] = $resolver->resolve('yearly', '', '');
 
     expect($from->toDateString())->toBe('2026-01-01')
@@ -54,7 +54,7 @@ it('resolves yearly period to current calendar year', function (): void {
 });
 
 it('gives priority to custom date range over period pill', function (): void {
-    $resolver = new AdminAnalyticsDateRangeResolver();
+    $resolver = new AdminAnalyticsDateRangeResolver;
     [$from, $to] = $resolver->resolve('yearly', '2026-03-01', '2026-03-31');
 
     expect($from->toDateString())->toBe('2026-03-01')

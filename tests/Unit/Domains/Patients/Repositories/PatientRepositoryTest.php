@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Models\User;
 
 it('does not return patients belonging to another therapist', function () {
@@ -112,7 +112,7 @@ it('filters patients by search term for the therapist', function () {
 
 it('searchForTherapist returns patients matching name for this therapist', function () {
     $therapist = makeTherapistProfile();
-    $match     = makePatient((int) $therapist->user_id);
+    $match = makePatient((int) $therapist->user_id);
     $match->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     $other = makePatient((int) $therapist->user_id);
@@ -144,10 +144,10 @@ it('searchForTherapist does not return patients belonging to another therapist',
 
 it('searchForTherapist is case insensitive', function () {
     $therapist = makeTherapistProfile();
-    $patient   = makePatient((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
-    $repo      = app(PatientRepository::class);
+    $repo = app(PatientRepository::class);
     $therapistUserId = (int) $therapist->user_id;
 
     expect($repo->searchForTherapist($therapistUserId, 'aurelia'))->toHaveCount(1)
@@ -158,7 +158,7 @@ it('searchForTherapist is case insensitive', function () {
 
 it('searchForTherapist returns an empty collection when no patient matches', function () {
     $therapist = makeTherapistProfile();
-    $patient   = makePatient((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     $results = app(PatientRepository::class)
@@ -197,11 +197,11 @@ it('searchForTherapist returns at most 10 results by default', function () {
 
 it('searchForTherapist eager loads user first_name, last_name, and phone', function () {
     $therapist = makeTherapistProfile();
-    $patient   = makePatient((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
     $patient->user->update([
         'first_name' => 'Aurelia',
-        'last_name'  => 'Hawthorne',
-        'phone'      => '+1-555-0142',
+        'last_name' => 'Hawthorne',
+        'phone' => '+1-555-0142',
     ]);
 
     $result = app(PatientRepository::class)
@@ -223,11 +223,11 @@ it('searchForTherapist eager loads user first_name, last_name, and phone', funct
 
 it('searchForTherapist matches an exact stored phone number', function () {
     $therapist = makeTherapistProfile();
-    $match     = makePatient((int) $therapist->user_id);
+    $match = makePatient((int) $therapist->user_id);
     $match->user->update([
         'first_name' => 'Zara',
-        'last_name'  => 'Klein',
-        'phone'      => '+1-555-0142',
+        'last_name' => 'Klein',
+        'phone' => '+1-555-0142',
     ]);
 
     $noise = makePatient((int) $therapist->user_id);
@@ -244,11 +244,11 @@ it('searchForTherapist matches an exact stored phone number', function () {
 
 it('searchForTherapist matches a partial phone substring of digits', function () {
     $therapist = makeTherapistProfile();
-    $match     = makePatient((int) $therapist->user_id);
+    $match = makePatient((int) $therapist->user_id);
     $match->user->update([
         'first_name' => 'Zara',
-        'last_name'  => 'Klein',
-        'phone'      => '+1-555-0142',
+        'last_name' => 'Klein',
+        'phone' => '+1-555-0142',
     ]);
 
     $noise = makePatient((int) $therapist->user_id);
@@ -267,11 +267,11 @@ it('searchForTherapist matches a partial phone substring of digits', function ()
 
 it('searchForTherapist ignores formatting punctuation in the phone term', function () {
     $therapist = makeTherapistProfile();
-    $match     = makePatient((int) $therapist->user_id);
+    $match = makePatient((int) $therapist->user_id);
     $match->user->update([
         'first_name' => 'Zara',
-        'last_name'  => 'Klein',
-        'phone'      => '+15550142',
+        'last_name' => 'Klein',
+        'phone' => '+15550142',
     ]);
 
     // Caller types "(555) 0142" — the digits-only normalisation must still
@@ -289,11 +289,11 @@ it('searchForTherapist routes a digits-only term through the phone branch (Round
     // the SQL name search. "555" is digits-only → phone branch → matches
     // "+1-555-0142" by substring.
     $therapist = makeTherapistProfile();
-    $patient   = makePatient((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
     $patient->user->update([
         'first_name' => 'Zara',
-        'last_name'  => 'Klein',
-        'phone'      => '+1-555-0142',
+        'last_name' => 'Klein',
+        'phone' => '+1-555-0142',
     ]);
 
     $results = app(PatientRepository::class)
@@ -308,18 +308,18 @@ it('searchForTherapist routes a term with letters through the SQL name branch (R
     // name that has no overlap with any digit substring of their phone
     // and searching for the letter portion.
     $therapist = makeTherapistProfile();
-    $match     = makePatient((int) $therapist->user_id);
+    $match = makePatient((int) $therapist->user_id);
     $match->user->update([
         'first_name' => 'Hassan',
-        'last_name'  => 'Ali',
-        'phone'      => '+1-555-0142',
+        'last_name' => 'Ali',
+        'phone' => '+1-555-0142',
     ]);
 
     $noise = makePatient((int) $therapist->user_id);
     $noise->user->update([
         'first_name' => 'Mira',
-        'last_name'  => 'Smith',
-        'phone'      => '+1-555-9999',
+        'last_name' => 'Smith',
+        'phone' => '+1-555-9999',
     ]);
 
     $results = app(PatientRepository::class)
@@ -332,16 +332,16 @@ it('searchForTherapist routes a term with letters through the SQL name branch (R
 });
 
 it('searchForTherapist does not return another therapist patients via phone match', function () {
-    $t1     = makeTherapistProfile();
-    $t2     = makeTherapistProfile();
-    $mine   = makePatient((int) $t1->user_id);
-    $other  = makePatient((int) $t2->user_id);
+    $t1 = makeTherapistProfile();
+    $t2 = makeTherapistProfile();
+    $mine = makePatient((int) $t1->user_id);
+    $other = makePatient((int) $t2->user_id);
 
     // `users.phone` is unique, so we cannot reuse the literal value. Both
     // patients share the digit substring "0142" so the in-PHP filter would
     // match them both — except the SQL pre-scope to this therapist's rows
     // must drop the foreign patient before we ever apply the digit check.
-    $mine->user->update(['phone'  => '+1-555-0142']);
+    $mine->user->update(['phone' => '+1-555-0142']);
     $other->user->update(['phone' => '+1-444-0142']);
 
     $results = app(PatientRepository::class)
@@ -360,11 +360,11 @@ it('searchForTherapist returns a single row per patient when the phone branch fi
     // We use a digits-only term to ensure we exercise the phone branch
     // path that previously needed the unique('id') call.
     $therapist = makeTherapistProfile();
-    $patient   = makePatient((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
     $patient->user->update([
         'first_name' => 'Aurelia',
-        'last_name'  => 'Hawthorne',
-        'phone'      => '+1-555-2873542',
+        'last_name' => 'Hawthorne',
+        'phone' => '+1-555-2873542',
     ]);
 
     $results = app(PatientRepository::class)

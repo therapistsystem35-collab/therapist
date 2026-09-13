@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Filament\Admin\Pages\Patients;
 use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;

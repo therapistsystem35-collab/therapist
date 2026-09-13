@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedInteger('number')->nullable()->comment('Generic count, allows multipurpose use');
             $table->string('type', 48)->default('generic')->comment('Type of quota (eg. days, files, storage, etc)');
-       
+
             $table->text('note')->nullable();
             $table->timestamps();
 

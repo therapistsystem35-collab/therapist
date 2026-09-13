@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -32,9 +32,9 @@ class UnlinkPatientFromTherapistAction
     ) {}
 
     /**
-     * @param  int  $patientId   Primary key on `patients.id`
+     * @param  int  $patientId  Primary key on `patients.id`
      * @param  int  $actorUserId  Authenticated user performing the unlink
-     * @param  bool  $asAdmin     When true, skips therapist ownership but requires admin role
+     * @param  bool  $asAdmin  When true, skips therapist ownership but requires admin role
      */
     public function execute(int $patientId, int $actorUserId, bool $asAdmin = false): void
     {

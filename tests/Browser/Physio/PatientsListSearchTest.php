@@ -9,7 +9,6 @@ use Tests\Browser\Support\PhysioPatientsBrowser;
 /**
  * Phase 4 — Physio patients list search (Pattern A filter bar).
  */
-
 test('patients list search narrows visible rows after Apply', function (): void {
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-physio-search@example.com',

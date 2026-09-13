@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\Services\NotificationDispatcher;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Core\Audit\Services\AuditLogService;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientReportViewService

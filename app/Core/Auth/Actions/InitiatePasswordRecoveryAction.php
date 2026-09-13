@@ -10,8 +10,7 @@ final class InitiatePasswordRecoveryAction
 {
     public function __construct(
         private readonly PasswordRecoveryService $recoveryService,
-    ) {
-    }
+    ) {}
 
     public function execute(string $input): bool
     {

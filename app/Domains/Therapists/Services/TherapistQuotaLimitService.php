@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Storage\Repositories\FileUsageRepository;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
+use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
-use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use DomainException;
 use Illuminate\Support\Facades\DB;

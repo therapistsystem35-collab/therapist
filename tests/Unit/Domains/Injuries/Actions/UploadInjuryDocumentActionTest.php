@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use Illuminate\Support\Facades\DB;
 
 it('creates an injury document with correct fields', function () {

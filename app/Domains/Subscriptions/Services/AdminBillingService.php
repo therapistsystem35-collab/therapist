@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

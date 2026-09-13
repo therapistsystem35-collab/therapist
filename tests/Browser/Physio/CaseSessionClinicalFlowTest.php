@@ -24,7 +24,7 @@ use Tests\Browser\Support\PhysioPatientsBrowser;
  */
 function physioClinicalOpenCaseFixture(bool $closed = false): array
 {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-physio-clinical-'.($closed ? 'closed' : 'open').'@example.com',
@@ -163,4 +163,3 @@ test('physio opens delete session modal and cancels', function (): void {
         ->click('Cancel')
         ->assertDontSee('This action cannot be undone');
 })->group('e2e', 'e2e-phase-4');
-

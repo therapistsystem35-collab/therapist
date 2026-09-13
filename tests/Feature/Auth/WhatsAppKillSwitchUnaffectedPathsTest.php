@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Actions\NotifyAccountLockoutAction;
 use App\Core\Auth\Jobs\DispatchAccountLockoutNotificationJob;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
 

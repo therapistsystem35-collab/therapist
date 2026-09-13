@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
-use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DeleteExerciseAction

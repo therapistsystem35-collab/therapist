@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 

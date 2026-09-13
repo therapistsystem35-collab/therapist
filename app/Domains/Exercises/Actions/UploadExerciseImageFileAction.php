@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\UploadExerciseImageFileData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseImage;
 use App\Domains\Exercises\Support\ExerciseImageUploadValidator;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
-use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 

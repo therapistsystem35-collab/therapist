@@ -30,7 +30,7 @@ use Tests\Browser\Support\PhysioPatientsBrowser;
  */
 function physioAppointmentCalendarFixture(bool $withPaidSession = false): array
 {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-physio-appt-'.($withPaidSession ? 'paid' : 'smoke').'@example.com',
@@ -235,4 +235,3 @@ test('physio books appointment from patient profile and event appears on calenda
         ->assertPresent('#appt-fullcalendar')
         ->assertSee($patientName);
 })->group('e2e', 'e2e-phase-5');
-

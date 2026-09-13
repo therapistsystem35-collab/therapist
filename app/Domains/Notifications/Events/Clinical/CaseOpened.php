@@ -36,7 +36,7 @@ final class CaseOpened implements NotifiableEvent
     {
         return [
             'patient_name' => $this->patientName,
-            'case_title'   => $this->caseTitle,
+            'case_title' => $this->caseTitle,
         ];
     }
 }

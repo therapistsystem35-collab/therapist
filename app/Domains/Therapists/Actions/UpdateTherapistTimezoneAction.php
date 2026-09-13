@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Therapists\DTO\UpdateTherapistTimezoneData;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistTimezoneAction

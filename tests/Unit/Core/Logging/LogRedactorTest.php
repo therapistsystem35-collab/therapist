@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Core\Logging\LogRedactor;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Log\Events\MessageLogged;
 
 it('describes slow query bindings without emitting raw values', function (): void {
     $context = LogRedactor::slowQueryContext(

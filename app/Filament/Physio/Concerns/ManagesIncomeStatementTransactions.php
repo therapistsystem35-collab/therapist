@@ -62,21 +62,21 @@ trait ManagesIncomeStatementTransactions
     // ─── Create form ──────────────────────────────────────────────────────────
     /** @var array{type: string, transactionCategoryId: string, description: string, amount: string, transactionDate: string} */
     public array $createData = [
-        'type'                  => 'income',
+        'type' => 'income',
         'transactionCategoryId' => '',
-        'description'           => '',
-        'amount'                => '',
-        'transactionDate'       => '',
+        'description' => '',
+        'amount' => '',
+        'transactionDate' => '',
     ];
 
     // ─── Edit form (Alpine draft — only used server-side on submit) ───────────
     /** @var array{type: string, transactionCategoryId: string, description: string, amount: string, transactionDate: string} */
     public array $editData = [
-        'type'                  => 'income',
+        'type' => 'income',
         'transactionCategoryId' => '',
-        'description'           => '',
-        'amount'                => '',
-        'transactionDate'       => '',
+        'description' => '',
+        'amount' => '',
+        'transactionDate' => '',
     ];
 
     #[Locked]
@@ -330,11 +330,11 @@ trait ManagesIncomeStatementTransactions
     {
         $this->resetValidation();
         $this->createData = [
-            'type'                  => 'income',
+            'type' => 'income',
             'transactionCategoryId' => '',
-            'description'           => '',
-            'amount'                => '',
-            'transactionDate'       => Carbon::today()->toDateString(),
+            'description' => '',
+            'amount' => '',
+            'transactionDate' => Carbon::today()->toDateString(),
         ];
 
         $this->dispatch('finance-create-amount-reset');
@@ -534,14 +534,14 @@ trait ManagesIncomeStatementTransactions
             ->all();
 
         return [
-            'transactions'                 => $transactions,
-            'transactionsById'             => $this->buildTransactionsByIdForClient($transactions, $displayCurrency, $lbpRate),
-            'createCategories'             => $createCategories,
-            'allCategoriesByType'          => $this->buildAllCategoriesByType(),
-            'displayCurrency'              => $displayCurrency,
-            'lbpRate'                      => $lbpRate,
-            'currencySymbol'               => $this->currencySymbol,
-            'formatter'                    => CurrencyFormatter::class,
+            'transactions' => $transactions,
+            'transactionsById' => $this->buildTransactionsByIdForClient($transactions, $displayCurrency, $lbpRate),
+            'createCategories' => $createCategories,
+            'allCategoriesByType' => $this->buildAllCategoriesByType(),
+            'displayCurrency' => $displayCurrency,
+            'lbpRate' => $lbpRate,
+            'currencySymbol' => $this->currencySymbol,
+            'formatter' => CurrencyFormatter::class,
             'transactionsFilterRangeLabel' => $this->formatTransactionsFilterRangeLabel(),
         ];
     }
@@ -554,11 +554,11 @@ trait ManagesIncomeStatementTransactions
     protected function createRules(): array
     {
         return [
-            'createData.type'                  => ['required', 'string', 'in:income,expense'],
+            'createData.type' => ['required', 'string', 'in:income,expense'],
             'createData.transactionCategoryId' => ['required', 'integer', 'min:1'],
-            'createData.description'           => ['nullable', 'string', 'max:255'],
-            'createData.amount'                => ['required', 'numeric', 'min:0.01'],
-            'createData.transactionDate'       => ['required', 'date'],
+            'createData.description' => ['nullable', 'string', 'max:255'],
+            'createData.amount' => ['required', 'numeric', 'min:0.01'],
+            'createData.transactionDate' => ['required', 'date'],
         ];
     }
 
@@ -568,11 +568,11 @@ trait ManagesIncomeStatementTransactions
     protected function editRules(): array
     {
         return [
-            'editData.type'                  => ['required', 'string', 'in:income,expense'],
+            'editData.type' => ['required', 'string', 'in:income,expense'],
             'editData.transactionCategoryId' => ['required', 'integer', 'min:1'],
-            'editData.description'           => ['nullable', 'string', 'max:255'],
-            'editData.amount'                => ['required', 'numeric', 'min:0.01'],
-            'editData.transactionDate'       => ['required', 'date'],
+            'editData.description' => ['nullable', 'string', 'max:255'],
+            'editData.amount' => ['required', 'numeric', 'min:0.01'],
+            'editData.transactionDate' => ['required', 'date'],
         ];
     }
 
@@ -583,11 +583,11 @@ trait ManagesIncomeStatementTransactions
     {
         return [
             'createData.transactionCategoryId.required' => 'Please select a category.',
-            'createData.transactionCategoryId.min'      => 'Please select a category.',
-            'createData.amount.min'                     => 'Amount must be greater than zero.',
-            'editData.transactionCategoryId.required'   => 'Please select a category.',
-            'editData.transactionCategoryId.min'        => 'Please select a category.',
-            'editData.amount.min'                       => 'Amount must be greater than zero.',
+            'createData.transactionCategoryId.min' => 'Please select a category.',
+            'createData.amount.min' => 'Amount must be greater than zero.',
+            'editData.transactionCategoryId.required' => 'Please select a category.',
+            'editData.transactionCategoryId.min' => 'Please select a category.',
+            'editData.amount.min' => 'Amount must be greater than zero.',
         ];
     }
 
@@ -683,12 +683,12 @@ trait ManagesIncomeStatementTransactions
 
         foreach ($transactions->items() as $t) {
             $transactionsById[(string) $t->id] = [
-                'id'                    => (int) $t->id,
-                'type'                  => $t->type instanceof TransactionType ? $t->type->value : (string) $t->type,
+                'id' => (int) $t->id,
+                'type' => $t->type instanceof TransactionType ? $t->type->value : (string) $t->type,
                 'transactionCategoryId' => (string) $t->transaction_category_id,
-                'description'           => (string) ($t->description ?? ''),
-                'amount'                => $this->formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
-                'transactionDate'       => $t->transaction_date instanceof Carbon
+                'description' => (string) ($t->description ?? ''),
+                'amount' => $this->formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
+                'transactionDate' => $t->transaction_date instanceof Carbon
                     ? $t->transaction_date->toDateString()
                     : (string) $t->transaction_date,
             ];
@@ -715,11 +715,11 @@ trait ManagesIncomeStatementTransactions
     protected function defaultEditData(): array
     {
         return [
-            'type'                  => 'income',
+            'type' => 'income',
             'transactionCategoryId' => '',
-            'description'           => '',
-            'amount'                => '',
-            'transactionDate'       => '',
+            'description' => '',
+            'amount' => '',
+            'transactionDate' => '',
         ];
     }
 

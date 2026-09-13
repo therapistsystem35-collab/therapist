@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
-use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
-use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 
 final class ReconcileStuckReminderClaimsService
 {

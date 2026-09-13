@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -106,7 +106,8 @@ it('continues cleaning other rows when one row\'s r2 deletion fails', function (
 
     // Fake disk that throws on exists() for the broken row's path only,
     // proxying everything else to the real fake disk.
-    Storage::set('r2', new class(Storage::disk('r2'), $brokenPath) extends \Illuminate\Filesystem\FilesystemAdapter {
+    Storage::set('r2', new class(Storage::disk('r2'), $brokenPath) extends \Illuminate\Filesystem\FilesystemAdapter
+    {
         public function __construct(private \Illuminate\Filesystem\FilesystemAdapter $inner, private string $failingPath)
         {
             parent::__construct($inner->getDriver(), $inner->getAdapter(), $inner->getConfig());

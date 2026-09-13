@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Export\ExportResponse;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;

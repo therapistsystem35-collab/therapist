@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Services\AdminSettingService;
 use Illuminate\Support\Facades\DB;
 
 it('updates notification settings in the database', function () {

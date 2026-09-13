@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Services;
 
+use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Repositories\AuditLogRepository;
+use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Repositories\AuditLogRepository;
-use App\Core\Audit\Models\AuditLog;
-use App\Core\Audit\Support\ActivityLabels;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
@@ -315,9 +315,8 @@ final class SystemActivityAdminService
     }
 
     /**
-     * @param array<string, string> $labels
-     * @param array<string, int> $counts
-     *
+     * @param  array<string, string>  $labels
+     * @param  array<string, int>  $counts
      * @return array<string, string>
      */
     private function appendCounts(array $labels, array $counts): array

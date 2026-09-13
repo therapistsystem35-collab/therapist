@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
+use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;

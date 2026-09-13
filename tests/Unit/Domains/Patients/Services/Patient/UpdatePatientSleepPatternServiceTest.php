@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\PatientService;
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Models\User;
 
 it('stores sleep_pattern encrypted in the database', function (): void {

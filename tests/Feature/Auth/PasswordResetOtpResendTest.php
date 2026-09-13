@@ -96,7 +96,7 @@ it('clears the stored recovery input after successful OTP verification', functio
     $this->post(route('password.email'), withTurnstile(['input' => $user->email]))
         ->assertRedirect(route('password.otp.show'));
 
-    Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification) use ($user): bool {
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function ($notification): bool {
         $verifyResponse = test()->post(route('password.otp.verify'), ['otp' => $notification->otp]);
 
         $verifyResponse

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Settings\Services\AdminSettingService;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\Models\AdminSetting;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Settings\Services\AdminSettingService;
 use Illuminate\Support\Facades\DB;
 
 it('updates general settings in the database', function () {

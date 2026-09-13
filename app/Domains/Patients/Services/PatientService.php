@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
@@ -13,15 +14,13 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
-use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Services\GuardianService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Domains\Patients\Support\PatientPinOrder;
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -569,6 +568,7 @@ class PatientService
 
     /**
      * @template TReturn
+     *
      * @param  callable(): TReturn  $callback
      * @return TReturn
      */
@@ -603,7 +603,7 @@ class PatientService
             return;
         }
 
-        throw new PatientContactRequiredException();
+        throw new PatientContactRequiredException;
     }
 
     private function hasPatientPhone(?string $phone): bool

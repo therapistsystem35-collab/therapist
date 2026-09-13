@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Repositories\FormEntryRepository;
-use App\Domains\Templates\Models\FormEntry;
-use App\Domains\Templates\Models\Template;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Repositories\FormEntryRepository;
 
 it('does not list case entries when listing for a different case', function () {
     $therapist = makeTherapistProfile();

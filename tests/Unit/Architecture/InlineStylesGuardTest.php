@@ -149,7 +149,7 @@ test('core application blade views do not contain forbidden raw inline styles', 
         );
 
         $this->fail(
-            "Found ".count($violations)." forbidden inline style attribute(s) in core views:\n".
+            'Found '.count($violations)." forbidden inline style attribute(s) in core views:\n".
             implode("\n", $messages).
             "\n\nTheraLink design standards require Tailwind utility classes, CSS variables, or scoped CSS files."
         );

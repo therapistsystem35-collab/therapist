@@ -7,7 +7,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Notifications;
-use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
 
 function notifPatientContext(): array

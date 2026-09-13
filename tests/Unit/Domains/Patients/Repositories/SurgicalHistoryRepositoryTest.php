@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 
 it('counts and paginates surgical history records for a patient', function (): void {
     $patient = makePatient();

@@ -4,34 +4,34 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Core\Audit\Services\AuditLogService;
+use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\GuardianService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
+use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -338,6 +338,7 @@ class AdminCreatePatientAction
 
     /**
      * @template TReturn
+     *
      * @param  callable(): TReturn  $callback
      * @return TReturn
      */
@@ -372,7 +373,7 @@ class AdminCreatePatientAction
             return;
         }
 
-        throw new PatientContactRequiredException();
+        throw new PatientContactRequiredException;
     }
 
     private function hasPatientPhone(?string $phone): bool

@@ -9,7 +9,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 
 it('stores therapist user id on new transaction rows', function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $profile = TherapistProfile::factory()->create();
 
@@ -19,11 +19,11 @@ it('stores therapist user id on new transaction rows', function (): void {
         ->firstOrFail();
 
     $transaction = Transaction::query()->create([
-        'therapist_id'            => $profile->user_id,
+        'therapist_id' => $profile->user_id,
         'transaction_category_id' => $category->id,
-        'type'                    => 'income',
-        'amount'                  => '150.00',
-        'transaction_date'        => now()->toDateString(),
+        'type' => 'income',
+        'amount' => '150.00',
+        'transaction_date' => now()->toDateString(),
     ]);
 
     expect((int) $transaction->therapist_id)->toBe((int) $profile->user_id);

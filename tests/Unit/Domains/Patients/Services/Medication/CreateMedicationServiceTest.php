@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\Models\MedicationHistory;
+use App\Domains\Patients\Services\MedicationService;
 use Illuminate\Support\Facades\DB;
 
 it('creates a medication record with correct fields', function () {

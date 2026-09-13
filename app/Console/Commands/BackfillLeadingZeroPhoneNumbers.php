@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneNormalized;
-use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
 
 class BackfillLeadingZeroPhoneNumbers extends Command

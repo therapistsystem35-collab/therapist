@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Presenters;
 
 use App\Domains\Sessions\Models\SessionExercise;
-use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class PhysioExerciseSessionUsageRowPresenter
 {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Repositories;
 
-use App\Domains\Storage\Repositories\FileUsageRepository;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;

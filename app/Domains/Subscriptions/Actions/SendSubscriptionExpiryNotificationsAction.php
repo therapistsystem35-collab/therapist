@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Subscriptions\DTO\SubscriptionExpiryNotificationRunResult;
@@ -11,7 +12,6 @@ use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;

@@ -56,4 +56,3 @@ test('account activation page renders and activates account with password', func
 
     expect($tokenRecord->fresh()->isConsumed())->toBeTrue();
 })->group('e2e', 'e2e-phase-0');
-

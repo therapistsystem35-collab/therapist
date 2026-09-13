@@ -33,8 +33,8 @@ class Transaction extends Model
     protected function casts(): array
     {
         return [
-            'type'             => TransactionType::class,
-            'amount'           => 'decimal:2',
+            'type' => TransactionType::class,
+            'amount' => 'decimal:2',
             'transaction_date' => 'date',
         ];
     }

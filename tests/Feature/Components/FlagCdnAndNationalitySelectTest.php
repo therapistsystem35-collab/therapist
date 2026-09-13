@@ -193,8 +193,8 @@ it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', 
     $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
 
     expect($js)->toContain('get localDisplayMaxLength()')
-        ->and($js)->toContain("formatLocalGrouped(this.selectedIso, sample).length")
-        ->and($js)->toContain("window.theralinkFormatLocalGrouped = formatLocalGrouped");
+        ->and($js)->toContain('formatLocalGrouped(this.selectedIso, sample).length')
+        ->and($js)->toContain('window.theralinkFormatLocalGrouped = formatLocalGrouped');
 });
 
 it('allows blur-mode phone inputs to avoid per-keystroke Livewire sync and force-sync on submit', function (): void {

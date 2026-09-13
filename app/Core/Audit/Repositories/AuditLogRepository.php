@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Repositories;
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;

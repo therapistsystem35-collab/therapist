@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Services;
 
-use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Sessions\Repositories\SessionRepository;

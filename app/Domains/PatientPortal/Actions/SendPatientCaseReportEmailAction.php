@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\PatientPortal\Services\PatientCaseReportEmailRecipientResolver;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -474,8 +474,8 @@ it('adds and updates clinic locations via saveLocationFromClient and saveLocatio
         'maps_url' => 'https://maps.google.com/?q=BadaroUpdated',
         'is_default' => true,
     ])
-    ->assertHasNoErrors()
-    ->assertNotified();
+        ->assertHasNoErrors()
+        ->assertNotified();
 
     $fresh = $location->fresh();
     expect($fresh->name)->toBe('Badaro Clinic Updated')

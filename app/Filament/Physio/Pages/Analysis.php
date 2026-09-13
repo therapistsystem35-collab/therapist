@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
-use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;

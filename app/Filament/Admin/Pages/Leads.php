@@ -112,7 +112,6 @@ final class Leads extends Page
 
     protected UpdateTherapistLeadAction $updateTherapistLeadAction;
 
-
     protected TherapistLeadRepository $therapistLeadRepository;
 
     public function boot(

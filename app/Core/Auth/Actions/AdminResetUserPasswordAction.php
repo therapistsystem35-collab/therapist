@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Actions;
 
-use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;

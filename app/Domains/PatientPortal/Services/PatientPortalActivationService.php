@@ -6,12 +6,12 @@ namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
+
 final class PatientPortalActivationService
 {
     public function __construct(

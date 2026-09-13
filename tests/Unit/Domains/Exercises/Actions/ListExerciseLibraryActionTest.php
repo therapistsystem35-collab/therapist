@@ -64,7 +64,7 @@ it('lists physio exercise library rows scoped to therapist and requires therapis
 
     expect(fn () => app(ListExerciseLibraryAction::class)->execute(new ListExerciseLibraryData(
         panel: ExerciseApiPanel::Physio,
-        query: new ExerciseLibraryQueryData(),
+        query: new ExerciseLibraryQueryData,
         therapistUserId: null,
     )))->toThrow(\InvalidArgumentException::class);
 });

@@ -78,7 +78,7 @@ class NameSearchService
             2 => $query->where(function (Builder $q) use ($columnPrefix, $term, $includeMiddleName): void {
                 $this->addTrigramPredicates($q, $columnPrefix, $term, $includeMiddleName);
             }),
-            3 => $query->where(function (Builder $q) use ($columnPrefix, $term, $includeMiddleName): void {
+            3 => $query->where(function (Builder $q) use ($columnPrefix, $term): void {
                 $this->addPhoneticPredicates($q, $columnPrefix, $term);
             }),
             default => $query->whereRaw('0 = 1'),

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Services\PainMapService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\PainPoint;
+use App\Domains\Injuries\Services\PainMapService;
 
 function painMapCase(array $overrides = []): Injury
 {

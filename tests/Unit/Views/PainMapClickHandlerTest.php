@@ -11,7 +11,7 @@ it('uses capture-phase delegation so clicks survive wire:click.stop on the modal
 
     expect($script)
         ->toContain("document.addEventListener('click', function (event)")
-        ->toContain("}, true);")
+        ->toContain('}, true);')
         ->toContain("event.target.closest('#pain-map-overlay')")
         ->toContain("document.getElementById('pain-map-image')")
         ->toContain("\$wire.call('addPoint', x, y, currentSeverity)")

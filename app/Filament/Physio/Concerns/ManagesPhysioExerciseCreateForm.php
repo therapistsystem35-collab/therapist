@@ -26,6 +26,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 trait ManagesPhysioExerciseCreateForm
 {
     use ProvidesExerciseCatalogOptions;
+
     /**
      * @var array{
      *   name: string,

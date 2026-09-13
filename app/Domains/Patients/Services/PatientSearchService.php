@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -49,9 +49,6 @@ class PatientSearchService
         private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 
-    /**
-     * {@inheritDoc}
-     */
     public function search(array $criteria, int $therapistUserId): array
     {
         $searchPhone = $this->normalizePhone((string) ($criteria['phone'] ?? ''));

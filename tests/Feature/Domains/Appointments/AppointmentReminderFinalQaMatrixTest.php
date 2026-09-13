@@ -8,18 +8,18 @@ declare(strict_types=1);
  */
 
 use App\Console\Commands\SendFixedTimeAppointmentRemindersCommand;
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Core\Audit\Models\AuditLog;
+use App\Domains\Appointments\Services\AppointmentReminderService;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;

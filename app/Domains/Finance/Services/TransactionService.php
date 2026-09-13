@@ -8,9 +8,9 @@ use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use App\Domains\Finance\Repositories\TransactionRepository;
-use App\Domains\Finance\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Pagination\Cursor;
@@ -65,7 +65,7 @@ class TransactionService
 
         return [
             'expenseBreakdown' => $this->rollupExpenseBreakdown($breakdown),
-            'series'           => $this->transactionRepository
+            'series' => $this->transactionRepository
                 ->seriesForRange($therapistId, $from, $to, $bucket)
                 ->values()
                 ->all(),
@@ -82,7 +82,7 @@ class TransactionService
             return $rows;
         }
 
-        $top        = array_slice($rows, 0, $topN);
+        $top = array_slice($rows, 0, $topN);
         $otherTotal = array_sum(array_column(array_slice($rows, $topN), 'total'));
 
         if ($otherTotal > 0) {
@@ -102,12 +102,12 @@ class TransactionService
         $charts = $this->getChartDataForPeriod($therapistId, $from, $to, $bucket);
 
         return new IncomeStatementData(
-            totalRevenue:     $totals['totalRevenue'],
-            totalExpenses:    $totals['totalExpenses'],
-            netProfit:        $totals['netProfit'],
-            marginPercent:    $totals['marginPercent'],
+            totalRevenue: $totals['totalRevenue'],
+            totalExpenses: $totals['totalExpenses'],
+            netProfit: $totals['netProfit'],
+            marginPercent: $totals['marginPercent'],
             expenseBreakdown: $charts['expenseBreakdown'],
-            series:           $charts['series'],
+            series: $charts['series'],
         );
     }
 
@@ -177,12 +177,12 @@ class TransactionService
         $this->validateCategoryOwnershipAndType($data->transactionCategoryId, $data->type, $therapistId);
 
         $transaction = $this->transactionRepository->create([
-            'therapist_id'            => $therapistId,
+            'therapist_id' => $therapistId,
             'transaction_category_id' => $data->transactionCategoryId,
-            'type'                    => $data->type->value,
-            'description'             => $data->description,
-            'amount'                  => $data->amount,
-            'transaction_date'        => $data->transactionDate,
+            'type' => $data->type->value,
+            'description' => $data->description,
+            'amount' => $data->amount,
+            'transaction_date' => $data->transactionDate,
         ]);
 
         TransactionRepository::bustStatCardCache($therapistId);
@@ -203,10 +203,10 @@ class TransactionService
 
         $updated = $this->transactionRepository->update($transaction, [
             'transaction_category_id' => $data->transactionCategoryId,
-            'type'                    => $data->type->value,
-            'description'             => $data->description,
-            'amount'                  => $data->amount,
-            'transaction_date'        => $data->transactionDate,
+            'type' => $data->type->value,
+            'description' => $data->description,
+            'amount' => $data->amount,
+            'transaction_date' => $data->transactionDate,
         ]);
 
         TransactionRepository::bustStatCardCache($therapistId);

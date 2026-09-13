@@ -6,6 +6,4 @@ namespace App\Domains\Therapists\Exceptions;
 
 use RuntimeException;
 
-class InvalidTherapistDataException extends RuntimeException
-{
-}
+class InvalidTherapistDataException extends RuntimeException {}

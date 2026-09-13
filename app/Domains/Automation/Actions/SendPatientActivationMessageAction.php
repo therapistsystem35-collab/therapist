@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Actions;
 
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SendPatientActivationMessageAction
 {

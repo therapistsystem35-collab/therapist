@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Support;
 
-use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
 use App\Domains\PatientPortal\Services\PatientPortalActivationService;
 use App\Domains\Users\Models\User;

@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistService;
-use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
 
 beforeEach(function (): void {

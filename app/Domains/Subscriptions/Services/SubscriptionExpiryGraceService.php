@@ -6,9 +6,8 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
+use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;

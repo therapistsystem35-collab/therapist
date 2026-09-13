@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Shared\Pages;
 
 use App\Domains\Notifications\DTO\NotificationFilterData;
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Presenters\NotificationPresenter;
+use App\Domains\Notifications\Services\NotificationService;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -321,7 +321,7 @@ abstract class BaseNotificationsPage extends Page
                     search: $this->normalizedSearch(),
                 ),
             );
-        } elseif (!empty($this->selectedIds)) {
+        } elseif (! empty($this->selectedIds)) {
             app(NotificationService::class)->bulkDelete(
                 array_map('intval', $this->selectedIds),
                 (int) auth()->id(),
@@ -348,7 +348,7 @@ abstract class BaseNotificationsPage extends Page
                     search: $this->normalizedSearch(),
                 ),
             );
-        } elseif (!empty($this->selectedIds)) {
+        } elseif (! empty($this->selectedIds)) {
             foreach ($this->selectedIds as $id) {
                 app(NotificationService::class)->markAsRead((int) $id, (int) auth()->id());
             }

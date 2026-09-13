@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Models\User;
 
 /**

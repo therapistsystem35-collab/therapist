@@ -11,8 +11,7 @@ final class VerifyPasswordResetOtpAction
 {
     public function __construct(
         private readonly PasswordRecoveryService $recoveryService,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws PasswordResetOtpException

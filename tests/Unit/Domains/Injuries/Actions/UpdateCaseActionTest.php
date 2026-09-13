@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\InjuryService;
 
 it('updates case fields in the database', function () {
     $case = Injury::factory()->create(['title' => 'Old', 'status' => 'active']);

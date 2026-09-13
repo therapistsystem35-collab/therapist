@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
-use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

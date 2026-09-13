@@ -12,8 +12,8 @@ it('stores therapist user id on new custom transaction category rows', function 
 
     $category = TransactionCategory::query()->create([
         'therapist_id' => $profile->user_id,
-        'type'         => 'expense',
-        'name'         => 'Workshop Costs',
+        'type' => 'expense',
+        'name' => 'Workshop Costs',
     ]);
 
     expect((int) $category->therapist_id)->toBe((int) $profile->user_id);
@@ -26,7 +26,7 @@ it('stores therapist user id on new custom transaction category rows', function 
 });
 
 it('keeps system transaction categories with null therapist_id', function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $systemCategory = TransactionCategory::query()
         ->whereNull('therapist_id')

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\GuardianResolutionData;
-use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Services\PatientSearchService;
-use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Support\Str;
 
 class GuardianService

@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
-use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Exceptions\InvalidSubscriptionPlanDataException;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
@@ -20,6 +19,7 @@ use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Filament\Admin\Pages\SubscriptionPlans;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use App\Filament\Admin\Pages\Therapist\Therapists;

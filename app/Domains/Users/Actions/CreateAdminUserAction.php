@@ -9,10 +9,10 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Exceptions\InvalidAdminUserDataException;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\DuplicateUserCredentialMapper;
 use App\Domains\Users\Support\NameCasing;
-use App\Domains\Users\Services\UserService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 

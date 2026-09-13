@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Services\PatientDocumentService;
 use Illuminate\Support\Facades\Storage;
 
 it('returns a temporary signed download url', function (): void {

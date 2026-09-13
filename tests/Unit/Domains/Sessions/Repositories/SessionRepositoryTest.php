@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Repositories\SessionRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Repositories\SessionRepository;
 
 it('does not list sessions belonging to a different case', function () {
     $case1 = Injury::factory()->create();

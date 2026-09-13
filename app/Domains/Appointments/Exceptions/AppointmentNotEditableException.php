@@ -6,6 +6,4 @@ namespace App\Domains\Appointments\Exceptions;
 
 use RuntimeException;
 
-class AppointmentNotEditableException extends RuntimeException
-{
-}
+class AppointmentNotEditableException extends RuntimeException {}

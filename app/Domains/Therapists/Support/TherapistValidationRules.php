@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Support;
 
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Support\PersonNameRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Validation\Rule;
 

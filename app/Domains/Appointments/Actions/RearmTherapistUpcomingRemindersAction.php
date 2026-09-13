@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Services\AppointmentReminderService;
-use App\Domains\Appointments\Models\AppointmentSchedule;
+
 final class RearmTherapistUpcomingRemindersAction
 {
     public function __construct(

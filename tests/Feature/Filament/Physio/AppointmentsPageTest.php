@@ -7,21 +7,17 @@ use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
 use Carbon\Carbon;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
-use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
@@ -513,7 +509,6 @@ describe('location_type drag preservation', function (): void {
     });
 });
 
-
 it('completeAppointment marks the appointment completed for this therapist', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
@@ -722,7 +717,6 @@ it('returns null from getDetailAppointment when no id is set', function (): void
 // Cache invalidation
 // ═════════════════════════════════════════════════════════════════════════════
 
-
 it('populates every stat-card cache key after the first render', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     actingAs($user);
@@ -738,7 +732,6 @@ it('populates every stat-card cache key after the first render', function (): vo
     expect(cache()->has("therapist:{$therapist->user_id}:appt_remaining_week"))->toBeTrue();
     expect(cache()->has("therapist:{$therapist->user_id}:appt_missed_week"))->toBeTrue();
 });
-
 
 it('clears the stat-card cache after completing an appointment', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
@@ -939,7 +932,6 @@ it('enforces the minimum block height of 36px', function (): void {
 // Static dropdown options
 // ═════════════════════════════════════════════════════════════════════════════
 
-
 it('returns 10 hour slots from 08:00 to 17:00', function (): void {
     [$user] = apptPageMakeTherapist();
     actingAs($user);
@@ -951,7 +943,6 @@ it('returns 10 hour slots from 08:00 to 17:00', function (): void {
     expect($slots[0])->toBe('08:00');
     expect($slots[9])->toBe('17:00');
 });
-
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Status filter — all three calendar views
@@ -1893,7 +1884,6 @@ describe('dynamic time grid', function () {
         expect($pos['top'])->toBe(0);
     });
 });
-
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Week schedule PDF export

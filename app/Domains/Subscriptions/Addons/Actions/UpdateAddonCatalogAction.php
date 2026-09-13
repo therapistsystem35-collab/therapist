@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Addons\Actions;
 
 use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
-use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
 
 final class UpdateAddonCatalogAction
 {

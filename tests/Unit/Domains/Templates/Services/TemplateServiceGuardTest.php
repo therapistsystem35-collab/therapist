@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
-use App\Domains\Templates\Repositories\TemplateRepository;
-use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Repositories\TemplateRepository;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

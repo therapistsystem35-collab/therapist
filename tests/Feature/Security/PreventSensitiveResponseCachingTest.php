@@ -114,7 +114,7 @@ it('adds no-store and X-Robots-Tag headers to forgot-password', function (): voi
 });
 
 it('bypasses asset-like paths explicitly', function (): void {
-    $middleware = new PreventSensitiveResponseCaching();
+    $middleware = new PreventSensitiveResponseCaching;
     $request = Request::create('/build/assets/app.css', 'GET');
 
     $response = $middleware->handle($request, static fn () => response('asset'));
@@ -128,7 +128,7 @@ it('bypasses asset-like paths explicitly', function (): void {
 });
 
 it('covers livewire update requests used for panel exports and updates', function (): void {
-    $middleware = new PreventSensitiveResponseCaching();
+    $middleware = new PreventSensitiveResponseCaching;
     $request = Request::create('/livewire/update', 'POST');
 
     $response = $middleware->handle($request, static fn () => response()->json(['ok' => true]));
@@ -147,7 +147,7 @@ it('covers livewire update requests used for panel exports and updates', functio
 });
 
 it('adds X-Robots-Tag on auth paths via middleware unit path', function (): void {
-    $middleware = new PreventSensitiveResponseCaching();
+    $middleware = new PreventSensitiveResponseCaching;
     $request = Request::create('/activate/example-token', 'GET');
 
     $response = $middleware->handle($request, static fn () => response('ok'));

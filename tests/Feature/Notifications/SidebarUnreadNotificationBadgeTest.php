@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;

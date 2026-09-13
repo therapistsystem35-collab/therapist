@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
-use App\Domains\Injuries\DTO\SavePainMapData;
-use App\Domains\Injuries\Services\PainMapService;
-use App\Domains\Injuries\Models\Injury;
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Injuries\DTO\SavePainMapData;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\PainMapService;
 
 class SavePainMapAction
 {

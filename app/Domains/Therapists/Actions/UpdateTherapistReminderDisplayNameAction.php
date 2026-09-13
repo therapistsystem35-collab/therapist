@@ -6,8 +6,8 @@ namespace App\Domains\Therapists\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Validation\ValidationException;
 

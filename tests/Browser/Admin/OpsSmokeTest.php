@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Models\Notification;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Models\SystemError;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Admins;
@@ -22,7 +22,6 @@ use Tests\Browser\Support\BrowserPath;
 /**
  * Phase 8 — Admin ops (smoke). Skip LogBull and live payment providers.
  */
-
 test('admin billing table renders', function (): void {
     $admin = User::factory()->admin()->create([
         'email' => 'e2e-admin-billing@example.com',
@@ -181,4 +180,3 @@ test('admin system errors viewer renders and displays error modal', function ():
         ->click('button:has-text("View")')
         ->assertSee('Simulated system error for E2E verification');
 })->group('e2e', 'e2e-phase-8');
-

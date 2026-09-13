@@ -9,7 +9,6 @@ use Tests\Browser\Support\AuthBrowser;
 /**
  * Phase 1 — Auth and panel routing.
  */
-
 test('admin login lands on admin dashboard shell', function (): void {
     $admin = User::factory()->admin()->create([
         'email' => 'e2e-admin@example.com',
