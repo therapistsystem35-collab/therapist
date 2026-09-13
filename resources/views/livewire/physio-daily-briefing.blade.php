@@ -23,6 +23,7 @@
             aria-labelledby="physio-daily-briefing-title"
             wire:key="physio-daily-briefing-open"
             wire:click.self="close"
+            x-trap.inert.noscroll="true"
             x-on:keydown.escape.window="$wire.close()"
         >
             <aside

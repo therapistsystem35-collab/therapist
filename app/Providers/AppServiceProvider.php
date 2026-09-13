@@ -148,6 +148,16 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\CompanyExpenses\Models\CompanyExpense::class,
+            \App\Domains\CompanyExpenses\Policies\CompanyExpensePolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\CompanyExpenses\Models\ExpenseCategory::class,
+            \App\Domains\CompanyExpenses\Policies\ExpenseCategoryPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Exercises\Models\Exercise::class,
             \App\Domains\Exercises\Policies\ExercisePolicy::class,
         );

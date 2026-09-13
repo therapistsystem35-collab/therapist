@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('public.partials.site-verification')
     <meta name="theme-color" content="#FAFBFD">
     <title>{{ __('public/seo.title') }}</title>
     <meta
@@ -90,17 +91,7 @@
         "inLanguage": @json($locale ?? 'en')
     }
     </script>
-    <script type="application/ld+json" nonce="{{ $cspNonce }}">
-    {
-        "@@context": "https://schema.org",
-        "@@type": "Organization",
-        "name": @json(__('public/seo.organization_name')),
-        "url": @json(rtrim((string) config('app.url'), '/')),
-        "logo": @json(asset('Images/Logo-dashboards.webp')),
-        {{-- add verified social/profile URLs here --}}
-        "sameAs": []
-    }
-    </script>
+    @include('public.partials.organization-json-ld')
 
     {{-- Inline: add .js-ready to <html> synchronously so CSS can gate hero-reveal and
          data-reveal elements on it. If the deferred public-home.js fails to load, the
@@ -721,6 +712,39 @@
             <p class="tl-cta__trust">{!! __('public/features.final_cta_trust') !!}</p>
         </div>
     </section>
+
+    <script type="application/ld+json" nonce="{{ $cspNonce }}">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@@type": "Question",
+                "name": @json(__('public/home.faq_1_question')),
+                "acceptedAnswer": {
+                    "@@type": "Answer",
+                    "text": @json(__('public/home.faq_1_answer'))
+                }
+            },
+            {
+                "@@type": "Question",
+                "name": @json(__('public/home.faq_2_question')),
+                "acceptedAnswer": {
+                    "@@type": "Answer",
+                    "text": @json(__('public/home.faq_2_answer'))
+                }
+            },
+            {
+                "@@type": "Question",
+                "name": @json(__('public/home.faq_3_question')),
+                "acceptedAnswer": {
+                    "@@type": "Answer",
+                    "text": @json(__('public/home.faq_3_answer'))
+                }
+            }
+        ]
+    }
+    </script>
 
 </main>
 

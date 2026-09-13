@@ -5,6 +5,7 @@ return [
     App\Providers\BackupServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,
     App\Providers\PublicIntakeServiceProvider::class,
+    App\Providers\CompanyExpensesServiceProvider::class,
     App\Domains\Notifications\Providers\NotificationServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\PhysioPanelProvider::class,
