@@ -19,7 +19,6 @@ use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientCases;
-use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
@@ -111,7 +110,6 @@ final class PhysioStyleRegistry
             TemplateDetails::class,
             EditTemplate::class,
             Notifications::class,
-            PatientFolder::class,
             PatientProfile::class,
             PatientCases::class,
             PatientSubjectiveInfo::class,

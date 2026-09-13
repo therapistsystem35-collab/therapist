@@ -19,7 +19,6 @@ use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientAppointmentBooking;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientCasesList;
-use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
 
@@ -39,9 +38,6 @@ class PatientProfile extends Page
     public int $patientId = 0;
 
     public int $assessmentsCount = 0;
-
-    /** @var list<array<string, mixed>> */
-    public array $folders = [];
 
     public bool $showUnlinkBlockedModal = false;
 
@@ -77,8 +73,6 @@ class PatientProfile extends Page
         }
 
         $this->authorize('view', $patient);
-
-        $this->folders = PatientFolderStore::all($patientId);
 
         $this->assessmentsCount = app(FormEntryService::class)
             ->countForPatientUser((int) $patient->user_id);

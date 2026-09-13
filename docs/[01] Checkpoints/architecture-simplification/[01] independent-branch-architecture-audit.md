@@ -8,7 +8,7 @@
 
 **Status legend:** ✅ done · ⚠️ remaining / open · ⏭️ skipped / defer
 
-**Inventory snapshot (working tree — live rescan 2026-09-13 #2):**
+**Inventory snapshot (working tree — live rescan 2026-09-13 #3, post fat-pages 0–23):**
 
 | Layer | Count |
 |-------|------:|
@@ -17,10 +17,11 @@
 | Domain Services | **80** |
 | Domain Repositories | **51** (concrete; no `I*Repository`) |
 | PHP interfaces under `app/` | **3** polymorphic only (`IMessageChannel`, `ISubscriptionPaymentGateway`, `ITurnstileService`) + Notifications event contracts |
-| Filament PHP LOC | ~**36k** across ~**137** files |
+| Filament PHP LOC | ~**36k** across ~**138** files |
 | Filament `Resource` classes | **0** |
 | Heuristic residual pure pass-through Actions | **0** open wave (Finding 10 ✅); thin NameCasing wrappers remain (Finding 12) |
 | Tracked category-E cross-domain imports | **65** (allowlist **64** — **1** drift, Finding 12) |
+| Fat-pages plan | Phases **0–24 ✅** (folder stub removed — option 2) |
 
 ---
 
@@ -34,7 +35,7 @@ The current pragmatic Laravel + DDD shape (Actions / Services / Repositories / E
 
 1. ✅ Finish residual cleanup from the interface-deletion track (naming grammar, empty stub ServiceProviders, light domain merges). ✅ `IPasswordRecoveryService` removed.
 2. ✅ Pass-through Action clusters collapsed (Findings 2 + 10); Discount stack collapsed.
-3. ⚠️ **Residual fat Filament composition / Eloquent-in-Pages** (Finding 7 + Finding 12 composed-LOC) — major god-pages already thinned; Phase 18 + portal/exercise twins remain.
+3. ⚠️ **Residual fat Filament composition** (Finding 7 + Finding 12 composed-LOC) — fat-pages Phases **0–23 ✅**; **Phase 24** folder stub + optional deeper island/twin work remain. Portal `Reports`/`Profile` + Exercise detail Eloquent ✅ cleared (Phase 23); `CaseDetail`/`TherapistDetail` mounts still open.
 4. ✅ **Shared-kernel discipline** — `SystemLoggings` → `Core/Audit`; billing out of `TherapistService` into orchestrator Actions.
 5. ⚠️ **Small Option-B leftovers** (Finding 12): category-E allowlist drift; Admin↔Physio Exercise twins; optional NameCasing Action wrappers.
 
@@ -203,11 +204,11 @@ Do **not** promote these to top-level domains.
 
 ## Finding 7 — Filament: god-pages, not wrong framework choice ⚠️ (partial)
 
-**Severity:** High (UX maintainability) — **domain extraction + many UI islands done**; residual fat Concerns + Eloquent-in-Pages remain.
+**Severity:** High (UX maintainability) — **domain extraction + presentation islands Phases 0–23 ✅**; residual composed-LOC + folder stub + portal mount Eloquent remain.
 
 There are **zero** Filament Resources. The product is custom Page + Blade (~36k PHP LOC Filament). That matches the premium Pattern-A design system — **do not “simplify” by wholesale Resource migration.**
 
-Cross-track: `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md` — Phases **0–17 ✅**; Phase **18 ⚠️ Future**.
+Cross-track: `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md` — Phases **0–23 ✅**; Phase **24 ⚠️** (`PatientFolderStore` only).
 
 ### Progress on formerly largest surfaces ✅
 
@@ -216,22 +217,27 @@ Cross-track: `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md
 | ~1646 | **420** | `Admin/Pages/Therapist/TherapistDetails.php` | ✅ thinned (Phase 4 + 12 tabs) |
 | ~1527 | **687** | `Physio/Pages/PatientsList.php` | ✅ thinned (Phase 1 + 13 modal island) |
 | ~1476 | **127** | `Physio/Pages/Settings.php` | ✅ thinned (Phase 8 + 14 tabs) |
-| ~1246 | **650** | `Physio/Patients/Pages/PatientCaseDetail.php` | ✅ thinned (Phase 6 + 16 field modals) |
+| ~1246 | **652** | `Physio/Patients/Pages/PatientCaseDetail.php` | ✅ thinned (Phase 6 + 16 field modals) |
 | ~1178 / 1167 | **593** | `Physio/Pages/Finance/IncomeStatement.php` | ✅ thinned (Phase 5 + 17 table island) |
-| ~1047 | **338** | `Admin/Pages/Patients.php` | ✅ thinned (create shared + `AdminPatientModal`) |
+| ~1047 | **338** | `Admin/Pages/Patients.php` | ✅ thinned (Phase 1 + 18 `AdminPatientModal`) |
+| ~949 | **464** | `Physio/Patients/Livewire/CaseSessionPanel.php` | ✅ thinned (Phase 6 + 18 payment/exercise modals) |
+| ~846 | **23** | `Physio/Concerns/ManagesAddPatientModal.php` | ✅ facade (Phase 19) |
+| ~803 | **394** | `Admin/Pages/Therapist/Therapists.php` | ✅ thinned (Phase 20 create modal) |
+| ~792 | **765** (moved) | `Physio/Livewire/Concerns/ManagesAppointmentBooking.php` | ✅ absorbed into booking modal package (Phase 21) |
+| ~757 / ~740 | **225** / **423** | `ManagesAssignedTemplates` / `EditTemplate` | ✅ thinned (Phase 22) |
 | ~1366 god Concern | **split** | `ManagesPatientSubjectiveSections` | ✅ gone — remapped to overview / clinical / identity Concerns (Phase 2 + 15) |
+| portal/exercise Eloquent | **cleared** | Patient `Reports`/`Profile` + Admin/Physio `ExerciseDetails` | ✅ Phase 23 (no business `::query()` / direct `->update()` on listed pages) |
 
 ### Still largest / remaining fat ⚠️
 
-**Single-file LOC (live 2026-09-13 #2):**
+**Single-file LOC (live 2026-09-13 #3 — post Phase 18–23):**
 
 | LOC | Path | Note |
 |----:|------|------|
-| 765 | `Physio/Livewire/Concerns/ManagesAppointmentBooking.php` | ⚠️ booking concern (calendar/modal) |
+| 765 | `Physio/Livewire/Concerns/ManagesAppointmentBooking.php` | ✅ Phase 21 absorbed; still large form-state concern |
 | 764 | `Physio/Concerns/ManagesIncomeStatementTransactions.php` | ✅ island; still large |
-| 752 | `Physio/Patients/Livewire/CaseSessionPanel.php` | ✅ island; ⚠️ Phase 18 sub-components |
-| 712 | `Admin/Pages/SubscriptionPlans.php` | ⚠️ admin catalog surface |
-| 711 | `Admin/Concerns/ManagesAdminPatientModal.php` | ⚠️ Admin twin of Physio add-patient |
+| 712 | `Admin/Pages/SubscriptionPlans.php` | ⚠️ admin catalog surface (outside fat-pages Phase 24) |
+| 711 | `Admin/Concerns/ManagesAdminPatientModal.php` | ✅ Phase 18/19 twin; still sizable |
 | 687 | `Physio/Pages/PatientsList.php` | ✅ thinned; still sizable |
 | 672 | `Physio/Concerns/ManagesPhysioSettingsReminders.php` | ⚠️ settings tab remnant |
 | 654 | `Admin/Pages/Templates.php` | ⚠️ admin templates |
@@ -255,23 +261,24 @@ Page-only LOC understates maintainability cost — prefer measuring **composed**
 ### What is already good ✅
 
 - Many mutations call Services / multi-step Actions after authorize.
-- Proven islands: `CaseSessionPanel`, Settings tabs, TherapistDetails tabs, IncomeStatement transactions table, patient field modals, add-patient modals (Physio + Admin).
-- Fat-pages plan domain phases (0–9) and presentation splits (10–17) marked complete in that checkpoint.
+- Proven islands: `CaseSessionPanel` + session payment/exercise modals, Settings tabs, TherapistDetails tabs, IncomeStatement transactions table, patient field modals, add-patient modals (Physio + Admin), Admin Therapists create modal, appointment booking modal package, template fill/edit splits.
+- Fat-pages plan domain phases (0–9) and presentation splits (**10–23**) marked complete in that checkpoint.
 
 ### Cleanup still needed in Pages ⚠️
 
-- ⚠️ Patient portal **heavy Eloquent**: `Reports` (reads + care-team notice `Patient::update`), `Profile` (guardian/patient reads + `$user->update`), `CaseDetail` / `TherapistDetail` mount loads
-- ⚠️ Admin/Physio `ExerciseDetails` + `HandlesPhysioExerciseWrite` / Admin `Exercises`: repeated `Exercise::query()` for authorize/load
-- ⚠️ Other bounded Eloquent-in-UI (~20 Filament files): find-before-authorize patterns — fold behind Services/Repos when touched
+- ⚠️ Patient portal **mount Eloquent**: `CaseDetail` / `TherapistDetail` (outside Phase 23’s listed Targets)
+- ✅ Patient portal `Reports` / `Profile` + Admin/Physio `ExerciseDetails` — Phase 23 (Service/Repo reads)
+- ⚠️ Other bounded Eloquent-in-UI (~remaining Filament files): find-before-authorize patterns — fold behind Services/Repos when touched
 - ✅ Domain Presenters: **no DB access** (`PatientPresenter::hasActiveInjury` in-memory only) — Finding 9
-- ⚠️ Stub `PatientFolderStore`: hard-coded default **folder ids/names** until folders are persisted (sample *documents* emptied ✅)
+- ⚠️ Stub `PatientFolderStore`: hard-coded default **folder ids/names** until folders are persisted (sample *documents* emptied ✅) — fat-pages **Phase 24**
 
 ### Architecture direction for UI (incremental)
 
-1. ⚠️ Continue splitting remaining fat Concerns (`ManagesAssignedTemplates`, booking, `CaseSessionPanel` sub-modals) — Phase 18+.
-2. ⚠️ Optional deeper share of Admin↔Physio add-patient / exercise payload mapping (twins exist; not fully one shared Livewire).
-3. Optional Resource **pilot** only for stock Admin CRUD if stock Filament chrome is acceptable.
-4. ✅ **Do not** convert clinical hubs, calendars, income statement, or settings to Resources (decision stands).
+1. ✅ Fat-pages Phases 18–23 shipped (session modals, add-patient facade, Therapists list, booking absorb, templates, portal/exercise Eloquent).
+2. ⚠️ Phase 24 — persist / remove / document `PatientFolderStore` stub.
+3. ⚠️ Optional deeper share of Admin↔Physio exercise twins + further composed-LOC islands (SubscriptionPlans, reminders tab) — **not** required to close Finding 7’s Phase 18 wave.
+4. Optional Resource **pilot** only for stock Admin CRUD if stock Filament chrome is acceptable.
+5. ✅ **Do not** convert clinical hubs, calendars, income statement, or settings to Resources (decision stands).
 
 ---
 
@@ -352,10 +359,10 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 | Empty stub providers? | ✅ PublicIntake / Analytics / Backup providers retain real boot work |
 | Discount Action+Service theatre? | ✅ Collapsed — `PlanDetails` uses `DiscountSubscriptionPlanRepository` for trivial writes |
 | Thin Service→Repo (no rules) | ⏭️ **Skipped for now** — `PatientDocumentService` stays as read/row-write/signed-URL façade; outer `*FileAction` owns quota/audit. Collapse only if upload/delete is rewritten |
-| Fat UI | ⚠️ Partial — see Finding 7 + Finding 12a composed LOC |
+| Fat UI | ⚠️ Partial — Phases 0–23 ✅; Phase 24 + composed-LOC remnants (Finding 7 / 12a) |
 | Pass-through Actions | ✅ Wave 2 folded — Finding 10 (~27 Actions deleted; callers → Services) |
-| Raw Eloquent in Pages | ⚠️ Patient `CaseDetail`/`TherapistDetail` mounts + exercise authorize loads — Finding 7 / P2 #10 |
-| Hard-coded patient folders | ⚠️ `PatientFolderStore::all()` stub ids until persistence (sample docs emptied ✅) |
+| Raw Eloquent in Pages | ⚠️ Patient `CaseDetail`/`TherapistDetail` mounts remain; Reports/Profile + Exercise details ✅ Phase 23 |
+| Hard-coded patient folders | ⚠️ `PatientFolderStore::all()` stub ids until persistence (sample docs emptied ✅) — Phase 24 |
 | Follow-up rescan | → **Finding 12** |
 
 ---
@@ -382,7 +389,7 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 | ID | Severity | Finding | Evidence | Prefer |
 |----|----------|---------|----------|--------|
-| **12a** | High | **Composed** Filament surfaces still huge after page thin-down | `PatientCaseDetail` ~2350, `PatientMedicalHistory` ~2277, Settings ~1907 (page+traits) | Continue Phase 18+ islands; measure composed LOC (Finding 7) |
+| **12a** | High | **Composed** Filament surfaces still huge after page thin-down | `PatientCaseDetail` ~2350, `PatientMedicalHistory` ~2277, Settings ~1907 (page+traits) | Optional further islands; fat-pages **0–23 ✅**; measure composed LOC (Finding 7) |
 | **12b** | Medium | Admin↔Physio **Exercise** twins | `Admin/Pages/Exercises.php` ~533 vs Physio ~474; `ExerciseDetails` ~529 vs ~470 | Shared Filament Concerns / Presenters — **not** Resources |
 | **12c** | Medium | Category-E **allowlist drift** (1 new) | Live tracked **65** vs allowlist **64**: `PatientPortal` → `Patients\Repositories\PatientDocumentRepository` in `PatientPortalService.php` | Route via `PatientDocumentService` **or** document + allowlist if intentional — do not invent ports |
 | **12d** | Low | Residual **NameCasing / thin Action** wrappers | `Create/UpdateTherapistLocationAction` (trim → Service); Template `Create/Update*TemplateAction`; trivial Users Actions (`AssignUserRoleAction`, password update) | Fold to Service when touched; trivial one-field updates may stay Eloquent |
@@ -408,7 +415,7 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 | Transaction scripts with no Domains | **No** | — |
 | Filament Resources everywhere | **No** | — |
 | Collapse Action+Service for trivial mutations | **Yes** | ✅ Finding 2 + Discount + Finding 10 wave 2 done |
-| Split god Pages → Livewire islands | **Yes** | ✅ major pages done (Finding 7); ⚠️ composed LOC + Phase 18 / twins (Finding 12) |
+| Split god Pages → Livewire islands | **Yes** | ✅ fat-pages Phases 0–23 (Finding 7); ⚠️ Phase 24 + composed-LOC / twins (Finding 12) |
 | Finish 1:1 interface deletion | **Yes** | ✅ complete |
 | Light domain merges (marketing / analytics / backups) | **Optional** | ✅ done (Finding 6) |
 | Eventize all hub Service calls (Notifications/Storage) | **No** | Scanner hubs by design; only non-hub category-E (Finding 12c) |
@@ -432,19 +439,21 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 ### P2 — Presentation maintainability
 
-8. ⚠️ Continue splitting remaining fat Concerns / composed surfaces (`CaseSessionPanel`, booking, medical-history stack, Admin `SubscriptionPlans`) — fat-pages Phase 18+; prefer **composed** LOC (Finding 12a).
-9. ⚠️ Deeper Admin↔Physio share for add-patient **and Exercises/ExerciseDetails** twins (Finding 12b).
-10. ⚠️ Move raw Eloquent out of Patient portal mounts (`CaseDetail` / `TherapistDetail`) + Admin/Physio exercise authorize loads; persist or replace `PatientFolderStore` stub folder catalog.
-11. ⚠️ Fix category-E drift: `PatientPortalService` → `PatientDocumentRepository` (Finding 12c) — Service façade or allowlist with §6 note.
-12. ⏭️ Optional when touched: fold NameCasing location/template Actions; leave clinical-history thin Services (Finding 12d/e).
+8. ✅ Fat-pages Phases **18–23** — session modals, add-patient facade, Admin Therapists list, booking absorb, templates, portal Reports/Profile + Exercise Eloquent.
+9. ⚠️ **Phase 24** — persist or replace `PatientFolderStore` stub folder catalog.
+10. ⚠️ Optional: continue splitting by **composed** LOC (`SubscriptionPlans`, reminders tab, medical-history stack) — Finding 12a.
+11. ⚠️ Deeper Admin↔Physio share for **Exercises/ExerciseDetails** twins (Finding 12b); add-patient twin helpers already shared (Phase 19).
+12. ⚠️ Move raw Eloquent out of Patient portal mounts (`CaseDetail` / `TherapistDetail`) — leftover outside Phase 23 Targets.
+13. ⚠️ Fix category-E drift: `PatientPortalService` → `PatientDocumentRepository` (Finding 12c) — Service façade or allowlist with §6 note.
+14. ⏭️ Optional when touched: fold NameCasing location/template Actions; leave clinical-history thin Services (Finding 12d/e).
 
-**Fat Filament already done (do not re-open):** ✅ TherapistDetails, Settings, PatientsList, PatientCaseDetail, IncomeStatement, Admin Patients page thin-down; subjective god-Concern split; fat-pages Phases 0–17.
+**Fat Filament already done (do not re-open):** ✅ TherapistDetails, Settings, PatientsList, PatientCaseDetail, IncomeStatement, Admin Patients + CaseSessionPanel modals, subjective god-Concern split, Add-Patient facade, Admin Therapists create modal, booking Concern absorb, assigned templates + EditTemplate, portal Reports/Profile + Exercise details Eloquent; fat-pages Phases **0–23**.
 
 ### P3 — Shared-kernel discipline
 
-13. ✅ Relocate `SystemLoggings` → `App\Core\Audit`; WhatsApp usage analytics → `Analytics\Admin`.
-14. ✅ Create + update billing on orchestrator Actions; `TherapistService` no longer owns payment gateway.
-15. ✅ Merge public-intake micro-domains (`PublicIntake`); unify Analytics pair (`Analytics/{Physio,Admin}`); move Backups → `Core/Backup`.
+15. ✅ Relocate `SystemLoggings` → `App\Core\Audit`; WhatsApp usage analytics → `Analytics\Admin`.
+16. ✅ Create + update billing on orchestrator Actions; `TherapistService` no longer owns payment gateway.
+17. ✅ Merge public-intake micro-domains (`PublicIntake`); unify Analytics pair (`Analytics/{Physio,Admin}`); move Backups → `Core/Backup`.
 
 ---
 
@@ -452,8 +461,8 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 | Question | Answer |
 |----------|--------|
-| Can this branch’s code still be simplified? | **Yes** — composed Filament surfaces + Exercise twins + Eloquent-in-Pages + 1 category-E drift (Findings 7 + 12). |
+| Can this branch’s code still be simplified? | **Yes** — composed Filament LOC + Exercise twins + portal `CaseDetail`/`TherapistDetail` Eloquent + Phase 24 folder stub + 1 category-E drift (Findings 7 + 12). |
 | By adopting a **different** architecture? | **No** — not modular packages, not CQRS/ES, not Resources-everywhere, not dropping Domains, not ports-on-everything. |
-| What would actually simplify further? | ⚠️ Same Option B: split by **composed** LOC; share Exercise twins; fix `PatientDocumentRepository` coupling; optional thin-Action cleanup when touched. |
+| What would actually simplify further? | ⚠️ Same Option B: Phase 24 folders; optional composed-LOC islands; share Exercise twins; fix `PatientDocumentRepository` coupling; clear portal mount Eloquent. |
 
-**Bottom line:** Independent rescan #2 confirms the branch does **not** need a new architecture. Domain/provider/interface/shared-kernel/pass-through waves are largely ✅. Remaining value is **Filament composition + twin dedupe + one allowlisted coupling edge** inside Option B.
+**Bottom line:** Independent rescan confirms the branch does **not** need a new architecture. Domain/provider/interface/shared-kernel/pass-through waves and fat-pages Phases **0–23** are ✅. Remaining value is **Phase 24 + composed Filament LOC + twin dedupe + portal mount Eloquent + one allowlisted coupling edge** inside Option B.

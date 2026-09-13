@@ -17,7 +17,6 @@ use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Livewire\Livewire;
@@ -51,22 +50,20 @@ it('exposes mobile patient list markers on the patients page', function (): void
         ->assertSee('patient-mobile-card__cta', false);
 });
 
-it('exposes patient-flow shell and record nav on patient folder', function (): void {
+it('exposes patient-flow shell and record nav on patient profile', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
     $patient = makePatient((int) $therapist->id);
     $this->actingAs($therapist);
 
-    $url = PatientFolder::getUrl([
+    $url = PatientProfile::getUrl([
         'patient_id' => EncryptedId::encode((int) $patient->id),
     ], panel: 'physio');
 
     $this->get($url)
         ->assertOk()
         ->assertSee('data-physio-patient-flow', false)
-        ->assertSee('Patient record sections', false)
-        ->assertSee('patient-mobile-table', false)
-        ->assertSee('patient-folder-page', false);
+        ->assertSee('Patient record sections', false);
 });
 
 it('keeps patient context and navigation available throughout the record', function (): void {

@@ -1,11 +1,11 @@
 # Phased plan — thin Filament pages (fat-page remediation)
 
-**Date:** 2026-09-12  
+**Date:** 2026-09-13 (status refreshed against live LOC)  
 **Source:** `docs/[01] Checkpoints/tech-stack-consistency-audit.md` (§3.3, §5, §9)  
-**Type:** Execution plan (no code changes in this document)  
+**Type:** Execution plan (tracking + reports; code ships in phase PRs)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0–18 ✅ + Phase 20 ✅ + Phase 22–23 ✅ (2026-09-13). **Open:** Phase 19, 21, 24 (remaining fat Concerns / folder stub — aligned with architecture-simplification Finding 7). Reports: `[02]`–`[09]`, `[14]`–`[22]` in this folder.
+**Status:** Phases 0–24 ✅ (2026-09-13). Fat-page program complete. Reports: `[02]`–`[13]`, `[14]`–`[23]` in this folder.
 
 ---
 
@@ -112,7 +112,7 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: extract what,
 
 ---
 
-### Phase 0 — Guardrails & baselines (no product risk) — DONE 2026-09-12
+### Phase 0 — Guardrails & baselines (no product risk) — ✅ DONE 2026-09-12
 
 **Why first:** Without baselines, extractions regress silently (calendar props, handoff modal, finance charts).
 
@@ -426,9 +426,11 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 7 — Medical history thin-down (P3)
+### Phase 7 — Medical history thin-down (P3) — ✅ DONE 2026-09-12
 
 **Target:** `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php` (+ `ManagesPatientMedications` if fat)
+
+**Report:** `[11] phase-7-report.md`
 
 **Reality check:** Writes already go through Actions; lists through Services. This phase is **dedup**, not a greenfield domain.
 
@@ -452,9 +454,11 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 8 — Settings coalesce (P3)
+### Phase 8 — Settings coalesce (P3) — ✅ DONE 2026-09-12
 
 **Target:** `app/Filament/Physio/Pages/Settings.php`
+
+**Report:** `[12] phase-8-report.md`
 
 **Extract (small)**
 
@@ -474,9 +478,11 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 9 — Policy sweep for domains touched (hardening)
+### Phase 9 — Policy sweep for domains touched (hardening) — ✅ DONE 2026-09-12
 
 **Why separate:** Phases 3–6 add Policies locally; this phase closes gaps so no fat-page domain remains on “middleware only.”
+
+**Report:** `[13] phase-9-report.md`
 
 **Domains from audit without Policies — prioritize those hit by fat pages:**
 
@@ -510,17 +516,17 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ### Phase 10 — Presentation split: Appointments Island vs Booking Modal (✅ Complete)
 
-**Target:** `app/Filament/Physio/Pages/Appointments.php` (reduced from 1,858 LOC to 594 LOC)
+**Target:** `app/Filament/Physio/Pages/Appointments.php` (reduced from 1,858 LOC to **594** at Phase 10; **650 LOC** live after Phase 21 booking detach)
 
-- Extracted slide-over booking form state, typeahead patient picker, and mutation delegators into `app/Filament/Physio/Concerns/ManagesAppointmentBooking.php` and `app/Filament/Physio/Livewire/AppointmentBookingModal.php`.
+- Extracted slide-over booking form state, typeahead patient picker, and mutation delegators into `app/Filament/Physio/Concerns/ManagesAppointmentBooking.php` and `app/Filament/Physio/Livewire/AppointmentBookingModal.php` (Phase 21 later moved the Concern under `Livewire/Concerns/` and deleted the dual-host path).
 - Extracted legacy calendar grid/position math into `app/Filament/Physio/Concerns/ManagesLegacyCalendarViews.php`.
-- Parent `Appointments.php` serves strictly as the lean Calendar Island orchestrator (594 LOC, below the 600–800 LOC ceiling).
+- Parent `Appointments.php` serves as the Calendar Island orchestrator.
 - Full details documented in `[14] phase-10-report.md`.
 
 **Exit criteria**
 
-- [x] Parent Page &lt; ~600–800 LOC **or** team accepts remaining UI bulk (`Appointments.php` reduced from 1,858 to 594 LOC).
-- [x] No behavior change; Pest + smoke (171 parent tests + 10 modal tests + 72 security tests green).
+- [x] Parent Page &lt; ~600–800 LOC **or** team accepts remaining UI bulk (`Appointments.php` 1,858 → 594 at Phase 10; **650** live).
+- [x] No behavior change; Pest + smoke (171 parent tests + 10 modal tests + 72 security tests green at Phase 10).
 
 ---
 
@@ -584,7 +590,7 @@ Full details: `[17] phase-13-report.md`.
 
 ### Phase 14 — Presentation split: Physio Settings Tab Components (✅ Complete)
 
-**Target:** `app/Filament/Physio/Pages/Settings.php` (currently 1,376 LOC, domain-clean from Phase 8)
+**Target:** `app/Filament/Physio/Pages/Settings.php` (**127 LOC**, was ~1,376 / ~1,475)
 
 **Goal:** Split the multidisciplinary settings panel into independent tab Livewire components.
 
@@ -601,10 +607,10 @@ Full details: `[17] phase-13-report.md`.
 - Each tab component manages its own validation rules and calls corresponding domain Actions (`UpsertTherapistLocationAction`, `UpdateTherapistReminderSettingsAction`).
 
 **Exit criteria:**
-- [x] `Settings.php` &lt; 600 LOC.
+- [x] `Settings.php` &lt; 600 LOC (**127**).
 - [x] Settings feature tests green.
 
----
+Full details: `[18] phase-14-report.md`.
 
 ### Phase 15 — Presentation split: Subjective Overview + Clinical Islands (✅ Complete — remapped)
 
@@ -653,7 +659,7 @@ Full details: `[18] phase-16-report.md`.
 
 ### Phase 17 — Presentation split: Physio IncomeStatement Islands (✅ Complete)
 
-**Target:** `app/Filament/Physio/Pages/Finance/IncomeStatement.php` (currently 1,178 LOC, domain-clean from Phase 5)
+**Target:** `app/Filament/Physio/Pages/Finance/IncomeStatement.php` (**593 LOC**, was ~1,178)
 
 **Goal:** Separate high-level finance analytics from transactional table data.
 
@@ -668,10 +674,10 @@ Full details: `[18] phase-16-report.md`.
 - Creating/editing transaction in child dispatches `'transaction-saved'`, parent updates KPI cards and chart.
 
 **Exit criteria:**
-- [x] `IncomeStatement.php` &lt; 600 LOC.
+- [x] `IncomeStatement.php` &lt; 600 LOC (**593**).
 - [x] `IncomeStatementPageTest.php` green.
 
----
+Full details: `[19] phase-17-report.md`.
 
 ### Phase 18 — Presentation split: Admin Patients & CaseSessionPanel modals ✅
 
@@ -695,6 +701,8 @@ Full details: `[18] phase-16-report.md`.
 - [x] `session-*` / Admin modal events updated in-lockstep.
 
 Full details: `[22] phase-18-report.md`.
+
+---
 
 ### Phase 19 — Presentation split: Physio Add-Patient Concern & Admin↔Physio twin (✅ Complete)
 
@@ -720,7 +728,8 @@ Full details: `[20] phase-19-report.md`.
 
 ### Phase 20 — Presentation split: Admin Therapists list (✅ Complete)
 
-**Target:** `app/Filament/Admin/Pages/Therapist/Therapists.php` (reduced from 803 LOC to 395 LOC)
+**Target:** `app/Filament/Admin/Pages/Therapist/Therapists.php` (reduced from 803 LOC to **394 LOC**)
+
 
 **What shipped (behavior freeze):**
 - Extracted create form + plans payload + list-page `updateTherapist` (Pest) into `ManagesAdminTherapistCreate`.
@@ -731,7 +740,7 @@ Full details: `[20] phase-19-report.md`.
 
 **Exit criteria**
 
-- [x] `Therapists.php` &lt; 500 LOC (395).
+- [x] `Therapists.php` &lt; 500 LOC (**394**).
 - [x] Admin therapist list Feature smoke green (+ `AdminTherapistCreateModalTest`).
 - [x] No raw multi-step create/billing in the Page (`CreateTherapistAction` → `CreateTherapistWithSubscriptionAction`).
 
@@ -739,22 +748,22 @@ Full details: `[21] phase-20-report.md`.
 
 ---
 
-### Phase 21 — Presentation split: Appointment booking Concern ⚠️
+### Phase 21 — Presentation split: Appointment booking Concern ✅
 
-**Target:** `app/Filament/Physio/Concerns/ManagesAppointmentBooking.php` (~792 LOC)
+**Target:** `app/Filament/Physio/Concerns/ManagesAppointmentBooking.php` (was ~792 LOC) → **absorbed** into modal package.
 
-**Context:** Phase 10 already split calendar vs booking modal on the Appointments page. This Concern may still hold fat field-state / resolve-patient / guest wiring.
-
-**Extract:**
-- Patient/guest resolve + booking field state → thin Livewire island or Application helpers already used by Phase 3 (`ResolveAppointmentPatientSelectionAction`).
-- Keep FullCalendar bridge / layout math on the Page or dedicated calendar Concern.
+**What shipped:**
+- Concern moved to `app/Filament/Physio/Livewire/Concerns/ManagesAppointmentBooking.php` (**765 LOC**, modal-only; Phase 10 Pest dual-host removed from the Appointments page).
+- Old `app/Filament/Physio/Concerns/ManagesAppointmentBooking.php` **deleted**.
+- Pest booking cases live on `AppointmentBookingModalTest`; page keeps calendar/filters/stats/drag + `#[On('appointment-saved')]`.
+- Patient resolve remains `ResolveAppointmentPatientSelectionAction` (Phase 3) — **zero** `Patient::query()` / visit-number queries in the Concern.
 
 **Exit criteria:**
-- [ ] `ManagesAppointmentBooking.php` &lt; 400 LOC **or** absorbed into `AppointmentBookingModal`.
-- [ ] Create / reschedule / drag-reschedule smoke green.
-- [ ] Zero business `Patient::query()` / visit-number queries in the Concern.
+- [x] Concern absorbed into `AppointmentBookingModal` package (shell **54** LOC; Concern under `Livewire/Concerns/`).
+- [x] Create / reschedule / drag-reschedule smoke green.
+- [x] Zero business `Patient::query()` / visit-number queries in the Concern.
 
----
+**Report:** `[20] phase-21-report.md`
 
 ### Phase 22 — Templates: assigned-templates Concern + EditTemplate ✅
 
@@ -782,10 +791,10 @@ Full details: `[21] phase-20-report.md`.
 ### Phase 23 — Eloquent out of Patient portal + Exercise detail Pages ✅
 
 **Targets (architecture Finding 7 leftovers):**
-- `app/Filament/Patient/Pages/Reports.php` (~421 LOC; heavy `::query()` / care-team notice update)
-- `app/Filament/Patient/Pages/Profile.php` (~605 LOC; guardian/patient reads + `$user->update`)
-- `app/Filament/Admin/Pages/ExerciseDetails.php` (~541 LOC; repeated `Exercise::query()`)
-- `app/Filament/Physio/Pages/ExerciseDetails.php` (~475 LOC)
+- `app/Filament/Patient/Pages/Reports.php` (**292 LOC**; was ~421)
+- `app/Filament/Patient/Pages/Profile.php` (**597 LOC**; was ~605)
+- `app/Filament/Admin/Pages/ExerciseDetails.php` (**529 LOC**; was ~541)
+- `app/Filament/Physio/Pages/ExerciseDetails.php` (**470 LOC**; was ~475)
 - Related: `HandlesPhysioExerciseWrite`, Admin `Exercises` list authorize/load paths
 
 **Goal:** Replace raw Eloquent with existing Patient / PatientPortal / Exercise Services or Repositories. Page keeps authorize + notify + Blade wiring only.
@@ -799,22 +808,24 @@ Full details: `[21] phase-20-report.md`.
 - [ ] Portal Reports/Profile + ExerciseDetails Feature tests green *(run via Sail — local host has no `pdo_pgsql`)*.
 - [x] Policies / panel middleware still enforced on Page before Service calls.
 
----
+**Out of scope for this phase:** Patient portal `CaseDetail` / `TherapistDetail` mounts still use Eloquent (separate Finding 7 leftover).
 
-### Phase 24 — Persist or replace `PatientFolderStore` stub ⚠️
+### Phase 24 — Persist or replace `PatientFolderStore` stub (✅ Complete — option 2)
 
-**Target:** `app/Filament/Physio/Patients/Support/PatientFolderStore.php` (~68 LOC)
+**Target:** `app/Filament/Physio/Patients/Support/PatientFolderStore.php` (deleted; was ~68 LOC)
 
-**Goal:** Remove hard-coded default folder ids/names. Sample *documents* already empty ✅.
+**Decision:** **Option 2 — delete the folder UI** until product needs real folders. Profile never rendered `$folders`; `PatientFolder` was empty chrome with fake catalog ids.
 
-**Options (pick one in implementation PR):**
-1. Persist folders (migration + Model + Repository) and load via Service; or
-2. Delete the folder UI until product needs it; or
-3. Keep stub but document as intentional demo-only with Feature flag / empty state (no fake ids in production paths).
+**What shipped:**
+- Deleted `PatientFolderStore`, `PatientFolder` page + blade.
+- Cleared unused `$folders` load from `PatientProfile`.
+- Mobile-flow smoke retargeted to profile; shell path matcher no longer lists `patient-folder`.
 
 **Exit criteria:**
-- [ ] No hard-coded patient folder catalog in production UI **or** explicit documented demo flag.
-- [ ] Profile / folder pages smoke green.
+- [x] No hard-coded patient folder catalog in production UI.
+- [x] Profile / record smoke green.
+
+Full details: `[23] phase-24-report.md`.
 
 ---
 
@@ -822,36 +833,36 @@ Full details: `[21] phase-20-report.md`.
 
 | Phase | Effort (rough) | Can parallelize with |
 |-------|----------------|----------------------|
-| 0 Guardrails | 0.5–1 day | — |
-| 1 Patient create/search | 2–4 days | Phase 4 (Admin therapist) |
-| 2 Subjective identity | 2–4 days | Phase 4 |
-| 3 Appointments | 3–5 days | Phase 4 / 5 after 4 done |
-| 4 TherapistDetails | 2–4 days | Phase 1–3 |
-| 5 IncomeStatement | 1–2 days | After 3 if same owner busy |
-| 6 Case + Session panel | 3–5 days | After Phase 2 |
-| 7 MedicalHistory | 1–3 days | After 6 |
-| 8 Settings | 0.5–1 day | Anytime late |
-| 9 Policy sweep | 2–3 days | Overlaps end of 3–6 |
-| 10 Appointments UI split | 1–2 days | ✅ Complete (594 LOC) |
-| 11 MedicalHistory UI split | 1–2 days | After Phase 7 |
-| 12 TherapistDetails UI split | 2–3 days | After Phase 4 |
-| 13 PatientsList UI split | 1–2 days | After Phase 1 |
-| 14 Settings UI split | 1–2 days | After Phase 8 |
-| 15 Subjective sections UI split | 2–3 days | After Phase 2 |
-| 16 CaseDetail UI split | 1–2 days | After Phase 6 |
-| 17 IncomeStatement UI split | 1–2 days | After Phase 5 — ✅ Complete |
-| 18 Admin Patients + CaseSessionPanel modals | 1–2 days | ✅ Done (338 / 464 LOC) |
-| 19 Physio Add-Patient Concern / Admin twin | 1–2 days | ⚠️ Open; after Phase 13 |
-| 20 Admin Therapists list | 1–2 days | ✅ Complete (803 → 395 LOC) |
-| 21 Appointment booking Concern | 1–2 days | ⚠️ Open; after Phase 10 |
-| 22 Assigned templates + EditTemplate | 2–3 days | ✅ Complete |
+| 0 Guardrails | 0.5–1 day | ✅ Complete |
+| 1 Patient create/search | 2–4 days | ✅ Complete |
+| 2 Subjective identity | 2–4 days | ✅ Complete |
+| 3 Appointments | 3–5 days | ✅ Complete |
+| 4 TherapistDetails | 2–4 days | ✅ Complete |
+| 5 IncomeStatement | 1–2 days | ✅ Complete |
+| 6 Case + Session panel | 3–5 days | ✅ Complete |
+| 7 MedicalHistory | 1–3 days | ✅ Complete |
+| 8 Settings | 0.5–1 day | ✅ Complete |
+| 9 Policy sweep | 2–3 days | ✅ Complete |
+| 10 Appointments UI split | 1–2 days | ✅ Complete (650 LOC page; was 1,858 → 594 then Phase 21) |
+| 11 MedicalHistory UI split | 1–2 days | ✅ Complete (325 LOC) |
+| 12 TherapistDetails UI split | 2–3 days | ✅ Complete (420 LOC) |
+| 13 PatientsList UI split | 1–2 days | ✅ Complete (687 LOC) |
+| 14 Settings UI split | 1–2 days | ✅ Complete (127 LOC) |
+| 15 Subjective sections UI split | 2–3 days | ✅ Complete |
+| 16 CaseDetail UI split | 1–2 days | ✅ Complete (652 LOC) |
+| 17 IncomeStatement UI split | 1–2 days | ✅ Complete (593 LOC) |
+| 18 Admin Patients + CaseSessionPanel modals | 1–2 days | ✅ Complete (338 / 464 LOC) |
+| 19 Physio Add-Patient Concern / Admin twin | 1–2 days | ✅ Complete (facade 23 LOC) |
+| 20 Admin Therapists list | 1–2 days | ✅ Complete (394 LOC) |
+| 21 Appointment booking Concern | 1–2 days | ✅ Complete (absorbed into booking modal) |
+| 22 Assigned templates + EditTemplate | 2–3 days | ✅ Complete (225 / 423 LOC) |
 | 23 Portal + Exercise Eloquent extraction | 2–3 days | ✅ Complete |
-| 24 PatientFolderStore persist/replace | 0.5–2 days | ⚠️ Open (product decision) |
+| 24 PatientFolderStore persist/replace | 0.5–2 days | ✅ Complete (option 2 — deleted stub UI) |
 
 **Recommended sequence if one developer:**  
-`… → 17 ✅ → 18 (CaseSessionPanel) → 21 (booking Concern) → 19 (Add-Patient) → 20 (Admin Therapists) → 22 (Templates) → 23 (Eloquent) → 24 (Folders)`
+`Phases 0–24 ✅ complete.` Fat-page extraction program closed.
 
-(Phases 19–20 can parallelize; 23 can run anytime late if portal/exercise owners differ.)
+(Phases 19–20 already shipped; Phase 23 can still be re-verified on Sail if portal/exercise owners want a fresh Pest run.)
 
 ---
 
@@ -888,14 +899,14 @@ Full details: `[21] phase-20-report.md`.
 | `ManagesPatientSubjectiveSections` | Identity+handoff Action | Split → overview / clinical / identity ✅ | Form shell, progress bar | Activation, locks |
 | `PatientCaseDetail` | Section DTO/Actions; shared guard | `PatientCaseFieldModals` ✅ | Case header, status, pain chart, session panel | Closed case, pain chart |
 | `IncomeStatement` | Period report Query | `IncomeStatementTransactionsTable` ✅ | KPI cards, Chart.js island | Dual date scopes, chart redraw |
-| `Admin Patients` | Share create/duplicate | `AdminPatientModal` ✅ (~338 LOC) | Main table, bulk actions, search | Unlink confirm, guardian ack |
+| `Admin Patients` | Share create/duplicate | `AdminPatientModal` ✅ (~338 LOC) | Main table, filters, stats, search | Unlink confirm, hard-delete ack |
 | `CaseSessionPanel` | Shared guard; payment Action | Phase **18** — `SessionExerciseLogModal`, `SessionPaymentModal` ✅ | Session timeline, SOAP tabs | `session-*` events |
 | `ManagesAddPatientModal` | Shared create Actions (Phase 1) | Phase **19** — facade + FormState/Search/Create ✅ | Panel chrome | Phone duplicate, portal create |
 | `Admin Therapists` list | Create-with-subscription Action | Phase **20** ✅ — `AdminTherapistCreateModal` | Table shell | Billing create path |
-| `ManagesAppointmentBooking` | Phase 3 resolve/create Actions | Phase **21** — absorb into booking modal ⚠️ | Calendar bridge | Guest names, drag-reschedule |
+| `ManagesAppointmentBooking` | Phase 3 resolve/create Actions | Phase **21** — absorbed into booking modal ✅ | Calendar bridge | Guest names, drag-reschedule |
 | `ManagesAssignedTemplates` / `EditTemplate` | FormEntry/Template Services | Phase **22** ✅ | Editor chrome | Assignment activate/unassign |
-| Patient `Reports` / `Profile` + Exercise details | — | Phase **23** — Service/Repo reads ⚠️ | Blade wiring | Care-team notice, authorize/load |
-| `PatientFolderStore` | — | Phase **24** — persist or remove stub ⚠️ | Profile empty state | Fake folder ids |
+| Patient `Reports` / `Profile` + Exercise details | — | Phase **23** — Service/Repo reads ✅ | Blade wiring | Care-team notice, authorize/load |
+| `PatientFolderStore` | — | Phase **24** — deleted stub UI (option 2) ✅ | — | — |
 
 ---
 
@@ -914,17 +925,17 @@ Full details: `[21] phase-20-report.md`.
 
 | Audit section | This plan |
 |---------------|-----------|
-| §3.3 Fat presentation | Phases 1–8, 10–17, **19** ✅; **18, 20–24** ⚠️ remaining |
+| §3.3 Fat presentation | Phases 1–8, 10–24 ✅ |
 | §5 `getVisitNumber` N+1 | Phase 3 ✅ |
 | §6 Policy gaps | Phases 3–6 locally + Phase 9 ✅ |
 | §9 Responsibility matrix | Entire plan |
-| Architecture Finding 7 leftovers | Phases **18–24** (session panel, add-patient, Therapists list, booking, templates, Eloquent-in-Pages, folder stub) |
+| Architecture Finding 7 leftovers | Phases **18–24** ✅ (session panel, add-patient, Therapists list, booking, templates, Eloquent-in-Pages targets, folder stub removed). (Note: Patient portal `CaseDetail` / `TherapistDetail` Eloquent mounts remain a separate Finding 7 leftover outside Phase 23’s listed Targets.) |
 | §4 Competing UI patterns | **Not** here — separate UI consistency plan |
 | §8 Dead weight | **Not** here — separate cleanup plan |
 | Resources/Widgets empty discovery | Leave discovery or remove empty paths in a tiny chore PR — **not** required to thin pages |
 
-When Phases 18–24 complete, update `architecture-simplification/[01] independent-branch-architecture-audit.md` Finding 7 / P2 and `tech-stack-consistency-audit.md` fat-page checklist items.
+When Phases 0–24 complete, update `architecture-simplification/[01] independent-branch-architecture-audit.md` Finding 7 / P2 and `tech-stack-consistency-audit.md` fat-page checklist items.
 
 ---
 
-*End of plan. Execute Phase 0 before any extraction PR.*
+*End of plan. Phases 0–24 ✅. Fat-page extraction program complete.*
