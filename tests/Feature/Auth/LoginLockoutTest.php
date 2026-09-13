@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Services\LoginAttemptService;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;

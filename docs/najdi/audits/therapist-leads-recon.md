@@ -123,7 +123,7 @@ Filament Page → Admin/List Service → Repository → Model
 **Minimum recommended domain layout:**
 
 ```
-app/Domains/TherapistLeads/
+app/Domains/PublicIntake/TherapistLeads/
 ├── Actions/
 │   ├── CreateTherapistLeadAction.php
 │   ├── UpdateTherapistLeadAction.php
@@ -167,7 +167,7 @@ app/Domains/TherapistLeads/
 
 ### Reference implementations
 
-**Rich enum with labels + options** — `app/Domains/Contact/Enums/ContactEnquiryType.php`:
+**Rich enum with labels + options** — `app/Domains/PublicIntake/Submissions/Enums/ContactEnquiryType.php`:
 
 ```php
 enum ContactEnquiryType: string
@@ -179,13 +179,13 @@ enum ContactEnquiryType: string
 }
 ```
 
-**Badge variant mapper** — `app/Domains/Contact/Support/ContactEnquiryTypeBadgeVariant.php` returns token suffixes (`primary`, `success`, `warning`, …) consumed by scoped CSS in the admin list/detail views.
+**Badge variant mapper** — `app/Domains/PublicIntake/Submissions/Support/ContactEnquiryTypeBadgeVariant.php` returns token suffixes (`primary`, `success`, `warning`, …) consumed by scoped CSS in the admin list/detail views.
 
 **Minimal status enum** — `app/Domains/Subscriptions/Enums/SubscriptionStatus.php` (cases only, no helpers).
 
 ### Proposed enums for leads
 
-**`TherapistLeadStatus`** (`app/Domains/TherapistLeads/Enums/TherapistLeadStatus.php`):
+**`TherapistLeadStatus`** (`app/Domains/PublicIntake/TherapistLeads/Enums/TherapistLeadStatus.php`):
 
 | Case | Value | Suggested badge variant |
 |------|-------|-------------------------|
@@ -196,7 +196,7 @@ enum ContactEnquiryType: string
 | `NotInterested` | `not_interested` | `danger` |
 | `Subscribed` | `subscribed` | `primary` |
 
-**`TherapistLeadSource`** (`app/Domains/TherapistLeads/Enums/TherapistLeadSource.php`):
+**`TherapistLeadSource`** (`app/Domains/PublicIntake/TherapistLeads/Enums/TherapistLeadSource.php`):
 
 | Case | Value |
 |------|-------|
@@ -246,7 +246,7 @@ Follow `contact_submissions` pattern: index filter/sort columns (`status`, `foll
 
 ### `contact_submissions` (primary inbound intake)
 
-**Model:** `app/Domains/Contact/Models/ContactSubmission.php`  
+**Model:** `app/Domains/PublicIntake/Submissions/Models/ContactSubmission.php`  
 **Admin page:** `app/Filament/Admin/Pages/ContactSubmissions.php` (System group, sort 32)
 
 **Schema (consolidated):**
@@ -265,7 +265,7 @@ Follow `contact_submissions` pattern: index filter/sort columns (`status`, `foll
 
 ### `waiting_list_entries` (legacy)
 
-Table and model still exist (`app/Domains/WaitingList/Models/WaitingListEntry.php`), but live HTTP path writes to `contact_submissions` (migration `2026_08_22_190000_consolidate_waiting_list_into_contact_submissions.php`). Domain code appears orphaned.
+Table and model still exist (`app/Domains/PublicIntake/Submissions/Models/WaitingListEntry.php`), but live HTTP path writes to `contact_submissions` (migration `2026_08_22_190000_consolidate_waiting_list_into_contact_submissions.php`). Domain code appears orphaned.
 
 ### Why a new table
 
@@ -355,7 +355,7 @@ Schema::create('therapist_leads', function (Blueprint $table): void {
 
 ### 7.2 Model — `TherapistLead`
 
-**File:** `app/Domains/TherapistLeads/Models/TherapistLead.php`
+**File:** `app/Domains/PublicIntake/TherapistLeads/Models/TherapistLead.php`
 
 - `$fillable`: all mutable columns except `last_contacted_at` (set by Action only)
 - Casts as in §6
@@ -488,7 +488,7 @@ $this->app->bind(ITherapistLeadAdminService::class, TherapistLeadAdminService::c
 | People — Therapists page | `app/Filament/Admin/Pages/Therapist/Therapists.php` |
 | People — Patients page | `app/Filament/Admin/Pages/Patients.php` |
 | Closest analog (inbound contacts) | `app/Filament/Admin/Pages/ContactSubmissions.php` |
-| Contact domain | `app/Domains/Contact/` |
-| Enum + badge pattern | `app/Domains/Contact/Enums/ContactEnquiryType.php`, `Support/ContactEnquiryTypeBadgeVariant.php` |
+| Contact domain | `app/Domains/PublicIntake/Submissions/` |
+| Enum + badge pattern | `app/Domains/PublicIntake/Submissions/Enums/ContactEnquiryType.php`, `Support/ContactEnquiryTypeBadgeVariant.php` |
 | Filter pattern rule | `.cursor/rules/theralink-filters-pattern.mdc` |
 | Form modal pattern rule | `.cursor/rules/theralink-form-modal-pattern.mdc` |

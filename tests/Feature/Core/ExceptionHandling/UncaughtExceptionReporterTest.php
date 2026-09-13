@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
-use App\Domains\SystemLoggings\Models\SystemError;
+use App\Core\Audit\Models\SystemError;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;

@@ -15,7 +15,7 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;

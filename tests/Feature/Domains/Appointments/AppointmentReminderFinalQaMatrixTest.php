@@ -9,18 +9,17 @@ declare(strict_types=1);
 
 use App\Console\Commands\SendFixedTimeAppointmentRemindersCommand;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Services\AppointmentReminderService;
-use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -351,7 +350,7 @@ describe('R-05 R-06 R-07 R-08 R-09 before send', function (): void {
         $formJobId = $viaForm->fresh()->reminder_job_id;
 
         Queue::fake();
-        app(RescheduleAppointmentAction::class)->execute(
+        app(AppointmentService::class)->update(
             qaUpdateData($viaDrag, ['date' => '2026-07-24', 'time' => '16:00:00']),
             $therapist->id,
         );
@@ -753,7 +752,7 @@ describe('M-02 M-03 M-04 missed and auto-complete', function (): void {
         expect($jobId)->not->toBeEmpty()
             ->and($closeJobId)->not->toBeEmpty();
 
-        (new CloseAppointmentAtEndTimeJob((int) $appointment->id, $closeJobId))->handle();
+        (new CloseAppointmentAtEndTimeJob((int) $appointment->id, $closeJobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         expect($appointment->fresh()->status)->toBe(AppointmentStatus::Completed);
         app(AppointmentReminderService::class)->send((int) $appointment->id, $jobId, 1);

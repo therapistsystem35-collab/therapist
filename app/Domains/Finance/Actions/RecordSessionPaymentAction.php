@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Actions;
 
-use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Services\TransactionCategoryService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Models\Transaction;
 
 class RecordSessionPaymentAction
@@ -18,7 +18,7 @@ class RecordSessionPaymentAction
 
     public function __construct(
         private readonly TransactionCategoryService $categoryService,
-        private readonly CreateTransactionAction $createTransactionAction,
+        private readonly TransactionService $transactionService,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}
 
@@ -39,7 +39,7 @@ class RecordSessionPaymentAction
             TransactionType::Income,
         );
 
-        return $this->createTransactionAction->execute(
+        return $this->transactionService->createTransaction(
             new CreateTransactionData(
                 transactionCategoryId: (int) $category->id,
                 type: TransactionType::Income,

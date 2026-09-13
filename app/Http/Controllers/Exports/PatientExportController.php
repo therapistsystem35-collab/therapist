@@ -13,7 +13,7 @@ use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;

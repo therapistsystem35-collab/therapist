@@ -13,7 +13,7 @@ use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Storage\Support\UploadGuard;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 

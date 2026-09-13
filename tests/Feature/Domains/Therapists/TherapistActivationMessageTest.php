@@ -7,7 +7,7 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;

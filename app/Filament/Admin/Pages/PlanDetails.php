@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Subscriptions\Actions\CreateDiscountSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\UpdateDiscountSubscriptionPlanStatusAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateDiscountStatusDTO;
@@ -17,6 +15,7 @@ use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\DiscountSubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use Filament\Notifications\Notification;
@@ -76,9 +75,7 @@ class PlanDetails extends Page
 
     protected DeleteSubscriptionPlanAction $deletePlanAction;
 
-    protected CreateDiscountSubscriptionPlanAction $createDiscountAction;
-
-    protected UpdateDiscountSubscriptionPlanStatusAction $toggleDiscountStatusAction;
+    protected DiscountSubscriptionPlanService $discountService;
 
     protected SubscriptionPlanRepository $planRepository;
 
@@ -87,15 +84,13 @@ class PlanDetails extends Page
     public function boot(
         UpdateSubscriptionPlanAction $updatePlanAction,
         DeleteSubscriptionPlanAction $deletePlanAction,
-        CreateDiscountSubscriptionPlanAction $createDiscountAction,
-        UpdateDiscountSubscriptionPlanStatusAction $toggleDiscountStatusAction,
+        DiscountSubscriptionPlanService $discountService,
         SubscriptionPlanRepository $planRepository,
         DiscountSubscriptionPlanRepository $discountRepository,
     ): void {
         $this->updatePlanAction = $updatePlanAction;
         $this->deletePlanAction = $deletePlanAction;
-        $this->createDiscountAction = $createDiscountAction;
-        $this->toggleDiscountStatusAction = $toggleDiscountStatusAction;
+        $this->discountService = $discountService;
         $this->planRepository = $planRepository;
         $this->discountRepository = $discountRepository;
     }
@@ -569,7 +564,7 @@ class PlanDetails extends Page
             ['subscription_plan_id' => $this->planId],
         ));
 
-        $this->createDiscountAction->execute($dto);
+        $this->discountService->createDiscount($dto);
 
         $this->resetCreateDiscountData();
         $this->resetPage();
@@ -625,7 +620,7 @@ class PlanDetails extends Page
             return;
         }
 
-        $this->toggleDiscountStatusAction->execute(new UpdateDiscountStatusDTO(
+        $this->discountService->updateStatus(new UpdateDiscountStatusDTO(
             discountId: $discountId,
             isActive: $isActive,
         ));

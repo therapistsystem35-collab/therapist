@@ -191,6 +191,14 @@ test('dompdf exports, transactional emails, and appointment print views are expl
     expect(isExemptInlineStylePath('exports/patient-session-report.blade.php'))->toBeTrue();
     expect(isExemptInlineStylePath('exports/therapist-export-case-report.blade.php'))->toBeTrue();
 
+    // Shared DomPDF kit partials (covered by exports/ prefix)
+    expect(isExemptInlineStylePath('exports/partials/logo.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('exports/partials/base-styles.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('exports/partials/document-header.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('exports/partials/footer-confidential.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('exports/partials/footer-fixed.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('exports/partials/arabic-text.blade.php'))->toBeTrue();
+
     // DomPDF print schedules & headers
     expect(isExemptInlineStylePath('filament/physio/appointments/day-print.blade.php'))->toBeTrue();
     expect(isExemptInlineStylePath('filament/physio/appointments/week-print.blade.php'))->toBeTrue();
@@ -199,9 +207,11 @@ test('dompdf exports, transactional emails, and appointment print views are expl
 
     // Transactional email templates
     expect(isExemptInlineStylePath('mail/contact-form-received.blade.php'))->toBeTrue();
+    expect(isExemptInlineStylePath('mail/patient-case-report.blade.php'))->toBeTrue();
 
     // Non-exempt core views
     expect(isExemptInlineStylePath('filament/admin/pages/storage.blade.php'))->toBeFalse();
     expect(isExemptInlineStylePath('filament/physio/patients/folders/medical-history.blade.php'))->toBeFalse();
+    expect(isExemptInlineStylePath('filament/shared/pages/notifications.blade.php'))->toBeFalse();
     expect(isExemptInlineStylePath('welcome.blade.php'))->toBeFalse();
 });

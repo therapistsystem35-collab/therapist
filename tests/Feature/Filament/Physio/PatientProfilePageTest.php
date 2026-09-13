@@ -7,7 +7,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientProfile;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Contact\Models\ContactSubmission;
+use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ContactSubmissions;
 use App\Livewire\ContactSubmissionBadge;

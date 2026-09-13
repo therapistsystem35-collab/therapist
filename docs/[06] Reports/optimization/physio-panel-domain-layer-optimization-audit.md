@@ -88,7 +88,7 @@ The domain layer is **well-structured for mutations** (Actions + DTOs on appoint
 | **Change** | Single query with conditional aggregates over injuries for therapist + date predicates. |
 | **Impact** | **−3 queries** on analytics cache miss for this metric. |
 
-**File:** `app/Domains/Analytics/Repositories/AnalyticsRepository.php` (lines 524–567)
+**File:** `app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php` (lines 524–567)
 
 ---
 
@@ -101,7 +101,7 @@ The domain layer is **well-structured for mutations** (Actions + DTOs on appoint
 | **Change** | Push cutoff into SQL (`HAVING` on max appointment date or subquery); keep cache wrapper. |
 | **Impact** | Less memory + faster cache rebuild for inactive-patients metric and export. |
 
-**File:** `app/Domains/Analytics/Repositories/AnalyticsRepository.php` (lines 612–644)
+**File:** `app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php` (lines 612–644)
 
 ---
 
@@ -114,7 +114,7 @@ The domain layer is **well-structured for mutations** (Actions + DTOs on appoint
 | **Change** | Constructor-inject `IPatientRepository`, `IAppointmentRepository`. |
 | **Impact** | Testability + explicit dependencies; enables future query batching at service level. |
 
-**File:** `app/Domains/Analytics/Repositories/AnalyticsRepository.php` (lines 134–141)
+**File:** `app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php` (lines 134–141)
 
 ---
 
@@ -177,7 +177,7 @@ The domain layer is **well-structured for mutations** (Actions + DTOs on appoint
 | **Change** | Add `getKeyInsightFromSlices(busiest, inactive, statCards, previous)` or pass precomputed arrays from presentation after single load pass. |
 | **Impact** | **−2 heavy repository calls** (+ cache hits) per analytics page load when key insight enabled. |
 
-**File:** `app/Domains/Analytics/Services/AnalyticsService.php` (lines 460–476)
+**File:** `app/Domains/Analytics/Physio/Services/AnalyticsService.php` (lines 460–476)
 
 ---
 

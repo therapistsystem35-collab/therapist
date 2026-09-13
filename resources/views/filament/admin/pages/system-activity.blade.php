@@ -1,5 +1,5 @@
 @php
-    use App\Domains\SystemLoggings\Support\SystemActivityDetailsPayload;
+    use App\Core\Audit\Support\SystemActivityDetailsPayload;
 
     $activityRowsById = collect($activity->items())
         ->mapWithKeys(static function (array $row): array {

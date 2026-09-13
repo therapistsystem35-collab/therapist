@@ -11,7 +11,7 @@ use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Notifications\Events\System\ExportFailed;
 use App\Domains\Notifications\Events\System\ExportReady;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;

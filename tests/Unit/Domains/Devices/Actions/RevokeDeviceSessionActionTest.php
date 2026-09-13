@@ -7,7 +7,7 @@ use App\Core\Auth\Models\Session;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

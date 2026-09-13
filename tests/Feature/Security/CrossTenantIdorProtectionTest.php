@@ -9,7 +9,6 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Injuries\Models\Injury;
@@ -201,7 +200,7 @@ describe('Finance cross-tenant IDOR protection', function (): void {
 
         // Delete category fails with 403
         Livewire::test(IncomeStatement::class)
-            ->call('deleteCustomCategory', app(DeleteCustomCategoryAction::class), $category->id)
+            ->call('deleteCustomCategory', $category->id)
             ->assertForbidden();
 
         expect(TransactionCategory::find($category->id))->not->toBeNull();

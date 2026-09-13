@@ -10,7 +10,7 @@ use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Repositories\AdminSettingRepository;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Support\AdminSettingDefaults;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 
 class AdminSettingService
 {

@@ -1243,7 +1243,7 @@ it('forbids deleting another therapist custom category via deleteCustomCategory'
     $this->actingAs($intruder);
 
     Livewire::test(IncomeStatement::class)
-        ->call('deleteCustomCategory', app(\App\Domains\Finance\Actions\DeleteCustomCategoryAction::class), $cat->id)
+        ->call('deleteCustomCategory', $cat->id)
         ->assertForbidden();
 });
 

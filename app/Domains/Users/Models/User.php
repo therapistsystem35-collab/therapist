@@ -15,7 +15,7 @@ use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;

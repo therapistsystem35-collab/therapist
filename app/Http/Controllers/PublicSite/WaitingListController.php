@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Contact\DTO\ContactSubmissionData;
-use App\Domains\Contact\Services\ContactSubmissionService;
-use App\Domains\WaitingList\Support\WaitingListVisibility;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionService;
+use App\Domains\PublicIntake\Submissions\Support\WaitingListVisibility;
 use App\Http\Requests\PublicSite\JoinWaitingListRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\SystemLoggings\Repositories\SystemErrorRepository;
-use App\Domains\SystemLoggings\Models\SystemError;
+use App\Core\Audit\Repositories\SystemErrorRepository;
+use App\Core\Audit\Models\SystemError;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;

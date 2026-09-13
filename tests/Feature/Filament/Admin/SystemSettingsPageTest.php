@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Settings\Models\AdminSetting;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
 use Illuminate\Support\Facades\Hash;

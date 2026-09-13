@@ -6,10 +6,17 @@ namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 
+/**
+ * Login-time device fingerprinting and max concurrent device enforcement.
+ *
+ * Authoritative owner of device_fingerprints lifecycle at sign-in. Therapist
+ * Settings list/revoke UX lives in Domains/Therapists/Devices and must call
+ * Core revoke/stale-cleanup actions rather than reimplementing this logic.
+ */
 class DeviceDetectionService
 {
     private const MAX_DEVICES = 3;

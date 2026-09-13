@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\AdminAnalytics\DTO\AdminAnalyticsFilterData;
-use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
+use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Contact\Services\ContactSubmissionAdminService;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;

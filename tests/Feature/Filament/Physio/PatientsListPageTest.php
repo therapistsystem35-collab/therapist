@@ -1908,7 +1908,7 @@ describe('Add patient phone contact validation (+961 / 81999923)', function (): 
                 ->where('first_name', 'Country')
                 ->where('last_name', 'Picker')
                 ->value('phone')
-        )->toBe('01844622');
+        )->toBe('+9611844622');
     });
 
     it('keeps a Livewire-synced phone when the form payload phone is empty after morph', function (): void {

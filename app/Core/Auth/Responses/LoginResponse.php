@@ -13,7 +13,7 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;

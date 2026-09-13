@@ -8,7 +8,7 @@ use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Support\NameCasing;
 
 class CreateExerciseAction

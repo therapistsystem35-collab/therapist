@@ -8,7 +8,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DeleteExerciseAction

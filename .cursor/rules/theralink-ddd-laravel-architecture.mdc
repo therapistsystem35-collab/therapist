@@ -34,8 +34,9 @@ Follow this strict hierarchy:
 
 - One public method only: `execute()` or `__invoke()`
 - **Multi-step / multi-table mutations** (create patient + user + links + events, close case + report + email, payment fulfillment, etc.) **MUST** use Actions (and readonly DTOs for multi-field payloads).
+- **Do not** add Action classes whose only job is forwarding to one Service method (`Action → Service` pass-throughs). Callers authorize on the Page/Controller, then call the **Service** for single-aggregate CRUD / status updates.
 - **Trivial single-field / single-record updates** (role change, timestamp bump, boolean toggle) may run as direct Eloquent or Repository updates — do not invent an Action + DTO for a one-liner.
-- Simple Action operations (deletes, status toggles, direct model updates) may accept primitive IDs or Model instances when an Action is still warranted.
+- Simple Action operations (deletes, status toggles, direct model updates) may accept primitive IDs or Model instances when an Action is still warranted (multi-step / events / locks — not a pure Service forward).
 - Never access Request/Auth directly.
 - Fire events only at the end.
 
@@ -68,6 +69,7 @@ Follow this strict hierarchy:
 - Interfaces are required **only** for polymorphic drivers, e.g.:
   - `App\Domains\Automation\Interface\Channels\IMessageChannel`
   - `App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway`
+- For single-aggregate CRUD / status mutations with domain rules, Filament Pages and HTTP controllers call the Service after authorize (no pass-through Action layer).
 
 ### Events and listeners
 

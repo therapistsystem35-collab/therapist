@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Domains\Contact\DTO\ContactSubmissionData;
-use App\Domains\Contact\Mail\ContactFormReceived;
-use App\Domains\Contact\Models\ContactSubmission;
-use App\Domains\Contact\Services\ContactSubmissionService;
-use App\Domains\Contact\Support\ContactFormProtection;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
+use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
+use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionService;
+use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use App\Http\Controllers\PublicSite\ContactController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;

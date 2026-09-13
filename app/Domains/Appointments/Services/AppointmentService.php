@@ -20,7 +20,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use Illuminate\Support\Facades\DB;
 
 it('creates a case with correct fields for the authenticated therapist', function () {

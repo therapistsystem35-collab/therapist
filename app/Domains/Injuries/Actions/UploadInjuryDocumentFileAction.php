@@ -10,7 +10,7 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Storage\Support\PatientDocumentStorage;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Repositories\FileUsageRepository;

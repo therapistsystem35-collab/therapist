@@ -12,7 +12,7 @@ use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Events\TherapistAccountCreated;

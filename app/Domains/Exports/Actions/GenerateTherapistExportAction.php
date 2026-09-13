@@ -13,7 +13,7 @@ use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;

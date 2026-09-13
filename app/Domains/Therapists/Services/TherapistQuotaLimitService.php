@@ -6,7 +6,7 @@ namespace App\Domains\Therapists\Services;
 
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Storage\Repositories\FileUsageRepository;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;

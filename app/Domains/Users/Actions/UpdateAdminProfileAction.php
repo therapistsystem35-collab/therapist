@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Actions;
 
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;

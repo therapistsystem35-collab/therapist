@@ -21,7 +21,7 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -1026,18 +1026,15 @@ it('releases at 60 and 300 seconds then logs audits and fails on attempt three',
     $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
 
     $job->job->attempts = 1;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(60);
 
     $job->job->attempts = 2;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(300);
 
     $job->job->attempts = 3;
-    expect(fn () => $job->handle(
-        app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class),
-        app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class),
-    ))->not->toThrow(Throwable::class);
+    expect(fn () => $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class)))->not->toThrow(Throwable::class);
 
     $job->assertFailedWith(MessageDeliveryException::class);
     expect($job->tries)->toBe(3)
@@ -1073,15 +1070,15 @@ it('records enriched failed_final audit when private template SID is missing', f
     $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
 
     $job->job->attempts = 1;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(60);
 
     $job->job->attempts = 2;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(300);
 
     $job->job->attempts = 3;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
 
     $job->assertFailedWith(MessageDeliveryException::class);
     expect($this->channel->attempts)->toBe(0)
@@ -1105,11 +1102,11 @@ it('can succeed after a transient released attempt without a final failure audit
     $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
 
     $job->job->attempts = 1;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(60);
 
     $job->job->attempts = 2;
-    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
 
     expect($this->channel->attempts)->toBe(2)
         ->and($this->channel->messages)->toHaveCount(1)

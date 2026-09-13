@@ -96,8 +96,8 @@ it('renders accidental-close restore wiring for all five create forms', function
         ->toContain('x-show="appointmentDraftRestored"');
 
     $patientHtml = $this->get(PatientsList::getUrl(panel: 'physio'))->getContent();
-    expect($patientHtml)->toContain('addPatientDraftAccidentalClose($wire)')
-        ->toContain('addPatientDraftPrepareOpen($wire')
+    expect($patientHtml)->toContain('addPatientDraftAccidentalClose(addPatientWire())')
+        ->toContain('addPatientDraftPrepareOpen(modalWire')
         ->toContain('x-show="addPatientDraftRestored"');
 
     $sessionHtml = $this->get(draftPhase2CaseDetailUrl($patient, $case))->getContent();
@@ -157,7 +157,7 @@ it('renders explicit cancel wiring for all five create forms', function (): void
     expect($appointmentHtml)->toContain('appointmentDraftCancel($wire)');
 
     $patientHtml = $this->get(PatientsList::getUrl(panel: 'physio'))->getContent();
-    expect($patientHtml)->toContain('addPatientDraftCancel($wire)');
+    expect($patientHtml)->toContain('addPatientDraftCancel(addPatientWire())');
 
     $sessionHtml = $this->get(draftPhase2CaseDetailUrl($patient, $case))->getContent();
     expect($sessionHtml)->toContain('window.theralinkModalDraftApplySessionDefaults(wire);')

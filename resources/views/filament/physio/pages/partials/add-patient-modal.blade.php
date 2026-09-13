@@ -18,7 +18,7 @@
     title="Add patient"
     title-help="Search needs a phone or any 2 fields. To create, enter first name, last name, and phone — or a complete guardian set when guardian is enabled."
     alpine-show="createModalOpen"
-    alpine-close-method="addPatientDraftAccidentalClose($wire)"
+    alpine-close-method="addPatientDraftAccidentalClose(addPatientWire())"
     lock-when="(patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting)"
     dialog-id="ap"
 >
@@ -30,8 +30,8 @@
         wire:ignore
         class="tm-form-body"
         x-bind:disabled="patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting"
-        x-on:input.debounce.400ms="addPatientDraftQueueSave($wire)"
-        x-on:change="addPatientDraftQueueSave($wire)"
+        x-on:input.debounce.400ms="addPatientDraftQueueSave(addPatientWire())"
+        x-on:change="addPatientDraftQueueSave(addPatientWire())"
     >
     <div x-data="{ hasGuardian: @entangle('addForm_hasGuardian').live }">
     <div class="tm-section">
@@ -387,7 +387,7 @@
                                 type="button"
                                 class="physio-add-patient-result__add-btn"
                                 x-bind:disabled="addExistingPatientSubmitting"
-                                x-on:click="runWire('addExistingPatientSubmitting', () => $wire.addExistingPatient('{{ $result['encrypted_user_id'] }}'))"
+                                x-on:click="runWire('addExistingPatientSubmitting', () => addPatientWire().addExistingPatient('{{ $result['encrypted_user_id'] }}'))"
                             >
                                 <x-loading.busy-button alpine-busy="addExistingPatientSubmitting" idle-label="Add" busy-label="Adding…" />
                             </button>
@@ -405,7 +405,7 @@
                 <button
                     type="button"
                     x-bind:disabled="forceCreateStateSubmitting"
-                    x-on:click="runWire('forceCreateStateSubmitting', () => $wire.forceCreateState())"
+                    x-on:click="runWire('forceCreateStateSubmitting', () => addPatientWire().forceCreateState())"
                     class="w-full py-2.5 px-3 text-xs font-medium border border-dashed border-sky-300 dark:border-sky-500/40 rounded-lg bg-white dark:bg-gray-800/60 text-sky-700 dark:text-sky-400 cursor-pointer flex items-center justify-center gap-1.5 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" x-show="!forceCreateStateSubmitting" />
@@ -518,7 +518,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="patientSearchSubmitting || createPatientDirectlySubmitting"
-                x-on:click="if (!patientSearchSubmitting && !createPatientDirectlySubmitting) addPatientDraftCancel($wire)"
+                x-on:click="if (!patientSearchSubmitting && !createPatientDirectlySubmitting) addPatientDraftCancel(addPatientWire())"
             >
                 Cancel
             </button>

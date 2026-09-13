@@ -1227,7 +1227,7 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
     $this->mock(
         RescheduleToScheduledAction::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('update')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1682,7 +1682,7 @@ it('clears the stat-card cache after completing an appointment', function (): vo
 
     $this->mock(
         AppointmentService::class,
-        fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
+        fn (MockInterface $mock) => $mock->shouldReceive('complete')->once(),
     );
 
     Livewire::test(Appointments::class)->call('completeAppointment', $appt->id);
@@ -1704,7 +1704,7 @@ it('clears the stat-card cache after cancelling an appointment', function (): vo
 
     $this->mock(
         AppointmentService::class,
-        fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
+        fn (MockInterface $mock) => $mock->shouldReceive('cancel')->once(),
     );
 
     Livewire::test(Appointments::class)->call('cancelAppointment', $appt->id);
@@ -1726,7 +1726,7 @@ it('clears the stat-card cache after marking an appointment as no-show', functio
 
     $this->mock(
         AppointmentService::class,
-        fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
+        fn (MockInterface $mock) => $mock->shouldReceive('markNoShow')->once(),
     );
 
     Livewire::test(Appointments::class)->call('markNoShow', $appt->id);
@@ -1748,7 +1748,7 @@ it('clears the stat-card cache after deleting an appointment', function (): void
 
     $this->mock(
         AppointmentService::class,
-        fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
+        fn (MockInterface $mock) => $mock->shouldReceive('delete')->once(),
     );
 
     Livewire::test(Appointments::class)->call('deleteAppointment', $appt->id);
@@ -2185,7 +2185,7 @@ describe('saveAppointment in edit mode', function () {
         $this->mock(
             AppointmentService::class,
             function (MockInterface $mock): void {
-                $mock->shouldReceive('execute')
+                $mock->shouldReceive('update')
                     ->once()
                     ->andThrow(new \App\Domains\Appointments\Exceptions\AppointmentNotEditableException(
                         'raw service message — must be replaced by the friendly one',

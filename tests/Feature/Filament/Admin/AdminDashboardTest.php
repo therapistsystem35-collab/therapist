@@ -378,7 +378,7 @@ it('renders live attention metrics and audit-log recent activity', function (): 
         'failed_at' => now()->subHours(3),
     ]);
 
-    app(\App\Domains\SystemLoggings\Services\AuditLogService::class)->log(
+    app(\App\Core\Audit\Services\AuditLogService::class)->log(
         'therapist.created',
         TherapistProfile::query()->where('user_id', $pendingUser->id)->first(),
         (int) $admin->id,
@@ -388,7 +388,7 @@ it('renders live attention metrics and audit-log recent activity', function (): 
 
     Cache::flush();
 
-    $attentionStats = app(\App\Domains\AdminAnalytics\Services\AdminDashboardService::class)->attentionStats();
+    $attentionStats = app(\App\Domains\Analytics\Admin\Services\AdminDashboardService::class)->attentionStats();
 
     expect($attentionStats['expired_subscriptions'])->toBe(1)
         ->and($attentionStats['pending_activations'])->toBe(1)
@@ -465,7 +465,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
 
     $admin = User::factory()->admin()->create();
 
-    $insideActivation = \App\Domains\SystemLoggings\Models\AuditLog::query()->create([
+    $insideActivation = \App\Core\Audit\Models\AuditLog::query()->create([
         'action' => 'patient.portal_activation_sent',
         'entity_type' => \App\Domains\Patients\Models\Patient::class,
         'entity_id' => 1,
@@ -475,7 +475,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
         'updated_at' => now()->subHours(3),
     ])->save();
 
-    $insideReminder = \App\Domains\SystemLoggings\Models\AuditLog::query()->create([
+    $insideReminder = \App\Core\Audit\Models\AuditLog::query()->create([
         'action' => 'reminder.sent',
         'entity_type' => \App\Domains\Appointments\Models\AppointmentSchedule::class,
         'entity_id' => 1,
@@ -485,7 +485,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
         'updated_at' => now()->subHours(5),
     ])->save();
 
-    $excludedResend = \App\Domains\SystemLoggings\Models\AuditLog::query()->create([
+    $excludedResend = \App\Core\Audit\Models\AuditLog::query()->create([
         'action' => 'patient.portal_activation_resent',
         'entity_type' => \App\Domains\Patients\Models\Patient::class,
         'entity_id' => 2,
@@ -497,7 +497,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
 
     Cache::flush();
 
-    $whatsappStats = app(\App\Domains\AdminAnalytics\Services\AdminDashboardService::class)
+    $whatsappStats = app(\App\Domains\Analytics\Admin\Services\AdminDashboardService::class)
         ->whatsappMessagesLast24h();
 
     expect($whatsappStats)->toBe([

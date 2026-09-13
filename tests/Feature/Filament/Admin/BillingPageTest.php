@@ -298,7 +298,7 @@ it('lets an admin update a payment amount from the billing table', function (): 
 
     expect((float) $payment->amount)->toBe(150.5);
 
-    expect(\App\Domains\SystemLoggings\Models\AuditLog::query()
+    expect(\App\Core\Audit\Models\AuditLog::query()
         ->where('action', 'payment.amount_updated')
         ->where('entity_id', $payment->id)
         ->exists())->toBeTrue();

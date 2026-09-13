@@ -41,7 +41,7 @@
 | `SystemError` | `app/Domains/SystemLoggings/Models/SystemError.php` | `system_errors` | Global exception reporting |
 | `AdminSetting` | `app/Domains/Settings/Models/AdminSetting.php` | `admin_settings` | |
 | `Session` | `app/Core/Auth/Models/Session.php` | `sessions` | Auth sessions (not workout) |
-| `DeviceFingerprint` | `app/Core/Auth/Models/DeviceFingerprint.php` | `device_fingerprints` | |
+| `DeviceFingerprint` | `app/Core/Auth/Models/DeviceFingerprint.php` | `device_fingerprints` | Owned by **Core/Auth** (login, revoke, stale cleanup). `Therapists/Devices` reads/maps for Physio Settings list/revoke UX only. |
 
 ### Tables without an Eloquent model
 
@@ -54,7 +54,7 @@
 
 ### Domains without models
 
-The **Analytics** domain (`app/Domains/Analytics/`) has services and repositories only — no Eloquent models; it reads existing tables via queries.
+The **Analytics** domain (`app/Domains/Analytics/Physio/`) has services and repositories only — no Eloquent models; it reads existing tables via queries.
 
 ---
 

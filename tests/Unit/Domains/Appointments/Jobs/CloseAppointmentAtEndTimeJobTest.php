@@ -13,8 +13,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\SystemLoggings\Services\AuditLogService;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -129,7 +128,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle();
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -144,7 +143,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle();
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->close_job_id)->toBeNull();
     });
@@ -152,7 +151,7 @@ describe('handle', function () {
     it('exits silently when the appointment was deleted', function () {
         $job = new CloseAppointmentAtEndTimeJob(999999, (string) Str::uuid());
 
-        expect(fn () => $job->handle())->not->toThrow(Throwable::class);
+        expect(fn () => $job->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class)))->not->toThrow(Throwable::class);
     });
 
     it('does not modify a cancelled appointment', function () {
@@ -167,7 +166,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle();
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
     });
@@ -184,7 +183,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle();
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Missed);
     });
@@ -201,7 +200,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle();
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -217,7 +216,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $freshJobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $staleJobId))->handle();
+        (new CloseAppointmentAtEndTimeJob($appt->id, $staleJobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
 
         $fresh = $appt->fresh();
         expect($fresh->status)->toBe(AppointmentStatus::Scheduled)
@@ -236,16 +235,10 @@ describe('service integration', function () {
         Queue::fake();
         Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
 
-        $reminderService = Mockery::mock(AppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(AuditLogService::class);
-        $auditLogService->shouldReceive('log')->andReturn(new AuditLog())->byDefault();
-
         $this->service = new AppointmentService(
             new AppointmentRepository(),
-            $reminderService,
-            $auditLogService,
+            app(AppointmentReminderService::class),
+            app(AuditLogService::class),
             app(\App\Domains\Patients\Repositories\PatientRepository::class),
         );
     });

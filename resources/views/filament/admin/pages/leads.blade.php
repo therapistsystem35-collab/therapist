@@ -1,11 +1,11 @@
 @php
-    use App\Domains\TherapistLeads\Support\TherapistLeadStatusBadgeVariant;
+    use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadStatusBadgeVariant;
 
     $leadsCssVer = @filemtime(public_path('css/filament/Admin/Pages/leads.css')) ?: time();
     $paginator = $this->leads;
     $leadRowsById = $paginator
         ->getCollection()
-        ->mapWithKeys(static function (\App\Domains\TherapistLeads\Models\TherapistLead $lead): array {
+        ->mapWithKeys(static function (\App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead $lead): array {
             return [
                 (string) $lead->id => [
                     'id' => (int) $lead->id,

@@ -7,7 +7,7 @@ namespace App\Console\Commands;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneNormalized;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\Analytics\Observers\AppointmentScheduleAnalyticsObserver;
-use App\Domains\Analytics\Observers\InjuryAnalyticsObserver;
-use App\Domains\Analytics\Observers\PatientAnalyticsObserver;
-use App\Domains\Analytics\Observers\WorkoutSessionAnalyticsObserver;
+use App\Domains\Analytics\Physio\Observers\AppointmentScheduleAnalyticsObserver;
+use App\Domains\Analytics\Physio\Observers\InjuryAnalyticsObserver;
+use App\Domains\Analytics\Physio\Observers\PatientAnalyticsObserver;
+use App\Domains\Analytics\Physio\Observers\WorkoutSessionAnalyticsObserver;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;

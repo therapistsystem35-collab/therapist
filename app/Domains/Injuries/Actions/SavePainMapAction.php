@@ -7,7 +7,7 @@ namespace App\Domains\Injuries\Actions;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Services\PainMapService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 
 class SavePainMapAction
 {

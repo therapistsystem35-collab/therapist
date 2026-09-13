@@ -7,7 +7,7 @@ namespace App\Domains\PatientPortal\Jobs;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Actions\SendPatientCaseReportEmailAction;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

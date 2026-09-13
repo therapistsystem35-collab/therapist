@@ -6,7 +6,7 @@ use App\Console\Commands\SendFixedTimeAppointmentRemindersCommand;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Enums\ReminderMode;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Queue;

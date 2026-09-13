@@ -18,7 +18,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;

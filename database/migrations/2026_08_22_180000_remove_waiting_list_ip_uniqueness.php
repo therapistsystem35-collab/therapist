@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\WaitingList\Support\WaitingListPhoneNormalizer;
+use App\Domains\PublicIntake\Submissions\Support\WaitingListPhoneNormalizer;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

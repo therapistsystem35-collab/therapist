@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\AdminAnalytics\Services\AdminDashboardService;
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Users\Repositories\UserPresenceRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;

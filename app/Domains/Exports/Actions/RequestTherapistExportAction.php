@@ -8,7 +8,7 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Jobs\GenerateTherapistExportJob;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 
 final class RequestTherapistExportAction
 {

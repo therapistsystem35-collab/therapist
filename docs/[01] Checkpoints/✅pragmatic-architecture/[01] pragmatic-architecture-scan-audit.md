@@ -38,11 +38,11 @@ Currently, every single repository and service has an `I*` interface with **only
 <details>
 <summary><b>Click to expand: 49 Repository Interfaces to delete</b></summary>
 
-1. `app/Domains/AdminAnalytics/Interface/Repositories/IPatientGrowthRepository.php`
-2. `app/Domains/AdminAnalytics/Interface/Repositories/ISubscriptionOverviewRepository.php`
-3. `app/Domains/AdminAnalytics/Interface/Repositories/ITherapistGrowthRepository.php`
-4. `app/Domains/AdminAnalytics/Interface/Repositories/ITherapistLimitsRepository.php`
-5. `app/Domains/Analytics/Interface/Repositories/IAnalyticsRepository.php`
+1. `app/Domains/Analytics/Admin/Interface/Repositories/IPatientGrowthRepository.php`
+2. `app/Domains/Analytics/Admin/Interface/Repositories/ISubscriptionOverviewRepository.php`
+3. `app/Domains/Analytics/Admin/Interface/Repositories/ITherapistGrowthRepository.php`
+4. `app/Domains/Analytics/Admin/Interface/Repositories/ITherapistLimitsRepository.php`
+5. `app/Domains/Analytics/Physio/Interface/Repositories/IAnalyticsRepository.php`
 6. `app/Domains/Appointments/Interface/Repositories/IAppointmentReminderRepository.php`
 7. `app/Domains/Appointments/Interface/Repositories/IAppointmentRepository.php`
 8. `app/Domains/Exercises/Interface/Repositories/IExerciseDocumentRepository.php`
@@ -92,9 +92,9 @@ Currently, every single repository and service has an `I*` interface with **only
 <details>
 <summary><b>Click to expand: 63 Service Interfaces to delete</b></summary>
 
-1. `app/Domains/AdminAnalytics/Interface/Services/IAdminAnalyticsService.php`
-2. `app/Domains/AdminAnalytics/Interface/Services/IAdminDashboardService.php`
-3. `app/Domains/Analytics/Interface/Services/IAnalyticsService.php`
+1. `app/Domains/Analytics/Admin/Interface/Services/IAdminAnalyticsService.php`
+2. `app/Domains/Analytics/Admin/Interface/Services/IAdminDashboardService.php`
+3. `app/Domains/Analytics/Physio/Interface/Services/IAnalyticsService.php`
 4. `app/Domains/Appointments/Interface/Services/IAppointmentReminderRecipientResolver.php`
 5. `app/Domains/Appointments/Interface/Services/IAppointmentReminderService.php`
 6. `app/Domains/Appointments/Interface/Services/IAppointmentReminderTemplateResolver.php`

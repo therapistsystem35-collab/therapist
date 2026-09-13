@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\SystemLoggings\Models\SystemError;
+use App\Core\Audit\Models\SystemError;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemErrors;
 use Livewire\Livewire;

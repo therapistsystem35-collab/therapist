@@ -354,7 +354,7 @@ Phase 8  Docs / rules close-out + audit checklist
 
 **Do not invent** empty `app/Domains/{Domain}/Policies/` folders for these four.
 
-**Test:** `tests/Unit/Domains/Backups/DownloadDatabaseBackupGateTest.php`
+**Test:** `tests/Unit/Core/Backup/DownloadDatabaseBackupGateTest.php`
 
 **Exit criteria:** Written decision per domain; audit “12 domains without Policies” → 0 unexplained gaps. ✅
 

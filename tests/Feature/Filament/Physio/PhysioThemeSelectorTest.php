@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Livewire\PhysioThemeSelector;

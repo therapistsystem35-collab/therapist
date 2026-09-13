@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Contact\Actions\DeleteContactSubmissionAction;
-use App\Domains\Contact\DTO\ContactSubmissionFilterData;
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Services\ContactSubmissionAdminService;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionFilterData;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -58,15 +57,11 @@ final class ContactSubmissions extends Page
 
     private ContactSubmissionAdminService $contactSubmissionService;
 
-    private DeleteContactSubmissionAction $deleteContactSubmissionAction;
-
     public function boot(
         ContactSubmissionAdminService $contactSubmissionService,
-        DeleteContactSubmissionAction $deleteContactSubmissionAction,
     ): void
     {
         $this->contactSubmissionService = $contactSubmissionService;
-        $this->deleteContactSubmissionAction = $deleteContactSubmissionAction;
     }
 
     public function updatedSearch(string $value): void
@@ -184,7 +179,7 @@ final class ContactSubmissions extends Page
 
         $this->authorize('delete', $submission);
 
-        $this->deleteContactSubmissionAction->execute($submissionId);
+        $this->contactSubmissionService->delete($submissionId);
 
         $this->closeDetails();
 

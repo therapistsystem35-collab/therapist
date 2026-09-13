@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages\Finance;
 
-use App\Domains\Finance\Actions\CreateCustomCategoryAction;
-use App\Domains\Finance\Actions\CreateTransactionAction;
-use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
-use App\Domains\Finance\Actions\DeleteTransactionAction;
-use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
-use App\Domains\Finance\Actions\UpdateTransactionAction;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
 use App\Domains\Finance\DTO\TransactionsTableFilterCriteria;
@@ -422,9 +416,7 @@ class IncomeStatement extends Page
 
     // ─── Create transaction ───────────────────────────────────────────────────
 
-    public function saveTransaction(
-        CreateTransactionAction $action,
-    ): void {
+    public function saveTransaction(): void {
         [$currency, $lbpRate] = $this->resolveCurrencyContext();
         $displayAmount         = (float) $this->normalizeAmountInput($this->createData['amount']);
         $this->createData['amount'] = (string) $displayAmount;
@@ -447,7 +439,7 @@ class IncomeStatement extends Page
         try {
             $this->authorize('create', Transaction::class);
 
-            $action->execute(
+            $this->transactionService->createTransaction(
                 new CreateTransactionData(
                     transactionCategoryId: (int) $this->createData['transactionCategoryId'],
                     type:                 TransactionType::from($this->createData['type']),
@@ -567,10 +559,7 @@ class IncomeStatement extends Page
         ];
     }
 
-    public function saveCategoryForm(
-        CreateCustomCategoryAction $createAction,
-        UpdateCustomCategoryAction $updateAction,
-    ): void {
+    public function saveCategoryForm(): void {
         $therapistId = $this->resolveTherapistId();
         $name        = trim($this->categoryFormData['name'] ?? '');
         $type        = TransactionType::from($this->categoryFormData['type'] ?? $this->categoryFilterType);
@@ -581,7 +570,7 @@ class IncomeStatement extends Page
 
             if ($categoryId === null) {
                 $this->authorize('create', TransactionCategory::class);
-                $createAction->execute($name, $type, $therapistId);
+                $this->categoryService->createCustomCategory($name, $type, $therapistId);
                 Notification::make()->title('Category added')->success()->seconds(2)->send();
             } else {
                 $category = $this->categoryService->findById((int) $categoryId);
@@ -591,7 +580,7 @@ class IncomeStatement extends Page
                 }
 
                 $this->authorize('update', $category);
-                $updateAction->execute((int) $categoryId, $name, $therapistId);
+                $this->categoryService->updateCustomCategory((int) $categoryId, $name, $therapistId);
                 Notification::make()->title('Category updated')->success()->seconds(2)->send();
             }
 
@@ -616,7 +605,7 @@ class IncomeStatement extends Page
         $this->deletingCategoryName = '';
     }
 
-    public function deleteCustomCategory(DeleteCustomCategoryAction $action, ?int $categoryId = null): void
+    public function deleteCustomCategory(?int $categoryId = null): void
     {
         $targetId    = $categoryId ?? $this->deletingCategoryId;
         $therapistId = $this->resolveTherapistId();
@@ -637,7 +626,7 @@ class IncomeStatement extends Page
 
             $this->authorize('delete', $category);
 
-            $action->execute($targetId, $therapistId);
+            $this->categoryService->deleteCustomCategory($targetId, $therapistId);
 
             if ((string) $this->createData['transactionCategoryId'] === (string) $targetId) {
                 $this->createData['transactionCategoryId'] = '';
@@ -698,7 +687,7 @@ class IncomeStatement extends Page
 
             $this->authorize('update', $transaction);
 
-            app(UpdateTransactionAction::class)->execute(
+            $this->transactionService->updateTransaction(
                 $id,
                 new UpdateTransactionData(
                     transactionCategoryId: (int) $this->editData['transactionCategoryId'],
@@ -745,7 +734,7 @@ class IncomeStatement extends Page
         $this->deletingTransactionId = $id;
     }
 
-    public function deleteTransaction(DeleteTransactionAction $action): void
+    public function deleteTransaction(): void
     {
         if ($this->deletingTransactionId === null) {
             return;
@@ -760,7 +749,7 @@ class IncomeStatement extends Page
 
             $this->authorize('delete', $transaction);
 
-            $action->execute($this->deletingTransactionId, $this->resolveTherapistId());
+            $this->transactionService->deleteTransaction($this->deletingTransactionId, $this->resolveTherapistId());
 
             $this->deletingTransactionId = null;
             $this->resetCursor();

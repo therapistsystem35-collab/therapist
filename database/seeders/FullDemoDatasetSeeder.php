@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Exercises\Models\Exercise;

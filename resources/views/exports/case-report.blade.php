@@ -52,43 +52,18 @@
 <meta charset="utf-8">
 <title>Case report · {{ $case->title }}</title>
 <style>
-    {!! \App\Core\Export\ArabicTextShaper::fontFaceCss() !!}
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: DejaVu Sans, sans-serif; font-size: 13px; color: #111; }
-
-    .arabic-text {
-        font-family: 'Amiri', 'DejaVu Sans', sans-serif;
-        font-weight: normal;
-        direction: rtl;
-        unicode-bidi: embed;
-        text-align: right;
-        white-space: pre-line;
-        word-break: break-word;
-    }
-    .arabic-text--mixed {
-        direction: ltr;
-        text-align: left;
-    }
-
-    .page { padding: 32px 36px; }
-    .header { width: 100%; border-bottom: 1.5px solid #1a56db; padding-bottom: 12px; margin-bottom: 16px; }
-    .header-table { width: 100%; }
-    .header-table td { vertical-align: top; }
-    .logo { width: 180px; height: auto; }
-    .clinic-info { text-align: right; font-size: 11px; color: #6b7280; line-height: 1.6; }
-    .clinic-info .clinic-name { font-weight: bold; color: #111; font-size: 13px; }
+    @include('exports.partials.base-styles', [
+        'accent' => '#1a56db',
+        'bodyFontSize' => '13px',
+        'bodyColor' => '#111',
+        'logoWidth' => '180px',
+    ])
+    @include('exports.partials.arabic-text')
 
     .patient-name { font-size: 22px; font-weight: bold; color: #111; margin-bottom: 4px; }
     .patient-meta { font-size: 12px; color: #6b7280; margin-bottom: 14px; }
 
-    .section { margin-bottom: 16px; }
-    .section-title {
-        font-size: 11px; font-weight: bold; color: #6b7280;
-        text-transform: uppercase; letter-spacing: 0.06em;
-        border-bottom: 0.5px solid #e5e7eb;
-        padding-bottom: 4px; margin-bottom: 8px; margin-top: 12px;
-    }
+    .section-title { margin-top: 12px; }
 
     .grid-2 { display: table; width: 100%; }
     .grid-2 .cell { display: table-cell; width: 50%; padding: 3px 6px 6px 0; vertical-align: top; }
@@ -96,11 +71,6 @@
     .field-value { font-size: 13px; color: #111; font-weight: 500; }
     .field-block { margin-top: 8px; }
     .pre-line { white-space: pre-line; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
-    th { text-align: left; color: #6b7280; font-weight: 600; padding: 5px 6px;
-         border-bottom: 0.5px solid #e5e7eb; font-size: 11px; }
-    td { padding: 6px; border-bottom: 0.5px solid #f3f4f6; color: #111; vertical-align: top; }
 
     .badge { font-size: 10px; padding: 2px 8px; border-radius: 99px; }
     .badge-green { background: #dcfce7; color: #166534; }
@@ -117,37 +87,18 @@
     .case-head__row td { padding: 0; border: none; }
     .case-head__title { font-size: 15px; font-weight: bold; }
     .case-head__meta { font-size: 12px; color: #6b7280; margin-top: 5px; }
-
-    .footer {
-        border-top: 0.5px solid #e5e7eb;
-        padding-top: 8px;
-        margin-top: 16px;
-        width: 100%;
-    }
-    .footer td { padding: 0; border: none; font-size: 11px; color: #9ca3af; }
-
-    .empty { font-size: 12px; color: #9ca3af; font-style: italic; }
 </style>
 </head>
 <body>
 <div class="page">
 
-    <div class="header">
-        <table class="header-table">
-            <tr>
-                <td>
-                    @include('exports.partials.logo')
-                </td>
-                <td class="clinic-info">
-                    <div class="clinic-name">TheraLink Team</div>
-                    <div>Physiotherapy Department</div>
-                    <div>Case Report — Confidential</div>
-                    <div>Generated: {{ now()->format('M d, Y') }}</div>
-                    <div>By: {!! $pdfText($generatedBy) !!}</div>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @component('exports.partials.document-header', ['rightClass' => 'clinic-info'])
+        <div class="clinic-name">TheraLink Team</div>
+        <div>Physiotherapy Department</div>
+        <div>Case Report — Confidential</div>
+        <div>Generated: {{ now()->format('M d, Y') }}</div>
+        <div>By: {!! $pdfText($generatedBy) !!}</div>
+    @endcomponent
 
     <div class="patient-name">{{ $fullName !== '' ? '' : '—' }}{!! $pdfText($fullName) !!}</div>
     <div class="patient-meta">

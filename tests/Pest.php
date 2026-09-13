@@ -168,7 +168,7 @@ function seedLiveSessionStore(string $sessionId): void
 
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
-use App\Domains\SystemLoggings\Models\SystemError;
+use App\Core\Audit\Models\SystemError;
 
 /**
  * @return object{entries: list<MessageLogged>}

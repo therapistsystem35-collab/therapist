@@ -7,7 +7,7 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 

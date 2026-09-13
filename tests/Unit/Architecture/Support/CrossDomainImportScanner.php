@@ -107,7 +107,7 @@ final class CrossDomainImportScanner
             }
         }
 
-        // B — audit infra
+        // B — audit infra (legacy domain name; audit now lives in App\Core\Audit)
         if ($target === 'SystemLoggings' && (
             $rest === 'Services\\AuditLogService'
             || $rest === 'Repositories\\AuditLogRepository'
@@ -161,8 +161,10 @@ final class CrossDomainImportScanner
 
     private function isCategoryE(string $rest): bool
     {
+        // Allow nested packages (Analytics/Physio, Therapists/Devices, Subscriptions/Whish, …)
+        // before the layer folder: Physio\Services\X, Admin\Repositories\Y, etc.
         return (bool) preg_match(
-            '/^(Services|Actions|Repositories|Interface\\\\Services|Interface\\\\Repositories|Interface\\\\Actions|Interface\\\\Gateways)\\\\/',
+            '/^(?:[A-Za-z0-9_]+\\\\)*(Services|Actions|Repositories|Interface\\\\Services|Interface\\\\Repositories|Interface\\\\Actions|Interface\\\\Gateways)\\\\/',
             $rest,
         );
     }

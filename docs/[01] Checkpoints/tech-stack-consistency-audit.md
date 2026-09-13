@@ -265,10 +265,13 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — consistent where applied |
 
 ### 7.1 Formal Engine Exemptions (DomPDF & Transactional HTML Emails)
-- **DomPDF templates (12 views in `resources/views/exports/` and `appointments/*-print`):** DomPDF strictly requires inline styles and HTML table formatting; modern Tailwind v4 utilities and CSS variables break PDF generation.
-- **Transactional HTML emails (`resources/views/mail/contact-form-received.blade.php`):** Major email clients (Gmail, Outlook) strip external stylesheets and `<style>` blocks; inline styles are mandatory for cross-client fidelity.
-- **Dynamic Runtime Attributes:** Preserved for dynamic percentage bars (`style="width: {{ $percent }}%;"`), Alpine `x-cloak` flicker guards (`style="display: none;"`), and layout CSS variables (`style="--sidebar-width: 16rem;"`).
-- **Guarded by Architecture Test:** `tests/Unit/Architecture/InlineStylesGuardTest.php` automatically scans all Blade views and fails CI if new raw inline styling is introduced into core application views.
+
+**Status:** ✅ Intentional engine contract — see [`docs/[01] Checkpoints/dompdf-email-exemptions/[01] policy.md`](dompdf-email-exemptions/[01]%20policy.md). Not open UI cleanup.
+
+- **DomPDF templates (`resources/views/exports/` + `appointments/*-print`):** DomPDF requires inline/`<style>` CSS and table layout; Tailwind v4 / linked CSS break PDF generation. Export chrome shares `exports/partials/` kit ([style kit](dompdf-email-exemptions/[02]%20export-style-kit.md)); appointment print keeps its own CSS + `pdf-header`.
+- **Transactional HTML emails (`resources/views/mail/`):** Major clients strip external CSS; inline styles stay. Branded contact mail is not merged into DomPDF tokens.
+- **Dynamic runtime attributes (core UI):** percentage bars (`width: {{ }}`), Alpine `x-cloak` (`display: none`), layout CSS variables (`--sidebar-width`) remain allowlisted.
+- **Guard:** [`tests/Unit/Architecture/InlineStylesGuardTest.php`](../../tests/Unit/Architecture/InlineStylesGuardTest.php) fails CI on new raw inline styles in non-exempt views.
 
 ---
 

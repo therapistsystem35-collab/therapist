@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Exports\InactivePatientsExport;
-use App\Domains\Analytics\Repositories\AnalyticsRepository;
+use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
+use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;

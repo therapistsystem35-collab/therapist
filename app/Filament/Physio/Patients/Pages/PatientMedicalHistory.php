@@ -6,7 +6,6 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Patients\Actions\Patient\UpdatePatientSleepPatternAction;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Services\RehabilitationService;
@@ -247,7 +246,7 @@ class PatientMedicalHistory extends Page
             throw $exception;
         }
 
-        $updated = app(UpdatePatientSleepPatternAction::class)->execute(
+        $updated = app(PatientService::class)->updateSleepPattern(
             $this->patient,
             $this->emptyToNull($this->sleepPatternForm),
         );

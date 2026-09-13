@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\SystemLoggings\Services\SystemActivityAdminService;
+use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;

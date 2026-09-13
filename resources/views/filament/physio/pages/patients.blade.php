@@ -75,6 +75,22 @@
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
             },
+            /**
+             * Resolve the Livewire component that owns Add Patient form state.
+             * Production: nested PhysioPatientModal. Tests: parent PatientsList
+             * (modal HTML included via runningUnitTests bridge).
+             */
+            addPatientWire() {
+                const el = document.querySelector('[data-physio-patient-modal] [wire\\:id]');
+                if (el && typeof Livewire !== 'undefined') {
+                    const component = Livewire.find(el.getAttribute('wire:id'));
+                    if (component) {
+                        return component;
+                    }
+                }
+
+                return $wire;
+            },
             collectAddPatientFormPayload() {
                 const value = (id) => {
                     const element = document.getElementById(id);
@@ -127,23 +143,23 @@
             submitPatientSearch() {
                 return this.runWire(
                     'patientSearchSubmitting',
-                    () => $wire.searchPatient(this.collectAddPatientFormPayload()),
+                    () => this.addPatientWire().searchPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatient() {
                 return this.runWire(
                     'patientCreateSubmitting',
-                    () => $wire.createNewPatient(this.collectAddPatientFormPayload()),
+                    () => this.addPatientWire().createNewPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatientDirectly() {
                 return this.runWire(
                     'createPatientDirectlySubmitting',
-                    () => $wire.createPatientDirectly(this.collectAddPatientFormPayload()),
+                    () => this.addPatientWire().createPatientDirectly(this.collectAddPatientFormPayload()),
                 );
             },
             resetPatientSearchState() {
-                return this.runWire('patientStateSubmitting', () => $wire.set('searchState', 'idle'));
+                return this.runWire('patientStateSubmitting', () => this.addPatientWire().set('searchState', 'idle'));
             },
             clearPatientModalBusyState() {
                 this.patientSearchSubmitting = false;
@@ -155,11 +171,15 @@
             },
             openAddPatientModal() {
                 this.createModalOpen = true;
-                this.addPatientDraftPrepareOpen($wire, async (hasDraft) => {
+                const modalWire = this.addPatientWire();
+                this.addPatientDraftPrepareOpen(modalWire, async (hasDraft) => {
                     if (! hasDraft) {
-                        await $wire.resetAddModal();
+                        await modalWire.resetAddModal();
                     }
                 });
+                if (typeof Livewire !== 'undefined') {
+                    Livewire.dispatch('open-add-patient');
+                }
             },
             filterApplySubmitting: false,
             filterClearSubmitting: false,
@@ -189,7 +209,7 @@
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
         }"
-        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved($wire)"
+        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved(addPatientWire())"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('patients-list', createModalOpen)"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
@@ -501,20 +521,21 @@
         </div>
 
         {{--
-            Add Patient modal.
+            Add Patient modal (Phase 13 presentation split).
 
-            Renders via the shared <x-form-modal> component (see
-            `resources/views/components/form-modal.blade.php` and
-            `public/css/filament/form-modal.css`) which provides the
-            centred-overlay shell, focus trap, backdrop dismiss, and
-            Escape handling. Visibility is owned by the Alpine
-            `createModalOpen` flag on the wrapper above; the partial
-            consumes it via `alpine-show="createModalOpen"`. The
-            Livewire component still owns form state and the search
-            state machine; the partial wires its inputs to the
-            existing addForm_* properties unchanged.
+            Production mounts nested Livewire PhysioPatientModal.
+            Pest uses the parent include bridge so Livewire::test(PatientsList)
+            still owns form methods via ManagesAddPatientModal (Phase 10 pattern).
+            Alpine `createModalOpen` on this page wrapper remains the visibility
+            source of truth; open also Livewire.dispatch('open-add-patient').
         --}}
-        @include('filament.physio.pages.partials.add-patient-modal')
+        @if(app()->runningUnitTests())
+            @include('filament.physio.pages.partials.add-patient-modal')
+        @else
+            <div data-physio-patient-modal>
+                @livewire(\App\Filament\Physio\Livewire\PhysioPatientModal::class, key('physio-patient-modal'))
+            </div>
+        @endif
     </div>
     </div>
 

@@ -9,7 +9,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use DomainException;

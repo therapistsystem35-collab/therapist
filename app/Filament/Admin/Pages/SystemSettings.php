@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Backups\Actions\GenerateManualDatabaseBackupAction;
-use App\Domains\Backups\Exceptions\BackupFailedException;
-use App\Domains\Settings\Actions\UpdateActivationLimitSettingsAction;
-use App\Domains\Settings\Actions\UpdateGeneralSettingsAction;
-use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
+use App\Core\Backup\Actions\GenerateManualDatabaseBackupAction;
+use App\Core\Backup\Exceptions\BackupFailedException;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
@@ -170,7 +167,7 @@ class SystemSettings extends Page
         ];
     }
 
-    public function saveGeneral(UpdateGeneralSettingsAction $action, AdminSettingService $service): void
+    public function saveGeneral(AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -182,7 +179,7 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(UpdateGeneralSettingsDTO::fromArray($this->formGeneral));
+            $service->updateGeneral(UpdateGeneralSettingsDTO::fromArray($this->formGeneral));
             $this->notifySaved('General settings');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
@@ -256,7 +253,7 @@ class SystemSettings extends Page
         }
     }
 
-    public function saveNotifications(UpdateNotificationSettingsAction $action, AdminSettingService $service): void
+    public function saveNotifications(AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -268,14 +265,14 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(UpdateNotificationSettingsDTO::fromArray($this->formNotifications));
+            $service->updateNotifications(UpdateNotificationSettingsDTO::fromArray($this->formNotifications));
             $this->notifySaved('Notifications');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
         }
     }
 
-    public function saveActivationLimits(UpdateActivationLimitSettingsAction $action, AdminSettingService $service): void
+    public function saveActivationLimits(AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -287,7 +284,7 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(UpdateActivationLimitSettingsDTO::fromArray($this->formActivationLimits));
+            $service->updateActivationLimits(UpdateActivationLimitSettingsDTO::fromArray($this->formActivationLimits));
             $this->notifySaved('Activation limits');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);

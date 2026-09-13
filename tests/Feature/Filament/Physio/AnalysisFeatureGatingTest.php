@@ -7,7 +7,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Domains\Analytics\Repositories\AnalyticsRepository;
+use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Filament\Physio\Pages\Analysis;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;

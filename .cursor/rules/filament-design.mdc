@@ -20,10 +20,12 @@ Build premium SaaS interfaces using Filament-native components. Quality bar: Lin
 - ❌ React / Vue / shadcn/ui
 - ❌ Bootstrap classes (`btn`, `card`, `col-md-*`)
 - ❌ Generic white-box admin panel aesthetics
-- ❌ Inline `style=""` attributes
+- ❌ Inline `style=""` attributes **in panel Filament / Livewire UI**
 - ❌ Raw SVG paths in PHP/Blade when Heroicons are available
 - ❌ Business logic inside Filament Pages or Livewire components
 - ❌ N+1 queries — always `with()` relationships
+
+**Engine exemptions (keep inline / `<style>`):** DomPDF views under `resources/views/exports/`, appointment `*-print` + `pdf-header`, and `resources/views/mail/**`. Never convert those to Tailwind. Policy: `docs/[01] Checkpoints/dompdf-email-exemptions/`. Guarded by `InlineStylesGuardTest`.
 
 ## Filament Widgets
 

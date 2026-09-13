@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
-use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Services\TransactionCategoryService;
@@ -36,31 +34,31 @@ function customExpenseCategory(int $therapistId, string $name = 'My Expense'): T
     ]);
 }
 
-// ── UpdateCustomCategoryAction ────────────────────────────────────────────────
+// ── updateCustomCategory ──────────────────────────────────────────────────────
 
-it('UpdateCustomCategoryAction rejects renaming a system category', function (): void {
+it('updateCustomCategory rejects renaming a system category', function (): void {
     $profile = customCatTherapist('update-sys@example.com');
     $system  = TransactionCategory::whereNull('therapist_id')->where('name', 'Rent')->firstOrFail();
-    $action  = app(UpdateCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
-    expect(fn () => $action->execute($system->id, 'New Rent', $profile->user_id))
+    expect(fn () => $service->updateCustomCategory($system->id, 'New Rent', $profile->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
-it('UpdateCustomCategoryAction rejects renaming another therapist custom category', function (): void {
+it('updateCustomCategory rejects renaming another therapist custom category', function (): void {
     $ownerA  = customCatTherapist('update-owner-a@example.com');
     $ownerB  = customCatTherapist('update-owner-b@example.com');
     $custom  = customExpenseCategory($ownerA->user_id, 'Private Cat');
-    $action  = app(UpdateCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
-    expect(fn () => $action->execute($custom->id, 'Hijacked', $ownerB->user_id))
+    expect(fn () => $service->updateCustomCategory($custom->id, 'Hijacked', $ownerB->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
-it('UpdateCustomCategoryAction succeeds for owner category even with transactions', function (): void {
+it('updateCustomCategory succeeds for owner category even with transactions', function (): void {
     $profile = customCatTherapist('update-with-tx@example.com');
     $custom  = customExpenseCategory($profile->user_id, 'Workshop Costs');
-    $action  = app(UpdateCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
     Transaction::create([
         'therapist_id'            => $profile->user_id,
@@ -70,37 +68,37 @@ it('UpdateCustomCategoryAction succeeds for owner category even with transaction
         'transaction_date'        => '2026-06-10',
     ]);
 
-    $updated = $action->execute($custom->id, 'Workshop Fees', $profile->user_id);
+    $updated = $service->updateCustomCategory($custom->id, 'Workshop Fees', $profile->user_id);
 
     expect($updated->name)->toBe('Workshop Fees')
         ->and(Transaction::where('transaction_category_id', $custom->id)->count())->toBe(1);
 });
 
-// ── DeleteCustomCategoryAction ────────────────────────────────────────────────
+// ── deleteCustomCategory ──────────────────────────────────────────────────────
 
-it('DeleteCustomCategoryAction rejects deleting a system category', function (): void {
+it('deleteCustomCategory rejects deleting a system category', function (): void {
     $profile = customCatTherapist('delete-sys@example.com');
     $system  = TransactionCategory::whereNull('therapist_id')->where('name', 'Rent')->firstOrFail();
-    $action  = app(DeleteCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
-    expect(fn () => $action->execute($system->id, $profile->user_id))
+    expect(fn () => $service->deleteCustomCategory($system->id, $profile->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
-it('DeleteCustomCategoryAction rejects deleting another therapist custom category', function (): void {
+it('deleteCustomCategory rejects deleting another therapist custom category', function (): void {
     $ownerA = customCatTherapist('delete-owner-a@example.com');
     $ownerB = customCatTherapist('delete-owner-b@example.com');
     $custom = customExpenseCategory($ownerA->user_id, 'Not Yours');
-    $action = app(DeleteCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
-    expect(fn () => $action->execute($custom->id, $ownerB->user_id))
+    expect(fn () => $service->deleteCustomCategory($custom->id, $ownerB->user_id))
         ->toThrow(AuthorizationException::class);
 });
 
-it('DeleteCustomCategoryAction throws CategoryHasTransactionsException when category has transactions', function (): void {
+it('deleteCustomCategory throws CategoryHasTransactionsException when category has transactions', function (): void {
     $profile = customCatTherapist('delete-has-tx@example.com');
     $custom  = customExpenseCategory($profile->user_id, 'Used Cat');
-    $action  = app(DeleteCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
     Transaction::create([
         'therapist_id'            => $profile->user_id,
@@ -111,19 +109,19 @@ it('DeleteCustomCategoryAction throws CategoryHasTransactionsException when cate
     ]);
 
     try {
-        $action->execute($custom->id, $profile->user_id);
+        $service->deleteCustomCategory($custom->id, $profile->user_id);
         expect(false)->toBeTrue('Expected CategoryHasTransactionsException');
     } catch (CategoryHasTransactionsException $e) {
         expect($e->transactionCount)->toBe(1);
     }
 });
 
-it('DeleteCustomCategoryAction succeeds when category has zero transactions', function (): void {
+it('deleteCustomCategory succeeds when category has zero transactions', function (): void {
     $profile = customCatTherapist('delete-empty@example.com');
     $custom  = customExpenseCategory($profile->user_id, 'Empty Cat');
-    $action  = app(DeleteCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
-    $action->execute($custom->id, $profile->user_id);
+    $service->deleteCustomCategory($custom->id, $profile->user_id);
 
     expect(TransactionCategory::find($custom->id))->toBeNull();
 });

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Domains\AdminAnalytics\Actions\ExportAdminAnalyticsAction;
-use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
-use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
-use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
-use App\Domains\Contact\DTO\ContactSubmissionExportData;
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Services\ContactSubmissionAdminService;
+use App\Domains\Analytics\Admin\Actions\ExportAdminAnalyticsAction;
+use App\Domains\Analytics\Admin\DTO\AdminAnalyticsExportData;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\PublicIntake\Submissions\Actions\ExportContactSubmissionsAction;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionExportData;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Exports\AdminPatientsExport;
 use App\Domains\Patients\Repositories\AdminPatientRepository;

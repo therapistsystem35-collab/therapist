@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Presenters;
 
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Presenters\UserNamePresenter;
 
@@ -44,6 +43,9 @@ final class PatientPresenter
 
     /**
      * Check if a patient has any active cases/injuries.
+     *
+     * In-memory only — callers must eager-load `injuries` (or use
+     * {@see \App\Domains\Patients\Repositories\PatientRepository::hasActiveInjury()}).
      */
     public static function hasActiveCase(?Patient $patient): bool
     {
@@ -51,7 +53,9 @@ final class PatientPresenter
     }
 
     /**
-     * Check if a patient has any active injury records.
+     * Check if a patient has any active injury records from an already-loaded relation.
+     *
+     * Does not query. When `injuries` is not loaded, returns false.
      */
     public static function hasActiveInjury(?Patient $patient): bool
     {
@@ -59,17 +63,17 @@ final class PatientPresenter
             return false;
         }
 
-        if ($patient->relationLoaded('injuries')) {
-            return $patient->injuries->contains(function ($injury): bool {
-                $status = $injury->status ?? null;
-                if ($status instanceof \BackedEnum) {
-                    return $status->value === 'active';
-                }
-
-                return $status === 'active';
-            });
+        if (! $patient->relationLoaded('injuries')) {
+            return false;
         }
 
-        return app(PatientRepository::class)->hasActiveInjury((int) $patient->id);
+        return $patient->injuries->contains(function ($injury): bool {
+            $status = $injury->status ?? null;
+            if ($status instanceof \BackedEnum) {
+                return $status->value === 'active';
+            }
+
+            return $status === 'active';
+        });
     }
 }

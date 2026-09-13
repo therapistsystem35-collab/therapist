@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Services\TransactionCategoryService;
@@ -118,12 +117,12 @@ it('rejects empty category name', function (): void {
         ->toThrow(ValidationException::class);
 });
 
-it('CreateCustomCategoryAction persists the selected type', function (): void {
+it('createCustomCategory persists the selected type', function (): void {
     $profile = catTherapist('action-type@example.com');
-    $action  = app(CreateCustomCategoryAction::class);
+    $service = app(TransactionCategoryService::class);
 
-    $income = $action->execute('Workshop Revenue', TransactionType::Income, $profile->user_id);
-    $expense = $action->execute('Office Supplies', TransactionType::Expense, $profile->user_id);
+    $income = $service->createCustomCategory('Workshop Revenue', TransactionType::Income, $profile->user_id);
+    $expense = $service->createCustomCategory('Office Supplies', TransactionType::Expense, $profile->user_id);
 
     expect($income->type)->toBe(TransactionType::Income)
         ->and($expense->type)->toBe(TransactionType::Expense);

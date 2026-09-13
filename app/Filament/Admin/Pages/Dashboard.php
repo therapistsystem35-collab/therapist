@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\AdminAnalytics\Services\AdminDashboardService;
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Services\AdminBillingService;

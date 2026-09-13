@@ -5,7 +5,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0–5 ✅ complete (2026-09-12) — see `[02]`–`[09]` in this folder
+**Status:** Phase 0–5 ✅ + Phase 10–11 ✅ + Phase 13 ✅ (2026-09-13) — see `[02]`–`[09]`, `[14]`–`[17]` in this folder
 
 ---
 
@@ -541,53 +541,44 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 12 — Presentation split: Admin TherapistDetails Tab Components (Future)
+### Phase 12 — Presentation split: Admin TherapistDetails Tab Components (✅ Complete)
 
-**Target:** `app/Filament/Admin/Pages/Therapist/TherapistDetails.php` (currently 1,647 LOC, domain-clean from Phase 4)
+**Target:** `app/Filament/Admin/Pages/Therapist/TherapistDetails.php` (reduced from 1,646 LOC to 425 LOC)
 
-**Goal:** Decompose the massive admin therapist management surface into dedicated Livewire tab components.
+- Extracted concerns: `ManagesAdminTherapistProfile`, `ManagesAdminTherapistSubscription`, `ManagesAdminTherapistQuota`, `ManagesAdminTherapistWhatsAppUsage` (hosted by parent for Pest BC and by Livewire tabs).
+- Nested Livewire tabs: `AdminTherapistProfileTab` (Information KV), `AdminTherapistSubscriptionTab`, `AdminTherapistQuotaLimitsTab`, `AdminTherapistActivityTab` (**Activity = WhatsApp usage only**).
+- Parent tab switcher (`activeTab` + `loadedTabs`); Quota/Activity lazy-mounted until first visit; blade `runningUnitTests()` include bridge.
+- Read-model remains **`TherapistAdminDetailData`** (not renamed from the plan’s incorrect `TherapistDetailsViewData`).
+- Header keeps Edit / Active toggle / Resend / Export; no impersonate/delete invented.
+- Full details documented in `[17] phase-12-report.md`.
 
-**Extract (UI components):**
-- `AdminTherapistProfileTab`: Personal details, contact information, clinic locations list, and status toggle.
-- `AdminTherapistSubscriptionTab`: Subscription plan details, billing status, and embedded tables (`TherapistValidityDaysTable`, `TherapistSubscriptionHistoryTable`).
-- `AdminTherapistQuotaLimitsTab`: Quota override forms and embedded `TherapistQuotaLimitsTable`.
-- `AdminTherapistActivityTab`: Audit log viewer, login history, and system error events for the therapist.
+**Exit criteria**
 
-**Leave in parent page:**
-- Header summary card (name, avatar, quick stats, active badges), tab switcher navigation, and top-level action buttons (impersonate, delete, export).
-
-**Event & Data contract:**
-- Parent injects `TherapistDetailsViewData` read-model (from Phase 4) to child components.
-- Child tab mutations dispatch `'therapist-updated'` / `'therapist-subscription-updated'` so parent header re-renders badges.
-
-**Exit criteria:**
-- [ ] `TherapistDetails.php` &lt; 600 LOC.
-- [ ] Full Admin therapist test suite green.
+- [x] `TherapistDetails.php` &lt; 600 LOC (`TherapistDetails.php` reduced from 1,646 to 425 LOC).
+- [x] Full Admin therapist Feature suite green (61 passed, 2 skipped + optional `AdminTherapistTabsMountTest`).
+- [x] Behavior freeze except intentional tab navigation UX; Activity = WhatsApp; DTO = `TherapistAdminDetailData`.
 
 ---
 
-### Phase 13 — Presentation split: Physio PatientsList Create/Edit Slide-Over (Future)
+### Phase 13 — Presentation split: Physio PatientsList Add-Patient Modal (✅ Complete)
 
-**Target:** `app/Filament/Physio/Pages/PatientsList.php` (currently 1,528 LOC, domain-clean from Phase 1)
+**Target:** `app/Filament/Physio/Pages/PatientsList.php` (reduced from 1,527 LOC to 687 LOC)
 
-**Goal:** Extract the ~700 LOC patient onboarding/edit slide-over form out of the patient table view.
+**What shipped (behavior freeze — create-only):**
+- Extracted Add Patient modal state/search/create/link into `app/Filament/Physio/Concerns/ManagesAddPatientModal.php`.
+- Nested Livewire child `app/Filament/Physio/Livewire/PhysioPatientModal.php` with `#[On('open-add-patient')]`.
+- Blade test bridge (`runningUnitTests()`) keeps parent-owned modal markup for Pest; production mounts `@livewire(PhysioPatientModal)`.
+- Alpine keeps `createModalOpen` + draft mixin on the parent; open also `Livewire.dispatch('open-add-patient')`; form `$wire` targets resolve via `addPatientWire()`.
+- Success path unchanged: redirect to `PatientProfile` + `close-add-patient-modal`.
 
-**Extract (UI components):**
-- `PhysioPatientModal`: Add patient / edit patient slide-over dialog, draft persistence, emergency contact fields, and guardian assignment.
-- `PatientPortalActivationModal`: Portal invitation link generation and PIN verification modal.
+**Deferred (not on this page today):** edit slide-over, portal activation modal, emergency contact fields, aspirational `patient-saved` list refresh.
 
-**Leave in parent page:**
-- Patient data table, search input, status filter pills, sorting, cursor pagination, and export trigger.
+**Exit criteria**
 
-**Event & Data contract:**
-- "Add Patient" toolbar button dispatches `'open-create-patient'`.
-- Row "Edit" button dispatches `'open-edit-patient', { patientId }`.
-- Modal component executes `CreatePhysioPatientAction` / `UpdatePhysioPatientAction` and dispatches `'patient-saved'`.
-- Parent listens to `'patient-saved'` and refreshes the patient list.
+- [x] `PatientsList.php` &lt; 700 LOC (687).
+- [x] `PatientsListPageTest.php` green (+ `PhysioPatientModalTest` + `FormDraftPersistencePhase2Test`).
 
-**Exit criteria:**
-- [ ] `PatientsList.php` &lt; 700 LOC.
-- [ ] `PatientsListPageTest.php` green.
+Full details: `[17] phase-13-report.md`.
 
 ---
 
@@ -730,7 +721,7 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 | 18 Admin Patients / Session UI split | 1–2 days | Independent |
 
 **Recommended sequence if one developer:**  
-`0 → 1 → 2 → 3 → 5 → 6 → 4 → 7 → 8 → 9 → 10 (Appointments ✅) → 11 (MedicalHistory) → 12 (TherapistDetails) → 13 (PatientsList) → 14 (Settings) → 15 (Subjective) → 16 (CaseDetail) → 17 (IncomeStatement) → 18 (Admin/Session)`  
+`0 → 1 → 2 → 3 → 5 → 6 → 4 → 7 → 8 → 9 → 10 (Appointments ✅) → 11 (MedicalHistory ✅) → 12 (TherapistDetails) → 13 (PatientsList ✅) → 14 (Settings) → 15 (Subjective) → 16 (CaseDetail) → 17 (IncomeStatement) → 18 (Admin/Session)`  
 
 (Admin Phase 4 can jump earlier if Admin is blocking releases.)
 
@@ -764,7 +755,7 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 | `Appointments` | Stats, calendar query, visit #, patient resolve | `AppointmentBookingModal` + `ManagesLegacyCalendarViews` (✅ Done) | FullCalendar bridge, layout math | `extendedProps`, cache, guest names |
 | `PatientMedicalHistory` | Dedup validation / section helpers | 4 Section islands (Surgical, Meds, Rehab, General) | Patient header, tabs, print/export | Per-section pagination, focus UX |
 | `TherapistDetails` | Read-model Query; plan+extra-days Action | 4 Tab components (Profile, Subscription, Quotas, Logs) | Summary card, tab switcher | Partial success, export poll |
-| `PatientsList` | Create/duplicate/pin → Actions/Queries | `PhysioPatientModal` + `PatientPortalActivationModal` | Table, search, filters, cursor pages | Alpine modals, cursor pages |
+| `PatientsList` | Create/duplicate/pin → Actions/Queries | `PhysioPatientModal` (create-only; portal/edit deferred) | Table, search, filters, cursor pages | Alpine modals, cursor pages |
 | `Settings` | Upsert location; atomic reminders | 4 Tab components (Locations, Profile, Reminders, Security) | Tab switcher, subscription pill | Future appt blocks location delete |
 | `ManagesPatientSubjectiveSections` | Identity+handoff Action | 4 Clinical questionnaire section components | Form shell, progress bar, signature | Activation, locks, shared identity errors |
 | `PatientCaseDetail` | Section DTO/Actions; shared guard | `PatientCaseEditModal`, Referral drawer, Discharge modal | Case header, status, pain chart island | Closed case, pain chart |

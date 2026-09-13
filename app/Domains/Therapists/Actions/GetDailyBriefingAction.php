@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Repositories\AppointmentRepository;

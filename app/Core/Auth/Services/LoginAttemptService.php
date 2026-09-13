@@ -6,8 +6,8 @@ namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Actions\NotifyAccountLockoutAction;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\SystemLoggings\Events\LoginAccountBlocked;
-use App\Domains\SystemLoggings\Events\LoginAccountLocked;
+use App\Core\Audit\Events\LoginAccountBlocked;
+use App\Core\Audit\Events\LoginAccountLocked;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\Carbon;

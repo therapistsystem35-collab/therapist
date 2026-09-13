@@ -96,6 +96,6 @@ test('domains with Models have Policies folders', function (): void {
     expect($missing)->toBeEmpty(
         "Domains with Models/ but no Policies/:\n".implode("\n", $missing)."\n".
         'Phase 6 allowlist is only for domains with no Models/ '.
-        '(Automation, Backups, Analytics, AdminAnalytics).',
+        '(Automation, Analytics).',
     );
 });

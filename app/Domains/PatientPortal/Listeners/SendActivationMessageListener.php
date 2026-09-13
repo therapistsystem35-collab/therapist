@@ -8,7 +8,7 @@ use App\Domains\Automation\Actions\SendPatientActivationMessageAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 
 /**
  * Patient portal activation WhatsApp is intentionally never gated by subscription plan features.

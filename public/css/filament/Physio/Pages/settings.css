@@ -857,16 +857,34 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 @media (min-width: 1100px) {
     .tm-settings-workspace--appointment.appt-settings-layout {
         grid-template-columns: minmax(0, 1.05fr) minmax(18rem, 0.9fr);
+        grid-template-areas:
+            "reminders preview"
+            "locations preview";
         align-items: start;
     }
 
+    .tm-settings-workspace--appointment.appt-settings-layout > .appt-settings-stack {
+        display: contents;
+    }
+
+    .appt-reminder-card {
+        grid-area: reminders;
+    }
+
+    .appt-settings-card.appt-settings-card,
+    .physio-settings-locations-island .appt-settings-card {
+        grid-area: locations;
+    }
+
     .appt-preview-card {
+        grid-area: preview;
         position: sticky;
         top: 1rem;
     }
 
     .tm-settings-workspace--appointment.appt-settings-layout.appt-settings-layout--locations-only {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "locations";
     }
 }
 

@@ -8,7 +8,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Support\NameCasing;
 
 final class UpdateCaseReferralBackgroundAction

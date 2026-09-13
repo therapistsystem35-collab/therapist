@@ -9,7 +9,7 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Exports\Models\PhysioExportRequest;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 
 final class RequestPhysioExportAction
 {

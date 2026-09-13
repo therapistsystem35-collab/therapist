@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
-use App\Core\Auth\Contracts\IPasswordRecoveryService;
 use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -26,7 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * Password recovery OTP delivery is intentionally never gated by subscription plan features.
  * Account access recovery must remain available regardless of automation_enabled on the plan.
  */
-final class PasswordRecoveryService implements IPasswordRecoveryService
+final class PasswordRecoveryService
 {
     public const int MAX_OTP_SENDS_PER_HOUR = 3;
 

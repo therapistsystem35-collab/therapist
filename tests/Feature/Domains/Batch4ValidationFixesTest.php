@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
-use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -150,7 +150,7 @@ describe('Batch 4 - AppointmentFieldGuard domain guards', function (): void {
             ->toThrow(InvalidAppointmentDataException::class, '150 characters');
     });
 
-    it('rejects duration 999 via RescheduleAppointmentAction', function (): void {
+    it('rejects duration 999 via AppointmentService::update', function (): void {
         [, $therapist] = batch4MakeTherapist();
         $patient = batch4MakePatient($therapist);
 
@@ -175,7 +175,7 @@ describe('Batch 4 - AppointmentFieldGuard domain guards', function (): void {
             locationType: AppointmentLocationType::Clinic,
         );
 
-        expect(fn () => app(RescheduleAppointmentAction::class)->execute($dto, $therapist->user_id))
+        expect(fn () => app(AppointmentService::class)->update($dto, $therapist->user_id))
             ->toThrow(InvalidAppointmentDataException::class, 'Duration must be between');
     });
 });

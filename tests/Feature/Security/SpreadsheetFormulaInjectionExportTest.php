@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Exports\InactivePatientsExport;
-use App\Domains\Analytics\Exports\Sheets\InactivePatientsSheet;
+use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
+use App\Domains\Analytics\Physio\Exports\Sheets\InactivePatientsSheet;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;

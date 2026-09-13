@@ -46,7 +46,7 @@
                 x-model="editDraft.status"
                 required
             >
-                @foreach (\App\Domains\TherapistLeads\Enums\TherapistLeadStatus::options() as $value => $label)
+                @foreach (\App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus::options() as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </select>
@@ -64,7 +64,7 @@
                 x-model="editDraft.source"
             >
                 <option value="">Not specified</option>
-                @foreach (\App\Domains\TherapistLeads\Enums\TherapistLeadSource::options() as $value => $label)
+                @foreach (\App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource::options() as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </select>

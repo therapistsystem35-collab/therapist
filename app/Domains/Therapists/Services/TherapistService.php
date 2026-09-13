@@ -12,13 +12,8 @@ use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Therapists\Actions\ApplyTherapistSubscriptionChangesAction;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
@@ -28,7 +23,6 @@ use App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
-use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -45,8 +39,6 @@ class TherapistService
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
         private readonly AuditLogService $auditLogService,
-        private readonly SubscriptionRepository $subscriptionRepository,
-        private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly NotificationService $notificationService,
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
@@ -54,6 +46,7 @@ class TherapistService
         private readonly TherapistDeletionGuardRepository $deletionGuardRepository,
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly CreateTherapistWithSubscriptionAction $createTherapistWithSubscriptionAction,
+        private readonly ApplyTherapistSubscriptionChangesAction $applyTherapistSubscriptionChangesAction,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
@@ -95,69 +88,7 @@ class TherapistService
         $profileExtraUpdates = [];
 
         if ($dto->planId !== null || $dto->durationMonths !== null) {
-            $latestSubscription = $profile->user
-                ->subscriptions()
-                ->latest('id')
-                ->first();
-
-            $previousPlanId = $latestSubscription !== null ? (int) $latestSubscription->plan_id : null;
-
-            if ($latestSubscription !== null) {
-                $subscriptionUpdates = [];
-
-                if ($dto->planId !== null) {
-                    $subscriptionUpdates['plan_id'] = $dto->planId;
-
-                    $newPlan = SubscriptionPlan::query()->find($dto->planId);
-                    if ($newPlan !== null) {
-                        $subscriptionUpdates['plan_json'] = TherapistSubscriptionSnapshots::plan($newPlan);
-                        $subscriptionUpdates['total_price'] = (float) $newPlan->price;
-                    }
-                }
-
-                if ($subscriptionUpdates !== []) {
-                    $latestSubscription->update($subscriptionUpdates);
-                }
-
-                if ($dto->planId !== null) {
-                    $this->logPlanChange($profile, $previousPlanId, $dto->planId);
-                }
-            } elseif ($dto->planId !== null) {
-                $months = $dto->durationMonths ?? 1;
-                $plan = SubscriptionPlan::query()->find($dto->planId);
-
-                $this->subscriptionRepository->cancelActiveRowsForTherapist((int) $profile->user->id);
-
-                $totalPrice = $plan !== null ? (float) $plan->price : 0.0;
-
-                $subscription = Subscription::create([
-                    'therapist_id' => $profile->user->id,
-                    'plan_id' => $dto->planId,
-                    'plan_json' => $plan !== null ? TherapistSubscriptionSnapshots::plan($plan) : null,
-                    'discount_json' => null,
-                    'discount_id' => null,
-                    'total_price' => $totalPrice,
-                    'status' => SubscriptionStatus::Active,
-                ]);
-
-                $this->paymentGateway->charge($subscription, $totalPrice);
-
-                $this->logPlanChange($profile, null, $dto->planId);
-
-                if ($dto->durationMonths === null) {
-                    $profileExtraUpdates['subscription_ends_at'] = SubscriptionDurationCalculator::extendFromCurrent(
-                        $profile->subscription_ends_at,
-                        SubscriptionDurationCalculator::daysFromMonths($months),
-                    );
-                }
-            }
-
-            if ($dto->durationMonths !== null) {
-                $profileExtraUpdates['subscription_ends_at'] = SubscriptionDurationCalculator::extendFromCurrent(
-                    $profile->subscription_ends_at,
-                    SubscriptionDurationCalculator::daysFromMonths($dto->durationMonths),
-                );
-            }
+            $profileExtraUpdates = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
         }
 
         $updated = $this->therapistRepository->update(
@@ -372,35 +303,6 @@ class TherapistService
             ->value('id');
 
         return $id !== null ? (int) $id : null;
-    }
-
-    private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void
-    {
-        if ($oldPlanId !== null && $oldPlanId === $newPlanId) {
-            return;
-        }
-
-        $oldValues = [];
-        if ($oldPlanId !== null) {
-            $oldPlan = SubscriptionPlan::query()->find($oldPlanId);
-            $oldValues = [
-                'plan_id' => $oldPlanId,
-                'plan_name' => $oldPlan?->name,
-            ];
-        }
-
-        $newPlan = SubscriptionPlan::query()->find($newPlanId);
-
-        $this->auditLogService->log(
-            'therapist.plan_changed',
-            $profile,
-            null,
-            $oldValues,
-            [
-                'plan_id' => $newPlanId,
-                'plan_name' => $newPlan?->name,
-            ],
-        );
     }
 
     private function normalizePhoneOrFail(string $phone): string

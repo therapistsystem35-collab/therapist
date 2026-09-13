@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
-use App\Domains\Patients\Actions\Patient\DownloadPatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
 use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
@@ -191,7 +190,7 @@ trait ManagesPatientDocuments
         }
 
         try {
-            $signedUrl = app(DownloadPatientDocumentAction::class)->execute($document);
+            $signedUrl = app(PatientDocumentService::class)->temporaryDownloadUrl($document);
         } catch (PatientDocumentFileNotFoundException) {
             $this->notifyError('This file could not be found. It may have been removed from storage.');
 

@@ -6,7 +6,7 @@ namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\SystemLoggings\Services\AuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 
 class CloseCaseAction
 {

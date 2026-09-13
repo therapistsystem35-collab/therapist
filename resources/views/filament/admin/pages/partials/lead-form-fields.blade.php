@@ -50,7 +50,7 @@
                 wire:model.live="createData.status"
                 required
             >
-                @foreach (\App\Domains\TherapistLeads\Enums\TherapistLeadStatus::options() as $value => $label)
+                @foreach (\App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus::options() as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </select>
@@ -71,7 +71,7 @@
                 wire:model.blur="createData.source"
             >
                 <option value="">Not specified</option>
-                @foreach (\App\Domains\TherapistLeads\Enums\TherapistLeadSource::options() as $value => $label)
+                @foreach (\App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource::options() as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </select>

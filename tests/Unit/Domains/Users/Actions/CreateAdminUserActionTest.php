@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Actions\CreateAdminUserAction;
 use App\Domains\Users\DTO\CreateAdminUserData;
 use App\Domains\Users\Enums\UserRole;

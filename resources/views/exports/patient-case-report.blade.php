@@ -25,29 +25,17 @@
 <meta charset="utf-8">
 <title>Case report · {{ $case->title }}</title>
 <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: DejaVu Sans, sans-serif; font-size: 13px; color: #111; }
+    @include('exports.partials.base-styles', [
+        'accent' => '#0ea5e9',
+        'bodyFontSize' => '13px',
+        'bodyColor' => '#111',
+        'logoWidth' => '180px',
+    ])
 
-    .page { padding: 32px 36px; }
-
-    .header { width: 100%; border-bottom: 1.5px solid #0ea5e9; padding-bottom: 12px; margin-bottom: 16px; }
-    .header-table { width: 100%; }
-    .header-table td { vertical-align: top; }
-    .logo { width: 180px; height: auto; }
-    .clinic-info { text-align: right; font-size: 11px; color: #6b7280; line-height: 1.6; }
-    .clinic-info .clinic-name { font-weight: bold; color: #111; font-size: 13px; }
     .doc-label { font-size: 12px; font-weight: bold; color: #0ea5e9; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
 
     .case-title { font-size: 20px; font-weight: bold; color: #111; margin-bottom: 6px; }
     .case-meta { font-size: 12px; color: #6b7280; margin-bottom: 14px; }
-
-    .section { margin-bottom: 16px; }
-    .section-title {
-        font-size: 11px; font-weight: bold; color: #6b7280;
-        text-transform: uppercase; letter-spacing: 0.06em;
-        border-bottom: 0.5px solid #e5e7eb;
-        padding-bottom: 4px; margin-bottom: 8px;
-    }
 
     .info-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
     .info-table td {
@@ -58,11 +46,6 @@
     .info-table tr:last-child td { border-bottom: none; }
     .info-table .lbl { font-size: 11px; color: #9ca3af; margin-bottom: 3px; }
     .info-table .val { font-size: 13px; color: #111; font-weight: 500; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
-    th { text-align: left; color: #6b7280; font-weight: 600; padding: 5px 6px;
-         border-bottom: 0.5px solid #e5e7eb; font-size: 11px; }
-    td { padding: 6px; border-bottom: 0.5px solid #f3f4f6; color: #111; vertical-align: top; }
 
     .summary-box {
         border: 0.5px solid #e5e7eb;
@@ -80,40 +63,20 @@
         margin-top: 4px;
     }
     .pain-trend .muted { font-weight: normal; color: #6b7280; font-size: 12px; }
-
-    .footer {
-        border-top: 0.5px solid #e5e7eb;
-        padding-top: 8px;
-        margin-top: 16px;
-        width: 100%;
-    }
-    .footer td { padding: 0; border: none; font-size: 11px; color: #9ca3af; }
-
-    .muted { color: #9ca3af; }
-    .empty { font-size: 12px; color: #9ca3af; font-style: italic; }
 </style>
 </head>
 <body>
 <div class="page">
 
     {{-- Header --}}
-    <div class="header">
-        <table class="header-table">
-            <tr>
-                <td>
-                    @include('exports.partials.logo')
-                </td>
-                <td class="clinic-info">
-                    <div class="clinic-name">{{ $therapistName }}</div>
-                    @if ($clinicAddress)
-                        <div>{{ $clinicAddress }}</div>
-                    @endif
-                    <div class="doc-label">Case Report</div>
-                    <div>Report available: {{ $generatedAt }}</div>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @component('exports.partials.document-header', ['rightClass' => 'clinic-info'])
+        <div class="clinic-name">{{ $therapistName }}</div>
+        @if ($clinicAddress)
+            <div>{{ $clinicAddress }}</div>
+        @endif
+        <div class="doc-label">Case Report</div>
+        <div>Report available: {{ $generatedAt }}</div>
+    @endcomponent
 
     {{-- Case + patient identity --}}
     <div class="case-title">{{ $case->title ?: 'Untitled case' }}</div>

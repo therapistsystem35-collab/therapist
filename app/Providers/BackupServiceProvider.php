@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\Backups\Console\RunDatabaseBackupCommand;
+use App\Core\Backup\Console\RunDatabaseBackupCommand;
 use Illuminate\Support\ServiceProvider;
 
 final class BackupServiceProvider extends ServiceProvider

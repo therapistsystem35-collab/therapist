@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
-use App\Domains\WaitingList\Support\WaitingListVisibility;
+use App\Domains\PublicIntake\Submissions\Support\WaitingListVisibility;
 use Illuminate\Contracts\View\View;
 use Illuminate\Routing\Controller;
 

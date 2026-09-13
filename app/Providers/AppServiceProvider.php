@@ -21,13 +21,13 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
-use App\Domains\SystemLoggings\Events\LoginAccountBlocked;
-use App\Domains\SystemLoggings\Events\LoginAccountLocked;
-use App\Domains\SystemLoggings\Listeners\RecordAdminUserAuditLogs;
-use App\Domains\SystemLoggings\Listeners\RecordLoginAuditLogs;
-use App\Domains\SystemLoggings\Listeners\RecordPaymentAmountAuditLogs;
-use App\Domains\SystemLoggings\Listeners\RecordSubscriptionPlanAuditLogs;
-use App\Domains\SystemLoggings\Listeners\UpdateLastLoginAt;
+use App\Core\Audit\Events\LoginAccountBlocked;
+use App\Core\Audit\Events\LoginAccountLocked;
+use App\Core\Audit\Listeners\RecordAdminUserAuditLogs;
+use App\Core\Audit\Listeners\RecordLoginAuditLogs;
+use App\Core\Audit\Listeners\RecordPaymentAmountAuditLogs;
+use App\Core\Audit\Listeners\RecordSubscriptionPlanAuditLogs;
+use App\Core\Audit\Listeners\UpdateLastLoginAt;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener;
@@ -56,12 +56,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
-        );
-
-
-        $this->app->bind(
-            \App\Core\Auth\Contracts\IPasswordRecoveryService::class,
-            \App\Core\Auth\Services\PasswordRecoveryService::class,
         );
 
         $this->app->bind(
@@ -160,27 +154,22 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\SystemLoggings\Models\AuditLog::class,
-            \App\Domains\SystemLoggings\Policies\AuditLogPolicy::class,
+            \App\Core\Audit\Models\AuditLog::class,
+            \App\Core\Audit\Policies\AuditLogPolicy::class,
         );
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\SystemLoggings\Models\SystemError::class,
-            \App\Domains\SystemLoggings\Policies\SystemErrorPolicy::class,
-        );
-
-        \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\Contact\Models\ContactSubmission::class,
-            \App\Domains\Contact\Policies\ContactSubmissionPolicy::class,
+            \App\Core\Audit\Models\SystemError::class,
+            \App\Core\Audit\Policies\SystemErrorPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\TherapistLeads\Models\TherapistLead::class,
-            \App\Domains\TherapistLeads\Policies\TherapistLeadPolicy::class,
+            \App\Domains\PublicIntake\Submissions\Models\ContactSubmission::class,
+            \App\Domains\PublicIntake\Submissions\Policies\ContactSubmissionPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\WaitingList\Models\WaitingListEntry::class,
-            \App\Domains\WaitingList\Policies\WaitingListEntryPolicy::class,
+            \App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead::class,
+            \App\Domains\PublicIntake\TherapistLeads\Policies\TherapistLeadPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(

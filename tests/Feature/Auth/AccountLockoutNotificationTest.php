@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Core\Auth\Jobs\DispatchAccountLockoutNotificationJob;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
-use App\Domains\SystemLoggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\AccountLockedNotification;
 use Illuminate\Support\Facades\Bus;
