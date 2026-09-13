@@ -347,7 +347,7 @@ class Exercises extends Page
             ]);
         }
 
-        $exercise = Exercise::query()->find($this->editingExerciseId);
+        $exercise = $exerciseRepository->findById($this->editingExerciseId);
 
         if ($exercise === null) {
             Notification::make()

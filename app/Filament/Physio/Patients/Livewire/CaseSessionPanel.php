@@ -6,31 +6,24 @@ namespace App\Filament\Physio\Patients\Livewire;
 
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Services\PatientService;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Services\SessionExerciseService;
-use App\Domains\Sessions\Services\SessionService;
-use App\Domains\Sessions\DTO\AddExerciseToSessionData;
-use App\Domains\Sessions\DTO\UpdateSessionData;
-use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
-use App\Domains\Sessions\Models\SessionExercise;
-use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Sessions\Requests\SessionFormRules;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
+use App\Domains\Sessions\DTO\UpdateSessionData;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Sessions\Services\SessionService;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Filament\Concerns\NotifiesWithFilament;
-use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
-use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
-use Livewire\WithFileUploads;
+use App\Filament\Physio\Patients\Concerns\ManagesSessionPanelExercises;
+use App\Filament\Physio\Patients\Concerns\ManagesTemplateFillModal;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -39,11 +32,10 @@ class CaseSessionPanel extends Component
 {
     use AuthorizesPhysioPatientAccess;
     use GuardsClosedPhysioCase;
-    use HandlesPhysioExerciseWrite;
     use ManagesAssignedTemplates;
-    use ManagesPhysioExerciseCreateForm;
+    use ManagesSessionPanelExercises;
+    use ManagesTemplateFillModal;
     use NotifiesWithFilament;
-    use WithFileUploads;
 
     public string $encryptedPatientId = '';
 
@@ -93,59 +85,6 @@ class CaseSessionPanel extends Component
     public bool $showDeleteSessionModal = false;
 
     public string $deleteSessionConfirmText = '';
-
-    public ?int $exerciseForm_exercise_id = null;
-
-    public ?int $exerciseForm_sets = null;
-
-    public ?int $exerciseForm_reps = null;
-
-    public ?float $exerciseForm_weight = null;
-
-    public ?int $exerciseForm_duration_seconds = null;
-
-    public ?string $exerciseForm_equipment = null;
-
-    public ?string $exerciseForm_notes = null;
-
-    /**
-     * #[Locked] — security identifier. Used by updateExercise() to look
-     * up the row being edited; a tampered value could otherwise let a
-     * therapist edit a session-exercise that does not belong to this
-     * session. Set only via editExercise(int $id) after the
-     * belongs-to-session guard succeeds.
-     */
-    #[Locked]
-    public ?int $editingExerciseId = null;
-
-    public ?int $exerciseEditForm_exercise_id = null;
-
-    public ?int $exerciseEditForm_sets = null;
-
-    public ?int $exerciseEditForm_reps = null;
-
-    public ?float $exerciseEditForm_weight = null;
-
-    public ?int $exerciseEditForm_duration_seconds = null;
-
-    public ?string $exerciseEditForm_equipment = null;
-
-    public ?string $exerciseEditForm_notes = null;
-
-    /**
-     * #[Locked] — same reasoning as $editingExerciseId. Set only via
-     * confirmRemoveExercise(int $id) once the belongs-to-session guard
-     * has run.
-     */
-    #[Locked]
-    public ?int $deletingExerciseId = null;
-
-    public int $exercisePage = 1;
-
-    public int $exercisePerPage = 10;
-
-    /** @var list<int> */
-    private const EXERCISE_PER_PAGE_OPTIONS = [10, 25, 50];
 
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
@@ -239,10 +178,8 @@ class CaseSessionPanel extends Component
             return null;
         }
 
-        $case = app(InjuryService::class)
+        return app(InjuryService::class)
             ->findForPatient($this->caseId, (int) $patient->user_id);
-
-        return $case;
     }
 
     public function getSessionProperty(): ?WorkoutSession
@@ -295,92 +232,6 @@ class CaseSessionPanel extends Component
     public function refreshSessionPaymentSummary(): void
     {
         unset($this->sessionPaymentSummary);
-    }
-
-    public function getExercisesProperty(): Collection
-    {
-        if ($this->sessionId <= 0) {
-            return new Collection;
-        }
-
-        return app(SessionExerciseService::class)
-            ->listForSession($this->sessionId);
-    }
-
-    public function getExercisesTotalProperty(): int
-    {
-        return $this->exercises->count();
-    }
-
-    public function getExercisesLastPageProperty(): int
-    {
-        return max(1, (int) ceil($this->exercisesTotal / max(1, $this->exercisePerPage)));
-    }
-
-    public function getEffectiveExercisePageProperty(): int
-    {
-        return max(1, min($this->exercisePage, $this->exercisesLastPage));
-    }
-
-    public function getPaginatedExercisesProperty(): Collection
-    {
-        $offset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
-
-        return $this->exercises
-            ->slice($offset, $this->exercisePerPage)
-            ->values();
-    }
-
-    /**
-     * @return list<int>
-     */
-    public function getExercisePerPageOptionsProperty(): array
-    {
-        return self::EXERCISE_PER_PAGE_OPTIONS;
-    }
-
-    public function updatedExercisePerPage(): void
-    {
-        if (! in_array($this->exercisePerPage, self::EXERCISE_PER_PAGE_OPTIONS, true)) {
-            $this->exercisePerPage = self::EXERCISE_PER_PAGE_OPTIONS[0];
-        }
-
-        $this->exercisePage = 1;
-    }
-
-    public function gotoExercisePage(int $page): void
-    {
-        $this->exercisePage = max(1, min($page, $this->exercisesLastPage));
-    }
-
-    public function getAvailableExercisesForCreateProperty(): Collection
-    {
-        return $this->availableExercisesForSelect();
-    }
-
-    /**
-     * Exercises not yet assigned to this session. When editing, pass the
-     * current library exercise id so it remains selectable.
-     */
-    public function availableExercisesForSelect(?int $keepExerciseId = null): Collection
-    {
-        $assignedIds = $this->exercises
-            ->pluck('exercise_id')
-            ->filter(static fn ($id): bool => $id !== null)
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values();
-
-        if ($keepExerciseId !== null) {
-            $assignedIds = $assignedIds->filter(
-                static fn (int $id): bool => $id !== $keepExerciseId
-            );
-        }
-
-        return app(ExerciseRepository::class)
-            ->allOrderedByName()
-            ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
-            ->values();
     }
 
     public function initSessionEditFields(?WorkoutSession $session = null): void
@@ -589,251 +440,6 @@ class CaseSessionPanel extends Component
         $this->dispatch('session-deleted', sessionId: $session->id);
     }
 
-    public function updated(string $propertyName, mixed $value = null): void
-    {
-        if ($this->validateCreateExerciseProperty($propertyName)) {
-            return;
-        }
-
-        if (! str_starts_with($propertyName, 'exerciseForm_')) {
-            return;
-        }
-
-        $this->validateOnly(
-            $propertyName,
-            SessionFormRules::exerciseFormRules('exerciseForm'),
-            SessionFormRules::exerciseFormMessages('exerciseForm'),
-        );
-    }
-
-    public function submitCreateExercise(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $exercise = $this->persistPhysioExerciseFromCreateForm();
-        $uploadError = $this->uploadCreateDocumentsForExercise((int) $exercise->id);
-
-        $this->resetCreateForm();
-        $this->exerciseForm_exercise_id = (int) $exercise->id;
-
-        if ($uploadError !== null) {
-            $this->notifyError($exercise->name.' was saved, but an attachment failed: '.$uploadError);
-        } else {
-            $this->notifySuccess($exercise->name.' was saved to your library.');
-        }
-
-        $this->dispatch('close-session-create-exercise-modal');
-        $this->dispatch('open-add-session-exercise-modal');
-    }
-
-    public function resetCreateExerciseForm(): void
-    {
-        $this->resetValidation();
-        $this->exerciseForm_exercise_id = null;
-        $this->exerciseForm_sets = null;
-        $this->exerciseForm_reps = null;
-        $this->exerciseForm_weight = null;
-        $this->exerciseForm_duration_seconds = null;
-        $this->exerciseForm_equipment = null;
-        $this->exerciseForm_notes = null;
-    }
-
-    public function saveExercise(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $session = $this->ensureSession();
-        $this->authorize('update', $session);
-
-        $this->validate(
-            SessionFormRules::exerciseFormRules('exerciseForm'),
-            SessionFormRules::exerciseFormMessages('exerciseForm'),
-        );
-
-        $data = new AddExerciseToSessionData(
-            sessionId: $session->id,
-            exerciseId: (int) $this->exerciseForm_exercise_id,
-            sets: $this->exerciseForm_sets,
-            reps: $this->exerciseForm_reps,
-            weight: $this->exerciseForm_weight,
-            durationSeconds: $this->exerciseForm_duration_seconds,
-            equipment: $this->exerciseForm_equipment,
-            notes: $this->exerciseForm_notes,
-        );
-
-        try {
-            app(SessionExerciseService::class)->add($data);
-        } catch (InvalidSessionExerciseException $exception) {
-            throw ValidationException::withMessages([
-                'exerciseForm_exercise_id' => $exception->getMessage(),
-            ]);
-        }
-
-        $this->resetCreateExerciseForm();
-        $this->exercisePage = $this->exercisesLastPage;
-        $this->notifySuccess('Exercise added.');
-        $this->dispatch('close-add-session-exercise-modal');
-    }
-
-    /**
-     * Ownership guard for the inline exercise editor.
-     *
-     * The previous implementation set $editingExerciseId from a plain
-     * wire:click and trusted it on the subsequent updateExercise()
-     * call. A tampered Livewire payload could swap the id to a
-     * SessionExercise belonging to a different session (and therefore
-     * a different therapist). findOwnedSessionExercise() is the
-     * authoritative belongs-to-session check; the #[Locked] attribute
-     * on $editingExerciseId is the defence in depth that stops the
-     * client from rewriting the id between this call and the next.
-     */
-    public function editExercise(int $exerciseId): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $exercise = $this->findOwnedSessionExercise($exerciseId);
-
-        $this->gotoExercisePageFor($exerciseId);
-        $this->editingExerciseId = $exerciseId;
-        $this->exerciseEditForm_exercise_id = $exercise->exercise_id;
-        $this->exerciseEditForm_sets = $exercise->sets;
-        $this->exerciseEditForm_reps = $exercise->reps;
-        $this->exerciseEditForm_weight = $exercise->weight;
-        $this->exerciseEditForm_duration_seconds = $exercise->duration_seconds;
-        $this->exerciseEditForm_equipment = $exercise->eequipment;
-        $this->exerciseEditForm_notes = $exercise->notes;
-    }
-
-    public function cancelEditExercise(): void
-    {
-        $this->editingExerciseId = null;
-    }
-
-    public function updateExercise(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        if ($this->editingExerciseId === null) {
-            return;
-        }
-
-        $session = $this->ensureSession();
-        $this->authorize('update', $session);
-
-        $this->validate(
-            SessionFormRules::exerciseFormRules('exerciseEditForm'),
-            SessionFormRules::exerciseFormMessages('exerciseEditForm'),
-        );
-
-        $sessionExercise = $this->findOwnedSessionExercise((int) $this->editingExerciseId);
-
-        $data = new AddExerciseToSessionData(
-            sessionId: $this->sessionId,
-            exerciseId: (int) $this->exerciseEditForm_exercise_id,
-            sets: $this->exerciseEditForm_sets,
-            reps: $this->exerciseEditForm_reps,
-            weight: $this->exerciseEditForm_weight,
-            durationSeconds: $this->exerciseEditForm_duration_seconds,
-            equipment: $this->exerciseEditForm_equipment,
-            notes: $this->exerciseEditForm_notes,
-        );
-
-        try {
-            app(SessionExerciseService::class)->update($sessionExercise, $data);
-        } catch (InvalidSessionExerciseException $exception) {
-            throw ValidationException::withMessages([
-                'exerciseEditForm_exercise_id' => $exception->getMessage(),
-            ]);
-        }
-
-        $this->editingExerciseId = null;
-        $this->notifySuccess('Exercise updated.');
-    }
-
-    /**
-     * Ownership guard for the inline delete-confirm row.
-     *
-     * Same reasoning as editExercise(): set the id only after the
-     * belongs-to-session check passes, so a tampered payload between
-     * this confirm and removeExercise() still bounces off the locked
-     * id and the second guard inside removeExercise().
-     */
-    public function confirmRemoveExercise(int $exerciseId): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $this->findOwnedSessionExercise($exerciseId);
-
-        $this->gotoExercisePageFor($exerciseId);
-        $this->deletingExerciseId = $exerciseId;
-    }
-
-    public function cancelRemoveExercise(): void
-    {
-        $this->deletingExerciseId = null;
-    }
-
-    public function removeExercise(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        if ($this->deletingExerciseId === null) {
-            return;
-        }
-
-        $session = $this->ensureSession();
-        $this->authorize('update', $session);
-
-        $sessionExercise = $this->findOwnedSessionExercise((int) $this->deletingExerciseId);
-
-        app(SessionExerciseService::class)->remove($sessionExercise);
-
-        $this->deletingExerciseId = null;
-
-        if ($this->exercisePage > $this->exercisesLastPage) {
-            $this->exercisePage = $this->exercisesLastPage;
-        }
-
-        $this->notifySuccess('Exercise removed.');
-    }
-
-    private function findOwnedSessionExercise(int $sessionExerciseId): SessionExercise
-    {
-        $sessionExercise = app(SessionExerciseService::class)->findById($sessionExerciseId);
-
-        abort_unless(
-            $sessionExercise !== null && (int) $sessionExercise->session_id === $this->sessionId,
-            403,
-        );
-
-        return $sessionExercise;
-    }
-
-    private function gotoExercisePageFor(int $sessionExerciseId): void
-    {
-        $index = $this->exercises->search(
-            static fn (SessionExercise $exercise): bool => $exercise->id === $sessionExerciseId
-        );
-
-        if ($index === false) {
-            return;
-        }
-
-        $this->exercisePage = (int) floor(((int) $index) / max(1, $this->exercisePerPage)) + 1;
-    }
-
     /**
      * Mutating-method guard. Re-fetches the WorkoutSession via the
      * computed property and aborts cleanly when the record is gone
@@ -841,7 +447,7 @@ class CaseSessionPanel extends Component
      * persists changes — never trust the wire payload to still
      * resolve to the live row.
      */
-    private function ensureSession(): WorkoutSession
+    protected function ensureSession(): WorkoutSession
     {
         $session = $this->session;
         if ($session === null) {

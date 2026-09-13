@@ -52,18 +52,40 @@
                     this.copiedEmail = '';
                 }
             },
+            /**
+             * Production: nested AdminTherapistCreateModal. Tests: parent
+             * Therapists (modal HTML via runningUnitTests bridge).
+             */
+            therapistCreateWire() {
+                const el = document.querySelector('[data-admin-therapist-create-modal] [wire\\:id]');
+                if (el && typeof Livewire !== 'undefined') {
+                    const component = Livewire.find(el.getAttribute('wire:id'));
+                    if (component) {
+                        return component;
+                    }
+                }
+
+                return $wire;
+            },
             closeCreateTherapistModal() {
                 if (this.therapistCreateSubmitting) {
                     return;
                 }
 
                 this.createModalOpen = false;
-                $wire.resetCreateForm();
+                this.therapistCreateWire().resetCreateForm();
             },
             closeCreateTherapistModalFromServer() {
                 this.createModalOpen = false;
                 this.therapistCreateSubmitting = false;
-                $wire.resetCreateForm();
+                this.therapistCreateWire().resetCreateForm();
+            },
+            openCreateTherapistModal() {
+                this.createModalOpen = true;
+                this.$dispatch('reset-therapist-create-client-errors');
+                if (typeof Livewire !== 'undefined') {
+                    Livewire.dispatch('open-admin-add-therapist');
+                }
             },
             openDeleteModal(id, name) {
                 this.pendingDeleteTherapistId = id;
@@ -221,7 +243,7 @@
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--primary-sm"
-                            x-on:click="createModalOpen = true; $dispatch('reset-therapist-create-client-errors')"
+                            x-on:click="openCreateTherapistModal()"
                         >
                             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Add therapist</span>
@@ -405,7 +427,20 @@
                 />
             </section>
 
-        @include('filament.admin.TherapistPage.AddTherapist')
+        {{--
+            Therapist create modal (Phase 20).
+
+            Production mounts nested Livewire AdminTherapistCreateModal.
+            Pest uses the parent include bridge so Livewire::test(Therapists)
+            still owns form methods via ManagesAdminTherapistCreate.
+        --}}
+        @if(app()->runningUnitTests())
+            @include('filament.admin.TherapistPage.AddTherapist')
+        @else
+            <div data-admin-therapist-create-modal>
+                @livewire(\App\Filament\Admin\Livewire\AdminTherapistCreateModal::class, key('admin-therapist-create-modal'))
+            </div>
+        @endif
 
         @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>

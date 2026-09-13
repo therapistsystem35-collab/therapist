@@ -27,8 +27,8 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
-use App\Filament\Physio\Concerns\ManagesAppointmentBooking;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Concerns\ManagesLegacyCalendarViews;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -42,7 +42,6 @@ use Throwable;
 
 class Appointments extends Page
 {
-    use ManagesAppointmentBooking;
     use ManagesAppointmentDetail;
     use ManagesLegacyCalendarViews;
     use NotifiesWithFilament;
@@ -145,6 +144,22 @@ class Appointments extends Page
     protected function therapistId(): int
     {
         return (int) auth()->id();
+    }
+
+    /**
+     * Default clinic location id for calendar Alpine booking drafts.
+     * Booking mutations themselves live on AppointmentBookingModal.
+     */
+    public function defaultTherapistLocationId(): string
+    {
+        $locations = app(TherapistLocationService::class)
+            ->locationsForTherapistUser(auth()->user())
+            ->sortByDesc('is_default')
+            ->values();
+
+        $default = $locations->firstWhere('is_default', true) ?? $locations->first();
+
+        return $default !== null ? (string) $default->id : '';
     }
 
     // ─── Stat card helpers — cached for 30s per therapist ─────────────────────
@@ -296,6 +311,33 @@ class Appointments extends Page
         return $profile !== null
             ? TherapistTimezone::current($profile)
             : TherapistTimezone::DEFAULT;
+    }
+
+    /**
+     * Full patient display name including optional middle name.
+     *
+     * @param  object{first_name?:string|null,middle_name?:string|null,last_name?:string|null}|null  $user
+     */
+    private function bookingPatientUserDisplayName(?object $user): string
+    {
+        if ($user === null) {
+            return '';
+        }
+
+        return trim(collect([
+            $user->first_name ?? null,
+            $user->middle_name ?? null,
+            $user->last_name ?? null,
+        ])->filter(fn (mixed $part): bool => filled($part))->implode(' '));
+    }
+
+    private function bookingAppointmentPatientDisplayName(AppointmentSchedule $appt): string
+    {
+        if (filled($appt->guest_patient_name)) {
+            return trim((string) $appt->guest_patient_name);
+        }
+
+        return $this->bookingPatientUserDisplayName($appt->patient?->user);
     }
 
     private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt): array

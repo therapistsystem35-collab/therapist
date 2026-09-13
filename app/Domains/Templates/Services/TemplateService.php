@@ -10,11 +10,13 @@ use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
+use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
 use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
@@ -350,6 +352,98 @@ class TemplateService
     public function answeredFieldIds(Template $template): array
     {
         return $this->templateRepository->answeredFieldIds($template->fields->pluck('id')->all());
+    }
+
+    /**
+     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     */
+    public function emptyBuilderFieldRow(): array
+    {
+        return [
+            'id' => null,
+            'label' => '',
+            'type' => TemplateFieldType::Text->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
+        ];
+    }
+
+    /**
+     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     */
+    public function builderFieldRowFromModel(TemplateField $field): array
+    {
+        $row = $this->emptyBuilderFieldRow();
+        $optionJson = is_array($field->option_json) ? $field->option_json : [];
+        $row['id'] = (int) $field->id;
+        $row['label'] = (string) $field->label;
+        $row['type'] = (string) $field->type;
+        $row['required'] = (bool) $field->required;
+
+        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsOptions()) {
+            $row['options'] = array_values(array_filter(
+                array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
+                static fn (string $option): bool => $option !== '',
+            ));
+        }
+
+        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsScaleConfig()) {
+            $row['scale_min'] = (int) ($optionJson['min'] ?? 0);
+            $row['scale_max'] = (int) ($optionJson['max'] ?? 10);
+            $row['scale_step'] = max(1, (int) ($optionJson['step'] ?? 1));
+        }
+
+        return $row;
+    }
+
+    /**
+     * @return list<array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}>
+     */
+    public function builderFieldRowsFromTemplate(Template $template): array
+    {
+        return $template->fields
+            ->map(fn (TemplateField $field): array => $this->builderFieldRowFromModel($field))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Validate SurveyJS preview answers against normalized draft fields.
+     *
+     * @param  list<array<string, mixed>>  $normalizedFields
+     * @param  array<string, mixed>  $surveyData
+     * @return array<string, string> keyed by SurveyJS question name
+     */
+    public function validatePreviewSurveyAnswers(array $normalizedFields, array $surveyData): array
+    {
+        $mapper = new SurveyJsTemplateMapper;
+        $answers = $mapper->toAnswerStrings($normalizedFields, $surveyData);
+        $errors = [];
+
+        foreach ($normalizedFields as $index => $field) {
+            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
+
+            if ($type === null || ! $type->isAnswerable()) {
+                continue;
+            }
+
+            try {
+                TemplateAnswerValidator::assert(
+                    $type,
+                    (bool) ($field['required'] ?? false),
+                    (string) ($field['label'] ?? ''),
+                    is_array($field['option_json'] ?? null) ? $field['option_json'] : null,
+                    $answers[$index] ?? '',
+                );
+            } catch (FormEntryAnswerCannotBeSavedException $exception) {
+                $errors[$mapper->fieldName($index)] = $exception->getMessage();
+            }
+        }
+
+        return $errors;
     }
 
     public function archiveField(TemplateField $field): TemplateField

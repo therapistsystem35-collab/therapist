@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Physio\Concerns;
+namespace App\Filament\Physio\Livewire\Concerns;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
@@ -36,6 +36,8 @@ use Throwable;
 /**
  * Slide-over booking state, client draft synchronization, patient typeahead,
  * and create/update mutations for appointments.
+ *
+ * Owned exclusively by {@see \App\Filament\Physio\Livewire\AppointmentBookingModal}.
  */
 trait ManagesAppointmentBooking
 {
@@ -198,20 +200,12 @@ trait ManagesAppointmentBooking
 
     protected function bookingTherapistId(): int
     {
-        if (method_exists($this, 'therapistId')) {
-            return $this->therapistId();
-        }
-
         return (int) auth()->id();
     }
 
     protected function bookingAppointmentRepository(): AppointmentRepository
     {
-        if (isset($this->repository)) {
-            return $this->repository;
-        }
-
-        return app(AppointmentRepository::class);
+        return $this->repository;
     }
 
     /**
@@ -412,16 +406,7 @@ trait ManagesAppointmentBooking
         $this->editingApptId = '';
         $this->editingInjuryId = 0;
 
-        if (property_exists($this, 'currentYear') && property_exists($this, 'currentMonth') && property_exists($this, 'currentDay')) {
-            $this->newDate = sprintf(
-                '%04d-%02d-%02d',
-                $this->currentYear,
-                $this->currentMonth,
-                $this->currentDay,
-            );
-        } else {
-            $this->newDate = Carbon::now()->format('Y-m-d');
-        }
+        $this->newDate = Carbon::now()->format('Y-m-d');
 
         $this->populateNewTimeFields('09:00');
         $this->newDuration = '45';
@@ -513,13 +498,6 @@ trait ManagesAppointmentBooking
 
         $this->isEditing = true;
         $this->editingApptId = $encryptedId;
-
-        if (property_exists($this, 'showDetail')) {
-            $this->showDetail = false;
-        }
-        if (property_exists($this, 'detailApptId')) {
-            $this->detailApptId = 0;
-        }
 
         $this->showSlideover = true;
     }
@@ -780,13 +758,8 @@ trait ManagesAppointmentBooking
 
     protected function afterAppointmentBookingMutation(): void
     {
-        if (method_exists($this, 'invalidateCache')) {
-            $this->invalidateCache();
-        } else {
-            GetTherapistAppointmentStatsAction::forgetCache($this->bookingTherapistId());
-            $this->dispatch('appointments-updated');
-        }
-
+        GetTherapistAppointmentStatsAction::forgetCache($this->bookingTherapistId());
+        $this->dispatch('appointments-updated');
         $this->dispatch('appointment-saved');
     }
 }

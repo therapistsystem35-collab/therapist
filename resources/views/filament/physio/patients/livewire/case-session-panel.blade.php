@@ -1,9 +1,5 @@
 <div class="pcd-session-panel"
      x-data="window.physioCaseSessionPanelPage ? physioCaseSessionPanelPage() : {
-         createExerciseModalOpen: false,
-         createExerciseSubmitting: false,
-         newExerciseModalOpen: false,
-         newExerciseSubmitting: false,
          editSessionModalOpen: false,
          editSessionSubmitting: false,
          updateExerciseSubmitting: false,
@@ -44,9 +40,6 @@
                  .finally(() => { this.treatmentSaving = false; });
          },
      }"
-     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
-     x-on:close-session-create-exercise-modal.window="newExerciseModalOpen = false; typeof sessionCreateExerciseDraftHandleSaved === 'function' && sessionCreateExerciseDraftHandleSaved($wire)"
-     x-on:open-add-session-exercise-modal.window="openAddExerciseModal(true)"
      x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
      x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
      x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
@@ -54,7 +47,7 @@
      x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
      x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
      x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
-     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (createExerciseModalOpen || newExerciseModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))">
+     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))">
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -63,7 +56,6 @@
     $exercises = $this->exercises;
     $paginatedExercises = $this->paginatedExercises;
     $exercisesTotal = $this->exercisesTotal;
-    $availableExercisesForCreate = $this->availableExercisesForCreate;
     $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
     $isCaseClosed = ($case?->status ?? '') === 'closed';
 @endphp
@@ -89,22 +81,8 @@
         'sessionEdit_feedback',
         'sessionEdit_treatment',
     ]);
-    const exerciseFormFields = @js([
-        'exerciseForm_exercise_id',
-        'exerciseForm_sets',
-        'exerciseForm_reps',
-        'exerciseForm_weight',
-        'exerciseForm_duration_seconds',
-        'exerciseForm_equipment',
-        'exerciseForm_notes',
-    ]);
 
     window.physioCaseSessionPanelPage = () => ({
-        createExerciseModalOpen: false,
-        createExerciseSubmitting: false,
-        newExerciseModalOpen: false,
-        newExerciseSubmitting: false,
-        newExerciseDraftHadAttachments: false,
         editSessionModalOpen: false,
         editSessionSubmitting: false,
         updateExerciseSubmitting: false,
@@ -126,41 +104,6 @@
                 alpineShow: 'editSessionModalOpen',
                 wireResetMethod: 'resetEditSessionForm',
                 isSubmitting: (c) => c.editSessionSubmitting,
-            }));
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'addExercise',
-                key: `modal-add-session-exercise:${sessionId}`,
-                fields: exerciseFormFields,
-                alpineShow: 'createExerciseModalOpen',
-                wireResetMethod: 'resetCreateExerciseForm',
-                isSubmitting: (c) => c.createExerciseSubmitting,
-            }));
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'sessionCreateExercise',
-                key: `modal-create-exercise:session:${sessionId}`,
-                fields: [
-                    'createData.name',
-                    'createData.desc',
-                    'createData.instructions',
-                    'createData.video_url',
-                    'createData.target_munscle',
-                    'createData.body_area',
-                    'createData.difficulety_klevel',
-                    'createData.equipment_needed',
-                    'createData.is_active',
-                ],
-                alpineShow: 'newExerciseModalOpen',
-                wireResetMethod: 'resetCreateForm',
-                isSubmitting: (c) => c.newExerciseSubmitting,
-                snapshotExtra: function (wire) {
-                    return {
-                        createDocumentsHadAttachments: Array.isArray(wire.createDocuments)
-                            && wire.createDocuments.length > 0,
-                    };
-                },
-                applyExtra: function (wire, draft, component) {
-                    component.newExerciseDraftHadAttachments = !!draft.createDocumentsHadAttachments;
-                },
             }));
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'assignTemplate',
@@ -237,30 +180,6 @@
                 .finally(() => {
                     this.treatmentSaving = false;
                 });
-        },
-        openAddExerciseModal(skipReset = false) {
-            this.sessionExercisesOpen = true;
-            this.createExerciseSubmitting = false;
-            this.createExerciseModalOpen = true;
-            if (skipReset) {
-                return;
-            }
-            this.addExerciseDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.resetCreateExerciseForm();
-                }
-            });
-        },
-        openNewExerciseModal() {
-            this.sessionExercisesOpen = true;
-            this.newExerciseSubmitting = false;
-            this.newExerciseDraftHadAttachments = false;
-            this.newExerciseModalOpen = true;
-            this.sessionCreateExerciseDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.resetCreateForm();
-                }
-            });
         },
         openAssignTemplateModal() {
             this.assignTemplateSubmitting = false;
@@ -589,7 +508,7 @@
         @unless ($isCaseClosed)
           <button
             type="button"
-            x-on:click="openNewExerciseModal()"
+            x-on:click="sessionExercisesOpen = true; $wire.$dispatch('open-session-create-exercise-modal')"
             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -597,7 +516,7 @@
           </button>
           <button
             type="button"
-            x-on:click="openAddExerciseModal()"
+            x-on:click="sessionExercisesOpen = true; $wire.$dispatch('open-add-session-exercise-modal')"
             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -838,18 +757,12 @@
       'scrollEvent' => 'scroll-to-session-templates',
   ])
 
-  @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
   @unless ($isCaseClosed)
-  @include('filament.physio.pages.partials.create-exercise-modal', [
-      'createExerciseModalShow' => 'newExerciseModalOpen',
-      'createExerciseModalSubmitting' => 'newExerciseSubmitting',
-      'createExerciseDraftPrefix' => 'sessionCreateExercise',
-      'createExerciseDialogId' => 'create-session-exercise',
-      'createExerciseFieldIdPrefix' => 'session-physio-exercise',
-      'createExerciseDraftRestoredVar' => 'sessionCreateExerciseDraftRestored',
-      'createExerciseDraftHadAttachmentsVar' => 'newExerciseDraftHadAttachments',
-      'createExerciseTeleport' => true,
-  ])
+  @livewire(\App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class, [
+      'patientId' => $this->patientId,
+      'caseId' => $this->caseId,
+      'sessionId' => $this->sessionId,
+  ], key('session-exercise-log-modal-'.$this->sessionId))
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,

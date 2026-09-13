@@ -6,9 +6,7 @@ namespace App\Filament\Admin\Concerns;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
-use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
-use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
@@ -16,17 +14,16 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Filament\Concerns\AppliesPatientPhoneDuplicateResult;
+use App\Filament\Concerns\NormalizesAddPatientFormPhones;
 use DomainException;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Locked;
 
 /**
@@ -41,6 +38,9 @@ use Livewire\Attributes\Locked;
  */
 trait ManagesAdminPatientModal
 {
+    use AppliesPatientPhoneDuplicateResult;
+    use NormalizesAddPatientFormPhones;
+
     public bool $showDeleteModal = false;
 
     public bool $showBlockedModal = false;
@@ -686,31 +686,11 @@ trait ManagesAdminPatientModal
                 ->userIdForProfileId($this->addTherapistProfileId) ?? 0);
         }
 
-        $result = app(CheckPatientPhoneDuplicateAction::class)->execute(
-            new CheckPatientPhoneDuplicateData(
-                phone: (string) $this->addForm_phone,
-                forDirectCreate: $forDirectCreate,
-                audience: PatientPhoneDuplicateAudience::Admin,
-                therapistUserId: $therapistUserId,
-            ),
+        return $this->checkPhoneDuplicateAgainstAudience(
+            forDirectCreate: $forDirectCreate,
+            audience: PatientPhoneDuplicateAudience::Admin,
+            therapistUserId: $therapistUserId,
         );
-
-        if (! $result->blocked) {
-            return false;
-        }
-
-        if ($result->shouldForgetPatientUserListCache) {
-            Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
-        }
-
-        $this->addError($result->errorField, $result->message);
-
-        if ($result->shouldResetSearchState) {
-            $this->searchState = 'idle';
-            $this->searchResults = [];
-        }
-
-        return true;
     }
 
     private function guardPatientSearchRateLimit(): bool
@@ -727,28 +707,5 @@ trait ManagesAdminPatientModal
             ->send();
 
         return false;
-    }
-
-    private function syncGuardianFieldsWithCheckbox(): void
-    {
-        if ($this->addForm_hasGuardian) {
-            return;
-        }
-
-        $this->addForm_guardianFirstName = '';
-        $this->addForm_guardianLastName = '';
-        $this->addForm_guardianPhone = '';
-        $this->addForm_guardianRelationship = '';
-    }
-
-    private function normalizeAddFormPhonesForValidation(): void
-    {
-        $normalizer = app(PhoneE164Normalizer::class);
-
-        $this->addForm_phone = $normalizer->formatOrBlank($this->addForm_phone) ?? '';
-
-        if ($this->addForm_hasGuardian) {
-            $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';
-        }
     }
 }

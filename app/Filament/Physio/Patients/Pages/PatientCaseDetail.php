@@ -27,6 +27,7 @@ use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesCaseDocuments;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientCaseFieldModals;
+use App\Filament\Physio\Patients\Concerns\ManagesTemplateFillModal;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -43,6 +44,7 @@ class PatientCaseDetail extends Page
     use ManagesAssignedTemplates;
     use ManagesCaseDocuments;
     use ManagesPatientCaseFieldModals;
+    use ManagesTemplateFillModal;
     use NotifiesWithFilament;
     use WithFileUploads;
 

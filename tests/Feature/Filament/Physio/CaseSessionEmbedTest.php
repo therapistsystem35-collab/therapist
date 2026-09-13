@@ -9,6 +9,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use Illuminate\Support\Facades\DB;
@@ -706,7 +707,7 @@ it('maps duplicate session-exercise Action failures to a Livewire field error', 
         'reps' => 10,
     ]);
 
-    Livewire::test(CaseSessionPanel::class, [
+    Livewire::test(SessionExerciseLogModal::class, [
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,

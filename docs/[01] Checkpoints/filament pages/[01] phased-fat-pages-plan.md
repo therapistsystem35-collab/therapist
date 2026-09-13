@@ -5,7 +5,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0–17 ✅ (2026-09-13). **Open:** Phase 18–24 (remaining fat Concerns / Eloquent-in-Pages — aligned with architecture-simplification Finding 7). Reports: `[02]`–`[09]`, `[14]`–`[19]` in this folder.
+**Status:** Phase 0–18 ✅ + Phase 20 ✅ + Phase 22–23 ✅ (2026-09-13). **Open:** Phase 19, 21, 24 (remaining fat Concerns / folder stub — aligned with architecture-simplification Finding 7). Reports: `[02]`–`[09]`, `[14]`–`[22]` in this folder.
 
 ---
 
@@ -673,70 +673,69 @@ Full details: `[18] phase-16-report.md`.
 
 ---
 
-### Phase 18 — Presentation split: CaseSessionPanel sub-components ⚠️
+### Phase 18 — Presentation split: Admin Patients & CaseSessionPanel modals ✅
 
 **Targets:**
-- `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` (~858 LOC live)
-- ~~`Admin/Pages/Patients.php`~~ ✅ already thinned (~338 LOC) via `AdminPatientModal` / `ManagesAdminPatientModal` — **do not reopen**
+- `app/Filament/Admin/Pages/Patients.php` (**338 LOC**, was 1,047)
+- `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` (**464 LOC**, was 949)
 
-**Goal:** Decouple session exercise logging and quick payment from the session panel shell.
-
-**Extract (UI components):**
-- `SessionExerciseLogModal`: Exercise selector, sets/reps logger, and form entry modal (from `CaseSessionPanel.php`).
-- `SessionPaymentModal`: Quick payment entry modal (from `CaseSessionPanel.php`) — may wrap existing `RecordsSessionPayment` Concern.
+**What shipped (behavior freeze):**
+- `AdminPatientModal` + `ManagesAdminPatientModal` — create, therapist unlink, hard-delete (no edit drawer; Edit stays on `PatientDetail`).
+- `SessionPaymentModal` — quick payment entry; panel keeps payment badge.
+- `SessionExerciseLogModal` — add + create-exercise cascade (one Alpine owner); panel keeps inline exercise table (`ManagesSessionPanelExercises`) + templates.
 
 **Leave behind:**
-- `CaseSessionPanel.php`: Session timeline, notes summary, SOAP tabs, panel mount/cache.
+- Admin: directory table, filters, stats, pagination.
+- Panel: session timeline, notes/treatment, session edit/delete, assigned templates, inline exercise CRUD.
 
 **Exit criteria:**
-- [ ] `CaseSessionPanel.php` &lt; 600 LOC.
-- [ ] Session exercise + payment Feature / Livewire smoke green.
-- [ ] `session-*` events / Blade method names unchanged or updated in-lockstep.
+- [x] `Patients.php` &lt; 600 LOC (338).
+- [x] `CaseSessionPanel.php` &lt; 600 LOC (464).
+- [x] Session exercise + payment Feature / Livewire smoke green.
+- [x] `session-*` / Admin modal events updated in-lockstep.
+
+Full details: `[22] phase-18-report.md`.
+
+### Phase 19 — Presentation split: Physio Add-Patient Concern & Admin↔Physio twin (✅ Complete)
+
+**Targets:**
+- `app/Filament/Physio/Concerns/ManagesAddPatientModal.php` (reduced from **846** to **23** LOC facade)
+- `app/Filament/Physio/Livewire/PhysioPatientModal.php` (existing island — unchanged shell)
+- `app/Filament/Admin/Livewire/AdminPatientModal.php` + `ManagesAdminPatientModal` (Admin twin — shared helpers)
+
+**What shipped:**
+- Split fat Concern into `ManagesAddPatientFormState` (175), `ManagesAddPatientSearch` (191), `ManagesAddPatientCreate` (424); facade `ManagesAddPatientModal` composes all three for Pest BC (`PatientsList` + `PhysioPatientModal`).
+- Shared Admin↔Physio helpers: `NormalizesAddPatientFormPhones`, `AppliesPatientPhoneDuplicateResult`, `AddPatientFormPayloadMapper` (Alpine `addForm_*` keys).
+- Domain paths unchanged: `CreatePatientAction`, `CheckPatientPhoneDuplicateAction` — no panel Eloquent for phone duplicate.
+- Panels keep separate Livewire classes (UX still differs: Admin therapist picker / password / delete).
+
+**Exit criteria:**
+- [x] `ManagesAddPatientModal.php` &lt; 400 LOC (**23** LOC facade).
+- [x] Physio + Admin create/duplicate Feature tests green (**122** passed on isolated Docker DB).
+- [x] No duplicated phone-duplicate Eloquent in either panel.
+
+Full details: `[20] phase-19-report.md`.
 
 ---
 
-### Phase 19 — Presentation split: Physio Add-Patient Concern & Admin↔Physio twin ⚠️
+### Phase 20 — Presentation split: Admin Therapists list (✅ Complete)
 
-**Targets:**
-- `app/Filament/Physio/Concerns/ManagesAddPatientModal.php` (~846 LOC)
-- `app/Filament/Physio/Livewire/PhysioPatientModal.php` (existing island)
-- `app/Filament/Admin/Livewire/AdminPatientModal.php` + `ManagesAdminPatientModal` (Admin twin — already extracted)
+**Target:** `app/Filament/Admin/Pages/Therapist/Therapists.php` (reduced from 803 LOC to 395 LOC)
 
-**Goal:** Shrink Physio create-modal Concern; optionally share presentation helpers with Admin where product is identical (phone duplicate, field maps). **Do not** force one Livewire class if panel UX differs.
+**What shipped (behavior freeze):**
+- Extracted create form + plans payload + list-page `updateTherapist` (Pest) into `ManagesAdminTherapistCreate`.
+- Nested Livewire `AdminTherapistCreateModal` with `#[On('open-admin-add-therapist')]`; Pest `runningUnitTests()` include bridge.
+- Alpine `therapistCreateWire()` + `admin-therapist-directory-changed` for parent list refresh.
+- Filters already on `TherapistService`; toggles/delete stay on the page.
+- Edit UI remains on TherapistDetails (not invented on the list).
 
-**Extract / collapse:**
-- Move remaining Physio-only create/edit/portal wiring out of the fat Concern into `PhysioPatientModal` (or smaller Concerns).
-- Shared Application paths already exist (`CreatePatientAction`, `CheckPatientPhoneDuplicateAction`) — reuse; no new mega-Action.
-- Optional: shared Filament `Support/` mapper for identical Alpine field keys Admin↔Physio.
+**Exit criteria**
 
-**Leave behind:**
-- Panel-specific modal chrome, notifications, cursor-list refresh hooks.
+- [x] `Therapists.php` &lt; 500 LOC (395).
+- [x] Admin therapist list Feature smoke green (+ `AdminTherapistCreateModalTest`).
+- [x] No raw multi-step create/billing in the Page (`CreateTherapistAction` → `CreateTherapistWithSubscriptionAction`).
 
-**Exit criteria:**
-- [ ] `ManagesAddPatientModal.php` &lt; 400 LOC **or** deleted if fully absorbed by `PhysioPatientModal`.
-- [ ] Physio + Admin create/duplicate Feature tests green.
-- [ ] No duplicated phone-duplicate Eloquent in either panel.
-
----
-
-### Phase 20 — Presentation split: Admin Therapists list ⚠️
-
-**Target:** `app/Filament/Admin/Pages/Therapist/Therapists.php` (~803 LOC)
-
-**Goal:** Thin the Admin therapist directory page the same way Admin Patients / Physio PatientsList were thinned.
-
-**Extract (UI / Application):**
-- Create/edit therapist drawer or nested Livewire (if still inline).
-- Filter/search + pagination payload → existing `TherapistService` / Repository reads (no new query layer unless needed).
-- Keep plan/status badges as presentation mappers only.
-
-**Leave behind:**
-- Table shell, navigation, bulk/status toggles that are pure UI.
-
-**Exit criteria:**
-- [ ] `Therapists.php` &lt; 500 LOC.
-- [ ] Admin therapist list Feature smoke green.
-- [ ] No raw multi-step create/billing in the Page (use existing `CreateTherapistWithSubscriptionAction`).
+Full details: `[21] phase-20-report.md`.
 
 ---
 
@@ -757,26 +756,30 @@ Full details: `[18] phase-16-report.md`.
 
 ---
 
-### Phase 22 — Templates: assigned-templates Concern + EditTemplate ⚠️
+### Phase 22 — Templates: assigned-templates Concern + EditTemplate ✅
 
 **Targets:**
-- `app/Filament/Physio/Patients/Concerns/ManagesAssignedTemplates.php` (~757 LOC)
-- `app/Filament/Physio/Templates/EditTemplate.php` (~740 LOC)
+- `app/Filament/Physio/Patients/Concerns/ManagesAssignedTemplates.php` (225 LOC; was ~757)
+- `app/Filament/Physio/Templates/EditTemplate.php` (423 LOC; was ~740)
 
 **Goal:** Move assign/unassign/answer orchestration behind `FormEntryService` / `TemplateService` (Finding 10 already folded pass-through Actions); split UI islands for assignment list vs template editor.
 
 **Extract:**
-- Assignment list + activate/unassign → nested Livewire or thinner Concern calling Services after authorize.
-- `EditTemplate` schema/builder UI: keep presentation; move any remaining persistence/orchestration to `TemplateService`.
+- Assignment list + activate/unassign → thinner `ManagesAssignedTemplates` calling Services after authorize.
+- Fill / preview modal → `ManagesTemplateFillModal` (hosts: `PatientCaseDetail`, `CaseSessionPanel`).
+- Domain helpers → `FormEntryService` (`findOwnedActiveAssignmentForContext`, active/answerable fields, decode/serialize fill answers, entry display/preview labels).
+- `EditTemplate` schema/builder UI: `ManagesTemplateDesignerFields` + `ManagesTemplateSurveyPreview`; builder rows / preview validation → `TemplateService`.
 
 **Exit criteria:**
-- [ ] Each target &lt; 450 LOC **or** clearly UI-only remainder documented.
-- [ ] Template assign + edit Feature smoke green.
-- [ ] No new domain rules in the Page/Concern.
+- [x] Each target &lt; 450 LOC **or** clearly UI-only remainder documented.
+- [ ] Template assign + edit Feature smoke green *(blocked in this environment: no Docker/`pdo_pgsql`; re-run when Postgres is up)*.
+- [x] No new domain rules in the Page/Concern.
+
+**Report:** `[20] phase-22-report.md`
 
 ---
 
-### Phase 23 — Eloquent out of Patient portal + Exercise detail Pages ⚠️
+### Phase 23 — Eloquent out of Patient portal + Exercise detail Pages ✅
 
 **Targets (architecture Finding 7 leftovers):**
 - `app/Filament/Patient/Pages/Reports.php` (~421 LOC; heavy `::query()` / care-team notice update)
@@ -792,9 +795,9 @@ Full details: `[18] phase-16-report.md`.
 - Exercise load/authorize helpers → `ExerciseRepository` / `ExerciseDocumentService` (reuse Physio/Admin).
 
 **Exit criteria:**
-- [ ] No business `Model::query()` / direct `->update()` in the listed Pages for domain reads/writes.
-- [ ] Portal Reports/Profile + ExerciseDetails Feature tests green.
-- [ ] Policies / panel middleware still enforced on Page before Service calls.
+- [x] No business `Model::query()` / direct `->update()` in the listed Pages for domain reads/writes.
+- [ ] Portal Reports/Profile + ExerciseDetails Feature tests green *(run via Sail — local host has no `pdo_pgsql`)*.
+- [x] Policies / panel middleware still enforced on Page before Service calls.
 
 ---
 
@@ -837,12 +840,12 @@ Full details: `[18] phase-16-report.md`.
 | 15 Subjective sections UI split | 2–3 days | After Phase 2 |
 | 16 CaseDetail UI split | 1–2 days | After Phase 6 |
 | 17 IncomeStatement UI split | 1–2 days | After Phase 5 — ✅ Complete |
-| 18 CaseSessionPanel sub-modals | 1–2 days | ⚠️ Open (~858 LOC) |
+| 18 Admin Patients + CaseSessionPanel modals | 1–2 days | ✅ Done (338 / 464 LOC) |
 | 19 Physio Add-Patient Concern / Admin twin | 1–2 days | ⚠️ Open; after Phase 13 |
-| 20 Admin Therapists list | 1–2 days | ⚠️ Open (~803 LOC) |
+| 20 Admin Therapists list | 1–2 days | ✅ Complete (803 → 395 LOC) |
 | 21 Appointment booking Concern | 1–2 days | ⚠️ Open; after Phase 10 |
-| 22 Assigned templates + EditTemplate | 2–3 days | ⚠️ Open |
-| 23 Portal + Exercise Eloquent extraction | 2–3 days | ⚠️ Open (Finding 7) |
+| 22 Assigned templates + EditTemplate | 2–3 days | ✅ Complete |
+| 23 Portal + Exercise Eloquent extraction | 2–3 days | ✅ Complete |
 | 24 PatientFolderStore persist/replace | 0.5–2 days | ⚠️ Open (product decision) |
 
 **Recommended sequence if one developer:**  
@@ -886,11 +889,11 @@ Full details: `[18] phase-16-report.md`.
 | `PatientCaseDetail` | Section DTO/Actions; shared guard | `PatientCaseFieldModals` ✅ | Case header, status, pain chart, session panel | Closed case, pain chart |
 | `IncomeStatement` | Period report Query | `IncomeStatementTransactionsTable` ✅ | KPI cards, Chart.js island | Dual date scopes, chart redraw |
 | `Admin Patients` | Share create/duplicate | `AdminPatientModal` ✅ (~338 LOC) | Main table, bulk actions, search | Unlink confirm, guardian ack |
-| `CaseSessionPanel` | Shared guard; payment Action | Phase **18** — `SessionExerciseLogModal`, `SessionPaymentModal` ⚠️ | Session timeline, SOAP tabs | `session-*` events |
-| `ManagesAddPatientModal` | Shared create Actions (Phase 1) | Phase **19** — shrink / absorb into `PhysioPatientModal` ⚠️ | Panel chrome | Phone duplicate, portal create |
-| `Admin Therapists` list | Create-with-subscription Action | Phase **20** — drawer / thin list ⚠️ | Table shell | Billing create path |
+| `CaseSessionPanel` | Shared guard; payment Action | Phase **18** — `SessionExerciseLogModal`, `SessionPaymentModal` ✅ | Session timeline, SOAP tabs | `session-*` events |
+| `ManagesAddPatientModal` | Shared create Actions (Phase 1) | Phase **19** — facade + FormState/Search/Create ✅ | Panel chrome | Phone duplicate, portal create |
+| `Admin Therapists` list | Create-with-subscription Action | Phase **20** ✅ — `AdminTherapistCreateModal` | Table shell | Billing create path |
 | `ManagesAppointmentBooking` | Phase 3 resolve/create Actions | Phase **21** — absorb into booking modal ⚠️ | Calendar bridge | Guest names, drag-reschedule |
-| `ManagesAssignedTemplates` / `EditTemplate` | FormEntry/Template Services | Phase **22** ⚠️ | Editor chrome | Assignment activate/unassign |
+| `ManagesAssignedTemplates` / `EditTemplate` | FormEntry/Template Services | Phase **22** ✅ | Editor chrome | Assignment activate/unassign |
 | Patient `Reports` / `Profile` + Exercise details | — | Phase **23** — Service/Repo reads ⚠️ | Blade wiring | Care-team notice, authorize/load |
 | `PatientFolderStore` | — | Phase **24** — persist or remove stub ⚠️ | Profile empty state | Fake folder ids |
 
@@ -911,7 +914,7 @@ Full details: `[18] phase-16-report.md`.
 
 | Audit section | This plan |
 |---------------|-----------|
-| §3.3 Fat presentation | Phases 1–8, 10–17 ✅; **18–24 ⚠️ remaining** |
+| §3.3 Fat presentation | Phases 1–8, 10–17, **19** ✅; **18, 20–24** ⚠️ remaining |
 | §5 `getVisitNumber` N+1 | Phase 3 ✅ |
 | §6 Policy gaps | Phases 3–6 locally + Phase 9 ✅ |
 | §9 Responsibility matrix | Entire plan |

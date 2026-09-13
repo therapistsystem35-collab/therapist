@@ -22,6 +22,8 @@ use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
+use App\Filament\Physio\Patients\Livewire\SessionPaymentModal;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Illuminate\Support\Facades\Gate;
@@ -245,6 +247,20 @@ describe('Cases and Sessions cross-tenant IDOR protection', function (): void {
 
         // CaseSessionPanel mount forbidden
         Livewire::test(CaseSessionPanel::class, [
+            'patientId' => $patient->id,
+            'caseId' => $case->id,
+            'sessionId' => $session->id,
+        ])->assertForbidden();
+
+        // SessionPaymentModal mount forbidden
+        Livewire::test(SessionPaymentModal::class, [
+            'patientId' => $patient->id,
+            'caseId' => $case->id,
+            'sessionId' => $session->id,
+        ])->assertForbidden();
+
+        // SessionExerciseLogModal mount forbidden
+        Livewire::test(SessionExerciseLogModal::class, [
             'patientId' => $patient->id,
             'caseId' => $case->id,
             'sessionId' => $session->id,

@@ -12,7 +12,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
@@ -98,13 +98,7 @@ class ExerciseDetails extends Page
             abort(404);
         }
 
-        $exercise = Exercise::query()
-            ->withCount(['images', 'documents', 'sessionExercises'])
-            ->with([
-                'createrUser:id,first_name,middle_name,last_name,email',
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->find($exerciseId);
+        $exercise = app(ExerciseRepository::class)->findForAdminDetails($exerciseId);
 
         if ($exercise === null) {
             abort(404);
@@ -174,7 +168,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
         $this->validate([
@@ -216,7 +210,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
         $document = app(ExerciseDocumentService::class)->findById($documentId);
@@ -235,7 +229,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->find($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findById($this->exerciseId);
 
         if ($exercise === null) {
             Notification::make()
@@ -314,7 +308,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->find($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findById($this->exerciseId);
 
         if ($exercise === null) {
             Notification::make()
@@ -415,13 +409,7 @@ class ExerciseDetails extends Page
 
     private function refreshExerciseDetails(): void
     {
-        $fresh = Exercise::query()
-            ->withCount(['images', 'documents', 'sessionExercises'])
-            ->with([
-                'createrUser:id,first_name,middle_name,last_name,email',
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->find($this->exerciseId);
+        $fresh = app(ExerciseRepository::class)->findForAdminDetails($this->exerciseId);
 
         if ($fresh === null) {
             return;

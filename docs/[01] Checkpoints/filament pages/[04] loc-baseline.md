@@ -127,4 +127,13 @@ Re-measure after each extraction phase; do not treat LOC drop alone as success (
 |------|-----|--------------|
 | `IncomeStatement.php` | 593 | −613 |
 
+### Rescan after Phase 22 (2026-09-13)
+
+| File | LOC | Δ vs pre-22 |
+|------|-----|-------------|
+| `ManagesAssignedTemplates.php` | 225 | −532 |
+| `EditTemplate.php` | 423 | −317 |
+| `ManagesTemplateFillModal.php` (new) | 426 | — |
+| `ManagesTemplateDesignerFields.php` (new) | 224 | — |
+| `ManagesTemplateSurveyPreview.php` (new) | ~90 | — |
 

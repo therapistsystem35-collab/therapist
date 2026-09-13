@@ -22,6 +22,20 @@ class PatientDocumentRepository
             ->count();
     }
 
+    /**
+     * @param  list<int>  $userIds
+     */
+    public function countForUserIds(array $userIds): int
+    {
+        if ($userIds === []) {
+            return 0;
+        }
+
+        return PatientDocument::query()
+            ->whereIn('user_id', $userIds)
+            ->count();
+    }
+
     public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
     {
         $safePage = max(1, $page);

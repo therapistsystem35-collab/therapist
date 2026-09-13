@@ -1,0 +1,404 @@
+# TheraLink — Security & Performance Broader-View Audit
+
+| Field | Value |
+|---|---|
+| Date | 2026-09-13 |
+| Git SHA | `27eb8371` |
+| Method | Static code review only (app, config, routes, migrations, tests, Docker, `.env.example`) |
+| Independence | **No prior checkpoint / audit docs were used as input.** Findings come from the codebase. |
+| Runtime | No load test, APM, or live exploitation was performed |
+
+---
+
+## 1. Verdict (broad view)
+
+TheraLink already has a **strong security baseline for a multi-tenant medical SaaS**: panel RBAC, Gate policies, EncryptedId on core clinical URLs, clinical field encryption, login lockouts + Turnstile, private R2 uploads, contact-form abuse controls, log redaction into `system_errors`, and automated cross-tenant IDOR tests.
+
+The remaining problems are not “no auth anywhere.” They cluster into three broader themes:
+
+1. **Identity & tenant edges** — directory search, Livewire model rehydration, and case-belonging checks that validate *patient user* but not *acting therapist*.
+2. **At-rest / edge defense-in-depth** — contact PII still plaintext; CSP report-only; trust-all proxies; unsigned payment callbacks (mitigated by live provider status checks).
+3. **Scale cliffs** — a few sync unbounded admin exports, PHP-side inactive-patient filtering, missing therapist-oriented injury indexes, and a every-minute reminder fan-out that filters in PHP.
+
+**Bottom line:** authorization for owned clinical CRUD is mature; privacy at the *discovery/linking* boundary and a handful of *belonging* helpers are the highest security debt. Performance debt is concentrated in admin exports, analytics inactive lists, reminder scheduling, and Livewire chart state — not in the everyday paginated patient list path.
+
+---
+
+## 2. Scope & method
+
+### In scope
+
+- AuthN / AuthZ / tenant isolation (Admin, Physio, Patient panels + public intake)
+- Medical / PII protection (encryption, logging, exports, uploads)
+- Payment callbacks (Whish)
+- HTTP / infra hardening (CSP, proxies, sessions, Docker surface)
+- Query patterns, indexes, cache, queues, Livewire payload, schedules
+
+### Out of scope / blind spots
+
+- Live penetration testing
+- Production edge config (Fly/Cloudflare allowlists) not in repo
+- Exhaustive `{!! !!}` / DomPDF XSS inventory
+- `EXPLAIN (ANALYZE)` on production data volumes
+- Legal/consent model for multi-therapist patient linking (product decision)
+
+### Severity scale
+
+| Level | Meaning |
+|---|---|
+| **Critical** | Cross-tenant PHI read/write or production OOM / request collapse under realistic growth |
+| **High** | Clear privacy leak, weak belonging check, or hot path that degrades linearly with caseload |
+| **Medium** | Defense-in-depth gap or moderate scale risk |
+| **Low / Info** | Consistency, config hygiene, speculative |
+
+---
+
+## 3. Security findings
+
+### 3.1 Critical / High
+
+#### SEC-01 — Critical — Livewire public `Patient` models enable cross-tenant PHI reads
+
+**Evidence**
+
+Unlocked Eloquent props (not `#[Locked]`):
+
+- `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php` — `public Patient $patient`
+- `app/Filament/Physio/Patients/Livewire/PatientMedicationsSection.php`
+- `PatientSurgicalHistorySection.php`, `PatientRehabilitationSection.php`, `PatientGeneralMedicalHistorySection.php`
+- `PatientAppointmentsChain.php` — also `public Patient $patient` (alongside a Locked id)
+
+Livewire dehydrates models by primary key. A tampered snapshot can swap the bound patient. Section loaders (e.g. medication paging) then use `$this->patient->user_id` **without** re-running ownership. Mutations often call `$this->authorize('update', $patient)` (writes blocked), but **reads/render do not**.
+
+Contrast (correct pattern): `PatientCaseDetail.php` uses `#[Locked] int $patientId` and documents why the model must not be public state.
+
+**Impact:** Therapist A can read Therapist B’s patient’s medical-history PHI if they obtain/guess another patient PK in the Livewire snapshot.
+
+**Fix:** Store only `#[Locked]` encrypted or integer IDs; resolve via `PatientService::findForTherapist()` / `authorize('view')` on every request and every section load. Never expose Eloquent models as public Livewire state.
+
+---
+
+#### SEC-02 — Critical — Case export belonging ignores `injury.therapist_id`
+
+**Evidence**
+
+```php
+// InjuryRepository::caseBelongsToPatient — user_id only
+Injury::query()->whereKey($injuryId)->where('user_id', $patientUserId)->exists();
+
+// PhysioExportController::authorizeCaseBelongsToPatient — same
+DB::table('injuries')->where('id', $caseId)->where('user_id', $patientUserId)->exists();
+```
+
+Also used by `GeneratePhysioExportAction`, `PhysioCaseSessionGuard`, and several Filament concerns via `AuthorizesPhysioPatientAccess`.
+
+UI mount paths that call `InjuryService::findForPatient(..., therapistUserId)` are safer. Export / guard paths that only check patient user can authorize Therapist A to export Therapist B’s case when the same user is linked to both caseloads (or when an EncryptedId for B’s case is known).
+
+**Impact:** Cross-therapist case report / clinical export for a shared patient user.
+
+**Fix:** Every case/session belonging helper must also require `injuries.therapist_id === actingTherapistId` (and sessions similarly). Prefer one shared guard used by UI + export + jobs.
+
+---
+
+#### SEC-03 — High — System-wide patient directory returns full contact PII
+
+**Evidence**
+
+`PatientSearchService::buildResultPayload()` returns `full_name`, `phone`, `email`, `dob` for directory hits. Search paths intentionally look across patient-role users (not just the acting therapist’s caseload).
+
+**Impact:** Any therapist can discover contact identity of patients who never consented to their practice (competition intelligence, stalking, unwanted outreach).
+
+**Fix (product + code):** Mask PII until link confirmation; require stronger match gates (exact phone + DOB); audit every lookup; consider consent/opt-in linking only.
+
+---
+
+#### SEC-04 — High — Phone fallback can surface / link non-patient users
+
+**Evidence**
+
+`PatientSearchService::userByNormalizedPhone()` queries `users.phone_normalized` with **no role filter**.
+
+`searchPhoneOnly()` when `$totalFound === 0` falls back to that method and still returns `buildResultPayload(...)`.
+
+Link/create paths that accept `existingUserId` should assert `UserRole::Patient` (verify on `PatientService::createForTherapist` / add-existing flows).
+
+**Impact:** Knowing a staff member’s phone can surface their card in add-patient search; linking may attach a non-patient user into a therapist caseload.
+
+**Fix:** Role-filter phone lookup and search fallback; reject link unless `role === Patient`; never return staff from patient search.
+
+---
+
+#### SEC-05 — High — Appointment create links foreign therapist’s injury
+
+**Evidence**
+
+`AppointmentService::create()` (~59–65): injury check is `id` + `user_id` only — **not** `therapist_id`.
+
+**Impact:** Appointment can be tied to another therapist’s case for a shared patient user (wrong clinical graph; UI leakage).
+
+**Fix:** Require `injuries.therapist_id === $data->therapistId`.
+
+---
+
+#### SEC-06 — High — Identity/contact fields plaintext at rest
+
+**Evidence**
+
+`User` casts: `address` encrypted; `phone`, `email`, `date_of_birth`, and searchable `phone_normalized` remain plaintext. Clinical models (`Patient`, `Injury`, histories, `FormAnswer`, session notes) widely use `'encrypted'`.
+
+**Impact:** DB/backup compromise exposes contact identity for all users even when clinical notes are ciphertext.
+
+**Fix:** Encrypt or tokenize phone/email; keep one-way searchable index (HMAC of normalized phone); encrypt blood type if stored on user; treat `APP_KEY` as backup-critical.
+
+---
+
+### 3.2 Medium
+
+| ID | Title | Evidence | Fix |
+|---|---|---|---|
+| SEC-07 | Whish callbacks lack authenticity (CSRF excepted) | `bootstrap/app.php` `validateCsrfTokens(except: ['whish/callback/*'])`; `WhishCallbackController` + `WhishCheckoutService` fulfill only after live `getPaymentStatus` success | Provider signature / shared-secret HMAC; rate-limit per `externalId`; IP allowlist if available |
+| SEC-08 | Trust all proxies | `bootstrap/app.php` `trustProxies(at: '*')` | Trust only LB / Fly CIDRs — spoofed `X-Forwarded-For` weakens IP rate limits |
+| SEC-09 | CSP still report-only + loose script/style | `.env.example` `CSP_REPORT_ONLY=true`; `ApplyContentSecurityPolicy` allows `'unsafe-eval'` / `'unsafe-inline'` styles | Enforce after cleanup; shrink `unsafe-*`; keep nonces |
+| SEC-10 | Upload MIME trust | `DocumentUploadValidator` + `getClientOriginalExtension()` on R2 paths | Server-side finfo / mime map; safe extension from sniffed type |
+| SEC-11 | Waiting list weaker than contact form | `routes/web.php`: waiting-list = throttle only; contact = `ProtectContactForm` + throttle | Reuse honeypot/token or Turnstile |
+| SEC-12 | Shared medical history keyed by `user_id` only | Medication/history tables lack `therapist_id` | Document as intentional shared record **or** scope per therapist; interacts badly with SEC-01 |
+
+### 3.3 Low / Info
+
+| ID | Title | Notes |
+|---|---|---|
+| SEC-13 | `SESSION_ENCRYPT` default false | Enable in production |
+| SEC-14 | Export download numeric `{exportRequest}` | Mitigated by ownership policy; EncryptedId for consistency |
+| SEC-15 | Exercises use raw numeric IDs | Policy mitigates; enumeration + unlocked Livewire `exerciseId` remain |
+| SEC-16 | Broad `User::$fillable` includes security fields | Speculative unless unguarded mass-assign path exists |
+| SEC-17 | Child medical models lack dedicated policies | Rely on parent `authorize`; new Livewire methods can forget |
+| SEC-18 | Prod nginx listens :80 in compose | Secure only with upstream TLS terminator |
+
+---
+
+## 4. Performance findings
+
+### 4.1 Critical / High
+
+#### PERF-01 — Critical — Admin patients XLSX is sync + unbounded
+
+**Evidence:** `AdminExportController::patients()` → `AdminPatientsExport` → `AdminPatientRepository::listAllWithFilters()` → `->get()` on the HTTP request.
+
+**Impact:** Memory/timeouts grow with patient × therapist graph; first production cliff for admins.
+
+**Fix:** Queue like physio exports; chunk/stream rows; require filters / hard caps.
+
+---
+
+#### PERF-02 — High — Inactive patients loads full open-case caseload into PHP
+
+**Evidence:** `AnalyticsRepository::fetchInactivePatients()` — `Patient::…->get()->filter(...)->sortBy(...)`.
+
+**Impact:** Memory/CPU scale with all open-case patients even when UI needs a short inactive list.
+
+**Fix:** Express inactivity in SQL (`HAVING` / subquery on last completed appointment); `LIMIT`; separate export path.
+
+---
+
+#### PERF-03 — High — `injuries` missing therapist-oriented indexes
+
+**Evidence:** `2026_04_29_000013_create_injuries_table.php` indexes `(user_id, therapist_id)`, `(user_id, status)`, `(template_id, status)` — **no** `(therapist_id)`, **no** `(therapist_id, status)`.
+
+**Impact:** Open-case / therapist case scans degrade as injuries grow.
+
+**Fix:** Add `index(therapist_id, status)` (and optionally date columns used by reports).
+
+---
+
+#### PERF-04 — High — Fixed-time reminders: every minute + PHP filter
+
+**Evidence:** `routes/console.php` schedules fixed-time reminders every minute; `QueueFixedTimeAppointmentRemindersAction` loads all fixed-time profiles then `filter`s by `reminder_time` in PHP. Reminder claim columns (`reminder_sent_at`, `reminder_job_id`) lack partial indexes suited to “unsent scheduled” scans.
+
+**Impact:** Scheduler + DB load every minute; worsens with therapist count and daily bookings.
+
+**Fix:** Filter `reminder_time` in SQL; sargable date/time window; partial index on unsent scheduled rows.
+
+---
+
+#### PERF-05 — High — Contact submissions CSV sync + unbounded list
+
+**Evidence:** Admin contact export via `ExportContactSubmissionsAction` / `listAll` pattern on request path.
+
+**Impact:** Same class of cliff as PERF-01 for intake volume.
+
+**Fix:** Queue + chunk/stream.
+
+---
+
+#### PERF-06 — High — Patient-record PDF hydrates entire clinical graph
+
+**Evidence:** `ExportPatientRecordAction` (consumed by queued `GeneratePhysioExportAction`) loads injuries → sessions → exercises → form answers → documents, etc.
+
+**Impact:** Queue worker memory spikes for long-history patients (long timeouts hide the cost).
+
+**Fix:** Cap sections; chunk per case; fail-soft for oversized records.
+
+---
+
+#### PERF-07 — High — Queue/cache/session config defaults to `database`
+
+**Evidence:** `config/queue.php`, `cache.php`, `session.php` default to `database` if env missing. `.env.example` prefers Redis but is not a runtime guarantee. `REDIS_DB` and `REDIS_CACHE_DB` both default to `0`.
+
+**Impact:** Misconfigured prod turns every request into extra DB IO; cache/queue key collision risk.
+
+**Fix:** Deploy fail-closed checks; distinct Redis DBs; treat Redis as required for prod.
+
+---
+
+### 4.2 Medium
+
+| ID | Title | Evidence | Fix |
+|---|---|---|---|
+| PERF-08 | Analysis Livewire public chart arrays | `Filament/Physio/Pages/Analysis.php` many `public ?array` series | Keep series server-side or JS JSON; shrink dehydrate |
+| PERF-09 | Admin Analytics same pattern | `Filament/Admin/Pages/Analytics.php` | Same |
+| PERF-10 | Unbounded case history lists | `SessionRepository::listForCase`, appointment/document/form lists used by case detail / chain | Paginate / default last N |
+| PERF-11 | `visitNumbersFor` loads full patient appointment history | `AppointmentRepository::visitNumbersFor` | Windowed SQL / lookback limit |
+| PERF-12 | Finance session fees via `LIKE` on description | `TransactionRepository::sumSessionPayments` | Structured `session_id` FK + index |
+| PERF-13 | Monthly neglected-cases mail sync | `LaravelMonthlyNeglectedCasesMailer` `Mail::send` | Queue per therapist |
+| PERF-14 | Broadcast notifications one-by-one | `BroadcastNotificationsJob` | Bulk / chunked inserts |
+| PERF-15 | Livewire tmp cleanup `allFiles()` | `routes/console.php` daily | Prefix-scoped age cleanup |
+| PERF-16 | Queue `after_commit => false` | `config/queue.php` | Prefer `true` for mutating dispatches |
+| PERF-17 | Correlated next-appointment subquery per patient row | `PatientRepository::listForTherapist` | OK at page size 20; revisit if page grows |
+
+### 4.3 Low / Info
+
+| ID | Title | Notes |
+|---|---|---|
+| PERF-18 | Many separate cached metric queries on Analysis cold start | Pack into one CTE / one cache key |
+| PERF-19 | Unbounded `listAll` / `listForTherapist` helpers still exist | Footguns for future callers |
+| PERF-20 | Config DB default `sqlite` | Harmless if env always set |
+
+---
+
+## 5. Cross-cutting themes (broader view)
+
+These are the patterns that matter more than any single ticket:
+
+### A. “Patient user” ≠ “this therapist’s case”
+
+Several belonging helpers prove `injury.user_id === patient.user_id` and stop. In a product that allows multi-therapist linkage / shared users, **tenant = therapist_id on the clinical row**. Gaps: case export, case/session guard, appointment injury attach. UI services that already pass `therapistUserId` are the model to standardize on.
+
+### B. Livewire state is a security boundary
+
+The codebase already knows this (`#[Locked]` used heavily on case/session IDs). Medical-history islands and a few pages still bind full `Patient` models — the highest-leverage inconsistency for PHI.
+
+### C. Discovery vs ownership
+
+Owned clinical CRUD is well-gated. The **add-patient directory** is a deliberate cross-tenant read surface. Treat it as a privacy product surface (masking, audit, match strength), not only as UX search.
+
+### D. Sync work vs queued work
+
+Physio exports are queued on a dedicated Redis `exports` connection — good. Admin patients / contact exports and some mail paths still run on the request or schedule thread — the first scale cliffs.
+
+### E. Indexes must match predicates
+
+Appointments are generally well indexed for therapist+date. Injuries and reminder “unsent” scans are not aligned with how the app actually queries.
+
+### F. Defense in depth after the edge
+
+RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enforcement, proxy trust, session encryption, webhook authenticity, upload sniffing.
+
+---
+
+## 6. Positive controls (keep these)
+
+**Security**
+
+- Panel middleware: `EnsureUserIsAdmin` / `EnsureUserIsPhysioTherapist` / `EnsureUserIsPatient`
+- Broad `Gate::policy()` registration in `AppServiceProvider`
+- EncryptedId + `DecryptsRouteIds` / `AuthorizesPhysioPatientAccess` on core clinical routes
+- Feature tests including `tests/Feature/Security/CrossTenantIdorProtectionTest.php`
+- Clinical `'encrypted'` casts; hashed OTPs / activation tokens (SHA-256)
+- Login throttling + `LoginAttemptService` lockouts; Turnstile
+- Contact honeypot + one-time token; public rate limiters
+- Private R2 + short-lived URLs; upload size/mime allowlist; `UploadGuard` quota
+- `LogRedactor` + `UncaughtExceptionReporter` → `system_errors`
+- Security headers, sensitive response no-cache, Force HTTPS URL generation
+- Whish fulfillment gated on live provider `collectStatus === success` (not callback alone)
+
+**Performance**
+
+- Cursor-paginated physio patient lists with `with('user')` / `withExists`
+- Versioned analytics/finance caches; short-TTL dashboard appointment stats
+- Physio PDF/XLSX exports queued (`GeneratePhysioExportJob`, Redis `exports`, long timeout)
+- Appointment day/week eager loads; month view aggregated (not full model hydrate)
+- Case report email via queued job/listener
+- Appointment reminder send jobs are `ShouldQueue`
+- Monthly neglected report chunks therapists
+
+---
+
+## 7. Hot paths that degrade first
+
+1. Admin patients export / contact export (PERF-01, PERF-05)
+2. Physio Analysis inactive list + cold cache + Livewire chart state (PERF-02, PERF-08)
+3. Fixed-time reminder minute tick (PERF-04)
+4. Patient case detail / full record PDF for long histories (PERF-10, PERF-06)
+5. Injury filters by therapist without `(therapist_id, status)` (PERF-03)
+6. Misconfigured non-Redis cache/queue (PERF-07)
+
+---
+
+## 8. Prioritized remediation
+
+### P0 — do first (security correctness)
+
+1. **SEC-01** — Lock / re-scope all public `Patient` Livewire bindings; authorize on every read path.
+2. **SEC-02** — Add `therapist_id` to all case/session belonging checks (guard, export controller, export action).
+3. **SEC-05** — Same for appointment → injury attach.
+4. **SEC-04** — Patient-only phone fallback + link asserts.
+
+### P1 — high privacy / scale
+
+5. **SEC-03** — Redesign directory search privacy (mask, gate, audit).
+6. **PERF-01 / PERF-05** — Queue + chunk admin exports.
+7. **PERF-02** — SQL inactive-patients query + limit.
+8. **PERF-03 / PERF-04** — Injury + reminder indexes; sargable reminder SQL.
+
+### P2 — hardening & payload
+
+9. **SEC-07 / SEC-08 / SEC-09** — Whish authenticity, proxy CIDRs, CSP enforce.
+10. **SEC-06** — Contact-field encryption / searchable tokens.
+11. **PERF-07 / PERF-16** — Redis separation, deploy guards, `after_commit`.
+12. **PERF-08 / PERF-09 / PERF-10** — Shrink Livewire public state; paginate case history.
+13. **SEC-10 / SEC-11 / PERF-06 / PERF-12–15** — Uploads, waiting list, PDF caps, mail/broadcast/tmp cleanup.
+
+---
+
+## 9. Suggested verification after fixes
+
+| Area | How to verify |
+|---|---|
+| Livewire Patient swap | Feature test: tamper dehydrated patient key → expect 403/404 on medical-history sections |
+| Case belonging | Therapist A + shared patient user + B’s injury EncryptedId → case export must 403 |
+| Phone fallback | Search staff phone → empty / not-found; never linkable |
+| Admin export | Export 10k+ patients via queue; peak RSS below threshold |
+| Inactive list | `EXPLAIN` + assert SQL filter; PHP never holds full caseload |
+| Reminders | `EXPLAIN` for unsent batch; profile matching in SQL |
+| Proxies / CSP | Staging with real edge IPs; CSP enforce with report monitoring |
+
+---
+
+## 10. Appendix — key file map
+
+| Concern | Primary locations |
+|---|---|
+| Livewire Patient binding | `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php`, `…/Livewire/Patient*Section.php`, `PatientAppointmentsChain.php` |
+| Case belonging | `InjuryRepository::caseBelongsToPatient`, `PhysioCaseSessionGuard`, `PhysioExportController`, `GeneratePhysioExportAction` |
+| Directory search | `PatientSearchService` |
+| Appointment injury | `AppointmentService::create` |
+| Proxies / CSRF except | `bootstrap/app.php` |
+| Admin export | `AdminExportController`, `AdminPatientsExport`, `AdminPatientRepository` |
+| Inactive patients | `AnalyticsRepository::fetchInactivePatients` |
+| Reminder fan-out | `QueueFixedTimeAppointmentRemindersAction`, `routes/console.php` |
+| Injury indexes | `database/migrations/2026_04_29_000013_create_injuries_table.php` |
+| User encryption | `app/Domains/Users/Models/User.php` casts |
+
+---
+
+*End of independent broader-view security & performance audit.*

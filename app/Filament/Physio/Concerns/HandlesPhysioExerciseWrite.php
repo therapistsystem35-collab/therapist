@@ -8,8 +8,8 @@ use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
@@ -31,7 +31,7 @@ trait HandlesPhysioExerciseWrite
      */
     protected function deletePhysioExercise(int $id): array
     {
-        $exercise = Exercise::query()->find($id);
+        $exercise = app(ExerciseRepository::class)->findById($id);
 
         if ($exercise === null) {
             $this->notifyError('Exercise not found. This exercise may have been deleted. Refresh the page.');
@@ -79,7 +79,7 @@ trait HandlesPhysioExerciseWrite
      */
     protected function updatePhysioExercise(int $id, array $payload): array
     {
-        $exercise = Exercise::query()->find($id);
+        $exercise = app(ExerciseRepository::class)->findById($id);
 
         if ($exercise === null) {
             $this->notifyError('Exercise not found. This exercise may have been deleted. Refresh the page.');

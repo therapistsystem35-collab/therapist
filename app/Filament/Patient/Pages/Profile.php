@@ -13,6 +13,9 @@ use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Enums\UserRole;
@@ -94,20 +97,8 @@ class Profile extends Page
     #[Computed]
     public function visiblePatients(): Collection
     {
-        $userId = (int) auth()->id();
-
-        $guardianPatientIds = GuardianPatient::query()
-            ->active()
-            ->where('guardian_user_id', $userId)
-            ->pluck('patient_id');
-
-        return Patient::query()
-            ->with(['therapist.therapistProfile', 'user'])
-            ->where(function ($q) use ($userId, $guardianPatientIds): void {
-                $q->where('user_id', $userId)
-                    ->orWhereIn('id', $guardianPatientIds);
-            })
-            ->get();
+        return app(PatientPortalService::class)
+            ->listVisiblePatientsForViewer((int) auth()->id());
     }
 
     /**
@@ -185,11 +176,8 @@ class Profile extends Page
             return null;
         }
 
-        return GuardianPatient::query()
-            ->active()
-            ->where('guardian_user_id', (int) auth()->id())
-            ->where('patient_id', $patient->id)
-            ->first();
+        return app(PatientPortalService::class)
+            ->findActiveGuardianLink((int) auth()->id(), (int) $patient->id);
     }
 
     #[Computed]
@@ -403,9 +391,13 @@ class Profile extends Page
             return;
         }
 
-        $user->update([
-            'password' => $this->newPassword,
-        ]);
+        app(UpdateAuthenticatedUserPasswordAction::class)->execute(
+            $user,
+            UpdateAuthenticatedUserPasswordDTO::fromArray([
+                'password' => $this->newPassword,
+                'confirm_password' => $this->newPasswordConfirmation,
+            ]),
+        );
 
         $this->reset(['currentPassword', 'newPassword', 'newPasswordConfirmation']);
 

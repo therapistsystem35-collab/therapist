@@ -126,6 +126,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class,
         );
 
+        \Livewire\Livewire::component(
+            'app.filament.physio.patients.livewire.session-exercise-log-modal',
+            \App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class,
+        );
+
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
         });

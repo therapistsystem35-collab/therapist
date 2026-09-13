@@ -11,15 +11,15 @@ use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
-use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
-use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Pages\TemplatesList;
+use App\Filament\Physio\Templates\Concerns\ManagesTemplateDesignerFields;
+use App\Filament\Physio\Templates\Concerns\ManagesTemplateSurveyPreview;
 use App\Filament\Physio\Templates\TemplateDetails;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -27,9 +27,19 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Throwable;
 
+/**
+ * Custom template create/edit page.
+ *
+ * Remaining bulk is SurveyJS designer chrome + locked-field messaging (UI-only).
+ * Persistence/orchestration is via TemplateService + create/update Actions.
+ * Field-row + preview presentation live in ManagesTemplateDesignerFields /
+ * ManagesTemplateSurveyPreview.
+ */
 class EditTemplate extends Page
 {
     use DecryptsRouteIds;
+    use ManagesTemplateDesignerFields;
+    use ManagesTemplateSurveyPreview;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
 
@@ -51,24 +61,6 @@ class EditTemplate extends Page
     public bool $newTemplate_appliesToSession = false;
 
     public ?string $newTemplate_desc = null;
-
-    /** @var array<int, array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}> */
-    public array $newTemplate_fields = [];
-
-    /** @var array<string, mixed> */
-    public array $previewSurveyJson = [];
-
-    /** @var list<array<string, mixed>> */
-    #[Locked]
-    public array $previewNormalizedFields = [];
-
-    /** @var array<string, string> */
-    public array $previewFillErrors = [];
-
-    #[Locked]
-    public ?int $pendingRemoveFieldIndex = null;
-
-    public bool $showRemoveFieldModal = false;
 
     /** @var list<int>|null */
     private ?array $lockedFieldIdsCache = null;
@@ -153,218 +145,6 @@ class EditTemplate extends Page
         return $this->saveTemplate();
     }
 
-    /**
-     * @param  array<string, mixed>  $surveyJson
-     */
-    public function previewFromSurvey(array $surveyJson): void
-    {
-        $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
-        $this->previewTemplate();
-    }
-
-    public function updatedNewTemplateFields(mixed $value, ?string $key = null): void
-    {
-        if ($key === null || ! str_ends_with($key, '.type')) {
-            return;
-        }
-
-        $index = (int) explode('.', $key)[0];
-
-        if (($this->newTemplate_fields[$index]['type'] ?? '') === TemplateFieldType::Section->value) {
-            $this->newTemplate_fields[$index]['required'] = false;
-        }
-
-        if (
-            in_array($this->newTemplate_fields[$index]['type'] ?? '', TemplateFieldType::optionBearingValues(), true)
-            && ($this->newTemplate_fields[$index]['options'] ?? []) === []
-        ) {
-            $this->newTemplate_fields[$index]['options'] = [''];
-        }
-    }
-
-    public function addField(): void
-    {
-        $this->newTemplate_fields[] = $this->emptyFieldRow();
-    }
-
-    public function addFieldAfter(int $afterIndex): void
-    {
-        if (! isset($this->newTemplate_fields[$afterIndex])) {
-            return;
-        }
-
-        array_splice($this->newTemplate_fields, $afterIndex + 1, 0, [$this->emptyFieldRow()]);
-        $this->newTemplate_fields = array_values($this->newTemplate_fields);
-    }
-
-    public function removeField(int $index): void
-    {
-        if (! isset($this->newTemplate_fields[$index])) {
-            return;
-        }
-
-        unset($this->newTemplate_fields[$index]);
-        $this->newTemplate_fields = array_values($this->newTemplate_fields);
-    }
-
-    public function confirmRemoveField(int $index): void
-    {
-        if (! isset($this->newTemplate_fields[$index])) {
-            return;
-        }
-
-        $this->pendingRemoveFieldIndex = $index;
-        $this->showRemoveFieldModal = true;
-    }
-
-    public function closeRemoveFieldModal(): void
-    {
-        $this->pendingRemoveFieldIndex = null;
-        $this->showRemoveFieldModal = false;
-    }
-
-    public function performRemoveField(): void
-    {
-        if ($this->pendingRemoveFieldIndex === null) {
-            return;
-        }
-
-        $this->removeField($this->pendingRemoveFieldIndex);
-        $this->closeRemoveFieldModal();
-    }
-
-    public function pendingRemoveFieldLabel(): string
-    {
-        if ($this->pendingRemoveFieldIndex === null) {
-            return 'this question';
-        }
-
-        $label = trim((string) ($this->newTemplate_fields[$this->pendingRemoveFieldIndex]['label'] ?? ''));
-
-        return $label !== '' ? $label : 'Untitled question';
-    }
-
-    public function pendingRemoveFieldIsLocked(): bool
-    {
-        if ($this->pendingRemoveFieldIndex === null) {
-            return false;
-        }
-
-        return $this->fieldContentIsLocked($this->newTemplate_fields[$this->pendingRemoveFieldIndex] ?? []);
-    }
-
-    public function reorderField(int $fromIndex, int $toIndex): void
-    {
-        if ($fromIndex === $toIndex) {
-            return;
-        }
-
-        if (! isset($this->newTemplate_fields[$fromIndex]) || ! isset($this->newTemplate_fields[$toIndex])) {
-            return;
-        }
-
-        $fields = $this->newTemplate_fields;
-        $moved = array_splice($fields, $fromIndex, 1);
-        array_splice($fields, $toIndex, 0, $moved);
-
-        $this->newTemplate_fields = $fields;
-    }
-
-    public function addFieldOption(int $fieldIndex): void
-    {
-        if (! isset($this->newTemplate_fields[$fieldIndex])) {
-            return;
-        }
-
-        $this->newTemplate_fields[$fieldIndex]['options'][] = '';
-    }
-
-    public function removeFieldOption(int $fieldIndex, int $optionIndex): void
-    {
-        if (! isset($this->newTemplate_fields[$fieldIndex]['options'][$optionIndex])) {
-            return;
-        }
-
-        unset($this->newTemplate_fields[$fieldIndex]['options'][$optionIndex]);
-        $this->newTemplate_fields[$fieldIndex]['options'] = array_values(
-            $this->newTemplate_fields[$fieldIndex]['options'],
-        );
-    }
-
-    public function previewTemplate(): void
-    {
-        try {
-            $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
-        } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
-            $this->resetPreviewFill();
-
-            throw $exception;
-        }
-
-        $this->previewNormalizedFields = $fields;
-        $this->previewFillErrors = [];
-        $this->previewSurveyJson = (new SurveyJsTemplateMapper)->fromDraftFields(
-            $fields,
-            trim($this->newTemplate_name),
-        );
-
-        $this->dispatch('open-template-survey-preview', schema: $this->previewSurveyJson);
-    }
-
-    /**
-     * @param  array<string, mixed>  $surveyData
-     */
-    public function completePreviewFill(array $surveyData): void
-    {
-        if ($this->previewNormalizedFields === []) {
-            return;
-        }
-
-        $mapper = new SurveyJsTemplateMapper;
-        $answers = $mapper->toAnswerStrings($this->previewNormalizedFields, $surveyData);
-        $errors = [];
-
-        foreach ($this->previewNormalizedFields as $index => $field) {
-            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
-
-            if ($type === null || ! $type->isAnswerable()) {
-                continue;
-            }
-
-            try {
-                TemplateAnswerValidator::assert(
-                    $type,
-                    (bool) ($field['required'] ?? false),
-                    (string) ($field['label'] ?? ''),
-                    is_array($field['option_json'] ?? null) ? $field['option_json'] : null,
-                    $answers[$index] ?? '',
-                );
-            } catch (FormEntryAnswerCannotBeSavedException $exception) {
-                $errors[$mapper->fieldName($index)] = $exception->getMessage();
-            }
-        }
-
-        if ($errors !== []) {
-            $this->previewFillErrors = $errors;
-            $this->dispatch('template-survey-preview-errors', errors: $errors);
-
-            return;
-        }
-
-        $this->previewFillErrors = [];
-        $this->notifySuccess('Preview looks valid.');
-        $this->resetPreviewFill();
-        $this->dispatch('close-template-survey-preview');
-    }
-
-    public function resetPreviewFill(): void
-    {
-        $this->previewSurveyJson = [];
-        $this->previewNormalizedFields = [];
-        $this->previewFillErrors = [];
-    }
-
     public function saveTemplate(): void
     {
         try {
@@ -387,7 +167,12 @@ class EditTemplate extends Page
 
                 $message = 'Template created.';
             } else {
-                $existingTemplate = Template::query()->findOrFail($this->templateId);
+                $existingTemplate = $this->templateService->findVisibleToTherapist(
+                    (int) $this->templateId,
+                    (int) auth()->id(),
+                );
+
+                abort_unless($existingTemplate !== null, 404);
                 $this->authorize('update', $existingTemplate);
 
                 $template = $this->updateAction->execute(new UpdateCustomTemplateData(
@@ -511,19 +296,6 @@ class EditTemplate extends Page
         return TemplatesList::getUrl(panel: 'physio');
     }
 
-    public function summaryTotalQuestions(): int
-    {
-        return count($this->newTemplate_fields);
-    }
-
-    public function summaryRequiredQuestions(): int
-    {
-        return count(array_filter(
-            $this->newTemplate_fields,
-            static fn (array $field): bool => (bool) ($field['required'] ?? false),
-        ));
-    }
-
     public function isEditing(): bool
     {
         return $this->templateId !== null;
@@ -540,48 +312,7 @@ class EditTemplate extends Page
         ], panel: 'physio');
     }
 
-    public function fieldsAreLocked(): bool
-    {
-        if (! $this->isEditing()) {
-            return false;
-        }
-
-        $template = $this->currentTemplate();
-
-        if ($template === null) {
-            return false;
-        }
-
-        return ! $this->templateService->canMutateCustomTemplateFields($template, (int) auth()->id());
-    }
-
-    public function lockedFieldsMessage(): string
-    {
-        $count = $this->lockedFieldsUsageCount();
-
-        $reference = match (true) {
-            $count === 1 => '1 existing patient entry references some of these questions',
-            $count > 1 => "{$count} existing patient entries reference some of these questions",
-            default => 'Existing filled patient entries reference some of these questions',
-        };
-
-        return "{$reference}, so their wording and type are locked to protect that data. "
-            .'You can still add new questions, reorder any question, and delete one — '
-            .'deleting a question that already has answers archives it instead of removing it, so its answer history is kept.';
-    }
-
-    public function fieldContentIsLocked(array $field): bool
-    {
-        $fieldId = $field['id'] ?? null;
-
-        if ($fieldId === null) {
-            return false;
-        }
-
-        return in_array((int) $fieldId, $this->lockedFieldIds(), true);
-    }
-
-    private function lockedFieldsUsageCount(): int
+    protected function lockedFieldsUsageCount(): int
     {
         $template = $this->currentTemplate();
 
@@ -597,7 +328,7 @@ class EditTemplate extends Page
     /**
      * @return list<int>
      */
-    private function lockedFieldIds(): array
+    protected function lockedFieldIds(): array
     {
         if ($this->lockedFieldIdsCache !== null) {
             return $this->lockedFieldIdsCache;
@@ -662,64 +393,16 @@ class EditTemplate extends Page
         $this->newTemplate_appliesToCase = (bool) $template->applies_to_case;
         $this->newTemplate_appliesToSession = (bool) $template->applies_to_session;
         $this->newTemplate_desc = $template->desc;
-        $this->newTemplate_fields = $template->fields
-            ->map(fn ($field): array => $this->fieldRowFromModel($field))
-            ->values()
-            ->all();
+        $this->newTemplate_fields = $this->templateService->builderFieldRowsFromTemplate($template);
     }
 
-    private function currentTemplate(): ?Template
+    protected function currentTemplate(): ?Template
     {
         if ($this->templateId === null) {
             return null;
         }
 
         return $this->templateService->findVisibleToTherapist($this->templateId, (int) auth()->id());
-    }
-
-    /**
-     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
-     */
-    private function emptyFieldRow(): array
-    {
-        return [
-            'id' => null,
-            'label' => '',
-            'type' => TemplateFieldType::Text->value,
-            'required' => false,
-            'options' => [],
-            'scale_min' => 0,
-            'scale_max' => 10,
-            'scale_step' => 1,
-        ];
-    }
-
-    /**
-     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
-     */
-    private function fieldRowFromModel($field): array
-    {
-        $row = $this->emptyFieldRow();
-        $optionJson = is_array($field->option_json) ? $field->option_json : [];
-        $row['id'] = (int) $field->id;
-        $row['label'] = (string) $field->label;
-        $row['type'] = (string) $field->type;
-        $row['required'] = (bool) $field->required;
-
-        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsOptions()) {
-            $row['options'] = array_values(array_filter(
-                array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
-                static fn (string $option): bool => $option !== '',
-            ));
-        }
-
-        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsScaleConfig()) {
-            $row['scale_min'] = (int) ($optionJson['min'] ?? 0);
-            $row['scale_max'] = (int) ($optionJson['max'] ?? 10);
-            $row['scale_step'] = max(1, (int) ($optionJson['step'] ?? 1));
-        }
-
-        return $row;
     }
 
     private function atLeastOneAppliesToRule(): \Closure

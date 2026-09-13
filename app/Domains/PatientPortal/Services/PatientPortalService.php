@@ -15,21 +15,170 @@ use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientDocumentRepository;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientPortalService
 {
     public function __construct(
         private readonly PatientPortalRepository $repository,
+        private readonly PatientDocumentRepository $patientDocumentRepository,
         private readonly AuditLogService $auditLogService,
         private readonly PatientPortalActivationService $activationService,
         private readonly AccountActivationService $accountActivationService,
         private readonly NotificationService $notificationService,
         private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
+
+    /**
+     * @return EloquentCollection<int, Patient>
+     */
+    public function listVisiblePatientsForViewer(int $viewerUserId): EloquentCollection
+    {
+        return $this->repository->listVisiblePatientsForViewer($viewerUserId);
+    }
+
+    public function findPatientWithUser(int $patientId): Patient
+    {
+        return $this->repository->findWithUser($patientId);
+    }
+
+    public function findActiveGuardianLink(int $guardianUserId, int $patientId): ?GuardianPatient
+    {
+        return $this->repository->findActiveGuardianLink($guardianUserId, $patientId);
+    }
+
+    /**
+     * Patient relationship ids with at least one open (active) injury for that therapist.
+     *
+     * @param  EloquentCollection<int, Patient>|Collection<int, Patient>  $patients
+     * @return list<int>
+     */
+    public function activeRelationshipPatientIds(EloquentCollection|Collection $patients): array
+    {
+        if ($patients->isEmpty()) {
+            return [];
+        }
+
+        $pairs = $patients
+            ->filter(fn (Patient $patient): bool => $patient->therapist !== null)
+            ->map(fn (Patient $patient): array => [
+                'patient_id'        => (int) $patient->id,
+                'user_id'           => (int) $patient->user_id,
+                'therapist_user_id' => (int) $patient->therapist->id,
+            ])
+            ->values()
+            ->all();
+
+        if ($pairs === []) {
+            return [];
+        }
+
+        $activeKeys = $this->repository->activeInjuryPairKeys($pairs)->flip();
+
+        return collect($pairs)
+            ->filter(fn (array $pair): bool => $activeKeys->has($pair['user_id'].'|'.$pair['therapist_user_id']))
+            ->pluck('patient_id')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  EloquentCollection<int, Patient>|Collection<int, Patient>  $patients
+     */
+    public function totalFilesCountForPatients(EloquentCollection|Collection $patients): int
+    {
+        $userIds = $patients
+            ->pluck('user_id')
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        return $this->patientDocumentRepository->countForUserIds($userIds);
+    }
+
+    /**
+     * @param  EloquentCollection<int, Patient>|Collection<int, Patient>  $patients
+     * @return Collection<int, array{notice: Notification, patient: Patient}>
+     */
+    public function pendingCareTeamNoticesForPatients(
+        EloquentCollection|Collection $patients,
+        int $viewerUserId,
+    ): Collection {
+        if ($patients->isEmpty()) {
+            return collect();
+        }
+
+        $recipientUserIds = $patients
+            ->pluck('user_id')
+            ->map(fn ($id): int => (int) $id)
+            ->push($viewerUserId)
+            ->unique()
+            ->values()
+            ->all();
+
+        return $this->repository->unreadTherapistLinkedNoticesForUsers($recipientUserIds)
+            ->map(function (Notification $notice) use ($patients): ?array {
+                $patient = $patients->first(
+                    fn (Patient $row): bool => (int) $row->therapist?->id === (int) $notice->from_user_id,
+                );
+
+                if ($patient === null || $patient->care_team_notice_dismissed_at !== null) {
+                    return null;
+                }
+
+                return [
+                    'notice'  => $notice,
+                    'patient' => $patient,
+                ];
+            })
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * @param  EloquentCollection<int, Patient>|Collection<int, Patient>  $patients
+     * @return array<int, int>  keyed by patient id
+     */
+    public function injuryCountsByPatientId(EloquentCollection|Collection $patients): array
+    {
+        if ($patients->isEmpty()) {
+            return [];
+        }
+
+        $pairs = $patients->map(fn (Patient $p): array => [
+            'patient_id'   => (int) $p->id,
+            'user_id'      => (int) $p->user_id,
+            'therapist_id' => (int) $p->therapist_id,
+        ])->values()->all();
+
+        $counts = $this->repository->injuryCountsByUserTherapistPairs(
+            array_map(
+                static fn (array $pair): array => [
+                    'user_id' => $pair['user_id'],
+                    'therapist_id' => $pair['therapist_id'],
+                ],
+                $pairs,
+            ),
+        );
+
+        return collect($pairs)->mapWithKeys(fn (array $pair): array => [
+            $pair['patient_id'] => (int) ($counts->get($pair['user_id'].'|'.$pair['therapist_id'])?->cnt ?? 0),
+        ])->all();
+    }
+
+    public function dismissCareTeamNotice(int $patientId, int $actorUserId): void
+    {
+        abort_unless($this->repository->userOwnsPatient($actorUserId, $patientId), Response::HTTP_FORBIDDEN);
+
+        $this->repository->dismissCareTeamNoticeIfUnset($patientId, now());
+    }
 
     public function approveReportsAccess(int $patientId, int $userId): void
     {

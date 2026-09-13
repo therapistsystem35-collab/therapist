@@ -6,18 +6,21 @@
 
 **Method:** Code-only scan of `app/`, `resources/views/filament/` scale, providers, and Filament/Livewire surfaces. **No prior checkpoint docs were used as inputs.** Findings below are from live tree evidence.
 
-**Status legend:** ✅ done · ⚠️ remaining / open
+**Status legend:** ✅ done · ⚠️ remaining / open · ⏭️ skipped / defer
 
-**Inventory snapshot (working tree — live rescan 2026-09-13):**
+**Inventory snapshot (working tree — live rescan 2026-09-13 #2):**
 
 | Layer | Count |
 |-------|------:|
-| Domain Actions | ~143 |
-| Domain Services | ~71+ |
+| Top-level Domains | **18** |
+| Domain Actions | **114** |
+| Domain Services | **80** |
+| Domain Repositories | **51** (concrete; no `I*Repository`) |
 | PHP interfaces under `app/` | **3** polymorphic only (`IMessageChannel`, `ISubscriptionPaymentGateway`, `ITurnstileService`) + Notifications event contracts |
-| Filament PHP LOC | ~36k across ~120 files |
+| Filament PHP LOC | ~**36k** across ~**137** files |
 | Filament `Resource` classes | **0** |
-| Heuristic residual pass-through Actions | **0** open wave (Finding 10 ✅ folded ~27) |
+| Heuristic residual pure pass-through Actions | **0** open wave (Finding 10 ✅); thin NameCasing wrappers remain (Finding 12) |
+| Tracked category-E cross-domain imports | **65** (allowlist **64** — **1** drift, Finding 12) |
 
 ---
 
@@ -31,8 +34,9 @@ The current pragmatic Laravel + DDD shape (Actions / Services / Repositories / E
 
 1. ✅ Finish residual cleanup from the interface-deletion track (naming grammar, empty stub ServiceProviders, light domain merges). ✅ `IPasswordRecoveryService` removed.
 2. ✅ Pass-through Action clusters collapsed (Findings 2 + 10); Discount stack collapsed.
-3. ⚠️ **Residual fat Filament Concerns / Eloquent-in-Pages** (Finding 7) — major god-pages already thinned; Phase 18 + portal/exercise queries remain.
+3. ⚠️ **Residual fat Filament composition / Eloquent-in-Pages** (Finding 7 + Finding 12 composed-LOC) — major god-pages already thinned; Phase 18 + portal/exercise twins remain.
 4. ✅ **Shared-kernel discipline** — `SystemLoggings` → `Core/Audit`; billing out of `TherapistService` into orchestrator Actions.
+5. ⚠️ **Small Option-B leftovers** (Finding 12): category-E allowlist drift; Admin↔Physio Exercise twins; optional NameCasing Action wrappers.
 
 That is incremental architecture discipline inside Option B, not a different architecture.
 
@@ -219,16 +223,34 @@ Cross-track: `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md
 
 ### Still largest / remaining fat ⚠️
 
+**Single-file LOC (live 2026-09-13 #2):**
+
 | LOC | Path | Note |
 |----:|------|------|
-| 944 | `Physio/Patients/Livewire/CaseSessionPanel.php` | ✅ island pattern; ⚠️ still large (Phase 18 sub-components) |
-| 846 | `Physio/Concerns/ManagesAddPatientModal.php` | ⚠️ Physio-side; Admin twin exists (`AdminPatientModal`) — full unify optional |
-| 803 | `Admin/Pages/Therapist/Therapists.php` | ⚠️ list surface still fat |
-| 792 | `Physio/Concerns/ManagesAppointmentBooking.php` | ⚠️ booking concern (Phase 10 split calendar vs modal partially done) |
-| 757 | `Physio/Patients/Concerns/ManagesAssignedTemplates.php` | ⚠️ Concern |
-| 740 | `Physio/Templates/EditTemplate.php` | ⚠️ template editor |
-| 629 | `Physio/Patients/Concerns/ManagesPatientCaseFieldModals.php` | ✅ extracted island; still sizable UI |
-| 592 | `Physio/Patients/Concerns/ManagesSubjectiveOverview.php` | ✅ split remnant; still sizable UI |
+| 765 | `Physio/Livewire/Concerns/ManagesAppointmentBooking.php` | ⚠️ booking concern (calendar/modal) |
+| 764 | `Physio/Concerns/ManagesIncomeStatementTransactions.php` | ✅ island; still large |
+| 752 | `Physio/Patients/Livewire/CaseSessionPanel.php` | ✅ island; ⚠️ Phase 18 sub-components |
+| 712 | `Admin/Pages/SubscriptionPlans.php` | ⚠️ admin catalog surface |
+| 711 | `Admin/Concerns/ManagesAdminPatientModal.php` | ⚠️ Admin twin of Physio add-patient |
+| 687 | `Physio/Pages/PatientsList.php` | ✅ thinned; still sizable |
+| 672 | `Physio/Concerns/ManagesPhysioSettingsReminders.php` | ⚠️ settings tab remnant |
+| 654 | `Admin/Pages/Templates.php` | ⚠️ admin templates |
+| 652 | `Physio/Patients/Pages/PatientCaseDetail.php` | ✅ thinned page; see composed LOC |
+| 629 | `Physio/Patients/Concerns/ManagesPatientCaseFieldModals.php` | ✅ extracted island; still sizable |
+
+**Composed surfaces (page + used Concerns — the real size signal):**
+
+| ~Effective LOC | Surface |
+|---------------:|---------|
+| ~2350 | `PatientCaseDetail` + assigned templates / documents / field modals / fill modal |
+| ~2277 | `PatientMedicalHistory` + clinical-history Concerns + documents |
+| ~1992 | `PatientSubjectiveInfo` + overview / clinical / booking / activation |
+| ~1907 | Physio `Settings` + locations / profile / reminders / security |
+| ~1829 | Admin `TherapistDetails` + profile / quota / subscription / WhatsApp |
+| ~1476 | `IncomeStatement` + transactions concern |
+| ~1444 | Physio `Appointments` + detail / legacy calendar |
+
+Page-only LOC understates maintainability cost — prefer measuring **composed** LOC when prioritizing splits.
 
 ### What is already good ✅
 
@@ -330,10 +352,49 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 | Empty stub providers? | ✅ PublicIntake / Analytics / Backup providers retain real boot work |
 | Discount Action+Service theatre? | ✅ Collapsed — `PlanDetails` uses `DiscountSubscriptionPlanRepository` for trivial writes |
 | Thin Service→Repo (no rules) | ⏭️ **Skipped for now** — `PatientDocumentService` stays as read/row-write/signed-URL façade; outer `*FileAction` owns quota/audit. Collapse only if upload/delete is rewritten |
-| Fat UI | ⚠️ Partial — major god-pages thinned (Finding 7); residual Concerns + Eloquent-in-Pages + Phase 18 |
+| Fat UI | ⚠️ Partial — see Finding 7 + Finding 12a composed LOC |
 | Pass-through Actions | ✅ Wave 2 folded — Finding 10 (~27 Actions deleted; callers → Services) |
-| Raw Eloquent in Pages | ⚠️ Patient `Reports`/`Profile` + Exercise detail twins heaviest — Finding 7 |
+| Raw Eloquent in Pages | ⚠️ Patient `CaseDetail`/`TherapistDetail` mounts + exercise authorize loads — Finding 7 / P2 #10 |
 | Hard-coded patient folders | ⚠️ `PatientFolderStore::all()` stub ids until persistence (sample docs emptied ✅) |
+| Follow-up rescan | → **Finding 12** |
+
+---
+
+## Finding 12 — Independent rescan #2 (2026-09-13) ⚠️ / ✅
+
+**Question re-asked:** Can this branch’s code be simplified by adopting a **different** architecture?
+
+**Method:** Fresh code-only scan of `app/` (Domains + Filament sizes + interface/DTO/Queries folders + category-E scanner vs allowlist). Prior checkpoint prose not used as evidence.
+
+### Verdict ✅
+
+**No — do not switch architectures.** Live tree still matches pragmatic Option B:
+
+| Alternative | Worth it? | Live evidence |
+|-------------|-----------|---------------|
+| Modular monolith / Laravel modules | **No** | 18 domain folders; no `modules/` package; packaging would not shrink composed Filament |
+| Full hexagonal / ports on every Service | **No** | Only 3 polymorphic `I*`; **0** `I*Repository` / 1:1 `I*Service` |
+| CQRS + event sourcing | **No** | **0** `Queries/` / aggregates / event-store; Events are workflow/audit hooks |
+| Filament Resources everywhere | **No** | **0** Resources; UI is custom Pages + Concerns + islands |
+| Drop Domains → transaction scripts | **No** | Multi-step Actions still earn keep; pass-through waves ✅ |
+
+### What is still simplifiable (same Option B)
+
+| ID | Severity | Finding | Evidence | Prefer |
+|----|----------|---------|----------|--------|
+| **12a** | High | **Composed** Filament surfaces still huge after page thin-down | `PatientCaseDetail` ~2350, `PatientMedicalHistory` ~2277, Settings ~1907 (page+traits) | Continue Phase 18+ islands; measure composed LOC (Finding 7) |
+| **12b** | Medium | Admin↔Physio **Exercise** twins | `Admin/Pages/Exercises.php` ~533 vs Physio ~474; `ExerciseDetails` ~529 vs ~470 | Shared Filament Concerns / Presenters — **not** Resources |
+| **12c** | Medium | Category-E **allowlist drift** (1 new) | Live tracked **65** vs allowlist **64**: `PatientPortal` → `Patients\Repositories\PatientDocumentRepository` in `PatientPortalService.php` | Route via `PatientDocumentService` **or** document + allowlist if intentional — do not invent ports |
+| **12d** | Low | Residual **NameCasing / thin Action** wrappers | `Create/UpdateTherapistLocationAction` (trim → Service); Template `Create/Update*TemplateAction`; trivial Users Actions (`AssignUserRoleAction`, password update) | Fold to Service when touched; trivial one-field updates may stay Eloquent |
+| **12e** | Low / skip | Clinical-history **Services** are thin façades | `MedicalHistoryService` / `MedicationService` / `SurgicalHistoryService` / `RehabilitationService` (~78–101 LOC, mostly repo forwards) after Finding 2 Action collapse | Same stance as `PatientDocumentService` (Finding 11 skipped) — keep as Page API façade |
+
+### Explicit non-findings (do not chase)
+
+- **Notifications / Settings / Storage / AccountActivation** Service imports across domains — intentionally **excluded** by `CrossDomainImportScanner` as hubs/infra (not new illegal coupling).
+- **Observers / query-in-accessors / VO folders / ES** — still healthy / absent (Finding 9).
+- Pure pass-through Action waves — still ✅ (Finding 10).
+
+**Architecture implication:** Remaining value is Option B execution debt (UI composition, twin dedupe, one allowlist edge), **not** a different architecture.
 
 ---
 
@@ -347,9 +408,10 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 | Transaction scripts with no Domains | **No** | — |
 | Filament Resources everywhere | **No** | — |
 | Collapse Action+Service for trivial mutations | **Yes** | ✅ Finding 2 + Discount + Finding 10 wave 2 done |
-| Split god Pages → Livewire islands | **Yes** | ✅ major pages done (Finding 7); ⚠️ residual Concerns / Phase 18 / Eloquent-in-Pages |
+| Split god Pages → Livewire islands | **Yes** | ✅ major pages done (Finding 7); ⚠️ composed LOC + Phase 18 / twins (Finding 12) |
 | Finish 1:1 interface deletion | **Yes** | ✅ complete |
 | Light domain merges (marketing / analytics / backups) | **Optional** | ✅ done (Finding 6) |
+| Eventize all hub Service calls (Notifications/Storage) | **No** | Scanner hubs by design; only non-hub category-E (Finding 12c) |
 
 ---
 
@@ -370,17 +432,19 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 ### P2 — Presentation maintainability
 
-8. ⚠️ Continue splitting remaining fat Concerns (`ManagesAssignedTemplates`, booking, `CaseSessionPanel` sub-islands; Admin `Therapists` list) — fat-pages Phase 18+.
-9. ⚠️ Deeper Admin↔Physio share for add-patient / exercise mapping (twins exist: `PhysioPatientModal` / `AdminPatientModal`; not one shared component).
-10. ⚠️ Move raw Eloquent out of Patient portal `Reports`/`Profile` + Admin/Physio `ExerciseDetails`; persist or replace `PatientFolderStore` stub folder catalog.
+8. ⚠️ Continue splitting remaining fat Concerns / composed surfaces (`CaseSessionPanel`, booking, medical-history stack, Admin `SubscriptionPlans`) — fat-pages Phase 18+; prefer **composed** LOC (Finding 12a).
+9. ⚠️ Deeper Admin↔Physio share for add-patient **and Exercises/ExerciseDetails** twins (Finding 12b).
+10. ⚠️ Move raw Eloquent out of Patient portal mounts (`CaseDetail` / `TherapistDetail`) + Admin/Physio exercise authorize loads; persist or replace `PatientFolderStore` stub folder catalog.
+11. ⚠️ Fix category-E drift: `PatientPortalService` → `PatientDocumentRepository` (Finding 12c) — Service façade or allowlist with §6 note.
+12. ⏭️ Optional when touched: fold NameCasing location/template Actions; leave clinical-history thin Services (Finding 12d/e).
 
 **Fat Filament already done (do not re-open):** ✅ TherapistDetails, Settings, PatientsList, PatientCaseDetail, IncomeStatement, Admin Patients page thin-down; subjective god-Concern split; fat-pages Phases 0–17.
 
 ### P3 — Shared-kernel discipline
 
-11. ✅ Relocate `SystemLoggings` → `App\Core\Audit`; WhatsApp usage analytics → `Analytics\Admin`.
-12. ✅ Create + update billing on orchestrator Actions; `TherapistService` no longer owns payment gateway.
-13. ✅ Merge public-intake micro-domains (`PublicIntake`); unify Analytics pair (`Analytics/{Physio,Admin}`); move Backups → `Core/Backup`.
+13. ✅ Relocate `SystemLoggings` → `App\Core\Audit`; WhatsApp usage analytics → `Analytics\Admin`.
+14. ✅ Create + update billing on orchestrator Actions; `TherapistService` no longer owns payment gateway.
+15. ✅ Merge public-intake micro-domains (`PublicIntake`); unify Analytics pair (`Analytics/{Physio,Admin}`); move Backups → `Core/Backup`.
 
 ---
 
@@ -388,8 +452,8 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 | Question | Answer |
 |----------|--------|
-| Can this branch’s code still be simplified? | **Yes** — residual fat Concerns + Eloquent-in-Pages (Finding 7); Finding 10 pass-throughs done. |
-| By adopting a **different** architecture? | **No** — not modular packages, not CQRS/ES, not Resources-everywhere, not dropping Domains. |
-| What would actually simplify further? | ⚠️ Same Option B: finish remaining Concerns / portal+exercise queries; optional Phase 18. |
+| Can this branch’s code still be simplified? | **Yes** — composed Filament surfaces + Exercise twins + Eloquent-in-Pages + 1 category-E drift (Findings 7 + 12). |
+| By adopting a **different** architecture? | **No** — not modular packages, not CQRS/ES, not Resources-everywhere, not dropping Domains, not ports-on-everything. |
+| What would actually simplify further? | ⚠️ Same Option B: split by **composed** LOC; share Exercise twins; fix `PatientDocumentRepository` coupling; optional thin-Action cleanup when touched. |
 
-**Bottom line:** Independent rescan confirms the branch does **not** need a new architecture. Domain/provider/interface/shared-kernel waves are largely ✅. Remaining value is **residual Filament Concern decomposition and Eloquent-out-of-Pages** (Finding 7).
+**Bottom line:** Independent rescan #2 confirms the branch does **not** need a new architecture. Domain/provider/interface/shared-kernel/pass-through waves are largely ✅. Remaining value is **Filament composition + twin dedupe + one allowlisted coupling edge** inside Option B.

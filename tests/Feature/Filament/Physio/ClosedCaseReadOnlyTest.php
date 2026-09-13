@@ -10,6 +10,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -184,24 +185,28 @@ describe('Closed case read-only — session panel', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(CaseSessionPanel::class, [
+        $params = [
             'patientId' => (int) $patient->id,
             'caseId' => (int) $case->id,
             'sessionId' => (int) $session->id,
-        ])
+        ];
+
+        Livewire::test(CaseSessionPanel::class, $params)
             ->assertSuccessful()
             ->assertDontSee('Add Payment')
             ->call('editSession')
             ->assertNotified()
             ->call('saveSession')
             ->assertNotified()
-            ->call('saveExercise')
-            ->assertNotified()
             ->call('openAssignTemplateModal')
             ->set('assignPickerTemplateId', 1)
             ->call('assignSelectedTemplate')
             ->assertNotified()
             ->call('persistFillAnswer', 1, 'blocked');
+
+        Livewire::test(SessionExerciseLogModal::class, $params)
+            ->call('saveExercise')
+            ->assertNotified();
     });
 });
 

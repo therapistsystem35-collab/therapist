@@ -9,7 +9,7 @@ use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
-use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
@@ -127,12 +127,7 @@ class ExerciseDetails extends Page
 
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $exercise = Exercise::query()
-            ->with([
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->withCount('sessionExercises')
-            ->find($exerciseId);
+        $exercise = app(ExerciseRepository::class)->findForPhysioDetails($exerciseId);
 
         if ($exercise === null || ! auth()->user()->can('view', $exercise)) {
             abort(404);
@@ -179,7 +174,7 @@ class ExerciseDetails extends Page
             return;
         }
 
-        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
         $this->validate(
@@ -239,7 +234,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $exercise = Exercise::query()->findOrFail((int) $this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail((int) $this->exerciseId);
         $this->authorize('update', $exercise);
 
         $document = app(ExerciseDocumentService::class)->findById($documentId);

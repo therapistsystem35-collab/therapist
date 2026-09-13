@@ -79,9 +79,35 @@ class ExerciseRepository
         return Exercise::query()->find($id);
     }
 
+    public function findByIdOrFail(int $id): Exercise
+    {
+        return Exercise::query()->findOrFail($id);
+    }
+
     public function findByIdForUpdate(int $id): ?Exercise
     {
         return Exercise::query()->lockForUpdate()->find($id);
+    }
+
+    public function findForAdminDetails(int $id): ?Exercise
+    {
+        return Exercise::query()
+            ->withCount(['images', 'documents', 'sessionExercises'])
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+            ])
+            ->find($id);
+    }
+
+    public function findForPhysioDetails(int $id): ?Exercise
+    {
+        return Exercise::query()
+            ->with([
+                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+            ])
+            ->withCount('sessionExercises')
+            ->find($id);
     }
 
     /**

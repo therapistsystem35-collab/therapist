@@ -858,13 +858,9 @@
 
     <section id="appt-week-agenda" class="appt-week-agenda" aria-label="Weekly appointment agenda" wire:ignore hidden></section>
 
-    @if(app()->runningUnitTests())
-        @include('filament.physio.pages.partials.appointment-form-modal')
-    @else
-        <div>
-            @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal'))
-        </div>
-    @endif
+    <div>
+        @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal'))
+    </div>
 
     <x-form-modal
         title="Appointment legends"
