@@ -15,6 +15,7 @@ return [
     App\Providers\AdminAnalyticsServiceProvider::class,
     App\Providers\FinanceServiceProvider::class,
     App\Providers\ContactServiceProvider::class,
+    App\Providers\CompanyExpensesServiceProvider::class,
     App\Providers\TherapistLeadsServiceProvider::class,
     App\Providers\WaitingListServiceProvider::class,
     App\Domains\Notifications\Providers\NotificationServiceProvider::class,

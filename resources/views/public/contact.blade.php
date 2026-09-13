@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('public.partials.site-verification')
     <meta name="theme-color" content="#0A1F2E">
     <title>{{ __('public/contact.meta_title') }}</title>
     @include('partials.favicon')
@@ -29,17 +30,7 @@
     <link rel="alternate" hreflang="en" href="{{ url('/en/contact') }}">
     <link rel="alternate" hreflang="ar" href="{{ url('/ar/contact') }}">
     <link rel="alternate" hreflang="x-default" href="{{ url('/en/contact') }}">
-    <script type="application/ld+json" nonce="{{ $cspNonce }}">
-    {
-        "@@context": "https://schema.org",
-        "@@type": "Organization",
-        "name": "TheraLink",
-        "url": @json(rtrim((string) config('app.url'), '/')),
-        "logo": @json(asset('Images/Logo-dashboards.webp')),
-        {{-- add verified social/profile URLs here --}}
-        "sameAs": []
-    }
-    </script>
+    @include('public.partials.organization-json-ld')
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}"

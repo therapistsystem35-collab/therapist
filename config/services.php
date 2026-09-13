@@ -77,4 +77,20 @@ return [
         ),
     ],
 
+    'google' => [
+        'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    ],
+
+    'bing' => [
+        'site_verification' => env('BING_SITE_VERIFICATION'),
+    ],
+
+    'theralink' => [
+        'social_links' => array_values(array_filter([
+            env('THERALINK_LINKEDIN_URL'),
+            env('THERALINK_FACEBOOK_URL'),
+            env('THERALINK_INSTAGRAM_URL'),
+        ], static fn (?string $url): bool => filled($url))),
+    ],
+
 ];

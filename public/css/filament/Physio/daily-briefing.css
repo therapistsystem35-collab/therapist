@@ -15,12 +15,20 @@
 .physio-daily-briefing__backdrop {
     position: fixed;
     inset: 0;
-    z-index: 80;
+    z-index: 100;
     display: flex;
     justify-content: flex-end;
     align-items: stretch;
+    overflow: hidden;
+    overscroll-behavior: none;
     background-color: rgba(15, 23, 42, 0.4);
     animation: physio-briefing-backdrop-in 0.2s ease-out;
+}
+
+html:has(.physio-daily-briefing__backdrop),
+html:has(.physio-daily-briefing__backdrop) body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
 }
 
 @keyframes physio-briefing-backdrop-in {
@@ -37,7 +45,10 @@
     flex-direction: column;
     width: min(28rem, 100%);
     max-width: 100%;
-    min-height: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
     background: var(--briefing-surface);
     box-shadow: var(--briefing-shadow);
     animation: physio-briefing-panel-in 0.28s ease-out;
@@ -107,11 +118,32 @@
 
 .physio-daily-briefing__body {
     flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--briefing-primary) transparent;
+}
+
+.physio-daily-briefing__body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.physio-daily-briefing__body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.physio-daily-briefing__body::-webkit-scrollbar-thumb {
+    background: var(--briefing-primary);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
 }
 
 .physio-daily-briefing__greeting {
@@ -322,8 +354,9 @@
 
 .physio-daily-briefing__footer {
     flex-shrink: 0;
-    padding: 1rem 1.25rem 1.25rem;
+    padding: 1rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
     border-top: 1px solid var(--briefing-border);
+    background: var(--briefing-surface);
 }
 
 .physio-daily-briefing__got-it {
