@@ -109,7 +109,10 @@ trait ManagesTemplateFillModal
         $this->fillIsDirty = false;
         $this->fillAnswerSaveQueue()->reset();
 
-        $this->dispatch('open-fill-template-modal');
+        $this->dispatch(
+            'open-fill-template-modal',
+            context: $this->fillTemplateModalContext(),
+        );
     }
 
     public function resetFillTemplateModal(): void
@@ -122,7 +125,23 @@ trait ManagesTemplateFillModal
         $this->fillSavedIndicator = false;
         $this->fillIsDirty = false;
         $this->fillAnswerSaveQueue()->reset();
-        $this->dispatch('close-fill-template-modal');
+        $this->dispatch(
+            'close-fill-template-modal',
+            context: $this->fillTemplateModalContext(),
+        );
+    }
+
+    /**
+     * Alpine open/close listeners filter on this so case Page and session
+     * island do not both react to the shared fillTemplateModal store.
+     */
+    protected function fillTemplateModalContext(): string
+    {
+        if (method_exists($this, 'templateAssignmentContext')) {
+            return (string) $this->templateAssignmentContext();
+        }
+
+        return 'case';
     }
 
     public function fillSaveStatusKey(): string

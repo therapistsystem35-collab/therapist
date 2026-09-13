@@ -27,9 +27,9 @@
     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
-    x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
-    x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="window.theralinkBodyScrollLock?.syncOwner('session-templates-{{ $sessionId }}', (assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))"
+    x-on:open-fill-template-modal.window="if (($event.detail.context ?? null) === 'session') { $nextTick(() => { $store.fillTemplateModal.openFor('session') }) }"
+    x-on:close-fill-template-modal.window="if (($event.detail.context ?? null) === 'session') { $store.fillTemplateModal.closeFor('session') }"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('session-templates-{{ $sessionId }}', (assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.isOpenFor('session'))))"
 >
 @include('filament.physio.patients.partials.fill-template-modal-store')
 

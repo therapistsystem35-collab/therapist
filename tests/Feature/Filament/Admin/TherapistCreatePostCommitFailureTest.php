@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -13,7 +12,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Filament\Notifications\Notification;
 use Livewire\Livewire;
-use Mockery\MockInterface;
+use RuntimeException;
 
 /**
  * @return array<string, mixed>
@@ -93,18 +92,14 @@ describe('Therapist create post-commit failure handling', function (): void {
         $logs = listenForLogBullEntries();
         $auditCalls = 0;
 
-        $this->mock(AuditLogService::class, function (MockInterface $mock) use (&$auditCalls): void {
-            $mock->shouldReceive('log')
-                ->twice()
-                ->andReturnUsing(function () use (&$auditCalls): AuditLog {
-                    $auditCalls++;
+        AuditLog::creating(static function () use (&$auditCalls): void {
+            $auditCalls++;
 
-                    if ($auditCalls === 1) {
-                        throw new RuntimeException('audit failed for patient@example.test');
-                    }
-
-                    return new AuditLog;
-                });
+            // First post-commit audit (`therapist.created`) must fail; the
+            // failure-handler audit (`therapist.creation_post_commit_failed`) may persist.
+            if ($auditCalls === 1) {
+                throw new RuntimeException('audit failed for patient@example.test');
+            }
         });
 
         $email = 'postcommit-audit@example.test';

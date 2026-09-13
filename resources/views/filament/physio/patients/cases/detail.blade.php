@@ -464,9 +464,9 @@
     x-on:assign-template-succeeded.window="assignTemplateSuccessContext = ($event.detail.context ?? 'case'); assignTemplateSuccessModalOpen = true"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
-    x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
-    x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="window.theralinkBodyScrollLock?.syncOwner('case-detail', ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))"
+    x-on:open-fill-template-modal.window="if (($event.detail.context ?? null) === 'case') { $nextTick(() => { $store.fillTemplateModal.openFor('case') }) }"
+    x-on:close-fill-template-modal.window="if (($event.detail.context ?? null) === 'case') { $store.fillTemplateModal.closeFor('case') }"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('case-detail', ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.isOpenFor('case'))))"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
     @scroll-to-case-templates.window="scrollToCaseTemplates()"
 >

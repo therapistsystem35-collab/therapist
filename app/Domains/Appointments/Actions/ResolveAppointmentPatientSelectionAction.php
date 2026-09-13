@@ -8,12 +8,14 @@ use App\Domains\Appointments\DTO\ResolveAppointmentPatientSelectionData;
 use App\Domains\Appointments\DTO\ResolvedAppointmentPatientSelection;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use Illuminate\Validation\ValidationException;
 
 final class ResolveAppointmentPatientSelectionAction
 {
     public function __construct(
         private readonly PatientRepository $patients,
+        private readonly PhysioPatientListRepository $patientList,
     ) {}
 
     public function execute(ResolveAppointmentPatientSelectionData $data): ResolvedAppointmentPatientSelection
@@ -37,7 +39,7 @@ final class ResolveAppointmentPatientSelectionAction
         $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
             $data->therapistId,
             $typedName,
-            $this->patients,
+            $this->patientList,
         );
 
         if ($resolution->isAmbiguous) {

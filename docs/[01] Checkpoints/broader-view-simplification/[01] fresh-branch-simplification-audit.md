@@ -4,7 +4,7 @@
 **Branch:** `dev` (working tree included)  
 **Method:** Code-only scan of `app/`, `resources/views/filament/`, `bootstrap/`, and `tests/` as needed for ownership. **No prior checkpoint reports, plans, or audit markdown were read.** Supplemental passes folded in after verification: Filament ([Scan Filament fat/duplication](e5d6c597-ac12-4afd-91e0-8a30feaceed8)) → §1 / H1 / H1b; Domains ([Scan Domains layering bloat](923b5862-6b8d-445b-bb75-5dd98f9aa396)) → §4.3 / H4b / H7 / H11–H12.  
 **Question:** Can the code related to this branch be simplified using a broader view?  
-**Fix status:** Phase 0–1 ✅ · Phase 2 (H1b) ✅ · Phase 3–4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ⚠️ partial — see §8 tracker
+**Fix status:** Phase 0–1 ✅ · Phase 2 (H1b) ✅ · Phase 3–4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ — see §8 tracker
 
 ---
 
@@ -20,7 +20,7 @@ The branch already moved a lot of UI weight into Concerns and Livewire children.
 4. ⚠️ **Domain micro-layering + clones** — thin Action→Service forwards (H7 partly addressed); Subscriptions micro-Services; ✅ clinical-history CRUD shares `PatientOwnedCrud` + `ForwardsPatientOwnedCrud` (thin section Services remain for create/update asserts); ✅ `PatientRepository` split (~230 LOC + focused repos); ✅ Notifications trim started; ✅ document-upload choreography in `DocumentFileUploader` (H4).
 5. ✅ **Legacy dead weight** — `ManagesLegacyCalendarViews` removed from production `Appointments` (file gone).
 
-**Net:** Highest-ROI dual-host purge (H1) ✅ · H2 Admin modal Concern split ✅ · H3 booking algorithm merge ✅ · H4/H4b/H5 ✅ · H6 CaseSessionPanel children ✅ · H8–H10 ✅. Still available: Phase 8 dead weight.
+**Net:** Highest-ROI dual-host purge (H1) ✅ · H2 Admin modal Concern split ✅ · H3 booking algorithm merge ✅ · H4/H4b/H5 ✅ · H6 CaseSessionPanel children ✅ · H8–H10 ✅ · Phase 8 dead weight ✅.
 
 **Composed size reality check** (host file lines ≠ what Livewire hydrates):
 
@@ -119,7 +119,7 @@ Livewire child + parent still composing same Concern = complexity relocated, not
 
 True polymorphic Interfaces remaining: payment gateway + automation message channel + Turnstile (+ behavioral Notification contracts). **No 1:1 IService/IRepository maze** — keep it that way.
 
-⚠️ **Dead / leftover:** `Patients/Presenters/PatientPresenter` — no production `app/` callers (tests only). Patients phone Support files are `@deprecated` `class_alias` → Users — finish migration and delete.
+✅ **Dead weight cleared:** `PatientPresenter` deleted (tests retargeted to `UserNamePresenter` / `PatientRelationshipGuardRepository`). Patients `PhoneE164Normalizer` / `PhoneNumberRules` / `PatientDocumentStorage` `class_alias` stubs deleted; callers use Users / Storage owners.
 
 ---
 
@@ -150,7 +150,7 @@ Pattern (historical): Blade mounts a thin Livewire shell; Page still `use`s the 
 
 **Income statement / Settings (concrete):** ✅ Concerns dropped from parent Pages; islands sole owners.
 
-✅ **Nearby leftover (not in table):** Admin `Therapists` list dual-host of `ManagesAdminTherapistCreate` ended — `AdminTherapistCreateModal` is sole host; Pest retargeted.
+✅ **Nearby (cleared):** Admin `Therapists` list dual-host of `ManagesAdminTherapistCreate` ended — `AdminTherapistCreateModal` is sole host; Pest retargeted; no `runningUnitTests()` Blade bridge.
 
 ---
 
@@ -335,7 +335,7 @@ Validation/payload shaping overlaps; authorization and creater-type side effects
 | Polymorphic gateway / message channel Interfaces | Real alternate drivers |
 | Sessions Service-first shape | Canonical single-aggregate pattern — expand this, don’t Action-wrap it |
 | Fat multi-step Creates / exports / Whish | Earned product complexity |
-| Notification presenter / row presenters that have callers | UI shaping without bloating Models (Model query ban is correct). Drop dead `PatientPresenter` only |
+| Notification presenter / row presenters that have callers | UI shaping without bloating Models (Model query ban is correct). Dead `PatientPresenter` removed |
 
 ---
 
@@ -353,7 +353,7 @@ Validation/payload shaping overlaps; authorization and creater-type side effects
 | Template designer Concerns | ✅ **Good** direction for EditTemplate |
 | Domain repo/service touch-ups | ✅ PatientRepository / Notifications trim landed (H11/H12) |
 
-Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concern split done. ✅ H3 booking algorithm shared. ✅ H4/H4b/H5 twin merges done. ✅ Phase 7 CaseSessionPanel children done. Remaining debt is Phase 8 dead weight, not unfinished Pest bridges on those surfaces.
+Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concern split done. ✅ H3 booking algorithm shared. ✅ H4/H4b/H5 twin merges done. ✅ Phase 7 CaseSessionPanel children done. ✅ Phase 8 dead weight cleared. Residual twins/earned fat (document Concerns, booking chrome) are product surface, not unfinished bridges.
 
 ---
 
@@ -506,7 +506,7 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 
 ---
 
-### Phase 8 — Opportunistic domain / twin hygiene (H7–H10) ⚠️ partial
+### Phase 8 — Opportunistic domain / twin hygiene (H7–H10) ✅
 
 | Item | Work | Status |
 |------|------|--------|
@@ -514,7 +514,7 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 | H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ✅ |
 | H9 | Move Livewire aliases out of `AppServiceProvider` for readability; keep `Gate::policy` | ✅ |
 | H10 | Do not expand `LogsFilterApplyDebug`; optional single helper for DevTools emission | ✅ |
-| Dead weight | Delete unused `PatientPresenter` + finish phone `class_alias` → Users migration | ⚠️ |
+| Dead weight | Delete unused `PatientPresenter` + finish phone/`PatientDocumentStorage` `class_alias` → Users/Storage | ✅ |
 
 **Must not:** reintroduce 1:1 `I*Service` / `I*Repository`; invent `ExerciseService` *and* keep all Exercise Actions.
 
@@ -524,7 +524,7 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 
 | Metric | Suggest | Status |
 |--------|---------|--------|
-| Dual-owned Concerns | 0 islanded Concerns `use`d by both Page and its Livewire child | ✅ H1 table · ⚠️ Admin therapist **create** list bridge remains |
+| Dual-owned Concerns | 0 islanded Concerns `use`d by both Page and its Livewire child | ✅ H1 table + Admin therapist create |
 | Legacy calendar | `ManagesLegacyCalendarViews` gone from production `Appointments` | ✅ |
 | `PatientsList` modal coupling | Production path only; no `ManagesAddPatient*` on the list page | ✅ |
 | Upload Action unique logic | One shared pipeline (`DocumentFileUploader`); domain Actions are adapters (ownership/DTO/path) | ✅ |
@@ -550,4 +550,4 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 
 Do **not** chase: more 1:1 Interfaces, wrapping every Service in an Action, or dissolving Patients/Subscriptions/Therapists product domains.
 
-The branch is already mid-flight on the right structural idea (Livewire hosts + Concern seams + lean polymorphic Interfaces). ✅ H1 dual-host purge completed for the §5 table. ✅ H2 Admin Concern split done. ✅ H3 booking algorithm shared. ✅ H4/H4b/H5 upload/clinical-history/export twins done. ✅ H6/Phase 7 CaseSessionPanel children done. ✅ H9/H10 provider + filter-debug hygiene done. The broader-view gap that remains is **Phase 8 dead weight**, so complexity leaves the system instead of changing directory.
+The branch is already mid-flight on the right structural idea (Livewire hosts + Concern seams + lean polymorphic Interfaces). ✅ H1 dual-host purge completed for the §5 table. ✅ H2 Admin Concern split done. ✅ H3 booking algorithm shared. ✅ H4/H4b/H5 upload/clinical-history/export twins done. ✅ H6/Phase 7 CaseSessionPanel children done. ✅ H9/H10 provider + filter-debug hygiene done. ✅ Phase 8 dead weight cleared (`PatientPresenter` + Patients phone/storage `class_alias` stubs).

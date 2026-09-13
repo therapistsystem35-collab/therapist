@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PublicIntake\TherapistLeads\Support;
 
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 
 final class TherapistLeadPhone
 {

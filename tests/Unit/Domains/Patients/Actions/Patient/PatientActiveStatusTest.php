@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
@@ -33,7 +33,7 @@ it('computed is_active is true when patient has an active case', function (): vo
         'status' => 'active',
     ]);
 
-    expect(PatientPresenter::hasActiveCase($patient->fresh()->load('injuries')))->toBeTrue();
+    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeTrue();
 });
 
 it('computed is_active is false when patient has no active cases', function (): void {
@@ -43,13 +43,13 @@ it('computed is_active is false when patient has no active cases', function (): 
         'status' => 'closed',
     ]);
 
-    expect(PatientPresenter::hasActiveCase($patient->fresh()->load('injuries')))->toBeFalse();
+    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeFalse();
 });
 
 it('computed is_active is false when patient has no cases at all', function (): void {
     $patient = Patient::factory()->create();
 
-    expect(PatientPresenter::hasActiveCase($patient->fresh()->load('injuries')))->toBeFalse();
+    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeFalse();
 });
 
 it('computed is_active ignores the patients.is_active column', function (): void {
@@ -59,7 +59,7 @@ it('computed is_active ignores the patients.is_active column', function (): void
         'status' => 'active',
     ]);
 
-    expect(PatientPresenter::hasActiveCase($patient->fresh()->load('injuries')))->toBeTrue();
+    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeTrue();
 });
 
 it('deactivates a patient column flag for admin use', function (): void {

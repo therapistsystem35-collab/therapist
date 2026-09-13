@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Therapist;
 
+use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistService;
@@ -14,6 +16,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\On;
 use Livewire\WithPagination;
 use UnitEnum;
@@ -67,12 +70,26 @@ class Therapists extends Page
 
     protected TherapistRepository $therapistRepository;
 
+    protected SubscriptionPlanRepository $planRepository;
+
     public function boot(
         TherapistService $therapistService,
         TherapistRepository $therapistRepository,
+        SubscriptionPlanRepository $planRepository,
     ): void {
         $this->therapistService = $therapistService;
         $this->therapistRepository = $therapistRepository;
+        $this->planRepository = $planRepository;
+    }
+
+    /**
+     * Active plans for the list subscription filter (not create-modal state).
+     *
+     * @return Collection<int, SubscriptionPlanModel>
+     */
+    public function getSelectableSubscriptionPlansProperty(): Collection
+    {
+        return $this->planRepository->listAll(isActive: true);
     }
 
     #[On('admin-therapist-directory-changed')]

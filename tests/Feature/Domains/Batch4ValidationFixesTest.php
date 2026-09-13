@@ -15,7 +15,7 @@ use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Appointments;
+use App\Filament\Physio\Livewire\AppointmentBookingModal;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Carbon\Carbon;
 use Livewire\Livewire;
@@ -193,7 +193,7 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
         [$user] = batch4MakeTherapist();
         $this->actingAs($user);
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideover')
             ->set('newPatient', '  ')
             ->set('newDate', '2026-06-10')
@@ -205,7 +205,7 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
         [$user] = batch4MakeTherapist();
         $this->actingAs($user);
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideover')
             ->set('newPatient', str_repeat('A', 151))
             ->set('newDate', '2026-06-10')
@@ -239,7 +239,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
             },
         );
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideover')
             ->set('selectedPatientId', $patient->id)
             ->set('newDate', '2026-05-20')
@@ -263,7 +263,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
             },
         );
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideoverForDate', '2026-05-20')
             ->set('selectedPatientId', $patient->id)
             ->call('saveAppointment')
@@ -287,7 +287,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
             ->set('newDate', '2026-05-20')
             ->call('saveAppointment')

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Presenters\UserNamePresenter;
 
@@ -64,7 +63,7 @@ it('returns empty string for initials of null user', function (): void {
     expect(UserNamePresenter::initials(null))->toBe('');
 });
 
-it('formats patient full name and initials via PatientPresenter and UserNamePresenter', function (): void {
+it('formats patient full name and initials via UserNamePresenter', function (): void {
     $user = new User([
         'first_name' => 'Michael',
         'middle_name' => 'J.',
@@ -74,14 +73,10 @@ it('formats patient full name and initials via PatientPresenter and UserNamePres
     $patient->setRelation('user', $user);
 
     expect(UserNamePresenter::formatPatient($patient))->toBe('Michael J. Fox')
-        ->and(PatientPresenter::fullName($patient))->toBe('Michael J. Fox')
-        ->and(UserNamePresenter::patientInitials($patient))->toBe('MF')
-        ->and(PatientPresenter::initials($patient))->toBe('MF');
+        ->and(UserNamePresenter::patientInitials($patient))->toBe('MF');
 });
 
 it('handles null patient gracefully', function (): void {
     expect(UserNamePresenter::formatPatient(null))->toBe('')
-        ->and(PatientPresenter::fullName(null))->toBe('')
-        ->and(UserNamePresenter::patientInitials(null))->toBe('')
-        ->and(PatientPresenter::initials(null))->toBe('');
+        ->and(UserNamePresenter::patientInitials(null))->toBe('');
 });

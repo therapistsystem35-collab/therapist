@@ -33,7 +33,7 @@
             if (this.fillSaving) {
                 return;
             }
-            $store.fillTemplateModal.open = false;
+            $store.fillTemplateModal.closeFor(@js($this->templateAssignmentContext()));
             $wire.resetFillTemplateModal();
         },
     }"
@@ -41,7 +41,7 @@
     <x-form-modal
         :title="$modalTitle"
         :subtitle="$modalSubtitle"
-        alpine-show="$store.fillTemplateModal.open"
+        alpine-show="$store.fillTemplateModal.isOpenFor(@js($this->templateAssignmentContext()))"
         alpine-close-method="closeFill()"
         lock-when="fillSaving"
         dialog-id="fill-template"

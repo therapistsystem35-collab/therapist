@@ -84,7 +84,7 @@ final class TherapistAdminDetailService
         $licenseNb = $profile->license_nb ?? '';
         $clinicAddress = $profile->clinic_address ?? '';
         $dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
-        $therapistEmail = $user->email;
+        $therapistEmail = $user->email ?? '';
 
         $typeValue = $profile->type instanceof BackedEnum
             ? $profile->type->value
