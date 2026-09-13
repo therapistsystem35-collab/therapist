@@ -292,8 +292,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .template-preview-q,
-    .template-details-empty__icon {
+    .template-preview-q {
         animation: none !important;
         transition: none !important;
     }
@@ -557,50 +556,6 @@
     justify-content: flex-end;
 }
 
-/* —— Empty —— */
-.template-details-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--tpl-details-space-2);
-    text-align: center;
-    padding: 2rem 1.25rem;
-    border: 1px solid color-mix(in srgb, var(--tpl-details-border) 80%, transparent);
-    border-radius: var(--tpl-details-radius-md);
-    background: var(--tpl-details-surface-muted);
-}
-
-.template-details-empty__icon {
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: var(--tpl-details-radius-lg);
-    background: color-mix(in srgb, var(--tpl-details-accent) 12%, transparent);
-    color: var(--tpl-details-accent);
-}
-
-.template-details-empty-title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 650;
-    color: var(--tpl-details-text);
-}
-
-.template-details-empty-copy {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--tpl-details-muted);
-    max-width: 24rem;
-    line-height: 1.5;
-}
-
-.template-details-empty .template-details-edit-btn,
-.template-details-empty .template-details-secondary-btn {
-    margin-top: var(--tpl-details-space-2);
-}
-
 @media (max-width: 1024px) {
     .template-details-shell {
         grid-template-columns: 1fr;
@@ -821,15 +776,15 @@ html[data-theme='dark'] .fi-panel-physio .template-details-delete-btn--mobile {
     color: #fecaca;
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.template-details-status-toggle, .template-details-empty, .template-details-status-badge--inactive) {
+html[data-theme='dark'] .fi-panel-physio :is(.template-details-status-toggle, .template-details-status-badge--inactive) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.template-details-status-toggle, .template-details-empty-title) {
+html[data-theme='dark'] .fi-panel-physio .template-details-status-toggle {
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.template-details-empty-copy, .template-details-status-badge--inactive) {
+html[data-theme='dark'] .fi-panel-physio .template-details-status-badge--inactive {
     color: var(--physio-muted);
 }

@@ -310,15 +310,12 @@
                 @endif
 
                 @if (! $hasAnyPlans)
-                    <div
-                        class="rounded-2xl border border-dashed border-gray-300 dark:border-white/15 bg-gray-50/50 dark:bg-white/[0.02] py-9 px-5 text-center text-gray-500 dark:text-gray-400"
+                    <x-ui.empty-state
+                        title="No subscription plans yet"
+                        description="Click Add plan to create the first tier."
+                        icon="rectangle-stack"
                         aria-label="No subscription plans"
-                    >
-                        <p class="m-0 font-semibold text-gray-700 dark:text-gray-200">No subscription plans yet</p>
-                        <p class="mt-1.5 text-sm">
-                            Click <strong>Add plan</strong> to create the first tier.
-                        </p>
-                    </div>
+                    />
                 @elseif (! $hasFilteredPlans)
                     <x-ui.empty-state
                         title="No plans match this filter"

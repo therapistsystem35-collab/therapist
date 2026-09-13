@@ -574,29 +574,29 @@
               @endif
             </div>
           @else
-            <div class="psd-treatment-empty">
-              <div class="psd-treatment-empty__icon" aria-hidden="true">
-                <x-physio.icon name="document" class="pcd-icon pcd-icon--md" />
-              </div>
-              <p class="psd-treatment-empty__title">No treatment recorded</p>
-              <p class="psd-treatment-empty__sub">
-                @if ($isCaseClosed)
-                  Nothing was documented for this session.
-                @else
-                  Document techniques, equipment, and interventions for this session.
-                @endif
-              </p>
-              @unless ($isCaseClosed)
-                <button
-                  type="button"
-                  wire:click="startTreatmentEdit"
-                  class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
-                >
-                  <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                  <span class="pcd-btn__label">Write treatment</span>
-                </button>
-              @endunless
-            </div>
+            <x-ui.empty-state
+                title="No treatment recorded"
+                :description="$isCaseClosed
+                    ? 'Nothing was documented for this session.'
+                    : 'Document techniques, equipment, and interventions for this session.'"
+                size="compact"
+            >
+                <x-slot:icon>
+                    <x-physio.icon name="document" class="tl-empty-state__icon" />
+                </x-slot:icon>
+                @unless ($isCaseClosed)
+                    <x-slot:actions>
+                        <button
+                            type="button"
+                            wire:click="startTreatmentEdit"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
+                        >
+                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Write treatment</span>
+                        </button>
+                    </x-slot:actions>
+                @endunless
+            </x-ui.empty-state>
           @endif
         </div>
       </div>

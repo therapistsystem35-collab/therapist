@@ -395,36 +395,6 @@
     align-self: start;
 }
 
-.admin-analytics__placeholder-card .admin-analytics__empty {
-    padding: 1.5rem 1rem;
-    min-height: 0;
-}
-
-.admin-analytics__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 2.5rem 1rem;
-    text-align: center;
-    color: var(--admin-dash-muted);
-}
-
-.admin-analytics__empty-title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--admin-dash-text);
-}
-
-.admin-analytics__empty-text {
-    margin: 0;
-    font-size: 0.8125rem;
-    max-width: 22rem;
-    line-height: 1.5;
-}
-
 .admin-analytics__table-wrap {
     overflow-x: auto;
 }

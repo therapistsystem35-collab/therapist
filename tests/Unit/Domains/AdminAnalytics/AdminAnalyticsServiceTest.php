@@ -3,16 +3,11 @@
 declare(strict_types=1);
 
 use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
-use App\Providers\AdminAnalyticsServiceProvider;
 use Illuminate\Support\Facades\Cache;
 
-it('registers admin analytics service provider bindings', function (): void {
-    $providers = require base_path('bootstrap/providers.php');
-
-    expect($providers)->toContain(AdminAnalyticsServiceProvider::class)
-        ->and(app(AdminAnalyticsService::class))->toBeInstanceOf(AdminAnalyticsService::class);
+it('resolves AdminAnalyticsService via container auto-wiring', function (): void {
+    expect(app(AdminAnalyticsService::class))->toBeInstanceOf(AdminAnalyticsService::class);
 });
-
 it('caches summary data under admin:analytics keys', function (): void {
     Cache::flush();
 

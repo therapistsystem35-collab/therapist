@@ -677,6 +677,7 @@ it('shows a pain chart placeholder when fewer than two sessions have pain data',
             expect($component->instance()->painChartPayload()['hasChart'])->toBeFalse();
         })
         ->assertSee('Not enough pain data yet')
+        ->assertSeeHtml('tl-empty-state')
         ->assertDontSeeHtml('id="pcd-pain-chart-canvas"');
 });
 

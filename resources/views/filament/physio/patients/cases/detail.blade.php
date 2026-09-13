@@ -950,11 +950,15 @@
                                 ></canvas>
                             </div>
                         @else
-                            <div class="pcd-pain-chart-card__empty">
-                                <x-physio.icon name="chart-bar" class="pcd-icon pcd-icon--md pcd-pain-chart-card__empty-icon" aria-hidden="true" />
-                                <p class="pcd-pain-chart-card__empty-title">Not enough pain data yet</p>
-                                <p class="pcd-pain-chart-card__empty-sub">Log pain levels on at least two sessions to see the trend chart.</p>
-                            </div>
+                            <x-ui.empty-state
+                                title="Not enough pain data yet"
+                                description="Log pain levels on at least two sessions to see the trend chart."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-physio.icon name="chart-bar" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                            </x-ui.empty-state>
                         @endif
 
                         <script

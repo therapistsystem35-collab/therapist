@@ -181,7 +181,8 @@ describe('Patient notifications empty state', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Notifications::class)
-            ->assertSee('No notifications yet');
+            ->assertSee('No notifications yet')
+            ->assertSeeHtml('tl-empty-state');
     });
 
     it('renders empty state on unread tab when all are read', function (): void {
@@ -193,7 +194,8 @@ describe('Patient notifications empty state', function (): void {
 
         Livewire::test(Notifications::class)
             ->call('setTab', 'unread')
-            ->assertSee('No notifications yet');
+            ->assertSee('No notifications yet')
+            ->assertSeeHtml('tl-empty-state');
     });
 
     it('renders empty state on system tab', function (): void {
@@ -203,7 +205,8 @@ describe('Patient notifications empty state', function (): void {
 
         Livewire::test(Notifications::class)
             ->call('setTab', 'system')
-            ->assertSee('No notifications yet');
+            ->assertSee('No notifications yet')
+            ->assertSeeHtml('tl-empty-state');
     });
 
     it('renders empty state on activity tab', function (): void {
@@ -213,6 +216,7 @@ describe('Patient notifications empty state', function (): void {
 
         Livewire::test(Notifications::class)
             ->call('setTab', 'activity')
-            ->assertSee('No notifications yet');
+            ->assertSee('No notifications yet')
+            ->assertSeeHtml('tl-empty-state');
     });
 });

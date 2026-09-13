@@ -168,13 +168,14 @@
                 </div>
             @empty
                 @if ($pinnedSecurityAlerts->isEmpty())
-                <div class="notif-empty notif-card">
-                    <div class="notif-empty__icon-wrap" aria-hidden="true">
-                        <x-ui.icon name="bell" class="notif-empty__icon" />
-                    </div>
-                    <p class="notif-empty__title">No notifications yet</p>
-                    <p class="notif-empty__subtitle">Notifications will appear here when there is activity on your account.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No notifications yet"
+                    description="Notifications will appear here when there is activity on your account."
+                >
+                    <x-slot:icon>
+                        <x-ui.icon name="bell" class="tl-empty-state__icon" />
+                    </x-slot:icon>
+                </x-ui.empty-state>
                 @endif
             @endforelse
             </section>

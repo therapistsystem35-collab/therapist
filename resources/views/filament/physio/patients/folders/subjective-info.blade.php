@@ -294,14 +294,16 @@
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Dymographic</button>
             </nav>
 
-            <div x-show="activeTab === null" x-cloak class="pp-tab-panel si-tab-empty">
-                <div class="si-tab-empty__inner">
-                    <div class="si-tab-empty__icon" aria-hidden="true">
-                        <x-physio.icon name="file-text" class="pp-icon pp-icon--empty" />
-                    </div>
-                    <p class="si-tab-empty__title">Select a section</p>
-                    <p class="si-tab-empty__sub">Choose Overview or Dymographic above to view and edit details.</p>
-                </div>
+            <div x-show="activeTab === null" x-cloak class="pp-tab-panel">
+                <x-ui.empty-state
+                    title="Select a section"
+                    description="Choose Overview or Dymographic above to view and edit details."
+                    size="compact"
+                >
+                    <x-slot:icon>
+                        <x-physio.icon name="file-text" class="tl-empty-state__icon" />
+                    </x-slot:icon>
+                </x-ui.empty-state>
             </div>
 
             {{-- ═══ OVERVIEW TAB ═══ --}}

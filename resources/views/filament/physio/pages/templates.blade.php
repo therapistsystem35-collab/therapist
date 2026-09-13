@@ -188,27 +188,21 @@
                     </div>
                 </article>
             @empty
-                <div class="templates-empty">
-                    <div class="templates-empty__icon" aria-hidden="true">
-                        <x-heroicon-o-document-text class="size-8" />
-                    </div>
-                    <h3 class="templates-empty__title">No templates yet</h3>
-                    <p class="templates-empty__subtitle">Create a reusable intake or assessment form to get started.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No templates yet"
+                    description="Create a reusable intake or assessment form to get started."
+                    icon="document-text"
+                />
             @endforelse
 
             @if ($templates->isNotEmpty())
-                <div
-                    class="templates-empty"
+                <x-ui.empty-state
+                    title="No templates match your search"
+                    description="Try a different name or clear the search field."
+                    icon="magnifying-glass"
                     x-show="search.trim() !== '' && visibleCount === 0"
                     x-cloak
-                >
-                    <div class="templates-empty__icon" aria-hidden="true">
-                        <x-heroicon-o-magnifying-glass class="size-8" />
-                    </div>
-                    <h3 class="templates-empty__title">No templates match your search</h3>
-                    <p class="templates-empty__subtitle">Try a different name or clear the search field.</p>
-                </div>
+                />
             @endif
         </div>
 

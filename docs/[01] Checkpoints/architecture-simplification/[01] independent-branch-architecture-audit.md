@@ -32,7 +32,7 @@ The current pragmatic Laravel + DDD shape (Actions / Services / Repositories / E
 
 **Yes — there is still simplification left**, but it is:
 
-1. **Finish residual cleanup** from the interface-deletion track (leftover 1:1 Contracts, empty providers, naming grammar).
+1. **Finish residual cleanup** from the interface-deletion track (leftover 1:1 Contracts, naming grammar). Empty stub ServiceProviders ✅ removed.
 2. **Tighten the layer policy** (stop defaulting every CRUD noun to Action → Service → Repository → DTO).
 3. **Split god Filament Pages / fat Concerns** into nested Livewire islands — same architecture style, less coupling.
 
@@ -133,14 +133,17 @@ Some Services are themselves near pass-throughs to repositories (e.g. `DiscountS
 
 ---
 
-## Finding 4 — Empty / stub ServiceProviders
+## Finding 4 — Empty / stub ServiceProviders ✅
 
 **Severity:** Low
 
-Still registered but essentially empty shells (~14–17 LOC):  
-`AdminAnalytics`, `Appointment`, `Devices`, `Finance`, `Injury`, `Patient`, `PatientPortal`, `Session`, `Storage`, `Template` ServiceProviders (and `TherapistLeads` mostly for the leftover interface bind).
+**Done:** Unregistered and deleted empty shells:
+`AdminAnalytics`, `Appointment`, `Devices`, `Finance`, `Injury`, `Patient`, `PatientPortal`, `Session`, `Storage`, `Template` ServiceProviders.
 
-**Simplify:** Unregister and delete as interface bindings vanish.
+`PatientPortalActivationService` now relies on container auto-wiring (singleton registration was unnecessary for a stateless service).
+
+**Still registered (Finding 1 debt — keep until 1:1 interfaces go):**
+`TherapistLeadsServiceProvider`, `ContactServiceProvider`, `WaitingListServiceProvider`, `BackupServiceProvider`.
 
 ---
 
@@ -283,7 +286,7 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 1. Delete Contact / WaitingList / TherapistLeads / Backups / Whish / PasswordRecovery 1:1 interfaces; type-hint concretes; prune providers.
 2. Rename TherapistLeads `DTOs/` → `DTO/`; remove 1-field delete DTOs when touched.
-3. Unregister empty ServiceProviders.
+3. ✅ Unregister empty ServiceProviders.
 
 ### P1 — Layer policy (largest remaining simplification)
 

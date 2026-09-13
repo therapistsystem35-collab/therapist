@@ -413,6 +413,7 @@ it('shows get-started messaging when therapist and patient counts are zero', fun
         ->toContain('>0<')
         ->toContain('No therapists yet')
         ->toContain('No patients yet')
+        ->toContain('No activity yet')
         ->toContain('tl-empty-state');
 });
 

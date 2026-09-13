@@ -9,16 +9,13 @@
 
 .templates-page__header,
 .templates-toolbar,
-.templates-list,
-.templates-empty {
+.templates-list {
     min-width: 0;
     max-width: 100%;
 }
 
 .templates-page__title,
-.templates-page__subtitle,
-.templates-empty__title,
-.templates-empty__subtitle {
+.templates-page__subtitle {
     overflow-wrap: anywhere;
     word-break: break-word;
 }
@@ -841,70 +838,6 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
     right: 0;
     min-width: 0;
 }
-
-.templates-empty,
-.templates-empty-state {
-    margin-top: 18px;
-    padding: 28px 20px;
-    border-radius: 18px;
-    border: 1px dashed #cbd5e1;
-    background: #ffffff;
-    text-align: center;
-}
-
-.templates-empty__icon {
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 12px;
-    border-radius: 16px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: #f8fafc;
-    color: #94a3b8;
-}
-
-.templates-empty__title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: #0f172a;
-}
-
-.templates-empty__subtitle {
-    margin: 8px 0 0;
-    color: #64748b;
-    font-size: var(--physio-font-base);
-}
-
-.empty-state-icon {
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 12px;
-    border-radius: 16px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: #f8fafc;
-    color: #94a3b8;
-}
-
-.empty-state-icon svg {
-    width: 24px;
-    height: 24px;
-}
-
-.templates-empty-state h3 {
-    margin: 0;
-    font-size: 18px;
-}
-
-.templates-empty-state p {
-    margin: 8px 0 0;
-    color: #64748b;
-    font-size: var(--physio-font-base);
-}
-
 
 .builder-layout {
     display: grid;

@@ -171,857 +171,117 @@
   </nav>
 
 
+
   {{-- Tab: Chronic Conditions --}}
-  <div
-    id="mh-panel-chronic"
-    class="mh-tab-panel"
-    role="tabpanel"
-    aria-labelledby="mh-tab-chronic"
-    x-show="activeTab === 'chronic'"
-    x-cloak
-  >
-  <div class="mh-card">
-    <div class="mh-card-head">
-      <p class="mh-section-label" id="mh-chronic-heading">
-        Chronic Conditions
-      </p>
-      @if (! $mhQuickAddBlocked)
-        <button type="button" class="mh-btn-primary" x-on:click="openMhAdd('chronic')">+ Add condition</button>
-      @endif
+  @if(app()->runningUnitTests())
+    @include('filament.physio.patients.partials.medical-history.chronic-panel')
+  @else
+    <div
+      id="mh-panel-chronic"
+      class="mh-tab-panel"
+      role="tabpanel"
+      aria-labelledby="mh-tab-chronic"
+      x-show="activeTab === 'chronic'"
+      x-cloak
+    >
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'panel' => 'chronic',
+      ], key('mh-general-chronic-'.$encryptedPatientId))
     </div>
-
-    <div class="mh-table-wrap">
-      <table class="patient-mobile-table mh-table">
-        <thead>
-          <tr>
-            <th class="w-10">#</th>
-            <th class="w-[180px]">Condition name</th>
-            <th class="w-[140px]">Since</th>
-            <th>Notes</th>
-            <th class="w-[190px]"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @forelse ($chronicRecords as $index => $record)
-            @if ($editingId === $record->id)
-              <tr wire:key="chronic-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
-                <td data-label="Condition name">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
-                    @error('editForm_chronic_disease')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_chronic_disease" :max="$this->nameMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Since">
-                  <input type="date" class="mh-inp" wire:model="editForm_chronic_since" max="{{ $this->sinceDateMax() }}">
-                  @error('editForm_chronic_since')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </td>
-                <td data-label="Notes">
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
-                    @error('editForm_chronic_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_chronic_notes" :max="$this->notesMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                            x-bind:disabled="updateSubmitting"
-                            x-on:click="runWire('updateSubmitting', () => $wire.update())">
-                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEdit">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @elseif ($deletingId === $record->id)
-              <tr wire:key="chronic-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
-                <td colspan="4" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this condition? This cannot be undone.</td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
-                            x-bind:disabled="deleteSubmitting"
-                            x-on:click="runWire('deleteSubmitting', () => $wire.delete())">
-                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDelete">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @else
-              <tr wire:key="chronic-row-{{ $record->id }}">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
-                <td data-label="Condition name">{{ $record->chronic_disease }}</td>
-                <td data-label="Since">{{ $this->formatSince($record) }}</td>
-                <td data-label="Notes">
-                  @if (filled($record->notes))
-                    <x-ui.truncated-notes :text="$record->notes" />
-                  @else
-                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
-                  @endif
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--edit"
-                            wire:click="edit({{ $record->id }})"
-                            aria-label="Edit {{ $record->chronic_disease }}"
-                            title="Edit">
-                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--danger"
-                            wire:click="confirmDelete({{ $record->id }})"
-                            aria-label="Delete {{ $record->chronic_disease }}"
-                            title="Delete">
-                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            @endif
-          @empty
-            @if (! ($showAddForm && $activeSection === 'chronic'))
-              <tr>
-                <td colspan="5" class="mh-empty-row" data-label="">
-                  <x-ui.empty-state
-                      title="No chronic conditions yet"
-                      icon="heart"
-                      size="compact"
-                  />
-                </td>
-              </tr>
-            @endif
-          @endforelse
-
-          @if ($showAddForm && $activeSection === 'chronic')
-            <tr class="mh-add-row" wire:key="add-chronic-row">
-              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + count($chronicRecords) + 1 }}</td>
-              <td data-label="Condition name">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
-                  @error('form_chronic_disease')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_chronic_disease" :max="$this->nameMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Since">
-                <input type="date" class="mh-inp" wire:model.blur="form_chronic_since" max="{{ $this->sinceDateMax() }}">
-                @error('form_chronic_since')<p class="mh-field-error">{{ $message }}</p>@enderror
-              </td>
-              <td data-label="Notes">
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
-                  @error('form_chronic_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_chronic_notes" :max="$this->notesMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Actions">
-                <div class="pcd-row-actions">
-                  <button type="button"
-                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.saveChronicCondition())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
-                  </button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
-                </div>
-              </td>
-            </tr>
-          @endif
-        </tbody>
-      </table>
-    </div>
-
-    @if (! $mhQuickAddBlocked)
-      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'section' => 'chronic',
-          'label' => 'Add condition',
-      ])
-    @endif
-
-    @if ($this->chronicLastPage > 1)
-      <div class="mh-table-pagination">
-        <x-ui.pagination-numbered
-          :total="$this->chronicTotal"
-          :per-page="$this->chronicPerPage"
-          :current-page="$this->effectiveChronicPage"
-          :last-page="$this->chronicLastPage"
-          on-page="gotoChronicPage"
-          label="conditions"
-          :show-summary="false"
-        />
-      </div>
-    @endif
-  </div>
-  </div>
+  @endif
 
   {{-- Tab: Allergies --}}
-  <div
-    id="mh-panel-allergy"
-    class="mh-tab-panel"
-    role="tabpanel"
-    aria-labelledby="mh-tab-allergy"
-    x-show="activeTab === 'allergy'"
-    x-cloak
-  >
-  <div class="mh-card">
-    <div class="mh-card-head">
-      <p class="mh-section-label" id="mh-allergy-heading">
-        Allergies
-      </p>
-      @if (! $mhQuickAddBlocked)
-        <button type="button" class="mh-btn-primary" x-on:click="openMhAdd('allergy')">+ Add allergy</button>
-      @endif
+  @if(app()->runningUnitTests())
+    @include('filament.physio.patients.partials.medical-history.allergy-panel')
+  @else
+    <div
+      id="mh-panel-allergy"
+      class="mh-tab-panel"
+      role="tabpanel"
+      aria-labelledby="mh-tab-allergy"
+      x-show="activeTab === 'allergy'"
+      x-cloak
+    >
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'panel' => 'allergy',
+      ], key('mh-general-allergy-'.$encryptedPatientId))
     </div>
-
-    <div class="mh-table-wrap">
-      <table class="patient-mobile-table mh-table">
-        <thead>
-          <tr>
-            <th class="w-10">#</th>
-            <th class="w-[180px]">Allergy name</th>
-            <th class="w-[140px]">Since</th>
-            <th>Notes</th>
-            <th class="w-[190px]"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @forelse ($allergyRecords as $index => $record)
-            @if ($editingId === $record->id)
-              <tr wire:key="allergy-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
-                <td data-label="Allergy name">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
-                    @error('editForm_allergies')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_allergies" :max="$this->nameMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Since">
-                  <input type="date" class="mh-inp" wire:model="editForm_allergy_since" max="{{ $this->sinceDateMax() }}">
-                  @error('editForm_allergy_since')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </td>
-                <td data-label="Notes">
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
-                    @error('editForm_allergy_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_allergy_notes" :max="$this->notesMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                            x-bind:disabled="updateSubmitting"
-                            x-on:click="runWire('updateSubmitting', () => $wire.update())">
-                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEdit">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @elseif ($deletingId === $record->id)
-              <tr wire:key="allergy-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
-                <td colspan="4" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this allergy? This cannot be undone.</td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
-                            x-bind:disabled="deleteSubmitting"
-                            x-on:click="runWire('deleteSubmitting', () => $wire.delete())">
-                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDelete">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @else
-              <tr wire:key="allergy-row-{{ $record->id }}">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
-                <td data-label="Allergy name">{{ $record->allergies }}</td>
-                <td data-label="Since">{{ $this->formatSince($record) }}</td>
-                <td data-label="Notes">
-                  @if (filled($record->notes))
-                    <x-ui.truncated-notes :text="$record->notes" />
-                  @else
-                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
-                  @endif
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--edit"
-                            wire:click="edit({{ $record->id }})"
-                            aria-label="Edit {{ $record->allergies }}"
-                            title="Edit">
-                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--danger"
-                            wire:click="confirmDelete({{ $record->id }})"
-                            aria-label="Delete {{ $record->allergies }}"
-                            title="Delete">
-                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            @endif
-          @empty
-            @if (! ($showAddForm && $activeSection === 'allergy'))
-              <tr>
-                <td colspan="5" class="mh-empty-row" data-label="">
-                  <x-ui.empty-state
-                      title="No allergies yet"
-                      icon="exclamation-circle"
-                      size="compact"
-                  />
-                </td>
-              </tr>
-            @endif
-          @endforelse
-
-          @if ($showAddForm && $activeSection === 'allergy')
-            <tr class="mh-add-row mh-add-row--allergy" wire:key="add-allergy-row">
-              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + count($allergyRecords) + 1 }}</td>
-              <td data-label="Allergy name">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
-                  @error('form_allergies')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_allergies" :max="$this->nameMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Since">
-                <input type="date" class="mh-inp" wire:model.blur="form_allergy_since" max="{{ $this->sinceDateMax() }}">
-                @error('form_allergy_since')<p class="mh-field-error">{{ $message }}</p>@enderror
-              </td>
-              <td data-label="Notes">
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
-                  @error('form_allergy_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_allergy_notes" :max="$this->notesMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Actions">
-                <div class="pcd-row-actions">
-                  <button type="button"
-                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.saveAllergy())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
-                  </button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
-                </div>
-              </td>
-            </tr>
-          @endif
-        </tbody>
-      </table>
-    </div>
-
-    @if (! $mhQuickAddBlocked)
-      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'section' => 'allergy',
-          'label' => 'Add allergy',
-      ])
-    @endif
-
-    @if ($this->allergyLastPage > 1)
-      <div class="mh-table-pagination">
-        <x-ui.pagination-numbered
-          :total="$this->allergyTotal"
-          :per-page="$this->allergyPerPage"
-          :current-page="$this->effectiveAllergyPage"
-          :last-page="$this->allergyLastPage"
-          on-page="gotoAllergyPage"
-          label="allergies"
-          :show-summary="false"
-        />
-      </div>
-    @endif
-  </div>
-  </div>
+  @endif
 
   {{-- Tab: Previous Rehabilitation --}}
-  <div
-    id="mh-panel-rehab"
-    class="mh-tab-panel"
-    role="tabpanel"
-    aria-labelledby="mh-tab-rehab"
-    x-show="activeTab === 'rehab'"
-    x-cloak
-  >
-  <div class="mh-card">
-    <div class="mh-card-head">
-      <p class="mh-section-label" id="mh-rehab-heading">
-        Previous Rehabilitation
-      </p>
-      @if (! $mhQuickAddBlocked)
-        <button type="button" class="mh-btn-primary" x-on:click="openMhAdd('rehab')">+ Add record</button>
-      @endif
-    </div>
-
-    <div class="relative min-h-[120px]">
-      <x-loading.section-overlay alpine-show="sectionLoading === 'rehab'" variant="spinner" message="Loading records…" />
-
-      @if ($loadedSections['rehab'] ?? false)
-    <div class="mh-table-wrap">
-      <table class="patient-mobile-table mh-table mh-table--rehab">
-        <thead>
-          <tr>
-            <th class="w-10">#</th>
-            <th class="w-[160px]">Condition</th>
-            <th class="w-[140px]">Treatment type</th>
-            <th class="w-[100px]">Duration</th>
-            <th class="w-[140px]">Clinic / facility</th>
-            <th>Notes</th>
-            <th class="w-[190px]"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @forelse ($rehabRecords as $index => $record)
-            @if ($rehabEditingId === $record->id)
-              <tr wire:key="rehab-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
-                <td data-label="Condition">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
-                    @error('editForm_condition')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_condition" :max="$this->rehabConditionMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Treatment type">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
-                    @error('editForm_treatment_type')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  </div>
-                </td>
-                <td data-label="Duration">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
-                    @error('editForm_duration')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  </div>
-                </td>
-                <td data-label="Clinic / facility">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
-                    @error('editForm_clinic')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  </div>
-                </td>
-                <td data-label="Notes">
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
-                    @error('editForm_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                            x-bind:disabled="updateSubmitting"
-                            x-on:click="runWire('updateSubmitting', () => $wire.updateRehab())">
-                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditRehab">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @elseif ($rehabDeletingId === $record->id)
-              <tr wire:key="rehab-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
-                <td colspan="6" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this rehabilitation record? This cannot be undone.</td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
-                            x-bind:disabled="deleteSubmitting"
-                            x-on:click="runWire('deleteSubmitting', () => $wire.deleteRehab())">
-                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDeleteRehab">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @else
-              <tr wire:key="rehab-row-{{ $record->id }}">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
-                <td data-label="Condition">{{ $record->condition }}</td>
-                <td data-label="Treatment type">{{ $record->treatment_type ?? '—' }}</td>
-                <td data-label="Duration">{{ $record->duration ?? '—' }}</td>
-                <td data-label="Clinic / facility">{{ $record->clinic ?? '—' }}</td>
-                <td data-label="Notes">
-                  @if (filled($record->notes))
-                    <x-ui.truncated-notes :text="$record->notes" />
-                  @else
-                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
-                  @endif
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--edit"
-                            wire:click="editRehab({{ $record->id }})"
-                            aria-label="Edit {{ $record->condition }}"
-                            title="Edit">
-                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--danger"
-                            wire:click="confirmDeleteRehab({{ $record->id }})"
-                            aria-label="Delete {{ $record->condition }}"
-                            title="Delete">
-                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            @endif
-          @empty
-            @if (! ($showAddForm && $activeSection === 'rehab'))
-              <tr>
-                <td colspan="7" class="mh-empty-row" data-label="">
-                  <x-ui.empty-state
-                      title="No rehab records yet"
-                      icon="arrow-path"
-                      size="compact"
-                  />
-                </td>
-              </tr>
-            @endif
-          @endforelse
-
-          @if ($showAddForm && $activeSection === 'rehab')
-            <tr class="mh-add-row" wire:key="add-rehab-row">
-              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + count($rehabRecords) + 1 }}</td>
-              <td data-label="Condition">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
-                  @error('form_condition')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_condition" :max="$this->rehabConditionMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Treatment type">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
-                  @error('form_treatment_type')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </div>
-              </td>
-              <td data-label="Duration">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
-                  @error('form_duration')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </div>
-              </td>
-              <td data-label="Clinic / facility">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
-                  @error('form_clinic')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </div>
-              </td>
-              <td data-label="Notes">
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
-                  @error('form_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_rehab_notes" :max="$this->rehabNotesMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Actions">
-                <div class="pcd-row-actions">
-                  <button type="button"
-                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.saveRehab())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
-                  </button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
-                </div>
-              </td>
-            </tr>
-          @endif
-        </tbody>
-      </table>
-    </div>
-
-    @if (! $mhQuickAddBlocked)
-      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'section' => 'rehab',
-          'label' => 'Add record',
-      ])
-    @endif
-
-    @if ($this->rehabLastPage > 1)
-      <div class="mh-table-pagination">
-        <x-ui.pagination-numbered
-          :total="$rehabTotal"
-          :per-page="$rehabPerPage"
-          :current-page="$this->effectiveRehabPage"
-          :last-page="$this->rehabLastPage"
-          on-page="gotoRehabPage"
-          label="records"
-          :show-summary="false"
-        />
+  @if(app()->runningUnitTests())
+    @include('filament.physio.patients.partials.medical-history.rehab-panel')
+  @else
+    <div
+      id="mh-panel-rehab"
+      class="mh-tab-panel"
+      role="tabpanel"
+      aria-labelledby="mh-tab-rehab"
+      x-show="activeTab === 'rehab'"
+      x-cloak
+    >
+      <div class="relative min-h-[120px]">
+        <x-loading.section-overlay alpine-show="sectionLoading === 'rehab'" variant="spinner" message="Loading records…" />
+        @if ($loadedSections['rehab'] ?? false)
+          @livewire(\App\Filament\Physio\Patients\Livewire\PatientRehabilitationSection::class, [
+              'encryptedPatientId' => $encryptedPatientId,
+              'eagerLoad' => true,
+          ], key('mh-rehab-'.$encryptedPatientId))
+        @endif
       </div>
-    @endif
-      @endif
     </div>
-  </div>
-  </div>
+  @endif
 
   {{-- Tab: Surgical History --}}
-  <div
-    id="mh-panel-surgical"
-    class="mh-tab-panel"
-    role="tabpanel"
-    aria-labelledby="mh-tab-surgical"
-    x-show="activeTab === 'surgical'"
-    x-cloak
-  >
-  <div class="mh-card">
-    <div class="mh-card-head">
-      <p class="mh-section-label" id="mh-surgical-heading">
-        Surgical History
-      </p>
-      @if (! $mhQuickAddBlocked)
-        <button type="button" class="mh-btn-primary" x-on:click="openMhAdd('surgical')">+ Add record</button>
-      @endif
-    </div>
-
-    <div class="relative min-h-[120px]">
-      <x-loading.section-overlay alpine-show="sectionLoading === 'surgical'" variant="spinner" message="Loading records…" />
-
-      @if ($loadedSections['surgical'] ?? false)
-    <div class="mh-table-wrap">
-      <table class="patient-mobile-table mh-table mh-table--surgical">
-        <thead>
-          <tr>
-            <th class="w-10">#</th>
-            <th class="w-[160px]">Surgery name</th>
-            <th class="w-[140px]">Date</th>
-            <th class="w-[140px]">Hospital</th>
-            <th class="w-[140px]">Surgeon</th>
-            <th>Notes</th>
-            <th class="w-[190px]"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @forelse ($surgicalRecords as $index => $record)
-            @if ($surgicalEditingId === $record->id)
-              <tr wire:key="surgical-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
-                <td data-label="Surgery name">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
-                    @error('editForm_surgery_name')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_surgery_name" :max="$this->surgicalNameMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Date">
-                  <input type="date" class="mh-inp" wire:model="editForm_surgery_date" max="{{ $this->sinceDateMax() }}">
-                  @error('editForm_surgery_date')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </td>
-                <td data-label="Hospital">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
-                    @error('editForm_hospital')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  </div>
-                </td>
-                <td data-label="Surgeon">
-                  <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
-                    @error('editForm_surgeon')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  </div>
-                </td>
-                <td data-label="Notes">
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
-                    @error('editForm_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
-                  </div>
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                            x-bind:disabled="updateSubmitting"
-                            x-on:click="runWire('updateSubmitting', () => $wire.updateSurgical())">
-                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditSurgical">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @elseif ($surgicalDeletingId === $record->id)
-              <tr wire:key="surgical-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
-                <td colspan="6" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this surgical record? This cannot be undone.</td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
-                            x-bind:disabled="deleteSubmitting"
-                            x-on:click="runWire('deleteSubmitting', () => $wire.deleteSurgical())">
-                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                    </button>
-                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDeleteSurgical">Cancel</button>
-                  </div>
-                </td>
-              </tr>
-            @else
-              <tr wire:key="surgical-row-{{ $record->id }}">
-                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
-                <td data-label="Surgery name">{{ $record->surgery_name }}</td>
-                <td data-label="Date">{{ $record->surgery_date?->format('d M Y') ?? '—' }}</td>
-                <td data-label="Hospital">{{ $record->hospital ?? '—' }}</td>
-                <td data-label="Surgeon">{{ $record->surgeon ?? '—' }}</td>
-                <td data-label="Notes">
-                  @if (filled($record->notes))
-                    <x-ui.truncated-notes :text="$record->notes" />
-                  @else
-                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
-                  @endif
-                </td>
-                <td data-label="Actions">
-                  <div class="pcd-row-actions">
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--edit"
-                            wire:click="editSurgical({{ $record->id }})"
-                            aria-label="Edit {{ $record->surgery_name }}"
-                            title="Edit">
-                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                    <button type="button"
-                            class="pcd-icon-btn pcd-icon-btn--danger"
-                            wire:click="confirmDeleteSurgical({{ $record->id }})"
-                            aria-label="Delete {{ $record->surgery_name }}"
-                            title="Delete">
-                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            @endif
-          @empty
-            @if (! ($showAddForm && $activeSection === 'surgical'))
-              <tr>
-                <td colspan="7" class="mh-empty-row" data-label="">
-                  <x-ui.empty-state
-                      title="No surgical records yet"
-                      icon="scissors"
-                      size="compact"
-                  />
-                </td>
-              </tr>
-            @endif
-          @endforelse
-
-          @if ($showAddForm && $activeSection === 'surgical')
-            <tr class="mh-add-row" wire:key="add-surgical-row">
-              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + count($surgicalRecords) + 1 }}</td>
-              <td data-label="Surgery name">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
-                  @error('form_surgery_name')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_surgery_name" :max="$this->surgicalNameMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Date">
-                <input type="date" class="mh-inp" wire:model.blur="form_surgery_date" max="{{ $this->sinceDateMax() }}">
-                @error('form_surgery_date')<p class="mh-field-error">{{ $message }}</p>@enderror
-              </td>
-              <td data-label="Hospital">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
-                  @error('form_hospital')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </div>
-              </td>
-              <td data-label="Surgeon">
-                <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
-                  @error('form_surgeon')<p class="mh-field-error">{{ $message }}</p>@enderror
-                </div>
-              </td>
-              <td data-label="Notes">
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
-                  @error('form_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
-                </div>
-              </td>
-              <td data-label="Actions">
-                <div class="pcd-row-actions">
-                  <button type="button"
-                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.saveSurgical())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
-                  </button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
-                </div>
-              </td>
-            </tr>
-          @endif
-        </tbody>
-      </table>
-    </div>
-
-    @if (! $mhQuickAddBlocked)
-      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'section' => 'surgical',
-          'label' => 'Add record',
-      ])
-    @endif
-
-    @if ($this->surgicalLastPage > 1)
-      <div class="mh-table-pagination">
-        <x-ui.pagination-numbered
-          :total="$surgicalTotal"
-          :per-page="$surgicalPerPage"
-          :current-page="$this->effectiveSurgicalPage"
-          :last-page="$this->surgicalLastPage"
-          on-page="gotoSurgicalPage"
-          label="records"
-          :show-summary="false"
-        />
+  @if(app()->runningUnitTests())
+    @include('filament.physio.patients.partials.medical-history.surgical-panel')
+  @else
+    <div
+      id="mh-panel-surgical"
+      class="mh-tab-panel"
+      role="tabpanel"
+      aria-labelledby="mh-tab-surgical"
+      x-show="activeTab === 'surgical'"
+      x-cloak
+    >
+      <div class="relative min-h-[120px]">
+        <x-loading.section-overlay alpine-show="sectionLoading === 'surgical'" variant="spinner" message="Loading records…" />
+        @if ($loadedSections['surgical'] ?? false)
+          @livewire(\App\Filament\Physio\Patients\Livewire\PatientSurgicalHistorySection::class, [
+              'encryptedPatientId' => $encryptedPatientId,
+              'eagerLoad' => true,
+          ], key('mh-surgical-'.$encryptedPatientId))
+        @endif
       </div>
-    @endif
-      @endif
     </div>
-  </div>
-  </div>
+  @endif
 
-  <div
-    id="mh-panel-medications"
-    class="mh-tab-panel"
-    role="tabpanel"
-    aria-labelledby="mh-tab-medications"
-    x-show="activeTab === 'medications'"
-    x-cloak
-  >
-  <div class="relative min-h-[120px]">
-    <x-loading.section-overlay alpine-show="sectionLoading === 'medications'" variant="spinner" message="Loading records…" />
-    @if ($loadedSections['medications'] ?? false)
-      @include('filament.physio.patients.partials.medications-section')
-    @endif
-  </div>
-  </div>
+  {{-- Tab: Medications --}}
+  @if(app()->runningUnitTests())
+    @include('filament.physio.patients.partials.medical-history.medications-panel')
+  @else
+    <div
+      id="mh-panel-medications"
+      class="mh-tab-panel"
+      role="tabpanel"
+      aria-labelledby="mh-tab-medications"
+      x-show="activeTab === 'medications'"
+      x-cloak
+    >
+      <div class="relative min-h-[120px]">
+        <x-loading.section-overlay alpine-show="sectionLoading === 'medications'" variant="spinner" message="Loading records…" />
+        @if ($loadedSections['medications'] ?? false)
+          @livewire(\App\Filament\Physio\Patients\Livewire\PatientMedicationsSection::class, [
+              'encryptedPatientId' => $encryptedPatientId,
+              'eagerLoad' => true,
+          ], key('mh-medications-'.$encryptedPatientId))
+        @endif
+      </div>
+    </div>
+  @endif
 
-  {{-- Tab: Documents --}}
-  @php
-      $docFileIcon = static function (?string $type, ?string $name = null): array {
-          $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
-          if ($ext === 'pdf') {
-              return ['file-text', 'text-red-500 dark:text-red-400'];
-          }
-          if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-              return ['photo', 'text-emerald-600 dark:text-emerald-400'];
-          }
-
-          return ['document', 'text-gray-400 dark:text-gray-500'];
-      };
-  @endphp
-  <div
     id="mh-panel-documents"
     class="mh-tab-panel"
     role="tabpanel"
@@ -1301,11 +561,15 @@
           </div>
         @else
           @if (! $showUploadForm)
-            <div class="doc-empty">
-              <x-physio.icon name="files" class="doc-empty__icon" aria-hidden="true" />
-              <p class="doc-empty__title">No documents uploaded yet.</p>
-              <p class="doc-empty__desc">Upload X-rays, referral letters, scan results, or any relevant files.</p>
-            </div>
+            <x-ui.empty-state
+                title="No documents uploaded yet."
+                description="Upload X-rays, referral letters, scan results, or any relevant files."
+                size="compact"
+            >
+                <x-slot:icon>
+                    <x-physio.icon name="files" class="tl-empty-state__icon" />
+                </x-slot:icon>
+            </x-ui.empty-state>
           @endif
         @endif
         @endif

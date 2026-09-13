@@ -15,7 +15,9 @@
 | **Phase 3** | **1:1 Repository Interface Elimination** | Migrate type-hints from `IPatientRepository` → `PatientRepository`, delete 49 repository interface files, prune `AppServiceProvider`. | **Low** | ✅ Done |
 | **Phase 4** | **1:1 Service Interface Elimination** | Migrate type-hints from `IPatientService` → `PatientService`, delete 63 service interface files, prune remaining container bindings. | **Low** | ✅ Done |
 | **Phase 5** | **Blade Template Simplification** | Replace verbose `PatientPresenter::fullName($patient)` with `$patient->full_name` across Blade views. | **Very Low** | ✅ Done |
-| **Phase 6** | **Full System Verification** | Run complete Pest test suite, syntax checks, lints, and verify clean git status. | **Verification** | ⬜ Pending |
+| **Phase 6** | **Full System Verification** | Run complete Pest test suite, syntax checks, lints, and verify clean git status. | **Verification** | ✅ Done* |
+
+\*Full Unit/Feature Pest suite requires Docker Postgres (`pdo_pgsql`); run `docker compose up` + `php artisan test` on a machine with the stack.
 
 ---
 
@@ -94,14 +96,20 @@ Replace cumbersome presenter syntax in Blade views with clean, native Eloquent p
 
 ---
 
-## Phase 6: Full System Verification
+## Phase 6: Full System Verification ✅
 
 ### Goal
 Confirm total system integrity and verify performance.
 
 ### Tasks:
-1. Run syntax verification across all files: `php -l ...`
-2. Run linter: `ReadLints`
-3. Run Pest Architecture Suite: `tests/Unit/Architecture/`
-4. Run Domain Unit & Feature tests.
-5. Check `git status` to ensure a clean, cohesive changeset.
+1. ✅ **Syntax:** `php -l` on **1032** PHP files under Domains/Providers/Filament/Http/Architecture tests — **0 failures**.
+2. ✅ **Linter:** `ReadLints` on key Phase 1–4 touchpoints — **no issues**.
+3. ✅ **Architecture suite:** `tests/Unit/Architecture/` — **15 passed** (updated cross-domain scanner + allowlist for concrete Service/Repository FQCNs after Phases 3–4).
+4. ⚠️ **Unit/Feature Pest:** blocked here — Docker daemon / `pdo_pgsql` unavailable. Re-run when stack is up:
+   ```bash
+   docker compose exec app php artisan test --testsuite=Unit --testsuite=Feature
+   ```
+5. ✅ **Integrity smoke:** container resolves concrete repos/services + polymorphic `IMessageChannel` / `ISubscriptionPaymentGateway`; model `fullName()`/`initials()` OK; **0** leftover Domain `Interface/Repositories|Services` files; **112** interface deletions in git.
+6. ⚠️ **`git status`:** cohesive Phases 1–6 changeset (~605 modified, 114 deleted). Also unrelated untracked WIP (`empty-states/`, medical-history concerns) — keep out of the pragmatic-architecture commit if splitting PRs.
+
+---

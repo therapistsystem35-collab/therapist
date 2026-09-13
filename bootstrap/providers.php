@@ -2,18 +2,8 @@
 
 return [
     App\Providers\AppServiceProvider::class,
-    App\Providers\PatientServiceProvider::class,
-    App\Providers\PatientPortalServiceProvider::class,
-    App\Providers\StorageServiceProvider::class,
     App\Providers\BackupServiceProvider::class,
-    App\Providers\DevicesServiceProvider::class,
-    App\Providers\InjuryServiceProvider::class,
-    App\Providers\SessionServiceProvider::class,
-    App\Providers\TemplateServiceProvider::class,
-    App\Providers\AppointmentServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,
-    App\Providers\AdminAnalyticsServiceProvider::class,
-    App\Providers\FinanceServiceProvider::class,
     App\Providers\ContactServiceProvider::class,
     App\Providers\TherapistLeadsServiceProvider::class,
     App\Providers\WaitingListServiceProvider::class,

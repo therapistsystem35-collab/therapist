@@ -584,11 +584,15 @@
                             </div>
                         @else
                             <div class="is-chart-empty is-chart-series-wrap">
-                                <div class="is-empty-state">
-                                    <x-ui.icon name="chart-line-off" class="is-empty-state__icon" aria-hidden="true" />
-                                    <p>No transactions in this period</p>
-                                    <p class="sub">Add income or expense entries to see the trend.</p>
-                                </div>
+                                <x-ui.empty-state
+                                    title="No transactions in this period"
+                                    description="Add income or expense entries to see the trend."
+                                    size="compact"
+                                >
+                                    <x-slot:icon>
+                                        <x-ui.icon name="chart-line-off" class="tl-empty-state__icon" aria-hidden="true" />
+                                    </x-slot:icon>
+                                </x-ui.empty-state>
                             </div>
                         @endif
                     </div>
@@ -620,10 +624,16 @@
                                 @endforeach
                             </div>
                         @else
-                            <div class="is-empty-state is-chart-donut-empty">
-                                <x-ui.icon name="chart-donut-off" class="is-empty-state__icon" aria-hidden="true" />
-                                <p>No expense data yet.</p>
-                                <p class="sub">Add expense transactions to see the breakdown.</p>
+                            <div class="is-chart-donut-empty">
+                                <x-ui.empty-state
+                                    title="No expense data yet"
+                                    description="Add expense transactions to see the breakdown."
+                                    size="compact"
+                                >
+                                    <x-slot:icon>
+                                        <x-ui.icon name="chart-donut-off" class="tl-empty-state__icon" aria-hidden="true" />
+                                    </x-slot:icon>
+                                </x-ui.empty-state>
                             </div>
                         @endif
                     </div>
@@ -745,11 +755,14 @@
                         />
 
                     @if ($transactions->isEmpty())
-                        <div class="is-empty-state">
-                            <x-ui.icon name="receipt-off" class="is-empty-state__icon" aria-hidden="true" />
-                            <p>No transactions in this period.</p>
-                            <p class="sub">Add a transaction from the Manage tab or change the table filter.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No transactions in this period."
+                            description="Add a transaction from the Manage tab or change the table filter."
+                        >
+                            <x-slot:icon>
+                                <x-ui.icon name="receipt-off" class="tl-empty-state__icon" />
+                            </x-slot:icon>
+                        </x-ui.empty-state>
                     @else
                         <p class="is-table-scroll-hint">Swipe horizontally to see all columns</p>
                         <div class="is-table-scroll">

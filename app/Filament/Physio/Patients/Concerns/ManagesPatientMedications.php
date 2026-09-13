@@ -173,6 +173,7 @@ trait ManagesPatientMedications
         $this->medicationPage = $this->medicationLastPage;
         $this->loadMedicationPage();
         $this->notifySuccess('Medication added.');
+        $this->dispatch('medical-history-updated', section: 'medications');
     }
 
     public function editMedication(int $id): void
@@ -263,6 +264,7 @@ trait ManagesPatientMedications
         $this->editingMedicationId = null;
         $this->refreshMedications();
         $this->notifySuccess('Medication updated.');
+        $this->dispatch('medical-history-updated', section: 'medications');
     }
 
     public function confirmDeleteMedication(int $id): void
@@ -317,6 +319,7 @@ trait ManagesPatientMedications
         $this->deletingMedicationId = null;
         $this->refreshMedications();
         $this->notifySuccess('Medication deleted.');
+        $this->dispatch('medical-history-updated', section: 'medications');
     }
 
     public function loadMedicationPage(): void

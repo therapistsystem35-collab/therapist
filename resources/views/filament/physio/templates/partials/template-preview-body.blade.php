@@ -36,18 +36,18 @@
 
     <div class="template-preview">
         @if ($fields->isEmpty())
-            <div class="template-details-empty">
-                <div class="template-details-empty__icon" aria-hidden="true">
-                    <x-heroicon-o-document-text class="size-7" />
-                </div>
-                <p class="template-details-empty-title">No questions yet</p>
-                <p class="template-details-empty-copy">
-                    This template has no questions. Open the editor to start building the form.
-                </p>
+            <x-ui.empty-state
+                title="No questions yet"
+                description="This template has no questions. Open the editor to start building the form."
+                icon="document-text"
+                size="compact"
+            >
                 @if ($this->canEdit())
-                    <a href="{{ $this->editUrl() }}" class="template-details-edit-btn" wire:navigate="false">Edit template</a>
+                    <x-slot:actions>
+                        <a href="{{ $this->editUrl() }}" class="template-details-edit-btn" wire:navigate="false">Edit template</a>
+                    </x-slot:actions>
                 @endif
-            </div>
+            </x-ui.empty-state>
         @else
             <div class="tpl-fillout-body template-preview-fields" aria-label="Template preview form">
                 @foreach ($fields as $index => $field)

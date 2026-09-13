@@ -495,6 +495,7 @@ it('shows an empty state when only zero-price plans exist', function (): void {
     Livewire::test(Subscription::class)
         ->assertSuccessful()
         ->assertSee('No plans available')
+        ->assertSeeHtml('tl-empty-state')
         ->assertDontSee('Free Tier');
 });
 

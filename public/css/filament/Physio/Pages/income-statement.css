@@ -339,7 +339,6 @@ html[data-theme='dark'] .fi-panel-physio .is-page :is(
     .is-donut-legend-item,
     .is-category-source-pill--system,
     .is-categories-table__locked,
-    .is-empty-state .sub,
     .is-chart-empty
 ) {
     color: var(--physio-muted);
@@ -1018,32 +1017,18 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 .is-donut-legend-name { flex: 1; }
 .is-donut-legend-val { font-weight: 600; color: var(--physio-text, #111827); }
 
-/* ── Empty states ── */
-.is-empty-state {
+/* ── Chart empty well ── */
+.is-chart-empty,
+.is-chart-donut-empty {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 48px 24px;
-    color: var(--physio-muted);
-    text-align: center;
+    min-height: var(--is-chart-series-h, 220px);
 }
-.is-empty-state__icon {
-    width: 36px;
-    height: 36px;
-    margin-bottom: 12px;
-}
-.is-empty-state p { margin: 0; font-size: var(--physio-font-sm); }
-.is-empty-state .sub { font-size: var(--physio-font-xs); margin-top: 4px; color: #d1d5db; }
 
-/* ── Chart empty ── */
-.is-chart-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #d1d5db;
-    font-size: var(--physio-font-xs);
-    height: var(--is-chart-series-h);
+.is-chart-empty .tl-empty-state,
+.is-chart-donut-empty .tl-empty-state {
+    padding-block: 1rem;
 }
 
 /* ── Spinner ── */

@@ -454,6 +454,7 @@ describe('My Files page — pending relationship', function (): void {
             ->assertSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"')
             ->call('approveAccess', (int) $patient->id)
             ->assertSee('No records yet')
+            ->assertSeeHtml('tl-empty-state')
             ->assertDontSee('View past record')
             ->assertDontSeeHtml('wire:click="approveAccess(' . (int) $patient->id . ')"');
 

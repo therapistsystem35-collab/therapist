@@ -168,15 +168,11 @@
                 </div>
 
                 @if ($plans === [])
-                    <div class="plans-view-mode__empty" role="status">
-                        <div class="plans-view-mode__empty-icon-wrap">
-                            <x-heroicon-o-rectangle-stack class="plans-view-mode__empty-icon" />
-                        </div>
-                        <h3 class="plans-view-mode__empty-title">No plans available</h3>
-                        <p class="plans-view-mode__empty-copy">
-                            Paid subscription plans will appear here when they are available.
-                        </p>
-                    </div>
+                    <x-ui.empty-state
+                        title="No plans available"
+                        description="Paid subscription plans will appear here when they are available."
+                        icon="rectangle-stack"
+                    />
                 @else
                     <div class="plans-view-mode__grid" aria-live="polite">
                         @foreach ($plans as $plan)

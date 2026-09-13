@@ -823,27 +823,6 @@ a.exercise-card-btn {
     color: #1a6b9e;
 }
 
-.empty-state {
-    margin-top: 24px;
-    padding: 32px 20px;
-    border-radius: 16px;
-    border: 1px dashed #d0d5dd;
-    background: #fff;
-    text-align: center;
-}
-
-.empty-state h3 {
-    margin: 0;
-    font-size: 18px;
-    color: #101828;
-}
-
-.empty-state p {
-    margin: 8px 0 0 0;
-    color: #667085;
-    font-size: var(--physio-font-base);
-}
-
 .modal-backdrop {
     position: fixed;
     inset: 0;

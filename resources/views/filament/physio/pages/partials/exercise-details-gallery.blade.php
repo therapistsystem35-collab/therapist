@@ -138,19 +138,14 @@
                             @endforeach
                         </div>
                     @else
-                    <div class="exercise-details-gallery__empty">
-                        <div class="exercise-details-gallery__empty-icon" aria-hidden="true">
-                            <x-heroicon-o-photo class="size-8" />
-                        </div>
-                        <h3 class="exercise-details-gallery__empty-title">No attachments yet</h3>
-                        <p class="exercise-details-gallery__empty-text">
-                            @if ($canEdit)
-                                Upload an image, PDF, or supporting document.
-                            @else
-                                Attachments will appear here when available.
-                            @endif
-                        </p>
-                    </div>
+                    <x-ui.empty-state
+                        title="No attachments yet"
+                        :description="$canEdit
+                            ? 'Upload an image, PDF, or supporting document.'
+                            : 'Attachments will appear here when available.'"
+                        icon="photo"
+                        size="compact"
+                    />
                     @endif
                 </div>
             </div>

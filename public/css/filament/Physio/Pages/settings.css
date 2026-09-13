@@ -1032,7 +1032,6 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-location-row__titleline h3,
-.appt-location-empty h3,
 .appt-reminder-preview h3 {
     margin: 0;
     font-size: 0.98rem;
@@ -1108,23 +1107,6 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
         width: auto;
         justify-content: flex-end;
     }
-}
-
-.appt-location-empty {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem;
-    border: 1px dashed #b7d0e2;
-    border-radius: 18px;
-    background: #f8fbfd;
-}
-
-.appt-location-empty p {
-    margin: 0.25rem 0 0;
-    color: var(--physio-muted, #64748b);
-    font-size: 0.88rem;
 }
 
 .appt-preview-head {
@@ -1578,14 +1560,12 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
         grid-template-columns: 1fr;
     }
 
-    .appt-settings-head,
-    .appt-location-empty {
+    .appt-settings-head {
         flex-direction: column;
         align-items: stretch;
     }
 
-    .appt-settings-head .pcd-btn,
-    .appt-location-empty .pcd-btn {
+    .appt-settings-head .pcd-btn {
         width: 100%;
         justify-content: center;
     }
@@ -1799,11 +1779,11 @@ html[data-theme='dark'] .fi-panel-physio .dev-badge {
     border-color: var(--physio-border);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.appt-location-meta dd, .appt-reminder-preview__vars dd, .appt-reminder-preview__body pre, .appt-location-default-toggle, .appt-location-empty p) {
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-meta dd, .appt-reminder-preview__vars dd, .appt-reminder-preview__body pre, .appt-location-default-toggle) {
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.appt-location-empty, .appt-location-default-toggle, .appt-reminder-preview__header) {
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-default-toggle, .appt-reminder-preview__header) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
 }

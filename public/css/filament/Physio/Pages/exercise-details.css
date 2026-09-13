@@ -1002,45 +1002,6 @@ html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__fil
     box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.28);
 }
 
-.exercise-details-gallery__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 2.5rem 1rem;
-}
-
-.exercise-details-gallery__empty-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.1rem;
-    border-radius: 1rem;
-    background: #f2f4f7;
-    color: #98a2b3;
-}
-
-html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__empty-icon {
-    background: rgba(255, 255, 255, 0.05);
-    color: #94a3b8;
-}
-
-.exercise-details-gallery__empty-title {
-    margin: 1rem 0 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--ed-text);
-}
-
-.exercise-details-gallery__empty-text {
-    margin: 0.35rem 0 0;
-    max-width: 28ch;
-    font-size: var(--physio-font-base);
-    line-height: 1.5;
-    color: var(--ed-muted);
-}
-
 .exercise-details-session-usage {
     margin-top: 28px;
     padding-top: 24px;

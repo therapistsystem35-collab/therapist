@@ -357,50 +357,6 @@ main.fi-main:has(.leads-page) {
     gap: 0.35rem;
 }
 
-.leads-page__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    padding: 3.5rem 1.5rem 4rem;
-    text-align: center;
-}
-
-.leads-page__empty-icon-wrap {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.25rem;
-    border-radius: 1rem;
-    background: #f3f4f6;
-}
-
-.leads-page__empty-icon {
-    width: 2rem;
-    height: 2rem;
-    color: #9ca3af;
-}
-
-.leads-page__empty-title {
-    margin: 0.75rem 0 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: #111827;
-}
-
-.leads-page__empty-copy {
-    margin: 0;
-    max-width: 24rem;
-    color: var(--color-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
-}
-
-.leads-page__empty-cta {
-    margin-top: 1rem;
-}
-
 .leads-page__pagination {
     padding: 1rem 1.25rem;
     border-top: 1px solid #eef2f7;

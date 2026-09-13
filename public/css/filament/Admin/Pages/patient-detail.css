@@ -723,30 +723,6 @@
     opacity: 0.6;
 }
 
-/* ── Empty state ────────────────────────────────────────────────── */
-.patient-detail__empty {
-    text-align: center;
-    padding: 1.2rem 0.5rem;
-    color: #6b7280;
-}
-
-.patient-detail__empty-title {
-    margin: 0 0 0.2rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #111827;
-}
-
-.dark .patient-detail__empty-title {
-    color: #f8fafc;
-}
-
-.patient-detail__empty-text {
-    margin: 0;
-    font-size: 0.78rem;
-    color: #6b7280;
-}
-
 .patient-detail__card-head--split {
     display: flex;
     align-items: flex-start;

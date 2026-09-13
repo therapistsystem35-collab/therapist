@@ -57,13 +57,15 @@
                                 </div>
                             </div>
                         @empty
-                            <div class="physio-dashboard__empty">
-                                <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                                    <x-ui.icon name="calendar-days" class="size-8" />
-                                </span>
-                                <p class="physio-dashboard__empty-title">No appointments today</p>
-                                <p class="physio-dashboard__empty-copy">Your schedule is clear for today.</p>
-                            </div>
+                            <x-ui.empty-state
+                                title="No appointments today"
+                                description="Your schedule is clear for today."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-ui.icon name="calendar-days" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                            </x-ui.empty-state>
                         @endforelse
                     </div>
                 </section>
@@ -111,13 +113,15 @@
                                 >View case</a>
                             </article>
                         @empty
-                            <div class="physio-dashboard__empty">
-                                <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                                    <x-ui.icon name="check-circle" class="size-8" />
-                                </span>
-                                <p class="physio-dashboard__empty-title">No pending follow-ups</p>
-                                <p class="physio-dashboard__empty-copy">Every open case has a recent session.</p>
-                            </div>
+                            <x-ui.empty-state
+                                title="No pending follow-ups"
+                                description="Every open case has a recent session."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-ui.icon name="check-circle" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                            </x-ui.empty-state>
                         @endforelse
                     </div>
                 </section>
@@ -241,16 +245,18 @@
                                 >View</a>
                             </div>
                         @empty
-                            <div class="physio-dashboard__empty">
-                                <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                                    <x-ui.icon name="users" class="size-8" />
-                                </span>
-                                <p class="physio-dashboard__empty-title">No patients yet</p>
-                                <p class="physio-dashboard__empty-copy">
+                            <x-ui.empty-state
+                                title="No patients yet"
+                                description="Add your first patient to get started."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-ui.icon name="users" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                                <x-slot:actions>
                                     <a href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}">Add your first patient</a>
-                                    to get started.
-                                </p>
-                            </div>
+                                </x-slot:actions>
+                            </x-ui.empty-state>
                         @endforelse
                     </div>
                 </section>

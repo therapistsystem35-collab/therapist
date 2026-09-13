@@ -272,31 +272,26 @@
             </p>
 
             @if ($paginator->isEmpty())
-                <div class="leads-page__empty">
-                    <div class="leads-page__empty-icon-wrap" aria-hidden="true">
-                        <x-heroicon-o-phone-arrow-up-right class="leads-page__empty-icon" />
-                    </div>
-                    <h3 class="leads-page__empty-title">
-                        {{ $this->hasActiveFilters() ? 'No leads match your filters.' : 'Nothing here yet' }}
-                    </h3>
-                    <p class="leads-page__empty-copy">
-                        @if ($this->hasActiveFilters())
-                            Try adjusting your filters or clear them to see all leads.
-                        @else
-                            Add therapists you have talked to or have phone numbers for, then follow up about subscribing.
-                        @endif
-                    </p>
+                <x-ui.empty-state
+                    :title="$this->hasActiveFilters() ? 'No leads match your filters.' : 'Nothing here yet'"
+                    :description="$this->hasActiveFilters()
+                        ? 'Try adjusting your filters or clear them to see all leads.'
+                        : 'Add therapists you have talked to or have phone numbers for, then follow up about subscribing.'"
+                    icon="phone-arrow-up-right"
+                >
                     @if (! $this->hasActiveFilters())
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit leads-page__empty-cta"
-                            x-on:click="createModalOpen = true"
-                        >
-                            <x-heroicon-o-plus class="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
-                            <span class="pcd-btn__label">Add your first lead</span>
-                        </button>
+                        <x-slot:actions>
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                x-on:click="createModalOpen = true"
+                            >
+                                <x-heroicon-o-plus class="pcd-icon pcd-icon--sm size-4" aria-hidden="true" />
+                                <span class="pcd-btn__label">Add your first lead</span>
+                            </button>
+                        </x-slot:actions>
                     @endif
-                </div>
+                </x-ui.empty-state>
             @else
                 <div class="leads-page__table-wrap">
                     <x-loading.table-overlay wire:target="applyFilters,clearFilters,gotoPage,createLead,submitEditLeadFromClient,confirmDeleteLead" />

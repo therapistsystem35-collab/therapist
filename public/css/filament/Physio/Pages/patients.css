@@ -202,17 +202,6 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-meta__value {
     pointer-events: none;
 }
 
-.physio-patients-layout svg.physio-patients-empty__icon {
-    display: block;
-    width: 48px !important;
-    height: 48px !important;
-    max-width: 48px !important;
-    max-height: 48px !important;
-    flex-shrink: 0;
-    color: #d1d5db;
-    margin-bottom: 1rem;
-}
-
 .physio-patients-search__input {
     width: 100%;
     border: 1px solid #e5e7eb;
@@ -670,31 +659,6 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-meta__value {
     padding: 0 !important;
     border-bottom: none !important;
     vertical-align: middle;
-}
-
-.physio-patients-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    min-height: 280px;
-    padding: 3rem 1.5rem;
-}
-
-.physio-patients-empty__title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 500;
-    color: #6b7280;
-}
-
-.physio-patients-empty__sub {
-    margin: 0.5rem 0 0;
-    font-size: var(--physio-font-base);
-    color: var(--physio-muted);
-    max-width: 20rem;
-    line-height: 1.5;
 }
 
 .physio-patients-modal-backdrop {
@@ -1979,16 +1943,6 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-meta__value {
     border-radius: 6px;
     cursor: pointer;
     font-size: var(--physio-font-xs);
-}
-
-.empty-state {
-    margin-top: 10px;
-    font-size: var(--physio-font-sm);
-    color: #6b7280;
-}
-
-.empty-state.subtle {
-    color: var(--physio-muted);
 }
 
 .case-details-header {

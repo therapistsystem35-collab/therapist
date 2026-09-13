@@ -666,27 +666,3 @@
     background: color-mix(in srgb, var(--admin-dash-surface) 94%, var(--admin-dash-muted));
 }
 
-.admin-dashboard__activity-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2.5rem 1rem;
-    text-align: center;
-}
-
-.admin-dashboard__activity-empty-title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--admin-dash-text);
-}
-
-.admin-dashboard__activity-empty-copy {
-    margin: 0.35rem 0 0;
-    max-width: 18rem;
-    font-size: 0.82rem;
-    line-height: 1.5;
-    color: var(--admin-dash-muted);
-}
-

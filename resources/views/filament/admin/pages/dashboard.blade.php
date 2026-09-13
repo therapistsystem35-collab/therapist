@@ -210,10 +210,12 @@
                 </div>
                 <div class="admin-dashboard__panel-body">
                     @if ($recentActivity === [])
-                        <div class="admin-dashboard__activity-empty">
-                            <p class="admin-dashboard__activity-empty-title">No activity yet</p>
-                            <p class="admin-dashboard__activity-empty-copy">Audit events will appear here as admins and therapists use the platform.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No activity yet"
+                            description="Audit events will appear here as admins and therapists use the platform."
+                            icon="clipboard-document-list"
+                            size="compact"
+                        />
                     @else
                         <ul class="admin-dashboard__activity-list">
                             @foreach ($recentActivity as $activity)
