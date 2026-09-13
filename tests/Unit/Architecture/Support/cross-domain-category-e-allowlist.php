@@ -44,6 +44,7 @@ return [
     'Notifications|App\\Domains\\PatientPortal\\Services\\NotificationVisibleUserResolver|Notifications/Services/NotificationService.php',
     'Notifications|App\\Domains\\Subscriptions\\Repositories\\SubscriptionRepository|Notifications/Services/NotificationService.php',
     'PatientPortal|App\\Domains\\Automation\\Actions\\SendPatientActivationMessageAction|PatientPortal/Listeners/SendActivationMessageListener.php',
+    'PatientPortal|App\\Domains\\Patients\\Services\\PatientDocumentService|PatientPortal/Services/PatientPortalService.php',
     'Patients|App\\Domains\\Storage\\Repositories\\FileUsageRepository|Patients/Actions/UploadPatientDocumentFileAction.php',
     'Patients|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Patients/Services/MonthlyNeglectedCasesReportService.php',
     'Subscriptions|App\\Domains\\Analytics\\Admin\\Services\\AdminAnalyticsService|Subscriptions/Listeners/BustAdminBillingCacheListener.php',

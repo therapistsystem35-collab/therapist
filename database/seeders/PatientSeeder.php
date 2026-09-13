@@ -10,7 +10,7 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Users\Actions\AssignUserRoleAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -134,7 +134,7 @@ class PatientSeeder extends Seeder
             ],
         );
 
-        app(AssignUserRoleAction::class)->execute($patientUser, UserRole::Patient);
+        app(UserService::class)->assignRole($patientUser, UserRole::Patient);
 
         $patient = Patient::firstOrCreate(
             ['user_id' => $patientUser->id, 'therapist_id' => $therapistUserId],

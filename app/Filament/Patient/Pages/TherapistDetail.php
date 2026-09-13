@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -37,7 +38,7 @@ class TherapistDetail extends Page
 
         $decodedPatientId = EncryptedId::decode($encryptedPatientId);
 
-        $patient = Patient::query()->find($decodedPatientId);
+        $patient = app(PatientPortalService::class)->findPatientById($decodedPatientId);
         abort_unless($patient instanceof Patient, 404);
 
         abort_unless(
@@ -80,18 +81,7 @@ class TherapistDetail extends Page
     #[Computed]
     public function patient(): Patient
     {
-        $patient = Patient::query()
-            ->with(['user', 'therapist.therapistProfile'])
-            ->findOrFail($this->patientId);
-
-        $patient->setRelation(
-            'injuries',
-            $patient->injuries()
-                ->with('workoutSessions')
-                ->orderByDesc('created_at')
-                ->get(),
-        );
-
-        return $patient;
+        return app(PatientPortalService::class)
+            ->findPatientForTherapistDetail($this->patientId);
     }
 }

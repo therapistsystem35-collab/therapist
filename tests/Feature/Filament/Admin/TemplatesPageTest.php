@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Actions\UpdateAdminTemplateAction;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Users\Models\User;
@@ -193,7 +193,7 @@ it('updates a template through the domain action', function () {
         'applies_to_session' => false,
     ]);
 
-    app(UpdateAdminTemplateAction::class)->execute(new UpdateAdminTemplateData(
+    app(TemplateService::class)->updateAdminTemplate(new UpdateAdminTemplateData(
         templateId: (int) $template->id,
         userId: (int) $therapist->id,
         name: 'reassigned template',

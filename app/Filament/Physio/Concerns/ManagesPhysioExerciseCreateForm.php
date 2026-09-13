@@ -9,13 +9,11 @@ use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -27,6 +25,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 trait ManagesPhysioExerciseCreateForm
 {
+    use ProvidesExerciseCatalogOptions;
     /**
      * @var array{
      *   name: string,
@@ -56,30 +55,6 @@ trait ManagesPhysioExerciseCreateForm
      * @var list<TemporaryUploadedFile>|array<int, mixed>
      */
     public array $createDocuments = [];
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getBodyAreaOptions(): array
-    {
-        return ExerciseBodyAreas::options();
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getTargetMuscleOptions(): array
-    {
-        return ExerciseTargetMuscles::options();
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getDifficultyLevelOptions(): array
-    {
-        return ExerciseDifficultyLevels::options();
-    }
 
     public function resetCreateForm(): void
     {

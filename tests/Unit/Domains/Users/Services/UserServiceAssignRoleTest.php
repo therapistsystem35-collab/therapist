@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Users\Actions\AssignUserRoleAction;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 
 it('assigns admin role to a user and persists it', function (): void {
     $user = new User([
@@ -14,8 +14,7 @@ it('assigns admin role to a user and persists it', function (): void {
     ]);
     $user->role = UserRole::Therapist;
 
-    $action = app(AssignUserRoleAction::class);
-    $result = $action->execute($user, UserRole::Admin);
+    $result = app(UserService::class)->assignRole($user, UserRole::Admin);
 
     expect($result)->toBe($user)
         ->and($user->role)->toBe(UserRole::Admin)
@@ -29,8 +28,7 @@ it('assigns patient role to a user', function (): void {
         'email' => 'bob@theralink.test',
     ]);
 
-    $action = app(AssignUserRoleAction::class);
-    $result = $action->execute($user, UserRole::Patient);
+    $result = app(UserService::class)->assignRole($user, UserRole::Patient);
 
     expect($result)->toBe($user)
         ->and($user->role)->toBe(UserRole::Patient)
@@ -44,8 +42,7 @@ it('assigns therapist role to a user', function (): void {
         'email' => 'charlie@theralink.test',
     ]);
 
-    $action = app(AssignUserRoleAction::class);
-    $result = $action->execute($user, UserRole::Therapist);
+    $result = app(UserService::class)->assignRole($user, UserRole::Therapist);
 
     expect($result)->toBe($user)
         ->and($user->role)->toBe(UserRole::Therapist)

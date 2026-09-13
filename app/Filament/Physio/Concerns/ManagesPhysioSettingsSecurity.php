@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Concerns;
 
-use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
@@ -54,7 +54,7 @@ trait ManagesPhysioSettingsSecurity
         return true;
     }
 
-    public function saveSecurity(UpdateAuthenticatedUserPasswordAction $action): void
+    public function saveSecurity(UserService $action): void
     {
         /** @var User $user */
         $user = Auth::user();
@@ -77,7 +77,7 @@ trait ManagesPhysioSettingsSecurity
         }
 
         try {
-            $action->execute(
+            $action->updatePassword(
                 $user,
                 UpdateAuthenticatedUserPasswordDTO::fromArray([
                     'password' => $this->formSecurity['new_password'],

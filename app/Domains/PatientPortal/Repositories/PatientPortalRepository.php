@@ -20,6 +20,63 @@ final class PatientPortalRepository
         return Patient::query()->with('user')->findOrFail($patientId);
     }
 
+    public function findPatientById(int $patientId): ?Patient
+    {
+        return Patient::query()->find($patientId);
+    }
+
+    public function findPatientForPortalDetail(int $patientId): Patient
+    {
+        /** @var Patient */
+        return Patient::query()
+            ->with(['user', 'therapist.therapistProfile'])
+            ->findOrFail($patientId);
+    }
+
+    public function findPatientForTherapistDetail(int $patientId): Patient
+    {
+        $patient = $this->findPatientForPortalDetail($patientId);
+
+        $patient->setRelation(
+            'injuries',
+            $patient->injuries()
+                ->with('workoutSessions')
+                ->orderByDesc('created_at')
+                ->get(),
+        );
+
+        return $patient;
+    }
+
+    public function findPatientForInjuryRelationship(int $clinicalUserId, int $therapistUserId): ?Patient
+    {
+        return Patient::query()
+            ->where('user_id', $clinicalUserId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findInjuryById(int $injuryId): ?Injury
+    {
+        return Injury::query()->find($injuryId);
+    }
+
+    public function findInjuryForPortalCaseDetail(int $injuryId): Injury
+    {
+        /** @var Injury */
+        return Injury::query()
+            ->with([
+                'user',
+                'therapist',
+                'workoutSessions' => fn ($q) => $q->orderBy('session_date')->orderBy('id'),
+                'workoutSessions.sessionExercises.exercise',
+                'workoutSessions.sessionExercises.exercise.documents' => static fn ($q) => $q
+                    ->orderBy('created_at')
+                    ->orderBy('id'),
+            ])
+            ->findOrFail($injuryId);
+    }
+
     public function userOwnsPatient(int $userId, int $patientId): bool
     {
         $patient = Patient::query()->find($patientId);

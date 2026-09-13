@@ -20,6 +20,7 @@ use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\NameCasing;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -71,7 +72,7 @@ class TemplateService
 
         $template = $this->templateRepository->createTemplate([
             'user_id' => $data->userId,
-            'name' => $data->name,
+            'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
             'type' => $data->type,
             'applies_to_case' => $data->appliesToCase,
@@ -92,7 +93,7 @@ class TemplateService
 
         return $this->templateRepository->updateTemplate($template, [
             'user_id' => $data->userId,
-            'name' => $data->name,
+            'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
             'type' => $data->type,
             'applies_to_case' => $data->appliesToCase,
@@ -107,7 +108,7 @@ class TemplateService
 
         $template = $this->templateRepository->createTemplate([
             'user_id' => $data->therapistId,
-            'name' => $data->name,
+            'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
             'type' => 'custom',
             'applies_to_case' => $data->appliesToCase,
@@ -139,7 +140,7 @@ class TemplateService
         $oldValues = $this->templateAuditValues($template);
 
         $this->templateRepository->updateTemplate($template, [
-            'name' => $data->name,
+            'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
             'applies_to_case' => $data->appliesToCase,
             'applies_to_session' => $data->appliesToSession,

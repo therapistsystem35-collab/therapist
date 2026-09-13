@@ -10,16 +10,14 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
+use App\Filament\Concerns\MapsExerciseDocumentRows;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -32,7 +30,9 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesPhysioExerciseWrite;
+    use MapsExerciseDocumentRows;
     use NotifiesWithFilament;
+    use ProvidesExerciseCatalogOptions;
     use WithFileUploads;
 
     protected static string|BackedEnum|null $navigationIcon = null;
@@ -92,30 +92,6 @@ class ExerciseDetails extends Page
         'equipment_needed' => '',
         'is_active' => true,
     ];
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getBodyAreaOptions(): array
-    {
-        return ExerciseBodyAreas::options();
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getTargetMuscleOptions(): array
-    {
-        return ExerciseTargetMuscles::options();
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getDifficultyLevelOptions(): array
-    {
-        return ExerciseDifficultyLevels::options();
-    }
 
     public function mount(): void
     {
@@ -257,35 +233,9 @@ class ExerciseDetails extends Page
             return;
         }
 
-        $this->documents = $this->mapDocuments(
+        $this->documents = $this->mapExerciseDocuments(
             app(ExerciseDocumentService::class)->listForExercise($this->exerciseId),
         );
-    }
-
-    /**
-     * @param  iterable<int, ExerciseDocument>  $documents
-     * @return list<array<string, mixed>>
-     */
-    private function mapDocuments(iterable $documents): array
-    {
-        $rows = [];
-
-        foreach ($documents as $document) {
-            $resolvedCategory = $document->resolvedCategory();
-
-            $rows[] = [
-                'id' => (int) $document->id,
-                'url' => app(ExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
-                'file_name' => (string) ($document->file_name ?? 'Attachment'),
-                'file_type' => (string) $document->file_type,
-                'file_size' => (string) ($document->formatted_file_size ?? ''),
-                'category' => $resolvedCategory,
-                'is_image' => $resolvedCategory === 'image',
-                'is_pdf' => $resolvedCategory === 'pdf',
-            ];
-        }
-
-        return $rows;
     }
 
     public function getTitle(): string

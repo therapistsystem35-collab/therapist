@@ -14,7 +14,6 @@ use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
-use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
@@ -23,6 +22,7 @@ use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
+use App\Filament\Concerns\MapsExerciseDocumentRows;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -38,6 +38,7 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesAdminExercisePayload;
+    use MapsExerciseDocumentRows;
     use WithFileUploads;
 
     protected static ?string $slug = 'exercise-details';
@@ -424,34 +425,9 @@ class ExerciseDetails extends Page
 
     private function refreshDocuments(): void
     {
-        $this->documents = $this->mapDocuments(
+        $this->documents = $this->mapExerciseDocuments(
             app(ExerciseDocumentService::class)->listForExercise($this->exerciseId),
         );
-    }
-
-    /**
-     * @param iterable<int, ExerciseDocument> $documents
-     * @return list<array<string, mixed>>
-     */
-    private function mapDocuments(iterable $documents): array
-    {
-        $rows = [];
-        foreach ($documents as $document) {
-            $resolvedCategory = $document->resolvedCategory();
-
-            $rows[] = [
-                'id' => (int) $document->id,
-                'url' => app(ExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
-                'file_name' => (string) ($document->file_name ?? 'Attachment'),
-                'file_type' => (string) $document->file_type,
-                'file_size' => (string) ($document->formatted_file_size ?? ''),
-                'category' => $resolvedCategory,
-                'is_image' => $resolvedCategory === 'image',
-                'is_pdf' => $resolvedCategory === 'pdf',
-            ];
-        }
-
-        return $rows;
     }
 
     public function getTitle(): string

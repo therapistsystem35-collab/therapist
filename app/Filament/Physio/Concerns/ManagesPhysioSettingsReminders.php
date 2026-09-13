@@ -8,7 +8,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Actions\UpdateTherapistLocationAction;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderSettingsAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
@@ -22,7 +22,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
 use App\Domains\Therapists\Requests\TherapistReminderSettingsRules;
-use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
@@ -175,7 +174,7 @@ trait ManagesPhysioSettingsReminders
         }
     }
 
-    public function savePreviewLocationDetails(UpdateTherapistLocationAction $action): void
+    public function savePreviewLocationDetails(TherapistLocationService $action): void
     {
         abort_unless($this->appointmentRemindersEnabled(), 403);
 
@@ -197,7 +196,7 @@ trait ManagesPhysioSettingsReminders
         }
 
         try {
-            $action->execute($location, new TherapistLocationData(
+            $action->update($location, new TherapistLocationData(
                 name: (string) $location->name,
                 address: $this->formPreviewLocation['address'] !== '' ? (string) $this->formPreviewLocation['address'] : null,
                 phone: $this->formPreviewLocation['phone'] !== '' ? (string) $this->formPreviewLocation['phone'] : null,

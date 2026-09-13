@@ -23,7 +23,7 @@ use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
-use App\Domains\Users\Actions\AssignUserRoleAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
@@ -47,7 +47,7 @@ final class CreateTherapistWithSubscriptionAction
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly UncaughtExceptionReporter $exceptionReporter,
-        private readonly AssignUserRoleAction $assignUserRole,
+        private readonly UserService $userService,
     ) {}
 
     public function execute(CreateTherapistDTO $dto): TherapistProfile
@@ -68,7 +68,7 @@ final class CreateTherapistWithSubscriptionAction
                 'password' => Hash::make(Str::password(40)),
                 'is_active' => true,
             ]);
-            $this->assignUserRole->execute($user, UserRole::Therapist);
+            $this->userService->assignRole($user, UserRole::Therapist);
 
             $usingDays = $dto->durationDays !== null && $dto->durationDays > 0;
             $customDuration = null;

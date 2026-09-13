@@ -15,7 +15,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Users\Actions\AssignUserRoleAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Services\NameSearchService;
 use App\Domains\Users\Models\User;
@@ -47,7 +47,7 @@ class PatientRepository
     public function __construct(
         private readonly NameSearchService $nameSearchService,
         private readonly TherapistPortalStatusResolver $therapistPortalStatusResolver,
-        private readonly AssignUserRoleAction $assignUserRole,
+        private readonly UserService $userService,
     ) {}
 
     /**
@@ -757,7 +757,7 @@ class PatientRepository
         try {
             return DB::transaction(function () use ($attributes): User {
                 $user = User::create($attributes);
-                $this->assignUserRole->execute($user, UserRole::Patient);
+                $this->userService->assignRole($user, UserRole::Patient);
 
                 return $user;
             });

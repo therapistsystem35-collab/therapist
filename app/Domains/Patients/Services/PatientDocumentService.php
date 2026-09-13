@@ -29,6 +29,14 @@ class PatientDocumentService
         return $this->patientDocumentRepository->countForPatient($patientUserId);
     }
 
+    /**
+     * @param  list<int>  $userIds
+     */
+    public function countForUserIds(array $userIds): int
+    {
+        return $this->patientDocumentRepository->countForUserIds($userIds);
+    }
+
     public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
     {
         return $this->patientDocumentRepository->paginateForPatient($patientUserId, $page, $perPage);

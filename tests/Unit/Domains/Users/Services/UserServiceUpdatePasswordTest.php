@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use Illuminate\Support\Facades\Hash;
 
 it('updates the authenticated user password hash', function () {
@@ -17,7 +17,7 @@ it('updates the authenticated user password hash', function () {
         passwordConfirmation: 'new-secure-password',
     );
 
-    app(UpdateAuthenticatedUserPasswordAction::class)->execute($user, $dto);
+    app(UserService::class)->updatePassword($user, $dto);
 
     $user->refresh();
 
@@ -33,7 +33,7 @@ it('returns the updated user model', function () {
         passwordConfirmation: 'another-secure-password',
     );
 
-    $result = app(UpdateAuthenticatedUserPasswordAction::class)->execute($user, $dto);
+    $result = app(UserService::class)->updatePassword($user, $dto);
 
     expect($result)->toBeInstanceOf(User::class)
         ->and($result->id)->toBe($user->id);

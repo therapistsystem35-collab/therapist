@@ -11,7 +11,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Users\Actions\AssignUserRoleAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -107,7 +107,7 @@ class DemoAnalyticsSeeder extends Seeder
                 'updated_at' => $firstVisit,
             ]);
             // `role` is not mass-assignable — DB default is therapist.
-            app(AssignUserRoleAction::class)->execute($patientUser, UserRole::Patient);
+            app(UserService::class)->assignRole($patientUser, UserRole::Patient);
 
             $patient = Patient::query()->create([
                 'user_id' => $patientUser->id,

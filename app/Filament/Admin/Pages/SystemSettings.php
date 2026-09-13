@@ -12,7 +12,7 @@ use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Actions\UpdateAdminProfileAction;
-use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
@@ -186,7 +186,7 @@ class SystemSettings extends Page
         }
     }
 
-    public function savePassword(UpdateAuthenticatedUserPasswordAction $action): void
+    public function savePassword(UserService $action): void
     {
         /** @var User $user */
         $user = Auth::user();
@@ -209,7 +209,7 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(
+            $action->updatePassword(
                 $user,
                 UpdateAuthenticatedUserPasswordDTO::fromArray($this->formPassword),
             );

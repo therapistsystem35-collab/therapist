@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Templates\Services\TemplateService;
 use Illuminate\Support\Facades\DB;
 
 it('creates a custom template with fields', function () {
@@ -24,7 +23,7 @@ it('creates a custom template with fields', function () {
         ],
     );
 
-    $template = app(CreateCustomTemplateAction::class)->execute($data);
+    $template = app(TemplateService::class)->createCustomTemplate($data);
 
     expect($template)->toBeInstanceOf(Template::class)
         ->and($template->type)->toBe(TemplateType::Custom)
@@ -49,7 +48,7 @@ it('persists template and template_fields rows', function () {
         ],
     );
 
-    $template = app(CreateCustomTemplateAction::class)->execute($data);
+    $template = app(TemplateService::class)->createCustomTemplate($data);
 
     expect(DB::table('templates')->where('id', $template->id)->value('name'))->toBe('Session Log')
         ->and(DB::table('template_fields')->where('template_id', $template->id)->count())->toBe(1);
@@ -67,7 +66,7 @@ it('returns a Template model with eager-loaded fields', function () {
         fields: [],
     );
 
-    $result = app(CreateCustomTemplateAction::class)->execute($data);
+    $result = app(TemplateService::class)->createCustomTemplate($data);
 
     expect($result)->toBeInstanceOf(Template::class)
         ->and($result->relationLoaded('fields'))->toBeTrue();
@@ -89,7 +88,7 @@ it('generates unique field keys when multiple fields share the same label', func
         ],
     );
 
-    $template = app(CreateCustomTemplateAction::class)->execute($data);
+    $template = app(TemplateService::class)->createCustomTemplate($data);
 
     $fieldKeys = $template->fresh('fields')
         ->fields

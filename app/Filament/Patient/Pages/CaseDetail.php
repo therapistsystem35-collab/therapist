@@ -9,6 +9,7 @@ use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -43,14 +44,15 @@ class CaseDetail extends Page
         abort_unless(auth()->user()?->isPatient(), 403);
 
         $injuryId = EncryptedId::decode($encryptedInjuryId);
+        $portal = app(PatientPortalService::class);
 
-        $injury = Injury::query()->find($injuryId);
+        $injury = $portal->findInjuryById($injuryId);
         abort_unless($injury instanceof Injury, 404);
 
-        $patient = Patient::query()
-            ->where('user_id', $injury->user_id)
-            ->where('therapist_id', $injury->therapist_id)
-            ->first();
+        $patient = $portal->findPatientForInjuryRelationship(
+            (int) $injury->user_id,
+            (int) $injury->therapist_id,
+        );
 
         abort_unless($patient instanceof Patient, 404);
 
@@ -95,25 +97,15 @@ class CaseDetail extends Page
     #[Computed]
     public function injury(): Injury
     {
-        return Injury::query()
-            ->with([
-                'user',
-                'therapist',
-                'workoutSessions' => fn ($q) => $q->orderBy('session_date')->orderBy('id'),
-                'workoutSessions.sessionExercises.exercise',
-                'workoutSessions.sessionExercises.exercise.documents' => static fn ($q) => $q
-                    ->orderBy('created_at')
-                    ->orderBy('id'),
-            ])
-            ->findOrFail($this->injuryId);
+        return app(PatientPortalService::class)
+            ->findInjuryForPortalCaseDetail($this->injuryId);
     }
 
     #[Computed]
     public function patient(): Patient
     {
-        return Patient::query()
-            ->with(['user', 'therapist.therapistProfile'])
-            ->findOrFail($this->patientId);
+        return app(PatientPortalService::class)
+            ->findPatientForPortalDetail($this->patientId);
     }
 
     /**

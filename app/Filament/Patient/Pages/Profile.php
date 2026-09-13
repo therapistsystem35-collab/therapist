@@ -14,7 +14,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\PatientPortal\Services\PatientPortalService;
-use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
@@ -391,7 +391,7 @@ class Profile extends Page
             return;
         }
 
-        app(UpdateAuthenticatedUserPasswordAction::class)->execute(
+        app(UserService::class)->updatePassword(
             $user,
             UpdateAuthenticatedUserPasswordDTO::fromArray([
                 'password' => $this->newPassword,

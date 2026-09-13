@@ -1,22 +1,22 @@
 # TheraLink — Tech Stack Consistency & Responsibility Audit
 
-**Date:** 2026-09-13 (rescanned vs fat-pages Phases 0–23 ✅ / Phase 24 ⚠️)  
+**Date:** 2026-09-13 (rescanned vs fat-pages Phases 0–24 ✅)  
 **Type:** Audit + remediation tracker (✅ = verified done in codebase / closed track)  
 **Scope:** Full application — Laravel domain layer, Filament panels (Admin / Physio / Patient / Public), Livewire, Blade/CSS/JS, security, performance, UI  
 **Method:** Static codebase scan vs project rules + checkpoint plan status (`wc -l`, `rg`, folder inventory, Gate registrations)
 
-**Tracks:** `✅dead-weight/` Phases 0–8 ✅ · `✅forms/` Phases 0–8 ✅ · `✅domain-structure/` Phases 0–8 ✅ · `✅Cross-domain coupling/` Phases 0–9 ✅ · `filament pages/` Phases **0–23 ✅** (Phase **24 ⚠️** `PatientFolderStore`) · `model-helpers/` Phases 1–3 ✅
+**Tracks:** `✅dead-weight/` Phases 0–8 ✅ · `✅forms/` Phases 0–8 ✅ · `✅domain-structure/` Phases 0–8 ✅ · `✅Cross-domain coupling/` Phases 0–9 ✅ · `filament pages/` Phases **0–24 ✅** · `model-helpers/` Phases 1–3 ✅
 
 ---
 
 ## Executive summary
 
-TheraLink has a **real DDD backend** (Actions, DTOs, Services, concrete repositories, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, **cross-domain command coupling**, and **fat-page extraction (Phases 0–23)** are cleaned. Remaining drain is mainly **composed Filament LOC / optional further islands**, **`PatientFolderStore` stub (Phase 24)**, **ValueObjects absence**, and a few security mismatches vs rule text.
+TheraLink has a **real DDD backend** (Actions, DTOs, Services, concrete repositories, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, **cross-domain command coupling**, and **fat-page extraction (Phases 0–24)** are cleaned. Remaining drain is mainly **composed Filament LOC / optional further islands**, **ValueObjects absence**, and a few security mismatches vs rule text.
 
 | Area | Verdict |
 |------|---------|
 | Domain Actions / Repositories | ✅ Action signatures aligned to pragmatic rule; ValueObjects still absent |
-| Filament Pages | ✅ Domain + presentation Phases **0–23** done; Phase **24** folder stub open; composed-LOC still large on some hubs |
+| Filament Pages | ✅ Domain + presentation Phases **0–24** done; composed-LOC still large on some hubs |
 | Models / Observers | ✅ **Program complete (Phases 1–6):** Models contain only fillable/casts/relations/scopes; Observers zero business logic; guarded by `ModelResponsibilityGuardTest` & `ObserverArchitectureGuardTest` |
 | UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; ✅ inline styles guarded; quiet `wire:loading` |
 | Charts | ✅ Chart.js product + rules |
@@ -100,7 +100,7 @@ User input → Filament Page / Livewire (validate + authorize)
 
 | Rule | Reality | Severity |
 |------|---------|----------|
-| Thin Filament Pages | ✅ Fat-pages Phases **0–23** extracted domain + islands; page shells much thinner (e.g. Settings **127**, Admin Patients **338**, CaseSessionPanel **464**). Composed LOC + Phase **24** stub remain | Closed for planned phases; residual composition debt |
+| Thin Filament Pages | ✅ Fat-pages Phases **0–24** extracted domain + islands; page shells much thinner (e.g. Settings **127**, Admin Patients **338**, CaseSessionPanel **464**). Composed LOC remain | Closed for planned phases; residual composition debt |
 | Filament Resources + Widgets | ✅ **0 Resources/Widgets by design**; empty discovery removed | Closed (no Resource rewrite) |
 | ValueObjects | **0** ValueObject classes | Medium |
 | Actions accept DTOs only | ✅ **Standardized pragmatic rule:** Multi-field mutations require DTOs; simple single-entity ops (deletes/toggles/direct models) allow primitives/models | Closed (rule aligned) |
@@ -111,7 +111,7 @@ User input → Filament Page / Livewire (validate + authorize)
 
 ### 3.3 Fat presentation layer (top offenders)
 
-Thinned systematically. Fat-pages track **Phases 0–23 ✅** (domain extraction 0–9 + presentation islands 10–23). **Phase 24 ⚠️** — `PatientFolderStore` stub only. See `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md`.
+Thinned systematically. Fat-pages track **Phases 0–24 ✅** (domain extraction 0–9 + presentation islands 10–24). See `docs/[01] Checkpoints/✅filament pages/[01] phased-fat-pages-plan.md`.
 
 | File | LOC (live 2026-09-13) | Notes |
 |------|----------------------:|-------|
@@ -130,7 +130,7 @@ Thinned systematically. Fat-pages track **Phases 0–23 ✅** (domain extraction
 | `ManagesAssignedTemplates` / `EditTemplate` | **225** / **423** | Phase 22 ✅ |
 | Portal `Reports`/`Profile` + Exercise details | — | Phase 23 ✅ — Eloquent → Services/Repos on listed pages |
 
-**Effect:** Planned fat-page remediation closed through Phase 23. Remaining presentation debt is **composed** LOC on hubs, optional Admin catalog surfaces (`SubscriptionPlans`, etc.), portal `CaseDetail`/`TherapistDetail` mounts, and **Phase 24** folder stub.
+**Effect:** Planned fat-page remediation closed through Phase 24. Remaining presentation debt is **composed** LOC on hubs, optional Admin catalog surfaces (`SubscriptionPlans`, etc.), and portal `CaseDetail`/`TherapistDetail` mounts.
 
 ### 3.4 Cross-domain coupling
 
@@ -208,7 +208,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Issue | Evidence | Impact |
 |-------|----------|--------|
 | Per-row visit number | ✅ Moved to `AppointmentRepository::visitNumberFor` / `visitNumbersFor` (fat-pages Phase 3) | Was N+1; addressed |
-| Fat Livewire pages | Page shells thinned (Phases 0–23); **composed** Concerns still large on hubs | Hydrate/diff cost shifts to islands |
+| Fat Livewire pages | Page shells thinned (Phases 0–24); **composed** Concerns still large on hubs | Hydrate/diff cost shifts to islands |
 | Heavy client bundles | FullCalendar / Chart.js / SurveyJS | First-load / route weight |
 | Uneven eager loading & direct queries | ✅ Addressed: Notifications eager loads `fromUser`; patient table portal badges use fast claim check; session ordinals sorted in-memory; CaseDetail session payments batched; direct queries in `PatientDetail`, `Therapists`, `TherapistDetails`, `Notifications`, `IncomeStatement`, `Storage`, `PatientProfile`, and `PlanDetails` encapsulated into repositories/services | N+1 and presentation queries eliminated |
 | Orphaned JS on disk | ✅ `_orphaned/` deleted | — |
@@ -320,7 +320,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Auth | ✅ Fortify/Core + `auth/*` + `login.css` | Keep |
 | Charts | ✅ Chart.js in Blade | Domain supplies series data |
 | Authorization | ✅ Policies + domain-structure Phase 7 + fat-pages Phase 9 | Keep authorize-on-write; EncryptedId ≠ authz |
-| Patient folders | ⚠️ `PatientFolderStore` stub ids (Phase 24 open) | Persist, remove, or document demo-only |
+| Patient folders | ✅ Stub UI deleted (Phase 24 option 2) | Reintroduce only with real persistence + product UI |
 
 ---
 
@@ -336,7 +336,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [x] Composer identity `theralink/theralink` ✅  
 
 ### Layering / DDD
-- [x] Fat Filament Pages & Concerns (fat-pages Phases **0–23 ✅**; Phase **24 ⚠️** `PatientFolderStore`)  
+- [x] Fat Filament Pages & Concerns (fat-pages Phases **0–24 ✅**)  
 - [x] Cross-domain Events + ports + accepted orchestrators (Phases 0–9) ✅  
 - [x] Action signatures: pragmatic multi-field DTO rule aligned ✅  
 - [ ] Zero ValueObjects  
@@ -378,8 +378,8 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 ## 11. Bottom line
 
 **Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge / cross-domain command coupling / inline-styles debt is cleared.**  
-**Fat-page extraction is complete through Phase 23 ✅** (domain Phases 0–9 + presentation islands 10–23). **Open:** Phase **24** (`PatientFolderStore` stub). Model helpers cleanup is complete across all 6 phases. Inline styles cleanup is complete across all 7 phases (DomPDF/mail formally exempt).  
-**Remaining opportunities:** Phase 24 folders; optional composed-LOC islands / Exercise twins; portal `CaseDetail`/`TherapistDetail` Eloquent; PainPoint encryption; ValueObjects (optional).
+**Fat-page extraction is complete through Phase 24 ✅** (domain Phases 0–9 + presentation islands 10–24). Model helpers cleanup is complete across all 6 phases. Inline styles cleanup is complete across all 7 phases (DomPDF/mail formally exempt).  
+**Remaining opportunities:** optional composed-LOC islands / Exercise twins; portal `CaseDetail`/`TherapistDetail` Eloquent; PainPoint encryption; ValueObjects (optional).
 
 ---
 

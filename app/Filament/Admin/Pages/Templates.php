@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Templates\Actions\CreateAdminTemplateAction;
-use App\Domains\Templates\Actions\UpdateAdminTemplateAction;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
@@ -109,19 +107,11 @@ class Templates extends Page
         return null;
     }
 
-    protected CreateAdminTemplateAction $createAction;
-
-    protected UpdateAdminTemplateAction $updateAction;
-
     protected TemplateService $templateService;
 
     public function boot(
-        CreateAdminTemplateAction $createAction,
-        UpdateAdminTemplateAction $updateAction,
         TemplateService $templateService,
     ): void {
-        $this->createAction = $createAction;
-        $this->updateAction = $updateAction;
         $this->templateService = $templateService;
     }
 
@@ -295,7 +285,7 @@ class Templates extends Page
         }
 
         try {
-            $this->createAction->execute(new CreateAdminTemplateData(
+            $this->templateService->createAdminTemplate(new CreateAdminTemplateData(
                 userId: $userId,
                 name: trim($this->createData['name']),
                 description: trim($this->createData['desc']),
@@ -359,7 +349,7 @@ class Templates extends Page
             : (int) $this->editData['therapist_user_id'];
 
         try {
-            $this->updateAction->execute(new UpdateAdminTemplateData(
+            $this->templateService->updateAdminTemplate(new UpdateAdminTemplateData(
                 templateId: (int) $this->editingTemplateId,
                 userId: $userId,
                 name: trim((string) $this->editData['name']),

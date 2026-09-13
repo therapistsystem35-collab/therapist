@@ -11,7 +11,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Actions\AssignUserRoleAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Seeder;
@@ -55,7 +55,7 @@ class DemoTherapistAccountSeeder extends Seeder
             ],
         );
 
-        app(AssignUserRoleAction::class)->execute($therapist, UserRole::Therapist);
+        app(UserService::class)->assignRole($therapist, UserRole::Therapist);
 
         $profile = TherapistProfile::query()->firstOrCreate(
             ['user_id' => $therapist->id],

@@ -12,10 +12,11 @@ use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientDocumentRepository;
+use App\Domains\Patients\Services\PatientDocumentService;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -27,7 +28,7 @@ final class PatientPortalService
 {
     public function __construct(
         private readonly PatientPortalRepository $repository,
-        private readonly PatientDocumentRepository $patientDocumentRepository,
+        private readonly PatientDocumentService $patientDocumentService,
         private readonly AuditLogService $auditLogService,
         private readonly PatientPortalActivationService $activationService,
         private readonly AccountActivationService $accountActivationService,
@@ -46,6 +47,36 @@ final class PatientPortalService
     public function findPatientWithUser(int $patientId): Patient
     {
         return $this->repository->findWithUser($patientId);
+    }
+
+    public function findPatientById(int $patientId): ?Patient
+    {
+        return $this->repository->findPatientById($patientId);
+    }
+
+    public function findPatientForPortalDetail(int $patientId): Patient
+    {
+        return $this->repository->findPatientForPortalDetail($patientId);
+    }
+
+    public function findPatientForTherapistDetail(int $patientId): Patient
+    {
+        return $this->repository->findPatientForTherapistDetail($patientId);
+    }
+
+    public function findPatientForInjuryRelationship(int $clinicalUserId, int $therapistUserId): ?Patient
+    {
+        return $this->repository->findPatientForInjuryRelationship($clinicalUserId, $therapistUserId);
+    }
+
+    public function findInjuryById(int $injuryId): ?Injury
+    {
+        return $this->repository->findInjuryById($injuryId);
+    }
+
+    public function findInjuryForPortalCaseDetail(int $injuryId): Injury
+    {
+        return $this->repository->findInjuryForPortalCaseDetail($injuryId);
     }
 
     public function findActiveGuardianLink(int $guardianUserId, int $patientId): ?GuardianPatient
@@ -100,7 +131,7 @@ final class PatientPortalService
             ->values()
             ->all();
 
-        return $this->patientDocumentRepository->countForUserIds($userIds);
+        return $this->patientDocumentService->countForUserIds($userIds);
     }
 
     /**

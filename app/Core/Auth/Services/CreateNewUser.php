@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Domains\Users\Actions\AssignUserRoleAction;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -16,7 +16,7 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules;
 
     public function __construct(
-        private readonly AssignUserRoleAction $assignUserRole,
+        private readonly UserService $userService,
     ) {}
 
     /**
@@ -51,6 +51,6 @@ class CreateNewUser implements CreatesNewUsers
             'is_active' => true,
         ]);
 
-        return $this->assignUserRole->execute($user, UserRole::Therapist);
+        return $this->userService->assignRole($user, UserRole::Therapist);
     }
 }

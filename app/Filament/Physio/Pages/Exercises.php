@@ -12,15 +12,13 @@ use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -36,6 +34,7 @@ class Exercises extends Page
 {
     use HandlesPhysioExerciseWrite;
     use NotifiesWithFilament;
+    use ProvidesExerciseCatalogOptions;
     use RequiresActiveTherapistSubscription;
     use WithFileUploads;
 
@@ -119,30 +118,6 @@ class Exercises extends Page
      * @var list<TemporaryUploadedFile>|array<int, mixed>
      */
     public array $createDocuments = [];
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getBodyAreaOptions(): array
-    {
-        return ExerciseBodyAreas::options();
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getTargetMuscleOptions(): array
-    {
-        return ExerciseTargetMuscles::options();
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public function getDifficultyLevelOptions(): array
-    {
-        return ExerciseDifficultyLevels::options();
-    }
 
     public function mount(ExerciseRepository $exerciseRepository): void
     {

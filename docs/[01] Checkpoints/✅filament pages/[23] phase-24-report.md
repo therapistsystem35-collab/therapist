@@ -1,7 +1,7 @@
 # Phase 24 Report — Remove `PatientFolderStore` stub (option 2)
 
 **Date:** 2026-09-13  
-**Reference:** `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md` (§ Phase 24)
+**Reference:** `docs/[01] Checkpoints/✅filament pages/[01] phased-fat-pages-plan.md` (§ Phase 24)
 
 ---
 

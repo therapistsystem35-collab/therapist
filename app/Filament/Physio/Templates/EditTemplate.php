@@ -6,8 +6,6 @@ namespace App\Filament\Physio\Templates;
 
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Templates\Actions\CreateCustomTemplateAction;
-use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
@@ -31,7 +29,7 @@ use Throwable;
  * Custom template create/edit page.
  *
  * Remaining bulk is SurveyJS designer chrome + locked-field messaging (UI-only).
- * Persistence/orchestration is via TemplateService + create/update Actions.
+ * Persistence/orchestration is via TemplateService.
  * Field-row + preview presentation live in ManagesTemplateDesignerFields /
  * ManagesTemplateSurveyPreview.
  */
@@ -65,22 +63,14 @@ class EditTemplate extends Page
     /** @var list<int>|null */
     private ?array $lockedFieldIdsCache = null;
 
-    protected CreateCustomTemplateAction $createAction;
-
-    protected UpdateCustomTemplateAction $updateAction;
-
     protected TemplateService $templateService;
 
     protected FormEntryService $formEntryService;
 
     public function boot(
-        CreateCustomTemplateAction $createAction,
-        UpdateCustomTemplateAction $updateAction,
         TemplateService $templateService,
         FormEntryService $formEntryService,
     ): void {
-        $this->createAction = $createAction;
-        $this->updateAction = $updateAction;
         $this->templateService = $templateService;
         $this->formEntryService = $formEntryService;
     }
@@ -156,7 +146,7 @@ class EditTemplate extends Page
             if ($wasCreate) {
                 $this->authorize('create', Template::class);
 
-                $template = $this->createAction->execute(new CreateCustomTemplateData(
+                $template = $this->templateService->createCustomTemplate(new CreateCustomTemplateData(
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
                     description: $this->normalizedDescription(),
@@ -175,7 +165,7 @@ class EditTemplate extends Page
                 abort_unless($existingTemplate !== null, 404);
                 $this->authorize('update', $existingTemplate);
 
-                $template = $this->updateAction->execute(new UpdateCustomTemplateData(
+                $template = $this->templateService->updateCustomTemplate(new UpdateCustomTemplateData(
                     templateId: $this->templateId,
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
