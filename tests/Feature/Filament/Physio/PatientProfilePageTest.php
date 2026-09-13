@@ -8,9 +8,9 @@ use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection;
 use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Illuminate\Support\Carbon;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -40,7 +40,6 @@ function subjectiveClinicalSection(User $user, int $patientId): Testable
         'encryptedPatientId' => EncryptedId::encode($patientId),
     ]);
 }
-
 
 it('allows the owning therapist to mount the patient profile page', function (): void {
     $user = physioTherapistWithProfile();

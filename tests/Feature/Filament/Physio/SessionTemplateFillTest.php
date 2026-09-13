@@ -9,7 +9,6 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates;
 use Livewire\Livewire;
 

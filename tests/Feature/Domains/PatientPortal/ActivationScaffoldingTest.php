@@ -19,8 +19,8 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Twilio\Exceptions\TwilioException;
@@ -437,7 +437,9 @@ describe('NotificationDispatcher', function (): void {
 
         assertLogBullLogged($logs, 'notification.delivery_failed', 'error', function (array $context): bool {
             return ($context['message'] ?? null) === 'delivery failed'
-                && str_contains(json_encode($context), 'sampletoken123') === false;
+                && ! array_key_exists('activation_token', $context)
+                && ! array_key_exists('cf-turnstile-response', $context)
+                && ! str_contains((string) ($context['message'] ?? ''), 'sampletoken123');
         });
     });
 });

@@ -541,7 +541,7 @@ it('does not expose another therapist subscription history on the subscription p
     Livewire::test(Subscription::class)
         ->assertSuccessful()
         ->assertSee('Subscription history')
-        ->assertSee('No subscription history yet.')
+        ->assertSee('No subscription history yet')
         ->assertDontSee('$999');
 });
 

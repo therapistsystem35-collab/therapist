@@ -176,12 +176,15 @@ it('continues to later therapists when one report delivery fails', function (): 
     assignTherapistBasicAutomationPlan($successfulTherapist->user);
     makeNeglectedCase($successfulTherapist);
 
-    $mailer = new class((int) $failingTherapist->user_id)
+    $mailer = new class((int) $failingTherapist->user_id) extends LaravelMonthlyNeglectedCasesMailer
     {
         /** @var list<int> */
         public array $sentTo = [];
 
-        public function __construct(private readonly int $failingUserId) {}
+        public function __construct(private readonly int $failingUserId)
+        {
+            //
+        }
 
         public function send(
             User $therapist,

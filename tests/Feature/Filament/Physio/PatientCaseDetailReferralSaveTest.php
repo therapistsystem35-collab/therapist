@@ -40,7 +40,6 @@ function caseDetailReferralFieldModalsParams(object $patient, object $case): arr
     ];
 }
 
-
 it('saveCaseReferral persists referral reason fields to patients without writing injuries referral columns', function (): void {
     $user = caseDetailReferralPhysio();
     $patient = makePatient((int) $user->id);

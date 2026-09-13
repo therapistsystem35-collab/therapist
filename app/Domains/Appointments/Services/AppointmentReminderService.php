@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
 use Throwable;
 use Twilio\Exceptions\TwilioException;
 
-final class AppointmentReminderService
+class AppointmentReminderService
 {
     private const int DELIVERY_MARK_MAX_ATTEMPTS = 3;
 

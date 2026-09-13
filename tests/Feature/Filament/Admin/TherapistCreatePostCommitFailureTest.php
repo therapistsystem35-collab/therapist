@@ -12,7 +12,6 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Filament\Notifications\Notification;
 use Livewire\Livewire;
-use RuntimeException;
 
 /**
  * @return array<string, mixed>

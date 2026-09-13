@@ -21,9 +21,9 @@ use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
-use App\Filament\Admin\Pages\SubscriptionPlans;
 use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab;
+use App\Filament\Admin\Pages\SubscriptionPlans;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 

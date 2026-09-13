@@ -265,6 +265,14 @@ class Therapists extends Page
         $profile = $this->therapistRepository->find($therapistId);
 
         if ($profile === null) {
+            Notification::make()
+                ->title('Cannot delete therapist')
+                ->body('This therapist could not be found or has already been deleted.')
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-delete-therapist-modal');
+
             return;
         }
 

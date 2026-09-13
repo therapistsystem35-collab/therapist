@@ -98,9 +98,9 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         Livewire::actingAs($therapistUser)
-        ->test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
+            ->test(SubjectiveOverviewSection::class, [
+                'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            ])
             ->set('profileForm_middle_name', 'Karim')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -113,9 +113,9 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         Livewire::actingAs($therapistUser)
-        ->test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
+            ->test(SubjectiveOverviewSection::class, [
+                'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            ])
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', true);
@@ -129,9 +129,9 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
         Livewire::actingAs($therapistUser)
-        ->test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
+            ->test(SubjectiveOverviewSection::class, [
+                'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            ])
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', true)
@@ -169,9 +169,9 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         $messagesBeforeReEdit = $messageCapture->count;
 
         Livewire::actingAs($therapistUser)
-        ->test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
+            ->test(SubjectiveOverviewSection::class, [
+                'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            ])
             ->set('profileForm_phone', '+96179876543')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', false)
@@ -247,9 +247,9 @@ describe('Phase E — guardian removal on child claim', function (): void {
             ->and(app(PatientIdentityService::class)->canTherapistEditIdentityField($patient->user, 'phone'))->toBeFalse();
 
         Livewire::actingAs($therapistUser)
-        ->test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
+            ->test(SubjectiveOverviewSection::class, [
+                'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            ])
             ->assertDontSeeHtml('wire:model="profileForm_phone"');
     });
 });

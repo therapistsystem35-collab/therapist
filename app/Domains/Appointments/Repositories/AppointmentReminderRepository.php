@@ -11,7 +11,7 @@ use App\Domains\Patients\Models\Patient;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
-final class AppointmentReminderRepository
+class AppointmentReminderRepository
 {
     public function findForExecution(int $appointmentId): ?AppointmentSchedule
     {

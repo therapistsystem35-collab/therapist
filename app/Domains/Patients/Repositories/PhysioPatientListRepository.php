@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Core\Support\NameSearchService;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\Concerns\ConstrainsPatientOpenCases;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Core\Support\NameSearchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Cursor;

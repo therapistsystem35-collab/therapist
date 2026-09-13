@@ -13,10 +13,11 @@ use App\Domains\Patients\Requests\PatientDocumentRecordRules;
 use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Support\SectionPaginationHelper;
 use App\Domains\Storage\Models\FileUsage;
+use App\Filament\Support\DocumentFileUsageGuard;
+use App\Filament\Support\DocumentTablePreview;
 use App\Filament\Support\DocumentUploadFailureHandler;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
@@ -26,14 +27,17 @@ use Throwable;
  *
  * Host must expose `$this->patient`, `$this->loadedSections`, notify helpers,
  * and `clearClinicalEditState()` when coordinating with clinical edit UI.
+ *
+ * Table preview formatting: {@see DocumentTablePreview}.
+ * FileUsage delete gate: {@see DocumentFileUsageGuard}.
  */
 trait ManagesPatientDocuments
 {
     public const FILE_NAME_MAX_LENGTH = PatientDocumentRecordRules::FILE_NAME_MAX_LENGTH;
 
-    public const TABLE_FILE_NAME_PREVIEW_LENGTH = 16;
+    public const TABLE_FILE_NAME_PREVIEW_LENGTH = DocumentTablePreview::FILE_NAME_PREVIEW_LENGTH;
 
-    public const TABLE_CATEGORY_PREVIEW_LENGTH = 16;
+    public const TABLE_CATEGORY_PREVIEW_LENGTH = DocumentTablePreview::CATEGORY_PREVIEW_LENGTH;
 
     /** @var list<string> */
     public const DOCUMENT_CATEGORIES = PatientDocumentRecordRules::CATEGORIES;
@@ -77,38 +81,22 @@ trait ManagesPatientDocuments
 
     public function formatFileNamePreview(?string $fileName): string
     {
-        if (! filled($fileName)) {
-            return 'Unknown';
-        }
-
-        return Str::limit((string) $fileName, self::TABLE_FILE_NAME_PREVIEW_LENGTH);
+        return DocumentTablePreview::fileName($fileName);
     }
 
     public function formatCategoryPreview(?string $category): string
     {
-        if (! filled($category)) {
-            return '';
-        }
-
-        return Str::limit((string) $category, self::TABLE_CATEGORY_PREVIEW_LENGTH);
+        return DocumentTablePreview::category($category);
     }
 
     public function isFileNameTruncated(?string $fileName): bool
     {
-        if (! filled($fileName)) {
-            return false;
-        }
-
-        return mb_strlen((string) $fileName) > self::TABLE_FILE_NAME_PREVIEW_LENGTH;
+        return DocumentTablePreview::isFileNameTruncated($fileName);
     }
 
     public function isCategoryTruncated(?string $category): bool
     {
-        if (! filled($category)) {
-            return false;
-        }
-
-        return mb_strlen((string) $category) > self::TABLE_CATEGORY_PREVIEW_LENGTH;
+        return DocumentTablePreview::isCategoryTruncated($category);
     }
 
     public function openUploadForm(): void
@@ -300,10 +288,10 @@ trait ManagesPatientDocuments
             return;
         }
 
-        $fileUsage = FileUsage::query()->where('file_path', $document->file_path)->first();
-        if ($fileUsage instanceof FileUsage) {
-            $this->authorize('delete', $fileUsage);
-        }
+        DocumentFileUsageGuard::authorizeDeleteIfPresent(
+            (string) $document->file_path,
+            fn (string $ability, mixed $model): mixed => $this->authorize($ability, $model),
+        );
 
         $therapistProfile = auth()->user()?->therapistProfile;
         if ($therapistProfile === null) {

@@ -9,7 +9,7 @@ use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription;
 
-final class TherapistSubscriptionPopupService
+class TherapistSubscriptionPopupService
 {
     public function shouldShowReferralGift(User $user): bool
     {

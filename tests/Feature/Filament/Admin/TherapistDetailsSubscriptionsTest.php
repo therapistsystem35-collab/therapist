@@ -6,8 +6,8 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable;
 use App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab;
+use App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable;
 use Livewire\Livewire;
 
 it('renders subscription history section on therapist details page', function (): void {

@@ -96,16 +96,19 @@
                             @php
                                 $documentFileName = (string) ($document->file_name ?? 'Document');
                                 $documentFileType = strtoupper((string) ($document->file_type ?: pathinfo($documentFileName, PATHINFO_EXTENSION) ?: '—'));
+                                $documentCategory = $document->category;
                             @endphp
                             <tr class="pcd-table__row">
                                 <td class="pcd-table__td pcd-table__td--truncate">
-                                    <span class="pcd-table__truncate pcd-table__truncate--file" title="{{ $documentFileName }}">
-                                        {{ Str::limit($documentFileName, 24) }}
+                                    <span class="pcd-table__truncate pcd-table__truncate--file"
+                                          @if ($this->isFileNameTruncated($documentFileName)) title="{{ $documentFileName }}" @endif>
+                                        {{ $this->formatFileNamePreview($documentFileName) }}
                                     </span>
                                 </td>
                                 <td class="pcd-table__td pcd-table__td--truncate">
-                                    <span class="pcd-table__truncate" title="{{ $document->category ?? '—' }}">
-                                        {{ $document->category ?? '—' }}
+                                    <span class="pcd-table__truncate"
+                                          @if ($this->isCategoryTruncated($documentCategory)) title="{{ $documentCategory ?? '—' }}" @endif>
+                                        {{ filled($documentCategory) ? $this->formatCategoryPreview($documentCategory) : '—' }}
                                     </span>
                                 </td>
                                 <td class="pcd-table__td pcd-table__td--type">
@@ -166,12 +169,16 @@
                             <div class="pcd-documents-mobile__main">
                                 <x-physio.icon name="document" class="pcd-icon pcd-icon--md pcd-documents-mobile__icon" aria-hidden="true" />
                                 <div class="pcd-documents-mobile__copy min-w-0">
-                                    <p class="pcd-documents-mobile__name" title="{{ $document->file_name ?? 'Document' }}">
-                                        {{ Str::limit($document->file_name ?? 'Document', 24) }}
+                                    <p class="pcd-documents-mobile__name"
+                                       @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name ?? 'Document' }}" @endif>
+                                        {{ $this->formatFileNamePreview($document->file_name) }}
                                     </p>
                                     <div class="pcd-documents-mobile__meta">
                                         @if ($document->category)
-                                            <span class="pcd-documents-mobile__category" title="{{ $document->category }}">{{ $document->category }}</span>
+                                            <span class="pcd-documents-mobile__category"
+                                                  @if ($this->isCategoryTruncated($document->category)) title="{{ $document->category }}" @endif>
+                                                {{ $this->formatCategoryPreview($document->category) }}
+                                            </span>
                                         @endif
                                         <span class="pcd-documents-mobile__type">{{ strtoupper((string) ($document->file_type ?: pathinfo((string) ($document->file_name ?? ''), PATHINFO_EXTENSION) ?: '—')) }}</span>
                                         <span class="pcd-documents-mobile__size">{{ $document->displayFileSize() }}</span>

@@ -14,11 +14,20 @@ use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
+use App\Filament\Support\DocumentFileUsageGuard;
+use App\Filament\Support\DocumentTablePreview;
 use App\Filament\Support\DocumentUploadFailureHandler;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 
+/**
+ * Case (injury) document upload / download / delete for Physio case surfaces.
+ *
+ * Table preview formatting: {@see DocumentTablePreview}.
+ * FileUsage delete gate: {@see DocumentFileUsageGuard}.
+ * Host keeps closed-case + injury authorize paths.
+ */
 trait ManagesCaseDocuments
 {
     public bool $showDocumentUpload = false;
@@ -42,6 +51,26 @@ trait ManagesCaseDocuments
     abstract protected function notifySuccess(string $message): void;
 
     abstract protected function notifyError(string $message): void;
+
+    public function formatFileNamePreview(?string $fileName): string
+    {
+        return DocumentTablePreview::fileName($fileName);
+    }
+
+    public function formatCategoryPreview(?string $category): string
+    {
+        return DocumentTablePreview::category($category);
+    }
+
+    public function isFileNameTruncated(?string $fileName): bool
+    {
+        return DocumentTablePreview::isFileNameTruncated($fileName);
+    }
+
+    public function isCategoryTruncated(?string $category): bool
+    {
+        return DocumentTablePreview::isCategoryTruncated($category);
+    }
 
     public function openDocumentUpload(): void
     {
@@ -214,10 +243,10 @@ trait ManagesCaseDocuments
 
         $this->authorize('update', $case);
 
-        $fileUsage = FileUsage::query()->where('file_path', $document->file_path)->first();
-        if ($fileUsage instanceof FileUsage) {
-            $this->authorize('delete', $fileUsage);
-        }
+        DocumentFileUsageGuard::authorizeDeleteIfPresent(
+            (string) $document->file_path,
+            fn (string $ability, mixed $model): mixed => $this->authorize($ability, $model),
+        );
 
         app(DeleteInjuryDocumentAction::class)->execute(
             documentId: (int) $this->deletingDocumentId,

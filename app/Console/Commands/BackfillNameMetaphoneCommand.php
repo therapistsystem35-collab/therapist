@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Users\Models\User;
 use App\Core\Support\NameMetaphone;
+use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
 
 class BackfillNameMetaphoneCommand extends Command

@@ -220,7 +220,7 @@ it('shows empty state when no payments exist', function (): void {
 
     Livewire::test(AdminPaymentsTable::class)
         ->assertSuccessful()
-        ->assertSee('No payments yet.');
+        ->assertSee('No payments yet');
 });
 
 it('shows matching payment count that follows filters and labels the unfiltered total', function (): void {

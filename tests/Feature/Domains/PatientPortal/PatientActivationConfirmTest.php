@@ -19,8 +19,8 @@ use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 

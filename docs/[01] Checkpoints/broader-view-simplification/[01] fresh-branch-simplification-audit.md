@@ -15,12 +15,12 @@
 The branch already moved a lot of UI weight into Concerns and Livewire children. From a system-wide view, remaining complexity clusters into four shapes:
 
 1. ✅ **Dual ownership (systemic)** — H1 purge done for Settings, income, medical history, subjective, case field modals, Admin patient modal, Admin therapist **tabs**, Physio add-patient, Admin therapist create (`AdminTherapistCreateModal` sole host).
-2. ⚠️ **Parallel twins** — patient vs case document Concerns. ✅ Document upload Actions share `DocumentFileUploader`. ✅ Physio/Therapist export lifecycle/download/expire/reconcile share engines + `ExportTenantStrategy`. ✅ Admin patient modal split (FormState / Search / Create / Delete facade). ✅ Booking time/location algorithm shared (`AppointmentBookingComposer` + `ResolvesAppointmentBookingLocations`); panel chrome remains separate by design.
-3. ⚠️ **Presentation fat that is still real workflow** — appointment booking, case session panel, subscription-plan admin — large because the product surface is large. (Income-statement / settings dual-host ✅ removed.)
-4. ⚠️ **Domain micro-layering + clones** — thin Action→Service forwards (H7 partly addressed); Subscriptions micro-Services; ✅ clinical-history CRUD shares `PatientOwnedCrud` + `ForwardsPatientOwnedCrud` (thin section Services remain for create/update asserts); ✅ `PatientRepository` split (~230 LOC + focused repos); ✅ Notifications trim started; ✅ document-upload choreography in `DocumentFileUploader` (H4).
+2. ✅ **Parallel twins collapsed** — document upload Actions share `DocumentFileUploader`; ✅ Physio/Therapist export engines + `ExportTenantStrategy`; ✅ Admin patient modal FormState/Search/Create/Delete facade; ✅ booking algorithm shared (`AppointmentBookingComposer` + `ResolvesAppointmentBookingLocations`); ✅ patient/case document UI shares `DocumentTablePreview` + `DocumentFileUsageGuard` (panel authorize/Actions stay separate — no branching mega-Concern).
+3. ⚠️ **Presentation fat that is still real workflow** — appointment booking chrome, subscription-plan admin — large because the product surface is large (earned; §6). Dual-host on income/settings ✅ removed; CaseSessionPanel children ✅.
+4. ⚠️ **Domain micro-layering notes (optional further trim)** — Subscriptions still has focused expiry/WhatsApp Services (real call volume; H7 already deleted thin forwards). ✅ clinical-history CRUD shares `PatientOwnedCrud` + `ForwardsPatientOwnedCrud`; ✅ `PatientRepository` split; ✅ Notifications trim; ✅ document-upload in `DocumentFileUploader`.
 5. ✅ **Legacy dead weight** — `ManagesLegacyCalendarViews` removed from production `Appointments` (file gone).
 
-**Net:** Highest-ROI dual-host purge (H1) ✅ · H2 Admin modal Concern split ✅ · H3 booking algorithm merge ✅ · H4/H4b/H5 ✅ · H6 CaseSessionPanel children ✅ · H8–H10 ✅ · Phase 8 dead weight ✅.
+**Net:** Planned H1–H12 / Phases 0–8 ✅. Remaining ⚠️ are **earned product surface** or optional Subscriptions clustering — not unfinished dual-host / twin deletes.
 
 **Composed size reality check** (host file lines ≠ what Livewire hydrates):
 
@@ -293,17 +293,22 @@ Large Actions that should **stay** Actions (multi-step): `AdminCreatePatientActi
 
 ---
 
-### H8 — Admin ↔ Physio exercise write path + document Concern twins (Medium) ✅ (per §8 Phase 8)
+### H8 — Admin ↔ Physio exercise write path + document Concern twins (Medium) ✅
 
-Parallel stacks (historical / residual):
+Parallel stacks (historical):
 
 - Admin: `HandlesAdminExercisePayload` + fat `ExerciseDetails` / `Exercises` pages
 - Physio: `HandlesPhysioExerciseWrite` + `ManagesPhysioExerciseCreateForm` + page/details + `SessionExerciseLogModal`
-- Documents: `ManagesPatientDocuments` ↔ `ManagesCaseDocuments` — same authorize→upload/update/delete→`FileUsage` shape
+- Documents: `ManagesPatientDocuments` ↔ `ManagesCaseDocuments`
 
-Validation/payload shaping overlaps; authorization and creater-type side effects differ. Exercise write reuse on the new session modal is already a good pattern.
+✅ Exercise payload normalizer + rules in `Domains/Exercises`.  
+✅ Shared document UI helpers (no panel-branching mega-Concern):
 
-**Broader fix:** Shared payload normalizer + rules bag in `Domains/Exercises`; optional shared document-UI helper for refresh/notify. Keep panel-specific authorize/notify in Filament. Avoid a shared Filament Concern that secretly branches on panel.
+- `Filament/Support/DocumentTablePreview` — file/category truncation for medical-history + case document tables
+- `Filament/Support/DocumentFileUsageGuard` — FileUsage delete authorize when a usage row exists
+- `Filament/Support/DocumentUploadFailureHandler` — quota / rate-limit / invalid-file mapping
+
+Panel Concerns keep authorize / upload Actions / refresh / notify.
 
 ---
 
@@ -374,7 +379,7 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 | 5 | H4, H4b | Upload pipeline Support + clinical-history CRUD collapse | ✅ |
 | 6 | H5, H11, H12 | Export engine + PatientRepository split + Notifications trim | ✅ |
 | 7 | H6 follow-on | CaseSessionPanel children (payment / template / treatment) | ✅ |
-| 8 | H7, H8, H9, H10 | Thin Actions, exercise/document twins, provider hygiene, debug traits | ⚠️ H7–H10 ✅ · dead ☐ |
+| 8 | H7, H8, H9, H10 | Thin Actions, exercise/document twins, provider hygiene, debug traits | ✅ |
 
 ---
 

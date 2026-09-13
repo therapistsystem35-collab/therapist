@@ -17,6 +17,7 @@ return [
     'Analytics|App\\Domains\\Appointments\\Repositories\\AppointmentRepository|Analytics/Physio/Repositories/AnalyticsRepository.php',
     'Analytics|App\\Domains\\Patients\\Repositories\\PatientCaseMetricsRepository|Analytics/Physio/Repositories/AnalyticsRepository.php',
     'Appointments|App\\Domains\\Patients\\Repositories\\PatientRepository|Appointments/Actions/ResolveAppointmentPatientSelectionAction.php',
+    'Appointments|App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository|Appointments/Actions/ResolveAppointmentPatientSelectionAction.php',
     'Appointments|App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository|Appointments/Services/AppointmentService.php',
     'Appointments|App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository|Appointments/Support/AppointmentFieldGuard.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Actions/QueueFixedTimeAppointmentRemindersAction.php',

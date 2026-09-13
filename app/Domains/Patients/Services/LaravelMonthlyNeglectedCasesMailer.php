@@ -10,7 +10,7 @@ use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 
-final class LaravelMonthlyNeglectedCasesMailer
+class LaravelMonthlyNeglectedCasesMailer
 {
     public function send(User $therapist, CarbonImmutable $reportMonth, int $caseCount, ExportBinary $report): void
     {

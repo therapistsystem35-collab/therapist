@@ -28,7 +28,6 @@ use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesCaseDocuments;
 use App\Filament\Physio\Patients\Concerns\ManagesTemplateFillModal;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;

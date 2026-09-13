@@ -14,7 +14,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
 
-final class NotificationDispatcher
+class NotificationDispatcher
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
