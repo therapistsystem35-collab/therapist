@@ -3,7 +3,8 @@
 **Date:** 2026-09-13  
 **Scope:** TheraLink codebase (`app/`, `database/migrations/`, `config/`, `resources/views/` Livewire surfaces, queue/cache defaults)  
 **Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.**  
-**Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.
+**Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.  
+**Fix status:** Phases 0–7 in **Phased fix plan** below — ☐ not started
 
 ---
 
@@ -306,21 +307,135 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-## Prioritized backlog (suggested)
+## Phased fix plan (edit this report as you complete)
 
-| Priority | Item | Expected win |
-|----------|------|--------------|
-| P0 | Replace `allUsersWithPatients` + PHP filter with SQL-bounded Add Patient search | Latency + memory at platform scale |
-| P0 | Ensure prod always uses Redis for cache/session/queue; alert on `database` driver | Prevents silent degradation |
-| P1 | SQL-ify inactive patients; paginate Analysis list | Analysis page + export prep |
-| P1 | Column-select lists that touch encrypted models | CPU on every clinical list |
-| P1 | Chunk/bulk broadcast notification writes | Admin blast safety |
-| P2 | Lazy-load Analysis chart packs; shrink Livewire public state | Interactiveness |
-| P2 | Add `(therapist_id, status)` / date composites on `injuries` after EXPLAIN | Analytics CPU/IO |
-| P2 | Cache or slow-poll notification badges | Baseline QPS |
-| P3 | `audit_logs(created_at)` index if admin activity UI filters by time | Admin ops |
-| P3 | Remove phone_normalized null PHP fallbacks after backfill verified | Dead weight + hazard |
-| P3 | Memoize case/patient computed loads per Livewire request | Case detail query count |
+**Rule:** one phase ≈ one PR. Do Phases 0→4 in order for scale cliffs; 5–7 can follow. Mark ☐ → ✅ here when done.  
+**Overlap:** SEC tenant / Livewire PHI fixes live in `security-performance-broader-audit/[01]` — do not duplicate them here.
+
+### Tracker
+
+| Phase | Findings | Theme | Status |
+|------:|----------|-------|--------|
+| 0 | — | Measure baselines (search, Analysis, case detail) | ☐ |
+| 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ☐ |
+| 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ☐ |
+| 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ☐ |
+| 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ☐ |
+| 5 | §4 | Chunk / bulk broadcast notification writes | ☐ |
+| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ☐ |
+| 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ☐ |
+
+---
+
+### Phase 0 — Measure before rewrite ☐
+
+**Goal:** Confirm which findings burn wall-time/memory so PRs stay evidence-based.
+
+**Do:** Run the measurement plan above on Add Patient search, Analysis period switch, Case detail open. Capture baseline numbers in a short note under this phase (paste timings here when done).
+
+**Done when:** at least search + Analysis have before-numbers.
+
+---
+
+### Phase 1 — Replace global Add Patient hydrate (§1 Critical) ☐
+
+**Goal:** Cost scales with match quality / `LIMIT`, not platform-wide patient-role count.
+
+**Touch:** `PatientRepository::allUsersWithPatients`, `PatientSearchService::search`, phone null fallbacks in `UserPhoneComparableQuery`.
+
+**Do**
+1. Delete / stop using full `User::…->get()` cache under `system:patients_user_list`.
+2. SQL-bounded search (trigram / `phone_normalized` / constrained OR) + `LIMIT`.
+3. Batch patient existence with one `whereIn` for result IDs.
+4. Add `users.role` index if EXPLAIN still sequential-scans role filter.
+5. Feature/perf test or Clockwork assert: no full patient-role collection hydrate on search.
+
+**Verify:** search latency stable with 10k+ patient-role users in load sketch.
+
+---
+
+### Phase 2 — Redis fail-closed for prod infra (§12) ☐
+
+**Goal:** Misconfigured env cannot silently push cache/session/queue onto the primary DB.
+
+**Do**
+1. Deploy / boot check: fail or loudly alert if `CACHE_STORE` / `SESSION_DRIVER` / `QUEUE_CONNECTION` are `database` in production.
+2. Distinct Redis DBs for cache vs queue (document in `.env.example`).
+3. Keep exports on dedicated `exports` connection + workers.
+
+**Verify:** staging boot with Redis missing fails closed (or alert fires).
+
+---
+
+### Phase 3 — Inactive patients in SQL + paginate Analysis (§2) ☐
+
+**Goal:** Analysis inactive list does not hydrate every open-case patient into PHP.
+
+**Touch:** `AnalyticsRepository::fetchInactivePatients`, Analysis UI list.
+
+**Do**
+1. Push 30-day inactivity into SQL (`HAVING` / subquery on last completed appointment).
+2. `LIMIT` / paginate Analysis UI; full set only via queued export.
+3. `EXPLAIN (ANALYZE)` after rewrite.
+
+**Verify:** PHP never holds full open-case caseload for filtering.
+
+---
+
+### Phase 4 — Encryption select discipline + injury indexes (§5, §8) ☐
+
+**Goal:** List/card queries stop decrypting unused clinical columns; therapist case scans use the right index.
+
+**Do**
+1. Strict column `select()` on patient/case list and card queries (extend patterns already used on exercises/appointments).
+2. Migration: `index(therapist_id, status)` and optional `(therapist_id, injury_date, end_date)` after EXPLAIN justifies.
+3. Never search encrypted columns in SQL; searchable facets stay plain + indexed.
+
+**Verify:** list queries select only needed columns; injury EXPLAIN uses new index.
+
+---
+
+### Phase 5 — Broadcast notification writes (§4) ☐
+
+**Goal:** “All patients / all therapists” blasts stay safe under audience growth.
+
+**Touch:** `BroadcastNotificationAction`, `BroadcastNotificationsJob`.
+
+**Do**
+1. Chunk recipients into multiple jobs; batch `insert`s.
+2. Cap audience or require confirmation above N.
+3. Avoid shipping full ID list as one giant job payload when avoidable.
+
+**Verify:** large audience completes via chunked jobs without single 120s timeout cliff.
+
+---
+
+### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ☐
+
+**Goal:** Period changes and clinical pages dehydrate less.
+
+**Do**
+1. Lazy-load secondary Analysis charts after first paint (or B1 JSON islands).
+2. Keep only summary keys public; series via cached DTO / JS — not large public Livewire arrays.
+3. Case/medical/subjective: don’t mount heavy panels until needed; request-level memo for patient/case aggregates.
+4. Notification / contact badges: lengthen poll, visibility debounce, or short per-user unread cache (5–15s).
+
+**Verify:** Analysis Livewire payload size down; badge QPS down under multi-tab sketch.
+
+---
+
+### Phase 7 — Leftover medium/low (§8–11) ☐
+
+| Item | Work | Status |
+|------|------|--------|
+| `audit_logs(created_at)` index | If admin activity UI filters by time | ☐ |
+| Phone `phone_normalized` null PHP fallbacks | Remove after backfill verified | ☐ |
+| Request-path DomPDF/Excel | Bounds / async if case reports grow; keep multi-patient on exports queue | ☐ |
+| Versioned cache churn | Prefer Redis; avoid busting metrics that don’t depend on the write | ☐ |
+| Unbounded `listAll` / pending follow-ups | Confirm UI never calls them; keep batch-only | ☐ |
+| Memoize case/patient computed loads | Cut case-detail query multiplication | ☐ |
+
+**Done when:** each row ✅ or **Won’t fix** with one-line reason.
 
 ---
 

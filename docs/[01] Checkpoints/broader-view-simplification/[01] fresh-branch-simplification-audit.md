@@ -3,7 +3,8 @@
 **Date:** 2026-09-13  
 **Branch:** `dev` (working tree included)  
 **Method:** Code-only scan of `app/`, `resources/views/filament/`, `bootstrap/`, and `tests/` as needed for ownership. **No prior checkpoint reports, plans, or audit markdown were read.** Supplemental passes folded in after verification: Filament ([Scan Filament fat/duplication](e5d6c597-ac12-4afd-91e0-8a30feaceed8)) → §1 / H1 / H1b; Domains ([Scan Domains layering bloat](923b5862-6b8d-445b-bb75-5dd98f9aa396)) → §4.3 / H4b / H7 / H11–H12.  
-**Question:** Can the code related to this branch be simplified using a broader view?
+**Question:** Can the code related to this branch be simplified using a broader view?  
+**Fix status:** Phases 0–8 in **§8 Phased fix plan** — ☐ not started
 
 ---
 
@@ -356,36 +357,176 @@ Overall: the WIP pattern is **coherent** when it creates a new runtime owner. It
 
 ---
 
-## 8. Recommended sequence (broader view)
+## 8. Phased fix plan (edit this report as you complete)
 
-Do these in order so each step deletes coupling rather than adding folders:
+**Rule:** one phase ≈ one PR. Order matters so each step **deletes coupling** rather than adding folders. Mark ☐ → ✅ here when done.  
+**Non-goal:** “every Filament PHP file under N lines” via trait fission.
 
-1. **Dual-host purge (H1)** — Settings tabs, income transactions, medical history, subjective, case fields/templates, Admin therapist tabs. Success metric: parent `use` list shrinks; islands remain sole mutators; Pest targets children.
-2. **Legacy calendar out (H1b)** — delete/quarantine `ManagesLegacyCalendarViews` from `Appointments`.
-3. **Retarget Pest add-patient (H2)** — drop modal Concern from `PatientsList`; mirror split onto `ManagesAdminPatientModal`.
-4. **Extract booking time/location helper (H3)** — delete duplicated composers; do not shard the 765-line booking Concern further first.
-5. **Upload pipeline Support (H4)** + clinical-history CRUD collapse (H4b); then export engine (H5) if churn justifies it.
-6. **PatientRepository split (H11)** when touching patient list/hard-delete paths; Notifications repo alias trim (H12) opportunistically.
-7. **Only then** further Livewire extractions from `CaseSessionPanel` (session editor child, following `SessionExerciseLogModal`).
-8. **Opportunistic** thin Action deletion + Subscriptions expiry/popup merge (H7); delete dead `PatientPresenter` + phone `class_alias` leftovers.
+### Tracker
 
-Explicit non-goal for the next stretch: “get every Filament PHP file under N lines” via trait fission.
+| Phase | Findings | Theme | Status |
+|------:|----------|-------|--------|
+| 0 | — | Freeze “one runtime owner” rule + dual-host inventory | ☐ |
+| 1 | H1 | Dual-host purge (Settings, income, medical, subjective, case, Admin therapist) | ☐ |
+| 2 | H1b | Delete / quarantine `ManagesLegacyCalendarViews` | ☐ |
+| 3 | H2 | Retarget Pest add-patient; split Admin patient modal | ☐ |
+| 4 | H3 | Shared booking time/location composers | ☐ |
+| 5 | H4, H4b | Upload pipeline Support + clinical-history CRUD collapse | ☐ |
+| 6 | H5, H11, H12 | Export engine (if churn) + PatientRepository split + Notifications trim | ☐ |
+| 7 | H6 follow-on | CaseSessionPanel children (payment / template / treatment) | ☐ |
+| 8 | H7, H8, H9, H10 | Thin Actions, exercise/document twins, provider hygiene, debug traits | ☐ |
+
+---
+
+### Phase 0 — Ownership contract + inventory ☐
+
+**Goal:** Everyone agrees: Page *or* Livewire child owns a workflow Concern — never both.
+
+**Do**
+1. List dual-host pairs from H1 table (Page bridge vs Livewire production).
+2. Write success metric: parent `use` list shrinks; Pest targets children; islands remain sole mutators.
+3. Forbid new Concern files unless a parent ownership path is deleted or a new Livewire host is created.
+
+**Done when:** inventory checked against §5 H1 table; no code change required.
+
+---
+
+### Phase 1 — H1: Dual-host purge ☐
+
+**Goal:** Runtime hydrates one public property graph per workflow.
+
+**Order inside this phase (can be multiple PRs, same rules)**
+
+| Wave | Surface | Page (drop trait) | Livewire (sole owner) |
+|------|---------|-------------------|------------------------|
+| 1a | Settings ×4 | `Settings` | `PhysioSettings*Tab` |
+| 1b | Income transactions | `IncomeStatement` | `IncomeStatementTransactionsTable` |
+| 1c | Medical history ×4 | `PatientMedicalHistory` | `Patient*Section` |
+| 1d | Subjective ×2 (+ portal) | `PatientSubjectiveInfo` | `Subjective*Section` |
+| 1e | Case fields / templates | `PatientCaseDetail` | `PatientCaseFieldModals` / pick one host via `templateAssignmentContext()` |
+| 1f | Admin therapist tabs ×4 | `TherapistDetails` | `AdminTherapist*Tab` |
+
+**Per wave**
+1. Own behavior only on the Livewire component.
+2. Retarget Pest to that component.
+3. Drop trait from the Page (shell keeps auth, breadcrumbs, counts, event relays only).
+4. Only then split leftover fat — not before.
+
+**Medical / subjective concrete:** stop parent `mount()` loading collections the islands own. Prefer shared `AppointmentBookingModal` over a second patient-chain time-field stack (pairs with Phase 4).
+
+**Verify:** dual-owned Concerns for these surfaces = 0.
+
+---
+
+### Phase 2 — H1b: Legacy calendar out ☐
+
+**Goal:** Stop inflating `Appointments` composed LOC with `@legacy-inactive` code.
+
+**Touch:** `ManagesLegacyCalendarViews` on `Appointments`.
+
+**Do:** Delete or move behind a test-only harness; update tests that still call it.
+
+**Verify:** trait gone from production `Appointments`.
+
+---
+
+### Phase 3 — H2: Add-patient Pest bridge + Admin modal split ☐
+
+**Goal:** `PatientsList` is not permanently coupled to create/search state it does not own in production; Admin catches up to Physio split shape.
+
+**Do**
+1. Point Pest at `PhysioPatientModal` (preferred) or a tiny test-only harness — never the list page.
+2. Remove `ManagesAddPatient*` from `PatientsList`.
+3. Split `ManagesAdminPatientModal` (711 LOC monolith) like Physio: FormState / Search / Create (or equivalent) + Livewire host; then drop Page dual-host.
+
+**Verify:** production path only; no modal Concern on list page; Admin modal no longer single 700+ LOC blob on Page.
+
+---
+
+### Phase 4 — H3: Shared booking time/location helper ☐
+
+**Goal:** One algorithm for time-field / location defaults; keep panel-specific save/authorize.
+
+**Touch:** `Livewire/Concerns/ManagesAppointmentBooking` (765), `Patients/Concerns/ManagesPatientAppointmentBooking` (288).
+
+**Do**
+1. Extract pure collaborator (or shared Concern with hooks) for `requiresClinicLocationSelection`, location defaults, hour/minute/period sync, `compose*Time24`, duration options.
+2. Do **not** merge both UIs into one mega-component.
+3. Do **not** shard the 765-line booking Concern further before this extract.
+
+**Verify:** duplicated composers deleted; both hosts call shared helper.
+
+---
+
+### Phase 5 — H4 / H4b: Upload pipeline + clinical-history CRUD ☐
+
+**Goal:** One risk surface for uploads; one CRUD backbone for medical-history domain clones.
+
+**Upload (H4)**
+1. Internal Support/Service: hash → duplicate → quota → disk → DB → rollback delete.
+2. Thin domain Actions (`Upload*Document*`, image) become adapters (&lt; ~40 LOC).
+
+**Clinical history (H4b)** — pick one
+- One `ClinicalHistoryService` with typed section handlers, **or**
+- Keep thin Services but share a patient-owned CRUD repository/trait.
+
+Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair with Phase 1 UI ownership — don’t only thin Concerns while leaving 4× domain clones.
+
+**Verify:** upload unique logic in one pipeline; not 4× full history stacks.
+
+---
+
+### Phase 6 — H5 / H11 / H12: Exports + god/dual-API repos ☐
+
+**Goal:** Stop twin pipelines and trim repo surface where call volume is tiny.
+
+| Sub | Finding | Work | Status |
+|-----|---------|------|--------|
+| 6a | H5 | Shared export engine; keep panel Action entrypoints if product language differs | ☐ |
+| 6b | H11 | Split `PatientRepository` (~1075 LOC) by concern (list, identity/file-no, unlink/hard-delete) — **no** new 1:1 interfaces | ☐ |
+| 6c | H12 | Trim `NotificationRepository` `forUser`/`forUsers` aliases; consider merging MessageBuilder+Rules; keep `notify` + router | ☐ |
+
+**Verify:** no new interfaces; PatientRepository no longer one god object; Notifications aliases gone.
+
+---
+
+### Phase 7 — H6 follow-on: CaseSessionPanel children ☐
+
+**Goal:** Further cuts are **children**, not more traits on the same component.
+
+**Do:** Extract payment / template / treatment edit as Livewire children (follow `SessionExerciseLogModal` pattern). Leave essential giants (SubscriptionPlans, reminders, Profile) alone unless a real island boundary appears.
+
+**Verify:** `CaseSessionPanel` LOC drops via child ownership, not trait shards on the same host.
+
+---
+
+### Phase 8 — Opportunistic domain / twin hygiene (H7–H10) ☐
+
+| Item | Work | Status |
+|------|------|--------|
+| H7 | Delete Action classes that only wrap one Service method; merge Subscriptions expiry/popup micro-services; move name-search off cross-domain repo injection into Core/Support | ☐ |
+| H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ☐ |
+| H9 | Move Livewire aliases out of `AppServiceProvider` for readability; keep `Gate::policy` | ☐ |
+| H10 | Do not expand `LogsFilterApplyDebug`; optional single helper for DevTools emission | ☐ |
+| Dead weight | Delete unused `PatientPresenter` + finish phone `class_alias` → Users migration | ☐ |
+
+**Must not:** reintroduce 1:1 `I*Service` / `I*Repository`; invent `ExerciseService` *and* keep all Exercise Actions.
 
 ---
 
 ## 9. Success metrics
 
-| Metric | Suggest |
-|--------|---------|
-| Dual-owned Concerns | 0 islanded Concerns `use`d by both Page and its Livewire child (incl. Settings, income, medical, subjective, modals) |
-| Legacy calendar | `ManagesLegacyCalendarViews` gone from production `Appointments` |
-| `PatientsList` modal coupling | Production path only; no `ManagesAddPatient*` on the list page |
-| Upload Action unique logic | One shared pipeline; domain Actions &lt; ~40 LOC adapters |
-| Clinical-history domain clones | Shared CRUD backbone or one service; not 4× full stacks |
-| `PatientRepository` | Split by concern; no new 1:1 interfaces |
-| New 1:1 Interfaces | 0 |
-| New Concern files | Allowed only with a deleted parent ownership path or a new Livewire host |
-| Action vs Service | Single-aggregate CRUD → Service (Sessions rule); multi-step → Action |
+| Metric | Suggest | Status |
+|--------|---------|--------|
+| Dual-owned Concerns | 0 islanded Concerns `use`d by both Page and its Livewire child | ☐ |
+| Legacy calendar | `ManagesLegacyCalendarViews` gone from production `Appointments` | ☐ |
+| `PatientsList` modal coupling | Production path only; no `ManagesAddPatient*` on the list page | ☐ |
+| Upload Action unique logic | One shared pipeline; domain Actions &lt; ~40 LOC adapters | ☐ |
+| Clinical-history domain clones | Shared CRUD backbone or one service; not 4× full stacks | ☐ |
+| `PatientRepository` | Split by concern; no new 1:1 interfaces | ☐ |
+| New 1:1 Interfaces | 0 | ☐ |
+| New Concern files | Allowed only with a deleted parent ownership path or a new Livewire host | ☐ |
+| Action vs Service | Single-aggregate CRUD → Service (Sessions rule); multi-step → Action | ☐ |
 
 ---
 

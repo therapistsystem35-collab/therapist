@@ -83,7 +83,7 @@
 
 <div class="physio-laralcn-shell" data-physio-laralcn-shell @if(request()->is('physio-dashboard/patients', 'physio-dashboard/patients/*')) data-physio-patient-flow @endif data-theme="{{ $panelTheme }}">
     <div
-        class="physio-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
+        class="physio-laralcn-shell__provider group/sidebar-wrapper flex w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
         x-data="{
             @include('filament.shared.laralcn.sidebar-provider-data', [

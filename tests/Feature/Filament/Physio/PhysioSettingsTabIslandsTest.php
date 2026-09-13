@@ -42,3 +42,13 @@ it('mounts each physio settings tab island for a therapist', function (): void {
     Livewire::test(PhysioSettingsSecurityTab::class)
         ->assertOk();
 });
+
+it('renders reminders tab with a root tag when automation is disabled', function (): void {
+    $therapist = physioSettingsIslandsTherapist();
+    assignTherapistPlanFeatures($therapist, SubscriptionPlanFeatureCatalog::starterFeatures());
+    $this->actingAs($therapist);
+
+    Livewire::test(PhysioSettingsRemindersTab::class)
+        ->assertOk()
+        ->assertSeeHtml('physio-settings-reminders-island');
+});

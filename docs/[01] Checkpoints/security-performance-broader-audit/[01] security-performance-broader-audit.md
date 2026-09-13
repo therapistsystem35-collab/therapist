@@ -7,6 +7,7 @@
 | Method | Static code review only (app, config, routes, migrations, tests, Docker, `.env.example`) |
 | Independence | **No prior checkpoint / audit docs were used as input.** Findings come from the codebase. |
 | Runtime | No load test, APM, or live exploitation was performed |
+| Fix status | Phases 0–10 below — ☐ not started |
 
 ---
 
@@ -344,43 +345,199 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-## 8. Prioritized remediation
+## 8. Phased fix plan (edit this report as you complete)
 
-### P0 — do first (security correctness)
+**Rule:** one phase ≈ one PR. Do Phases 0→7 in order. Phases 8–10 may parallelize after Phase 2. Mark ☐ → ✅ in this section when done.
 
-1. **SEC-01** — Lock / re-scope all public `Patient` Livewire bindings; authorize on every read path.
-2. **SEC-02** — Add `therapist_id` to all case/session belonging checks (guard, export controller, export action).
-3. **SEC-05** — Same for appointment → injury attach.
-4. **SEC-04** — Patient-only phone fallback + link asserts.
+### Tracker
 
-### P1 — high privacy / scale
-
-5. **SEC-03** — Redesign directory search privacy (mask, gate, audit).
-6. **PERF-01 / PERF-05** — Queue + chunk admin exports.
-7. **PERF-02** — SQL inactive-patients query + limit.
-8. **PERF-03 / PERF-04** — Injury + reminder indexes; sargable reminder SQL.
-
-### P2 — hardening & payload
-
-9. **SEC-07 / SEC-08 / SEC-09** — Whish authenticity, proxy CIDRs, CSP enforce.
-10. **SEC-06** — Contact-field encryption / searchable tokens.
-11. **PERF-07 / PERF-16** — Redis separation, deploy guards, `after_commit`.
-12. **PERF-08 / PERF-09 / PERF-10** — Shrink Livewire public state; paginate case history.
-13. **SEC-10 / SEC-11 / PERF-06 / PERF-12–15** — Uploads, waiting list, PDF caps, mail/broadcast/tmp cleanup.
+| Phase | IDs | Theme | Status |
+|------:|-----|-------|--------|
+| 0 | — | Inventory + shared belonging / Livewire contract | ☐ |
+| 1 | SEC-01 (+ SEC-12 note) | Lock public Livewire `Patient` models | ☐ |
+| 2 | SEC-02 | Case/session/export belonging needs `therapist_id` | ☐ |
+| 3 | SEC-05 | Appointment → injury tenant check | ☐ |
+| 4 | SEC-04 | Patient-only phone search & link | ☐ |
+| 5 | SEC-03 | Directory search privacy redesign | ☐ |
+| 6 | PERF-01, PERF-05 | Queue admin + contact exports | ☐ |
+| 7 | PERF-02, PERF-03, PERF-04 | Inactive SQL, injury indexes, reminders SQL | ☐ |
+| 8 | SEC-07–11 | Whish, proxies, CSP, uploads, waiting list | ☐ |
+| 9 | SEC-06, PERF-07, PERF-16 | Contact encryption + Redis / `after_commit` | ☐ |
+| 10 | PERF-06, PERF-08–15, PERF-17–20, SEC-13–18 | Payload, lists, leftovers | ☐ |
 
 ---
 
-## 9. Suggested verification after fixes
+### Phase 0 — Baseline inventory & shared contracts ☐
 
-| Area | How to verify |
-|---|---|
-| Livewire Patient swap | Feature test: tamper dehydrated patient key → expect 403/404 on medical-history sections |
-| Case belonging | Therapist A + shared patient user + B’s injury EncryptedId → case export must 403 |
-| Phone fallback | Search staff phone → empty / not-found; never linkable |
-| Admin export | Export 10k+ patients via queue; peak RSS below threshold |
-| Inactive list | `EXPLAIN` + assert SQL filter; PHP never holds full caseload |
-| Reminders | `EXPLAIN` for unsent batch; profile matching in SQL |
-| Proxies / CSP | Staging with real edge IPs; CSP enforce with report monitoring |
+**Goal:** One belonging helper + one Livewire-state rule so later phases do not invent three variants.
+
+**Do**
+1. Inventory every caller of `caseBelongsToPatient` / export authorize / `PhysioCaseSessionGuard`, and every `public Patient $…` Livewire prop.
+2. Agree contract: tenant = `injuries.therapist_id`; EncryptedId ≠ authorization; Livewire uses `#[Locked]` IDs + `authorize('view')` on mount and each section load.
+3. Add failing Pest stubs for patient-key swap and foreign-injury export.
+
+**Done when:** inventory exists; contracts agreed; no production behavior change yet.
+
+---
+
+### Phase 1 — SEC-01: Lock Livewire `Patient` state ☐
+
+**Goal:** Medical-history / appointments-chain islands cannot be pointed at another therapist’s patient via snapshot tampering.
+
+**Touch:** `PatientMedicalHistory`, `Patient*Section` Livewires, `PatientAppointmentsChain`.
+
+**Do**
+1. Replace `public Patient $patient` with `#[Locked] int $patientId`.
+2. Resolve via Service/Repo scoped to acting therapist; `authorize('view')` on mount **and** every PHI read path.
+3. Feature test: tamper dehydrated patient key → 403/404.
+4. Document SEC-12 (shared history by `user_id`) as intentional or follow-up — no schema change here.
+
+**Verify:** dehydrate swap attack fails closed.
+
+---
+
+### Phase 2 — SEC-02: Therapist tenant on case/session belonging ☐
+
+**Goal:** Export / guard / session entry cannot treat “same patient user” as “this therapist’s case.”
+
+**Touch:** `InjuryRepository::caseBelongsToPatient`, `PhysioExportController`, `GeneratePhysioExportAction`, `PhysioCaseSessionGuard`, `AuthorizesPhysioPatientAccess` callers.
+
+**Do**
+1. Require `injuries.therapist_id === actingTherapistId` **and** patient-user match (prefer one shared guard for UI + export + jobs).
+2. Pest: Therapist A + shared patient + B’s injury EncryptedId → 403.
+
+**Verify:** no remaining user_id-only case export / guard path.
+
+---
+
+### Phase 3 — SEC-05: Appointment → injury attach ☐
+
+**Goal:** Appointment create cannot attach another therapist’s injury for a shared patient.
+
+**Touch:** `AppointmentService::create()` injury check.
+
+**Do:** Require `id` + `user_id` + `therapist_id === $data->therapistId` (reuse Phase 2 helper if available).
+
+**Verify:** foreign injury rejected in unit/feature test.
+
+---
+
+### Phase 4 — SEC-04: Patient-only phone search & link ☐
+
+**Goal:** Staff phones never appear in add-patient search; link rejects non-patients.
+
+**Touch:** `PatientSearchService::userByNormalizedPhone`, `searchPhoneOnly`, link/create `existingUserId` paths.
+
+**Do**
+1. Role-filter phone lookup to `UserRole::Patient`.
+2. Reject link unless role is Patient.
+3. Tests: staff phone → empty; link staff id → rejected.
+
+**Verify:** staff never linkable via search.
+
+---
+
+### Phase 5 — SEC-03: Directory privacy redesign ☐
+
+**Goal:** Cross-caseload directory hits do not dump full contact PII by default.
+
+**Pick one product option then implement**
+| Option | Behavior |
+|--------|----------|
+| A (preferred) | Mask phone/email/DOB until confirm link; stronger match (exact phone + DOB) |
+| B | Search only within therapist network + invite-only linking |
+| C | Keep discovery; audit every lookup + rate-limit + minimal fields |
+
+**Also:** audit log for lookups; feature tests for masked vs confirmed payloads.
+
+**Verify:** unmasked PII not returned until confirm (or chosen option B/C equivalent).
+
+---
+
+### Phase 6 — PERF-01 / PERF-05: Queue admin & contact exports ☐
+
+**Goal:** Admin exports never `->get()` the full graph on the HTTP request.
+
+**Touch:** `AdminExportController::patients`, `AdminPatientsExport`, `AdminPatientRepository::listAllWithFilters`, contact `ExportContactSubmissionsAction` / `listAll`.
+
+**Do:** Mirror physio exports — job on Redis `exports`, chunk/stream, hard caps / required filters; HTTP returns queued/download-when-ready.
+
+**Verify:** controller dispatches job; no sync full `get()` on request.
+
+---
+
+### Phase 7 — PERF-02 / PERF-03 / PERF-04: Hot-path SQL & indexes ☐
+
+**Goal:** Fix the three daily growth cliffs.
+
+| Sub | ID | Work |
+|-----|-----|------|
+| 7a | PERF-02 | `fetchInactivePatients` → SQL filter/sort + `LIMIT`; no hydrate-then-filter |
+| 7b | PERF-03 | Migration `index(therapist_id, status)` (+ optional date cols) |
+| 7c | PERF-04 | Reminder `reminder_time` in SQL; sargable window; index unsent rows |
+
+**Verify:** `EXPLAIN` on inactive + reminders; injury index in schema.
+
+---
+
+### Phase 8 — Edge hardening (SEC-07–11) ☐
+
+| Sub | ID | Work |
+|-----|-----|------|
+| 8a | SEC-07 | Whish HMAC/shared secret and/or IP allowlist; rate-limit per `externalId` |
+| 8b | SEC-08 | `trustProxies` → LB/Fly CIDRs only (config-driven) |
+| 8c | SEC-09 | Shrink `unsafe-*`; CSP enforce after staging soak |
+| 8d | SEC-10 | Server-side finfo / mime map; extension from sniffed type |
+| 8e | SEC-11 | Waiting list: honeypot/token or Turnstile like contact |
+
+**Verify:** staging with real proxy IPs; bad Whish signature rejected; waiting-list abuse control present.
+
+**Must not:** flip CSP enforce in prod without staging soak.
+
+---
+
+### Phase 9 — SEC-06 + PERF-07 / PERF-16: Contact at rest + Redis ☐
+
+**Goal:** Contact identity harder after DB theft; misconfigured prod cannot silently use DB cache/queue.
+
+**Do**
+1. Encrypt/tokenize phone/email/DOB; searchable HMAC strategy; staging backfill plan.
+2. Fail-closed Redis checks; distinct `REDIS_DB` vs `REDIS_CACHE_DB`.
+3. Prefer queue `after_commit => true` for mutating dispatches.
+
+**Verify:** encrypt round-trip; Redis DBs separated; deploy fails if Redis missing in prod.
+
+---
+
+### Phase 10 — Payload, lists, leftovers ☐
+
+| Batch | IDs | Work |
+|-------|-----|------|
+| Charts | PERF-08, PERF-09 | Series server-side / JS JSON — not large public Livewire arrays |
+| Case lists | PERF-10, PERF-11 | Paginate / last-N; window `visitNumbersFor` |
+| PDF | PERF-06 | Cap/chunk clinical graph; fail-soft oversized |
+| Finance | PERF-12 | Structured `session_id` instead of `LIKE` |
+| Jobs / ops | PERF-13–15 | Queue neglected mail; chunk broadcasts; prefix-scoped tmp cleanup |
+| Hygiene | PERF-17–20, SEC-13–18 | Session encrypt prod; EncryptedId consistency; child policies; no new unbounded `listAll` |
+
+**Done when:** each row ✅ or **Won’t fix** with one-line reason next to the ID in §3–§4.
+
+---
+
+## 9. Verification matrix
+
+| After phase | Verify |
+|------------:|--------|
+| 1 | Feature: dehydrate patient key swap → 403/404 |
+| 2 | Feature: shared patient + foreign injury → export/guard 403 |
+| 3 | Appointment create with foreign injury fails |
+| 4 | Staff phone search empty; link non-patient rejected |
+| 5 | Masked directory until confirm; audit row written |
+| 6 | Admin/contact export job dispatched |
+| 7 | `EXPLAIN` inactive + reminders; injury index present |
+| 8 | Staging proxies / Whish / waiting-list controls |
+| 9 | Staging restore + Redis separation + encrypt round-trip |
+| 10 | Analysis payload smaller; case lists paginated |
 
 ---
 

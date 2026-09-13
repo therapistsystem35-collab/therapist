@@ -82,7 +82,9 @@
                         </p>
                     </x-confirm-modal>
                 @else
-                    @livewire(\App\Filament\Physio\Livewire\PhysioSettingsRemindersTab::class, key('physio-settings-reminders'))
+                    @if ($appointmentRemindersEnabled)
+                        @livewire(\App\Filament\Physio\Livewire\PhysioSettingsRemindersTab::class, key('physio-settings-reminders'))
+                    @endif
                     @livewire(\App\Filament\Physio\Livewire\PhysioSettingsLocationsTab::class, key('physio-settings-locations'))
                 @endif
             </div>
