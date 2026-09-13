@@ -28,7 +28,7 @@ final class UploadInjuryDocumentFileAction
 {
     public function __construct(
         private readonly StorageService $storageService,
-        private readonly UploadInjuryDocumentAction $uploadInjuryDocumentAction,
+        private readonly InjuryDocumentService $injuryDocumentService,
         private readonly FileUsageRepository $fileUsageRepository,
         private readonly AuditLogService $auditLogService,
     ) {}
@@ -100,7 +100,7 @@ final class UploadInjuryDocumentFileAction
             $fileName = $file->getClientOriginalName();
             $fileType = strtolower($file->getClientOriginalExtension());
 
-            $document = $this->uploadInjuryDocumentAction->execute(
+            $document = $this->injuryDocumentService->upload(
                 new UploadInjuryDocumentData(
                     injuryId: $data->injuryId,
                     uploadedBy: $data->uploadedBy,

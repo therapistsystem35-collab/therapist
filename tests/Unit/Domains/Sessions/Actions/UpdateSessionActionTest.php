@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Actions\UpdateSessionAction;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Models\WorkoutSession;
 
@@ -21,7 +21,7 @@ it('updates session fields in the database', function () {
         notes: 'Updated',
     );
 
-    $updated = app(UpdateSessionAction::class)->execute($session, $data);
+    $updated = app(SessionService::class)->updateSession($session, $data);
 
     expect($updated->duration_minutes)->toBe(50)
         ->and($updated->notes)->toBe('Updated');
@@ -41,5 +41,5 @@ it('returns the updated WorkoutSession model', function () {
         notes: 'Only note',
     );
 
-    expect(app(UpdateSessionAction::class)->execute($session, $data))->toBeInstanceOf(WorkoutSession::class);
+    expect(app(SessionService::class)->updateSession($session, $data))->toBeInstanceOf(WorkoutSession::class);
 });

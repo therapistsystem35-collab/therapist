@@ -19,7 +19,7 @@ use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Models\FormEntry;
@@ -206,7 +206,7 @@ describe('Closed case domain mutation guard', function (): void {
 
         $this->actingAs($therapist->user);
 
-        expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
             formEntryId: (int) $entry->id,
             templateFieldId: (int) $field->id,
             value: 'Swelling noted',

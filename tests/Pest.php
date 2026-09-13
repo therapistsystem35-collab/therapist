@@ -30,11 +30,13 @@ $testEnv = [
 // Local Docker Compose: force host, database, and credentials that match the
 // compose network and therapist_testing DB. On CI (GITHUB_ACTIONS), skip these
 // so phpunit.xml and the workflow env block supply theralink_test / theralink.
+// Optional PEST_DB_* overrides let Browser runs use therapist_testing_iso while
+// Feature pest holds therapist_testing.
 if (! getenv('GITHUB_ACTIONS')) {
-    $testEnv['DB_HOST'] = 'postgres';
-    $testEnv['DB_DATABASE'] = 'therapist_testing';
-    $testEnv['DB_USERNAME'] = 'therapist';
-    $testEnv['DB_PASSWORD'] = 'secret';
+    $testEnv['DB_HOST'] = getenv('PEST_DB_HOST') ?: 'postgres';
+    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: 'therapist_testing';
+    $testEnv['DB_USERNAME'] = getenv('PEST_DB_USERNAME') ?: 'therapist';
+    $testEnv['DB_PASSWORD'] = getenv('PEST_DB_PASSWORD') ?: 'secret';
 }
 
 foreach ($testEnv as $key => $value) {

@@ -217,7 +217,9 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 
 ### 6.1 Policy coverage ✅ (folders)
 
-**Have `Policies/` (all domains with Models):** Appointments, Contact, Exercises, Exports, Finance, Injuries, Notifications, PatientPortal, Patients, Sessions, Settings, Storage, Subscriptions, SystemLoggings, Templates, Therapists, Users, WaitingList.
+**Have `Policies/` (domains with Models):** Appointments, Contact, Exercises, Exports, Finance, Injuries, Notifications, PatientPortal, Patients, Sessions, Settings, Storage, Subscriptions, Templates, Therapists, Users, WaitingList.
+
+**Shared-kernel policies (not a domain):** `App\Core\Audit` — `AuditLogPolicy`, `SystemErrorPolicy` (relocated from former `SystemLoggings` domain).
 
 **No Models (middleware / Gate — intentional):** AdminAnalytics, Analytics, Automation, Backups.
 

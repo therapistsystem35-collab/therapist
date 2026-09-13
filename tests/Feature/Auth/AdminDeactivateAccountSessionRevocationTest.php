@@ -7,7 +7,7 @@ use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +40,7 @@ it('revokes active sessions when an admin deactivates a therapist', function ():
 
     $rememberBefore = $user->remember_token;
 
-    app(ToggleTherapistStatusAction::class)->execute((int) $profile->id, false);
+    app(TherapistService::class)->toggleTherapistStatus((int) $profile->id, false);
 
     expect(Session::query()->where('user_id', $user->id)->count())->toBe(0)
         ->and($user->fresh()->is_active)->toBeFalse()
@@ -77,7 +77,7 @@ it('does not revoke sessions when an admin reactivates a therapist', function ()
 
     $rememberBefore = $user->fresh()->remember_token;
 
-    app(ToggleTherapistStatusAction::class)->execute((int) $profile->id, true);
+    app(TherapistService::class)->toggleTherapistStatus((int) $profile->id, true);
 
     expect(Session::query()->where('user_id', $user->id)->count())->toBe(1)
         ->and(Session::query()->where('id', $sessionId)->exists())->toBeTrue()

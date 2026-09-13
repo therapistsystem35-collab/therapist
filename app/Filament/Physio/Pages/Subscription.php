@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
-use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
+use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
@@ -205,7 +205,7 @@ class Subscription extends Page
             : '';
     }
 
-    public function cancelSubscription(CancelTherapistSubscriptionAction $action): void
+    public function cancelSubscription(TherapistSubscriptionCancellationService $action): void
     {
         $user = Auth::user();
 
@@ -228,7 +228,7 @@ class Subscription extends Page
         $this->authorize('cancel', $subscription);
 
         try {
-            $newEndsAt = $action->execute(new CancelTherapistSubscriptionData((int) $user->id));
+            $newEndsAt = $action->cancelForTherapist(new CancelTherapistSubscriptionData((int) $user->id));
         } catch (DomainException $exception) {
             Notification::make()
                 ->title('Unable to cancel subscription')
@@ -249,7 +249,7 @@ class Subscription extends Page
         $this->dispatch('close-cancel-subscription-modal');
     }
 
-    public function confirmSubscribe(int $planId, int $durationMonths, SubscribeTherapistToPlanAction $action): void
+    public function confirmSubscribe(int $planId, int $durationMonths, TherapistSelfSubscriptionService $action): void
     {
         $user = Auth::user();
 
@@ -302,7 +302,7 @@ class Subscription extends Page
         );
 
         try {
-            $result = $action->execute(new SubscribeTherapistPlanData(
+            $result = $action->subscribe(new SubscribeTherapistPlanData(
                 therapistProfileId: (int) $profile->id,
                 therapistUserId: (int) $user->id,
                 planId: $planId,

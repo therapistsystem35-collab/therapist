@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\PublicIntake\TherapistLeads\Actions\CreateTherapistLeadAction;
-use App\Domains\PublicIntake\TherapistLeads\Actions\DeleteTherapistLeadAction;
 use App\Domains\PublicIntake\TherapistLeads\Actions\UpdateTherapistLeadAction;
 use App\Domains\PublicIntake\TherapistLeads\DTO\CreateTherapistLeadData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadFilterData;
@@ -113,19 +112,16 @@ final class Leads extends Page
 
     protected UpdateTherapistLeadAction $updateTherapistLeadAction;
 
-    protected DeleteTherapistLeadAction $deleteTherapistLeadAction;
 
     protected TherapistLeadRepository $therapistLeadRepository;
 
     public function boot(
         CreateTherapistLeadAction $createTherapistLeadAction,
         UpdateTherapistLeadAction $updateTherapistLeadAction,
-        DeleteTherapistLeadAction $deleteTherapistLeadAction,
         TherapistLeadRepository $therapistLeadRepository,
     ): void {
         $this->createTherapistLeadAction = $createTherapistLeadAction;
         $this->updateTherapistLeadAction = $updateTherapistLeadAction;
-        $this->deleteTherapistLeadAction = $deleteTherapistLeadAction;
         $this->therapistLeadRepository = $therapistLeadRepository;
     }
 
@@ -369,7 +365,9 @@ final class Leads extends Page
         $this->authorize('delete', $lead);
 
         try {
-            $this->deleteTherapistLeadAction->execute($leadId);
+            if (! $this->therapistLeadRepository->delete($leadId)) {
+                throw new \Illuminate\Database\Eloquent\ModelNotFoundException('Therapist lead not found.');
+            }
         } catch (ModelNotFoundException) {
             $this->notifyLeadNotFound();
             $this->dispatch('close-delete-lead-modal');

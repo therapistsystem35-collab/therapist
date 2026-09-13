@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Actions\DeleteCustomTemplateAction;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
@@ -21,7 +21,7 @@ it('removes a custom template from the database', function () {
         'is_default' => false,
     ]);
 
-    app(DeleteCustomTemplateAction::class)->execute($template);
+    app(TemplateService::class)->deleteCustomTemplate($template);
 
     expect(DB::table('templates')->where('id', $template->id)->exists())->toBeFalse();
 });
@@ -37,7 +37,7 @@ it('throws when attempting to delete a system template', function () {
         'is_default' => true,
     ]);
 
-    expect(fn () => app(DeleteCustomTemplateAction::class)->execute($template))
+    expect(fn () => app(TemplateService::class)->deleteCustomTemplate($template))
         ->toThrow(Exception::class, 'Cannot delete system templates.');
 });
 
@@ -53,7 +53,7 @@ it('does not delete the template row when deletion is rejected', function () {
     ]);
 
     try {
-        app(DeleteCustomTemplateAction::class)->execute($template);
+        app(TemplateService::class)->deleteCustomTemplate($template);
     } catch (Exception) {
         // expected
     }
@@ -97,7 +97,7 @@ it('throws when attempting to delete a custom template that has answered data', 
         'value' => '6',
     ]);
 
-    expect(fn () => app(DeleteCustomTemplateAction::class)->execute($template))
+    expect(fn () => app(TemplateService::class)->deleteCustomTemplate($template))
         ->toThrow(TemplateHasAnsweredDataException::class);
 
     expect(DB::table('templates')->where('id', $template->id)->exists())->toBeTrue();

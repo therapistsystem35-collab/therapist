@@ -11,34 +11,28 @@ use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
-use App\Domains\Sessions\Actions\DeleteSessionAction;
-use App\Domains\Sessions\Actions\RemoveExerciseFromSessionAction;
-use App\Domains\Sessions\Actions\UpdateExerciseInSessionAction;
-use App\Domains\Sessions\Actions\UpdateSessionAction;
+use App\Domains\Sessions\Services\SessionExerciseService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
-use App\Domains\Sessions\Services\SessionExerciseService;
-use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Finance\Services\TransactionService;
-use App\Domains\Finance\Models\Transaction;
+use App\Domains\Finance\Support\CurrencyHelper;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
-use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
-use Filament\Notifications\Notification;
 use Livewire\WithFileUploads;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class CaseSessionPanel extends Component
@@ -49,7 +43,6 @@ class CaseSessionPanel extends Component
     use ManagesAssignedTemplates;
     use ManagesPhysioExerciseCreateForm;
     use NotifiesWithFilament;
-    use RecordsSessionPayment;
     use WithFileUploads;
 
     public string $encryptedPatientId = '';
@@ -100,12 +93,6 @@ class CaseSessionPanel extends Component
     public bool $showDeleteSessionModal = false;
 
     public string $deleteSessionConfirmText = '';
-
-    /** @var array{amount: string, transactionDate: string} */
-    public array $paymentForm = [
-        'amount' => '',
-        'transactionDate' => '',
-    ];
 
     public ?int $exerciseForm_exercise_id = null;
 
@@ -200,7 +187,6 @@ class CaseSessionPanel extends Component
         $this->encryptedSessionId = EncryptedId::encode($this->sessionId);
 
         $this->initSessionEditFields($session);
-        $this->resetPaymentForm();
         $this->initializeAssignedTemplateSupport();
 
         $this->dispatch('session-panel-mounted', sessionId: $this->sessionId);
@@ -297,6 +283,19 @@ class CaseSessionPanel extends Component
         );
     }
 
+    /**
+     * Format a session payment total in USD (session fees are always stored in USD).
+     */
+    protected function formatSessionPaymentTotal(float $storageAmount): string
+    {
+        return CurrencyHelper::symbol('USD').number_format($storageAmount, 2, '.', ',');
+    }
+
+    #[On('session-payment-recorded')]
+    public function refreshSessionPaymentSummary(): void
+    {
+        unset($this->sessionPaymentSummary);
+    }
 
     public function getExercisesProperty(): Collection
     {
@@ -490,7 +489,7 @@ class CaseSessionPanel extends Component
             treatment: $treatment,
         );
 
-        app(UpdateSessionAction::class)->execute($session, $data);
+        app(SessionService::class)->updateSession($session, $data);
 
         $this->sessionEdit_treatment = $treatment;
         $this->sessionTreatmentDraft = null;
@@ -541,7 +540,7 @@ class CaseSessionPanel extends Component
             treatment: $this->sessionEdit_treatment === '' ? null : $this->sessionEdit_treatment,
         );
 
-        app(UpdateSessionAction::class)->execute($session, $data);
+        app(SessionService::class)->updateSession($session, $data);
 
         $this->resetEditSessionForm();
         $this->notifySuccess('Session updated successfully.');
@@ -565,82 +564,6 @@ class CaseSessionPanel extends Component
         $this->showDeleteSessionModal = false;
     }
 
-    public function resetPaymentForm(): void
-    {
-        $this->resetValidation();
-        $session = $this->session;
-        $this->paymentForm = [
-            'amount' => '',
-            'transactionDate' => $session?->session_date?->format('Y-m-d') ?? '',
-        ];
-    }
-
-    public function preparePaymentModal(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $this->resetValidation();
-        $this->dispatch('open-session-payment-modal', sessionId: $this->sessionId);
-    }
-
-    public function saveSessionPayment(): void
-    {
-        if (! $this->assertCaseOpenForMutation()) {
-            return;
-        }
-
-        $session = $this->ensureSession();
-        $this->authorize('update', $session);
-        $this->authorize('create', Transaction::class);
-        $patient = $this->patient;
-
-        if ($patient === null) {
-            abort(404);
-        }
-
-        try {
-            $this->validate(array_merge(
-                $this->paymentDisplayAmountRules('paymentForm.amount'),
-                ['paymentForm.transactionDate' => ['required', 'date']],
-            ), array_merge(
-                $this->paymentDisplayAmountMessages('paymentForm.amount'),
-                ['paymentForm.transactionDate.required' => 'Payment date is required.'],
-            ));
-        } catch (ValidationException $e) {
-            $this->notifyPaymentValidationFailure($e);
-            throw $e;
-        }
-
-        try {
-            $storageAmount = $this->resolvePaymentStorageAmount($this->paymentForm['amount']);
-        } catch (ValidationException $e) {
-            $mapped = ValidationException::withMessages([
-                'paymentForm.amount' => $e->errors()['amount'] ?? [$this->paymentStorageAmountFailureMessage()],
-            ]);
-            $this->notifyPaymentValidationFailure($mapped);
-            throw $mapped;
-        }
-
-        $sessionDate = $session->session_date->format('Y-m-d');
-        $recorded = $this->recordSessionPayment(
-            patientName: $patient?->fullName() ?? '',
-            sessionDate: $sessionDate,
-            storageAmount: $storageAmount,
-            transactionDate: $this->paymentForm['transactionDate'],
-            failureTitle: 'Payment could not be recorded',
-        );
-
-        if (! $recorded) {
-            return;
-        }
-
-        $this->resetPaymentForm();
-        $this->notifySuccess('Payment recorded successfully.');
-        $this->dispatch('close-session-payment-modal');
-    }
-
     public function deleteSession(): void
     {
         if (! $this->assertCaseOpenForMutation()) {
@@ -658,7 +581,7 @@ class CaseSessionPanel extends Component
         $this->authorizeSessionBelongsToCase($session->id, $this->caseId);
         $this->authorize('delete', $session);
 
-        app(DeleteSessionAction::class)->execute($session->id);
+        app(SessionService::class)->deleteSession($session);
 
         $this->notifySuccess('Session deleted successfully.');
         $this->showDeleteSessionModal = false;
@@ -743,7 +666,7 @@ class CaseSessionPanel extends Component
         );
 
         try {
-            app(AddExerciseToSessionAction::class)->execute($data);
+            app(SessionExerciseService::class)->add($data);
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([
                 'exerciseForm_exercise_id' => $exception->getMessage(),
@@ -824,7 +747,7 @@ class CaseSessionPanel extends Component
         );
 
         try {
-            app(UpdateExerciseInSessionAction::class)->execute($sessionExercise, $data);
+            app(SessionExerciseService::class)->update($sessionExercise, $data);
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([
                 'exerciseEditForm_exercise_id' => $exception->getMessage(),
@@ -875,7 +798,7 @@ class CaseSessionPanel extends Component
 
         $sessionExercise = $this->findOwnedSessionExercise((int) $this->deletingExerciseId);
 
-        app(RemoveExerciseFromSessionAction::class)->execute($sessionExercise);
+        app(SessionExerciseService::class)->remove($sessionExercise);
 
         $this->deletingExerciseId = null;
 
@@ -926,20 +849,6 @@ class CaseSessionPanel extends Component
         }
 
         return $session;
-    }
-
-    private function notifyPaymentValidationFailure(ValidationException $exception): void
-    {
-        $messages = collect($exception->errors())
-            ->flatten()
-            ->take(3)
-            ->implode("\n");
-
-        Notification::make()
-            ->title('Could not record payment')
-            ->body($messages !== '' ? $messages : 'Please check the highlighted fields.')
-            ->danger()
-            ->send();
     }
 
     public function render(): View

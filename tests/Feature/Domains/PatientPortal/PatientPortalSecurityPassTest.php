@@ -13,7 +13,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Core\Audit\Models\AuditLog;
@@ -85,7 +85,7 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
 
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+    app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
         patientId: (int) $patient->id,
         phone: $guardianPhone,
         actorUserId: (int) $therapistUser->id,
@@ -484,13 +484,13 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
             ->once()
             ->andReturnTrue();
 
-        $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
+        $action = app(\App\Domains\PatientPortal\Services\AccountActivationService::class);
         $phone = (string) $patientUser->phone;
 
-        $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
+        $action->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
         Cache::put('portal-activation:'.$patientUser->id.':'.(intdiv(now()->timestamp, 3600) * 3600), 1, 3600);
 
-        expect(fn () => $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
+        expect(fn () => $action->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
             ->toThrow(\App\Domains\Automation\Exceptions\ActivationRateLimitException::class);
     });
 });

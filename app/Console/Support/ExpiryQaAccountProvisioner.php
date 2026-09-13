@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Support;
 
-use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
@@ -171,7 +171,7 @@ final class ExpiryQaAccountProvisioner
         $subscription = $repository->findLatestPlanSubscriptionForTherapist((int) $user->id);
 
         if ($subscription === null) {
-            app(AssignPlanSubscriptionToTherapistAction::class)->execute(
+            app(TherapistSubscriptionAssignmentService::class)->assignPlan(
                 new AssignPlanSubscriptionData(
                     therapistProfileId: (int) $profile->id,
                     therapistUserId: (int) $user->id,

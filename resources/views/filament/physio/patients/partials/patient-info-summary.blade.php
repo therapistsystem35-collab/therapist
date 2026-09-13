@@ -27,7 +27,7 @@
     $phoneTel = filled($patientPhone) ? preg_replace('/\s+/', '', trim((string) $patientPhone)) : null;
     $familyTelUri = filled($familyTel) ? preg_replace('/\s+/', '', trim($familyTel)) : null;
     $patientEmail = filled($patient->user?->email) ? (string) $patient->user->email : null;
-    $hasActiveCase = \App\Domains\Patients\Presenters\PatientPresenter::hasActiveCase($patient);
+    $hasActiveCase = ((int) ($activeCasesCount ?? 0)) > 0;
     $statusLabel = $hasActiveCase ? 'Active patient' : 'Inactive patient';
     $openSubtitle = $showExtendedDetails
         ? 'Demographics, contact, and clinical details'

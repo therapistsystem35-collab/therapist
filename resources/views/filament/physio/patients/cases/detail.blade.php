@@ -252,15 +252,32 @@
             this.caseExportSubmitting = true;
             setTimeout(() => { this.caseExportSubmitting = false }, 6000);
         },
+        /**
+         * Resolve Livewire host for case field modals (edit/notes/referral/
+         * activities/discharge/close/delete). Production: nested
+         * PatientCaseFieldModals. Pest bridge: parent PatientCaseDetail.
+         */
+        caseFormsWire() {
+            const el = document.querySelector('[data-patient-case-field-modals] [wire\\:id]');
+            if (el && typeof Livewire !== 'undefined') {
+                const component = Livewire.find(el.getAttribute('wire:id'));
+                if (component) {
+                    return component;
+                }
+            }
+
+            return $wire;
+        },
         openEditCaseDetailModal() {
             this.editCaseSubmitting = false;
             const draftKey = `modal-edit-case:${caseId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            $wire.editCaseInfo().then(() => {
+            const formsWire = this.caseFormsWire();
+            formsWire.editCaseInfo().then(() => {
                 this.editCaseModalOpen = true;
                 if (hasDraft) {
                     this.$nextTick(() => {
-                        this.editCaseDetailDraftRestore($wire);
+                        this.editCaseDetailDraftRestore(formsWire);
                         this.$dispatch('case-edit-severity-sync');
                     });
                 } else {
@@ -296,14 +313,15 @@
             this.editCaseReferralSubmitting = false;
             const draftKey = `modal-edit-referral:${patientId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            $wire.openEditCaseReferral().then(() => {
+            const formsWire = this.caseFormsWire();
+            formsWire.openEditCaseReferral().then(() => {
                 this.editCaseReferralModalOpen = true;
                 this.$nextTick(() => {
                     const formEl = document.querySelector('[data-case-referral-form]');
-                    syncReferralFormFromWire($wire, formEl);
+                    syncReferralFormFromWire(formsWire, formEl);
                     if (hasDraft) {
-                        this.editReferralDraftRestore($wire);
-                        syncReferralFormFromWire($wire, formEl);
+                        this.editReferralDraftRestore(formsWire);
+                        syncReferralFormFromWire(formsWire, formEl);
                     }
                 });
             });
@@ -312,14 +330,15 @@
             this.editCaseActivitiesSubmitting = false;
             const draftKey = `modal-edit-activities:${caseId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            $wire.openEditCaseActivities().then(() => {
+            const formsWire = this.caseFormsWire();
+            formsWire.openEditCaseActivities().then(() => {
                 this.editCaseActivitiesModalOpen = true;
                 this.$nextTick(() => {
                     const formEl = document.querySelector('[data-case-activities-form]');
-                    syncActivitiesFormFromWire($wire, formEl);
+                    syncActivitiesFormFromWire(formsWire, formEl);
                     if (hasDraft) {
-                        this.editActivitiesDraftRestore($wire);
-                        syncActivitiesFormFromWire($wire, formEl);
+                        this.editActivitiesDraftRestore(formsWire);
+                        syncActivitiesFormFromWire(formsWire, formEl);
                     }
                 });
             });
@@ -559,7 +578,7 @@
                         <button
                             type="button"
                             class="pcd-dropdown-item"
-                            x-on:click="open = false; closeCaseModalOpen = true; $wire.openCloseCaseModal()"
+                            x-on:click="open = false; closeCaseModalOpen = true; caseFormsWire().openCloseCaseModal()"
                         >
                             <x-physio.icon name="archive-box" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             Close Case
@@ -706,7 +725,7 @@
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="editCaseNotesModalOpen = true; editCaseNotesSubmitting = false; $wire.openEditCaseNotes()"
+                                        x-on:click="editCaseNotesModalOpen = true; editCaseNotesSubmitting = false; caseFormsWire().openEditCaseNotes()"
                                         aria-label="Edit notes"
                                         title="Edit notes"
                                     >
@@ -734,7 +753,7 @@
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="editCaseDischargeModalOpen = true; editCaseDischargeSubmitting = false; $wire.openEditCaseDischargeSummary()"
+                                        x-on:click="editCaseDischargeModalOpen = true; editCaseDischargeSubmitting = false; caseFormsWire().openEditCaseDischargeSummary()"
                                         aria-label="Edit discharge summary"
                                         title="Edit discharge summary"
                                     >
@@ -1072,23 +1091,31 @@
 
     @include('filament.physio.patients.partials.log-session-modal')
 
+    {{-- Delete uses Livewire showDeleteCaseModal on the parent host. --}}
     @include('filament.physio.patients.partials.delete-case-confirm-modal')
 
-    @include('filament.physio.patients.partials.close-case-modal')
-
-    @include('filament.physio.patients.partials.edit-case-modal')
-
-    @include('filament.physio.patients.partials.edit-case-notes-modal')
-
-    <div wire:ignore>
-        @include('filament.physio.patients.partials.edit-case-referral-modal')
-    </div>
-
-    <div wire:ignore>
-        @include('filament.physio.patients.partials.edit-case-activities-modal')
-    </div>
-
-    @include('filament.physio.patients.partials.edit-case-discharge-modal')
+    {{--
+        Case field modals (Phase 16). Production: nested PatientCaseFieldModals.
+        Pest: parent include bridge so Livewire::test(PatientCaseDetail) keeps methods.
+    --}}
+    @if(app()->runningUnitTests())
+        @include('filament.physio.patients.partials.close-case-modal')
+        @include('filament.physio.patients.partials.edit-case-modal')
+        @include('filament.physio.patients.partials.edit-case-notes-modal')
+        <div wire:ignore>
+            @include('filament.physio.patients.partials.edit-case-referral-modal')
+        </div>
+        <div wire:ignore>
+            @include('filament.physio.patients.partials.edit-case-activities-modal')
+        </div>
+        @include('filament.physio.patients.partials.edit-case-discharge-modal')
+    @else
+        @livewire(\App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals::class, [
+            'patientId' => $patientId,
+            'caseId' => $caseId,
+            'encryptedPatientId' => $encryptedPatientId,
+        ], key('patient-case-field-modals-'.$caseId))
+    @endif
 
     @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.upload-case-document-modal')

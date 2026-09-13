@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Domains\Injuries\Actions\CreateCaseAction;
-use App\Domains\Injuries\Actions\UpdateCaseAction;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\StoreCaseRules;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
@@ -252,7 +251,7 @@ trait ManagesPatientCasesList
             dischargeSummary: $this->emptyCaseFormValue($this->caseForm['discharge_summary'] ?? null),
         );
 
-        app(UpdateCaseAction::class)->execute($case, $data);
+        app(InjuryService::class)->updateCase($case, $data);
 
         $this->editingCaseId = null;
         $this->resetCaseForm();

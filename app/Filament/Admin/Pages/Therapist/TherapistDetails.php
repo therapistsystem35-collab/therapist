@@ -9,16 +9,15 @@ use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Exports\Services\TherapistExportStatusService;
 use App\Domains\Storage\Services\StorageService;
-use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Analytics\Admin\Services\TherapistWhatsAppUsageService;
-use App\Domains\Therapists\Actions\AddQuotaLimitAction;
-use App\Domains\Therapists\Actions\RemoveQuotaLimitAction;
+use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
-use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
@@ -165,7 +164,7 @@ class TherapistDetails extends Page
 
     protected UpdateTherapistAction $updateAction;
 
-    protected ToggleTherapistStatusAction $toggleAction;
+    protected TherapistService $therapistService;
 
     protected StorageService $storageService;
 
@@ -173,13 +172,11 @@ class TherapistDetails extends Page
 
     protected AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction;
 
-    protected AssignManualDaysToTherapistAction $assignManualDaysAction;
+    protected TherapistSubscriptionAssignmentService $subscriptionAssignmentService;
 
     protected GrantReferralGiftToTherapistAction $grantReferralGiftAction;
 
-    protected AddQuotaLimitAction $addQuotaLimitAction;
-
-    protected RemoveQuotaLimitAction $removeQuotaLimitAction;
+    protected TherapistQuotaLimitService $quotaLimitService;
 
     protected QuotaLimitRepository $quotaLimitRepository;
 
@@ -195,14 +192,13 @@ class TherapistDetails extends Page
 
     public function boot(
         UpdateTherapistAction $updateAction,
-        ToggleTherapistStatusAction $toggleAction,
+        TherapistService $therapistService,
         StorageService $storageService,
         DiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction,
-        AssignManualDaysToTherapistAction $assignManualDaysAction,
+        TherapistSubscriptionAssignmentService $subscriptionAssignmentService,
         GrantReferralGiftToTherapistAction $grantReferralGiftAction,
-        AddQuotaLimitAction $addQuotaLimitAction,
-        RemoveQuotaLimitAction $removeQuotaLimitAction,
+        TherapistQuotaLimitService $quotaLimitService,
         QuotaLimitRepository $quotaLimitRepository,
         TherapistRepository $therapistRepository,
         SubscriptionPlanRepository $planRepository,
@@ -211,14 +207,13 @@ class TherapistDetails extends Page
         TherapistWhatsAppUsageService $whatsappUsageService,
     ): void {
         $this->updateAction = $updateAction;
-        $this->toggleAction = $toggleAction;
+        $this->therapistService = $therapistService;
         $this->storageService = $storageService;
         $this->discountRepository = $discountRepository;
         $this->assignPlanWithOptionalExtraDaysAction = $assignPlanWithOptionalExtraDaysAction;
-        $this->assignManualDaysAction = $assignManualDaysAction;
+        $this->subscriptionAssignmentService = $subscriptionAssignmentService;
         $this->grantReferralGiftAction = $grantReferralGiftAction;
-        $this->addQuotaLimitAction = $addQuotaLimitAction;
-        $this->removeQuotaLimitAction = $removeQuotaLimitAction;
+        $this->quotaLimitService = $quotaLimitService;
         $this->quotaLimitRepository = $quotaLimitRepository;
         $this->therapistRepository = $therapistRepository;
         $this->planRepository = $planRepository;

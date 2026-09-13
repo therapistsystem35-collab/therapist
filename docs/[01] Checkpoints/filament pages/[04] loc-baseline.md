@@ -115,5 +115,16 @@ Re-measure after each extraction phase; do not treat LOC drop alone as success (
 | `CaseSessionPanel.php` | 950 | −24 |
 | **Sum (top 10)** | **12600** | **−2001** |
 
+### Rescan after Phase 14 (2026-09-13)
+
+| File | LOC | Δ vs Phase 0 |
+|------|-----|--------------|
+| `Settings.php` | 128 | −1268 |
+
+### Rescan after Phase 17 (2026-09-13)
+
+| File | LOC | Δ vs Phase 0 |
+|------|-----|--------------|
+| `IncomeStatement.php` | 593 | −613 |
 
 

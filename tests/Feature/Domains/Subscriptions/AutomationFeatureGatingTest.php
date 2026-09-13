@@ -19,7 +19,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
@@ -323,7 +323,7 @@ describe('OTP and activation paths remain ungated', function (): void {
             (int) $profile->user_id,
         );
 
-        app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+        app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
             patientId: (int) $patient->id,
             phone: '+96170444444',
             actorUserId: (int) $therapistUser->id,

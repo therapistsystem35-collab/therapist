@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions;
 
 use App\Core\Support\ByteFormatter;
-use App\Domains\Patients\Actions\UploadPatientDocumentAction;
+use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
@@ -25,7 +25,7 @@ final class UploadPatientDocumentFileAction
 {
     public function __construct(
         private readonly StorageService $storageService,
-        private readonly UploadPatientDocumentAction $uploadPatientDocumentAction,
+        private readonly PatientDocumentService $patientDocumentService,
         private readonly FileUsageRepository $fileUsageRepository,
         private readonly AuditLogService $auditLogService,
     ) {}
@@ -86,7 +86,7 @@ final class UploadPatientDocumentFileAction
             $fileName = $file->getClientOriginalName();
             $fileType = strtolower($file->getClientOriginalExtension());
 
-            $document = $this->uploadPatientDocumentAction->execute(
+            $document = $this->patientDocumentService->upload(
                 new UploadPatientDocumentData(
                     patientUserId: (int) $patient->user_id,
                     uploadedBy: $uploadedBy,

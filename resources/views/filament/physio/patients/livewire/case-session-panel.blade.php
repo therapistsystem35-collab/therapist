@@ -4,8 +4,6 @@
          createExerciseSubmitting: false,
          newExerciseModalOpen: false,
          newExerciseSubmitting: false,
-         paymentModalOpen: false,
-         paymentSubmitting: false,
          editSessionModalOpen: false,
          editSessionSubmitting: false,
          updateExerciseSubmitting: false,
@@ -45,25 +43,10 @@
                  .then(() => { this.treatmentEditing = false; })
                  .finally(() => { this.treatmentSaving = false; });
          },
-         openPaymentModal() {
-             this.paymentSubmitting = false;
-             this.paymentModalOpen = true;
-             if (typeof this.addPaymentDraftPrepareOpen === 'function') {
-                 this.addPaymentDraftPrepareOpen(this.$wire, async (hasDraft) => {
-                     if (! hasDraft) {
-                         await this.$wire.resetPaymentForm();
-                     }
-                 });
-             } else {
-                 this.$wire.resetPaymentForm();
-             }
-         },
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
      x-on:close-session-create-exercise-modal.window="newExerciseModalOpen = false; typeof sessionCreateExerciseDraftHandleSaved === 'function' && sessionCreateExerciseDraftHandleSaved($wire)"
      x-on:open-add-session-exercise-modal.window="openAddExerciseModal(true)"
-     x-on:open-session-payment-modal.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { openPaymentModal() }"
-     x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
      x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
      x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
      x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
@@ -71,7 +54,7 @@
      x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
      x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
      x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
-     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (createExerciseModalOpen || newExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))">
+     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (createExerciseModalOpen || newExerciseModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))">
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -122,8 +105,6 @@
         newExerciseModalOpen: false,
         newExerciseSubmitting: false,
         newExerciseDraftHadAttachments: false,
-        paymentModalOpen: false,
-        paymentSubmitting: false,
         editSessionModalOpen: false,
         editSessionSubmitting: false,
         updateExerciseSubmitting: false,
@@ -182,14 +163,6 @@
                 },
             }));
             Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'addPayment',
-                key: `modal-add-session-payment:${sessionId}`,
-                fields: ['paymentForm.amount', 'paymentForm.transactionDate'],
-                alpineShow: 'paymentModalOpen',
-                wireResetMethod: 'resetPaymentForm',
-                isSubmitting: (c) => c.paymentSubmitting,
-            }));
-            Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'assignTemplate',
                 key: `modal-assign-template:session:${sessionId}`,
                 fields: ['assignPickerTemplateId'],
@@ -226,17 +199,6 @@
         runWire(flag, callback) {
             return window.tlRunWire(this, flag, callback);
         },
-        @unless ($isCaseClosed)
-        openPaymentModal() {
-            this.paymentSubmitting = false;
-            this.paymentModalOpen = true;
-            this.addPaymentDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.resetPaymentForm();
-                }
-            });
-        },
-        @endunless
         openEditSessionModal() {
             this.editSessionSubmitting = false;
             const draftKey = `modal-edit-session:${sessionId}`;
@@ -335,7 +297,7 @@
       @unless ($isCaseClosed)
       <button
         type="button"
-        wire:click="preparePaymentModal"
+        wire:click="$dispatch('open-session-payment-modal', { sessionId: {{ (int) $session->id }} })"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -888,7 +850,11 @@
       'createExerciseDraftHadAttachmentsVar' => 'newExerciseDraftHadAttachments',
       'createExerciseTeleport' => true,
   ])
-  @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
+  @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
+      'patientId' => $this->patientId,
+      'caseId' => $this->caseId,
+      'sessionId' => $this->sessionId,
+  ], key('session-payment-modal-'.$this->sessionId))
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
   @endunless
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')

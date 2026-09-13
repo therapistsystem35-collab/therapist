@@ -23,7 +23,7 @@ use Throwable;
  * Admin therapist profile edit / activate / resend for TherapistDetails and Profile tab.
  *
  * Host must expose `$therapistId`, `$therapistUserId`, `$isActive`, `$accountStatus`,
- * `$canResendActivationLink`, `$updateAction`, `$toggleAction`, `$resendActivationAction`,
+ * `$canResendActivationLink`, `$updateAction`, `$therapistService`, `$resendActivationAction`,
  * `$therapistRepository`, `loadTherapist()`, and MapsTherapistDuplicateUserFields helpers.
  */
 trait ManagesAdminTherapistProfile
@@ -197,7 +197,7 @@ trait ManagesAdminTherapistProfile
 
         $this->authorize('update', $profile);
 
-        $this->toggleAction->execute($therapistId, $isActive);
+        $this->therapistService->toggleTherapistStatus($therapistId, $isActive);
 
         $this->isActive = $isActive;
         $this->accountStatus = $isActive ? 'Active' : 'Suspended';

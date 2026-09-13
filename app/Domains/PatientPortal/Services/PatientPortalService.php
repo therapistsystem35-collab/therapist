@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -27,7 +26,7 @@ final class PatientPortalService
         private readonly PatientPortalRepository $repository,
         private readonly AuditLogService $auditLogService,
         private readonly PatientPortalActivationService $activationService,
-        private readonly SendPatientActivationAction $sendActivationAction,
+        private readonly AccountActivationService $accountActivationService,
         private readonly NotificationService $notificationService,
         private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
@@ -131,11 +130,11 @@ final class PatientPortalService
             return false;
         }
 
-        $this->sendActivationAction->execute(new SendPatientActivationData(
-            patientId: $patientId,
-            phone: $phone,
-            actorUserId: $actorUserId,
-        ));
+        $this->accountActivationService->sendPatientActivation(
+            $patientId,
+            $phone,
+            $actorUserId,
+        );
 
         return true;
     }

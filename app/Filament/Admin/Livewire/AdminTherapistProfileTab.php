@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Livewire;
 
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
-use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
@@ -48,7 +48,7 @@ final class AdminTherapistProfileTab extends Component
 
     protected UpdateTherapistAction $updateAction;
 
-    protected ToggleTherapistStatusAction $toggleAction;
+    protected TherapistService $therapistService;
 
     protected ResendTherapistActivationAction $resendActivationAction;
 
@@ -56,12 +56,12 @@ final class AdminTherapistProfileTab extends Component
 
     public function boot(
         UpdateTherapistAction $updateAction,
-        ToggleTherapistStatusAction $toggleAction,
+        TherapistService $therapistService,
         ResendTherapistActivationAction $resendActivationAction,
         TherapistRepository $therapistRepository,
     ): void {
         $this->updateAction = $updateAction;
-        $this->toggleAction = $toggleAction;
+        $this->therapistService = $therapistService;
         $this->resendActivationAction = $resendActivationAction;
         $this->therapistRepository = $therapistRepository;
     }

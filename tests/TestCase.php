@@ -14,13 +14,14 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Safety guard — abort if tests are about to run against the dev database.
-        // Tests must ONLY run against therapist_testing, never therapist.
+        // Tests must ONLY run against therapist_testing / therapist_testing_iso, never therapist.
         // Skipped on CI where phpunit.xml + the workflow Postgres service are authoritative.
         if (! getenv('GITHUB_ACTIONS')) {
             $currentDb = config('database.connections.pgsql.database');
-            if ($currentDb !== 'therapist_testing') {
+            $allowed = ['therapist_testing', 'therapist_testing_iso'];
+            if (! in_array($currentDb, $allowed, true)) {
                 throw new RuntimeException(
-                    "DANGER: Tests are running against the '{$currentDb}' database, not 'therapist_testing'. ".
+                    "DANGER: Tests are running against the '{$currentDb}' database, not a testing database. ".
                     'Run tests with: docker compose exec app php artisan test'
                 );
             }

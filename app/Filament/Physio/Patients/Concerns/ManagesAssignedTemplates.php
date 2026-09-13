@@ -6,17 +6,13 @@ namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
-use App\Domains\Templates\Actions\AssignTemplateToSessionAction;
-use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
-use App\Domains\Templates\Actions\UnassignTemplateAssignmentAction;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
@@ -148,13 +144,13 @@ trait ManagesAssignedTemplates
 
         try {
             if ($this->templateAssignmentContext() === 'case') {
-                app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+                app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
                     templateId: $templateId,
                     injuryId: $this->templateAssignmentTargetId(),
                     therapistUserId: $therapistUserId,
                 ));
             } else {
-                app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+                app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
                     templateId: $templateId,
                     sessionId: $this->templateAssignmentTargetId(),
                     therapistUserId: $therapistUserId,
@@ -297,9 +293,10 @@ trait ManagesAssignedTemplates
             $this->authorize('update', $session);
         }
 
-        app(UnassignTemplateAssignmentAction::class)->execute(
+        app(FormEntryService::class)->setAssignmentActive(
             $this->removeAssignedTemplateEntryId,
             $this->therapistUserId(),
+            false,
         );
 
         if ($this->fillingEntryId === $this->removeAssignedTemplateEntryId) {
@@ -560,7 +557,7 @@ trait ManagesAssignedTemplates
                 $value,
                 function (string $valueToSave) use ($fieldId): void {
                     try {
-                        app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+                        app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
                             formEntryId: (int) $this->fillingEntryId,
                             templateFieldId: $fieldId,
                             value: $valueToSave,

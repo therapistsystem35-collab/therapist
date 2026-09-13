@@ -7,13 +7,15 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientAppointmentBooking;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientSubjectiveSections;
+use App\Filament\Physio\Patients\Concerns\ManagesSubjectiveClinicalIntake;
+use App\Filament\Physio\Patients\Concerns\ManagesSubjectiveOverview;
+use App\Filament\Physio\Patients\Concerns\PersistsSubjectiveProfileSection;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -25,8 +27,10 @@ class PatientSubjectiveInfo extends Page
     use DecryptsRouteIds;
     use ManagesPatientAppointmentBooking;
     use ManagesPatientPortalActivation;
-    use ManagesPatientSubjectiveSections;
+    use ManagesSubjectiveClinicalIntake;
+    use ManagesSubjectiveOverview;
     use NotifiesWithFilament;
+    use PersistsSubjectiveProfileSection;
 
     public string $encryptedPatientId = '';
 

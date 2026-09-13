@@ -66,7 +66,7 @@ it('does not treat another therapist open case as active for this patient row', 
         'status' => 'active',
     ]);
 
-    expect(PatientPresenter::hasActiveCase($patientForA->fresh()))->toBeTrue();
+    expect(PatientPresenter::hasActiveCase($patientForA->fresh()->load('injuries')))->toBeTrue();
 
     $patientForB = Patient::query()
         ->where('user_id', $sharedUser->id)

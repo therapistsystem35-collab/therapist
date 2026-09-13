@@ -89,4 +89,12 @@ describe('PatientPresenter', function (): void {
         $patient->setRelation('injuries', collect([$injuryClosed, $injuryActive]));
         expect(PatientPresenter::hasActiveCase($patient))->toBeTrue();
     });
+
+    it('returns false for hasActiveInjury when injuries relation is not loaded (no queries)', function (): void {
+        $patient = Patient::factory()->create();
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+
+        expect($patient->relationLoaded('injuries'))->toBeFalse()
+            ->and(PatientPresenter::hasActiveInjury($patient->fresh()))->toBeFalse();
+    });
 });

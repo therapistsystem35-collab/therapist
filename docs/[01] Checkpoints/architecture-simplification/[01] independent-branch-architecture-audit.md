@@ -8,21 +8,16 @@
 
 **Status legend:** ✅ done · ⚠️ remaining / open
 
-**Inventory snapshot (working tree):**
+**Inventory snapshot (working tree — live rescan 2026-09-13):**
 
 | Layer | Count |
 |-------|------:|
-| Domain PHP files | ~871 across 19 domains (+ nested packages) |
-| Actions | 178 |
-| Services | ~98 |
-| Repositories (concrete) | ~52–60 |
-| DTOs | 164 |
-| PHP interfaces under `app/` | ~4 keep-worthy (polymorphic seams only) |
-| Filament PHP LOC | ~33,185 across 88 files |
+| Domain Actions | ~143 |
+| Domain Services | ~71+ |
+| PHP interfaces under `app/` | **3** polymorphic only (`IMessageChannel`, `ISubscriptionPaymentGateway`, `ITurnstileService`) + Notifications event contracts |
+| Filament PHP LOC | ~36k across ~120 files |
 | Filament `Resource` classes | **0** |
-| Policies | 27 |
-| Domain Events / Listeners | 28 / 15 |
-| ValueObjects folders | **0** |
+| Heuristic residual pass-through Actions | **0** open wave (Finding 10 ✅ folded ~27) |
 
 ---
 
@@ -34,9 +29,9 @@ The current pragmatic Laravel + DDD shape (Actions / Services / Repositories / E
 
 **Yes — there is still simplification left**, but it is:
 
-1. ✅ Finish residual cleanup from the interface-deletion track (naming grammar, empty stub ServiceProviders, light domain merges). ✅ `IPasswordRecoveryService` removed (concrete `PasswordRecoveryService` only).
-2. ⚠️ **Tighten remaining layer policy** (near pass-through Services such as Discount; keep Action vs Service discipline).
-3. ⚠️ **Split god Filament Pages / fat Concerns** into nested Livewire islands — same architecture style, less coupling.
+1. ✅ Finish residual cleanup from the interface-deletion track (naming grammar, empty stub ServiceProviders, light domain merges). ✅ `IPasswordRecoveryService` removed.
+2. ✅ Pass-through Action clusters collapsed (Findings 2 + 10); Discount stack collapsed.
+3. ⚠️ **Residual fat Filament Concerns / Eloquent-in-Pages** (Finding 7) — major god-pages already thinned; Phase 18 + portal/exercise queries remain.
 4. ✅ **Shared-kernel discipline** — `SystemLoggings` → `Core/Audit`; billing out of `TherapistService` into orchestrator Actions.
 
 That is incremental architecture discipline inside Option B, not a different architecture.
@@ -116,7 +111,7 @@ Layer policy (still in force):
 
 **Keep fat/query repos:** `PatientRepository` (~1k LOC), `AnalyticsRepository` (now under `Analytics/Physio`), `AppointmentRepository`, `NotificationRepository`, `TransactionRepository`. Deleting those would make Filament Pages worse.
 
-✅ **Discount stack:** deleted pass-through `CreateDiscountSubscriptionPlanAction` / `UpdateDiscountSubscriptionPlanStatusAction`; `PlanDetails` calls `DiscountSubscriptionPlanService` directly (P1 #5).
+✅ **Discount stack:** deleted pass-through Discount Actions **and** thin `DiscountSubscriptionPlanService`; `PlanDetails` calls `DiscountSubscriptionPlanRepository` for trivial create/status (Finding 2 / P1 #5).
 
 ---
 
@@ -133,7 +128,7 @@ Layer policy (still in force):
   - `GetIncomeStatementPeriodReportQuery` → `IncomeStatementReportService`
   - `GetTherapistExportStatusQuery` → `TherapistExportStatusService`
   - `GetCasePainChartQuery` → folded into `PainProgressionService`
-- ✅ Renamed domain `System_Loggings` → `SystemLoggings` (folder grammar; ⚠️ shared-kernel relocation remains Finding 5 / P3 #10).
+- ✅ Renamed domain `System_Loggings` → `SystemLoggings`, then relocated to **`App\Core\Audit`** (Finding 5 / P3 #10 ✅ — no domain folder remains).
 
 ---
 
@@ -202,43 +197,58 @@ Do **not** promote these to top-level domains.
 
 ---
 
-## Finding 7 — Filament: god-pages, not wrong framework choice ⚠️
+## Finding 7 — Filament: god-pages, not wrong framework choice ⚠️ (partial)
 
-**Severity:** High (UX maintainability)
+**Severity:** High (UX maintainability) — **domain extraction + many UI islands done**; residual fat Concerns + Eloquent-in-Pages remain.
 
-There are **zero** Filament Resources. The product is custom Page + Blade (~33k PHP LOC Filament; large matching Blade). That matches the premium Pattern-A design system — **do not “simplify” by wholesale Resource migration.**
+There are **zero** Filament Resources. The product is custom Page + Blade (~36k PHP LOC Filament). That matches the premium Pattern-A design system — **do not “simplify” by wholesale Resource migration.**
 
-### Largest surfaces (LOC) ⚠️ still fat
+Cross-track: `docs/[01] Checkpoints/filament pages/[01] phased-fat-pages-plan.md` — Phases **0–17 ✅**; Phase **18 ⚠️ Future**.
 
-| LOC | Path |
-|----:|------|
-| 1646 | `Admin/Pages/Therapist/TherapistDetails.php` |
-| 1527 | `Physio/Pages/PatientsList.php` |
-| 1476 | `Physio/Pages/Settings.php` |
-| 1367 | `Physio/Patients/Concerns/ManagesPatientSubjectiveSections.php` |
-| 1246 | `Physio/Patients/Pages/PatientCaseDetail.php` |
-| 1178 | `Physio/Pages/Finance/IncomeStatement.php` |
-| 1047 | `Admin/Pages/Patients.php` |
-| 950 | `Physio/Patients/Livewire/CaseSessionPanel.php` |
+### Progress on formerly largest surfaces ✅
 
-Effective stacks are worse when Page + Concerns combine (medical history / case clinical surfaces approach 2–3k LOC).
+| Was (~audit start) | Now (live) | Path | Status |
+|-------------------:|-----------:|------|--------|
+| ~1646 | **420** | `Admin/Pages/Therapist/TherapistDetails.php` | ✅ thinned (Phase 4 + 12 tabs) |
+| ~1527 | **687** | `Physio/Pages/PatientsList.php` | ✅ thinned (Phase 1 + 13 modal island) |
+| ~1476 | **127** | `Physio/Pages/Settings.php` | ✅ thinned (Phase 8 + 14 tabs) |
+| ~1246 | **650** | `Physio/Patients/Pages/PatientCaseDetail.php` | ✅ thinned (Phase 6 + 16 field modals) |
+| ~1178 / 1167 | **593** | `Physio/Pages/Finance/IncomeStatement.php` | ✅ thinned (Phase 5 + 17 table island) |
+| ~1047 | **338** | `Admin/Pages/Patients.php` | ✅ thinned (create shared + `AdminPatientModal`) |
+| ~1366 god Concern | **split** | `ManagesPatientSubjectiveSections` | ✅ gone — remapped to overview / clinical / identity Concerns (Phase 2 + 15) |
+
+### Still largest / remaining fat ⚠️
+
+| LOC | Path | Note |
+|----:|------|------|
+| 944 | `Physio/Patients/Livewire/CaseSessionPanel.php` | ✅ island pattern; ⚠️ still large (Phase 18 sub-components) |
+| 846 | `Physio/Concerns/ManagesAddPatientModal.php` | ⚠️ Physio-side; Admin twin exists (`AdminPatientModal`) — full unify optional |
+| 803 | `Admin/Pages/Therapist/Therapists.php` | ⚠️ list surface still fat |
+| 792 | `Physio/Concerns/ManagesAppointmentBooking.php` | ⚠️ booking concern (Phase 10 split calendar vs modal partially done) |
+| 757 | `Physio/Patients/Concerns/ManagesAssignedTemplates.php` | ⚠️ Concern |
+| 740 | `Physio/Templates/EditTemplate.php` | ⚠️ template editor |
+| 629 | `Physio/Patients/Concerns/ManagesPatientCaseFieldModals.php` | ✅ extracted island; still sizable UI |
+| 592 | `Physio/Patients/Concerns/ManagesSubjectiveOverview.php` | ✅ split remnant; still sizable UI |
 
 ### What is already good ✅
 
-Many mutations already call `*Action->execute(...)` / Services after authorize. The problem is **orchestration + UI state + query colocation**, not wholesale domain logic rewritten in Pages. Proven island: `CaseSessionPanel`.
+- Many mutations call Services / multi-step Actions after authorize.
+- Proven islands: `CaseSessionPanel`, Settings tabs, TherapistDetails tabs, IncomeStatement transactions table, patient field modals, add-patient modals (Physio + Admin).
+- Fat-pages plan domain phases (0–9) and presentation splits (10–17) marked complete in that checkpoint.
 
 ### Cleanup still needed in Pages ⚠️
 
-- ⚠️ Patient portal `Reports` page: raw Eloquent queries + direct updates
-- ⚠️ Admin/Physio `ExerciseDetails` (and related write concerns): direct `Exercise::query()`
-- ⚠️ Presenters that only wrap `fullName()` / `initials()` (ceremony); `PatientPresenter::hasActiveInjury` still queries repo when relation not loaded
-- ⚠️ Stub `PatientFolderStore` (hard-coded sample folders)
+- ⚠️ Patient portal **heavy Eloquent**: `Reports` (reads + care-team notice `Patient::update`), `Profile` (guardian/patient reads + `$user->update`), `CaseDetail` / `TherapistDetail` mount loads
+- ⚠️ Admin/Physio `ExerciseDetails` + `HandlesPhysioExerciseWrite` / Admin `Exercises`: repeated `Exercise::query()` for authorize/load
+- ⚠️ Other bounded Eloquent-in-UI (~20 Filament files): find-before-authorize patterns — fold behind Services/Repos when touched
+- ✅ Domain Presenters: **no DB access** (`PatientPresenter::hasActiveInjury` in-memory only) — Finding 9
+- ⚠️ Stub `PatientFolderStore`: hard-coded default **folder ids/names** until folders are persisted (sample *documents* emptied ✅)
 
-### Architecture direction for UI (incremental) ⚠️
+### Architecture direction for UI (incremental)
 
-1. ⚠️ Split god-pages into nested Livewire islands (proven pattern: `CaseSessionPanel`).
-2. ⚠️ Share Admin↔Physio twins only where product is identical (add-patient modal, exercise row mapping, booking field state).
-3. Optional Resource **pilot** only for stock Admin CRUD (`Admins`, `Leads`, `ContactSubmissions`) if stock Filament chrome is acceptable there.
+1. ⚠️ Continue splitting remaining fat Concerns (`ManagesAssignedTemplates`, booking, `CaseSessionPanel` sub-modals) — Phase 18+.
+2. ⚠️ Optional deeper share of Admin↔Physio add-patient / exercise payload mapping (twins exist; not fully one shared Livewire).
+3. Optional Resource **pilot** only for stock Admin CRUD if stock Filament chrome is acceptable.
 4. ✅ **Do not** convert clinical hubs, calendars, income statement, or settings to Resources (decision stands).
 
 ---
@@ -258,7 +268,7 @@ Many mutations already call `*Action->execute(...)` / Services after authorize. 
 | `ReconcileStuckPhysioExports` / `ReconcileStuckTherapistExports` | matching Actions |
 | `ReconcileStorageUsage` | `ReconcileTherapistStorageUsageAction` |
 | `AutoDeclineStalePendingReportsAccessJob` | `AutoDeclineStalePendingReportsAccessAction` (via `AuditLogService`) |
-| `CloseAppointmentAtEndTimeJob` | `CloseAppointmentAtEndTimeAction` (correlation token + reminder invalidate; not `CompleteAppointmentAction`) |
+| `CloseAppointmentAtEndTimeJob` | `CloseAppointmentAtEndTimeAction` (correlation token + reminder invalidate; not interactive `AppointmentService::complete`) |
 
 One-off backfills remain intentionally fat.
 
@@ -269,10 +279,61 @@ One-off backfills remain intentionally fat.
 **Severity:** Low (healthy)
 
 - ✅ Observers found are cache-bust / derived index columns — not hidden business workflows.
-- ✅ Models largely avoid query-in-accessor patterns; orchestration lives in Services/Actions. (Presenter query edge: see Finding 7 ⚠️ `PatientPresenter::hasActiveInjury`.)
+- ✅ Models largely avoid query-in-accessor patterns; orchestration lives in Services/Actions.
+- ✅ `PatientPresenter::hasActiveInjury` is in-memory only (no repository fallback). Callers that need DB checks use `PatientRepository::hasActiveInjury`; patient-info summary uses `$activeCasesCount`.
+- ✅ `PatientFolderStore` no longer ships fake sample documents (empty until folders persist).
 - ✅ `Core/Auth` vs `Domains/Users` split is sound (session/security vs identity data). Device-session ownership vs `Therapists/Devices` clarified under Finding 6.
 
 No systemic case for event-sourcing or aggregate-root ceremony.
+
+---
+
+## Finding 10 — Residual pass-through Actions (wave 2) ✅
+
+**Severity:** Medium (layer discipline — same policy as Finding 2)
+
+**Resolved (2026-09-13):** Folded ~**27** pure `execute()` → one Service/Repository pass-throughs. Callers (Filament + tests) now authorize on Page → matching `*Service`. Action classes deleted.
+
+### Clusters folded ✅
+
+| Cluster | Folded into |
+|---------|-------------|
+| Subscriptions plans / assign / cancel | `SubscriptionPlanService`, `TherapistSelfSubscriptionService`, `TherapistSubscriptionCancellationService`, `TherapistSubscriptionAssignmentService` (`AssignPlanSubscriptionWithOptionalExtraDaysAction` kept — multi-step) |
+| Sessions CRUD + exercise-in-session | `SessionService`, `SessionExerciseService` |
+| Templates assignments / answers | `FormEntryService` (`setAssignmentActive` for unassign); orphan `DeleteCustomTemplateAction` deleted (UI already used `TemplateService`) |
+| Therapists location / quota / status | `TherapistLocationService`, `TherapistQuotaLimitService`, `TherapistService` |
+| Thin upload wrappers | Inner `UploadPatientDocumentAction` / `UploadInjuryDocumentAction` deleted; outer `*FileAction` → `PatientDocumentService` / `InjuryDocumentService` |
+| Other | `AppointmentService::revertToScheduled`, `InjuryService::updateCase`, `AccountActivationService::sendPatientActivationData` |
+
+### Minor Action→Repo orphans ✅
+
+- `DeleteTherapistLeadAction` — deleted; Admin `Leads` uses `TherapistLeadRepository` + `ModelNotFoundException`.
+- `DeleteCustomTemplateAction` — deleted (unused by Filament).
+
+### Keep (not pass-through)
+
+- Multi-step / payment / NameCasing / dedup Actions (`CreateAppointmentAction`, `RecordSessionPaymentAction`, `AssignPlanSubscriptionWithOptionalExtraDaysAction`, create-therapist-with-billing, guardian/activation workflows, exports, outer upload `*FileAction`s).
+
+**Architecture implication:** Still **not** a reason for CQRS, modules, or Resources. Finding 2 policy continues: authorize on Page → Service for single-aggregate mutations.
+
+---
+
+## Finding 11 — Independent rescan notes (2026-09-13) ⚠️ / ✅
+
+**Method:** Fresh code-only scan of `app/` + Filament LOC; prior checkpoint prose not used as evidence.
+
+| Check | Result |
+|-------|--------|
+| Switch architecture? | ✅ **No** — Option B still correct |
+| 1:1 `I*Repository` / `I*Service` left? | ✅ **None** delete-candidates (keep polymorphic: `IMessageChannel`, `ISubscriptionPaymentGateway`, `ITurnstileService` + Notifications event contracts) |
+| `DTOs/` / `Queries/` domain folders? | ✅ **None** |
+| Empty stub providers? | ✅ PublicIntake / Analytics / Backup providers retain real boot work |
+| Discount Action+Service theatre? | ✅ Collapsed — `PlanDetails` uses `DiscountSubscriptionPlanRepository` for trivial writes |
+| Thin Service→Repo (no rules) | ⏭️ **Skipped for now** — `PatientDocumentService` stays as read/row-write/signed-URL façade; outer `*FileAction` owns quota/audit. Collapse only if upload/delete is rewritten |
+| Fat UI | ⚠️ Partial — major god-pages thinned (Finding 7); residual Concerns + Eloquent-in-Pages + Phase 18 |
+| Pass-through Actions | ✅ Wave 2 folded — Finding 10 (~27 Actions deleted; callers → Services) |
+| Raw Eloquent in Pages | ⚠️ Patient `Reports`/`Profile` + Exercise detail twins heaviest — Finding 7 |
+| Hard-coded patient folders | ⚠️ `PatientFolderStore::all()` stub ids until persistence (sample docs emptied ✅) |
 
 ---
 
@@ -285,9 +346,9 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 | CQRS + event sourcing | **No** | ✅ leftover `Queries/` naming debt cleared (Finding 3) |
 | Transaction scripts with no Domains | **No** | — |
 | Filament Resources everywhere | **No** | — |
-| Collapse Action+Service for trivial mutations | **Yes** | ✅ main clusters done (Finding 2); ⚠️ Discount thin Service remains |
-| Split god Pages → Livewire islands | **Yes** | ⚠️ open (Finding 7 / P2) |
-| Finish 1:1 interface deletion | **Yes** | ✅ complete (`IPasswordRecoveryService` gone) |
+| Collapse Action+Service for trivial mutations | **Yes** | ✅ Finding 2 + Discount + Finding 10 wave 2 done |
+| Split god Pages → Livewire islands | **Yes** | ✅ major pages done (Finding 7); ⚠️ residual Concerns / Phase 18 / Eloquent-in-Pages |
+| Finish 1:1 interface deletion | **Yes** | ✅ complete |
 | Light domain merges (marketing / analytics / backups) | **Optional** | ✅ done (Finding 6) |
 
 ---
@@ -300,23 +361,26 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 2. ✅ Rename TherapistLeads `DTOs/` → `DTO/`; remove 1-field delete DTOs; rename leftover `Queries/` → Services; rename `System_Loggings` → `SystemLoggings`.
 3. ✅ Unregister empty ServiceProviders.
 
-### P1 — Layer policy (largest remaining simplification)
+### P1 — Layer policy
 
 4. ✅ Eliminate pass-through Actions in clinical history, finance CRUD, settings updates, appointment status wrappers (Finding 2).
-5. ✅ Collapse Service **or** Action for Discount — never both for a one-line create. (`WaitingListService` already deleted with PublicIntake; Discount Actions removed → `DiscountSubscriptionPlanService`.)
+5. ✅ Collapse Service **or** Action for Discount — never both for a one-line create.
 6. ✅ Extract fat scheduled commands into Actions/Services (Finding 8).
+7. ✅ Residual pass-through wave 2 — Sessions / Templates / Subscription plan CRUD / Therapist location-quota (Finding 10).
 
 ### P2 — Presentation maintainability
 
-7. ⚠️ Split `TherapistDetails`, `PatientsList`, `Settings`, `PatientCaseDetail`, `IncomeStatement` into workflow islands.
-8. ⚠️ Shared AddPatient Livewire; unify exercise payload mapping Admin↔Physio.
-9. ⚠️ Move raw Eloquent out of Patient portal / Exercise detail Pages; fix Presenter query / `PatientFolderStore` stub.
+8. ⚠️ Continue splitting remaining fat Concerns (`ManagesAssignedTemplates`, booking, `CaseSessionPanel` sub-islands; Admin `Therapists` list) — fat-pages Phase 18+.
+9. ⚠️ Deeper Admin↔Physio share for add-patient / exercise mapping (twins exist: `PhysioPatientModal` / `AdminPatientModal`; not one shared component).
+10. ⚠️ Move raw Eloquent out of Patient portal `Reports`/`Profile` + Admin/Physio `ExerciseDetails`; persist or replace `PatientFolderStore` stub folder catalog.
+
+**Fat Filament already done (do not re-open):** ✅ TherapistDetails, Settings, PatientsList, PatientCaseDetail, IncomeStatement, Admin Patients page thin-down; subjective god-Concern split; fat-pages Phases 0–17.
 
 ### P3 — Shared-kernel discipline
 
-10. ✅ Relocate `SystemLoggings` → `App\Core\Audit`; WhatsApp usage analytics → `Analytics\Admin`.
-11. ✅ Create + update billing on orchestrator Actions; `TherapistService` no longer owns payment gateway.
-12. ✅ Merge public-intake micro-domains (`PublicIntake`); unify Analytics pair (`Analytics/{Physio,Admin}`); move Backups → `Core/Backup`.
+11. ✅ Relocate `SystemLoggings` → `App\Core\Audit`; WhatsApp usage analytics → `Analytics\Admin`.
+12. ✅ Create + update billing on orchestrator Actions; `TherapistService` no longer owns payment gateway.
+13. ✅ Merge public-intake micro-domains (`PublicIntake`); unify Analytics pair (`Analytics/{Physio,Admin}`); move Backups → `Core/Backup`.
 
 ---
 
@@ -324,8 +388,8 @@ No systemic case for event-sourcing or aggregate-root ceremony.
 
 | Question | Answer |
 |----------|--------|
-| Can this branch’s code still be simplified? | **Yes** — mostly P2 god-pages + remaining layer-policy nits (e.g. Discount). |
+| Can this branch’s code still be simplified? | **Yes** — residual fat Concerns + Eloquent-in-Pages (Finding 7); Finding 10 pass-throughs done. |
 | By adopting a **different** architecture? | **No** — not modular packages, not CQRS/ES, not Resources-everywhere, not dropping Domains. |
-| What would actually simplify further? | ⚠️ **Split god Filament Pages**; ⚠️ collapse thin Discount Service/Action; keep shared-kernel discipline. |
+| What would actually simplify further? | ⚠️ Same Option B: finish remaining Concerns / portal+exercise queries; optional Phase 18. |
 
-**Bottom line:** After the `dev` pragmatic-DDD / interface-deletion / Finding 3–6–8 work, remaining value is **page decomposition and shared-kernel discipline inside the current architecture**, not another architecture bet.
+**Bottom line:** Independent rescan confirms the branch does **not** need a new architecture. Domain/provider/interface/shared-kernel waves are largely ✅. Remaining value is **residual Filament Concern decomposition and Eloquent-out-of-Pages** (Finding 7).

@@ -57,38 +57,12 @@ final class PatientFolderStore
     }
 
     /**
+     * Sample/demo folder contents — empty until folders are persisted.
+     *
      * @return list<array<string, string>>
      */
     public static function sampleItemsFor(string $folderType): array
     {
-        if ($folderType === 'files') {
-            return [
-                [
-                    'name' => 'MRI Report.pdf',
-                    'type' => 'PDF',
-                    'date' => '2024-11-02',
-                    'size' => '1.2 MB',
-                ],
-                [
-                    'name' => 'Consent Form.pdf',
-                    'type' => 'PDF',
-                    'date' => '2024-10-18',
-                    'size' => '320 KB',
-                ],
-            ];
-        }
-
-        return [
-            [
-                'date' => '2024-11-10',
-                'title' => 'First assessment',
-                'preview' => 'Patient baseline recorded.',
-            ],
-            [
-                'date' => '2024-11-22',
-                'title' => 'Progress check-in',
-                'preview' => 'Improved ROM, continue home exercises.',
-            ],
-        ];
+        return [];
     }
 }

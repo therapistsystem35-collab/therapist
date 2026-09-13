@@ -112,8 +112,18 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Livewire\Livewire::component(
+            'app.filament.admin.livewire.admin-patient-modal',
+            \App\Filament\Admin\Livewire\AdminPatientModal::class,
+        );
+
+        \Livewire\Livewire::component(
             'app.filament.physio.patients.livewire.case-session-panel',
             \App\Filament\Physio\Patients\Livewire\CaseSessionPanel::class,
+        );
+
+        \Livewire\Livewire::component(
+            'app.filament.physio.patients.livewire.session-payment-modal',
+            \App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class,
         );
 
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {

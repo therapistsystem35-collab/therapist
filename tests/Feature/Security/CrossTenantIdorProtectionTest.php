@@ -14,7 +14,7 @@ use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -309,7 +309,7 @@ describe('Settings and Locations cross-tenant IDOR protection', function (): voi
         $test = Livewire::test(Settings::class);
 
         // Calling deleteLocation fails to find and does not delete
-        $test->call('deleteLocation', $location->id, app(DeleteTherapistLocationAction::class));
+        $test->call('deleteLocation', $location->id, app(TherapistLocationService::class));
         expect(TherapistLocation::find($location->id))->not->toBeNull();
 
         // Direct Gate assertions

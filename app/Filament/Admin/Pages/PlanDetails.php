@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
-use App\Domains\Subscriptions\DTO\UpdateDiscountStatusDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
@@ -15,7 +13,6 @@ use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Services\DiscountSubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use Filament\Notifications\Notification;
@@ -71,26 +68,18 @@ class PlanDetails extends Page
 
     public string $discountStatusFilter = 'all';
 
-    protected UpdateSubscriptionPlanAction $updatePlanAction;
-
-    protected DeleteSubscriptionPlanAction $deletePlanAction;
-
-    protected DiscountSubscriptionPlanService $discountService;
+    protected SubscriptionPlanService $planService;
 
     protected SubscriptionPlanRepository $planRepository;
 
     protected DiscountSubscriptionPlanRepository $discountRepository;
 
     public function boot(
-        UpdateSubscriptionPlanAction $updatePlanAction,
-        DeleteSubscriptionPlanAction $deletePlanAction,
-        DiscountSubscriptionPlanService $discountService,
+        SubscriptionPlanService $planService,
         SubscriptionPlanRepository $planRepository,
         DiscountSubscriptionPlanRepository $discountRepository,
     ): void {
-        $this->updatePlanAction = $updatePlanAction;
-        $this->deletePlanAction = $deletePlanAction;
-        $this->discountService = $discountService;
+        $this->planService = $planService;
         $this->planRepository = $planRepository;
         $this->discountRepository = $discountRepository;
     }
@@ -287,7 +276,7 @@ class PlanDetails extends Page
 
         $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlans::normalizeStorageFields($this->editData));
 
-        $this->updatePlanAction->execute($this->editingPlanId, $dto);
+        $this->planService->updatePlan($this->editingPlanId, $dto);
 
         $this->editingPlanId = null;
         $this->resetEditData();
@@ -309,7 +298,7 @@ class PlanDetails extends Page
         $this->authorize('delete', $plan);
 
         try {
-            $this->deletePlanAction->execute($this->planId);
+            $this->planService->deletePlan($this->planId);
         } catch (SubscriptionPlanCannotBeDeleted $e) {
             Notification::make()
                 ->title($e->getMessage())
@@ -564,7 +553,7 @@ class PlanDetails extends Page
             ['subscription_plan_id' => $this->planId],
         ));
 
-        $this->discountService->createDiscount($dto);
+        $this->discountRepository->create($dto->toArray());
 
         $this->resetCreateDiscountData();
         $this->resetPage();
@@ -620,10 +609,7 @@ class PlanDetails extends Page
             return;
         }
 
-        $this->discountService->updateStatus(new UpdateDiscountStatusDTO(
-            discountId: $discountId,
-            isActive: $isActive,
-        ));
+        $this->discountRepository->update($discount, ['is_active' => $isActive]);
 
         $this->dispatch('close-toggle-discount-modal');
 

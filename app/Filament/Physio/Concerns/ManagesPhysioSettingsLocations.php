@@ -6,8 +6,7 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
-use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Actions\UpsertTherapistLocationAction;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
@@ -15,7 +14,6 @@ use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
-use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
@@ -174,7 +172,7 @@ trait ManagesPhysioSettingsLocations
         }
     }
 
-    public function deleteLocation(int $locationId, DeleteTherapistLocationAction $action): void
+    public function deleteLocation(int $locationId, TherapistLocationService $locationService): void
     {
         $location = $this->locationForCurrentTherapist($locationId);
 
@@ -187,7 +185,7 @@ trait ManagesPhysioSettingsLocations
         $this->authorize('delete', $location);
 
         try {
-            $action->execute($location);
+            $locationService->delete($location);
 
             $this->afterLocationsMutation(deletedLocationId: $locationId);
 
@@ -211,7 +209,7 @@ trait ManagesPhysioSettingsLocations
         }
     }
 
-    public function setDefaultLocation(int $locationId, SetDefaultTherapistLocationAction $action): void
+    public function setDefaultLocation(int $locationId, TherapistLocationService $locationService): void
     {
         $location = $this->locationForCurrentTherapist($locationId);
 
@@ -224,7 +222,7 @@ trait ManagesPhysioSettingsLocations
         $this->authorize('update', $location);
 
         try {
-            $action->execute($location);
+            $locationService->setDefault($location);
             $this->afterLocationsMutation(previewLocationId: $locationId);
 
             Notification::make()

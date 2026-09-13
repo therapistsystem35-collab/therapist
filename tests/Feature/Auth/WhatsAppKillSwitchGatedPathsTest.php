@@ -5,10 +5,9 @@ declare(strict_types=1);
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -163,7 +162,7 @@ it('skips patient activation wrapper before recording phone, issuing tokens, or 
 
     $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+    app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
         patientId: (int) $patient->id,
         phone: '+96170123461',
         actorUserId: (int) $therapist->id,

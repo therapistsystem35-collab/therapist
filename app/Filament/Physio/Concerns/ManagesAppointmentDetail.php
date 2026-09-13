@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Concerns;
 
-use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
@@ -202,7 +201,7 @@ trait ManagesAppointmentDetail
         $this->authorize('update', $appt);
 
         try {
-            app(RescheduleToScheduledAction::class)->execute($id, $this->appointmentDetailTherapistId());
+            app(AppointmentService::class)->revertToScheduled($id, $this->appointmentDetailTherapistId());
 
             $this->closeDetail();
             $this->afterAppointmentDetailMutation();

@@ -7,7 +7,7 @@ use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Exceptions\InvalidSubscriptionPlanDataException;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -290,7 +290,7 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 
     it('rejects create when all billing period flags are false via domain guard', function (): void {
-        expect(fn () => app(CreateSubscriptionPlanAction::class)->execute(new CreateSubscriptionPlanDTO(
+        expect(fn () => app(SubscriptionPlanService::class)->createPlan(new CreateSubscriptionPlanDTO(
             name: 'Guard Plan',
             price: 10.0,
             maxPatients: 50,
@@ -303,7 +303,7 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 
     it('allows create via domain guard when extra days are set without billing months', function (): void {
-        $plan = app(CreateSubscriptionPlanAction::class)->execute(CreateSubscriptionPlanDTO::fromArray([
+        $plan = app(SubscriptionPlanService::class)->createPlan(CreateSubscriptionPlanDTO::fromArray([
             'name' => 'Days Guard Plan',
             'price' => 10.0,
             'max_patients' => 50,

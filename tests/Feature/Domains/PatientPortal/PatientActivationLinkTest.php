@@ -8,9 +8,8 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -68,11 +67,8 @@ function submitActivationPassword(string $token, string $password = 'SecurePass1
 
 function sendActivationForPatient(Patient $patient, string $phone, int $actorUserId): void
 {
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
-        patientId: (int) $patient->id,
-        phone: $phone,
-        actorUserId: $actorUserId,
-    ));
+    app(AccountActivationService::class)->sendPatientActivation((int) $patient->id, $phone, $actorUserId,
+    );
 }
 
 function createPhoneLessChildWithGuardian(array $overrides = []): array

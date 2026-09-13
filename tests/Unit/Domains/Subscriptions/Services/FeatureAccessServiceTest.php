@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -148,7 +148,7 @@ it('reflects Basic catalog flags and all nine analytics metrics', function (): v
     }
 });
 
-it('busts plan_features cache immediately when a plan is updated through UpdateSubscriptionPlanAction', function (): void {
+it('busts plan_features cache immediately when a plan is updated through SubscriptionPlanService', function (): void {
     $plan = SubscriptionPlan::factory()->create([
         'name' => 'Cache Bust Plan',
         'price' => 25.0,
@@ -175,7 +175,7 @@ it('busts plan_features cache immediately when a plan is updated through UpdateS
         ['automation_enabled' => true],
     );
 
-    app(UpdateSubscriptionPlanAction::class)->execute(
+    app(SubscriptionPlanService::class)->updatePlan(
         (int) $plan->id,
         new UpdateSubscriptionPlanDTO(
             name: (string) $plan->name,

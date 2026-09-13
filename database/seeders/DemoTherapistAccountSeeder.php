@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -87,7 +87,7 @@ class DemoTherapistAccountSeeder extends Seeder
             || $profile->subscription_ends_at === null
             || $profile->subscription_ends_at->isPast()
         ) {
-            app(AssignPlanSubscriptionToTherapistAction::class)->execute(
+            app(TherapistSubscriptionAssignmentService::class)->assignPlan(
                 new AssignPlanSubscriptionData(
                     therapistProfileId: (int) $profile->id,
                     therapistUserId: (int) $therapist->id,

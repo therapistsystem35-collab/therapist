@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Actions\RemoveExerciseFromSessionAction;
+use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ it('removes the session exercise row from the database', function () {
         'notes' => null,
     ]);
 
-    app(RemoveExerciseFromSessionAction::class)->execute($row);
+    app(SessionExerciseService::class)->remove($row);
 
     expect(DB::table('session_exercise')->where('id', $row->id)->exists())->toBeFalse();
 });

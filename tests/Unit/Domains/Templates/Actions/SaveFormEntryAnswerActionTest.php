@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
-use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
@@ -12,7 +11,6 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Services\FormEntryService;
 
 function makeSaveAnswerCaseTemplate(int $therapistUserId): Template
 {
@@ -45,7 +43,7 @@ it('sets filled_at on the first saved answer for an assigned entry', function ()
         'order_indx' => 1,
     ]);
 
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -53,7 +51,7 @@ it('sets filled_at on the first saved answer for an assigned entry', function ()
 
     expect($entry->filled_at)->toBeNull();
 
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'Saved once',
@@ -79,13 +77,13 @@ it('rejects non-numeric values for number fields', function (): void {
         'required' => false,
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'not-a-number',
@@ -110,13 +108,13 @@ it('rejects saves for archived fields', function (): void {
         'order_indx' => 1,
         'archived_at' => now(),
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'blocked',
@@ -154,20 +152,20 @@ it('updates encrypted answer values on repeated saves', function (): void {
         'required' => false,
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    $action = app(SaveFormEntryAnswerAction::class);
-    $action->execute(new SaveFormEntryAnswerData(
+    $action = app(FormEntryService::class);
+    $action->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'first',
         therapistUserId: (int) $therapist->user_id,
     ));
-    $action->execute(new SaveFormEntryAnswerData(
+    $action->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'second',
@@ -197,13 +195,13 @@ it('rejects invalid multiselect json payloads', function (): void {
         'option_json' => ['options' => ['Swelling', 'Stiffness']],
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: '["Swelling","Invalid"]',
@@ -227,13 +225,13 @@ it('rejects saves for section fields', function (): void {
         'required' => false,
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'ignored',
@@ -283,7 +281,7 @@ it('accepts and stores a valid grid payload within configured bounds', function 
         'option_json' => gridRomFieldOptionJson(),
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -291,7 +289,7 @@ it('accepts and stores a valid grid payload within configured bounds', function 
 
     $value = json_encode(['neck' => ['left' => '90', 'right' => '85'], 'shoulder' => ['left' => '170']], JSON_THROW_ON_ERROR);
 
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: $value,
@@ -321,7 +319,7 @@ it('allows a partially filled grid payload when the field is not required', func
         'option_json' => gridRomFieldOptionJson(),
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -329,7 +327,7 @@ it('allows a partially filled grid payload when the field is not required', func
 
     $value = json_encode(['neck' => ['left' => '90']], JSON_THROW_ON_ERROR);
 
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: $value,
@@ -356,13 +354,13 @@ it('rejects an empty grid payload for a required grid field', function (): void 
         'option_json' => gridRomFieldOptionJson(),
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: '',
@@ -387,7 +385,7 @@ it('rejects a grid payload containing an unknown row key', function (): void {
         'option_json' => gridRomFieldOptionJson(),
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -395,7 +393,7 @@ it('rejects a grid payload containing an unknown row key', function (): void {
 
     $value = json_encode(['not_a_joint' => ['left' => '90']], JSON_THROW_ON_ERROR);
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: $value,
@@ -420,7 +418,7 @@ it('rejects a grid payload containing an unknown column key', function (): void 
         'option_json' => gridRomFieldOptionJson(),
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -428,7 +426,7 @@ it('rejects a grid payload containing an unknown column key', function (): void 
 
     $value = json_encode(['neck' => ['diagonal' => '90']], JSON_THROW_ON_ERROR);
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: $value,
@@ -453,7 +451,7 @@ it('rejects a grid cell value outside the configured bounds', function (): void 
         'option_json' => gridRomFieldOptionJson(),
         'order_indx' => 1,
     ]);
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -461,7 +459,7 @@ it('rejects a grid cell value outside the configured bounds', function (): void 
 
     $value = json_encode(['neck' => ['left' => '400']], JSON_THROW_ON_ERROR);
 
-    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    expect(fn () => app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: $value,

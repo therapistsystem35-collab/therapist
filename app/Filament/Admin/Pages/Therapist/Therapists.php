@@ -12,14 +12,13 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
-use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Repositories\TherapistRepository;
-use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
@@ -108,8 +107,6 @@ class Therapists extends Page
 
     protected DeleteTherapistAction $deleteAction;
 
-    protected ToggleTherapistStatusAction $toggleAction;
-
     protected TherapistService $therapistService;
 
     protected TherapistRepository $therapistRepository;
@@ -122,7 +119,6 @@ class Therapists extends Page
         CreateTherapistAction $createAction,
         UpdateTherapistAction $updateAction,
         DeleteTherapistAction $deleteAction,
-        ToggleTherapistStatusAction $toggleAction,
         TherapistService $therapistService,
         TherapistRepository $therapistRepository,
         DiscountSubscriptionPlanRepository $discountRepository,
@@ -131,7 +127,6 @@ class Therapists extends Page
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->deleteAction = $deleteAction;
-        $this->toggleAction = $toggleAction;
         $this->therapistService = $therapistService;
         $this->therapistRepository = $therapistRepository;
         $this->discountRepository = $discountRepository;
@@ -592,7 +587,7 @@ class Therapists extends Page
 
         $this->authorize('update', $profile);
 
-        $this->toggleAction->execute($therapistId, $isActive);
+        $this->therapistService->toggleTherapistStatus($therapistId, $isActive);
 
         Notification::make()
             ->title($isActive ? 'Therapist activated' : 'Therapist deactivated')

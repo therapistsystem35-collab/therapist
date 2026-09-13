@@ -8,6 +8,8 @@ use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysResult;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
+use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\PlanDurationTokenParser;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
@@ -22,8 +24,7 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
 {
     public function __construct(
         private readonly DiscountSubscriptionPlanRepository $discounts,
-        private readonly AssignPlanSubscriptionToTherapistAction $assignPlan,
-        private readonly AssignManualDaysToTherapistAction $assignManualDays,
+        private readonly TherapistSubscriptionAssignmentService $assignmentService,
     ) {}
 
     public function execute(
@@ -124,7 +125,7 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
         );
 
         try {
-            $this->assignPlan->execute($planAssignmentData);
+            $this->assignmentService->assignPlan($planAssignmentData);
         } catch (Throwable $throwable) {
             report($throwable);
 
@@ -136,14 +137,14 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
         }
 
         $extraDaysFailed = false;
-        $extraDaysData = $this->assignPlan->resolveOptionalExtraDaysData(
+        $extraDaysData = $this->resolveOptionalExtraDaysData(
             $planAssignmentData,
             $form,
         );
 
         if ($extraDaysData !== null) {
             try {
-                $this->assignManualDays->execute($extraDaysData);
+                $this->assignmentService->assignManualDays($extraDaysData);
             } catch (Throwable $throwable) {
                 report($throwable);
                 $extraDaysFailed = true;
@@ -151,5 +152,35 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
         }
 
         return AssignPlanSubscriptionWithOptionalExtraDaysResult::success($extraDaysFailed);
+    }
+
+    /**
+     * @param  array<string, mixed>  $formData
+     */
+    private function resolveOptionalExtraDaysData(
+        AssignPlanSubscriptionData $planData,
+        array $formData,
+    ): ?AssignManualDaysSubscriptionData {
+        $rawDays = $formData['extra_days'] ?? null;
+
+        if ($rawDays === null || $rawDays === '') {
+            return null;
+        }
+
+        $days = (int) $rawDays;
+
+        if ($days <= 0) {
+            return null;
+        }
+
+        $rawNotes = $formData['extra_days_notes'] ?? null;
+        $notes = is_string($rawNotes) ? trim($rawNotes) : null;
+
+        return new AssignManualDaysSubscriptionData(
+            therapistProfileId: $planData->therapistProfileId,
+            therapistUserId: $planData->therapistUserId,
+            days: $days,
+            notes: ($notes !== null && $notes !== '') ? $notes : null,
+        );
     }
 }

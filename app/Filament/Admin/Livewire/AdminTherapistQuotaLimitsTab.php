@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Livewire;
 
 use App\Domains\Storage\Services\StorageService;
-use App\Domains\Therapists\Actions\AddQuotaLimitAction;
-use App\Domains\Therapists\Actions\RemoveQuotaLimitAction;
+use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
@@ -41,9 +40,7 @@ final class AdminTherapistQuotaLimitsTab extends Component
 
     protected StorageService $storageService;
 
-    protected AddQuotaLimitAction $addQuotaLimitAction;
-
-    protected RemoveQuotaLimitAction $removeQuotaLimitAction;
+    protected TherapistQuotaLimitService $quotaLimitService;
 
     protected QuotaLimitRepository $quotaLimitRepository;
 
@@ -51,14 +48,12 @@ final class AdminTherapistQuotaLimitsTab extends Component
 
     public function boot(
         StorageService $storageService,
-        AddQuotaLimitAction $addQuotaLimitAction,
-        RemoveQuotaLimitAction $removeQuotaLimitAction,
+        TherapistQuotaLimitService $quotaLimitService,
         QuotaLimitRepository $quotaLimitRepository,
         TherapistRepository $therapistRepository,
     ): void {
         $this->storageService = $storageService;
-        $this->addQuotaLimitAction = $addQuotaLimitAction;
-        $this->removeQuotaLimitAction = $removeQuotaLimitAction;
+        $this->quotaLimitService = $quotaLimitService;
         $this->quotaLimitRepository = $quotaLimitRepository;
         $this->therapistRepository = $therapistRepository;
     }

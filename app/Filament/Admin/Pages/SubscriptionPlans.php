@@ -8,8 +8,7 @@ use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
 use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
 use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
-use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
@@ -100,9 +99,7 @@ class SubscriptionPlans extends Page
         ],
     ];
 
-    protected CreateSubscriptionPlanAction $createPlanAction;
-
-    protected UpdateSubscriptionPlanAction $updatePlanAction;
+    protected SubscriptionPlanService $planService;
 
     protected SubscriptionPlanRepository $planRepository;
 
@@ -111,14 +108,12 @@ class SubscriptionPlans extends Page
     protected UpdateAddonCatalogAction $updateAddonCatalogAction;
 
     public function boot(
-        CreateSubscriptionPlanAction $createPlanAction,
-        UpdateSubscriptionPlanAction $updatePlanAction,
+        SubscriptionPlanService $planService,
         SubscriptionPlanRepository $planRepository,
         AddonCatalogRepository $addonCatalogRepository,
         UpdateAddonCatalogAction $updateAddonCatalogAction,
     ): void {
-        $this->createPlanAction = $createPlanAction;
-        $this->updatePlanAction = $updatePlanAction;
+        $this->planService = $planService;
         $this->planRepository = $planRepository;
         $this->addonCatalogRepository = $addonCatalogRepository;
         $this->updateAddonCatalogAction = $updateAddonCatalogAction;
@@ -531,7 +526,7 @@ class SubscriptionPlans extends Page
 
         $dto = CreateSubscriptionPlanDTO::fromArray(self::normalizeStorageFields($this->createData));
 
-        $this->createPlanAction->execute($dto);
+        $this->planService->createPlan($dto);
 
         $this->resetCreateData();
 
@@ -578,7 +573,7 @@ class SubscriptionPlans extends Page
 
         $dto = UpdateSubscriptionPlanDTO::fromArray(self::normalizeStorageFields($this->editData));
 
-        $this->updatePlanAction->execute($this->editingPlanId, $dto);
+        $this->planService->updatePlan($this->editingPlanId, $dto);
 
         $this->editingPlanId = null;
         $this->resetEditData();

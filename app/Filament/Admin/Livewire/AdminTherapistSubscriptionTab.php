@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Livewire;
 
-use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
@@ -44,7 +44,7 @@ final class AdminTherapistSubscriptionTab extends Component
 
     protected AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction;
 
-    protected AssignManualDaysToTherapistAction $assignManualDaysAction;
+    protected TherapistSubscriptionAssignmentService $subscriptionAssignmentService;
 
     protected GrantReferralGiftToTherapistAction $grantReferralGiftAction;
 
@@ -53,13 +53,13 @@ final class AdminTherapistSubscriptionTab extends Component
     public function boot(
         DiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction,
-        AssignManualDaysToTherapistAction $assignManualDaysAction,
+        TherapistSubscriptionAssignmentService $subscriptionAssignmentService,
         GrantReferralGiftToTherapistAction $grantReferralGiftAction,
         SubscriptionPlanRepository $planRepository,
     ): void {
         $this->discountRepository = $discountRepository;
         $this->assignPlanWithOptionalExtraDaysAction = $assignPlanWithOptionalExtraDaysAction;
-        $this->assignManualDaysAction = $assignManualDaysAction;
+        $this->subscriptionAssignmentService = $subscriptionAssignmentService;
         $this->grantReferralGiftAction = $grantReferralGiftAction;
         $this->planRepository = $planRepository;
     }

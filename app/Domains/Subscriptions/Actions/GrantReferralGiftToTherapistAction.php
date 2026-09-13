@@ -16,14 +16,14 @@ use App\Domains\Subscriptions\Support\ReferralGiftSupport;
 final class GrantReferralGiftToTherapistAction
 {
     public function __construct(
-        private readonly AssignManualDaysToTherapistAction $assignManualDaysAction,
+        private readonly TherapistSubscriptionAssignmentService $assignManualDaysAction,
         private readonly NotificationRepository $notificationRepository,
         private readonly TherapistRepository $therapistRepository,
     ) {}
 
     public function execute(GrantReferralGiftData $data): Subscription
     {
-        $subscription = $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
+        $subscription = $this->assignManualDaysAction->assignManualDays(new AssignManualDaysSubscriptionData(
             therapistProfileId: $data->therapistProfileId,
             therapistUserId: $data->therapistUserId,
             days: ReferralGiftSupport::giftDays(),

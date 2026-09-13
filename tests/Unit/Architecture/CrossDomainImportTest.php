@@ -136,7 +136,7 @@ test('Phase 2–9 removed known side-effect Action/Service imports; remaining au
         'App\\Domains\\PatientPortal\\Interface\\Services\\PatientPortalService',
     );
     expect($patientImports)->not->toContain(
-        'App\\Domains\\PatientPortal\\Actions\\SendPatientActivationAction',
+        'App\\Domains\\PatientPortal\\Actions\\AccountActivationService',
     );
     expect($patientImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Services\\PatientPortalActivationService',
@@ -185,7 +185,7 @@ test('Phase 2–9 removed known side-effect Action/Service imports; remaining au
     // Phase 7 Option A: no cross-domain PatientPortal Action imports
     expect($patientPortalActionImports)->toBeEmpty();
     expect($therapistImports)->not->toContain(
-        'App\\Domains\\PatientPortal\\Actions\\SendPatientActivationAction',
+        'App\\Domains\\PatientPortal\\Actions\\AccountActivationService',
     );
 
     // Phase 8 accepted orchestrators remain tracked (allowlisted) until further ports

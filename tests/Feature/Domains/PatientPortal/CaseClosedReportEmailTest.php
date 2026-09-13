@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Actions\CloseCaseAction;
-use App\Domains\Injuries\Actions\UpdateCaseAction;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Models\Injury;
@@ -58,7 +58,7 @@ function caseReportEmailFixture(
 
 function updateCaseReportEmailStatus(Injury $injury, string $status, ?string $endDate): Injury
 {
-    return app(UpdateCaseAction::class)->execute($injury, new UpdateCaseData(
+    return app(InjuryService::class)->updateCase($injury, new UpdateCaseData(
         title: $injury->title,
         diagnose: $injury->diagnose,
         injuryType: $injury->injury_type,

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
+use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -39,7 +39,7 @@ it('adds an exercise to a session using the eequipment column', function () {
         notes: 'Controlled tempo',
     );
 
-    $row = app(AddExerciseToSessionAction::class)->execute($data);
+    $row = app(SessionExerciseService::class)->add($data);
 
     expect($row)->toBeInstanceOf(SessionExercise::class)
         ->and($row->eequipment)->toBe('Resistance band')
@@ -61,7 +61,7 @@ it('persists the session exercise pivot row', function () {
         notes: null,
     );
 
-    $row = app(AddExerciseToSessionAction::class)->execute($data);
+    $row = app(SessionExerciseService::class)->add($data);
 
     expect(DB::table('session_exercise')->where('id', $row->id)->exists())->toBeTrue();
 });
@@ -81,7 +81,7 @@ it('returns a SessionExercise model instance', function () {
         notes: null,
     );
 
-    expect(app(AddExerciseToSessionAction::class)->execute($data))->toBeInstanceOf(SessionExercise::class);
+    expect(app(SessionExerciseService::class)->add($data))->toBeInstanceOf(SessionExercise::class);
 });
 
 it('allows rows with no sets, reps, or duration', function () {
@@ -99,5 +99,5 @@ it('allows rows with no sets, reps, or duration', function () {
         notes: null,
     );
 
-    expect(app(AddExerciseToSessionAction::class)->execute($data))->toBeInstanceOf(SessionExercise::class);
+    expect(app(SessionExerciseService::class)->add($data))->toBeInstanceOf(SessionExercise::class);
 });

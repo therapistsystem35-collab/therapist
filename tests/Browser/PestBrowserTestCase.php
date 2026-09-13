@@ -150,7 +150,7 @@ abstract class PestBrowserTestCase extends TestCase
         $connection = (string) config('database.default');
         $database = (string) config("database.connections.{$connection}.database");
 
-        if (! in_array($database, ['therapist_testing', 'theralink_test'], true)) {
+        if (! in_array($database, ['therapist_testing', 'therapist_testing_iso', 'theralink_test'], true)) {
             return;
         }
 

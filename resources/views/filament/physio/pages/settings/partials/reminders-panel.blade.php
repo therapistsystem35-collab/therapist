@@ -80,7 +80,6 @@
                         </div>
                     </div>
                 </section>
-            @endif
 
                 <aside
                     wire:key="appt-preview-{{ $previewLocationId }}-{{ md5($previewReminderLocationLine.$previewReminderPhoneLine.$previewReminderTherapistName) }}"

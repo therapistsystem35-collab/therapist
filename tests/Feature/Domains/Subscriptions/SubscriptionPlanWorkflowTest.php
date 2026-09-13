@@ -2,15 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -40,7 +37,7 @@ it('creates a plan with all attributes through the action pipeline', function ()
         has12Month: true,
     );
 
-    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+    $plan = app(SubscriptionPlanService::class)->createPlan($dto);
 
     expect($plan)
         ->toBeInstanceOf(SubscriptionPlan::class)
@@ -69,7 +66,7 @@ it('writes an audit log row when a subscription plan is created', function () {
         durationDays: 3,
     );
 
-    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+    $plan = app(SubscriptionPlanService::class)->createPlan($dto);
 
     $log = AuditLog::query()
         ->where('entity_type', SubscriptionPlan::class)
@@ -103,7 +100,7 @@ it('updates an existing plan in place', function () {
         has12Month: true,
     );
 
-    $updated = app(UpdateSubscriptionPlanAction::class)->execute($existing->id, $dto);
+    $updated = app(SubscriptionPlanService::class)->updatePlan($existing->id, $dto);
 
     expect($updated->id)->toBe($existing->id)
         ->and($updated->name)->toBe('Starter Plus')
@@ -130,7 +127,7 @@ it('writes an audit log row when a subscription plan is updated', function () {
         'is_free_trial' => true,
     ]);
 
-    app(UpdateSubscriptionPlanAction::class)->execute($existing->id, new UpdateSubscriptionPlanDTO(
+    app(SubscriptionPlanService::class)->updatePlan($existing->id, new UpdateSubscriptionPlanDTO(
         name: 'Audit After',
         price: 11.0,
         maxPatients: 15,
@@ -173,7 +170,7 @@ it('throws when updating a non-existent plan', function () {
         has12Month: false,
     );
 
-    app(UpdateSubscriptionPlanAction::class)->execute(99_999, $dto);
+    app(SubscriptionPlanService::class)->updatePlan(99_999, $dto);
 })->throws(ModelNotFoundException::class);
 
 it('lists all plans ordered by name then id', function () {
@@ -232,7 +229,7 @@ it('reports existsByName accurately', function () {
 it('deletes a plan when no subscriptions reference it', function () {
     $plan = SubscriptionPlan::factory()->create(['name' => 'Audit Delete Target']);
 
-    app(DeleteSubscriptionPlanAction::class)->execute((int) $plan->id);
+    app(SubscriptionPlanService::class)->deletePlan((int) $plan->id);
 
     $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
 
@@ -266,7 +263,7 @@ it('deletes all related discounts before removing the plan', function () {
         'is_active' => false,
     ]);
 
-    app(DeleteSubscriptionPlanAction::class)->execute((int) $plan->id);
+    app(SubscriptionPlanService::class)->deletePlan((int) $plan->id);
 
     $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
     expect(DiscountSubscriptionPlan::query()->where('subscription_plan_id', $plan->id)->count())->toBe(0);
@@ -283,7 +280,7 @@ it('refuses to delete a plan that still has subscriptions and writes no delete a
 
     $before = AuditLog::query()->count();
 
-    expect(fn () => app(DeleteSubscriptionPlanAction::class)->execute((int) $plan->id))
+    expect(fn () => app(SubscriptionPlanService::class)->deletePlan((int) $plan->id))
         ->toThrow(SubscriptionPlanCannotBeDeleted::class);
 
     expect(AuditLog::query()->count())->toBe($before);

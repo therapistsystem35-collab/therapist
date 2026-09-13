@@ -11,7 +11,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\PatientPortalActivationService;
@@ -107,13 +107,13 @@ describe('Manual-only activation on patient creation', function (): void {
     });
 });
 
-describe('B2 — SendPatientActivationAction', function (): void {
+describe('B2 — AccountActivationService', function (): void {
     it('sends exactly one activation WhatsApp message via B1 listener path', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
-        app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+        app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
             patientId: (int) $patient->id,
             phone: (string) $patientUser->phone,
             actorUserId: (int) $therapistUser->id,
@@ -129,7 +129,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
-        app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+        app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
             patientId: (int) $patient->id,
             phone: $corrected,
             actorUserId: (int) $therapistUser->id,
@@ -146,13 +146,13 @@ describe('B2 — SendPatientActivationAction', function (): void {
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
 
-        $action = app(SendPatientActivationAction::class);
+        $action = app(AccountActivationService::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
-        $action->execute($data);
+        $action->sendPatientActivationData($data);
 
         Carbon::setTestNow('2026-09-02 11:00:00');
 
-        $action->execute(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $admin->id));
+        $action->sendPatientActivationData(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $admin->id));
 
         expect(AuditLog::query()->where('action', 'patient.portal_activation_resent')->where('entity_id', $patient->id)->count())->toBe(1);
 
@@ -164,12 +164,12 @@ describe('B2 — SendPatientActivationAction', function (): void {
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
-        $action = app(SendPatientActivationAction::class);
+        $action = app(AccountActivationService::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
 
-        $action->execute($data);
+        $action->sendPatientActivationData($data);
 
-        expect(fn () => $action->execute($data))->toThrow(ActivationRateLimitException::class);
+        expect(fn () => $action->sendPatientActivationData($data))->toThrow(ActivationRateLimitException::class);
     });
 });
 

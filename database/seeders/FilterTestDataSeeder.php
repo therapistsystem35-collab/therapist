@@ -7,7 +7,7 @@ namespace Database\Seeders;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -104,7 +104,7 @@ class FilterTestDataSeeder extends Seeder
      */
     private function seedTherapists(Collection $plans): array
     {
-        $assignAction = app(AssignPlanSubscriptionToTherapistAction::class);
+        $assignAction = app(TherapistSubscriptionAssignmentService::class);
         $planPool = $plans->values();
         $endingOffsets = ['today', 'week', 'month', 'far', 'far', 'far', 'far', 'far', 'far', 'far'];
         shuffle($endingOffsets);

@@ -13,7 +13,7 @@ use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -431,17 +431,17 @@ describe('NotificationDispatcher', function (): void {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SendPatientActivationAction — manual send / resend (B2)
+// AccountActivationService — manual send / resend (B2)
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('SendPatientActivationAction — manual send', function (): void {
+describe('AccountActivationService — manual send', function (): void {
     it('issues activation token and sends WhatsApp message on first send', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
-        app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class)->execute(
+        app(\App\Domains\PatientPortal\Services\AccountActivationService::class)->sendPatientActivationData(
             new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
                 patientId: (int) $patient->id,
                 phone: (string) $patientUser->phone,
@@ -467,16 +467,16 @@ describe('SendPatientActivationAction — manual send', function (): void {
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
-        $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
+        $action = app(\App\Domains\PatientPortal\Services\AccountActivationService::class);
         $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
             patientId: (int) $patient->id,
             phone: (string) $patientUser->phone,
             actorUserId: (int) $admin->id,
         );
 
-        $action->execute($data);
+        $action->sendPatientActivationData($data);
 
-        expect(fn () => $action->execute($data))
+        expect(fn () => $action->sendPatientActivationData($data))
             ->toThrow(ActivationRateLimitException::class);
     });
 });

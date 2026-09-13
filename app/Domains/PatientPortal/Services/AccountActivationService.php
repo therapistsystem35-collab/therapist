@@ -7,6 +7,7 @@ namespace App\Domains\PatientPortal\Services;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\ActivationLinkData;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
@@ -295,6 +296,15 @@ final class AccountActivationService
             ->where('user_id', $user->id)
             ->whereNull('consumed_at')
             ->delete();
+    }
+
+    public function sendPatientActivationData(SendPatientActivationData $data): void
+    {
+        $this->sendPatientActivation(
+            $data->patientId,
+            $data->phone,
+            $data->actorUserId,
+        );
     }
 
     public function sendPatientActivation(int $patientId, string $phone, int $actorUserId): void

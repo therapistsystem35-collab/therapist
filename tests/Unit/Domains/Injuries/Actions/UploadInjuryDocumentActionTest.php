@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Actions\UploadInjuryDocumentAction;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -24,7 +24,7 @@ it('creates an injury document with correct fields', function () {
         fileHash: hash('sha256', 'mri-content'),
     );
 
-    $document = app(UploadInjuryDocumentAction::class)->execute($data);
+    $document = app(InjuryDocumentService::class)->upload($data);
 
     expect($document)->toBeInstanceOf(InjuryDocument::class)
         ->and($document->file_name)->toBe('mri.pdf')
@@ -47,7 +47,7 @@ it('persists the injury document in the database', function () {
         fileHash: hash('sha256', 'doc-content'),
     );
 
-    $document = app(UploadInjuryDocumentAction::class)->execute($data);
+    $document = app(InjuryDocumentService::class)->upload($data);
 
     expect(DB::table('injury_documents')->where('id', $document->id)->exists())->toBeTrue();
 });
@@ -67,5 +67,5 @@ it('returns an InjuryDocument model instance', function () {
         fileHash: hash('sha256', 'x-content'),
     );
 
-    expect(app(UploadInjuryDocumentAction::class)->execute($data))->toBeInstanceOf(InjuryDocument::class);
+    expect(app(InjuryDocumentService::class)->upload($data))->toBeInstanceOf(InjuryDocument::class);
 });

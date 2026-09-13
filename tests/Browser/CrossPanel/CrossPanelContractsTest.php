@@ -248,8 +248,8 @@ test('therapist cannot see another therapists patient profile URL', function ():
 test('patient approves pending reports access and then sees therapist cases', function (): void {
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-xaccess-grant@example.com',
-        'first_name' => 'GrantDoc',
-        'last_name' => 'Approve',
+        'first_name' => 'Grant',
+        'last_name' => 'Doc',
         'is_active' => true,
     ]);
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
@@ -275,14 +275,14 @@ test('patient approves pending reports access and then sees therapist cases', fu
     ]);
 
     AuthBrowser::loginToDashboard($patientUser)
-        ->assertSee('GrantDoc')
+        ->assertSee('Grant Doc')
         ->assertSee('Pending approval')
         ->assertSee('Approve')
         ->click('Approve')
         ->assertSee('Access approved')
         ->assertSee('View treatment')
         ->assertDontSee('Pending approval')
-        ->click('[aria-label="View treatment cases with GrantDoc Approve"]')
+        ->click('[aria-label="View treatment cases with Grant Doc"]')
         ->assertSee('Granted ACL Case')
         ->assertSee('Active')
         ->assertSee('View sessions & progress');

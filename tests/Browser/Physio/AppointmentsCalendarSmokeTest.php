@@ -226,8 +226,8 @@ test('physio books appointment from patient profile and event appears on calenda
         ->fill('#booking-time-hour', '10')
         ->fill('#booking-time-minute', '15')
         ->click('Save appointment')
-        ->assertDontSee('New appointment')
-        ->assertSee('Appointment booked successfully');
+        ->assertSee('Appointment booked successfully')
+        ->assertDontSee('New appointment');
 
     expect(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
 

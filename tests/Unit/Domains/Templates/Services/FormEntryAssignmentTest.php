@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
-use App\Domains\Templates\Actions\AssignTemplateToSessionAction;
-use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Repositories\FormEntryRepository;
-use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -56,13 +53,13 @@ it('assigns the same case template twice as independent rows', function () {
     ]);
     $template = makeCaseTemplate((int) $therapist->user_id);
 
-    $first = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $first = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    $second = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $second = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -91,13 +88,13 @@ it('assigns different templates to the same case', function () {
         'is_active' => true,
     ]);
 
-    app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $templateA->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $templateB->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -124,13 +121,13 @@ it('assigns a session template independently of case assignments', function () {
     $caseTemplate = makeCaseTemplate((int) $therapist->user_id);
     $sessionTemplate = makeSessionTemplate((int) $therapist->user_id);
 
-    app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $caseTemplate->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    $sessionEntry = app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    $sessionEntry = app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $sessionTemplate->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $therapist->user_id,
@@ -172,24 +169,24 @@ it('assigns and fills a dual context template independently for a case and a ses
         'order_indx' => 1,
     ]);
 
-    $caseEntry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $caseEntry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
     ));
-    $sessionEntry = app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    $sessionEntry = app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $template->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $caseEntry->id,
         templateFieldId: (int) $field->id,
         value: 'Case answer',
         therapistUserId: (int) $therapist->user_id,
     ));
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $sessionEntry->id,
         templateFieldId: (int) $field->id,
         value: 'Session answer',
@@ -213,7 +210,7 @@ it('rejects assigning an inactive template while keeping existing rows loadable 
     ]);
     $template = makeCaseTemplate((int) $therapist->user_id, isActive: true);
 
-    $existing = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $existing = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -221,7 +218,7 @@ it('rejects assigning an inactive template while keeping existing rows loadable 
 
     $template->update(['is_active' => false]);
 
-    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    expect(fn () => app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -239,7 +236,7 @@ it('rejects assigning a session-only template to a case', function () {
     ]);
     $sessionTemplate = makeSessionTemplate((int) $therapist->user_id);
 
-    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    expect(fn () => app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $sessionTemplate->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -259,7 +256,7 @@ it('rejects assigning a case-only template to a session', function () {
     ]);
     $caseTemplate = makeCaseTemplate((int) $therapist->user_id);
 
-    expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    expect(fn () => app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $caseTemplate->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $therapist->user_id,
@@ -287,7 +284,7 @@ it('populates patient_user_id and therapist_id when assigning to a case', functi
     ]);
     $template = makeCaseTemplate((int) $therapist->user_id);
 
-    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $entry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -312,7 +309,7 @@ it('populates patient_user_id and therapist_id when assigning to a session', fun
     ]);
     $template = makeSessionTemplate((int) $therapist->user_id);
 
-    $entry = app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    $entry = app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $template->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $therapist->user_id,
@@ -334,7 +331,7 @@ it('rejects case assignment when the acting therapist does not own the case', fu
     ]);
     $template = makeCaseTemplate((int) $intruder->user_id);
 
-    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    expect(fn () => app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $intruder->user_id,
@@ -355,7 +352,7 @@ it('rejects session assignment when the acting therapist does not own the sessio
     ]);
     $template = makeSessionTemplate((int) $intruder->user_id);
 
-    expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    expect(fn () => app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $template->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $intruder->user_id,
@@ -372,7 +369,7 @@ it('rejects case assignment when the template belongs to another therapist', fun
     ]);
     $template = makeCaseTemplate((int) $owner->user_id);
 
-    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    expect(fn () => app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $intruder->user_id,
@@ -393,7 +390,7 @@ it('rejects session assignment when the template belongs to another therapist', 
     ]);
     $template = makeSessionTemplate((int) $owner->user_id);
 
-    expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    expect(fn () => app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $template->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $intruder->user_id,
@@ -421,7 +418,7 @@ it('rejects case assignment when the therapist has hidden a shared system templa
     app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
-    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    expect(fn () => app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $system->id,
         injuryId: (int) $case->id,
         therapistUserId: (int) $therapist->user_id,
@@ -453,7 +450,7 @@ it('rejects session assignment when the therapist has hidden a shared system tem
     app(\App\Domains\Templates\Repositories\TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
-    expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    expect(fn () => app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $system->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $therapist->user_id,
@@ -473,7 +470,7 @@ it('exposes form entries through the workout session relation', function () {
     ]);
     $template = makeSessionTemplate((int) $therapist->user_id);
 
-    $entry = app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+    $entry = app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(
         templateId: (int) $template->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $therapist->user_id,

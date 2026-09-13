@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -1210,10 +1209,10 @@ it('markNoShow calls AppointmentService with the therapist id', function (): voi
         ->assertNotified();
 });
 
-it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id', function (): void {
+it('rescheduleToActive calls AppointmentService::revertToScheduled with the therapist id', function (): void {
     // Round 2 reversibility path: a Completed/Cancelled/Missed row gets
     // pulled back to Scheduled. The Livewire component delegates to the
-    // RescheduleToScheduledAction; the mock verifies the (id, therapistId)
+    // AppointmentService::revertToScheduled; the mock verifies the (id, therapistId)
     // contract and that the success notification fires.
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
@@ -1225,9 +1224,9 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
     actingAs($user);
 
     $this->mock(
-        RescheduleToScheduledAction::class,
+        AppointmentService::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')->once()->with($appt->id, $therapist->user_id);
+            $mock->shouldReceive('revertToScheduled')->once()->with($appt->id, $therapist->user_id);
         },
     );
 
@@ -1253,9 +1252,9 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
     actingAs($user);
 
     $this->mock(
-        RescheduleToScheduledAction::class,
+        AppointmentService::class,
         function (MockInterface $mock) use ($appt, $therapist): void {
-            $mock->shouldReceive('execute')
+            $mock->shouldReceive('revertToScheduled')
                 ->once()
                 ->with($appt->id, $therapist->user_id)
                 ->andThrow(new \App\Domains\Appointments\Exceptions\InvalidStatusTransitionException(

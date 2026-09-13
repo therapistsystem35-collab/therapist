@@ -8,7 +8,7 @@ use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
@@ -23,7 +23,7 @@ final class SubscriptionExpiryGraceService
     public const GRACE_NOTES = 'Auto grace: subscription expiry approaching (scheduled job)';
 
     public function __construct(
-        private readonly AssignManualDaysToTherapistAction $assignManualDaysAction,
+        private readonly TherapistSubscriptionAssignmentService $assignManualDaysAction,
         private readonly NotificationRepository $notificationRepository,
     ) {}
 
@@ -69,7 +69,7 @@ final class SubscriptionExpiryGraceService
             $expiryDate = $profile->subscription_ends_at->copy();
             $therapistName = $this->resolveTherapistName($user);
 
-            $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
+            $this->assignManualDaysAction->assignManualDays(new AssignManualDaysSubscriptionData(
                 therapistProfileId: (int) $profile->id,
                 therapistUserId: (int) $profile->user_id,
                 days: self::GRACE_DAYS,

@@ -171,8 +171,8 @@ describe('Guardian portal access transfer — session revocation', function (): 
             'relationship' => 'mother',
         ]);
 
-        app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class)
-            ->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
+        app(\App\Domains\PatientPortal\Services\AccountActivationService::class)
+            ->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
                 patientId: (int) $patient->id,
                 phone: '+96171234567',
                 actorUserId: (int) $therapistUser->id,

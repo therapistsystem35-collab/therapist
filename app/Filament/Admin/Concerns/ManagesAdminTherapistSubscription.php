@@ -22,7 +22,7 @@ use Throwable;
  * Admin therapist plan / manual-days / referral-gift assignment.
  *
  * Host must expose `$therapistId`, `$therapistUserId`, `$assignPlanWithOptionalExtraDaysAction`,
- * `$assignManualDaysAction`, `$grantReferralGiftAction`, `$discountRepository`, `$planRepository`,
+ * `$subscriptionAssignmentService`, `$grantReferralGiftAction`, `$discountRepository`, `$planRepository`,
  * and `loadTherapist()`.
  */
 trait ManagesAdminTherapistSubscription
@@ -191,7 +191,7 @@ trait ManagesAdminTherapistSubscription
         }
 
         try {
-            $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
+            $this->subscriptionAssignmentService->assignManualDays(new AssignManualDaysSubscriptionData(
                 therapistProfileId: (int) $this->therapistId,
                 therapistUserId: (int) $this->therapistUserId,
                 days: (int) $this->manualDaysData['days'],

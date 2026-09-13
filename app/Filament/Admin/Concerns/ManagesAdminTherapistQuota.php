@@ -21,7 +21,7 @@ use Throwable;
  * Admin therapist storage quota adjust + patient quota limit CRUD.
  *
  * Host must expose `$therapistId`, `$therapistUserId`, `$storageService`,
- * `$addQuotaLimitAction`, `$removeQuotaLimitAction`, `$quotaLimitRepository`,
+ * `$quotaLimitService`, `$quotaLimitRepository`,
  * `$therapistRepository`, and `loadTherapist()`.
  */
 trait ManagesAdminTherapistQuota
@@ -121,7 +121,7 @@ trait ManagesAdminTherapistQuota
         $this->authorize('create', QuotaLimit::class);
 
         try {
-            $this->addQuotaLimitAction->execute(new AddQuotaLimitData(
+            $this->quotaLimitService->addLimit(new AddQuotaLimitData(
                 therapistProfileId: (int) $this->therapistId,
                 therapistUserId: (int) $this->therapistUserId,
                 type: $type,
@@ -192,7 +192,7 @@ trait ManagesAdminTherapistQuota
         $this->authorize('delete', $quotaLimit);
 
         try {
-            $this->removeQuotaLimitAction->execute(new RemoveQuotaLimitData(
+            $this->quotaLimitService->removeLimit(new RemoveQuotaLimitData(
                 therapistProfileId: (int) $this->therapistId,
                 therapistUserId: (int) $this->therapistUserId,
                 quotaLimitId: (int) $this->pendingRemoveQuotaLimitId,

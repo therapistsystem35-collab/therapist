@@ -107,16 +107,6 @@ final class CrossDomainImportScanner
             }
         }
 
-        // B — audit infra (legacy domain name; audit now lives in App\Core\Audit)
-        if ($target === 'SystemLoggings' && (
-            $rest === 'Services\\AuditLogService'
-            || $rest === 'Repositories\\AuditLogRepository'
-            || $rest === 'Interface\\Services\\AuditLogService'
-            || $rest === 'Interface\\Repositories\\AuditLogRepository'
-        )) {
-            return true;
-        }
-
         // B — settings kill switches
         if ($target === 'Settings' && (
             $rest === 'Services\\AdminSettingService'
