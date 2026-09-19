@@ -40,8 +40,8 @@ trait ManagesIncomeStatementTransactions
     private const PER_PAGE = 20;
 
     /**
-     * Transactions-table-only filter (independent of page-level $period).
-     * Values: daily | weekly | monthly | all | custom
+     * Follows the page-level statement period (no independent table filter UI).
+     * Values: weekly | monthly | yearly | custom
      */
     public string $transactionsFilter = 'monthly';
 
@@ -96,8 +96,43 @@ trait ManagesIncomeStatementTransactions
     // ─── Cross-island events ──────────────────────────────────────────────────
 
     #[On('finance-period-changed')]
-    public function onFinancePeriodChanged(): void
-    {
+    public function onFinancePeriodChanged(
+        ?string $period = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+    ): void {
+        $this->syncFromStatementPeriod(
+            $period ?? 'monthly',
+            $dateFrom,
+            $dateTo,
+        );
+    }
+
+    /**
+     * Mirror the page statement period into the transactions list range.
+     */
+    public function syncFromStatementPeriod(
+        string $period,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+    ): void {
+        $from = blank($dateFrom) ? null : (string) $dateFrom;
+        $to = blank($dateTo) ? null : (string) $dateTo;
+
+        if ($from !== null && $to !== null) {
+            $this->transactionsFilter = 'custom';
+            $this->transactionsFilterFrom = $from;
+            $this->transactionsFilterTo = $to;
+        } elseif (in_array($period, ['weekly', 'monthly', 'yearly'], true)) {
+            $this->transactionsFilter = $period;
+            $this->transactionsFilterFrom = null;
+            $this->transactionsFilterTo = null;
+        } else {
+            $this->transactionsFilter = 'monthly';
+            $this->transactionsFilterFrom = null;
+            $this->transactionsFilterTo = null;
+        }
+
         $this->resetCursor();
     }
 
@@ -165,70 +200,6 @@ trait ManagesIncomeStatementTransactions
     {
         $this->cursor = null;
         $this->currentPage = 1;
-    }
-
-    // ─── Transactions table filter (independent of page-level period) ─────────
-
-    public function setTransactionsFilter(string $filter): void
-    {
-        if (! in_array($filter, ['daily', 'weekly', 'monthly', 'all'], true)) {
-            return;
-        }
-
-        $this->transactionsFilter = $filter;
-        $this->transactionsFilterFrom = null;
-        $this->transactionsFilterTo = null;
-        $this->resetCursor();
-    }
-
-    public function applyTransactionsCustomRange(): void
-    {
-        $fromBlank = blank($this->transactionsFilterFrom);
-        $toBlank = blank($this->transactionsFilterTo);
-
-        if ($fromBlank && $toBlank) {
-            return;
-        }
-
-        if ($fromBlank || $toBlank) {
-            $this->transactionsFilterFrom = null;
-            $this->transactionsFilterTo = null;
-            Notification::make()
-                ->title('Incomplete date range')
-                ->body('Set both From and To dates, then click Apply — or use a period pill.')
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        if ((string) $this->transactionsFilterFrom > (string) $this->transactionsFilterTo) {
-            $this->transactionsFilterFrom = null;
-            $this->transactionsFilterTo = null;
-            Notification::make()
-                ->title('Invalid date range')
-                ->body('From date must be on or before To date.')
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        $this->transactionsFilter = 'custom';
-        $this->resetCursor();
-    }
-
-    public function clearTransactionsCustomRange(): void
-    {
-        $this->transactionsFilterFrom = null;
-        $this->transactionsFilterTo = null;
-        $this->transactionsFilter = 'monthly';
-        $this->resetCursor();
-    }
-
-    public function canApplyTransactionsCustomRange(): bool
-    {
-        return ! blank($this->transactionsFilterFrom) && ! blank($this->transactionsFilterTo);
     }
 
     // ─── Field-level validation (host updated() delegates here) ───────────────

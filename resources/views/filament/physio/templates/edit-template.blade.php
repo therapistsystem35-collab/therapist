@@ -11,10 +11,10 @@
     @endpush
 
     @php
-        $surveyBuilderJs = public_path('js/filament/physio/template-survey-preview.js');
+        $surveyPreviewJs = public_path('js/filament/physio/template-survey-preview.js');
     @endphp
-    @if (file_exists($surveyBuilderJs))
-        <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyBuilderJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
+    @if (file_exists($surveyPreviewJs))
+        <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyPreviewJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @else
         @vite(['resources/js/filament/physio/template-survey-preview.js'])
     @endif
@@ -24,9 +24,15 @@
         x-data="{
             saveSubmitting: false,
             discardSubmitting: false,
+            removeSubmitting: false,
+            previewModalOpen: false,
+            previewFillSubmitting: false,
+            patientView: false,
+            settingsOpen: false,
+            activeIndex: {{ count($this->newTemplate_fields) > 0 ? 0 : 'null' }},
+            dragFrom: null,
             saveStatus: 'idle',
             savedTimer: null,
-            metaOpen: {{ $this->isEditing() && $this->getErrorBag()->isEmpty() ? 'false' : 'true' }},
             markDirty() {
                 if (this.saveSubmitting || this.discardSubmitting) return;
                 if (this.saveStatus === 'saving') return;
@@ -41,7 +47,7 @@
                     error: 'Could not save',
                 })[this.saveStatus] || '';
             },
-            saveFromSurvey() {
+            saveTemplate() {
                 if (this.saveSubmitting || this.discardSubmitting) return;
                 this.saveSubmitting = true;
                 this.saveStatus = 'saving';
@@ -49,8 +55,7 @@
                     clearTimeout(this.savedTimer);
                     this.savedTimer = null;
                 }
-                const json = window.TheraLinkTemplateSurvey?.getDesignerJSON() || {};
-                $wire.saveFromSurvey(json).then(() => {
+                $wire.saveTemplate().then(() => {
                     this.saveStatus = 'saved';
                     this.savedTimer = setTimeout(() => {
                         if (this.saveStatus === 'saved') this.saveStatus = 'idle';
@@ -59,10 +64,6 @@
                     this.saveStatus = 'error';
                 }).finally(() => {
                     this.saveSubmitting = false;
-                    if (document.querySelector('.builder-card--meta .builder-field-error')) {
-                        this.metaOpen = true;
-                        this.saveStatus = 'error';
-                    }
                 });
             },
             discardChanges() {
@@ -77,22 +78,94 @@
                 this.saveStatus = 'idle';
                 $wire.discardUnsavedChanges().finally(() => {
                     this.discardSubmitting = false;
+                    this.activeIndex = ($wire.newTemplate_fields || []).length > 0 ? 0 : null;
+                });
+            },
+            openPreview() {
+                if (this.saveSubmitting || this.discardSubmitting || this.previewFillSubmitting) return;
+                $wire.previewTemplate().then(() => {
+                    this.previewModalOpen = true;
+                }).catch(() => {});
+            },
+            closePreviewModal() {
+                if (this.previewFillSubmitting) return;
+                this.previewModalOpen = false;
+                $wire.resetPreviewFill();
+            },
+            submitPreviewFill() {
+                if (this.previewFillSubmitting) return;
+                this.previewFillSubmitting = true;
+                const data = window.TheraLinkTemplateSurvey?.getData?.() || {};
+                $wire.completePreviewFill(data).finally(() => {
+                    this.previewFillSubmitting = false;
+                });
+            },
+            addQuestion(type) {
+                const promise = type
+                    ? $wire.addFieldOfType(type)
+                    : $wire.addField();
+                promise.then(() => {
+                    this.markDirty();
+                    this.activeIndex = ($wire.newTemplate_fields || []).length - 1;
+                    this.patientView = false;
+                });
+            },
+            addAfterActive() {
+                if (this.activeIndex === null || this.activeIndex === undefined) {
+                    this.addQuestion(null);
+                    return;
+                }
+                $wire.addFieldAfter(this.activeIndex).then(() => {
+                    this.markDirty();
+                    this.activeIndex = this.activeIndex + 1;
+                    this.patientView = false;
+                });
+            },
+            duplicateActive(index) {
+                $wire.duplicateField(index).then(() => {
+                    this.markDirty();
+                    this.activeIndex = index + 1;
+                });
+            },
+            onDragStart(index, event) {
+                this.dragFrom = index;
+                if (event.dataTransfer) {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', String(index));
+                }
+            },
+            onDrop(toIndex) {
+                if (this.dragFrom === null || this.dragFrom === toIndex) {
+                    this.dragFrom = null;
+                    return;
+                }
+                const from = this.dragFrom;
+                this.dragFrom = null;
+                $wire.reorderField(from, toIndex).then(() => {
+                    this.markDirty();
+                    this.activeIndex = toIndex;
                 });
             },
             init() {
                 window.addEventListener('theralink-template-designer-changed', () => this.markDirty());
+                if (window.Livewire) {
+                    Livewire.on('close-template-survey-preview', () => {
+                        this.previewModalOpen = false;
+                    });
+                }
             },
         }"
         x-on:keydown.window="
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
-                saveFromSurvey();
+                saveTemplate();
             }
         "
-        x-on:input.debounce.200ms="if ($event.target.closest('.builder-card--meta')) markDirty()"
-        x-on:change="if ($event.target.closest('.builder-card--meta')) markDirty()"
+        x-on:input.debounce.200ms="markDirty()"
+        x-on:change="markDirty()"
+        x-bind:class="{ 'template-builder-page--patient-view': patientView }"
     >
-        <div class="template-builder-toolbar">
+        <div class="template-builder-toolbar tpl-forms-header">
             <div class="template-builder-toolbar__lead">
                 <a
                     href="{{ $this->cancelUrl() }}"
@@ -102,9 +175,36 @@
                     <x-heroicon-o-arrow-left class="template-builder-back__icon" aria-hidden="true" />
                     <span>Back to templates</span>
                 </a>
+                <span
+                    class="builder-save-status"
+                    x-cloak
+                    x-show="saveStatus !== 'idle'"
+                    x-bind:class="'builder-save-status--' + saveStatus"
+                    x-text="statusLabel()"
+                    role="status"
+                    aria-live="polite"
+                ></span>
             </div>
-            @if ($this->isEditing() && $this->detailsUrl())
-                <div class="template-builder-toolbar__actions">
+            <div class="template-builder-toolbar__actions tpl-forms-header__actions">
+                <label class="builder-view-toggle" title="Preview fields as patients see them">
+                    <input
+                        type="checkbox"
+                        class="builder-view-toggle__input"
+                        x-model="patientView"
+                        autocomplete="off"
+                    >
+                    <span class="builder-view-toggle__track" aria-hidden="true"></span>
+                    <span class="builder-view-toggle__label">Patient view</span>
+                </label>
+                <button
+                    type="button"
+                    class="template-details-secondary-btn"
+                    x-on:click="openPreview()"
+                    x-bind:disabled="saveSubmitting || discardSubmitting"
+                >
+                    Preview
+                </button>
+                @if ($this->isEditing() && $this->detailsUrl())
                     <a
                         href="{{ $this->detailsUrl() }}"
                         class="template-details-secondary-btn"
@@ -112,41 +212,30 @@
                     >
                         View
                     </a>
-                </div>
-            @endif
+                @endif
+                <button
+                    type="button"
+                    class="create-template-btn tpl-forms-header__save"
+                    x-bind:disabled="saveSubmitting || discardSubmitting"
+                    x-on:click="saveTemplate()"
+                >
+                    <x-loading.busy-button
+                        alpine-busy="saveSubmitting"
+                        :idle-label="$this->isEditing() ? 'Save changes' : 'Save template'"
+                        busy-label="Saving…"
+                    />
+                </button>
+            </div>
         </div>
 
-        <div class="builder-layout builder-layout--designer">
-            <div class="builder-main">
-                <div class="template-card builder-card builder-card--meta">
-                    <button
-                        type="button"
-                        class="builder-meta-toggle"
-                        x-on:click="metaOpen = !metaOpen"
-                        x-bind:aria-expanded="metaOpen.toString()"
-                        aria-controls="builder-meta-body"
-                    >
-                        <span class="templates-eyebrow">Template details</span>
-                        <span
-                            class="builder-meta-toggle__chevron"
-                            x-bind:class="{ 'builder-meta-toggle__chevron--open': metaOpen }"
-                            aria-hidden="true"
-                        >
-                            <x-heroicon-o-chevron-down class="size-4" />
-                        </span>
-                    </button>
-                    <div
-                        id="builder-meta-body"
-                        class="builder-meta-collapse"
-                        x-bind:class="{ 'builder-meta-collapse--open': metaOpen }"
-                        x-bind:inert="!metaOpen"
-                        role="region"
-                        aria-label="Template details"
-                    >
-                        <div class="builder-meta-collapse__inner">
-                            <div class="builder-form-grid builder-form-grid--meta">
-                        <div class="builder-field">
-                            <label for="template-name">Template Name</label>
+        <div class="tpl-forms-stage">
+            <div class="tpl-forms-canvas">
+                {{-- Title / description card --}}
+                <div class="tpl-forms-card tpl-forms-card--title">
+                    <div class="tpl-forms-card__accent" aria-hidden="true"></div>
+                    <div class="tpl-forms-card__body">
+                        <div class="builder-field tpl-forms-title-field">
+                            <label class="sr-only" for="template-name">Template name</label>
                             <input
                                 id="template-name"
                                 type="text"
@@ -155,143 +244,348 @@
                                 required
                                 minlength="1"
                                 maxlength="255"
-                                class="@error('newTemplate_name') is-invalid @enderror"
+                                placeholder="Untitled template"
+                                class="tpl-forms-title-input @error('newTemplate_name') is-invalid @enderror"
                             >
                             @error('newTemplate_name')
                                 <p class="builder-field-error">{{ $message }}</p>
                             @enderror
                         </div>
-                        <div class="builder-field builder-field--inline">
-                            <span>Applies to</span>
-                            <label class="template-applies-toggle">
-                                <input type="checkbox" wire:model.live="newTemplate_appliesToCase">
-                                <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
-                                </svg>
-                                <span>Case</span>
-                            </label>
-                            <label class="template-applies-toggle">
-                                <input type="checkbox" wire:model.live="newTemplate_appliesToSession">
-                                <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
-                                </svg>
-                                <span>Session</span>
-                            </label>
-                            @error('newTemplate_appliesToCase')
-                                <p class="builder-field-error">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="builder-field full-width">
-                            <label for="template-description">Template Description</label>
+                        <div class="builder-field tpl-forms-desc-field">
+                            <label class="sr-only" for="template-description">Description</label>
                             <textarea
                                 id="template-description"
                                 rows="2"
                                 wire:model.blur="newTemplate_desc"
                                 maxlength="5000"
-                                class="@error('newTemplate_desc') is-invalid @enderror"
+                                placeholder="Form description"
+                                class="tpl-forms-desc-input @error('newTemplate_desc') is-invalid @enderror"
                             ></textarea>
                             @error('newTemplate_desc')
                                 <p class="builder-field-error">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <button
+                            type="button"
+                            class="tpl-forms-settings-toggle"
+                            x-on:click="settingsOpen = !settingsOpen"
+                            x-bind:aria-expanded="settingsOpen.toString()"
+                        >
+                            <span>Settings</span>
+                            <x-heroicon-o-chevron-down
+                                class="tpl-forms-settings-toggle__icon size-4"
+                                x-bind:class="{ 'tpl-forms-settings-toggle__icon--open': settingsOpen }"
+                                aria-hidden="true"
+                            />
+                        </button>
+                        <div
+                            class="tpl-forms-settings"
+                            x-show="settingsOpen"
+                            x-cloak
+                        >
+                            <div class="builder-field builder-field--inline">
+                                <span>Applies to</span>
+                                <label class="template-applies-toggle">
+                                    <input type="checkbox" wire:model.live="newTemplate_appliesToCase">
+                                    <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                    </svg>
+                                    <span>Case</span>
+                                </label>
+                                <label class="template-applies-toggle">
+                                    <input type="checkbox" wire:model.live="newTemplate_appliesToSession">
+                                    <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                    </svg>
+                                    <span>Session</span>
+                                </label>
+                                @error('newTemplate_appliesToCase')
+                                    <p class="builder-field-error">{{ $message }}</p>
+                                @enderror
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="template-card builder-card builder-card--designer">
-                    <div class="builder-card-header builder-card-header--compact builder-card-header--designer">
-                        <div class="builder-card-header__main">
-                            <p class="templates-eyebrow">Questions</p>
-                            <h2 class="template-title">Form builder</h2>
-                        </div>
-                        <div class="builder-card-header__tools">
-                            <label class="builder-view-toggle" title="Preview fields as patients see them">
-                                <input
-                                    type="checkbox"
-                                    class="builder-view-toggle__input"
-                                    id="tpl-patient-view-toggle"
-                                    autocomplete="off"
-                                >
-                                <span class="builder-view-toggle__track" aria-hidden="true"></span>
-                                <span class="builder-view-toggle__label">Patient view</span>
-                            </label>
-                            <span
-                                class="builder-save-status"
-                                x-cloak
-                                x-show="saveStatus !== 'idle'"
-                                x-bind:class="'builder-save-status--' + saveStatus"
-                                x-text="statusLabel()"
-                                role="status"
-                                aria-live="polite"
-                            ></span>
-                        </div>
+                @if ($this->fieldsAreLocked())
+                    <div class="builder-summary-note builder-summary-note--spaced">
+                        {{ $this->lockedFieldsMessage() }}
                     </div>
+                @endif
 
-                    @if ($this->fieldsAreLocked())
-                        <div class="builder-summary-note builder-summary-note--spaced">
-                            {{ $this->lockedFieldsMessage() }}
+                @error('newTemplate_fields')
+                    <p class="builder-field-error builder-field-error--spaced">{{ $message }}</p>
+                @enderror
+
+                {{-- Question cards --}}
+                <div class="tpl-forms-questions" role="list" aria-label="Questions">
+                    @forelse ($this->newTemplate_fields as $index => $field)
+                        @php
+                            $fieldType = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
+                            $locked = $this->fieldContentIsLocked($field);
+                            $isSection = $fieldType === TemplateFieldType::Section;
+                            $bearsOptions = $fieldType?->bearsOptions() ?? false;
+                            $bearsScale = $fieldType?->bearsScaleConfig() ?? false;
+                        @endphp
+                        <article
+                            wire:key="{{ $this->fieldWireKey($index) }}"
+                            class="tpl-forms-card tpl-forms-q"
+                            role="listitem"
+                            x-bind:class="{ 'is-active': activeIndex === {{ $index }} && !patientView }"
+                            x-on:click="if (!patientView) activeIndex = {{ $index }}"
+                            x-on:dragover.prevent
+                            x-on:drop.prevent="onDrop({{ $index }})"
+                        >
+                            <div
+                                class="tpl-forms-q__handle"
+                                draggable="true"
+                                x-on:dragstart="onDragStart({{ $index }}, $event)"
+                                x-on:dragend="dragFrom = null"
+                                title="Drag to reorder"
+                                x-show="!patientView"
+                            >
+                                <span class="tpl-forms-q__handle-dots" aria-hidden="true"></span>
+                                <span class="sr-only">Drag to reorder</span>
+                            </div>
+
+                            <div class="tpl-forms-q__main">
+                                <div class="tpl-forms-q__top" x-show="!patientView">
+                                    <div class="builder-field tpl-forms-q__title-wrap">
+                                        <label class="sr-only" for="field-label-{{ $index }}">Question title</label>
+                                        <input
+                                            id="field-label-{{ $index }}"
+                                            type="text"
+                                            wire:model.blur="newTemplate_fields.{{ $index }}.label"
+                                            @disabled($locked)
+                                            placeholder="{{ $isSection ? 'Section title' : 'Untitled question' }}"
+                                            class="tpl-forms-q__title-input @error('newTemplate_fields.'.$index.'.label') is-invalid @enderror"
+                                        >
+                                        @error('newTemplate_fields.'.$index.'.label')
+                                            <p class="builder-field-error">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    @unless ($isSection)
+                                        <div class="tpl-forms-q__type">
+                                            <label class="sr-only" for="field-type-{{ $index }}">Question type</label>
+                                            <select
+                                                id="field-type-{{ $index }}"
+                                                wire:model.live="newTemplate_fields.{{ $index }}.type"
+                                                @disabled($locked)
+                                                class="tpl-forms-q__type-select @error('newTemplate_fields.'.$index.'.type') is-invalid @enderror"
+                                            >
+                                                @foreach (TemplateFieldType::creatable() as $optionType)
+                                                    @continue($optionType === TemplateFieldType::Section)
+                                                    <option value="{{ $optionType->value }}">{{ $optionType->builderMenuLabel() }}</option>
+                                                @endforeach
+                                            </select>
+                                            @error('newTemplate_fields.'.$index.'.type')
+                                                <p class="builder-field-error">{{ $message }}</p>
+                                            @enderror
+                                        </div>
+                                    @endunless
+                                </div>
+
+                                {{-- Compact title in patient view when not focusing edit chrome --}}
+                                <p class="tpl-forms-q__patient-title" x-show="patientView" x-cloak>
+                                    {{ ($field['label'] ?? '') !== '' ? $field['label'] : 'Untitled question' }}
+                                    @if (! empty($field['required']))
+                                        <span class="tpl-forms-required-star" aria-hidden="true">*</span>
+                                    @endif
+                                </p>
+
+                                <div class="tpl-forms-q__body">
+                                    @if ($isSection)
+                                        <p class="tpl-forms-q__hint">Section divider — patients see this as a heading.</p>
+                                    @elseif ($bearsOptions)
+                                        <ul class="tpl-forms-options" x-show="!patientView">
+                                            @foreach (($field['options'] ?? ['']) as $optionIndex => $option)
+                                                <li class="tpl-forms-options__row" wire:key="{{ $this->fieldWireKey($index) }}-opt-{{ $optionIndex }}">
+                                                    <span
+                                                        @class([
+                                                            'tpl-forms-options__bullet',
+                                                            'tpl-forms-options__bullet--check' => $fieldType === TemplateFieldType::Multiselect,
+                                                        ])
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                    <input
+                                                        type="text"
+                                                        wire:model.blur="newTemplate_fields.{{ $index }}.options.{{ $optionIndex }}"
+                                                        @disabled($locked)
+                                                        placeholder="Option {{ $optionIndex + 1 }}"
+                                                        class="tpl-forms-options__input"
+                                                    >
+                                                    @unless ($locked)
+                                                        <button
+                                                            type="button"
+                                                            class="tpl-forms-icon-btn"
+                                                            title="Remove option"
+                                                            x-on:click.stop="$wire.removeFieldOption({{ $index }}, {{ $optionIndex }}).then(() => markDirty())"
+                                                            @disabled(count($field['options'] ?? []) <= 1)
+                                                        >
+                                                            <x-heroicon-o-x-mark class="size-4" />
+                                                            <span class="sr-only">Remove option</span>
+                                                        </button>
+                                                    @endunless
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                        @unless ($locked)
+                                            <button
+                                                type="button"
+                                                class="tpl-forms-add-option"
+                                                x-show="!patientView"
+                                                x-on:click.stop="$wire.addFieldOption({{ $index }}).then(() => markDirty())"
+                                            >
+                                                Add option
+                                            </button>
+                                        @endunless
+                                        @error('newTemplate_fields.'.$index.'.options')
+                                            <p class="builder-field-error">{{ $message }}</p>
+                                        @enderror
+                                        <div class="tpl-forms-patient-control" x-show="patientView" x-cloak>
+                                            @if ($fieldType === TemplateFieldType::Multiselect)
+                                                @foreach (($field['options'] ?? []) as $opt)
+                                                    <label class="tpl-forms-patient-choice">
+                                                        <input type="checkbox" disabled>
+                                                        <span>{{ $opt !== '' ? $opt : 'Option' }}</span>
+                                                    </label>
+                                                @endforeach
+                                            @else
+                                                <select disabled class="tpl-forms-patient-select">
+                                                    <option>Choose…</option>
+                                                    @foreach (($field['options'] ?? []) as $opt)
+                                                        <option>{{ $opt !== '' ? $opt : 'Option' }}</option>
+                                                    @endforeach
+                                                </select>
+                                            @endif
+                                        </div>
+                                    @elseif ($bearsScale)
+                                        <div class="tpl-forms-scale" x-show="!patientView">
+                                            <label>
+                                                <span>Min</span>
+                                                <input type="number" wire:model.blur="newTemplate_fields.{{ $index }}.scale_min" @disabled($locked)>
+                                            </label>
+                                            <label>
+                                                <span>Max</span>
+                                                <input type="number" wire:model.blur="newTemplate_fields.{{ $index }}.scale_max" @disabled($locked)>
+                                            </label>
+                                            <label>
+                                                <span>Step</span>
+                                                <input type="number" min="1" wire:model.blur="newTemplate_fields.{{ $index }}.scale_step" @disabled($locked)>
+                                            </label>
+                                        </div>
+                                        <div class="tpl-forms-patient-control" x-show="patientView" x-cloak>
+                                            <span class="tpl-forms-scale-preview">
+                                                {{ (int) ($field['scale_min'] ?? 0) }} – {{ (int) ($field['scale_max'] ?? 10) }}
+                                            </span>
+                                        </div>
+                                    @elseif ($fieldType === TemplateFieldType::Boolean)
+                                        <div class="tpl-forms-patient-control">
+                                            <label class="tpl-forms-patient-choice"><input type="radio" disabled name="yn-{{ $index }}"><span>Yes</span></label>
+                                            <label class="tpl-forms-patient-choice"><input type="radio" disabled name="yn-{{ $index }}"><span>No</span></label>
+                                        </div>
+                                    @elseif ($fieldType === TemplateFieldType::Textarea)
+                                        <div class="tpl-forms-patient-control tpl-forms-underline tpl-forms-underline--long" aria-hidden="true"></div>
+                                    @elseif ($fieldType === TemplateFieldType::Date)
+                                        <div class="tpl-forms-patient-control">
+                                            <input type="date" disabled class="tpl-forms-patient-select">
+                                        </div>
+                                    @elseif ($fieldType === TemplateFieldType::Number)
+                                        <div class="tpl-forms-patient-control tpl-forms-underline" aria-hidden="true"></div>
+                                    @else
+                                        <div class="tpl-forms-patient-control tpl-forms-underline" aria-hidden="true"></div>
+                                    @endif
+                                </div>
+
+                                <div class="tpl-forms-q__footer" x-show="activeIndex === {{ $index }} && !patientView" x-cloak>
+                                    <div class="tpl-forms-q__footer-actions">
+                                        <button
+                                            type="button"
+                                            class="tpl-forms-icon-btn"
+                                            title="Duplicate"
+                                            x-on:click.stop="duplicateActive({{ $index }})"
+                                        >
+                                            <x-heroicon-o-document-duplicate class="size-5" />
+                                            <span class="sr-only">Duplicate</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="tpl-forms-icon-btn"
+                                            title="Delete"
+                                            x-on:click.stop="$wire.confirmRemoveField({{ $index }})"
+                                        >
+                                            <x-heroicon-o-trash class="size-5" />
+                                            <span class="sr-only">Delete</span>
+                                        </button>
+                                    </div>
+                                    @unless ($isSection)
+                                        <label class="tpl-forms-required">
+                                            <span>Required</span>
+                                            <input
+                                                type="checkbox"
+                                                wire:model.live="newTemplate_fields.{{ $index }}.required"
+                                                @disabled($locked)
+                                            >
+                                        </label>
+                                    @endunless
+                                </div>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="tpl-forms-empty">
+                            <x-ui.empty-state
+                                title="No questions yet"
+                                description="Add a short answer, paragraph, or other question type to start building this template."
+                            >
+                                <x-slot:actions>
+                                    <button type="button" class="create-template-btn" x-on:click="addQuestion(null)">
+                                        Add question
+                                    </button>
+                                </x-slot:actions>
+                            </x-ui.empty-state>
+                            <div class="tpl-forms-empty__types">
+                                @foreach (TemplateFieldType::creatable() as $chipType)
+                                    <button
+                                        type="button"
+                                        class="tpl-forms-type-chip"
+                                        x-on:click="addQuestion({{ json_encode($chipType->value) }})"
+                                    >
+                                        {{ $chipType->builderMenuLabel() }}
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
-                    @endif
-
-                    <script type="application/json" id="template-survey-designer-schema">@json($this->designerSurveySchema())</script>
-                    <script type="application/json" id="template-survey-designer-locked-ids">@json($this->designerLockedFieldIds())</script>
-
-                    <div class="tpl-designer" wire:ignore>
-                        <aside class="tpl-designer__toolbox" aria-label="Question types">
-                            <p class="tpl-designer__toolbox-label">Add a question</p>
-                            @foreach (TemplateFieldType::creatable() as $fieldType)
-                                <button
-                                    type="button"
-                                    class="tpl-designer__tool"
-                                    data-toolbox-type="{{ $fieldType->value }}"
-                                    draggable="true"
-                                >
-                                    {{ $fieldType->label() }}
-                                </button>
-                            @endforeach
-                        </aside>
-
-                        <div
-                            id="template-survey-designer-canvas"
-                            class="tpl-designer__canvas tpl-survey-preview"
-                            aria-label="Form canvas"
-                        ></div>
-
-                        <aside
-                            id="template-survey-designer-props"
-                            class="tpl-designer__props"
-                            aria-label="Question settings"
-                        ></aside>
-                    </div>
-
-                    @error('newTemplate_fields')
-                        <p class="builder-field-error builder-field-error--spaced">{{ $message }}</p>
-                    @enderror
-                    @error('newTemplate_fields.0.label')
-                        <p class="builder-field-error builder-field-error--spaced">{{ $message }}</p>
-                    @enderror
-                    @error('newTemplate_fields.0.type')
-                        <p class="builder-field-error builder-field-error--spaced">{{ $message }}</p>
-                    @enderror
-                    @error('newTemplate_fields.0.options')
-                        <p class="builder-field-error builder-field-error--spaced">{{ $message }}</p>
-                    @enderror
+                    @endforelse
                 </div>
             </div>
+
+            {{-- Floating add toolbar --}}
+            <aside class="tpl-forms-fab" aria-label="Add content" x-show="!patientView" x-cloak>
+                <button
+                    type="button"
+                    class="tpl-forms-fab__btn"
+                    title="Add question"
+                    x-on:click="addAfterActive()"
+                >
+                    <x-heroicon-o-plus class="size-5" />
+                    <span class="sr-only">Add question</span>
+                </button>
+                <button
+                    type="button"
+                    class="tpl-forms-fab__btn"
+                    title="Add section"
+                    x-on:click="addQuestion({{ json_encode(TemplateFieldType::Section->value) }})"
+                >
+                    <x-heroicon-o-bars-3 class="size-5" />
+                    <span class="sr-only">Add section</span>
+                </button>
+            </aside>
         </div>
 
-        <div class="builder-footer">
+        <div class="builder-footer tpl-forms-footer">
             <div class="builder-footer-copy">
-                <span
-                    class="builder-save-status builder-save-status--footer"
-                    x-cloak
-                    x-show="saveStatus !== 'idle'"
-                    x-bind:class="'builder-save-status--' + saveStatus"
-                    x-text="statusLabel()"
-                    role="status"
-                    aria-live="polite"
-                ></span>
                 <span x-show="saveStatus === 'idle'">Discard clears unsaved edits. Save keeps your template on this page.</span>
                 <span x-show="saveStatus === 'dirty'" x-cloak>You have unsaved edits on this page.</span>
                 <span x-show="saveStatus === 'saving'" x-cloak>Saving your template…</span>
@@ -315,15 +609,59 @@
                     type="button"
                     class="create-template-btn"
                     x-bind:disabled="saveSubmitting || discardSubmitting"
-                    x-on:click="saveFromSurvey()"
+                    x-on:click="saveTemplate()"
                 >
                     <x-loading.busy-button
                         alpine-busy="saveSubmitting"
-                        :idle-label="$this->isEditing() ? 'Save Changes' : 'Save Template'"
+                        :idle-label="$this->isEditing() ? 'Save changes' : 'Save template'"
                         busy-label="Saving…"
                     />
                 </button>
             </div>
         </div>
+
+        <x-confirm-modal
+            title="Delete question?"
+            subtitle="Removing a question that already has answers archives it so history is kept."
+            alpine-show="$wire.showRemoveFieldModal"
+            lock-when="removeSubmitting"
+            dialog-id="physio-remove-template-field-modal"
+        >
+            <p class="tm-confirm-text">Remove this question from the template?</p>
+            <p class="tm-confirm-name tm-confirm-name--block" title="{{ $this->pendingRemoveFieldLabel() }}">
+                {{ $this->pendingRemoveFieldLabel() }}
+            </p>
+
+            <x-slot:footer>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="removeSubmitting"
+                    x-on:click="$wire.closeRemoveFieldModal()"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    x-bind:disabled="removeSubmitting"
+                    x-on:click="
+                        removeSubmitting = true;
+                        $wire.performRemoveField().then(() => {
+                            markDirty();
+                            if (activeIndex !== null && activeIndex >= ($wire.newTemplate_fields || []).length) {
+                                activeIndex = ($wire.newTemplate_fields || []).length > 0
+                                    ? ($wire.newTemplate_fields || []).length - 1
+                                    : null;
+                            }
+                        }).finally(() => { removeSubmitting = false; })
+                    "
+                >
+                    <x-loading.busy-button alpine-busy="removeSubmitting" idle-label="Delete question" busy-label="Deleting…" />
+                </button>
+            </x-slot:footer>
+        </x-confirm-modal>
+
+        @include('filament.physio.templates.partials.template-survey-preview-modal')
     </div>
 </x-filament::page>

@@ -8,8 +8,8 @@ use App\Domains\Finance\DTO\TransactionsTableFilterCriteria;
 use Illuminate\Support\Carbon;
 
 /**
- * Resolves the transactions-table date window (independent of statement period).
- * Null means unbounded ("all").
+ * Resolves the transactions-table date window from the statement period sync.
+ * Null means unbounded ("all") — retained for resolver completeness; UI uses statement periods only.
  */
 final class TransactionsTableDateRangeResolver
 {
@@ -39,6 +39,10 @@ final class TransactionsTableDateRangeResolver
                 $now->copy()->endOfDay(),
             ],
             'weekly' => IncomeStatementPeriodResolver::currentWeekRange($now),
+            'yearly' => [
+                $now->copy()->startOfYear(),
+                $now->copy()->endOfYear(),
+            ],
             'all' => null,
             default => [
                 $now->copy()->startOfMonth(),

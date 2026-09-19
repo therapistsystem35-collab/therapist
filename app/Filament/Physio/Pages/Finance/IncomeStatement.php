@@ -134,14 +134,14 @@ class IncomeStatement extends Page
         PhysioUiPrefs::rememberDefaultPeriod($period);
         $this->dateFrom = '';
         $this->dateTo = '';
-        $this->dispatch('finance-period-changed');
+        $this->dispatchFinancePeriodChanged();
         $this->loadStatement();
     }
 
     public function applyFilters(): void
     {
         $this->applyCustomDateRangeOrNotify(function (): void {
-            $this->dispatch('finance-period-changed');
+            $this->dispatchFinancePeriodChanged();
             $this->loadStatement();
         });
     }
@@ -150,8 +150,18 @@ class IncomeStatement extends Page
     {
         $this->dateFrom = '';
         $this->dateTo = '';
-        $this->dispatch('finance-period-changed');
+        $this->dispatchFinancePeriodChanged();
         $this->loadStatement();
+    }
+
+    private function dispatchFinancePeriodChanged(): void
+    {
+        $this->dispatch(
+            'finance-period-changed',
+            period: $this->period,
+            dateFrom: $this->dateFrom !== '' ? $this->dateFrom : null,
+            dateTo: $this->dateTo !== '' ? $this->dateTo : null,
+        );
     }
 
     public function setDisplayCurrency(string $currency): void

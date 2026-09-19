@@ -67,17 +67,18 @@ describe('IncomeStatementPeriodResolver', function () {
 
 describe('TransactionsTableDateRangeResolver', function () {
 
-    it('resolves daily / weekly / monthly / all independently of statement period', function (): void {
+    it('resolves weekly / monthly / yearly / all from statement sync values', function (): void {
         $resolver = new TransactionsTableDateRangeResolver;
 
-        $daily = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'daily'));
         $weekly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'weekly'));
         $monthly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'monthly'));
+        $yearly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'yearly'));
         $all = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'all'));
 
-        expect($daily[0]->toDateString())->toBe('2026-05-13')
-            ->and($weekly[0]->toDateString())->toBe('2026-05-11')
+        expect($weekly[0]->toDateString())->toBe('2026-05-11')
             ->and($monthly[0]->toDateString())->toBe('2026-05-01')
+            ->and($yearly[0]->toDateString())->toBe('2026-01-01')
+            ->and($yearly[1]->toDateString())->toBe('2026-12-31')
             ->and($all)->toBeNull();
     });
 

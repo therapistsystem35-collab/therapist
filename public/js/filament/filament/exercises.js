@@ -188,7 +188,11 @@ window.physioExercisesPage = function (options) {
         editModalOpen: false,
         editSubmitting: false,
         editingExerciseIdLocal: null,
+        createExerciseDraftRestored: false,
+        createExerciseDraftNote: '',
         createExerciseDraftHadAttachments: false,
+        editExerciseDraftRestored: false,
+        editExerciseDraftNote: '',
         editDraft: emptyEditDraft(),
         loadingList: false,
         openCreateExerciseModal: function () {
@@ -279,7 +283,6 @@ window.physioExercisesPage = function (options) {
             : null,
         libraryFetchSeq: 0,
         _filterTimer: null,
-        _navRefreshTimer: null,
         init() {
             var self = this;
 
@@ -353,14 +356,10 @@ window.physioExercisesPage = function (options) {
             this.$watch('selectedDifficulty', schedule);
             this.$watch('librarySource', schedule);
             this.$watch('activeStatus', schedule);
-            document.addEventListener('livewire:navigated', function () {
-                if (self._navRefreshTimer) {
-                    clearTimeout(self._navRefreshTimer);
-                }
-                self._navRefreshTimer = setTimeout(function () {
-                    self.refreshLibraryFromJson(true, false);
-                }, 50);
-            });
+            // Do not refresh on livewire:navigated — that event also fires on the
+            // navigation that mounts this page, and a racing empty JSON response
+            // wiped the server-seeded library (blank grid until hard refresh).
+            // Creates/filters already call refreshLibraryFromJson explicitly.
             if (self.detailsMode) {
                 var usageFilterKeys = [
                     'search',
@@ -470,6 +469,18 @@ window.physioExercisesPage = function (options) {
                     : Array.isArray(payload.data)
                       ? payload.data
                       : [];
+                // Guard: never replace a populated library with a suspicious empty
+                // payload when no filters are active (SPA race / transient API blip).
+                if (
+                    !append &&
+                    rows.length === 0 &&
+                    Array.isArray(this.exercises) &&
+                    this.exercises.length > 0 &&
+                    typeof this.hasActiveFilters === 'function' &&
+                    !this.hasActiveFilters()
+                ) {
+                    return;
+                }
                 if (append) {
                     this.exercises = this.exercises.concat(rows);
                 } else {

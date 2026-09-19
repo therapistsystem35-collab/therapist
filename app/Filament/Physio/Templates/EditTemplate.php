@@ -27,8 +27,7 @@ use Throwable;
 /**
  * Custom template create/edit page.
  *
- * Remaining bulk is SurveyJS designer chrome + locked-field messaging (UI-only).
- * Persistence/orchestration is via TemplateService.
+ * Forms-style card builder chrome; persistence via TemplateService.
  * Field-row + preview presentation live in ManagesTemplateDesignerFields /
  * ManagesTemplateSurveyPreview.
  */
@@ -192,11 +191,6 @@ class EditTemplate extends Page
         $this->fillFromTemplate($template);
         $this->notifySuccess($message);
 
-        $this->dispatch('template-survey-designer-reset', [
-            'schema' => $this->designerSurveySchema(),
-            'lockedIds' => $this->designerLockedFieldIds(),
-        ]);
-
         if ($wasCreate) {
             $editUrl = static::getUrl([
                 'template_id' => EncryptedId::encode((int) $template->id),
@@ -272,11 +266,6 @@ class EditTemplate extends Page
             $this->newTemplate_appliesToSession = false;
             $this->newTemplate_fields = [];
         }
-
-        $this->dispatch('template-survey-designer-reset', [
-            'schema' => $this->designerSurveySchema(),
-            'lockedIds' => $this->designerLockedFieldIds(),
-        ]);
 
         $this->notifySuccess('Unsaved changes discarded.');
     }

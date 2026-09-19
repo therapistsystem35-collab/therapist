@@ -6,26 +6,63 @@
 
     <div
         class="exercises-page"
-        x-data="Object.assign(physioExercisesPage({
-                initialRows: @js($this->libraryRows),
-                initialMeta: @js($this->libraryMeta),
-                initialStats: @js($this->libraryStats),
-                libraryJsonUrl: @js(route('physio.api.exercises')),
-                bodyAreaPresets: @js($this->getBodyAreaOptions()),
-                targetMusclePresets: @js($this->getTargetMuscleOptions()),
-                difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
-                enableCreateExerciseDraft: true,
-            }), {
+        x-data="Object.assign(
+            (typeof window.physioExercisesPage === 'function'
+                ? physioExercisesPage({
+                    initialRows: @js($this->libraryRows),
+                    initialMeta: @js($this->libraryMeta),
+                    initialStats: @js($this->libraryStats),
+                    libraryJsonUrl: @js(route('physio.api.exercises')),
+                    bodyAreaPresets: @js($this->getBodyAreaOptions()),
+                    targetMusclePresets: @js($this->getTargetMuscleOptions()),
+                    difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
+                    enableCreateExerciseDraft: true,
+                })
+                : {
+                    exercises: @js($this->libraryRows),
+                    loadingList: false,
+                    get filteredExercises() { return this.exercises || []; },
+                    get visibleFilteredExercises() { return this.filteredExercises; },
+                    get hasMoreFilteredExercises() { return false; },
+                    get libraryStats() {
+                        return @js($this->libraryStats);
+                    },
+                    formatBodyAreaLabel(v) { return v || ''; },
+                    formatTargetMuscleLabel(v) { return v || ''; },
+                    formatDifficultyLabel(v) { return v || ''; },
+                    openCreateExerciseModal() {},
+                    openEditModal() {},
+                    loadMore() {},
+                    clearFilters() {},
+                    hasActiveFilters() { return false; },
+                    init() {
+                        console.warn('[TheraLink] physioExercisesPage missing on boot — hard refresh if the library looks empty.');
+                    },
+                }),
+            {
                 createModalOpen: false,
                 createSubmitting: false,
+                createExerciseDraftRestored: false,
+                createExerciseDraftNote: '',
                 createExerciseDraftHadAttachments: false,
                 editModalOpen: false,
                 editSubmitting: false,
-            })"
+                editExerciseDraftRestored: false,
+                editExerciseDraftNote: '',
+            }
+        )"
         x-on:close-create-exercise-modal.window="createModalOpen = false; typeof createExerciseDraftHandleSaved === 'function' && createExerciseDraftHandleSaved($wire)"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="refreshLibraryFromJson(false, false, true)"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('exercises', (createModalOpen || editModalOpen))"
+        x-init="
+            document.querySelectorAll('body > .tl-modal-overlay.exercise-create-overlay, body > .tm-overlay.exercise-create-overlay').forEach((el) => el.remove());
+            document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
+                if (overlay.querySelector('#create-physio-exercise-title, #physio-edit-exercise-library-title')) {
+                    overlay.remove();
+                }
+            });
+        "
     >
         <div wire:ignore class="exercises-page__library-island">
         <header class="exercises-page__header">
@@ -64,7 +101,6 @@
                     }"
                 >
                     <div class="exercise-card-image" x-bind:class="{ 'exercise-card-image--has-cover': !!exercise.cover_url }">
-                        <span class="exercise-card-watermark" x-show="exercise.is_default" x-cloak>Default</span>
                         <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
                         <template x-if="exercise.cover_url">
                             <x-loading.image
@@ -93,10 +129,8 @@
                         </div>
 
                         <div class="exercise-tags">
-                            <span class="exercise-tag exercise-tag--default-library" x-show="exercise.is_default" x-cloak>Default library</span>
                             <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
                             <span class="exercise-tag" x-show="exercise.body_area" x-text="formatBodyAreaLabel(exercise.body_area)"></span>
-                            <span class="exercise-tag difficulty-tag" x-show="exercise.difficulety_klevel" x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
                             <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></span>
                         </div>
                     </div>

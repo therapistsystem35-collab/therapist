@@ -57,6 +57,7 @@ it('creates a custom template with normalized field definitions from the consoli
         ->test(EditTemplate::class)
         ->assertSee('Back to templates', false)
         ->assertSeeHtml('template-builder-back')
+        ->assertSeeHtml('tpl-forms-canvas')
         ->assertSeeHtml(\App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio'))
         ->set('newTemplate_name', 'follow-up checklist')
         ->set('newTemplate_fields', [
@@ -462,6 +463,33 @@ it('does not persist form answers when preview complete is valid', function (): 
 
     expect(FormAnswer::query()->count())->toBe($answersBefore)
         ->and(FormEntry::query()->count())->toBe($entriesBefore);
+});
+
+it('duplicates a question in the builder draft', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'uid' => 'abc123',
+                'label' => 'Pain today',
+                'type' => TemplateFieldType::Text->value,
+                'required' => true,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('duplicateField', 0)
+        ->assertCount('newTemplate_fields', 2)
+        ->assertSet('newTemplate_fields.0.label', 'Pain today')
+        ->assertSet('newTemplate_fields.1.label', 'Pain today (copy)')
+        ->assertSet('newTemplate_fields.1.id', null)
+        ->assertSet('newTemplate_fields.1.required', true);
 });
 
 it('creates a template from surveyjs form json', function (): void {

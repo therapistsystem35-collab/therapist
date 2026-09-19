@@ -332,12 +332,12 @@
 }
 
 /*
- * CSS Grid rows: equal-height cards per row, 4 columns max on large screens.
+ * CSS Grid rows: equal-height cards per row; denser on wide screens.
  */
 .exercise-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
     width: 100%;
 }
 
@@ -356,6 +356,12 @@
 @media (min-width: 1024px) {
     .exercise-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1280px) {
+    .exercise-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 
@@ -396,8 +402,8 @@
     height: 100%;
     background: #fff;
     border: 1px solid #eee;
-    border-radius: 10px;
-    padding: 10px;
+    border-radius: 9px;
+    padding: 8px;
     transition: 0.2s;
     width: 100%;
 }
@@ -418,15 +424,15 @@
 
 .exercise-card-image {
     position: relative;
-    aspect-ratio: 5 / 4;
+    aspect-ratio: 4 / 3;
     width: 100%;
     height: auto;
-    border-radius: 10px;
+    border-radius: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     background: #f9fafb;
     border: 1px solid #e5e7eb;
     overflow: hidden;
@@ -488,9 +494,9 @@
 }
 
 .exercise-card-image-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 14px;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
     display: grid;
     place-items: center;
     background: #eef5fa;
@@ -499,8 +505,8 @@
 }
 
 .exercise-card-image-icon svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     fill: #1a6b9e;
 }
 
@@ -514,8 +520,8 @@
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
-    margin-top: 8px;
-    gap: 6px;
+    margin-top: 6px;
+    gap: 5px;
 }
 
 .exercise-card-top {
@@ -524,7 +530,7 @@
 
 .exercise-name {
     margin: 0;
-    font-size: var(--physio-font-base);
+    font-size: var(--physio-font-sm);
     font-weight: 700;
     color: #0f172a;
     line-height: 1.3;
@@ -695,9 +701,9 @@ html[data-theme='dark'] .fi-panel-physio .exercise-tag--inactive {
 
 .exercise-card-actions {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     margin-top: auto;
-    padding-top: 8px;
+    padding-top: 6px;
 }
 
 .assign-btn,
@@ -1082,19 +1088,19 @@ a.exercise-card-btn {
 
 @media (max-width: 767px) {
     .exercise-card {
-        padding: 16px;
+        padding: 12px;
         border-radius: var(--physio-radius-card, 0.875rem);
     }
 
     .exercise-name {
-        font-size: 1rem;
+        font-size: 0.9375rem;
         line-height: 1.35;
     }
 
     .exercise-card-actions {
         flex-direction: column;
         gap: 8px;
-        padding-top: 12px;
+        padding-top: 10px;
     }
 
     .exercise-card-actions .pcd-btn {

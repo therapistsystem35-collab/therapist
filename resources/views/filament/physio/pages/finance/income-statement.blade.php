@@ -492,7 +492,11 @@
                 x-transition:leave-start="is-view-panel-leave-start"
                 x-transition:leave-end="is-view-panel-leave-end"
             >
-                @livewire(\App\Filament\Physio\Livewire\IncomeStatementTransactionsTable::class, key('income-statement-transactions'))
+                @livewire(\App\Filament\Physio\Livewire\IncomeStatementTransactionsTable::class, [
+                    'statementPeriod' => $period,
+                    'statementDateFrom' => $dateFrom !== '' ? $dateFrom : null,
+                    'statementDateTo' => $dateTo !== '' ? $dateTo : null,
+                ], key('income-statement-transactions'))
 
                 <div x-cloak x-show="activeView === 'manage'">
                     @include('filament.physio.pages.finance.partials.categories-section')

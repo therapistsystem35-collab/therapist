@@ -18,6 +18,9 @@
             createExerciseSubmitting: false,
             newExerciseModalOpen: false,
             newExerciseSubmitting: false,
+            newExerciseDraftHadAttachments: false,
+            sessionCreateExerciseDraftRestored: false,
+            sessionCreateExerciseDraftNote: '',
             openAddExerciseModal(skipReset = false) {
                 this.createExerciseSubmitting = false;
                 this.createExerciseModalOpen = true;
@@ -67,7 +70,12 @@
             newExerciseModalOpen: false,
             newExerciseSubmitting: false,
             newExerciseDraftHadAttachments: false,
+            sessionCreateExerciseDraftRestored: false,
+            sessionCreateExerciseDraftNote: '',
             init() {
+                if (typeof window.theralinkModalDraftMixin !== 'function') {
+                    return;
+                }
                 Object.assign(this, window.theralinkModalDraftMixin({
                     prefix: 'addExercise',
                     key: `modal-add-session-exercise:${boundSessionId}`,

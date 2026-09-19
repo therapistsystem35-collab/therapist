@@ -532,3 +532,17 @@ it('does not include session usage from other therapists injuries on exercise de
         ->assertOk()
         ->assertJsonPath('stats.total', 1);
 });
+
+it('embeds exercises.js in page content for wire:navigate (not footer-only push)', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->assertSee('js/filament/filament/exercises.js', false)
+        ->assertSee('data-navigate-once', false)
+        ->assertSee('createExerciseDraftRestored', false)
+        ->assertSee('createSubmitting', false)
+        ->assertSee('physioExercisesPage', false);
+});

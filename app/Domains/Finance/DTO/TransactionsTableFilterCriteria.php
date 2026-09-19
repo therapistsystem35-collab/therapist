@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Finance\DTO;
 
 /**
- * Transactions-table filter inputs (independent of statement $period).
+ * Transactions-table filter inputs (mirrors statement period sync).
  */
 final readonly class TransactionsTableFilterCriteria
 {

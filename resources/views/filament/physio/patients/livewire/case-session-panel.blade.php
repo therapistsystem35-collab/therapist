@@ -68,6 +68,8 @@
                 if (
                     overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')
                     || overlay.querySelector('#add-session-exercise-title, #create-session-exercise-title, #session-add-payment-title, #session-edit-title')
+                    || overlay.classList.contains('exercise-create-overlay')
+                    || overlay.querySelector('#create-physio-exercise-title, #physio-edit-exercise-library-title')
                 ) {
                     overlay.remove();
                 }

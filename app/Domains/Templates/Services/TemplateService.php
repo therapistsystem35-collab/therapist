@@ -362,6 +362,7 @@ class TemplateService
     {
         return [
             'id' => null,
+            'uid' => bin2hex(random_bytes(8)),
             'label' => '',
             'type' => TemplateFieldType::Text->value,
             'required' => false,

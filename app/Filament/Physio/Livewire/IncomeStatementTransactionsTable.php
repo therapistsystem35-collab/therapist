@@ -26,10 +26,18 @@ final class IncomeStatementTransactionsTable extends Component
         $this->categoryService = $categoryService;
     }
 
-    public function mount(): void
-    {
+    public function mount(
+        ?string $statementPeriod = null,
+        ?string $statementDateFrom = null,
+        ?string $statementDateTo = null,
+    ): void {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
         $this->mountIncomeStatementTransactions();
+        $this->syncFromStatementPeriod(
+            $statementPeriod ?? 'monthly',
+            $statementDateFrom,
+            $statementDateTo,
+        );
     }
 
     public function updated(string $propertyName): void
