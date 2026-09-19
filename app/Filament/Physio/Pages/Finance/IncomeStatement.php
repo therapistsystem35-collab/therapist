@@ -466,7 +466,7 @@ class IncomeStatement extends Page
             'periodRangeLabel' => $this->formatPeriodRangeLabel(
                 ...app(IncomeStatementPeriodResolver::class)->resolveDateRange($this->statementPeriodCriteria()),
             ),
-            'allCategoriesByType' => $this->buildAllCategoriesByType(),
+            'allCategoriesByType' => $this->categoryService->optionsGroupedByType($this->resolveTherapistId()),
         ]);
     }
 
@@ -554,7 +554,7 @@ class IncomeStatement extends Page
         $this->dispatch(
             'finance-categories-changed',
             type: $type->value,
-            allCategoriesByType: $this->buildAllCategoriesByType(),
+            allCategoriesByType: $this->categoryService->optionsGroupedByType($this->resolveTherapistId()),
             deletedCategoryId: $deletedCategoryId,
         );
     }
@@ -567,24 +567,5 @@ class IncomeStatement extends Page
     protected function resolveLbpRate(): float
     {
         return (float) (auth()->user()?->therapistProfile?->lbp_rate ?? 90000.0);
-    }
-
-    /**
-     * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
-     */
-    protected function buildAllCategoriesByType(): array
-    {
-        $therapistId = $this->resolveTherapistId();
-
-        return [
-            'income' => $this->categoryService->listForTherapist($therapistId, TransactionType::Income)
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
-            'expense' => $this->categoryService->listForTherapist($therapistId, TransactionType::Expense)
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
-        ];
     }
 }

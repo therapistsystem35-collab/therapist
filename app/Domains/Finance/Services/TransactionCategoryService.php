@@ -23,6 +23,25 @@ class TransactionCategoryService
         return $this->categoryRepository->listForTherapist($therapistId, $type);
     }
 
+    /**
+     * Compact id/name options for income-statement forms and Alpine category pickers.
+     *
+     * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
+     */
+    public function optionsGroupedByType(int $therapistId): array
+    {
+        return [
+            'income' => $this->listForTherapist($therapistId, TransactionType::Income)
+                ->map(fn (TransactionCategory $c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+            'expense' => $this->listForTherapist($therapistId, TransactionType::Expense)
+                ->map(fn (TransactionCategory $c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+        ];
+    }
+
     public function findById(int $id): ?TransactionCategory
     {
         return $this->categoryRepository->findById($id);

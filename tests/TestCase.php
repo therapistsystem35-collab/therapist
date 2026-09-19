@@ -14,12 +14,12 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Safety guard — abort if tests are about to run against the dev database.
-        // Tests must ONLY run against therapist_testing / therapist_testing_iso, never therapist.
+        // Allowed: therapist_testing, therapist_testing_iso, and ParaTest clones
+        // (therapist_testing_test_1, …). Never plain `therapist`.
         // Skipped on CI where phpunit.xml + the workflow Postgres service are authoritative.
         if (! getenv('GITHUB_ACTIONS')) {
-            $currentDb = config('database.connections.pgsql.database');
-            $allowed = ['therapist_testing', 'therapist_testing_iso'];
-            if (! in_array($currentDb, $allowed, true)) {
+            $currentDb = (string) config('database.connections.pgsql.database');
+            if (! $this->isAllowedLocalTestingDatabase($currentDb)) {
                 throw new RuntimeException(
                     "DANGER: Tests are running against the '{$currentDb}' database, not a testing database. ".
                     'Run tests with: docker compose exec app php artisan test'
@@ -64,5 +64,26 @@ abstract class TestCase extends BaseTestCase
                 },
             );
         }
+    }
+
+    /**
+     * Local Docker safety: only testing DBs (and Laravel ParallelTesting clones).
+     */
+    protected function isAllowedLocalTestingDatabase(string $database): bool
+    {
+        $bases = ['therapist_testing', 'therapist_testing_iso'];
+
+        if (in_array($database, $bases, true)) {
+            return true;
+        }
+
+        // ParaTest token DBs: therapist_testing_test_1, therapist_testing_iso_test_2, …
+        foreach ($bases as $base) {
+            if (preg_match('/^'.preg_quote($base, '/').'_test_\d+$/', $database) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

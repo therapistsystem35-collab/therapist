@@ -22,7 +22,7 @@
         <div class="subscription-plans-page__grid subscription-plans-page__addons-grid">
             @foreach ($this->addons as $addon)
                 @php
-                    $addonRow = \App\Filament\Admin\Pages\SubscriptionPlans::addonToRowPayload($addon);
+                    $addonRow = \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::addonToRowPayload($addon);
                     $isActive = (bool) $addon->is_active;
                     $stateBadge = $isActive ? 'success' : 'neutral';
                     $stateLabel = $isActive ? 'Active' : 'Inactive';

@@ -15,9 +15,9 @@ use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -43,6 +43,7 @@ class AdminPatientService
 
     public function __construct(
         private readonly AdminPatientRepository $repository,
+        private readonly PhysioPatientListRepository $physioPatientListRepository,
         private readonly PatientSearchService $patientSearchService,
         private readonly PatientService $patientService,
         private readonly PatientRelationshipGuardRepository $guardRepository,
@@ -239,11 +240,7 @@ class AdminPatientService
             return $this->searchUsersByPhoneOnly($searchPhone, $criteria);
         }
 
-        $candidates = User::query()
-            ->where('role', UserRole::Patient)
-            ->get();
-
-        $matches = $candidates->filter(function (User $user) use (
+        $matches = $this->physioPatientListRepository->searchDirectoryUsers(
             $searchPhone,
             $searchFirst,
             $searchLast,
@@ -251,18 +248,8 @@ class AdminPatientService
             $searchEmail,
             $hasPhone,
             $hasName,
-        ): bool {
-            return $this->userMatches(
-                $user,
-                $searchPhone,
-                $searchFirst,
-                $searchLast,
-                $searchDob,
-                $searchEmail,
-                $hasPhone,
-                $hasName,
-            );
-        });
+            self::MAX_SEARCH_RESULTS + 1,
+        );
 
         $matches = $matches->sortByDesc(function (User $user) use (
             $searchPhone,
@@ -312,60 +299,6 @@ class AdminPatientService
                 ->map(fn (User $user): array => $this->buildSearchResult($user))
                 ->all(),
         ];
-    }
-
-    private function userMatches(
-        User $user,
-        string $searchPhone,
-        string $searchFirst,
-        string $searchLast,
-        string $searchDob,
-        string $searchEmail,
-        bool $hasPhone,
-        bool $hasName,
-    ): bool {
-        $matchCount = 0;
-
-        if ($hasPhone) {
-            $stored = $this->storedPhoneComparable($user);
-
-            if ($stored !== ''
-                && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
-            ) {
-                $matchCount++;
-            }
-        }
-
-        if ($hasName) {
-            $firstOk = str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst);
-            $lastOk = str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast);
-
-            if ($firstOk && $lastOk) {
-                $matchCount++;
-            }
-        } elseif ($searchFirst !== '') {
-            if (str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst)) {
-                $matchCount++;
-            }
-        } elseif ($searchLast !== '') {
-            if (str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast)) {
-                $matchCount++;
-            }
-        }
-
-        if ($searchDob !== '' && $user->date_of_birth !== null) {
-            if ($user->date_of_birth->format('Y-m-d') === $searchDob) {
-                $matchCount++;
-            }
-        }
-
-        if ($searchEmail !== '' && $user->email !== null && $user->email !== '') {
-            if (str_contains(mb_strtolower((string) $user->email), $searchEmail)) {
-                $matchCount++;
-            }
-        }
-
-        return $matchCount >= 1;
     }
 
     private function userScore(
@@ -428,15 +361,28 @@ class AdminPatientService
      */
     private function searchUsersByPhoneOnly(string $searchPhone, array $criteria): array
     {
-        $baseQuery = User::query()->where('role', UserRole::Patient);
-        $query = clone $baseQuery;
+        $baseQuery = $this->physioPatientListRepository->directoryCandidateQuery();
+        $query = (clone $baseQuery)->select([
+            'id',
+            'first_name',
+            'middle_name',
+            'last_name',
+            'phone',
+            'phone_normalized',
+            'email',
+            'date_of_birth',
+            'gender',
+            'role',
+        ]);
         UserPhoneComparableQuery::applyPartialComparableMatch($query, $searchPhone);
 
-        $matches = $query->get();
+        $matches = $query->limit(self::MAX_SEARCH_RESULTS + 1)->get();
 
         if ($matches->isEmpty()) {
             // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
-            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone);
+            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone)
+                ->take(self::MAX_SEARCH_RESULTS + 1)
+                ->values();
         }
 
         $matches = $matches->sortByDesc(

@@ -5,7 +5,7 @@
 
     @php
         $planRowPayload = static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array => (
-            \App\Filament\Admin\Pages\SubscriptionPlans::planToRowPayload($plan)
+            \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::planToRowPayload($plan)
         );
 
         $subscriptionPlanRowsById = $this->plans

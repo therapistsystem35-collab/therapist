@@ -8,8 +8,6 @@ use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\DTO\Patient\PatientPhoneDuplicateResult;
 use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Applies {@see CheckPatientPhoneDuplicateAction} results onto Livewire
@@ -30,7 +28,7 @@ trait AppliesPatientPhoneDuplicateResult
     ): bool {
         $result = app(CheckPatientPhoneDuplicateAction::class)->execute(
             new CheckPatientPhoneDuplicateData(
-                phone: (string) $this->addForm_phone,
+                phone: (string) ($this->addForm_phone ?? ''),
                 forDirectCreate: $forDirectCreate,
                 audience: $audience,
                 therapistUserId: $therapistUserId,
@@ -41,16 +39,12 @@ trait AppliesPatientPhoneDuplicateResult
     }
 
     /**
-     * @return bool true when blocked
+     * @return bool true when blocked (caller should abort the create path)
      */
     private function applyPatientPhoneDuplicateResult(PatientPhoneDuplicateResult $result): bool
     {
         if (! $result->blocked) {
             return false;
-        }
-
-        if ($result->shouldForgetPatientUserListCache) {
-            Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
         }
 
         $this->addError($result->errorField, $result->message);

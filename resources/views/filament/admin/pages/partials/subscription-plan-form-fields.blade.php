@@ -1,7 +1,7 @@
 @php
     /** @var string $wirePrefix e.g. createData or editData */
     /** @var string $idPrefix e.g. sp-create or sp-edit */
-    $C = \App\Filament\Admin\Pages\SubscriptionPlans::planFieldConstraints();
+    $C = \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::planFieldConstraints();
 
     $limitFields = [
         [

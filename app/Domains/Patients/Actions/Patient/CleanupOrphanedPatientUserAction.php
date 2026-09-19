@@ -8,9 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Soft-deletes a patient user when they have no remaining active
@@ -57,8 +55,6 @@ class CleanupOrphanedPatientUserAction
             $identitySnapshot,
             ['reason' => 'no_remaining_patient_or_guardian_links'],
         );
-
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
     }
 
     private function userHasGuardianLinks(int $userId): bool

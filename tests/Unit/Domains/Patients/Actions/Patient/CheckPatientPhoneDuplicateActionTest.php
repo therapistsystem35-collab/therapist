@@ -59,7 +59,6 @@ it('blocks physio createNewPatient when the phone belongs to an existing user', 
 
     expect($result->blocked)->toBeTrue()
         ->and($result->shouldResetSearchState)->toBeTrue()
-        ->and($result->shouldForgetPatientUserListCache)->toBeTrue()
         ->and($result->message)->toContain('already exists in the system');
 });
 

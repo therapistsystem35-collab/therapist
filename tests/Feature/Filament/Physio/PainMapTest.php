@@ -103,14 +103,14 @@ describe('Pain map artwork consistency', function (): void {
 });
 
 describe('Pain map click handler wiring', function (): void {
-    it('renders production overlay markup inside a wire:click.stop dialog', function (): void {
+    it('renders production overlay markup inside an x-on:click.stop dialog', function (): void {
         $fixture = painMapFixture();
         $this->actingAs($fixture['user']);
 
         Livewire::withQueryParams(painMapQueryParams($fixture))
             ->test(PatientCaseDetail::class)
             ->call('openPainMapModal')
-            ->assertSeeHtml('wire:click.stop')
+            ->assertSeeHtml('x-on:click.stop')
             ->assertSeeHtml('id="pain-map-overlay"')
             ->assertSeeHtml('id="pain-map-image"')
             ->assertSeeHtml('class="pcd-pain-map-editor__markers"')

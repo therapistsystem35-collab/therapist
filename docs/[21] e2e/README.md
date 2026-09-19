@@ -11,4 +11,4 @@ This folder is the source of truth for **how we introduce E2E without breaking t
 
 **Current status:** Phases 0–10 complete — Browser E2E on PR after Feature (`tests.yml` `e2e` job), Playwright cache, 375px login/case smokes. Shards deferred until suite &gt; ~10m.
 
-**Existing automated tests (do not replace):** Pest Unit + Feature (`tests/Unit`, `tests/Feature`), CI job `./vendor/bin/pest --testsuite=Unit --testsuite=Feature` in `.github/workflows/tests.yml`.
+**Existing automated tests (do not replace):** Pest Unit + Feature (`tests/Unit`, `tests/Feature`). CI runs them as parallel jobs (`Unit (parallel)` / `Feature (parallel)`) in `.github/workflows/tests.yml` — Browser/Playwright is not in CI yet.

@@ -12,14 +12,12 @@ use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Services\PatientSearchService;
 use App\Filament\Concerns\AppliesPatientPhoneDuplicateResult;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -190,17 +188,6 @@ trait ManagesAddPatientCreate
             throw $exception;
         }
 
-        // Belt-and-braces invalidation of the system-wide patient-user
-        // list cache. The authoritative invalidation lives at the
-        // service layer (PatientService::createForTherapist forgets the
-        // same key after the transaction commits), but explicitly
-        // forgetting it here too costs one Redis DEL and guarantees
-        // that even if a future refactor inadvertently removes the
-        // service-level forget, the very next Add Patient search by
-        // ANY therapist on this page still observes the new row
-        // instead of waiting out the 2 min TTL.
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
-
         $this->closeAddModal();
 
         Notification::make()
@@ -272,8 +259,6 @@ trait ManagesAddPatientCreate
 
             throw $exception;
         }
-
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
         $this->closeAddModal();
 

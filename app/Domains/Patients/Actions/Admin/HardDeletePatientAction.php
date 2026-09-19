@@ -7,7 +7,6 @@ namespace App\Domains\Patients\Actions\Admin;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Storage\Support\PatientDocumentStorage;
@@ -15,7 +14,6 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -100,10 +98,9 @@ class HardDeletePatientAction
             $this->cleanupDocumentObjects($user, $adminUserId);
 
             $user->forceDelete();
-        });
+        }        );
 
         AdminPatientListCacheInvalidator::forget();
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
     }
 
     /**

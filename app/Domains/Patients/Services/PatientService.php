@@ -264,14 +264,10 @@ class PatientService
         //     the patients list page can never disagree after a
         //     mutation, even though a newly created row only changes
         //     the active number.
-        //   * System-wide patient user list (2 min TTL) — any therapist
-        //     opening the Add Patient search modal must immediately see
-        //     a newly created user, not wait out the TTL.
         //   * Admin dashboard patient stats/total count (60s TTL) — keep
         //     admin list metrics in sync after physio-side creates.
         Cache::forget(PatientCaseMetricsRepository::openCaseCountKey((int) $patient->therapist_id));
         Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey((int) $patient->therapist_id));
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
         PhysioPatientListCacheInvalidator::forgetForTherapist((int) $patient->therapist_id);
 

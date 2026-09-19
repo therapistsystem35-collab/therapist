@@ -9,7 +9,6 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
@@ -89,7 +88,6 @@ class UnlinkPatientFromTherapistAction
 
         Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
         Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
         PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
 

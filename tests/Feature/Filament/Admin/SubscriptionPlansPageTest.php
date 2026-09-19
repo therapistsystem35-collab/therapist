@@ -7,6 +7,7 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SubscriptionPlans;
@@ -573,7 +574,7 @@ it('prefills Starter feature toggles when opening the edit plan modal', function
         ->call('openEditPlan', (int) $plan->id)
         ->assertSet('editData.features', $expectedFeatures);
 
-    $rowPayload = SubscriptionPlans::planToRowPayload($plan->fresh());
+    $rowPayload = SubscriptionPlanFormMapper::planToRowPayload($plan->fresh());
 
     expect($rowPayload['features'])->toEqual($expectedFeatures)
         ->and($expectedFeatures['automation_enabled'])->toBeFalse()
@@ -613,7 +614,7 @@ it('persists feature changes submitted from the edit plan client payload', funct
             ['automation_enabled' => true],
         ),
     ]);
-    $basePayload = SubscriptionPlans::planToEditFormData($plan);
+    $basePayload = SubscriptionPlanFormMapper::planToEditFormData($plan);
     $updatedFeatures = [
         'automation_enabled' => false,
         'analytics_exports_enabled' => false,
@@ -689,7 +690,7 @@ it('busts FeatureAccessService plan cache after a real edit-plan save', function
     );
 
     $clientPayload = array_merge(
-        SubscriptionPlans::planToEditFormData($plan),
+        SubscriptionPlanFormMapper::planToEditFormData($plan),
         [
             'features' => array_merge(
                 SubscriptionPlanFeatureCatalog::starterFeatures(),

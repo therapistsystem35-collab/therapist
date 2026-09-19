@@ -14,6 +14,7 @@ use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -211,7 +212,7 @@ class PlanDetails extends Page
         $this->authorize('update', $plan);
 
         $this->editingPlanId = (int) $plan->id;
-        $this->editData = SubscriptionPlans::planToEditFormData($plan);
+        $this->editData = SubscriptionPlanFormMapper::planToEditFormData($plan);
 
         $this->resetErrorBag();
     }
@@ -265,7 +266,7 @@ class PlanDetails extends Page
 
         $this->authorize('update', $plan);
 
-        $this->editData = SubscriptionPlans::normalizeDurationDaysFields($this->editData);
+        $this->editData = SubscriptionPlanFormMapper::normalizeDurationDaysFields($this->editData);
 
         try {
             $this->validate($this->editOnlyRules());
@@ -274,7 +275,7 @@ class PlanDetails extends Page
             throw $e;
         }
 
-        $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlans::normalizeStorageFields($this->editData));
+        $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlanFormMapper::normalizeStorageFields($this->editData));
 
         $this->planService->updatePlan($this->editingPlanId, $dto);
 
@@ -320,7 +321,7 @@ class PlanDetails extends Page
 
     protected function rules(): array
     {
-        $c = SubscriptionPlans::planFieldConstraints();
+        $c = SubscriptionPlanFormMapper::planFieldConstraints();
         $editingId = $this->planId;
 
         $shared = [
@@ -332,7 +333,7 @@ class PlanDetails extends Page
             'is_active' => ['boolean'],
         ];
 
-        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
             $shared[$field] = ['boolean'];
         }
 
@@ -352,7 +353,7 @@ class PlanDetails extends Page
             }
         };
 
-        return array_merge($rules, SubscriptionPlans::durationDaysRulesFor('editData'), $this->discountRules());
+        return array_merge($rules, SubscriptionPlanFormMapper::durationDaysRulesFor('editData'), $this->discountRules());
     }
 
     /**
@@ -376,7 +377,7 @@ class PlanDetails extends Page
             'createDiscountData.expiry_date' => ['nullable', 'date', 'after:today'],
         ];
 
-        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
             $rules['createDiscountData.'.$field] = ['boolean'];
         }
 
@@ -425,7 +426,7 @@ class PlanDetails extends Page
             'createDiscountData.expiry_date.after' => 'The expiry date must be in the future.',
             'createDiscountData.billing_periods.required' => 'Select at least one billing period for this discount.',
             'createDiscountData.is_active.active_exists' => 'This plan already has an active discount. Deactivate it before creating a new one.',
-        ] + SubscriptionPlans::durationDaysMessagesFor('editData');
+        ] + SubscriptionPlanFormMapper::durationDaysMessagesFor('editData');
     }
 
     private function formatMoney(float $amount): string
@@ -449,7 +450,7 @@ class PlanDetails extends Page
             'is_active' => 'active flag',
         ];
 
-        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
             $labels[$field] = str_replace('_', ' ', $field);
         }
 
@@ -464,7 +465,7 @@ class PlanDetails extends Page
         $out['createDiscountData.discount_value'] = 'discount value';
         $out['createDiscountData.expiry_date'] = 'expiry date';
         $out['createDiscountData.is_active'] = 'active flag';
-        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
             $out['createDiscountData.'.$field] = str_replace('_', ' ', $field);
         }
 
@@ -519,7 +520,7 @@ class PlanDetails extends Page
             'max_storage_gb' => 0,
             'desc' => '',
             'is_active' => true,
-        ], SubscriptionPlans::billingPeriodDefaults(), SubscriptionPlans::durationDaysFieldDefaults());
+        ], SubscriptionPlanFormMapper::billingPeriodDefaults(), SubscriptionPlanFormMapper::durationDaysFieldDefaults());
     }
 
     public function createDiscount(): void
@@ -630,7 +631,7 @@ class PlanDetails extends Page
      */
     private function hasAnyBillingPeriod(array $data): bool
     {
-        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
             if ((bool) ($data[$field] ?? false)) {
                 return true;
             }
@@ -646,6 +647,6 @@ class PlanDetails extends Page
             'discount_value' => '',
             'is_active' => true,
             'expiry_date' => '',
-        ], SubscriptionPlans::billingPeriodDefaults());
+        ], SubscriptionPlanFormMapper::billingPeriodDefaults());
     }
 }

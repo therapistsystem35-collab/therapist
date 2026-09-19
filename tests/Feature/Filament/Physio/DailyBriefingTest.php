@@ -92,12 +92,11 @@ it('defers auto-open while referral gift popup is pending', function (): void {
     Carbon::setTestNow('2026-09-12 10:00:00');
 
     $user = dailyBriefingTherapist();
-    $this->actingAs($user);
-
-    $popup = Mockery::mock(TherapistSubscriptionPopupService::class);
-    $popup->shouldReceive('shouldShowReferralGift')->andReturn(true);
-    $popup->shouldReceive('resolveExpiryNotice')->andReturn(null);
-    $this->app->instance(TherapistSubscriptionPopupService::class, $popup);
+    $user->therapistProfile?->forceFill([
+        'referral_gift_granted_at' => now(),
+        'referral_gift_popup_acknowledged_at' => null,
+    ])->save();
+    $this->actingAs($user->fresh(['therapistProfile']));
 
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true)
@@ -111,20 +110,18 @@ it('arms pendingAutoOpen after higher-priority popups dismiss', function (): voi
     Carbon::setTestNow('2026-09-12 10:00:00');
 
     $user = dailyBriefingTherapist();
-    $this->actingAs($user);
-
-    $giftShowing = true;
-    $popup = Mockery::mock(TherapistSubscriptionPopupService::class);
-    $popup->shouldReceive('shouldShowReferralGift')->andReturnUsing(function () use (&$giftShowing): bool {
-        return $giftShowing;
-    });
-    $popup->shouldReceive('resolveExpiryNotice')->andReturn(null);
-    $this->app->instance(TherapistSubscriptionPopupService::class, $popup);
+    $user->therapistProfile?->forceFill([
+        'referral_gift_granted_at' => now(),
+        'referral_gift_popup_acknowledged_at' => null,
+    ])->save();
+    $this->actingAs($user->fresh(['therapistProfile']));
 
     $component = Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true);
 
-    $giftShowing = false;
+    app(TherapistSubscriptionPopupService::class)
+        ->acknowledgeReferralGift($user->fresh(['therapistProfile']));
+    $this->actingAs($user->fresh(['therapistProfile']));
 
     $component
         ->dispatch('referral-gift-popup-dismissed')

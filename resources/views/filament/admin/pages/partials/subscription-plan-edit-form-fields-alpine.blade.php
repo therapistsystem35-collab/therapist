@@ -1,6 +1,6 @@
 @php
     /** @var string $idPrefix e.g. sp-edit */
-    $C = \App\Filament\Admin\Pages\SubscriptionPlans::planFieldConstraints();
+    $C = \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::planFieldConstraints();
 
     $limitFields = [
         [

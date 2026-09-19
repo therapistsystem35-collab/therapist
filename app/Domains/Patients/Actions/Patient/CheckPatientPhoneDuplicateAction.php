@@ -16,7 +16,7 @@ use App\Domains\Users\Support\UserCredentialGuard;
  *
  * Audience rules intentionally diverge (product behaviour freeze):
  * - Physio: short-circuits when the phone is not reserved; reserved-but-missing
- *   user is a hard block with cache bust.
+ *   user is a hard block.
  * - Admin: only blocks when a normalised phone already maps to a users row;
  *   direct-create uses without-global-scopes link check against the selected therapist.
  */
@@ -51,7 +51,6 @@ class CheckPatientPhoneDuplicateAction
             return PatientPhoneDuplicateResult::blocked(
                 message: 'This phone number is already registered.',
                 shouldResetSearchState: true,
-                shouldForgetPatientUserListCache: true,
             );
         }
 
@@ -79,7 +78,6 @@ class CheckPatientPhoneDuplicateAction
         return PatientPhoneDuplicateResult::blocked(
             message: 'A patient with this phone number already exists in the system. Please search again and select them from the results.',
             shouldResetSearchState: true,
-            shouldForgetPatientUserListCache: true,
             existingUserId: (int) $existingUser->id,
         );
     }
@@ -116,7 +114,6 @@ class CheckPatientPhoneDuplicateAction
         return PatientPhoneDuplicateResult::blocked(
             message: 'A patient with this phone number already exists. Search again and select them from the results.',
             shouldResetSearchState: true,
-            shouldForgetPatientUserListCache: true,
             existingUserId: (int) $existingUser->id,
         );
     }

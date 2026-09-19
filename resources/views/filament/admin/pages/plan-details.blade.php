@@ -7,7 +7,7 @@
     @php
         $plan = $this->planForDisplay();
 
-        $planEditRow = \App\Filament\Admin\Pages\SubscriptionPlans::planToRowPayload($plan);
+        $planEditRow = \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::planToRowPayload($plan);
 
         $formatBillingPeriods = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $p): string {
             $periods = [];

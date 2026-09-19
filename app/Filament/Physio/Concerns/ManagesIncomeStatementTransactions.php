@@ -269,7 +269,7 @@ trait ManagesIncomeStatementTransactions
     public function saveTransaction(): void
     {
         [$currency, $lbpRate] = $this->resolveCurrencyContext();
-        $displayAmount = (float) $this->normalizeAmountInput($this->createData['amount']);
+        $displayAmount = (float) CurrencyHelper::normalizeAmountInput($this->createData['amount']);
         $this->createData['amount'] = (string) $displayAmount;
 
         try {
@@ -279,7 +279,7 @@ trait ManagesIncomeStatementTransactions
             throw $e;
         }
 
-        $storageAmount = $this->resolveStorageAmount($displayAmount, $currency, $lbpRate);
+        $storageAmount = CurrencyHelper::resolveStorageAmount($displayAmount, $currency, $lbpRate);
 
         if ($storageAmount < 0.01) {
             throw ValidationException::withMessages([
@@ -346,7 +346,7 @@ trait ManagesIncomeStatementTransactions
 
         $this->editingTransactionId = $id;
         [$currency, $lbpRate] = $this->resolveCurrencyContext();
-        $displayAmount = (float) $this->normalizeAmountInput((string) ($clientEditData['amount'] ?? ''));
+        $displayAmount = (float) CurrencyHelper::normalizeAmountInput((string) ($clientEditData['amount'] ?? ''));
         $clientEditData['amount'] = (string) $displayAmount;
         $this->editData = array_merge($this->defaultEditData(), $clientEditData);
 
@@ -357,7 +357,7 @@ trait ManagesIncomeStatementTransactions
             throw $e;
         }
 
-        $storageAmount = $this->resolveStorageAmount($displayAmount, $currency, $lbpRate);
+        $storageAmount = CurrencyHelper::resolveStorageAmount($displayAmount, $currency, $lbpRate);
 
         if ($storageAmount < 0.01) {
             throw ValidationException::withMessages([
@@ -535,7 +535,7 @@ trait ManagesIncomeStatementTransactions
             'transactions' => $transactions,
             'transactionsById' => $this->buildTransactionsByIdForClient($transactions, $displayCurrency, $lbpRate),
             'createCategories' => $createCategories,
-            'allCategoriesByType' => $this->buildAllCategoriesByType(),
+            'allCategoriesByType' => $this->categoryService->optionsGroupedByType($this->resolveTherapistId()),
             'displayCurrency' => $displayCurrency,
             'lbpRate' => $lbpRate,
             'currencySymbol' => $this->currencySymbol,
@@ -644,11 +644,6 @@ trait ManagesIncomeStatementTransactions
         return $from->format('M j, Y').' – '.$to->format('M j, Y');
     }
 
-    protected function normalizeAmountInput(string $amount): string
-    {
-        return CurrencyHelper::normalizeAmountInput($amount);
-    }
-
     /**
      * @return array{0: string, 1: float}
      */
@@ -685,7 +680,7 @@ trait ManagesIncomeStatementTransactions
                 'type' => $t->type instanceof TransactionType ? $t->type->value : (string) $t->type,
                 'transactionCategoryId' => (string) $t->transaction_category_id,
                 'description' => (string) ($t->description ?? ''),
-                'amount' => $this->formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
+                'amount' => CurrencyHelper::formatAmountForEntry((float) $t->amount, $currency, $lbpRate),
                 'transactionDate' => $t->transaction_date instanceof Carbon
                     ? $t->transaction_date->toDateString()
                     : (string) $t->transaction_date,
@@ -693,20 +688,6 @@ trait ManagesIncomeStatementTransactions
         }
 
         return $transactionsById;
-    }
-
-    protected function resolveStorageAmount(float $displayAmount, string $currency, float $lbpRate): float
-    {
-        return CurrencyHelper::resolveStorageAmount($displayAmount, $currency, $lbpRate);
-    }
-
-    protected function formatAmountForEntry(float $storageAmount, string $currency, float $lbpRate): string
-    {
-        if ($currency === 'LBP' && $lbpRate > 0) {
-            return (string) (int) round($storageAmount * $lbpRate, 0);
-        }
-
-        return number_format($storageAmount, 2, '.', '');
     }
 
     /** @return array<string, mixed> */
@@ -718,25 +699,6 @@ trait ManagesIncomeStatementTransactions
             'description' => '',
             'amount' => '',
             'transactionDate' => '',
-        ];
-    }
-
-    /**
-     * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
-     */
-    protected function buildAllCategoriesByType(): array
-    {
-        $therapistId = $this->resolveTherapistId();
-
-        return [
-            'income' => $this->categoryService->listForTherapist($therapistId, TransactionType::Income)
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
-            'expense' => $this->categoryService->listForTherapist($therapistId, TransactionType::Expense)
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
         ];
     }
 

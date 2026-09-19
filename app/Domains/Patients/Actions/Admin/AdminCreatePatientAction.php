@@ -216,7 +216,6 @@ class AdminCreatePatientAction
 
                 Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
                 Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
-                Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
                 AdminPatientListCacheInvalidator::forget();
                 PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
 

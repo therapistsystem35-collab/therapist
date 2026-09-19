@@ -11,12 +11,12 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\Concerns\ConstrainsPatientOpenCases;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection as SupportCollection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class PhysioPatientListRepository
@@ -35,22 +35,23 @@ class PhysioPatientListRepository
     public const ACTIVE_COUNT_TTL_SECONDS = 60;
 
     /**
-     * TTL (seconds) for the system-wide "users that own a patient row"
-     * list used by the Add Patient search modal. Short on purpose —
-     * any therapist creating a patient busts it explicitly, so this is
-     * only the safety-net upper bound.
-     */
-    public const PATIENT_USER_LIST_TTL_SECONDS = 120;
-
-    /**
-     * Cache key for the system-wide patient user list.
+     * Columns needed by Add Patient directory search payloads / scoring.
+     * Intentionally excludes encrypted `address` and other unused attrs.
      *
-     * NOTE: this cache stores decrypted Eloquent User models — Laravel
-     * serializes the model AFTER the encrypted-cast accessor has
-     * already run. Acceptable on trusted same-host Redis; revisit if
-     * Redis ever moves to an external host.
+     * @var list<string>
      */
-    public const PATIENT_USER_LIST_KEY = 'system:patients_user_list';
+    private const DIRECTORY_SEARCH_COLUMNS = [
+        'id',
+        'first_name',
+        'middle_name',
+        'last_name',
+        'phone',
+        'phone_normalized',
+        'email',
+        'date_of_birth',
+        'gender',
+        'role',
+    ];
 
     public function __construct(
         private readonly NameSearchService $nameSearchService,
@@ -237,43 +238,125 @@ class PhysioPatientListRepository
             ->get();
     }
 
-    public function allUsersWithPatients(): Collection
-    {
-        return Cache::remember(
-            self::PATIENT_USER_LIST_KEY,
-            self::PATIENT_USER_LIST_TTL_SECONDS,
-            function (): Collection {
-                // All patient-role accounts — includes guardian-only users
-                // created via GuardianService (role=patient, no patients
-                // row of their own). The previous whereHas('patient')
-                // scope excluded those rows; phone search still found them
-                // via userByNormalizedPhone() but name/email/DOB did not.
-                $users = User::query()
-                    ->where('role', UserRole::Patient)
-                    ->get();
+    /**
+     * SQL-bounded Add Patient directory search.
+     *
+     * Cost scales with match quality / `$limit`, not platform-wide
+     * patient-role count. Callers pass `MAX_RESULTS + 1` so they can
+     * detect the "too many" UI branch without hydrating the full set.
+     *
+     * Match rule mirrors PatientSearchService::matches — any one
+     * criterion group may hit (phone OR name OR dob OR email).
+     * Includes guardian-only patient-role users and legacy orphan
+     * patients-row owners (same scope as phone-only search).
+     *
+     * @return Collection<int, User>
+     */
+    public function searchDirectoryUsers(
+        string $searchPhone,
+        string $searchFirst,
+        string $searchLast,
+        string $searchDob,
+        string $searchEmail,
+        bool $hasPhone,
+        bool $hasName,
+        int $limit,
+    ): Collection {
+        $limit = max(1, $limit);
 
-                $existingIds = $users->pluck('id');
+        $hasSingleFirst = ! $hasName && $searchFirst !== '';
+        $hasSingleLast = ! $hasName && $searchFirst === '' && $searchLast !== '';
+        $hasAnyCriterion = $hasPhone
+            || $hasName
+            || $hasSingleFirst
+            || $hasSingleLast
+            || $searchDob !== ''
+            || $searchEmail !== '';
 
-                // Legacy fallback: users referenced by a non-deleted
-                // patients row but missing the patient role assignment.
-                $orphanUserIds = DB::table('patients')
-                    ->whereNull('deleted_at')
-                    ->when(
-                        $existingIds->isNotEmpty(),
-                        fn ($query) => $query->whereNotIn('user_id', $existingIds),
-                    )
-                    ->distinct()
-                    ->pluck('user_id');
+        if (! $hasAnyCriterion) {
+            return new Collection;
+        }
 
-                if ($orphanUserIds->isNotEmpty()) {
-                    $users = $users->merge(
-                        User::query()->whereIn('id', $orphanUserIds)->get(),
-                    );
+        $query = $this->directoryCandidateQuery()
+            ->select(self::DIRECTORY_SEARCH_COLUMNS)
+            ->where(function (Builder $outer) use (
+                $searchPhone,
+                $searchFirst,
+                $searchLast,
+                $searchDob,
+                $searchEmail,
+                $hasPhone,
+                $hasName,
+                $hasSingleFirst,
+                $hasSingleLast,
+            ): void {
+                if ($hasPhone) {
+                    $outer->orWhere(function (Builder $phoneQuery) use ($searchPhone): void {
+                        UserPhoneComparableQuery::applyPartialComparableMatch(
+                            $phoneQuery,
+                            $searchPhone,
+                        );
+                    });
                 }
 
-                return $users;
-            },
-        );
+                if ($hasName) {
+                    $outer->orWhere(function (Builder $nameQuery) use ($searchFirst, $searchLast): void {
+                        $nameQuery
+                            ->whereRaw('LOWER(first_name) LIKE ?', ['%'.$searchFirst.'%'])
+                            ->whereRaw('LOWER(last_name) LIKE ?', ['%'.$searchLast.'%']);
+                    });
+                } elseif ($hasSingleFirst) {
+                    $outer->orWhereRaw('LOWER(first_name) LIKE ?', ['%'.$searchFirst.'%']);
+                } elseif ($hasSingleLast) {
+                    $outer->orWhereRaw('LOWER(last_name) LIKE ?', ['%'.$searchLast.'%']);
+                }
+
+                if ($searchDob !== '') {
+                    $outer->orWhereDate('date_of_birth', $searchDob);
+                }
+
+                if ($searchEmail !== '') {
+                    $outer->orWhereRaw(
+                        "LOWER(COALESCE(email, '')) LIKE ?",
+                        ['%'.$searchEmail.'%'],
+                    );
+                }
+            })
+            ->limit($limit);
+
+        return $query->get();
+    }
+
+    /**
+     * Patient links owned by `$therapistUserId` for the given user IDs.
+     *
+     * @param  list<int>  $userIds
+     * @return SupportCollection<int, Patient> keyed by user_id
+     */
+    public function patientsForTherapistByUserIds(int $therapistUserId, array $userIds): SupportCollection
+    {
+        if ($therapistUserId <= 0 || $userIds === []) {
+            return collect();
+        }
+
+        return Patient::query()
+            ->where('therapist_id', $therapistUserId)
+            ->whereIn('user_id', $userIds)
+            ->get()
+            ->keyBy(fn (Patient $patient): int => (int) $patient->user_id);
+    }
+
+    /**
+     * Patient-role users plus legacy orphan patients-row owners.
+     */
+    public function directoryCandidateQuery(): Builder
+    {
+        return User::query()->where(function (Builder $builder): void {
+            $builder->where('role', UserRole::Patient)
+                ->orWhereIn('id', DB::table('patients')
+                    ->whereNull('deleted_at')
+                    ->select('user_id'));
+        });
     }
 
     public function listOwnedForPicker(int $therapistUserId, int $limit = 150): SupportCollection

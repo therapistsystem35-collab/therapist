@@ -11,7 +11,6 @@ final readonly class PatientPhoneDuplicateResult
         public string $message = '',
         public string $errorField = 'addForm_phone',
         public bool $shouldResetSearchState = false,
-        public bool $shouldForgetPatientUserListCache = false,
         public ?int $existingUserId = null,
     ) {}
 
@@ -26,14 +25,12 @@ final readonly class PatientPhoneDuplicateResult
     public static function blocked(
         string $message,
         bool $shouldResetSearchState = false,
-        bool $shouldForgetPatientUserListCache = false,
         ?int $existingUserId = null,
     ): self {
         return new self(
             blocked: true,
             message: $message,
             shouldResetSearchState: $shouldResetSearchState,
-            shouldForgetPatientUserListCache: $shouldForgetPatientUserListCache,
             existingUserId: $existingUserId,
         );
     }

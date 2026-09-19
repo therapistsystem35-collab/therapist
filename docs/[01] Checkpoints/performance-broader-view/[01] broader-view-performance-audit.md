@@ -4,7 +4,7 @@
 **Scope:** TheraLink codebase (`app/`, `database/migrations/`, `config/`, `resources/views/` Livewire surfaces, queue/cache defaults)  
 **Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.** Re-verify: code scan only (no APM).  
 **Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.  
-**Fix status:** Phases 0–7 — **mostly ⚠️ still open**. Partial landings only (§1 phone-SQL slice, physio export queue, cursor patient list). See tracker below.
+**Fix status:** Phase 1 (§1 Critical Add Patient hydrate) ✅. Phases 2–7 — **mostly ⚠️ still open**. Other partial landings: physio export queue, cursor patient list. See tracker below.
 
 ---
 
@@ -14,7 +14,7 @@ The product already shows intentional performance work in several places (cursor
 
 Highest leverage themes (status **2026-09-19**):
 
-1. ⚠️ **Global in-memory patient-user candidate set** for Add Patient search (`system:patients_user_list` still full hydrate)
+1. ✅ **Global in-memory patient-user candidate set** for Add Patient search — replaced with SQL-bounded directory search (no `system:patients_user_list`)
 2. ⚠️ **Analytics / inactive-patient pipelines that hydrate then filter in PHP**
 3. ⚠️ **Encryption + Livewire payload tax** on clinical pages
 4. ⚠️ **Cache versioning without key GC** (stale metric keys accumulate)
@@ -26,7 +26,7 @@ Highest leverage themes (status **2026-09-19**):
 
 | Area | Severity | Scale trigger | Status | Notes |
 |------|----------|---------------|--------|-------|
-| Add Patient search (`allUsersWithPatients`) | **Critical** | Total patient-role users system-wide | ⚠️ | Still on `PhysioPatientListRepository` (split from `PatientRepository`); phone-only path is SQL ✅ |
+| Add Patient search (`searchDirectoryUsers`) | **Critical** | Total patient-role users system-wide | ✅ | SQL-bounded + `LIMIT`; phone-only + multi-criteria; batched `patients` `whereIn`; `users.role` index |
 | Physio Analytics inactive patients | **High** | Therapist roster size | ⚠️ | Still `get()` → PHP filter/sort |
 | Physio Analytics page mount | **High** | Every period change | ⚠️ | Large public Livewire chart arrays |
 | Broadcast notifications | **High** | Audience size | ⚠️ | One INSERT per recipient; full ID list in job |
@@ -46,33 +46,31 @@ Highest leverage themes (status **2026-09-19**):
 
 ## Findings
 
-### 1. Critical — Global patient-user search loads the entire role set into PHP — ⚠️ OPEN
+### 1. Critical — Global patient-user search loads the entire role set into PHP — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Core path still open. ✅ Phone-only search uses SQL on `phone_normalized` (no global list). Method moved to `PhysioPatientListRepository::allUsersWithPatients()` after H11 split (key still `system:patients_user_list`).
+**Status (2026-09-19):** ✅ Closed. `PhysioPatientListRepository::searchDirectoryUsers()` runs a constrained OR on `phone_normalized` / name / DOB / email with `LIMIT` (callers pass `MAX+1` for toomany). `system:patients_user_list` full-hydrate cache removed. Patient existence for result cards is one `whereIn` via `patientsForTherapistByUserIds()`. `users.role` index added. Admin Add Patient search uses the same repository path.
 
-**Where**
+**Where (was)**
 
-- `PhysioPatientListRepository::allUsersWithPatients()` — caches `User::query()->where('role', Patient)->get()` under `system:patients_user_list` (TTL 120s)  
-- `PatientSearchService::search()` — filters that collection in PHP; for each match (up to 20) runs a separate `Patient::query()->…->first()`  
-- Fallback phone path can still scan null-`phone_normalized` users via `UserPhoneComparableQuery::firstNullComparableMatch()` / `nullPartialComparableMatches()` (`->get()` then PHP)  
-- `users.role` has **no dedicated index** in the users create migration (only name LOWER indexes + later phone/email helpers)
+- `PhysioPatientListRepository::allUsersWithPatients()` — cached `User::query()->where('role', Patient)->get()` under `system:patients_user_list` (TTL 120s)  
+- `PatientSearchService::search()` — filtered that collection in PHP; N+1 `Patient::…->first()` per match  
+- Admin `searchUsersForCreate` duplicated the full role hydrate  
 
-**Why it hurts**
+**Why it hurt**
 
-- Cost scales with **platform-wide** patient accounts, not the therapist’s roster  
-- Eloquent hydrates full models (including encrypted `address` cast) into the cache payload  
+- Cost scaled with **platform-wide** patient accounts, not the therapist’s roster  
+- Eloquent hydrated full models (including encrypted `address` cast) into the cache payload  
 - Cache stampede risk every 2 minutes under concurrent Add Patient usage  
 - N+1 patient-row lookups after filtering  
 
-**Broader implication**
+**Fix**
 
-This is the clearest “works in demo, fails at multi-clinic scale” pattern in the codebase.
+- SQL-bounded directory search + `LIMIT` (no global `User` collection cache)  
+- Narrow select (excludes encrypted `address`)  
+- Batch therapist patient links with `whereIn`  
+- Index `users.role`  
 
-**Direction (not a patch here)**
-
-- Replace with SQL-bounded search (trigram / `phone_normalized` / constrained OR) + `LIMIT`  
-- Never cache a full `User` collection under one global key  
-- Batch `patients` existence with one `whereIn` for result IDs  
+**Still open (separate medium):** null-`phone_normalized` PHP fallbacks in `UserPhoneComparableQuery` after backfill gaps.
 
 ---
 
@@ -359,20 +357,20 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 1 — Replace global Add Patient hydrate (§1 Critical) ⚠️
+### Phase 1 — Replace global Add Patient hydrate (§1 Critical) ✅
 
 **Goal:** Cost scales with match quality / `LIMIT`, not platform-wide patient-role count.
 
-**Touch:** `PhysioPatientListRepository::allUsersWithPatients`, `PatientSearchService::search`, phone null fallbacks in `UserPhoneComparableQuery`.
+**Touch:** `PhysioPatientListRepository::searchDirectoryUsers`, `PatientSearchService::search`, `AdminPatientService::searchUsersForCreate`.
 
-**Do**
-1. Delete / stop using full `User::…->get()` cache under `system:patients_user_list`.
-2. SQL-bounded search (trigram / `phone_normalized` / constrained OR) + `LIMIT`.
+**Done (2026-09-19)**
+1. Deleted full `User::…->get()` cache under `system:patients_user_list`.
+2. SQL-bounded search (`phone_normalized` / name / DOB / email OR) + `LIMIT`.
 3. Batch patient existence with one `whereIn` for result IDs.
-4. Add `users.role` index if EXPLAIN still sequential-scans role filter.
-5. Feature/perf test or Clockwork assert: no full patient-role collection hydrate on search.
+4. Added `users.role` index (`users_role_idx`).
+5. Feature test asserts directory `users` query is `LIMIT`-bounded (no unbounded role hydrate).
 
-**Partial (2026-09-19):** phone-only branch already SQL-bounded on `phone_normalized`.
+**Still deferred:** null-`phone_normalized` PHP fallbacks (medium § heatmap) until production backfill verified.
 
 **Verify:** search latency stable with 10k+ patient-role users in load sketch.
 
@@ -478,9 +476,11 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ```
 app/Domains/Patients/Repositories/PatientRepository.php
-app/Domains/Patients/Repositories/PhysioPatientListRepository.php  # allUsersWithPatients lives here post-H11
+app/Domains/Patients/Repositories/PhysioPatientListRepository.php  # searchDirectoryUsers (SQL-bounded)
 app/Domains/Patients/Services/PatientSearchService.php
+app/Domains/Patients/Services/AdminPatientService.php
 app/Domains/Users/Support/UserPhoneComparableQuery.php
+database/migrations/2026_09_19_000001_add_role_index_to_users_table.php
 app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
 app/Domains/Analytics/Physio/Services/AnalyticsService.php
 app/Filament/Physio/Pages/Analysis.php

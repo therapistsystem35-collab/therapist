@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Livewire\AdminPatientModal;
 use App\Filament\Physio\Livewire\PhysioPatientModal;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 /**
@@ -17,8 +16,8 @@ use Livewire\Livewire;
  *
  * Mirrors the production bug: guardian-only users (role=patient,
  * zero patients rows) were findable by phone via userByNormalizedPhone()
- * but invisible to name / email / DOB because allUsersWithPatients()
- * previously scoped to whereHas('patient').
+ * but invisible to name / email / DOB when directory search previously
+ * scoped to whereHas('patient').
  */
 function seedTherapistPair(): array
 {
@@ -33,8 +32,6 @@ function seedTherapistPair(): array
 
 function createGuardianOnlyAccount(array $overrides = []): User
 {
-    Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
-
     return User::factory()->patient()->create(array_merge([
         'first_name' => 'guardain',
         'last_name' => 'test',
@@ -262,8 +259,6 @@ describe('physio add patient search — accounts with patients rows', function (
             'therapist_id' => $therapistAProfile->user_id,
         ]);
 
-        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
-
         $this->actingAs($therapistBUser);
 
         $component = Livewire::test(PhysioPatientModal::class)
@@ -279,5 +274,63 @@ describe('physio add patient search — accounts with patients rows', function (
         expect($results)->toHaveCount(1)
             ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id)
             ->and($results[0]['already_mine'])->toBeFalse();
+    });
+});
+
+describe('add patient search — SQL-bounded directory query', function (): void {
+    it('limits the users query instead of hydrating every patient-role account', function (): void {
+        [, $therapistBUser] = seedTherapistPair();
+
+        foreach (range(1, 40) as $i) {
+            User::factory()->patient()->create([
+                'first_name' => 'Noise'.$i,
+                'last_name' => 'Patient'.$i,
+                'phone' => '+9618101'.str_pad((string) $i, 4, '0', STR_PAD_LEFT),
+            ]);
+        }
+
+        $target = User::factory()->patient()->create([
+            'first_name' => 'Target',
+            'last_name' => 'Needle',
+            'phone' => '+96181990001',
+        ]);
+
+        $sqlLog = [];
+        DB::listen(function ($query) use (&$sqlLog): void {
+            $sqlLog[] = strtolower((string) $query->sql);
+        });
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PhysioPatientModal::class)
+            ->call('openAddModal')
+            ->set('addForm_firstName', 'Target')
+            ->set('addForm_lastName', 'Needle')
+            ->set('addForm_isClinicPatient', true)
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $target->id);
+
+        $directoryQueries = array_values(array_filter(
+            $sqlLog,
+            static fn (string $sql): bool => str_contains($sql, 'from "users"')
+                && str_contains($sql, 'limit'),
+        ));
+
+        expect($directoryQueries)->not->toBeEmpty();
+
+        $unboundedRoleHydrate = array_filter(
+            $sqlLog,
+            static fn (string $sql): bool => str_contains($sql, 'from "users"')
+                && str_contains($sql, 'role')
+                && ! str_contains($sql, 'limit')
+                && ! str_contains($sql, 'where "id"'),
+        );
+
+        expect($unboundedRoleHydrate)->toBeEmpty();
     });
 });
