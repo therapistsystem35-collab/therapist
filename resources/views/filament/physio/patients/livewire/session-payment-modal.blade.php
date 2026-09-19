@@ -1,63 +1,61 @@
 {{--
-    Session payment quick-entry (Phase 18 Slice B).
-    Nested under CaseSessionPanel — same pattern as session assign-template:
-    capture `_paymentWire` from this root's wire:id; never teleport; never bare $wire.
+    Session payment quick-entry.
+    Nested under CaseSessionPanel — do not use Alpine $wire / wire:id
+    (those resolve to the parent panel). Alpine owns amount/date; save goes through
+    Livewire.dispatch → SessionPaymentModal. Do not Alpine-teleport (morph flash).
 --}}
 @php
     $sessionPaymentSessionId = (int) $this->sessionId;
+    $sessionPaymentDefaultDate = $this->session?->session_date?->format('Y-m-d') ?? '';
 @endphp
 <div
+    data-tl-session-payment="{{ $sessionPaymentSessionId }}"
     wire:key="session-payment-modal-{{ $sessionPaymentSessionId }}"
-    x-data="window.physioSessionPaymentModalPage
-        ? physioSessionPaymentModalPage(@js($sessionPaymentSessionId))
-        : {
+    x-data="(window.tlSessionPaymentModal || function (sessionId, defaultDate) {
+        return {
             paymentModalOpen: false,
             paymentSubmitting: false,
             paymentAmount: '',
-            paymentDate: '',
-            _paymentWire: null,
-            init() {
-                const wireId = this.$el?.getAttribute?.('wire:id');
-                this._paymentWire = wireId && window.Livewire
-                    ? window.Livewire.find(wireId)
-                    : null;
-            },
+            paymentDate: defaultDate,
+            defaultPaymentDate: defaultDate,
             openPaymentModal() {
                 this.paymentSubmitting = false;
                 this.paymentModalOpen = true;
                 this.paymentAmount = '';
-                this.paymentDate = this._paymentWire?.paymentForm?.transactionDate || '';
+                this.paymentDate = this.defaultPaymentDate;
             },
             submitPayment() {
-                if (this.paymentSubmitting || ! this._paymentWire) return;
-                if (! String(this.paymentAmount || '').trim() || ! String(this.paymentDate || '').trim()) return;
+                if (this.paymentSubmitting) return;
+                const amount = String(this.paymentAmount || '').trim();
+                const transactionDate = String(this.paymentDate || '').trim();
+                if (! amount || ! transactionDate) return;
                 this.paymentSubmitting = true;
-                this._paymentWire.saveSessionPayment(String(this.paymentAmount), String(this.paymentDate))
-                    .catch(() => {})
-                    .finally(() => { this.paymentSubmitting = false; });
+                window.Livewire.dispatch('save-session-payment', {
+                    sessionId: sessionId,
+                    amount: amount,
+                    transactionDate: transactionDate,
+                });
             },
-        }"
+        };
+    })(@js($sessionPaymentSessionId), @js($sessionPaymentDefaultDate))"
     x-on:session-payment-modal-opened.window="if (($event.detail.sessionId ?? null) === @js($sessionPaymentSessionId)) { openPaymentModal() }"
-    x-on:close-session-payment-modal.window="paymentModalOpen = false; paymentSubmitting = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved(_paymentWire)"
+    x-on:close-session-payment-modal.window="paymentModalOpen = false; paymentSubmitting = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved(null)"
+    x-on:session-payment-save-finished.window="if (($event.detail.sessionId ?? null) === @js($sessionPaymentSessionId)) { paymentSubmitting = false }"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-payment-modal-{{ $sessionPaymentSessionId }}', paymentModalOpen)"
 >
 @script
 <script>
 (() => {
     const sessionId = @js($sessionPaymentSessionId);
+    const defaultDate = @js($sessionPaymentDefaultDate);
 
-    window.physioSessionPaymentModalPage = (boundSessionId = sessionId) => ({
+    window.tlSessionPaymentModal = (boundSessionId = sessionId, boundDefaultDate = defaultDate) => ({
         paymentModalOpen: false,
         paymentSubmitting: false,
         paymentAmount: '',
-        paymentDate: '',
-        _paymentWire: null,
+        paymentDate: boundDefaultDate,
+        defaultPaymentDate: boundDefaultDate,
         init() {
-            const wireId = this.$el?.getAttribute?.('wire:id');
-            this._paymentWire = wireId && window.Livewire
-                ? window.Livewire.find(wireId)
-                : null;
-
             document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
                 if (overlay.querySelector('#session-payment-amount, [aria-labelledby="session-add-payment-title"]')) {
                     overlay.remove();
@@ -70,7 +68,6 @@
                     key: `modal-add-session-payment:${boundSessionId}`,
                     fields: [],
                     alpineShow: 'paymentModalOpen',
-                    wireResetMethod: 'resetPaymentForm',
                     isSubmitting: (c) => c.paymentSubmitting,
                     snapshotExtra: (_wire, component) => ({
                         paymentAmount: component.paymentAmount,
@@ -91,53 +88,36 @@
             this.paymentSubmitting = false;
             this.paymentModalOpen = true;
 
-            if (! this._paymentWire) {
-                const wireId = this.$el?.getAttribute?.('wire:id');
-                this._paymentWire = wireId && window.Livewire
-                    ? window.Livewire.find(wireId)
-                    : null;
-            }
+            const hasDraft = typeof this.addPaymentDraftHasStored === 'function'
+                && this.addPaymentDraftHasStored(null);
 
-            if (! this._paymentWire) {
+            if (hasDraft && typeof this.addPaymentDraftRestore === 'function') {
+                this.addPaymentDraftRestore(null);
                 return;
             }
 
-            if (typeof this.addPaymentDraftPrepareOpen === 'function') {
-                this.addPaymentDraftPrepareOpen(this._paymentWire, async (hasDraft) => {
-                    if (hasDraft) {
-                        return;
-                    }
-
-                    await this._paymentWire.resetPaymentForm();
-                    this.paymentAmount = '';
-                    this.paymentDate = this._paymentWire.paymentForm?.transactionDate || '';
-                });
-
-                return;
-            }
-
-            this._paymentWire.resetPaymentForm().then(() => {
-                this.paymentAmount = '';
-                this.paymentDate = this._paymentWire.paymentForm?.transactionDate || '';
-            });
+            this.paymentAmount = '';
+            this.paymentDate = this.defaultPaymentDate;
         },
         submitPayment() {
-            if (this.paymentSubmitting || ! this._paymentWire) {
+            if (this.paymentSubmitting) {
                 return;
             }
 
-            if (! String(this.paymentAmount || '').trim() || ! String(this.paymentDate || '').trim()) {
+            const amount = String(this.paymentAmount || '').trim();
+            const transactionDate = String(this.paymentDate || '').trim();
+
+            if (! amount || ! transactionDate) {
                 return;
             }
 
             this.paymentSubmitting = true;
 
-            return this._paymentWire
-                .saveSessionPayment(String(this.paymentAmount), String(this.paymentDate))
-                .catch(() => {})
-                .finally(() => {
-                    this.paymentSubmitting = false;
-                });
+            window.Livewire.dispatch('save-session-payment', {
+                sessionId: boundSessionId,
+                amount: amount,
+                transactionDate: transactionDate,
+            });
         },
     });
 })();

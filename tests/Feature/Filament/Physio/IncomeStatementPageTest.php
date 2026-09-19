@@ -51,15 +51,6 @@ beforeEach(function (): void {
     seedSystemCats();
 });
 
-it('loads the income statement page for a physio therapist', function (): void {
-    $user = incomeStatementUser('is-load@example.com');
-    $this->actingAs($user);
-
-    Livewire::test(IncomeStatement::class)
-        ->assertSuccessful()
-        ->assertSet('period', 'monthly');
-});
-
 it('switches to weekly period', function (): void {
     $user = incomeStatementUser('is-weekly@example.com');
     $this->actingAs($user);

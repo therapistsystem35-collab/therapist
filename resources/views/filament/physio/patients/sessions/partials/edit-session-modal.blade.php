@@ -5,7 +5,6 @@
     alpine-close-method="editSessionDraftAccidentalClose($wire)"
     lock-when="editSessionSubmitting"
     dialog-id="session-edit"
-    teleport
 >
     <form
         wire:ignore
@@ -13,7 +12,15 @@
             if (editSessionSubmitting) return;
             if (! $el.reportValidity()) return;
             editSessionSubmitting = true;
-            $wire.saveSession().finally(() => { editSessionSubmitting = false; });
+            $wire.saveSession()
+                .then(() => {
+                    editSessionModalOpen = false;
+                    if (typeof editSessionDraftHandleSaved === 'function') {
+                        editSessionDraftHandleSaved($wire);
+                    }
+                })
+                .catch(() => {})
+                .finally(() => { editSessionSubmitting = false; });
         "
     >
         <x-modal-draft-restored prefix="editSession" />

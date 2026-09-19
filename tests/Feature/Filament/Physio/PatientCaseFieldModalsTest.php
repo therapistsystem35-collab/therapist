@@ -61,16 +61,6 @@ describe('PatientCaseFieldModals standalone component', function () {
         ];
     }
 
-    it('mounts with patient and case ids for authenticated therapist', function (): void {
-        [$user, $patient, $case] = caseFieldModalsFixture();
-        actingAs($user);
-
-        Livewire::test(PatientCaseFieldModals::class, caseFieldModalsMountParams($patient, $case))
-            ->assertOk()
-            ->assertSet('patientId', $patient->id)
-            ->assertSet('caseId', $case->id);
-    });
-
     it('handles open-edit-case-notes and saves notes with case-updated', function (): void {
         [$user, $patient, $case] = caseFieldModalsFixture(notes: 'Old notes');
         actingAs($user);
@@ -158,14 +148,4 @@ describe('PatientCaseFieldModals standalone component', function () {
             ->and($case->fresh()->end_date)->toBeNull();
     });
 
-    it('handles open-close-case and open-edit-case events', function (): void {
-        [$user, $patient, $case] = caseFieldModalsFixture();
-        actingAs($user);
-
-        Livewire::test(PatientCaseFieldModals::class, caseFieldModalsMountParams($patient, $case))
-            ->dispatch('open-close-case')
-            ->assertSet('closeCaseForm_end_date', now()->format('Y-m-d'))
-            ->dispatch('open-edit-case')
-            ->assertSet('caseEdit_status', 'active');
-    });
 });

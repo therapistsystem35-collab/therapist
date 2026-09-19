@@ -1,5 +1,17 @@
 /* LaralCN sidebar-01 full shell (Physio) — replaces Filament sidebar + topbar chrome. */
 
+/* Livewire @persist wraps a real div — keep provider flex children intact. */
+.physio-laralcn-shell__provider > [x-persist='physio-laralcn-sidebar'],
+.physio-laralcn-shell__provider .physio-laralcn-sidebar-scope {
+    display: contents;
+}
+
+/* Suppress width/transform transitions while SPA is swapping page content. */
+html.physio-nav-pending .physio-laralcn-shell .laralcn-sidebar-panel,
+html.physio-nav-pending .physio-laralcn-shell .group.peer > div {
+    transition: none !important;
+}
+
 .physio-laralcn-shell {
     --physio-shell-frame-from: var(--tl-panel-frame-from);
     --physio-shell-frame-to: var(--tl-panel-frame-to);

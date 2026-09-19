@@ -158,12 +158,30 @@ final class SessionPaymentModal extends Component
     }
 
     /**
+     * Browser/Alpine save path. Never use nested Alpine $wire — it binds CaseSessionPanel.
+     */
+    #[On('save-session-payment')]
+    public function saveSessionPaymentFromClient(mixed $sessionId = null, mixed $amount = null, mixed $transactionDate = null): void
+    {
+        if ($sessionId !== null && (int) $sessionId !== $this->sessionId) {
+            return;
+        }
+
+        $this->saveSessionPayment(
+            $amount !== null ? (string) $amount : null,
+            $transactionDate !== null ? (string) $transactionDate : null,
+        );
+    }
+
+    /**
      * @param  string|null  $amount  Alpine-owned field (avoids nested wire.set onto CaseSessionPanel)
      * @param  string|null  $transactionDate  Alpine-owned field
      */
     public function saveSessionPayment(?string $amount = null, ?string $transactionDate = null): void
     {
         if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatchPaymentSaveFinished();
+
             return;
         }
 
@@ -194,6 +212,7 @@ final class SessionPaymentModal extends Component
             ));
         } catch (ValidationException $e) {
             $this->notifyPaymentValidationFailure($e);
+            $this->dispatchPaymentSaveFinished();
             throw $e;
         }
 
@@ -204,6 +223,7 @@ final class SessionPaymentModal extends Component
                 'paymentForm.amount' => $e->errors()['amount'] ?? [$this->paymentStorageAmountFailureMessage()],
             ]);
             $this->notifyPaymentValidationFailure($mapped);
+            $this->dispatchPaymentSaveFinished();
             throw $mapped;
         }
 
@@ -218,6 +238,8 @@ final class SessionPaymentModal extends Component
         );
 
         if (! $recorded) {
+            $this->dispatchPaymentSaveFinished();
+
             return;
         }
 
@@ -225,6 +247,12 @@ final class SessionPaymentModal extends Component
         $this->notifySuccess('Payment recorded successfully.');
         $this->dispatch('session-payment-recorded');
         $this->dispatch('close-session-payment-modal');
+        $this->dispatchPaymentSaveFinished();
+    }
+
+    private function dispatchPaymentSaveFinished(): void
+    {
+        $this->dispatch('session-payment-save-finished', sessionId: $this->sessionId);
     }
 
     private function ensureSession(): WorkoutSession

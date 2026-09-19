@@ -1,4 +1,19 @@
 (() => {
+    window.theralinkFindLivewireByName = (needle) => {
+        const all = window.Livewire?.all?.() ?? [];
+
+        for (const component of all) {
+            if (String(component?.name ?? '').includes(needle)) {
+                return component.$wire;
+            }
+        }
+
+        return null;
+    };
+
+    window.theralinkAppointmentBookingWire = () =>
+        window.theralinkFindLivewireByName('appointment-booking-modal');
+
     // Re-run if a prior load set the ready flag but failed before exporting.
     if (
         window.__theralinkModalDraftReady

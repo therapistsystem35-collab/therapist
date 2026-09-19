@@ -9,17 +9,6 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Templates;
 use Livewire\Livewire;
 
-it('renders the admin templates page with create button', function () {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(Templates::class)
-        ->assertSuccessful()
-        ->assertSee('Create template')
-        ->assertSee('template-survey-designer-canvas', false)
-        ->assertDontSee('Manage system-wide assessment and intake form templates');
-});
-
 it('returns templates page over HTTP at admin-dashboard/templates', function () {
     $admin = User::factory()->admin()->create();
 

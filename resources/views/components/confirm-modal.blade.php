@@ -6,6 +6,9 @@
     'lockWhen' => null,
     'variant' => 'confirm',
     'alpineCloseMethod' => null,
+    'overlayClass' => '',
+    /** Teleport to body + tl-modal-overlay for viewport-centered fixed positioning. */
+    'teleport' => false,
 ])
 
 @php
@@ -30,8 +33,17 @@
     $hasHeaderIcon = $isAlert || $isCelebration;
 @endphp
 
+@if ($teleport)
+<template x-teleport="body">
+@endif
+
 <div
-    @class(['tm-overlay', 'is-open' => $alpineShow === null])
+    @class(array_filter([
+        'tm-overlay',
+        $teleport ? 'tl-modal-overlay' : null,
+        'is-open' => $alpineShow === null,
+        $overlayClass,
+    ]))
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
@@ -98,3 +110,7 @@
         @endisset
     </div>
 </div>
+
+@if ($teleport)
+</template>
+@endif

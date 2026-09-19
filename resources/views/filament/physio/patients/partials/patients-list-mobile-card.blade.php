@@ -31,7 +31,7 @@
     <div class="flex items-start gap-3">
         <span class="flex-shrink-0 w-10 h-10 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{{ $initialsM }}</span>
         <div class="flex-1 min-w-0">
-            <a href="{{ $profileUrlM }}" class="patient-mobile-card__name" draggable="false">{{ $listNameM }}</a>
+            <a href="{{ $profileUrlM }}" wire:navigate class="patient-mobile-card__name" draggable="false">{{ $listNameM }}</a>
             <p class="patient-mobile-card__phone">@phoneDisplay($patientUserM?->phone)</p>
         </div>
         <div class="physio-patients-status-badges flex-shrink-0">
@@ -73,7 +73,7 @@
             No upcoming appointment
         @endif
     </p>
-    <a href="{{ $profileUrlM }}" class="patient-mobile-card__cta" draggable="false">
+    <a href="{{ $profileUrlM }}" wire:navigate class="patient-mobile-card__cta" draggable="false">
         Open patient record
     </a>
 </div>

@@ -1,4 +1,9 @@
-{{-- Inline treatment notes island (H6 Phase 7). --}}
+{{--
+    Inline treatment notes island (H6 Phase 7).
+    Nested under CaseSessionPanel — use wire:click/wire:model on this child only.
+    Keep a stable single root (never @if the Livewire root away).
+    Avoid wire:model.live here — in-flight sync + save races → "Snapshot missing".
+--}}
 @php
     $session = $this->session;
     $case = $this->case;
@@ -6,69 +11,13 @@
     $isCaseClosed = ($case?->status ?? '') === 'closed';
 @endphp
 
-@if ($session !== null)
 <div
     class="psd-session-treatment-island"
     wire:key="session-treatment-section-{{ $sessionId }}"
-    x-data="window.physioSessionTreatmentSectionPage
-        ? physioSessionTreatmentSectionPage(@js($sessionId))
-        : {
-            treatmentSaving: false,
-            sessionTextPreviewOpen: false,
-            sessionTextPreviewTitle: '',
-            sessionTextPreviewBody: '',
-            cancelTreatmentEditor() {
-                this.$wire.cancelTreatmentEdit();
-            },
-            saveTreatmentEditor() {
-                if (this.treatmentSaving) {
-                    return;
-                }
-                this.treatmentSaving = true;
-                this.$wire.saveTreatment().finally(() => { this.treatmentSaving = false; });
-            },
-            openSessionTextPreview(title, body, event) {
-                this._sessionTextPreviewReturnFocus = event?.currentTarget ?? null;
-                this.sessionTextPreviewTitle = title;
-                this.sessionTextPreviewBody = body;
-                this.sessionTextPreviewOpen = true;
-            },
-            closeSessionTextPreview() {
-                const returnFocus = this._sessionTextPreviewReturnFocus;
-                this.sessionTextPreviewOpen = false;
-                this.sessionTextPreviewTitle = '';
-                this.sessionTextPreviewBody = '';
-                this._sessionTextPreviewReturnFocus = null;
-                this.$nextTick(() => {
-                    returnFocus?.focus?.({ preventScroll: true });
-                });
-            },
-        }"
-    x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
-    x-effect="window.theralinkBodyScrollLock?.syncOwner('session-treatment-preview-{{ $sessionId }}', sessionTextPreviewOpen)"
->
-@script
-<script>
-(() => {
-    const sessionId = @js($sessionId);
-
-    window.physioSessionTreatmentSectionPage = (boundSessionId = sessionId) => ({
-        treatmentSaving: false,
+    x-data="{
         sessionTextPreviewOpen: false,
         sessionTextPreviewTitle: '',
         sessionTextPreviewBody: '',
-        cancelTreatmentEditor() {
-            $wire.cancelTreatmentEdit();
-        },
-        saveTreatmentEditor() {
-            if (this.treatmentSaving) {
-                return;
-            }
-            this.treatmentSaving = true;
-            $wire.saveTreatment().finally(() => {
-                this.treatmentSaving = false;
-            });
-        },
         openSessionTextPreview(title, body, event) {
             this._sessionTextPreviewReturnFocus = event?.currentTarget ?? null;
             this.sessionTextPreviewTitle = title;
@@ -85,14 +34,14 @@
                 returnFocus?.focus?.({ preventScroll: true });
             });
         },
-    });
-})();
-</script>
-@endscript
-
+    }"
+    x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('session-treatment-preview-{{ $sessionId }}', sessionTextPreviewOpen)"
+>
+@if ($session !== null)
   <section
     class="pcd-card pcd-card--table pcd-section-card psd-session-treatment-card"
-    aria-labelledby="psd-session-treatment-heading"
+    aria-labelledby="psd-session-treatment-heading-{{ $sessionId }}"
   >
     <div class="pcd-section__head pcd-section__toolbar-row">
       <button
@@ -100,10 +49,10 @@
         class="pcd-section__toggle pcd-section__toggle--inline"
         wire:click="$toggle('sessionTreatmentOpen')"
         aria-expanded="{{ $sessionTreatmentOpen ? 'true' : 'false' }}"
-        aria-controls="psd-session-treatment-body"
+        aria-controls="psd-session-treatment-body-{{ $sessionId }}"
       >
         <div class="pcd-section__titles">
-          <p id="psd-session-treatment-heading" class="pcd-section-label">Treatment</p>
+          <p id="psd-session-treatment-heading-{{ $sessionId }}" class="pcd-section-label">Treatment</p>
           <p class="pcd-section__sub">
             @if ($treatmentEditing)
               Save or cancel your changes below
@@ -134,7 +83,7 @@
         class="pcd-section__chevron @if ($sessionTreatmentOpen) pcd-section__chevron--open @endif"
         wire:click="$toggle('sessionTreatmentOpen')"
         aria-expanded="{{ $sessionTreatmentOpen ? 'true' : 'false' }}"
-        aria-controls="psd-session-treatment-body"
+        aria-controls="psd-session-treatment-body-{{ $sessionId }}"
         aria-label="Toggle Treatment"
       >
         <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
@@ -142,11 +91,11 @@
     </div>
 
     <div
-      id="psd-session-treatment-body"
+      id="psd-session-treatment-body-{{ $sessionId }}"
       class="pcd-section-collapse @if ($sessionTreatmentOpen) pcd-section-collapse--open @endif"
       @if (! $sessionTreatmentOpen) inert @endif
       role="region"
-      aria-labelledby="psd-session-treatment-heading"
+      aria-labelledby="psd-session-treatment-heading-{{ $sessionId }}"
     >
       <div class="pcd-section-collapse__inner">
         <div class="pcd-section__body-pad psd-treatment-body">
@@ -159,7 +108,8 @@
                 rows="5"
                 maxlength="5000"
                 placeholder="e.g. Electrotherapy, dumbbell exercises, 5 sets, leg strengthening…"
-                x-bind:disabled="treatmentSaving"
+                wire:loading.attr="disabled"
+                wire:target="saveTreatment"
               ></textarea>
               @error('sessionTreatmentDraft')
                 <p class="pcd-field-error">{{ $message }}</p>
@@ -167,19 +117,25 @@
               <div class="psd-treatment-editor__footer">
                 <button
                   type="button"
-                  x-on:click="cancelTreatmentEditor()"
+                  wire:click="cancelTreatmentEdit"
                   class="pcd-btn pcd-btn--secondary"
-                  x-bind:disabled="treatmentSaving"
+                  wire:loading.attr="disabled"
+                  wire:target="saveTreatment"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  x-on:click="saveTreatmentEditor()"
+                  wire:click="saveTreatment"
                   class="pcd-btn pcd-btn--primary"
-                  x-bind:disabled="treatmentSaving"
+                  wire:loading.attr="disabled"
+                  wire:target="saveTreatment"
                 >
-                  <x-loading.busy-button alpine-busy="treatmentSaving" idle-label="Save treatment" busy-label="Saving…" />
+                  <x-loading.busy-button
+                    wire-target="saveTreatment"
+                    idle-label="Save treatment"
+                    busy-label="Saving…"
+                  />
                 </button>
               </div>
             </div>
@@ -227,5 +183,5 @@
   </section>
 
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')
-</div>
 @endif
+</div>

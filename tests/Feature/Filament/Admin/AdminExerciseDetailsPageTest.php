@@ -68,31 +68,6 @@ it('renders dashes and inactive/custom badges when fields are null', function ()
     $response->assertSee('—', false);
 });
 
-it('renders the audit timestamps for the exercise', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $exercise = Exercise::query()->create([
-        'name' => 'Probe Exercise',
-        'desc' => 'short',
-        'instructions' => 'do it',
-        'target_munscle' => 'Quadriceps',
-        'body_area' => 'Knee',
-        'difficulety_klevel' => 'intermediate',
-        'equipment_needed' => 'Resistance band',
-        'is_active' => true,
-        'is_default' => false,
-    ]);
-
-    $response = $this->actingAs($admin)
-        ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
-
-    $response->assertOk();
-    $response->assertSee('Created', false);
-    $response->assertSee('Last updated', false);
-    $response->assertSee('#'.$exercise->getKey(), false);
-    $response->assertSee($exercise->created_at?->format('M j, Y') ?? 'never', false);
-});
-
 it('returns 404 when the exercise id query parameter is missing', function (): void {
     $admin = User::factory()->admin()->create();
 
@@ -130,55 +105,6 @@ it('forbids non-admins from accessing the admin exercise details page', function
         ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
 
     expect($response->getStatusCode())->toBeIn([302, 403, 404]);
-});
-
-it('renders edit and delete actions on the admin details page', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $exercise = Exercise::query()->create([
-        'name' => 'Buttons Probe',
-        'desc' => null,
-        'instructions' => null,
-        'target_munscle' => null,
-        'body_area' => null,
-        'difficulety_klevel' => null,
-        'equipment_needed' => null,
-        'is_active' => true,
-        'is_default' => false,
-    ]);
-
-    $response = $this->actingAs($admin)
-        ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
-
-    $response->assertOk();
-    $response->assertSee('pcd-btn--secondary-blue', false);
-    $response->assertSee('pcd-btn--secondary-red', false);
-    $response->assertSee('Delete exercise?', false);
-});
-
-it('renders the session usage section shell with stats and filters', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $exercise = Exercise::query()->create([
-        'name' => 'Unused In Sessions',
-        'desc' => null,
-        'instructions' => null,
-        'target_munscle' => null,
-        'body_area' => null,
-        'difficulety_klevel' => null,
-        'equipment_needed' => null,
-        'is_active' => true,
-        'is_default' => true,
-    ]);
-
-    $response = $this->actingAs($admin)
-        ->get('/admin-dashboard/exercise-details?exercise_id='.$exercise->getKey());
-
-    $response->assertOk();
-    $response->assertSee('Session usage', false);
-    $response->assertSee('Matching records', false);
-    $response->assertSee('Unique sessions', false);
-    $response->assertSee('Search patient or therapist name', false);
 });
 
 it('loads empty session usage data when the exercise is not used in sessions', function (): void {

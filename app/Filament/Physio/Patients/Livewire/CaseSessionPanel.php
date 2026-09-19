@@ -74,12 +74,6 @@ class CaseSessionPanel extends Component
 
     public string $deleteSessionConfirmText = '';
 
-    /** B1: mount exercise-log modal only after first open. */
-    public bool $exerciseLogModalMounted = false;
-
-    /** B1: mount payment modal only after first open. */
-    public bool $paymentModalMounted = false;
-
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
@@ -122,16 +116,6 @@ class CaseSessionPanel extends Component
         $this->initSessionEditFields($session);
 
         $this->dispatch('session-panel-mounted', sessionId: $this->sessionId);
-    }
-
-    public function ensureExerciseLogModalMounted(): void
-    {
-        $this->exerciseLogModalMounted = true;
-    }
-
-    public function ensurePaymentModalMounted(): void
-    {
-        $this->paymentModalMounted = true;
     }
 
     /**
@@ -329,10 +313,12 @@ class CaseSessionPanel extends Component
 
         app(SessionService::class)->updateSession($session, $data);
 
-        $this->resetEditSessionForm();
+        // Close before any heavy refresh — resetting form fields while the Alpine
+        // modal is still open morphs the panel once and looks like a flash.
         $this->notifySuccess('Session updated successfully.');
-        $this->dispatch('session-updated');
         $this->dispatch('close-edit-session-modal');
+        unset($this->session);
+        $this->dispatch('session-updated');
     }
 
     public function openDeleteSessionModal(): void

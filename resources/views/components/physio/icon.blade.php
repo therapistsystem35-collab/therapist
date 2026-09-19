@@ -21,6 +21,7 @@
         'map-pin' => 'heroicon-o-map-pin',
         'map-pin-solid' => 'heroicon-s-map-pin',
         'bars-3' => 'heroicon-o-bars-3',
+        'view-columns' => 'heroicon-o-view-columns',
         'bookmark' => 'heroicon-o-bookmark',
         'bookmark-solid' => 'heroicon-s-bookmark',
         'building' => 'heroicon-o-building-office-2',

@@ -599,8 +599,11 @@
         title="Delete appointment"
         subtitle="This action cannot be undone."
         alpine-show="deleteAppointmentModalOpen"
+        alpine-close-method="closeDeleteAppointmentModal"
         lock-when="appointmentDeleteSubmitting"
         dialog-id="patient-chain-appointment-delete"
+        teleport
+        overlay-class="tm-overlay--stacked"
     >
         <p class="tm-confirm-text">
             Are you sure you want to delete the appointment for

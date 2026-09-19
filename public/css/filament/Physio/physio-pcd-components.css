@@ -2318,7 +2318,9 @@ html[data-theme='dark'] .fi-panel-physio .pcd-pain-slider__ticks span.is-active 
     padding: 1.25rem 0.75rem 0.85rem;
     background: var(--pcd-sessions-surface);
     border-radius: var(--physio-radius-md, 12px);
-    overflow: hidden;
+    /* visible: overflow:hidden + frame will-change clipped / re-contained
+       position:fixed Pattern A overlays to the session body only. */
+    overflow: visible;
     box-shadow: none;
 }
 
@@ -2327,10 +2329,6 @@ html[data-theme='dark'] .fi-panel-physio .pcd-pain-slider__ticks span.is-active 
         margin: 0.5rem 1.25rem 1.25rem;
         padding: 1.5rem 1rem 1rem;
     }
-}
-
-.pcd-session-panel-frame {
-    will-change: opacity, transform;
 }
 
 .pcd-session-card[disabled] {

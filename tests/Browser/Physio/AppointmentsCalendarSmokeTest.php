@@ -196,6 +196,74 @@ test('appointment detail shows Not paid badge for unpaid day session when visibl
         ->assertSee('Unpaid Day Session');
 })->group('e2e', 'e2e-phase-5');
 
+test('physio completes a scheduled appointment from calendar detail', function (): void {
+    ['therapist' => $therapist, 'patientName' => $patientName] = physioAppointmentCalendarFixture();
+
+    PhysioAppointmentsBrowser::loginAndOpen($therapist)
+        ->resize(1280, 900)
+        ->assertPresent('#appt-fullcalendar')
+        ->assertSee($patientName)
+        ->click('.fc-event')
+        ->assertSee('Scheduled')
+        ->click('button.appt-detail-btn-complete')
+        ->assertSee('Completed');
+
+    expect(
+        AppointmentSchedule::query()
+            ->where('therapist_id', $therapist->id)
+            ->where('status', AppointmentStatus::Completed->value)
+            ->exists()
+    )->toBeTrue();
+})->group('e2e', 'e2e-phase-5');
+
+test('physio cancels a scheduled appointment from calendar detail', function (): void {
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'e2e-physio-appt-cancel@example.com',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create([
+        'user_id' => $therapist->id,
+        'currency' => 'USD',
+    ]);
+
+    $patient = makePatient((int) $therapist->id);
+    $patient->user->update([
+        'first_name' => 'E2eAppt',
+        'middle_name' => null,
+        'last_name' => 'CancelMe',
+    ]);
+    $patient->load('user');
+    $patientName = $patient?->fullName() ?? '';
+
+    AppointmentSchedule::factory()->scheduled()->clinic()->create([
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'date' => now()->format('Y-m-d'),
+        'time' => '14:00:00',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $therapist->therapistProfile?->locations()->first()?->id,
+    ]);
+
+    PhysioAppointmentsBrowser::loginAndOpen($therapist)
+        ->resize(1280, 900)
+        ->assertPresent('#appt-fullcalendar')
+        ->assertSee($patientName)
+        ->click('.fc-event')
+        ->assertSee('Scheduled')
+        ->click('button.appt-detail-btn-cancel-outline')
+        ->assertSee('Cancelled');
+
+    expect(
+        AppointmentSchedule::query()
+            ->where('patient_id', $patient->id)
+            ->where('status', AppointmentStatus::Cancelled->value)
+            ->exists()
+    )->toBeTrue();
+})->group('e2e', 'e2e-phase-5');
+
 test('physio books appointment from patient profile and event appears on calendar', function (): void {
     $therapist = User::factory()->therapist()->create([
         'email' => 'e2e-physio-appt-book@example.com',

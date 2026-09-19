@@ -50,13 +50,17 @@ Payment badge uses `ITransactionService::sumSessionPayments()` (patient name + c
 | Journey | E2E |
 |---------|-----|
 | Patients list search/filter | Pattern A: Livewire list updates |
+| **Create patient** (Add patient modal) | Direct create → appears in list |
 | Open patient folder / profile | Header + sections |
+| **Create case** from profile | New case modal → Create case |
 | Cases list → case detail | Session list, log session entry points |
+| **Log session** → payment → add exercise → **close case** | Full write spine + read-only after close |
+| **Reopen case** | Case actions → Reopen → New Session returns |
 | Session payment quick-entry | Paid badge after record (physio panel) |
 | Closed case | Read-only chrome (no write controls) |
 | Medical history tabs | Chronic on load; allergy mounts on first open (B1) |
 
-Feature already: `PatientsListPageTest`, `SessionPaymentQuickEntryTest`, `ClosedCaseReadOnlyTest`. E2E only checks the visible path.
+Feature keeps Action/IDOR edges; Browser owns Alpine/modal click paths for the spine.
 
 ### Phase 5 — appointments
 
@@ -68,8 +72,9 @@ Highest flake risk (FullCalendar).
 | Open appointment detail | Modal/drawer |
 | Day session Paid / Not paid | Same finance rule as patient case detail |
 | Book from patient profile | Modal opens, saves, event appears |
+| Complete / Cancel from detail | Busy-button status change (no drag/resize) |
 
-Feature: `AppointmentsPageTest`, `PatientProfileBookingTest`. Drag/resize is Feature-first; E2E only if stable.
+Feature: Action/IDOR + calendar range; Browser owns open-detail + complete/cancel chrome.
 
 ### Phase 6 — physio library / finance / analytics
 
@@ -77,8 +82,12 @@ Feature: `AppointmentsPageTest`, `PatientProfileBookingTest`. Drag/resize is Fea
 |------|-----------|
 | Exercises library | Grid + open details |
 | Templates list + preview | Page + preview chrome |
-| Income statement | Table + category UI |
+| Income statement | Table + **Quick Entry create income row** |
 | Analysis | Period pills (Pattern C); **Inactive patients** flagged list / empty state |
+| Settings | Tabs + **save profile** |
+| Notifications | Open detail + **mark all as read** |
+
+Feature keeps txn/category/IDOR Actions; Browser owns Alpine Quick Entry / settings save / notif confirm.
 
 ### Phase 7 — admin people & catalog
 
@@ -117,6 +126,15 @@ Skip: live LogBull iframe, Whish checkout against production, GPG backup downloa
 ### Phase 10 — hardening
 
 Viewport 375 and 1280 on Phase 3+4 smokes. Screenshot diffs optional and **off** by default.
+
+## Feature UI shrink (1A / 1B)
+
+| Wave | Scope | Status |
+|------|--------|--------|
+| **1A** | Fat Physio Filament assertSee / alpine chrome after Browser spine owns the path | Done with Phase 4–6 Browser coverage |
+| **1B** | Same class of tests under `tests/Feature/Filament/Admin/*` and `tests/Feature/Filament/Patient/*` after Admin/Patient Browser smoke exists | Started: trim mount/label chrome where Phase 7–8 smoke covers the surface; keep billing/authz/hard-delete/IDOR |
+
+**1B candidates (chrome only):** Admin dashboard/analytics empty-state label matrices, TherapistDetails WhatsApp card render-only, exercise details timestamp/shell assertSees, Patient panel empty-state / badge-label matrices already covered by Browser. Do not delete Domain/Unit or finance IDOR Feature suites.
 
 ## QA docs to mine later (not a substitute for this map)
 

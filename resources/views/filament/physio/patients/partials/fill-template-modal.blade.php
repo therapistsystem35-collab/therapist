@@ -12,19 +12,36 @@
         ? 'Review answers and edit directly. Save when you are done making changes.'
         : 'Review the saved answers. This case is closed, so answers are read-only.';
     $modalClass = trim('tm-modal--wide tpl-fillout-modal'.($customFillLayout !== null ? ' tpl-fillout-modal--custom-layout' : ''));
+    $teleportFillModal = (bool) ($teleportFillModal ?? true);
+    $fillLivewireId = $this->getId();
+    $fillModalContext = $this->templateAssignmentContext();
+    // Precompute — @js() inside <x-*> attribute strings is left literal by Blade.
+    $fillAlpineShow = '$store.fillTemplateModal.isOpenFor('.\Illuminate\Support\Js::from($fillModalContext).')';
+    $fillContextJs = \Illuminate\Support\Js::from($fillModalContext);
 @endphp
 
 {{-- Pattern A chrome — field body keeps tpl-fillout-* styles; drop slide-over backdrop. --}}
 <div
+    data-fill-template-host
     x-data="{
         fillSaving: false,
+        fillWire() {
+            const host = this.$el.closest('[data-session-assigned-templates]');
+            if (host?.__tlAssignWire) {
+                return host.__tlAssignWire;
+            }
+            if (window.Livewire) {
+                return window.Livewire.find(@js($fillLivewireId)) ?? this.$wire;
+            }
+            return this.$wire;
+        },
         async saveFill() {
             if (this.fillSaving) {
                 return;
             }
             this.fillSaving = true;
             try {
-                await $wire.saveFillTemplateAnswers();
+                await this.fillWire().call('saveFillTemplateAnswers');
             } finally {
                 this.fillSaving = false;
             }
@@ -33,20 +50,20 @@
             if (this.fillSaving) {
                 return;
             }
-            $store.fillTemplateModal.closeFor(@js($this->templateAssignmentContext()));
-            $wire.resetFillTemplateModal();
+            $store.fillTemplateModal.closeFor({{ $fillContextJs }});
+            this.fillWire().call('resetFillTemplateModal');
         },
     }"
 >
     <x-form-modal
         :title="$modalTitle"
         :subtitle="$modalSubtitle"
-        alpine-show="$store.fillTemplateModal.isOpenFor(@js($this->templateAssignmentContext()))"
+        :alpine-show="$fillAlpineShow"
         alpine-close-method="closeFill()"
         lock-when="fillSaving"
         dialog-id="fill-template"
         :modal-class="$modalClass"
-        teleport
+        :teleport="$teleportFillModal"
     >
         @if ($saveStatusKey !== 'idle')
             <p

@@ -29,7 +29,7 @@ it('does not mount case field modals until ensureCaseFieldModalsMounted', functi
         ->assertSet('caseFieldModalsMounted', true);
 });
 
-it('does not mount session exercise or payment modals until first open', function (): void {
+it('mounts session exercise and payment modal islands with the session panel', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
     $patient = makePatient((int) $user->id);
@@ -46,10 +46,27 @@ it('does not mount session exercise or payment modals until first open', functio
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,
     ])
-        ->assertSet('exerciseLogModalMounted', false)
-        ->assertSet('paymentModalMounted', false)
-        ->call('ensureExerciseLogModalMounted')
-        ->assertSet('exerciseLogModalMounted', true)
-        ->call('ensurePaymentModalMounted')
-        ->assertSet('paymentModalMounted', true);
+        ->assertSee('data-session-exercise-log-modal="'.(int) $session->id.'"', false)
+        ->assertSee('data-tl-session-payment="'.(int) $session->id.'"', false);
+});
+
+it('renders page layout settings entry and Pattern A modal on case detail', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSee('Page layout', false)
+        ->assertSee('case-layout-settings', false)
+        ->assertSee('layoutShowReferral', false)
+        ->assertSee('layoutShowTreatment', false)
+        ->assertSee('layoutShowExercises', false)
+        ->assertSee('layoutShowTemplates', false);
 });

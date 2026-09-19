@@ -77,9 +77,9 @@
       tabindex="0"
       data-href="{{ $caseDetailUrl }}"
       aria-label="View case {{ $case->title ?? $case->id }}"
-      x-on:click="if (! $event.target.closest('a, button')) { window.location.href = $el.dataset.href }"
-      x-on:keydown.enter.prevent="window.location.href = $el.dataset.href"
-      x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
+      x-on:click="if (! $event.target.closest('a, button')) { window.Livewire ? Livewire.navigate($el.dataset.href) : (window.location.href = $el.dataset.href) }"
+      x-on:keydown.enter.prevent="window.Livewire ? Livewire.navigate($el.dataset.href) : (window.location.href = $el.dataset.href)"
+      x-on:keydown.space.prevent="window.Livewire ? Livewire.navigate($el.dataset.href) : (window.location.href = $el.dataset.href)"
     >
 
       <td class="py-3.5 px-6 text-xs text-gray-500 dark:text-gray-400">
@@ -156,6 +156,7 @@
           </button>
           @endunless
           <a href="{{ $caseDetailUrl }}"
+             wire:navigate
              class="cl-icon-btn cl-icon-btn--view"
              aria-label="View case details"
              title="View case details"
@@ -206,9 +207,9 @@
       tabindex="0"
       data-href="{{ $caseDetailUrl }}"
       aria-label="View case {{ $case->title ?? $case->id }}"
-      x-on:click="if (! $event.target.closest('a, button')) { window.location.href = $el.dataset.href }"
-      x-on:keydown.enter.prevent="window.location.href = $el.dataset.href"
-      x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
+      x-on:click="if (! $event.target.closest('a, button')) { window.Livewire ? Livewire.navigate($el.dataset.href) : (window.location.href = $el.dataset.href) }"
+      x-on:keydown.enter.prevent="window.Livewire ? Livewire.navigate($el.dataset.href) : (window.location.href = $el.dataset.href)"
+      x-on:keydown.space.prevent="window.Livewire ? Livewire.navigate($el.dataset.href) : (window.location.href = $el.dataset.href)"
     >
       <div class="flex items-start justify-between gap-3">
         <div class="flex-1 min-w-0">
@@ -262,6 +263,7 @@
         </button>
         @endunless
         <a href="{{ $caseDetailUrl }}"
+           wire:navigate
            class="cl-icon-btn cl-icon-btn--view min-h-[44px]! min-w-[44px]!"
            aria-label="View case details"
            title="View case details"

@@ -36,6 +36,16 @@ class TemplatesList extends Page
 
     protected string $view = 'filament.physio.pages.templates';
 
+    /**
+     * Keep "Templates" highlighted on create/details SPA navigations.
+     *
+     * @return string|array<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return 'filament.physio.pages.templates*';
+    }
+
     public Collection $templates;
 
     /** @var array<int, array{isActive: bool, canHardDelete: bool}> */

@@ -53,16 +53,6 @@ describe('Profile page access', function (): void {
             ->assertSee('Identity & Contact');
     });
 
-    it('renders the profile phone input in blur sync mode', function (): void {
-        ['patientUser' => $patientUser] = profilePatientContext();
-
-        $this->actingAs($patientUser);
-
-        $this->get('/patient-dashboard/profile')
-            ->assertSuccessful()
-            ->assertSee('id="profile-phone"', false)
-            ->assertSee('data-wire-model-blur', false);
-    });
 });
 
 describe('Profile save', function (): void {

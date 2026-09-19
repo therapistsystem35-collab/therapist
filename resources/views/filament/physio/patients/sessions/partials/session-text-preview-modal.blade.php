@@ -6,7 +6,6 @@
     alpine-close-method="closeSessionTextPreview"
     dialog-id="session-text-preview"
     modal-class="psd-session-text-preview-modal"
-    teleport
 >
     <p
         class="psd-session-text-preview__body"

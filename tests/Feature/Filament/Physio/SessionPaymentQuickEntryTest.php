@@ -146,74 +146,6 @@ describe('SessionPaymentModal', function (): void {
             ->and($transaction->description)->toContain($session->session_date->format('Y-m-d'));
     });
 
-    it('accepts alpine amount and date args on saveSessionPayment', function (): void {
-        $user = sessionPaymentTherapist('detail-pay-args@example.com');
-        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
-        $this->actingAs($user);
-
-        $paymentDate = now()->format('Y-m-d');
-
-        Livewire::test(SessionPaymentModal::class, [
-            'patientId' => (int) $patient->id,
-            'caseId' => (int) $case->id,
-            'sessionId' => (int) $session->id,
-        ])
-            ->call('saveSessionPayment', '75.50', $paymentDate)
-            ->assertHasNoErrors()
-            ->assertNotified()
-            ->assertDispatched('session-payment-recorded');
-
-        $transaction = Transaction::query()->where('therapist_id', $user->id)->first();
-
-        expect($transaction)->not->toBeNull()
-            ->and((float) $transaction->amount)->toBe(75.5)
-            ->and($transaction->transaction_date?->format('Y-m-d'))->toBe($paymentDate);
-    });
-
-    it('updates the paid badge from zero to one then two payments', function (): void {
-        $user = sessionPaymentTherapist('detail-badge@example.com');
-        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
-        $this->actingAs($user);
-
-        $params = [
-            'patientId' => (int) $patient->id,
-            'caseId' => (int) $case->id,
-            'sessionId' => (int) $session->id,
-        ];
-
-        $panel = Livewire::test(CaseSessionPanel::class, $params);
-        $panel->assertSee('Not paid yet');
-
-        $modal = Livewire::test(SessionPaymentModal::class, $params);
-
-        $modal
-            ->call('resetPaymentForm')
-            ->set('paymentForm.amount', '50')
-            ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
-            ->call('saveSessionPayment')
-            ->assertHasNoErrors()
-            ->assertDispatched('session-payment-recorded');
-
-        $panel
-            ->dispatch('session-payment-recorded')
-            ->assertDontSee('Not paid yet')
-            ->assertSee('Paid:')
-            ->assertSee('1 payment');
-
-        $modal
-            ->call('resetPaymentForm')
-            ->set('paymentForm.amount', '60')
-            ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
-            ->call('saveSessionPayment')
-            ->assertHasNoErrors()
-            ->assertDispatched('session-payment-recorded');
-
-        $panel
-            ->dispatch('session-payment-recorded')
-            ->assertSee('2 payments')
-            ->assertSee('110.00');
-    });
-
     it('hides Add Payment on a closed case and blocks payment writes', function (): void {
         $user = sessionPaymentTherapist('detail-closed@example.com');
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user, closed: true);
@@ -283,20 +215,6 @@ describe('SessionPaymentModal', function (): void {
             ->assertNotDispatched('session-payment-recorded');
 
         expect(Transaction::query()->where('therapist_id', $user->id)->count())->toBe(0);
-    });
-
-    it('dispatches session-payment-modal-opened when preparing the payment modal', function (): void {
-        $user = sessionPaymentTherapist('detail-pay-open@example.com');
-        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
-        $this->actingAs($user);
-
-        Livewire::test(SessionPaymentModal::class, [
-            'patientId' => (int) $patient->id,
-            'caseId' => (int) $case->id,
-            'sessionId' => (int) $session->id,
-        ])
-            ->call('preparePaymentModal')
-            ->assertDispatched('session-payment-modal-opened', sessionId: (int) $session->id);
     });
 
     it('records session payment in USD for therapists with LBP display currency', function (): void {

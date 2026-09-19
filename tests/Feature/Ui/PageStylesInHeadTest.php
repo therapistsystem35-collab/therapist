@@ -130,7 +130,7 @@ it('serves physio analysis stylesheets with pcd bundle and without modals', func
     assertNoBodyStylesheets($html);
 });
 
-it('serves physio case detail with case bundle and a single form-modal link', function (): void {
+it('serves physio case detail with stable patient-flow stylesheets', function (): void {
     $therapist = physioStyleTherapist();
     $patient = makePatient((int) $therapist->id);
     $case = Injury::factory()->forPatient($patient)->create();
@@ -143,8 +143,8 @@ it('serves physio case detail with case bundle and a single form-modal link', fu
     $html = $this->actingAs($therapist)->get($url)->assertOk()->getContent();
 
     assertHeadContainsCss($html, 'patientCaseDetail.css');
+    assertHeadContainsCss($html, 'physio-pcd-components.css');
     assertHeadCssLinkCount($html, 'form-modal.css', 1);
-    assertHeadDoesNotContainCss($html, 'physio-pcd-components.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');
     assertNoBodyStylesheets($html);
 });

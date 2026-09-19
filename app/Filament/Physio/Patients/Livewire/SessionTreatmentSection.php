@@ -149,7 +149,7 @@ final class SessionTreatmentSection extends Component
         $this->treatmentEditing = false;
     }
 
-    public function saveTreatment(): void
+    public function saveTreatment(?string $draft = null): void
     {
         if (! $this->assertCaseOpenForMutation()) {
             return;
@@ -158,11 +158,19 @@ final class SessionTreatmentSection extends Component
         $session = $this->ensureSession();
         $this->authorize('update', $session);
 
+        // Client may pass the textarea value explicitly — nested Alpine `$wire`
+        // under CaseSessionPanel is unreliable, and deferred wire:model can lag.
+        if ($draft !== null) {
+            $this->sessionTreatmentDraft = $draft;
+        }
+
         $this->validate([
             'sessionTreatmentDraft' => SessionFormRules::treatmentRule(),
         ]);
 
-        $treatment = $this->sessionTreatmentDraft === '' ? null : $this->sessionTreatmentDraft;
+        $treatment = $this->sessionTreatmentDraft === '' || $this->sessionTreatmentDraft === null
+            ? null
+            : $this->sessionTreatmentDraft;
 
         $data = new UpdateSessionData(
             sessionDate: $session->session_date->format('Y-m-d'),
@@ -181,7 +189,9 @@ final class SessionTreatmentSection extends Component
         $this->treatmentEditing = false;
         unset($this->session);
         $this->notifySuccess('Treatment notes saved.');
-        $this->dispatch('session-treatment-updated');
+        // Do not dispatch to CaseSessionPanel here — a parent re-render remorphs this
+        // nested island and Livewire throws "Snapshot missing". Edit-session modal
+        // reloads treatment via initSessionEditFields() when opened.
     }
 
     private function ensureSession(): WorkoutSession

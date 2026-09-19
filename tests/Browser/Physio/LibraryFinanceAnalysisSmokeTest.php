@@ -102,6 +102,29 @@ test('physio income statement renders without Whish checkout', function (): void
         ->assertDontSee('Whish');
 })->group('e2e', 'e2e-phase-6');
 
+test('physio creates an income row from quick entry', function (): void {
+    (new TransactionCategorySeeder)->run();
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-income-create@example.com');
+    $sessionFees = \App\Domains\Finance\Models\TransactionCategory::query()
+        ->whereNull('therapist_id')
+        ->where('name', 'Session Fees')
+        ->firstOrFail();
+    $desc = 'E2e Quick Income '.random_int(1000, 9999);
+    $today = now()->format('Y-m-d');
+
+    AuthBrowser::loginToDashboard($therapist)
+        ->navigate(BrowserPath::fromUrl(IncomeStatement::getUrl(panel: 'physio')))
+        ->resize(1280, 900)
+        ->assertSee('Quick Entry')
+        ->select('#is-create-type', 'income')
+        ->select('#is-create-cat', (string) $sessionFees->id)
+        ->fill('#is-create-desc', $desc)
+        ->fill('#is-create-amount', '55')
+        ->fill('#is-create-date', $today)
+        ->click('.is-entry-card__form button[type="submit"]')
+        ->assertSee($desc);
+})->group('e2e', 'e2e-phase-6');
+
 test('physio analysis period pills switch weekly monthly yearly', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-analysis@example.com');
 
@@ -186,6 +209,21 @@ test('physio settings page renders with tabs and profile details', function (): 
         ->assertPresent('#profile-last-name');
 })->group('e2e', 'e2e-phase-6');
 
+test('physio saves profile details from settings', function (): void {
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-settings-save@example.com');
+    $newLast = 'Saved'.random_int(100, 999);
+
+    AuthBrowser::loginToDashboard($therapist)
+        ->navigate(BrowserPath::fromUrl(Settings::getUrl(panel: 'physio')))
+        ->resize(1280, 900)
+        ->assertPresent('#profile-last-name')
+        ->fill('#profile-last-name', $newLast)
+        ->click('button:has-text("Save changes")')
+        ->assertSee('Profile saved successfully');
+
+    expect($therapist->fresh()->last_name)->toBe($newLast);
+})->group('e2e', 'e2e-phase-6');
+
 test('physio notifications list opens detail modal', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-notifs@example.com');
     $admin = User::factory()->admin()->create();
@@ -209,6 +247,39 @@ test('physio notifications list opens detail modal', function (): void {
         ->assertPresent('.notif-detail-overlay.is-open')
         ->click('.notif-detail-modal button:has-text("Close")')
         ->assertNotPresent('.notif-detail-overlay.is-open');
+})->group('e2e', 'e2e-phase-6');
+
+test('physio marks all notifications as read from inbox', function (): void {
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-notifs-read@example.com');
+    $admin = User::factory()->admin()->create();
+
+    Notification::query()->create([
+        'from_user_id' => $admin->id,
+        'to_user_id' => $therapist->id,
+        'user_id' => $therapist->id,
+        'title' => 'E2e Mark All Read',
+        'message' => 'Mark-all smoke.',
+        'body' => 'Mark-all smoke.',
+        'type' => 'physio_session_completed',
+        'status' => 'unread',
+        'severity' => 'success',
+    ]);
+
+    AuthBrowser::loginToDashboard($therapist)
+        ->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'physio')))
+        ->resize(1280, 900)
+        ->assertSee('E2e Mark All Read')
+        ->click('[data-notifications-mark-all-read]')
+        ->assertSee('Mark all as read?')
+        ->click('#notif-mark-all-read button:has-text("Mark all as read"), button.tm-btn--primary:has-text("Mark all as read")')
+        ->assertDontSee('Mark all as read?');
+
+    expect(
+        Notification::query()
+            ->where('to_user_id', $therapist->id)
+            ->where('status', 'unread')
+            ->exists()
+    )->toBeFalse();
 })->group('e2e', 'e2e-phase-6');
 
 test('physio template builder page renders create form', function (): void {

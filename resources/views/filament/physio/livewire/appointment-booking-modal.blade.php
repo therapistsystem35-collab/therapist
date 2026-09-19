@@ -5,7 +5,7 @@
     alpine-title="isEditingLocal ? 'Edit appointment' : 'New appointment'"
     alpine-subtitle="isEditingLocal ? 'Update schedule and session details.' : 'Book a session for one of your patients.'"
     alpine-show="appointmentModalOpen"
-    alpine-close-method="appointmentDraftAccidentalClose($wire)"
+    alpine-close-method="appointmentDraftAccidentalClose(bookingWire())"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
     :modal-class="($mobileAppointmentPage ?? false) ? 'appt-phone-form' : ''"
@@ -14,14 +14,14 @@
     <form
         wire:ignore.self
         data-appt-form
-        x-on:submit.prevent="submitAppointmentForm($el, $wire)"
+        x-on:submit.prevent="submitAppointmentForm($el)"
     >
         <x-modal-draft-restored prefix="appointment" />
         <fieldset
             class="tm-form-body"
             x-bind:disabled="saveAppointmentSubmitting"
-            x-on:input.debounce.400ms="appointmentDraftQueueSave($wire)"
-            x-on:change="appointmentDraftQueueSave($wire)"
+            x-on:input.debounce.400ms="appointmentDraftQueueSave(bookingWire())"
+            x-on:change="appointmentDraftQueueSave(bookingWire())"
         >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
@@ -182,13 +182,13 @@
                                     type="button"
                                     class="tm-choice-btn appt-time-picker__period-btn"
                                     x-bind:class="{ 'is-selected': formDraft.newTimePeriod === 'AM' }"
-                                    x-on:click="formDraft.newTimePeriod = 'AM'; typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave($wire)"
+                                    x-on:click="formDraft.newTimePeriod = 'AM'; typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave(bookingWire())"
                                 >AM</button>
                                 <button
                                     type="button"
                                     class="tm-choice-btn appt-time-picker__period-btn"
                                     x-bind:class="{ 'is-selected': formDraft.newTimePeriod === 'PM' }"
-                                    x-on:click="formDraft.newTimePeriod = 'PM'; typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave($wire)"
+                                    x-on:click="formDraft.newTimePeriod = 'PM'; typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave(bookingWire())"
                                 >PM</button>
                             </div>
                         </div>
@@ -258,7 +258,7 @@
                                 type="button"
                                 class="tm-choice-btn"
                                 x-bind:class="{ 'is-selected': formDraft.newType === @js($typeCase->value) }"
-                                x-on:click="formDraft.newType = @js($typeCase->value); typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave($wire)"
+                                x-on:click="formDraft.newType = @js($typeCase->value); typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave(bookingWire())"
                                 role="radio"
                                 x-bind:aria-checked="formDraft.newType === @js($typeCase->value) ? 'true' : 'false'"
                             >{{ $typeCase->label() }}</button>
@@ -296,7 +296,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="saveAppointmentSubmitting"
-                x-on:click="if (!saveAppointmentSubmitting) appointmentDraftCancel($wire)"
+                x-on:click="if (!saveAppointmentSubmitting) appointmentDraftCancel(bookingWire())"
             >
                 Cancel
             </button>

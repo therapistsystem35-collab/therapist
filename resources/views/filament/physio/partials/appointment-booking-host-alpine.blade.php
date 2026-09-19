@@ -22,6 +22,9 @@
         defaultTherapistLocationId: '',
         bookingPatientId: 0,
         bookingPatientName: '',
+        bookingWire() {
+            return window.theralinkAppointmentBookingWire?.() ?? null;
+        },
         initAppointmentBookingHost() {
             this.formDraft = this.defaultAppointmentDraft();
             Object.assign(this, window.theralinkModalDraftMixin({
@@ -85,7 +88,7 @@
                 return this.patientPickerOptionsLocal;
             }
 
-            const livewireOptions = this.$wire?.patientPickerOptions;
+            const livewireOptions = this.bookingWire()?.patientPickerOptions;
 
             return Array.isArray(livewireOptions) ? livewireOptions : [];
         },
@@ -131,7 +134,12 @@
                 return;
             }
 
-            const options = await $wire.openPatientPicker();
+            const wire = this.bookingWire();
+            if (! wire || typeof wire.openPatientPicker !== 'function') {
+                return;
+            }
+
+            const options = await wire.openPatientPicker();
             this.patientPickerOptionsLocal = Array.isArray(options) ? options : [];
         },
         onAppointmentPatientInput(event) {
@@ -207,7 +215,11 @@
 
             this.saveAppointmentSubmitting = true;
             const draft = Object.assign({}, this.formDraft);
-            const targetWire = wire || $wire;
+            const targetWire = this.bookingWire() || wire;
+            if (! targetWire) {
+                this.saveAppointmentSubmitting = false;
+                return;
+            }
             const request = this.isEditingLocal && this.editingEditId
                 ? targetWire.submitEditAppointmentFromClient(this.editingEditId, draft)
                 : targetWire.saveAppointmentFromClient(draft);
@@ -238,7 +250,7 @@
             }
 
             this.appointmentModalOpen = true;
-            this.appointmentDraftPrepareOpen($wire, async () => {});
+            this.appointmentDraftPrepareOpen(this.bookingWire(), async () => {});
 
             if (typeof Livewire !== 'undefined') {
                 Livewire.dispatch('open-appointment-booking', {
@@ -255,7 +267,7 @@
             this.editingEditId = '';
             this.patientPickerOpen = false;
             if (typeof this.appointmentDraftHandleSaved === 'function') {
-                this.appointmentDraftHandleSaved($wire);
+                this.appointmentDraftHandleSaved(this.bookingWire());
             }
         },
     });

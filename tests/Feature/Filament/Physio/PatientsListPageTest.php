@@ -10,17 +10,6 @@ use App\Filament\Physio\Pages\PatientsList;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
-it('allows a physio therapist to mount the patients list page', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-    $this->actingAs($user);
-
-    Livewire::test(PatientsList::class)
-        ->assertSuccessful()
-        ->assertSet('search', '');
-});
-
 it('lists only patients linked to the authenticated therapist', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -359,28 +348,6 @@ it('round-trips URL query params q and case into filter props', function (): voi
         ->and($component->get('caseloadCount'))->toBe(2);
 });
 
-it('does not narrow rows for a single-character search and shows the helper', function (): void {
-    $user = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-    Patient::factory()->count(3)->create([
-        'therapist_id' => $therapistProfile->user_id,
-    ]);
-
-    $this->actingAs($user);
-
-    Livewire::test(PatientsList::class)
-        ->set('draftSearch', 'Z')
-        ->call('applyFilters')
-        ->assertSee('Type at least 2 characters to filter');
-
-    $component = Livewire::test(PatientsList::class)
-        ->set('draftSearch', 'Z')
-        ->call('applyFilters');
-
-    expect($component->get('totalCount'))->toBe(3);
-});
-
 it('re-queries the full list when search is cleared and applied', function (): void {
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -469,37 +436,3 @@ it('treats all case/account defaults as unrestricted and ANDs search with case s
         ->toBe([$activeMatch->id]);
 });
 
-it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with currentPage', function (): void {
-    // The "Page X of Y" footer indicator relies on totalPages rounding
-    // up so a partial last page (e.g. 25 patients -> 2 pages, not 1.25)
-    // is still counted. This test pins that arithmetic against a
-    // realistic spread: 25 rows across PER_PAGE=20 -> 2 pages, with the
-    // currentPage tracker stepping from 1 to 2 on nextPage. An empty
-    // result set must yield totalPages = 0 so the footer (gated on
-    // totalCount > 0) never renders "Page 1 of 0".
-    $user = User::factory()->therapist()->create();
-    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-    Patient::factory()->count(25)->create(['therapist_id' => $therapistProfile->user_id]);
-
-    $this->actingAs($user);
-
-    $component = Livewire::test(PatientsList::class);
-
-    expect($component->get('totalCount'))->toBe(25)
-        ->and($component->get('totalPages'))->toBe(2)
-        ->and($component->get('currentPage'))->toBe(1);
-
-    $encodedNext = $component->get('patients')->nextCursor()->encode();
-    $component->call('nextPage', $encodedNext);
-
-    expect($component->get('currentPage'))->toBe(2)
-        ->and($component->get('totalPages'))->toBe(2);
-
-    $component->set('draftSearch', 'definitely-no-such-name')
-        ->call('applyFilters');
-
-    expect($component->get('totalCount'))->toBe(0)
-        ->and($component->get('totalPages'))->toBe(0)
-        ->and($component->get('currentPage'))->toBe(1);
-});

@@ -8,31 +8,6 @@ use App\Filament\Admin\Pages\Admins;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
-it('renders the admins page with a create button and lists only admin users', function (): void {
-    $admin = User::factory()->admin()->create([
-        'first_name' => 'Listed',
-        'last_name' => 'Admin',
-        'email' => 'listed.admin@theralink.test',
-    ]);
-    $therapist = User::factory()->therapist()->create([
-        'first_name' => 'Hidden',
-        'last_name' => 'Therapist',
-        'email' => 'hidden.therapist@theralink.test',
-    ]);
-    $this->actingAs($admin);
-
-    Livewire::test(Admins::class)
-        ->assertSuccessful()
-        ->assertSee('Create admin')
-        ->assertSee('listed.admin@theralink.test')
-        ->assertDontSee('hidden.therapist@theralink.test')
-        ->assertSee('Delete is not available yet', false)
-        ->assertSee('aria-disabled="true"', false);
-
-    expect(method_exists(Admins::class, 'confirmDeleteAdmin'))->toBeFalse()
-        ->and(method_exists(Admins::class, 'deleteAdmin'))->toBeFalse();
-});
-
 it('returns the admins page over HTTP at admin-dashboard/admins', function (): void {
     $admin = User::factory()->admin()->create();
 

@@ -118,7 +118,7 @@ trait ManagesCaseDocuments
             'caseUploadFile' => [
                 'required',
                 'file',
-                'mimes:pdf,jpg,jpeg,png',
+                'mimes:pdf,jpg,jpeg,png,webp',
                 'max:20480',
             ],
             'caseUploadCategory' => ['nullable', 'string', 'max:100'],
@@ -126,7 +126,9 @@ trait ManagesCaseDocuments
 
         $file = $this->caseUploadFile;
         if (! $file instanceof TemporaryUploadedFile) {
-            $this->addError('caseUploadFile', 'Please wait for the file to finish processing, then try again.');
+            $message = 'Please wait for the file to finish uploading, then try again.';
+            $this->addError('caseUploadFile', $message);
+            $this->notifyError($message);
 
             return;
         }

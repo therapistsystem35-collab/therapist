@@ -10,6 +10,7 @@
 @endphp
 <div
     wire:key="session-exercise-log-modal-{{ $sessionExerciseSessionId }}"
+    data-session-exercise-log-modal="{{ $sessionExerciseSessionId }}"
     x-data="window.physioSessionExerciseLogModalPage
         ? physioSessionExerciseLogModalPage(@js($sessionExerciseSessionId))
         : {
@@ -140,7 +141,8 @@
         'createExerciseFieldIdPrefix' => 'session-physio-exercise',
         'createExerciseDraftRestoredVar' => 'sessionCreateExerciseDraftRestored',
         'createExerciseDraftHadAttachmentsVar' => 'newExerciseDraftHadAttachments',
-        'createExerciseTeleport' => true,
+        // Nested under CaseSessionPanel — Alpine body teleport + Livewire morph flashes wire:id.
+        'createExerciseTeleport' => false,
     ])
     @endunless
 </div>

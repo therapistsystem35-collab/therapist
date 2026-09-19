@@ -340,7 +340,7 @@
                             x-transition:enter-start="opacity-0 scale-95"
                             x-transition:enter-end="opacity-100 scale-100"
                         >
-                            <a href="{{ $appointmentsChainUrl }}" class="pp-dropdown-item" x-on:click="open = false">
+                            <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-dropdown-item" x-on:click="open = false">
                                 <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Appointment chain
                             </a>
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">

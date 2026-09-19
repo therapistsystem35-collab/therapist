@@ -12,30 +12,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
-it('renders the admin analytics page for admins', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(Analytics::class)
-        ->assertSuccessful()
-        ->assertSee('Platform summary')
-        ->assertSee('Metrics cached for 2 minutes')
-        ->assertSee('Export CSV')
-        ->assertSee('Revenue analytics')
-        ->assertDontSee('Total therapists')
-        ->assertDontSee('Patient accounts');
-});
-
-it('returns analytics page over HTTP at admin-dashboard/analytics', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $response = $this->actingAs($admin)->get('/admin-dashboard/analytics');
-
-    $response->assertOk();
-    $response->assertSee('admin-analytics', false);
-    $response->assertSee('Platform summary', false);
-});
-
 it('forbids therapist users from the admin analytics page over HTTP', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();

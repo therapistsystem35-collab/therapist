@@ -6,9 +6,16 @@
          removeExerciseSubmitting: false,
          sessionInfoOpen: true,
          sessionExercisesOpen: true,
+         layoutShowTreatment: true,
+         layoutShowExercises: true,
+         layoutShowTemplates: true,
          sessionTextPreviewOpen: false,
          sessionTextPreviewTitle: '',
          sessionTextPreviewBody: '',
+         openAddExerciseFromToolbar() {},
+         openCreateExerciseFromToolbar() {},
+         openPaymentFromToolbar() {},
+         openEditSessionModal() {},
      }"
      x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
      x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal))">
@@ -48,12 +55,20 @@
         removeExerciseSubmitting: false,
         sessionInfoOpen: true,
         sessionExercisesOpen: true,
+        layoutShowTreatment: true,
+        layoutShowExercises: true,
+        layoutShowTemplates: true,
         sessionTextPreviewOpen: false,
         sessionTextPreviewTitle: '',
         sessionTextPreviewBody: '',
         init() {
+            // Drop orphaned Alpine body-teleports from older renders (morph leaves
+            // stale overlays that flash wire:id HTML into the session panel).
             document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
-                if (overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')) {
+                if (
+                    overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')
+                    || overlay.querySelector('#add-session-exercise-title, #create-session-exercise-title, #session-add-payment-title, #session-edit-title')
+                ) {
                     overlay.remove();
                 }
             });
@@ -68,13 +83,43 @@
             }));
 
             const prefs = window.theralinkPhysioUiPrefs;
-            if (! prefs) {
+            if (prefs) {
+                this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
+                this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
+                this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
+                this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
+                this.applyLayoutPrefs(
+                    typeof prefs.readCaseLayoutVisibility === 'function'
+                        ? prefs.readCaseLayoutVisibility()
+                        : null
+                );
+
+                const eventName = prefs.LAYOUT_CHANGED_EVENT || 'theralink-case-layout-changed';
+                this._onCaseLayoutChanged = (event) => {
+                    this.applyLayoutPrefs(event?.detail ?? null);
+                };
+                window.addEventListener(eventName, this._onCaseLayoutChanged);
+            }
+        },
+        applyLayoutPrefs(detail) {
+            const prefs = window.theralinkPhysioUiPrefs;
+            const layout = detail && typeof detail === 'object'
+                ? detail
+                : (typeof prefs?.readCaseLayoutVisibility === 'function'
+                    ? prefs.readCaseLayoutVisibility()
+                    : null);
+            if (! layout) {
                 return;
             }
-            this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
-            this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
-            this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
-            this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
+            if (typeof layout.showTreatment === 'boolean') {
+                this.layoutShowTreatment = layout.showTreatment;
+            }
+            if (typeof layout.showExercises === 'boolean') {
+                this.layoutShowExercises = layout.showExercises;
+            }
+            if (typeof layout.showTemplates === 'boolean') {
+                this.layoutShowTemplates = layout.showTemplates;
+            }
         },
         openSessionTextPreview(title, body, event) {
             this._sessionTextPreviewReturnFocus = event?.currentTarget ?? null;
@@ -94,6 +139,50 @@
         },
         runWire(flag, callback) {
             return window.tlRunWire(this, flag, callback);
+        },
+        findSessionChildWire(selector) {
+            if (typeof Livewire === 'undefined') {
+                return null;
+            }
+
+            const root = document.querySelector(selector);
+            const wireId = root?.getAttribute?.('wire:id');
+
+            return wireId ? window.Livewire.find(wireId) : null;
+        },
+        async waitForSessionChildWire(selector, maxAttempts = 40) {
+            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                const wire = this.findSessionChildWire(selector);
+                if (wire) {
+                    return wire;
+                }
+
+                await new Promise((resolve) => {
+                    window.requestAnimationFrame(() => resolve());
+                });
+            }
+
+            throw new Error(`Session child Livewire not found: ${selector}`);
+        },
+        async ensureExerciseLogReady() {
+            return this.waitForSessionChildWire(`[data-session-exercise-log-modal="${sessionId}"]`);
+        },
+        async ensurePaymentModalReady() {
+            return this.waitForSessionChildWire(`[data-tl-session-payment="${sessionId}"]`);
+        },
+        async openAddExerciseFromToolbar() {
+            this.sessionExercisesOpen = true;
+            const child = await this.ensureExerciseLogReady();
+            await child.call('prepareAddExerciseModal');
+        },
+        async openCreateExerciseFromToolbar() {
+            this.sessionExercisesOpen = true;
+            const child = await this.ensureExerciseLogReady();
+            await child.call('prepareCreateExerciseModal');
+        },
+        async openPaymentFromToolbar() {
+            const child = await this.ensurePaymentModalReady();
+            await child.call('preparePaymentModal', sessionId);
         },
         openEditSessionModal() {
             this.editSessionSubmitting = false;
@@ -131,11 +220,7 @@
       @unless ($isCaseClosed)
       <button
         type="button"
-        x-on:click="
-          $wire.ensurePaymentModalMounted().then(() => {
-            $wire.$dispatch('open-session-payment-modal', { sessionId: {{ (int) $session->id }} });
-          })
-        "
+        x-on:click="openPaymentFromToolbar()"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -268,16 +353,26 @@
     </div>
   </section>
 
+  <div
+    class="psd-layout-slot"
+    x-show="layoutShowTreatment"
+    x-cloak
+    x-bind:inert="!layoutShowTreatment"
+  >
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionTreatmentSection::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,
       'sessionId' => $this->sessionId,
   ], key('session-treatment-section-'.$this->sessionId))
+  </div>
 
   {{-- EXERCISES CARD --}}
   <section
     class="pcd-card pcd-card--table pcd-section-card psd-exercises-card"
     aria-labelledby="psd-exercises-heading"
+    x-show="layoutShowExercises"
+    x-cloak
+    x-bind:inert="!layoutShowExercises"
   >
     <div class="pcd-section__head pcd-section__toolbar-row">
       <button
@@ -296,12 +391,7 @@
         @unless ($isCaseClosed)
           <button
             type="button"
-            x-on:click="
-              sessionExercisesOpen = true;
-              $wire.ensureExerciseLogModalMounted().then(() => {
-                $wire.$dispatch('open-session-create-exercise-modal');
-              })
-            "
+            x-on:click="openCreateExerciseFromToolbar()"
             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -309,12 +399,7 @@
           </button>
           <button
             type="button"
-            x-on:click="
-              sessionExercisesOpen = true;
-              $wire.ensureExerciseLogModalMounted().then(() => {
-                $wire.$dispatch('open-add-session-exercise-modal');
-              })
-            "
+            x-on:click="openAddExerciseFromToolbar()"
             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -549,27 +634,36 @@
     </div>
   </section>
 
+  <div
+    class="psd-layout-slot"
+    x-show="layoutShowTemplates"
+    x-cloak
+    x-bind:inert="!layoutShowTemplates"
+  >
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,
       'sessionId' => $this->sessionId,
   ], key('session-assigned-templates-'.$this->sessionId))
+  </div>
 
   @unless ($isCaseClosed)
-  @if ($exerciseLogModalMounted)
+  {{-- Always mount with the panel. Deferred first-open mount remorphs nested
+       wire:id placeholders into visible text and drops sibling sections. --}}
+  <div wire:key="session-exercise-log-modal-host-{{ $this->sessionId }}">
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,
       'sessionId' => $this->sessionId,
   ], key('session-exercise-log-modal-'.$this->sessionId))
-  @endif
-  @if ($paymentModalMounted)
+  </div>
+  <div wire:key="session-payment-modal-host-{{ $this->sessionId }}">
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,
       'sessionId' => $this->sessionId,
   ], key('session-payment-modal-'.$this->sessionId))
-  @endif
+  </div>
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
   @endunless
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')

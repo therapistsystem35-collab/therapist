@@ -1,6 +1,6 @@
 {{--
-    Nested under CaseSessionPanel: prefer no body teleport (same as assign modal).
-    Parent Alpine should expose `_assignWire` when nested; case page may use $wire.
+    Nested under CaseSessionPanel: keep in-island (no Alpine body teleport,
+    same as assign modal). Parent Alpine should expose `_assignWire` when nested.
 --}}
 @php
     $teleportRemoveAssignedModal = (bool) ($teleportRemoveAssignedModal ?? true);

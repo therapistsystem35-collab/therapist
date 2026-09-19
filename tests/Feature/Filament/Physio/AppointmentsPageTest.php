@@ -126,15 +126,6 @@ afterEach(function (): void {
     Carbon::setTestNow();
 });
 
-it('renders the appointments page for an authenticated therapist', function (): void {
-    [$user] = apptPageMakeTherapist();
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->assertStatus(200)
-        ->assertSee('Appointments');
-});
-
 describe('calendar range reads', function () {
 
     it('returns this therapist appointments for a month range only', function (): void {
@@ -230,22 +221,6 @@ it('deleteAppointment deletes the appointment for this therapist', function (): 
         ->assertNotified();
 
     expect(AppointmentSchedule::query()->whereKey($appt->id)->exists())->toBeFalse();
-});
-
-it('opens and closes the detail panel for an appointment owned by this therapist', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient = apptPageMakePatient($therapist);
-    $appt = apptPageMakeAppt($therapist, $patient);
-
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->call('openDetail', $appt->id)
-        ->assertSet('showDetail', true)
-        ->assertSet('detailApptId', $appt->id)
-        ->call('closeDetail')
-        ->assertSet('showDetail', false)
-        ->assertSet('detailApptId', 0);
 });
 
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {

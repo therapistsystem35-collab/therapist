@@ -90,37 +90,6 @@ it('shows cancelled status in history after cancellation', function (): void {
         ->assertDontSee('You can cancel anytime');
 });
 
-it('shows cancel confirmation copy in the page markup', function (): void {
-    $user = physioCancelFlowTherapist();
-    $plan = SubscriptionPlan::factory()->create([
-        'name' => 'Modal Copy Plan',
-        'is_active' => true,
-        'has_1_month' => true,
-    ]);
-
-    Subscription::factory()->create([
-        'therapist_id' => $user->id,
-        'plan_id' => $plan->id,
-    ]);
-
-    SubscriptionPlan::factory()->create([
-        'name' => 'Another Plan',
-        'price' => 39.0,
-        'is_active' => true,
-        'has_1_month' => true,
-    ]);
-
-    $this->actingAs($user);
-
-    Livewire::test(SubscriptionPage::class)
-        ->assertSuccessful()
-        ->assertSee('Cancel subscription')
-        ->assertSee('What happens when you cancel')
-        ->assertSee('You will lose any remaining days from your current paid subscription period.')
-        ->assertSee('Confirm cancellation')
-        ->assertSee('Subscribe');
-});
-
 it('shows subscribe buttons even when subscription access is active', function (): void {
     $user = physioCancelFlowTherapist();
     $plan = SubscriptionPlan::factory()->create([

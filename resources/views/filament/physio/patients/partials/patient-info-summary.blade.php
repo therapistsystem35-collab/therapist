@@ -196,7 +196,7 @@
                         </button>
                         @if ($nextAppointment)
                             @if ($appointmentsChainUrl)
-                                <a href="{{ $appointmentsChainUrl }}" class="pp-info-chip pp-info-chip--action">
+                                <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-info-chip pp-info-chip--action">
                                     <span class="pp-info-chip__k">Next visit</span>
                                     <span class="pp-info-chip__v">
                                         {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
@@ -232,7 +232,7 @@
                         </a>
                         @if ($nextAppointment)
                             @if ($appointmentsChainUrl)
-                                <a href="{{ $appointmentsChainUrl }}" class="pp-info-chip pp-info-chip--action">
+                                <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-info-chip pp-info-chip--action">
                                     <span class="pp-info-chip__k">Next visit</span>
                                     <span class="pp-info-chip__v">
                                         {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}

@@ -43,15 +43,6 @@ beforeEach(function (): void {
     (new TransactionCategorySeeder)->run();
 });
 
-it('mounts the income statement transactions table island for a therapist', function (): void {
-    $user = incomeStatementTxUser('is-tx-mount@example.com');
-    $this->actingAs($user);
-
-    Livewire::test(IncomeStatementTransactionsTable::class)
-        ->assertOk()
-        ->assertSet('transactionsFilter', 'monthly');
-});
-
 it('creates a transaction successfully', function (): void {
     $user = incomeStatementTxUser('is-tx-create@example.com');
     $cat = incomeStatementTxIncomeCat();

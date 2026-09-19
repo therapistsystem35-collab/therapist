@@ -93,14 +93,22 @@ final class PhysioStyleRegistry
             Analysis::class => [
                 self::BUNDLE_PCD,
             ],
+            // Keep patient-flow CSS stable across list → profile → case so SPA
+            // head morph does not add/remove stylesheets (sidebar FOUC).
+            PatientsList::class,
+            PatientProfile::class,
+            PatientCases::class,
+            PatientSubjectiveInfo::class,
+            PatientMedicalHistory::class,
+            PatientAppointmentsChain::class,
             PatientCaseDetail::class,
             PatientCaseDocuments::class,
             PatientSessionDetail::class => [
+                self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
                 self::BUNDLE_CASE_FULL,
             ],
             Appointments::class,
-            PatientsList::class,
             Settings::class,
             Exercises::class,
             ExerciseDetails::class,
@@ -109,12 +117,7 @@ final class PhysioStyleRegistry
             IncomeStatement::class,
             TemplateDetails::class,
             EditTemplate::class,
-            Notifications::class,
-            PatientProfile::class,
-            PatientCases::class,
-            PatientSubjectiveInfo::class,
-            PatientMedicalHistory::class,
-            PatientAppointmentsChain::class => [
+            Notifications::class => [
                 self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
             ],

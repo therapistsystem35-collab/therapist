@@ -15,6 +15,7 @@
     <nav class="patient-mobile-record-nav" aria-label="Patient record sections">
         @foreach ($recordLinks as $label => $pageClass)
             <a href="{{ $pageClass::getUrl(['patient_id' => $recordPatientId], panel: 'physio') }}"
+                wire:navigate
                 @if ($this instanceof $pageClass) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
     </nav>

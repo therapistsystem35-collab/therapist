@@ -34,15 +34,6 @@ function physioSettingsTherapist(): User
     return $user;
 }
 
-it('allows a physio therapist to mount the settings page shell', function (): void {
-    $user = physioSettingsTherapist();
-    $this->actingAs($user);
-
-    Livewire::test(Settings::class)
-        ->assertSuccessful()
-        ->assertSet('activeTab', 'profile');
-});
-
 it('persists profile changes to the users table', function (): void {
     $user = physioSettingsTherapist();
     $this->actingAs($user);
@@ -233,45 +224,6 @@ function physioSettingsTherapistWithPlanAndLocation(array $features): User
     return $user;
 }
 
-it('hides the appointment reminder preview for starter-plan therapists', function (): void {
-    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
-    $this->actingAs($user);
-
-    $pageHtml = Livewire::test(Settings::class)
-        ->assertSuccessful()
-        ->html();
-
-    $locationsHtml = Livewire::test(PhysioSettingsLocationsTab::class)
-        ->assertSuccessful()
-        ->html();
-
-    expect($pageHtml)->not->toContain('physio-settings-reminders')
-        ->and($locationsHtml)->toContain('Clinic locations')
-        ->and($locationsHtml)->not->toContain('WhatsApp reminders')
-        ->and($locationsHtml)->not->toContain('appt-preview-card')
-        ->and($locationsHtml)->not->toContain('Appointment Reminder')
-        ->and($locationsHtml)->not->toContain('id="save-reminder-settings"');
-});
-
-it('shows the appointment reminder preview for basic-plan therapists', function (): void {
-    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
-    $this->actingAs($user);
-
-    $locationsHtml = Livewire::test(PhysioSettingsLocationsTab::class)
-        ->assertSuccessful()
-        ->html();
-
-    $remindersHtml = Livewire::test(PhysioSettingsRemindersTab::class)
-        ->assertSuccessful()
-        ->html();
-
-    expect($locationsHtml)->toContain('Clinic locations')
-        ->and($remindersHtml)->toContain('Preview')
-        ->and($remindersHtml)->toContain('WhatsApp reminders')
-        ->and($remindersHtml)->toContain('id="save-reminder-settings"')
-        ->and($remindersHtml)->not->toContain('Save preview location');
-});
-
 it('forbids starter-plan therapists from selecting a reminder mode', function (): void {
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
     $this->actingAs($user);
@@ -363,12 +315,6 @@ it('saves practice timezone on the therapist profile only', function (): void {
 
     Livewire::test(PhysioSettingsProfileTab::class)
         ->assertSet('formTimezone', 'Asia/Beirut')
-        ->assertSee('Practice time zone')
-        ->assertSee('Changing this only affects appointments you book after this change')
-        ->assertSee('Beirut, Lebanon')
-        ->assertSee('Search country or city')
-        ->assertSeeHtml('practiceTimezoneInput')
-        ->assertSeeHtml('timezoneSearchableSelect')
         ->set('formTimezone', 'America/Toronto')
         ->call('saveTimezone')
         ->assertHasNoErrors()

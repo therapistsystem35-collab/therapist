@@ -1,7 +1,7 @@
 {{--
-    Nested under CaseSessionPanel: never teleport (Livewire binds body-teleported
-    wire:* to the parent panel). Case page may teleport for viewport centering.
-    Parent Alpine must expose `_assignWire` + `submitAssignTemplate()`.
+    Nested under CaseSessionPanel: keep in-island (no Alpine body teleport —
+    Livewire morph + multi-teleport flashes wire:id). Parent Alpine must expose
+    `_assignWire` + `submitAssignTemplate()`. Case page may teleport.
 --}}
 @php
     $teleportAssignModal = (bool) ($teleportAssignModal ?? true);
@@ -60,7 +60,36 @@
                                 return this.options.filter((row) => String(row.name || '').toLowerCase().includes(q));
                             },
                             assignWire() {
-                                return this.$root?._assignWire ?? null;
+                                // Prefer session-island raw $wire (not Alpine-wrapped).
+                                const sessionHost = this.$el.closest('[data-session-assigned-templates]');
+                                if (sessionHost?.__tlAssignWire) {
+                                    return sessionHost.__tlAssignWire;
+                                }
+
+                                // Case page host (assign modal is body-teleported).
+                                const caseHost = document.querySelector('[data-case-assign-host]');
+                                if (caseHost?.__tlAssignWire) {
+                                    return caseHost.__tlAssignWire;
+                                }
+
+                                // Fall back: walk Alpine parent scopes for _assignWire.
+                                const stack = this.$el._x_dataStack || [];
+                                for (const scope of stack) {
+                                    if (! scope) {
+                                        continue;
+                                    }
+
+                                    try {
+                                        const wire = scope._assignWire;
+                                        if (wire != null && typeof wire.call === 'function') {
+                                            return wire;
+                                        }
+                                    } catch (e) {
+                                        // Getter may throw if host not ready.
+                                    }
+                                }
+
+                                return null;
                             },
                             readSelectedFromWire() {
                                 const wire = this.assignWire();

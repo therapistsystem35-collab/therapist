@@ -49,6 +49,14 @@ final class PhysioPatientsBrowser
         return $page;
     }
 
+    public static function loginAndOpenProfile(User $therapist, int $patientId): mixed
+    {
+        $page = AuthBrowser::loginToDashboard($therapist);
+        $page->navigate(self::profilePath($patientId));
+
+        return $page;
+    }
+
     public static function loginAndOpenCase(
         User $therapist,
         int $patientId,

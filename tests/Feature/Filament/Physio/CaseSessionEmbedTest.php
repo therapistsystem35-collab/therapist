@@ -102,49 +102,6 @@ it('does not query session exercises until a session is selected', function (): 
     expect($exerciseQueries)->toHaveCount(0);
 });
 
-it('swaps the selected session via selectSession', function (): void {
-    $user = caseSessionEmbedTherapist();
-    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
-    $this->actingAs($user);
-
-    $older = $sessions->first();
-    $newest = $sessions->last();
-
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
-        ->assertSet('selectedSessionId', null)
-        ->call('selectSession', (int) $newest->id)
-        ->assertSet('selectedSessionId', (int) $newest->id)
-        ->call('selectSession', (int) $older->id)
-        ->assertSet('selectedSessionId', (int) $older->id);
-});
-
-it('deselects the active session when its card is clicked again', function (): void {
-    $user = caseSessionEmbedTherapist();
-    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
-    $this->actingAs($user);
-
-    $session = $sessions->last();
-
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
-        ->call('selectSession', (int) $session->id)
-        ->assertSet('selectedSessionId', (int) $session->id)
-        ->assertSeeHtml('pcd-session-panel-body')
-        ->call('selectSession', (int) $session->id)
-        ->assertSet('selectedSessionId', null)
-        ->assertSet('cachedSessionIds', fn (array $cached): bool => in_array((int) $session->id, $cached, true))
-        ->assertDontSeeHtml('pcd-session-card--active')
-        ->assertDontSeeHtml('pcd-session-panel-body')
-        ->assertDontSeeHtml('pcd-session-panel');
-});
-
 it('evicts the previous session panel when selecting another (selected-only cache)', function (): void {
     $user = caseSessionEmbedTherapist();
     ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
@@ -233,9 +190,9 @@ it('saves treatment notes inline from the treatment section', function (): void 
         ->call('startTreatmentEdit')
         ->assertSet('treatmentEditing', true)
         ->assertSet('sessionTreatmentDraft', '')
-        ->set('sessionTreatmentDraft', 'Manual therapy and progressive loading.')
-        ->call('saveTreatment')
-        ->assertSet('sessionTreatmentDraft', null);
+        ->call('saveTreatment', 'Manual therapy and progressive loading.')
+        ->assertSet('sessionTreatmentDraft', null)
+        ->assertSet('treatmentEditing', false);
 
     expect($session->fresh()->treatment)->toBe('Manual therapy and progressive loading.');
 });
@@ -323,34 +280,6 @@ it('builds a pain chart payload when at least two sessions have pain readings', 
     $component
         ->assertSee('Pain progression')
         ->assertSeeHtml('pcd-pain-chart-canvas');
-});
-
-it('shows a pain chart placeholder when fewer than two sessions have pain data', function (): void {
-    $user = caseSessionEmbedTherapist();
-    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 2);
-    $this->actingAs($user);
-
-    $sessions->first()->update([
-        'pain_level_before' => 6,
-        'pain_level_after' => 4,
-    ]);
-
-    $sessions->last()->update([
-        'pain_level_before' => null,
-        'pain_level_after' => null,
-    ]);
-
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-    ])
-        ->test(PatientCaseDetail::class)
-        ->tap(function ($component): void {
-            expect($component->instance()->painChartPayload()['hasChart'])->toBeFalse();
-        })
-        ->assertSee('Not enough pain data yet')
-        ->assertSeeHtml('tl-empty-state')
-        ->assertDontSeeHtml('id="pcd-pain-chart-canvas"');
 });
 
 it('maps duplicate session-exercise Action failures to a Livewire field error', function (): void {

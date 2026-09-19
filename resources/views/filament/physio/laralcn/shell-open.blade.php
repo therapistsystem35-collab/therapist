@@ -96,49 +96,55 @@
     $panelTheme = in_array($panelTheme, $allowedThemes, true) ? $panelTheme : 'colored';
 @endphp
 
-<div class="physio-laralcn-shell" data-physio-laralcn-shell @if(request()->is('physio-dashboard/patients', 'physio-dashboard/patients/*')) data-physio-patient-flow @endif data-theme="{{ $panelTheme }}">
+<div class="physio-laralcn-shell" data-physio-laralcn-shell data-theme="{{ $panelTheme }}">
     <div
         class="physio-laralcn-shell__provider group/sidebar-wrapper flex w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
-        x-data="{
-            @include('filament.shared.laralcn.sidebar-provider-data', [
-                'cookieName' => 'sidebar_state',
-                'sidebarOpen' => $sidebarOpen,
-                'tabletCollapseDefault' => true,
-            ])
-        }"
     >
-        <x-laralcn.sidebar side="left" collapsible="icon" :open="$sidebarOpen">
-            @include('filament.shared.laralcn.sidebar-header', [
-                'dashboardUrl' => $dashboardUrl,
-                'panelLabel' => 'Physio',
-                'logoAsset' => 'Images/white-logo-dashbaord.png',
-                'lightThemeLogoAsset' => 'Images/Logo-dashboards.webp',
-                'iconAsset' => 'Images/white icon.png',
-                'lightThemeIconAsset' => 'Images/black icon.png',
-            ])
+        {{-- Persist sidebar chrome across SPA navigations. Alpine state lives in
+             Alpine.store('physioSidebar') so remorphing the inset/header cannot
+             re-init open/collapsed and flash the rail. --}}
+        @persist('physio-laralcn-sidebar')
+            <div class="physio-laralcn-sidebar-scope" x-data="theralinkPhysioSidebarScope()">
+                <x-laralcn.sidebar side="left" collapsible="icon" :open="$sidebarOpen">
+                    @include('filament.shared.laralcn.sidebar-header', [
+                        'dashboardUrl' => $dashboardUrl,
+                        'panelLabel' => 'Physio',
+                        'logoAsset' => 'Images/white-logo-dashbaord.png',
+                        'lightThemeLogoAsset' => 'Images/Logo-dashboards.webp',
+                        'iconAsset' => 'Images/white icon.png',
+                        'lightThemeIconAsset' => 'Images/black icon.png',
+                    ])
 
-            <x-laralcn.sidebar.content>
-                @include('filament.shared.laralcn.sidebar-nav-groups', [
-                    'navGroups' => $navGroups,
-                    'panelId' => $panelId,
-                ])
-            </x-laralcn.sidebar.content>
+                    <x-laralcn.sidebar.content>
+                        @include('filament.shared.laralcn.sidebar-nav-groups', [
+                            'navGroups' => $navGroups,
+                            'panelId' => $panelId,
+                        ])
+                    </x-laralcn.sidebar.content>
 
-            @include('filament.shared.laralcn.sidebar-account-footer', [
-                'userName' => $userName,
-                'userEmail' => $userEmail,
-                'userAvatarUrl' => $userAvatarUrl,
-                'logoutUrl' => $logoutUrl,
-                'settingsUrl' => $canOpenSettings ? $settingsUrl : null,
-            ])
+                    @include('filament.shared.laralcn.sidebar-account-footer', [
+                        'userName' => $userName,
+                        'userEmail' => $userEmail,
+                        'userAvatarUrl' => $userAvatarUrl,
+                        'logoutUrl' => $logoutUrl,
+                        'settingsUrl' => $canOpenSettings ? $settingsUrl : null,
+                    ])
 
-            <x-laralcn.sidebar.rail />
-        </x-laralcn.sidebar>
+                    <x-laralcn.sidebar.rail />
+                </x-laralcn.sidebar>
 
-        @include('filament.physio.laralcn.mobile-nav')
+                @include('filament.physio.laralcn.mobile-nav')
+            </div>
+        @endpersist
 
-        <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
+        <div
+            class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0"
+            x-data="theralinkPhysioSidebarScope()"
+            @if (request()->is('physio-dashboard/patients', 'physio-dashboard/patients/*'))
+                data-physio-patient-flow
+            @endif
+        >
             @unless ($isImmersivePage)
             <header class="physio-laralcn-shell__header shrink-0 border-b border-border">
                 <div class="physio-laralcn-shell__header-start">

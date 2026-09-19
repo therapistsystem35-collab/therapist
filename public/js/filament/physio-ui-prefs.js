@@ -79,11 +79,17 @@
             caseDetailSessionsOpen: 'theralink.physio.caseDetail.sessionsOpen',
             caseDetailTemplatesOpen: 'theralink.physio.caseDetail.templatesOpen',
             caseDetailDocumentsOpen: 'theralink.physio.caseDetail.documentsOpen',
+            caseDetailShowReferral: 'theralink.physio.caseDetail.showReferral',
             sessionPanelInfoOpen: 'theralink.physio.sessionPanel.infoOpen',
             sessionPanelExercisesOpen: 'theralink.physio.sessionPanel.exercisesOpen',
+            sessionPanelShowTreatment: 'theralink.physio.sessionPanel.showTreatment',
+            sessionPanelShowExercises: 'theralink.physio.sessionPanel.showExercises',
+            sessionPanelShowTemplates: 'theralink.physio.sessionPanel.showTemplates',
             calendarView: 'physio_calendar_view',
             defaultPeriod: 'physio_default_period',
         },
+        /** Dispatched when case-detail layout visibility toggles change (localStorage). */
+        LAYOUT_CHANGED_EVENT: 'theralink-case-layout-changed',
         CALENDAR_VIEWS: ['day', 'week', 'month'],
         PERIODS: ['weekly', 'monthly', 'yearly'],
         getBool: getBool,
@@ -91,5 +97,24 @@
         getCookie: getCookie,
         setCookie: setCookie,
         getAllowed: getAllowed,
+        readCaseLayoutVisibility: function () {
+            return {
+                showReferral: getBool(this.KEYS.caseDetailShowReferral, true),
+                showTreatment: getBool(this.KEYS.sessionPanelShowTreatment, true),
+                showExercises: getBool(this.KEYS.sessionPanelShowExercises, true),
+                showTemplates: getBool(this.KEYS.sessionPanelShowTemplates, true),
+            };
+        },
+        broadcastCaseLayoutVisibility: function (detail) {
+            try {
+                window.dispatchEvent(
+                    new CustomEvent(this.LAYOUT_CHANGED_EVENT, {
+                        detail: detail || this.readCaseLayoutVisibility(),
+                    })
+                );
+            } catch (e) {
+                /* ignore */
+            }
+        },
     };
 })(window);

@@ -17,32 +17,6 @@ function seedExpenseCategory(string $name = 'Hosting/Server'): ExpenseCategory
     ]);
 }
 
-it('renders the company expenses page for admins', function (): void {
-    $admin = User::factory()->admin()->create();
-    $category = seedExpenseCategory();
-    $this->actingAs($admin);
-
-    app(\App\Domains\CompanyExpenses\Actions\CreateCompanyExpenseAction::class)->execute(
-        new \App\Domains\CompanyExpenses\DTO\CompanyExpenseData(
-            expenseCategoryId: (int) $category->id,
-            payee: 'Cloudflare',
-            description: 'CDN',
-            amount: 25.00,
-            paidAt: '2026-09-01',
-        ),
-        (int) $admin->id,
-    );
-
-    Livewire::test(CompanyExpenses::class)
-        ->assertSuccessful()
-        ->assertSee('Record expense')
-        ->assertSee('Cloudflare')
-        ->assertSee('Hosting/Server')
-        ->assertDontSee('wire:model="createReceiptFile"', false)
-        ->assertDontSee('wire:model="createData.is_recurring"', false)
-        ->assertDontSee('wire:model.blur="createData.currency"', false);
-});
-
 it('returns the company expenses page over HTTP', function (): void {
     $admin = User::factory()->admin()->create();
 

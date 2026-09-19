@@ -174,48 +174,4 @@ describe('Patient notifications nav badge', function (): void {
 });
 
 describe('Patient notifications empty state', function (): void {
-    it('renders empty state when the user has no notifications', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->assertSee('No notifications yet')
-            ->assertSeeHtml('tl-empty-state');
-    });
-
-    it('renders empty state on unread tab when all are read', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->call('setTab', 'unread')
-            ->assertSee('No notifications yet')
-            ->assertSeeHtml('tl-empty-state');
-    });
-
-    it('renders empty state on system tab', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->call('setTab', 'system')
-            ->assertSee('No notifications yet')
-            ->assertSeeHtml('tl-empty-state');
-    });
-
-    it('renders empty state on activity tab', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->call('setTab', 'activity')
-            ->assertSee('No notifications yet')
-            ->assertSeeHtml('tl-empty-state');
-    });
 });

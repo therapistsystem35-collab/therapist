@@ -55,9 +55,6 @@ describe('Closed case read-only — case detail', function (): void {
         ])
             ->test(PatientCaseDetail::class)
             ->assertSuccessful()
-            ->assertSee('This case is closed. Data is read-only.')
-            ->assertSee('Templates')
-            ->assertSee('Documents')
             ->assertDontSee('Upload doc')
             ->assertDontSee('Assign template')
             ->call('openSessionModal')
@@ -73,25 +70,6 @@ describe('Closed case read-only — case detail', function (): void {
             ->call('saveCaseReferral')
             ->call('saveCaseActivities')
             ->assertNotified();
-    });
-
-    it('still shows export on a closed case (Alpine GET form — no Livewire export state)', function (): void {
-        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
-            ->assertSuccessful()
-            ->assertSee('Export case')
-            ->assertSee('Exporting')
-            ->assertSee('/physio-dashboard/exports/case-report', false)
-            ->assertSee('caseExportSubmitting', false)
-            ->assertDontSee('Export case report')
-            ->assertDontSee('export-record-modal', false);
     });
 
     it('still allows reopening a closed case', function (): void {

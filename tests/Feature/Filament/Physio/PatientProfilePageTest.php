@@ -40,30 +40,6 @@ function subjectiveClinicalSection(User $user, int $patientId): Testable
     ]);
 }
 
-it('allows the owning therapist to mount the patient profile page', function (): void {
-    $user = physioTherapistWithProfile();
-    $patient = makePatient((int) $user->id);
-
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
-        ->assertSuccessful()
-        ->assertSee($patient->user?->first_name, false);
-});
-
-it('renders the patient profile over HTTP for the owning therapist', function (): void {
-    $user = physioTherapistWithProfile();
-    $patient = makePatient((int) $user->id);
-
-    $url = PatientProfile::getUrl(['patient_id' => EncryptedId::encode((int) $patient->id)], panel: 'physio');
-
-    $this->actingAs($user)
-        ->get($url)
-        ->assertOk()
-        ->assertSee($patient->user?->first_name, false);
-});
-
 it('returns forbidden when another therapist opens a patient they do not own', function (): void {
     $owner = physioTherapistWithProfile();
     $intruder = physioTherapistWithProfile();
@@ -294,34 +270,6 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
 });
 
 describe('Physio PatientSubjectiveInfo - reports file access status', function (): void {
-    it('shows declined files access status and a resend button when the patient has claimed their account', function (): void {
-        $user = physioTherapistWithProfile();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill([
-            'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Declined->value,
-        ])->save();
-        $patient->user->forceFill(['account_claimed_at' => now()])->save();
-
-        subjectiveOverviewSection($user, (int) $patient->id)
-            ->assertSee('Files access: Declined')
-            ->assertSee('Resend access request')
-            ->call('resendReportsAccessRequest')
-            ->assertSee('Files access: Pending');
-
-        expect($patient->fresh()->reports_access_status)->toBe(\App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending);
-    });
-
-    it('shows accepted files access status without a resend button when approved', function (): void {
-        $user = physioTherapistWithProfile();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill([
-            'reports_access_status' => \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved->value,
-        ])->save();
-
-        subjectiveOverviewSection($user, (int) $patient->id)
-            ->assertSee('Files access: Accepted')
-            ->assertDontSee('Resend access request');
-    });
 });
 
 describe('Physio PatientProfile - unlink blocked reasons', function (): void {

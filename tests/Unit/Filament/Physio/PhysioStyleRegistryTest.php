@@ -32,9 +32,10 @@ it('maps physio appointments to pcd and modals bundles', function (): void {
     ]);
 });
 
-it('maps physio case detail to modals and full case stylesheet', function (): void {
+it('maps physio case detail to stable patient-flow stylesheets', function (): void {
     expect(PhysioStyleRegistry::resolve(new PatientCaseDetail))->toBe([
         'css/filament/Physio/daily-briefing.css',
+        'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
         'css/filament/Physio/Patient/patientCaseDetail.css',
     ]);

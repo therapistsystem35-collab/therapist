@@ -138,6 +138,17 @@ class PatientsList extends Page
 
     protected string $view = 'filament.physio.pages.patients';
 
+    /**
+     * Keep "Patients" highlighted (and its Clinical group force-open) on nested
+     * patient folder/case routes so SPA sidebar morph does not collapse/refresh.
+     *
+     * @return string|array<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return 'filament.physio.pages.patients*';
+    }
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);

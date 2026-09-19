@@ -144,10 +144,24 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
-        // Captured before teleport — body-teleported $wire can resolve wrong.
-        _assignWire: null,
+        layoutSettingsModalOpen: false,
+        layoutShowReferral: true,
+        layoutShowTreatment: true,
+        layoutShowExercises: true,
+        layoutShowTemplates: true,
+        // Keep $wire off Alpine reactive state (Proxy wrap breaks .call / .set).
+        get _assignWire() {
+            return this.$el?.__tlAssignWire ?? null;
+        },
+        bindAssignWire() {
+            const wire = this.$wire;
+            if (this.$el) {
+                this.$el.__tlAssignWire = wire;
+            }
+            return wire;
+        },
         init() {
-            this._assignWire = this.$wire;
+            this.bindAssignWire();
 
             // Stale session-assign teleports under body still carry wire:model and
             // spam CaseSessionPanel whenever the panel re-renders (e.g. payment).
@@ -212,7 +226,57 @@
                 },
             }));
 
+            const prefs = window.theralinkPhysioUiPrefs;
+            if (prefs) {
+                const layout = typeof prefs.readCaseLayoutVisibility === 'function'
+                    ? prefs.readCaseLayoutVisibility()
+                    : {
+                        showReferral: true,
+                        showTreatment: true,
+                        showExercises: true,
+                        showTemplates: true,
+                    };
+                this.layoutShowReferral = layout.showReferral;
+                this.layoutShowTreatment = layout.showTreatment;
+                this.layoutShowExercises = layout.showExercises;
+                this.layoutShowTemplates = layout.showTemplates;
+
+                this.dischargeOpen = prefs.getBool(prefs.KEYS.caseDetailDischargeOpen, true);
+                this.sessionsOpen = prefs.getBool(prefs.KEYS.caseDetailSessionsOpen, true);
+                this.referralBackgroundOpen = autoOpenAssign
+                    ? true
+                    : prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
+
+                this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
+                this.$watch('sessionsOpen', (value) => {
+                    prefs.setBool(prefs.KEYS.caseDetailSessionsOpen, value);
+                    if (value) {
+                        this.$nextTick(() => {
+                            setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
+                        });
+                    }
+                });
+                this.$watch('referralBackgroundOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailReferralOpen, value));
+                this.$watch('layoutShowReferral', (value) => {
+                    prefs.setBool(prefs.KEYS.caseDetailShowReferral, value);
+                    this.broadcastLayoutPrefs();
+                });
+                this.$watch('layoutShowTreatment', (value) => {
+                    prefs.setBool(prefs.KEYS.sessionPanelShowTreatment, value);
+                    this.broadcastLayoutPrefs();
+                });
+                this.$watch('layoutShowExercises', (value) => {
+                    prefs.setBool(prefs.KEYS.sessionPanelShowExercises, value);
+                    this.broadcastLayoutPrefs();
+                });
+                this.$watch('layoutShowTemplates', (value) => {
+                    prefs.setBool(prefs.KEYS.sessionPanelShowTemplates, value);
+                    this.broadcastLayoutPrefs();
+                });
+            }
+
             if (autoOpenAssign) {
+                this.layoutShowReferral = true;
                 this.referralBackgroundOpen = true;
                 this.openAssignTemplateModal();
                 const url = new URL(window.location.href);
@@ -221,28 +285,26 @@
                     window.history.replaceState({}, '', url.pathname + url.search);
                 }
             }
-
+        },
+        broadcastLayoutPrefs() {
+            const detail = {
+                showReferral: this.layoutShowReferral,
+                showTreatment: this.layoutShowTreatment,
+                showExercises: this.layoutShowExercises,
+                showTemplates: this.layoutShowTemplates,
+            };
             const prefs = window.theralinkPhysioUiPrefs;
-            if (! prefs) {
+            if (prefs?.broadcastCaseLayoutVisibility) {
+                prefs.broadcastCaseLayoutVisibility(detail);
                 return;
             }
-
-            this.dischargeOpen = prefs.getBool(prefs.KEYS.caseDetailDischargeOpen, true);
-            this.sessionsOpen = prefs.getBool(prefs.KEYS.caseDetailSessionsOpen, true);
-            this.referralBackgroundOpen = autoOpenAssign
-                ? true
-                : prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
-
-            this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
-            this.$watch('sessionsOpen', (value) => {
-                prefs.setBool(prefs.KEYS.caseDetailSessionsOpen, value);
-                if (value) {
-                    this.$nextTick(() => {
-                        setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
-                    });
-                }
-            });
-            this.$watch('referralBackgroundOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailReferralOpen, value));
+            window.dispatchEvent(new CustomEvent('theralink-case-layout-changed', { detail }));
+        },
+        openLayoutSettingsModal() {
+            this.layoutSettingsModalOpen = true;
+        },
+        closeLayoutSettingsModal() {
+            this.layoutSettingsModalOpen = false;
         },
         openCaseTextPreview(title, body, event) {
             this._caseTextPreviewReturnFocus = event?.currentTarget ?? null;
@@ -337,43 +399,63 @@
             });
         },
         openUploadDocModal() {
+            const wire = this.bindAssignWire();
             this.uploadDocSubmitting = false;
             this.uploadDocModalOpen = true;
-            this.uploadDocDraftPrepareOpen($wire, async (hasDraft) => {
+            this.uploadDocDraftPrepareOpen(wire, async (hasDraft) => {
                 if (! hasDraft) {
-                    await $wire.openDocumentUpload();
+                    await wire.call('openDocumentUpload');
                 }
             });
         },
         openAssignTemplateModal() {
+            const wire = this.bindAssignWire();
+            if (! wire || typeof wire.call !== 'function') {
+                return;
+            }
+
             this.assignTemplateSubmitting = false;
             this.assignTemplateModalOpen = true;
-            return this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
+            return this.assignTemplateDraftPrepareOpen(wire, async (hasDraft) => {
                 if (! hasDraft) {
-                    await this._assignWire.openAssignTemplateModal();
+                    await wire.call('openAssignTemplateModal');
                 }
             }).then(() => {
                 this.$dispatch('assign-template-picker-sync');
             });
         },
         submitAssignTemplate() {
-            if (this.assignTemplateSubmitting || ! this._assignWire) {
+            const wire = this.bindAssignWire();
+            if (this.assignTemplateSubmitting || ! wire || typeof wire.call !== 'function') {
+                return;
+            }
+
+            // Modal is body-teleported — read selectedId from the open assign overlay.
+            const combobox = document.querySelector('.tm-overlay.is-open .at-assign-modal .at-template-combobox')
+                || document.querySelector('.at-assign-modal .at-template-combobox');
+            const selectedId = combobox?._x_dataStack?.[0]?.selectedId ?? null;
+            if (selectedId == null || selectedId === '') {
                 return;
             }
 
             this.assignTemplateSubmitting = true;
 
-            return this._assignWire.assignSelectedTemplate().finally(() => {
-                this.assignTemplateSubmitting = false;
-            });
+            return wire.set('assignPickerTemplateId', Number(selectedId), false)
+                .then(() => wire.call('assignSelectedTemplate'))
+                .finally(() => {
+                    this.assignTemplateSubmitting = false;
+                });
         },
         scrollToCaseTemplates() {
+            this.layoutShowReferral = true;
             this.referralBackgroundOpen = true;
             this.$nextTick(() => {
                 document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         },
         async openEditCaseReferralModal() {
+            this.layoutShowReferral = true;
+            this.referralBackgroundOpen = true;
             this.editCaseReferralSubmitting = false;
             const draftKey = `modal-edit-referral:${patientId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
@@ -500,6 +582,7 @@
 
 <div
     class="case-detail-page"
+    data-case-assign-host
     x-data="window.physioCaseDetailPage ? physioCaseDetailPage() : {
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
@@ -530,25 +613,52 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
-        _assignWire: null,
-        init() { this._assignWire = this.$wire; },
+        layoutSettingsModalOpen: false,
+        layoutShowReferral: true,
+        layoutShowTreatment: true,
+        layoutShowExercises: true,
+        layoutShowTemplates: true,
+        get _assignWire() {
+            return this.$el?.__tlAssignWire ?? this.$wire ?? null;
+        },
+        bindAssignWire() {
+            const wire = this.$wire;
+            if (this.$el) {
+                this.$el.__tlAssignWire = wire;
+            }
+            return wire;
+        },
+        init() { this.bindAssignWire(); },
+        openLayoutSettingsModal() { this.layoutSettingsModalOpen = true; },
+        closeLayoutSettingsModal() { this.layoutSettingsModalOpen = false; },
             openAssignTemplateModal() {
+                const wire = this.bindAssignWire();
                 this.assignTemplateSubmitting = false;
                 this.assignTemplateModalOpen = true;
-                this._assignWire?.openAssignTemplateModal()?.then?.(() => {
+                wire?.call?.('openAssignTemplateModal')?.then?.(() => {
                     this.$dispatch('assign-template-picker-sync');
                 });
             },
             submitAssignTemplate() {
-                if (this.assignTemplateSubmitting || ! this._assignWire) {
+                const wire = this.bindAssignWire();
+                if (this.assignTemplateSubmitting || ! wire || typeof wire.call !== 'function') {
+                    return;
+                }
+                const combobox = document.querySelector('.tm-overlay.is-open .at-assign-modal .at-template-combobox')
+                    || document.querySelector('.at-assign-modal .at-template-combobox');
+                const selectedId = combobox?._x_dataStack?.[0]?.selectedId ?? null;
+                if (selectedId == null || selectedId === '') {
                     return;
                 }
                 this.assignTemplateSubmitting = true;
-                return this._assignWire.assignSelectedTemplate().finally(() => {
-                    this.assignTemplateSubmitting = false;
-                });
+                return wire.set('assignPickerTemplateId', Number(selectedId), false)
+                    .then(() => wire.call('assignSelectedTemplate'))
+                    .finally(() => {
+                        this.assignTemplateSubmitting = false;
+                    });
             },
             scrollToCaseTemplates() {
+                this.layoutShowReferral = true;
                 this.referralBackgroundOpen = true;
                 this.$nextTick(() => {
                     document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -638,12 +748,21 @@
                     </button>
                     <a
                         href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}"
+                        wire:navigate
                         class="pcd-dropdown-item"
                         x-on:click="open = false"
                     >
                         <x-physio.icon name="document" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         Documents
                     </a>
+                    <button
+                        type="button"
+                        class="pcd-dropdown-item"
+                        x-on:click="open = false; openLayoutSettingsModal()"
+                    >
+                        <x-physio.icon name="view-columns" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        Page layout
+                    </button>
 
                     <hr class="pcd-dropdown-sep" />
 
@@ -718,7 +837,7 @@
         <a href="#case-info-section">Overview</a>
         <a href="#patient-case-sessions" x-on:click="sessionsOpen = true">Sessions</a>
         <button type="button" x-on:click="scrollToCaseTemplates()">Templates</button>
-        <a href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}">Files</a>
+        <a href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}" wire:navigate>Files</a>
     </nav>
 
     <div class="cd-page-stack">
@@ -883,7 +1002,14 @@
         </div>
     </section>
 
-    <section id="pcd-referral-assessment" class="pcd-card pcd-card--table pcd-section-card" aria-labelledby="pcd-referral-background-heading">
+    <section
+        id="pcd-referral-assessment"
+        class="pcd-card pcd-card--table pcd-section-card"
+        aria-labelledby="pcd-referral-background-heading"
+        x-show="layoutShowReferral"
+        x-cloak
+        x-bind:inert="!layoutShowReferral"
+    >
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
                 type="button"
@@ -1215,6 +1341,7 @@
     @endunless
 
     @include('filament.physio.patients.partials.case-text-preview-modal')
+    @include('filament.physio.patients.partials.case-layout-settings-modal')
 
     @include('filament.physio.patients.partials.pain-map-modal', ['case' => $case])
 

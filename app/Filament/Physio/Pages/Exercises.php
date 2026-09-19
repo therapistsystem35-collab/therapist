@@ -45,6 +45,16 @@ class Exercises extends Page
     protected string $view = 'filament.physio.pages.exercises';
 
     /**
+     * Keep "Exercises" highlighted on nested exercise detail SPA navigations.
+     *
+     * @return string|array<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return 'filament.physio.pages.exercises*';
+    }
+
+    /**
      * First page of exercise cards (server-paginated).
      *
      * @var list<array<string, mixed>>

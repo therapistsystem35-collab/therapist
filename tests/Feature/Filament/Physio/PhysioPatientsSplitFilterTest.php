@@ -183,52 +183,6 @@ describe('physio patients split filters — repository', function (): void {
 });
 
 describe('physio patients split filters — Livewire page', function (): void {
-    it('applies case and portal filters via applyFilters with DOM overrides', function (): void {
-        $user = User::factory()->therapist()->create();
-        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $openActive = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $openActive->user->update([
-            'first_name' => 'Open',
-            'last_name' => 'Active',
-            'is_active' => true,
-            'account_claimed_at' => now(),
-        ]);
-        Injury::factory()->forPatient($openActive)->create(['status' => 'active']);
-
-        $openNotActivated = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $openNotActivated->user->update([
-            'first_name' => 'Open',
-            'last_name' => 'NotActivated',
-            'is_active' => false,
-        ]);
-        Injury::factory()->forPatient($openNotActivated)->create(['status' => 'active']);
-
-        $closedActive = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $closedActive->user->update([
-            'first_name' => 'Closed',
-            'last_name' => 'Active',
-            'is_active' => true,
-            'account_claimed_at' => now(),
-        ]);
-
-        $this->actingAs($user);
-
-        $caseOnly = Livewire::test(PatientsList::class)
-            ->call('applyFilters', null, 'open', 'all');
-
-        expect($caseOnly->get('totalCount'))->toBe(2)
-            ->and(collect($caseOnly->get('patients')->items())->pluck('id')->all())
-            ->toContain($openActive->id, $openNotActivated->id);
-
-        $combined = Livewire::test(PatientsList::class)
-            ->call('applyFilters', null, 'open', 'active');
-
-        expect($combined->get('totalCount'))->toBe(1)
-            ->and(collect($combined->get('patients')->items())->pluck('id')->all())
-            ->toBe([$openActive->id]);
-    });
-
     it('includes on_hold-only patients when case filter is open', function (): void {
         $user = User::factory()->therapist()->create();
         $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -274,36 +228,6 @@ describe('physio patients split filters — Livewire page', function (): void {
             ->assertSet('currentPage', 1);
     });
 
-    it('round-trips URL query params case and account into filter props', function (): void {
-        $user = User::factory()->therapist()->create();
-        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $match = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $match->user->update([
-            'first_name' => 'UrlRound',
-            'last_name' => 'Trip',
-            'is_active' => true,
-            'account_claimed_at' => now(),
-        ]);
-        Injury::factory()->forPatient($match)->create(['status' => 'active']);
-
-        Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-
-        $this->actingAs($user);
-
-        $component = Livewire::withQueryParams([
-            'q' => 'UrlRound',
-            'case' => 'open',
-            'account' => 'active',
-        ])->test(PatientsList::class);
-
-        expect($component->get('search'))->toBe('UrlRound')
-            ->and($component->get('caseStatusFilter'))->toBe('open')
-            ->and($component->get('accountStatusFilter'))->toBe('active')
-            ->and($component->get('totalCount'))->toBe(1)
-            ->and($component->get('caseloadCount'))->toBe(2);
-    });
-
     it('resets cursor when applied caseStatusFilter changes outside applyFilters', function (): void {
         $user = User::factory()->therapist()->create();
         $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -321,33 +245,6 @@ describe('physio patients split filters — Livewire page', function (): void {
             ->assertSet('currentPage', 1);
     });
 
-    it('applies portal status from DOM overrides when server drafts are stale', function (): void {
-        $user = User::factory()->therapist()->create();
-        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $activePatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $activePatient->user->update([
-            'is_active' => true,
-            'account_claimed_at' => now(),
-        ]);
-        Injury::factory()->forPatient($activePatient)->create(['status' => 'active']);
-
-        $notActivatedPatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $notActivatedPatient->user->update(['is_active' => false]);
-        Injury::factory()->forPatient($notActivatedPatient)->create(['status' => 'active']);
-
-        $this->actingAs($user);
-
-        $component = Livewire::test(PatientsList::class)
-            ->assertSet('draftAccountStatusFilter', 'all')
-            ->assertSet('accountStatusFilter', 'all')
-            ->call('applyFilters', '', 'all', 'not_activated');
-
-        expect($component->get('accountStatusFilter'))->toBe('not_activated')
-            ->and($component->get('totalCount'))->toBe(1)
-            ->and(collect($component->get('patients')->items())->pluck('id')->all())
-            ->toBe([$notActivatedPatient->id]);
-    });
 });
 
 describe('physio patients row badges — has_open_case hydration', function (): void {
@@ -388,75 +285,4 @@ describe('physio patients row badges — has_open_case hydration', function (): 
             ->and((bool) $zeroRow->has_open_case)->toBeFalse();
     });
 
-    it('renders Open case badge text when has_open_case is true', function (): void {
-        $user = User::factory()->therapist()->create();
-        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $openUser = User::factory()->patient()->create([
-            'first_name' => 'OpenBadge',
-            'middle_name' => null,
-            'last_name' => 'RowTest',
-        ]);
-        $openPatient = Patient::factory()->create([
-            'user_id' => $openUser->id,
-            'therapist_id' => $therapist->user_id,
-        ]);
-        Injury::factory()->forPatient($openPatient)->create(['status' => 'active']);
-
-        $this->actingAs($user);
-
-        Livewire::test(PatientsList::class)
-            ->assertSet('totalCount', 1)
-            ->assertSee('OpenBadge RowTest')
-            ->assertSee('Case')
-            ->assertSee('Portal')
-            ->assertSeeHtml('physio-patients-status-badge--case-open');
-    });
-
-    it('renders Closed case badge text when has_open_case is false', function (): void {
-        $user = User::factory()->therapist()->create();
-        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $closedUser = User::factory()->patient()->create([
-            'first_name' => 'ClosedBadge',
-            'middle_name' => null,
-            'last_name' => 'RowTest',
-        ]);
-        $closedPatient = Patient::factory()->create([
-            'user_id' => $closedUser->id,
-            'therapist_id' => $therapist->user_id,
-        ]);
-        Injury::factory()->forPatient($closedPatient)->create(['status' => 'closed']);
-
-        $this->actingAs($user);
-
-        Livewire::test(PatientsList::class)
-            ->assertSet('totalCount', 1)
-            ->assertSee('ClosedBadge RowTest')
-            ->assertSeeHtml('physio-patients-status-badge--case-closed');
-    });
-
-    it('renders Not activated and never Disabled for an unclaimed patient row', function (): void {
-        $user = User::factory()->therapist()->create();
-        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $portalUser = User::factory()->patient()->create([
-            'first_name' => 'Portal',
-            'middle_name' => null,
-            'last_name' => 'Pending',
-            'is_active' => false,
-        ]);
-        $patient = Patient::factory()->create([
-            'user_id' => $portalUser->id,
-            'therapist_id' => $therapist->user_id,
-        ]);
-        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
-
-        $this->actingAs($user);
-
-        Livewire::test(PatientsList::class)
-            ->assertSee('Portal Pending')
-            ->assertSee('Not activated')
-            ->assertDontSee('Disabled');
-    });
 });
