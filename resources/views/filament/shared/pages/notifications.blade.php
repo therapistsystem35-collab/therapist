@@ -139,7 +139,7 @@
                     <div class="notif-list notif-card">
                         @if ($loop->first && $notifications->isNotEmpty())
                             <div class="notif-select-all-row" wire:click="$toggle('selectAll')">
-                                <label class="notif-checkbox notif-checkbox--select-all" wire:click.stop>
+                                <label class="notif-checkbox notif-checkbox--select-all" x-on:click.stop>
                                     <input
                                         type="checkbox"
                                         wire:model.live="selectAll"

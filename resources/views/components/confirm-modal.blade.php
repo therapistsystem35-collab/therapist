@@ -46,12 +46,12 @@
     x-on:keydown.escape.window="{{ $escapeAction }}"
 >
     <div
+        {{-- Alpine stopPropagation only — empty Livewire wire:click with .stop evaluates to broken "$wire." --}}
         @class([
             'tm-modal tm-modal--confirm',
             'tm-modal--alert' => $isAlert,
             'tm-modal--celebration' => $isCelebration,
         ])
-        wire:click.stop
         x-on:click.stop
     >
         <div class="tm-modal__header">

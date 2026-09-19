@@ -60,7 +60,8 @@
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
 >
-    <div @class(array_filter(['tm-modal', $modalClass])) wire:click.stop x-on:click.stop>
+    {{-- Alpine stopPropagation only — empty Livewire wire:click with .stop evaluates to broken "$wire." --}}
+    <div @class(array_filter(['tm-modal', $modalClass])) x-on:click.stop>
         <div class="tm-modal__header">
             <div
                 @class(['tm-modal__heading', 'tm-modal__heading--with-help' => filled($titleHelp)])

@@ -27,13 +27,13 @@
     wire:keydown.enter.prevent="openNotificationDetail({{ $notification->id }})"
     aria-label="{{ $isUnread ? 'Unread notification: ' : 'Notification: ' }}{{ $notification->title }}"
 >
-    <div class="notif-item__controls" wire:click.stop>
+    <div class="notif-item__controls" x-on:click.stop>
         <label class="notif-checkbox">
             <input
                 type="checkbox"
                 wire:model.live="selectedIds"
                 value="{{ $notification->id }}"
-                wire:click.stop
+                x-on:click.stop
                 aria-label="Select notification"
             >
             <span class="notif-checkbox__box" aria-hidden="true"></span>

@@ -3,6 +3,7 @@
     title="Thank you!"
     subtitle="Your subscription is active."
     alpine-show="subscribeThankYouOpen"
+    alpine-close-method="closeSubscribeThankYouAlpine"
     dialog-id="physio-subscribe-thank-you"
     variant="celebration"
 >

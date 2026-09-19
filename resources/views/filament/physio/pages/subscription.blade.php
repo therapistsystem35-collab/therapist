@@ -93,7 +93,15 @@
             formatPeriodTab(months) {
                 return months === 1 ? '1 mo' : months + ' mo';
             },
+            syncGateFromWire() {
+                this.subscribeLocked = !!this.$wire.subscribeLocked;
+                const ctx = this.$wire.accountContext;
+                if (ctx && typeof ctx === 'object') {
+                    this.hasActiveSubscription = !!ctx.has_active_subscription;
+                }
+            },
             openSubscribeModal(plan) {
+                this.syncGateFromWire();
                 if (this.subscribeLocked) {
                     return;
                 }
@@ -104,6 +112,7 @@
             closeSubscribeModal(fromServer = false) {
                 this.subscribeModalOpen = false;
                 this.pendingPlan = null;
+                this.subscribeSubmitting = false;
                 if (! fromServer) {
                     this.$wire.resetSubscribeModal();
                 }
@@ -111,9 +120,12 @@
             openCancelModal() {
                 this.cancelModalOpen = true;
             },
-            closeCancelModal() {
+            closeCancelModal(fromServer = false) {
                 this.cancelModalOpen = false;
-                this.$wire.resetCancelSubscriptionModal();
+                this.cancelSubmitting = false;
+                if (! fromServer) {
+                    this.$wire.resetCancelSubscriptionModal();
+                }
             },
             closeSubscribeThankYouAlpine() {
                 this.subscribeThankYouOpen = false;
@@ -121,7 +133,8 @@
             },
         }"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || subscribeThankYouOpen))"
-        x-on:close-cancel-subscription-modal.window="closeCancelModal()"
+        x-on:therapist-subscriptions-changed.window="syncGateFromWire()"
+        x-on:close-cancel-subscription-modal.window="closeCancelModal(true)"
         x-on:close-subscribe-modal.window="closeSubscribeModal(true)"
     >
         <header class="plans-view-mode__header">

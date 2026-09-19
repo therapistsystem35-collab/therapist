@@ -43,7 +43,6 @@
     >
         <aside
             class="physio-daily-briefing__panel"
-            wire:click.stop
             x-on:click.stop
         >
             <header class="physio-daily-briefing__header">
