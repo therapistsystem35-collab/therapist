@@ -161,3 +161,19 @@ it('clears custom dates when switching period pills', function (): void {
         ->assertSet('dateTo', '')
         ->assertSet('period', 'weekly');
 });
+
+it('keeps chart series in a single chartPayload bag instead of per-chart Livewire props', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $component = Livewire::test(Analytics::class)->assertSuccessful();
+
+    expect($component->get('chartPayload'))->toBeArray()
+        ->and($component->get('chartPayload')['therapistGrowth'] ?? null)->toBeArray()
+        ->and($component->get('chartPayload')['patientGrowth'] ?? null)->toBeArray()
+        ->and($component->get('chartPayload')['subscriptionBreakdown'] ?? null)->toBeArray()
+        ->and($component->get('chartsLoaded'))->toBeTrue()
+        ->and(property_exists($component->instance(), 'therapistGrowth'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'patientGrowth'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'subscriptionBreakdown'))->toBeFalse();
+});

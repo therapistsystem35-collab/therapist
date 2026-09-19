@@ -84,11 +84,13 @@ function patientPaymentBadgeFixture(): array
 
     Transaction::factory()->income()->create([
         'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
         'transaction_category_id' => $sessionFees->id,
         'type' => TransactionType::Income->value,
         'description' => sprintf('Session fee — %s — %s', $patient?->fullName() ?? '', $paidDate),
         'amount' => '75.00',
         'transaction_date' => $paidDate,
+        'session_date' => $paidDate,
     ]);
 
     return compact('therapist', 'patientUser', 'patient', 'injury', 'paidDate', 'unpaidDate');

@@ -231,6 +231,7 @@ QUEUE_CONNECTION=redis
 REDIS_DB=0
 REDIS_CACHE_DB=1
 
+SESSION_ENCRYPT=true
 SESSION_DOMAIN=staging.theralink.cloud
 
 CLOUDFLARE_R2_BUCKET=theralink-staging-documents

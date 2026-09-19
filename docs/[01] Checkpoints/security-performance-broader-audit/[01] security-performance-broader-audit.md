@@ -38,7 +38,7 @@ The remaining problems are not “no auth anywhere.” They cluster into three b
 | PERF-01 | Critical | ✅ Admin patients XLSX queued + row-capped |
 | PERF-02 | High | ⚠️ Inactive patients still PHP filter |
 | PERF-03 | High | ⚠️ No `(therapist_id, status)` injury index |
-| PERF-04 | High | ⚠️ partial — profile `reminder_time` still PHP; appointment window SQL exists |
+| PERF-04 | High | ✅ |
 | PERF-05 | High | ✅ Contact CSV queued + row-capped |
 | PERF-06–20 | var | ⚠️ (PERF-07 ✅; see §4 for rest) |
 
@@ -199,7 +199,7 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 | ID | Title | Status | Notes |
 |---|---|---|---|
-| SEC-13 | `SESSION_ENCRYPT` default false | ⚠️ | Enable in production |
+| SEC-13 | `SESSION_ENCRYPT` default false | ✅ | Prod/staging examples + AssertProductionInfra | Enable in production |
 | SEC-14 | Export download numeric `{exportRequest}` | ⚠️ | Mitigated by ownership policy; EncryptedId for consistency |
 | SEC-15 | Exercises use raw numeric IDs | ⚠️ | Policy mitigates; enumeration + unlocked Livewire `exerciseId` remain |
 | SEC-16 | Broad `User::$fillable` includes security fields | ⚠️ | Speculative unless unguarded mass-assign path exists |
@@ -248,15 +248,15 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-04 — High — Fixed-time reminders: every minute + PHP filter — ⚠️ PARTIAL
+#### PERF-04 — High — Fixed-time reminders: every minute + PHP filter — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Still every-minute schedule; `QueueFixedTimeAppointmentRemindersAction` still filters profiles by `reminder_time` in PHP. ✅ Appointment batch query uses a SQL time window in `AppointmentReminderRepository`.
+**Status (2026-09-19):** ✅ `QueueFixedTimeAppointmentRemindersAction` matches `reminder_time` in SQL (sargable minute range). Indexes on `therapist_profiles (reminder_mode, reminder_time)` and partial unsent scheduled appointments. Appointment batch window SQL was already present. Schedule remains every minute (by design for fixed-time fan-out).
 
-**Evidence:** `routes/console.php` schedules fixed-time reminders every minute; `QueueFixedTimeAppointmentRemindersAction` loads all fixed-time profiles then `filter`s by `reminder_time` in PHP. Reminder claim columns (`reminder_sent_at`, `reminder_job_id`) lack partial indexes suited to “unsent scheduled” scans.
+**Evidence (was):** Loaded all fixed-time profiles then PHP-filtered by `reminder_time`.
 
-**Impact:** Scheduler + DB load every minute; worsens with therapist count and daily bookings.
+**Impact (was):** Scheduler + DB load every minute scaled with therapist count.
 
-**Fix:** Filter `reminder_time` in SQL; sargable date/time window; partial index on unsent scheduled rows.
+**Fix:** SQL minute-range filter; reminder mode/time index; partial unsent batch index.
 
 ---
 
@@ -272,15 +272,15 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-06 — High — Patient-record PDF hydrates entire clinical graph — ⚠️ OPEN
+#### PERF-06 — High — Patient-record PDF hydrates entire clinical graph — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ `ExportPatientRecordAction` still loads full graph (queued physio path hides latency, not memory).
+**Status (2026-09-19):** ✅ `ExportPatientRecordAction` is section-aware with `PatientRecordExportLimits` soft caps; therapist ZIP nested loads capped per case. Oversized histories truncate fail-soft (PDF still generates).
 
-**Evidence:** `ExportPatientRecordAction` (consumed by queued `GeneratePhysioExportAction`) loads injuries → sessions → exercises → form answers → documents, etc.
+**Evidence (was):** Unconditional full graph load + unbounded `FormEntry::get()`.
 
-**Impact:** Queue worker memory spikes for long-history patients (long timeouts hide the cost).
+**Impact (was):** Queue worker memory spikes for long-history patients.
 
-**Fix:** Cap sections; chunk per case; fail-soft for oversized records.
+**Fix:** Section-gated relations; per-case session/form/document caps; history/notes caps; truncation notice in PDF.
 
 ---
 
@@ -302,13 +302,13 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 |---|---|---|---|---|
 | PERF-08 | Analysis Livewire public chart arrays | ⚠️ | `Filament/Physio/Pages/Analysis.php` many `public ?array` series | Keep series server-side or JS JSON; shrink dehydrate |
 | PERF-09 | Admin Analytics same pattern | ⚠️ | `Filament/Admin/Pages/Analytics.php` | Same |
-| PERF-10 | Unbounded case history lists | ⚠️ | `SessionRepository::listForCase`, appointment/document/form lists | Paginate / default last N |
-| PERF-11 | `visitNumbersFor` loads full patient appointment history | ⚠️ | `AppointmentRepository::visitNumbersFor` | Windowed SQL / lookback limit |
-| PERF-12 | Finance session fees via `LIKE` on description | ⚠️ | `TransactionRepository::sumSessionPayments` | Structured `session_id` FK + index |
-| PERF-13 | Monthly neglected-cases mail sync | ⚠️ | `LaravelMonthlyNeglectedCasesMailer` `Mail::send` | Queue per therapist |
+| PERF-10 | Unbounded case history lists | ✅ | Session/form/document last-N; template `COUNT(*)` | Paginate / default last N |
+| PERF-11 | `visitNumbersFor` loads full patient appointment history | ✅ | Unused helper removed; UI uses `visitNumberFor` COUNT | Windowed SQL / lookback limit |
+| PERF-12 | Finance session fees via `LIKE` on description | ✅ | `patient_id` + `session_date` + index | Structured keys; stop LIKE |
+| PERF-13 | Monthly neglected-cases mail sync | ✅ | `SendMonthlyNeglectedCasesReportJob` per therapist | Queue per therapist |
 | PERF-14 | Broadcast notifications one-by-one | ⚠️ | `BroadcastNotificationsJob` | Bulk / chunked inserts |
-| PERF-15 | Livewire tmp cleanup `allFiles()` | ⚠️ | `routes/console.php` daily | Prefix-scoped age cleanup |
-| PERF-16 | Queue `after_commit => false` | ⚠️ | `config/queue.php` | Prefer `true` for mutating dispatches |
+| PERF-15 | Livewire tmp cleanup `allFiles()` | ✅ | `CleanLivewireTemporaryUploadsAction` | Prefix-scoped age cleanup |
+| PERF-16 | Queue `after_commit => false` | ✅ | `config/queue.php` `after_commit => true` | Prefer `true` for mutating dispatches |
 | PERF-17 | Correlated next-appointment subquery per patient row | ⚠️ ok at page 20 | `PatientRepository::listForTherapist` / physio list | OK at page size 20; revisit if page grows |
 
 ### 4.3 Low / Info
@@ -523,7 +523,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 |-----|-----|------|--------|
 | 7a | PERF-02 | `fetchInactivePatients` → SQL filter/sort + `LIMIT`; no hydrate-then-filter | ⚠️ |
 | 7b | PERF-03 | Migration `index(therapist_id, status)` (+ optional date cols) | ⚠️ |
-| 7c | PERF-04 | Reminder `reminder_time` in SQL; sargable window; index unsent rows | ⚠️ partial |
+| 7c | PERF-04 | Reminder `reminder_time` in SQL; sargable window; index unsent rows | ✅ |
 
 **Verify:** `EXPLAIN` on inactive + reminders; injury index in schema.
 
@@ -564,8 +564,8 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 |-------|-----|------|--------|
 | Charts | PERF-08, PERF-09 | Series server-side / JS JSON — not large public Livewire arrays | ⚠️ |
 | Case lists | PERF-10, PERF-11 | Paginate / last-N; window `visitNumbersFor` | ⚠️ |
-| PDF | PERF-06 | Cap/chunk clinical graph; fail-soft oversized | ⚠️ |
-| Finance | PERF-12 | Structured `session_id` instead of `LIKE` | ⚠️ |
+| PDF | PERF-06 | Cap/chunk clinical graph; fail-soft oversized | ✅ |
+| Finance | PERF-12 | Structured `patient_id` + `session_date` instead of `LIKE` | ✅ |
 | Jobs / ops | PERF-13–15 | Queue neglected mail; chunk broadcasts; prefix-scoped tmp cleanup | ⚠️ |
 | Hygiene | PERF-17–20, SEC-13–18 | Session encrypt prod; EncryptedId consistency; child policies; no new unbounded `listAll` | ⚠️ |
 

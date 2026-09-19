@@ -27,7 +27,7 @@ class RecordSessionPaymentAction
         $this->paymentMutationDedupGuard->guard(
             mutationType: 'session-payment',
             actorId: $data->therapistId,
-            targetKey: hash('sha256', $data->patientName.'|'.$data->sessionDate.'|'.$data->transactionDate),
+            targetKey: hash('sha256', $data->patientId.'|'.$data->sessionDate.'|'.$data->transactionDate),
             amount: $data->amount,
         );
 
@@ -50,6 +50,8 @@ class RecordSessionPaymentAction
                 ),
                 amount: $data->amount,
                 transactionDate: $data->transactionDate,
+                patientId: $data->patientId,
+                sessionDate: $data->sessionDate,
             ),
             $data->therapistId,
         );

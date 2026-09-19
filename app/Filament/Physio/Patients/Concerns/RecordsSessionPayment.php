@@ -88,6 +88,7 @@ trait RecordsSessionPayment
      * the finance write failed (caller keeps any prior clinical save).
      */
     protected function recordSessionPayment(
+        int $patientId,
         string $patientName,
         string $sessionDate,
         float $storageAmount,
@@ -97,6 +98,7 @@ trait RecordsSessionPayment
         try {
             app(RecordSessionPaymentAction::class)->execute(
                 new RecordSessionPaymentData(
+                    patientId: $patientId,
                     patientName: $patientName,
                     sessionDate: $sessionDate,
                     amount: $storageAmount,

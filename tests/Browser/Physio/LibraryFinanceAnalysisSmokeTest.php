@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -18,6 +22,7 @@ use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\TemplatesList;
 use App\Filament\Physio\Templates\EditTemplate;
 use App\Filament\Physio\Templates\TemplateDetails;
+use Carbon\Carbon;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
 
@@ -109,6 +114,64 @@ test('physio analysis period pills switch weekly monthly yearly', function (): v
         ->assertSee('Monthly')
         ->click('Yearly')
         ->assertSee('Yearly');
+})->group('e2e', 'e2e-phase-6');
+
+test('physio analysis inactive patients shows flagged list chrome', function (): void {
+    Carbon::setTestNow('2026-06-16');
+
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-inactive@example.com');
+    assignTherapistBasicAutomationPlan($therapist);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'E2eInactive',
+        'middle_name' => null,
+        'last_name' => 'Patient',
+        'phone' => '+96171990801',
+        'email' => null,
+    ]);
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapist->id,
+        'created_at' => Carbon::today()->subDays(50),
+    ]);
+    Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->id,
+        'status' => 'active',
+        'injury_date' => Carbon::today()->subDays(60)->toDateString(),
+    ]);
+    AppointmentSchedule::create([
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'date' => Carbon::today()->subDays(45)->toDateString(),
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => AppointmentStatus::Completed->value,
+    ]);
+
+    AuthBrowser::loginToDashboard($therapist)
+        ->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
+        ->resize(1280, 900)
+        ->assertSee('Inactive patients')
+        ->assertSee('1 flagged')
+        ->assertSee('E2eInactive Patient')
+        ->assertSee('open')
+        ->assertDontSee('No inactive patients with open cases');
+
+    Carbon::setTestNow();
+})->group('e2e', 'e2e-phase-6');
+
+test('physio analysis inactive patients empty state when none flagged', function (): void {
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-inactive-empty@example.com');
+    assignTherapistBasicAutomationPlan($therapist);
+
+    AuthBrowser::loginToDashboard($therapist)
+        ->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
+        ->resize(1280, 900)
+        ->assertSee('Inactive patients')
+        ->assertSee('No inactive patients with open cases')
+        ->assertDontSee('flagged');
 })->group('e2e', 'e2e-phase-6');
 
 test('physio settings page renders with tabs and profile details', function (): void {

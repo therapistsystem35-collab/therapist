@@ -116,7 +116,7 @@ class TransactionService
      */
     public function sumSessionPayments(
         int $therapistId,
-        string $patientFullName,
+        int $patientId,
         string $sessionDate,
     ): array {
         $category = $this->categoryRepository->findSystemCategory(
@@ -124,14 +124,14 @@ class TransactionService
             TransactionType::Income,
         );
 
-        if ($category === null) {
+        if ($category === null || $patientId <= 0) {
             return ['total' => 0.0, 'count' => 0];
         }
 
         return $this->transactionRepository->sumSessionPayments(
             $therapistId,
             (int) $category->id,
-            $patientFullName,
+            $patientId,
             $sessionDate,
         );
     }
@@ -142,11 +142,11 @@ class TransactionService
      */
     public function sessionPaymentPaidFlagsByDates(
         int $therapistId,
-        string $patientFullName,
+        int $patientId,
         array $sessionDates,
     ): array {
-        if ($sessionDates === []) {
-            return [];
+        if ($sessionDates === [] || $patientId <= 0) {
+            return array_fill_keys($sessionDates, false);
         }
 
         $category = $this->categoryRepository->findSystemCategory(
@@ -161,7 +161,7 @@ class TransactionService
         return $this->transactionRepository->sessionPaymentPaidFlagsByDates(
             $therapistId,
             (int) $category->id,
-            $patientFullName,
+            $patientId,
             $sessionDates,
         );
     }
@@ -178,11 +178,13 @@ class TransactionService
 
         $transaction = $this->transactionRepository->create([
             'therapist_id' => $therapistId,
+            'patient_id' => $data->patientId,
             'transaction_category_id' => $data->transactionCategoryId,
             'type' => $data->type->value,
             'description' => $data->description,
             'amount' => $data->amount,
             'transaction_date' => $data->transactionDate,
+            'session_date' => $data->sessionDate,
         ]);
 
         TransactionRepository::bustStatCardCache($therapistId);

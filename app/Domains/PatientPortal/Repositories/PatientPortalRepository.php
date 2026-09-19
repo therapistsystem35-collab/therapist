@@ -6,8 +6,10 @@ namespace App\Domains\PatientPortal\Repositories;
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\PatientPortal\Support\PortalCaseDetailLimits;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -40,7 +42,8 @@ final class PatientPortalRepository
         $patient->setRelation(
             'injuries',
             $patient->injuries()
-                ->with('workoutSessions')
+                ->withCount('workoutSessions')
+                ->withMax('workoutSessions', 'session_date')
                 ->orderByDesc('created_at')
                 ->get(),
         );
@@ -64,17 +67,49 @@ final class PatientPortalRepository
     public function findInjuryForPortalCaseDetail(int $injuryId): Injury
     {
         /** @var Injury */
-        return Injury::query()
+        $injury = Injury::query()
+            ->withCount('workoutSessions')
             ->with([
                 'user',
                 'therapist',
-                'workoutSessions' => fn ($q) => $q->orderBy('session_date')->orderBy('id'),
+                'workoutSessions' => static function ($q): void {
+                    $q->select(PortalCaseDetailLimits::SESSION_LIST_COLUMNS)
+                        ->selectRaw(
+                            'ROW_NUMBER() OVER (ORDER BY session_date ASC NULLS LAST, id ASC) AS case_ordinal',
+                        )
+                        ->orderByDesc('session_date')
+                        ->orderByDesc('id')
+                        ->limit(PortalCaseDetailLimits::MAX_SESSIONS);
+                },
                 'workoutSessions.sessionExercises.exercise',
-                'workoutSessions.sessionExercises.exercise.documents' => static fn ($q) => $q
+            ])
+            ->findOrFail($injuryId);
+
+        $injury->workoutSessions->each(static function (WorkoutSession $session): void {
+            $session->setAttribute('case_ordinal', (int) $session->getAttribute('case_ordinal'));
+        });
+
+        return $injury;
+    }
+
+    /**
+     * Full session + exercises + docs for the portal exercises modal only.
+     */
+    public function findSessionForPortalExercisesModal(int $sessionId, int $injuryId): ?WorkoutSession
+    {
+        if ($sessionId <= 0 || $injuryId <= 0) {
+            return null;
+        }
+
+        return WorkoutSession::query()
+            ->whereKey($sessionId)
+            ->where('injury_id', $injuryId)
+            ->with([
+                'sessionExercises.exercise.documents' => static fn ($q) => $q
                     ->orderBy('created_at')
                     ->orderBy('id'),
             ])
-            ->findOrFail($injuryId);
+            ->first();
     }
 
     public function userOwnsPatient(int $userId, int $patientId): bool

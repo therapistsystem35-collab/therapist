@@ -35,6 +35,7 @@ final class AssertProductionInfraConfiguration
 
         $this->assertRedisDrivers();
         $this->assertDistinctRedisDatabases();
+        $this->assertSessionEncryption();
     }
 
     private function appEnvIsExplicitlyEnforced(): bool
@@ -87,6 +88,18 @@ final class AssertProductionInfraConfiguration
         throw new RuntimeException(
             'Production/staging infra misconfigured: REDIS_DB and REDIS_CACHE_DB must differ '
             ."(both are currently '{$queueDb}'). Use REDIS_DB=0 and REDIS_CACHE_DB=1.",
+        );
+    }
+
+    private function assertSessionEncryption(): void
+    {
+        if (config('session.encrypt') === true) {
+            return;
+        }
+
+        throw new RuntimeException(
+            'Production/staging infra misconfigured: SESSION_ENCRYPT must be true. '
+            .'Set SESSION_ENCRYPT=true so cookie session payloads are encrypted at rest in Redis.',
         );
     }
 }

@@ -22,7 +22,7 @@ class PatientFactory extends Factory
     {
         return [
             'user_id' => User::factory()->patient()->state(fn (): array => [
-                'phone' => fake()->unique()->numerify('+961########'),
+                'phone' => fake()->unique()->numerify('+96171######'),
                 'nationality' => null,
                 'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
                 'address' => fake()->boolean(50) ? fake()->address() : null,

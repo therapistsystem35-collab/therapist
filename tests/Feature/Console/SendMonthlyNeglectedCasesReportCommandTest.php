@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Console\Commands\SendMonthlyNeglectedCasesReportCommand;
 use App\Core\Export\ExportBinary;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Jobs\SendMonthlyNeglectedCasesReportJob;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\Patients\Services\LaravelMonthlyNeglectedCasesMailer;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 
 beforeEach(function (): void {
@@ -41,6 +43,24 @@ function makeNeglectedCase(TherapistProfile $therapist, array $caseOverrides = [
         'status' => 'on_hold',
     ], $caseOverrides));
 }
+
+it('dispatches one queued job per eligible therapist instead of sending mail inline', function (): void {
+    Queue::fake();
+
+    $therapist = TherapistProfile::factory()->create();
+    assignTherapistBasicAutomationPlan($therapist->user);
+    makeNeglectedCase($therapist);
+
+    $this->artisan(SendMonthlyNeglectedCasesReportCommand::class)
+        ->assertSuccessful()
+        ->expectsOutputToContain('Dispatched 1 monthly neglected-cases report job(s).');
+
+    Queue::assertPushed(SendMonthlyNeglectedCasesReportJob::class, 1);
+    Queue::assertPushed(SendMonthlyNeglectedCasesReportJob::class, function (SendMonthlyNeglectedCasesReportJob $job) use ($therapist): bool {
+        return $job->therapistUserId === (int) $therapist->user_id
+            && $job->reportMonth === '2026-07-01';
+    });
+});
 
 it('emails a qualifying therapist an Excel attachment with the canonical case content', function (): void {
     Mail::fake();

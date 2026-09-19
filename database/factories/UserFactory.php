@@ -30,7 +30,9 @@ class UserFactory extends Factory
             'middle_name' => fake()->boolean(40) ? fake()->firstName() : null,
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
-            'phone' => fake()->unique()->numerify('+961########'),
+            // Always 8-digit Lebanese mobile (70/71/…); avoid +9610… which
+            // strips to a 7-digit local and fails PhoneNumberRules ~10% of the time.
+            'phone' => fake()->unique()->numerify('+96171######'),
             'date_of_birth' => fake()->date(),
             'gender' => fake()->randomElement(['male', 'female']),
             'email_verified_at' => now(),

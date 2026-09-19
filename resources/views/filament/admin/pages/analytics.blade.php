@@ -152,11 +152,20 @@
 
     <section aria-labelledby="admin-analytics-growth-heading">
         <h2 id="admin-analytics-growth-heading" class="admin-analytics__section-title">Growth trends</h2>
+        @php
+            $payload = is_array($chartPayload) ? $chartPayload : [];
+            $therapistGrowth = $payload['therapistGrowth'] ?? ['has_data' => false];
+            $patientGrowth = $payload['patientGrowth'] ?? ['has_data' => false];
+            $subscriptionBreakdown = $payload['subscriptionBreakdown'] ?? ['has_data' => false];
+            $chartsReady = $chartsLoaded === true;
+        @endphp
         <div class="admin-analytics__charts">
             <article class="admin-analytics__card admin-analytics__chart-card" aria-label="Therapist sign-ups over selected period">
                 <h3 class="admin-analytics__chart-title">Therapist sign-ups</h3>
                 <div class="admin-analytics__chart-canvas-wrap">
-                    @if ($therapistGrowth['has_data'] ?? false)
+                    @if (! $chartsReady)
+                        <p class="admin-analytics__stat-trend">Loading chart…</p>
+                    @elseif ($therapistGrowth['has_data'] ?? false)
                         <canvas id="admin-chart-therapist-growth" wire:ignore role="img" aria-label="Line chart of therapist sign-ups"></canvas>
                     @else
                         <x-ui.empty-state
@@ -172,7 +181,9 @@
             <article class="admin-analytics__card admin-analytics__chart-card" aria-label="New patient accounts over selected period">
                 <h3 class="admin-analytics__chart-title">Patient account growth</h3>
                 <div class="admin-analytics__chart-canvas-wrap">
-                    @if ($patientGrowth['has_data'] ?? false)
+                    @if (! $chartsReady)
+                        <p class="admin-analytics__stat-trend">Loading chart…</p>
+                    @elseif ($patientGrowth['has_data'] ?? false)
                         <canvas id="admin-chart-patient-growth" wire:ignore role="img" aria-label="Line chart of new patient accounts"></canvas>
                     @else
                         <x-ui.empty-state
@@ -196,7 +207,9 @@
                     <span class="admin-analytics__chart-title-meta">All time</span>
                 </h3>
                 <div class="admin-analytics__chart-canvas-wrap admin-analytics__chart-canvas-wrap--donut">
-                    @if ($subscriptionBreakdown['has_data'] ?? false)
+                    @if (! $chartsReady)
+                        <p class="admin-analytics__stat-trend">Loading chart…</p>
+                    @elseif ($subscriptionBreakdown['has_data'] ?? false)
                         <canvas id="admin-chart-subscription-status" wire:ignore role="img" aria-label="Donut chart of subscription statuses (all time)"></canvas>
                     @else
                         <x-ui.empty-state
@@ -273,13 +286,13 @@
 </div>
 
 @php
-    $chartPayload = $this->chartPayload;
+    $chartPayload = is_array($chartPayload) ? $chartPayload : [];
 @endphp
 
 <script
     type="application/json"
     id="admin-analytics-chart-payload"
-    wire:key="admin-analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}"
+    wire:key="admin-analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $chartsRevision }}-{{ md5(json_encode($chartPayload)) }}"
 >
     @json($chartPayload)
 </script>

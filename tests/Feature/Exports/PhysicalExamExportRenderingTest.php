@@ -197,18 +197,8 @@ it('renders seeded physical exam template data in the patient record export', fu
 
     app(ExportPatientRecordAction::class)->execute($patient, ['cases'], 'Demo Therapist');
 
-    $html = view('exports.patient-record', [
-        'patient' => $patient,
-        'sections' => ['cases'],
-        'medications' => collect(),
-        'medicalHistory' => collect(),
-        'surgicalHistory' => collect(),
-        'rehabilitation' => collect(),
-        'cases' => $patient->injuries,
-        'formEntries' => collect(),
-        'logoDataUri' => null,
-        'generatedBy' => 'Demo Therapist',
-    ])->render();
+    $viewData = app(ExportPatientRecordAction::class)->buildViewData($patient, ['cases'], 'Demo Therapist');
+    $html = view('exports.patient-record', $viewData)->render();
 
     expect($html)->toContain('Visible swelling over lateral malleolus')
         ->and($html)->toContain('Ibuprofen PRN')

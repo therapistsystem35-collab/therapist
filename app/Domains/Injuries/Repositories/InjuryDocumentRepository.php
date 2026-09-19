@@ -9,12 +9,18 @@ use Illuminate\Database\Eloquent\Collection;
 
 class InjuryDocumentRepository
 {
+    /**
+     * Soft cap for case-detail document chrome (newest first).
+     */
+    public const int CASE_LIST_MAX = 50;
+
     public function listForCase(int $injuryId): Collection
     {
         return InjuryDocument::query()
             ->where('injury_id', $injuryId)
             ->with('uploader')
             ->orderByDesc('created_at')
+            ->limit(self::CASE_LIST_MAX)
             ->get();
     }
 

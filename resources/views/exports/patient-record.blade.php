@@ -113,6 +113,16 @@
         @if ($patient->user?->blood_type) &middot; Blood type: {{ $patient->user->blood_type }} @endif
     </div>
 
+    @php
+        $truncation = $truncation ?? [];
+        $truncatedAny = collect($truncation)->contains(true);
+    @endphp
+    @if ($truncatedAny)
+        <div class="empty" style="margin-bottom: 12px;">
+            Some sections were truncated to keep this export bounded. Download individual case reports for the full history.
+        </div>
+    @endif
+
     {{-- Personal info --}}
     @if (in_array('personal_info', $sections, true))
         <div class="section">

@@ -18,6 +18,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientDocumentService;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -77,6 +78,11 @@ final class PatientPortalService
     public function findInjuryForPortalCaseDetail(int $injuryId): Injury
     {
         return $this->repository->findInjuryForPortalCaseDetail($injuryId);
+    }
+
+    public function findSessionForPortalExercisesModal(int $sessionId, int $injuryId): ?WorkoutSession
+    {
+        return $this->repository->findSessionForPortalExercisesModal($sessionId, $injuryId);
     }
 
     public function findActiveGuardianLink(int $guardianUserId, int $patientId): ?GuardianPatient

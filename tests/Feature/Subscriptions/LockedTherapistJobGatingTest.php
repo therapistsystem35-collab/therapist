@@ -58,7 +58,7 @@ it('skips monthly neglected cases report for locked therapists', function (): vo
     $result = app(\App\Domains\Patients\Services\MonthlyNeglectedCasesReportService::class)
         ->send(Carbon::now()->startOfMonth()->toImmutable());
 
-    expect($result->sent)->toBe(0);
+    expect($result->dispatched)->toBe(0);
 
     Carbon::setTestNow();
 });

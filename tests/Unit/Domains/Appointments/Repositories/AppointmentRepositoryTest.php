@@ -913,7 +913,7 @@ it('two appointments at the same time slot are both returned (no unique constrai
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// visitNumberFor / visitNumbersFor
+// visitNumberFor
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe('visitNumberFor', function () {
@@ -934,43 +934,5 @@ describe('visitNumberFor', function () {
         expect($this->repo->visitNumberFor($t->user_id, (int) $cancelled->id, (int) $p->id))->toBe(1);
         expect($this->repo->visitNumberFor($t->user_id, (int) $third->id, (int) $p->id))->toBe(2);
         expect($this->repo->visitNumberFor($t->user_id, (int) $third->id, null))->toBe(0);
-    });
-});
-
-describe('visitNumbersFor', function () {
-
-    it('matches visitNumberFor for every id in one batch', function () {
-        [$t] = repoMakeTherapist();
-        $p1 = repoMakePatient($t);
-        $p2 = repoMakePatient($t);
-
-        $a1 = repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
-        $a2 = repoMakeAppt($t, $p1, ['date' => '2026-06-02', 'time' => '09:00:00']);
-        $b1 = repoMakeAppt($t, $p2, ['date' => '2026-06-01', 'time' => '10:00:00']);
-        $guest = AppointmentSchedule::create([
-            'therapist_id' => $t->user_id,
-            'patient_id' => null,
-            'guest_patient_name' => 'Walk In',
-            'date' => '2026-06-01',
-            'time' => '11:00:00',
-            'duration' => 45,
-            'type' => 'followup',
-            'status' => 'scheduled',
-        ]);
-
-        $rows = [
-            ['id' => (int) $a1->id, 'patient_id' => (int) $p1->id],
-            ['id' => (int) $a2->id, 'patient_id' => (int) $p1->id],
-            ['id' => (int) $b1->id, 'patient_id' => (int) $p2->id],
-            ['id' => (int) $guest->id, 'patient_id' => null],
-        ];
-
-        $batch = $this->repo->visitNumbersFor($t->user_id, $rows);
-
-        foreach ($rows as $row) {
-            expect($batch[$row['id']])->toBe(
-                $this->repo->visitNumberFor($t->user_id, $row['id'], $row['patient_id']),
-            );
-        }
     });
 });

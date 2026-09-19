@@ -297,7 +297,7 @@ it('shows session notes in the exercises modal when notes are set', function ():
     ['user' => $u, 'patient' => $patient] = progressTestPatient($p);
     $case = progressTestCase($patient);
 
-    progressTestSession((int) $case->id, (int) $t->id, [
+    $session = progressTestSession((int) $case->id, (int) $t->id, [
         'notes' => 'Patient showed good mobility today.',
         'feedback' => null,
         'treatment' => null,
@@ -309,6 +309,8 @@ it('shows session notes in the exercises modal when notes are set', function ():
         'encryptedInjuryId' => EncryptedId::encode((int) $case->id),
     ])
         ->assertSuccessful()
+        ->assertDontSeeHtml('cd-session-info-block')
+        ->call('openSessionExercises', (int) $session->id)
         ->assertSeeHtml('cd-session-info-block')
         ->assertSee('Session notes', false)
         ->assertSee('Patient showed good mobility today.', false);
@@ -319,7 +321,7 @@ it('shows feedback in the exercises modal when feedback is set', function (): vo
     ['user' => $u, 'patient' => $patient] = progressTestPatient($p);
     $case = progressTestCase($patient);
 
-    progressTestSession((int) $case->id, (int) $t->id, [
+    $session = progressTestSession((int) $case->id, (int) $t->id, [
         'notes' => null,
         'feedback' => 'Keep up the stretches at home.',
         'treatment' => null,
@@ -331,6 +333,7 @@ it('shows feedback in the exercises modal when feedback is set', function (): vo
         'encryptedInjuryId' => EncryptedId::encode((int) $case->id),
     ])
         ->assertSuccessful()
+        ->call('openSessionExercises', (int) $session->id)
         ->assertSee('Feedback', false)
         ->assertSee('Keep up the stretches at home.', false);
 });
@@ -340,7 +343,7 @@ it('shows treatment in the exercises modal when treatment is set', function (): 
     ['user' => $u, 'patient' => $patient] = progressTestPatient($p);
     $case = progressTestCase($patient);
 
-    progressTestSession((int) $case->id, (int) $t->id, [
+    $session = progressTestSession((int) $case->id, (int) $t->id, [
         'notes' => null,
         'feedback' => null,
         'treatment' => 'Manual therapy + ultrasound.',
@@ -352,6 +355,7 @@ it('shows treatment in the exercises modal when treatment is set', function (): 
         'encryptedInjuryId' => EncryptedId::encode((int) $case->id),
     ])
         ->assertSuccessful()
+        ->call('openSessionExercises', (int) $session->id)
         ->assertSee('Treatment', false)
         ->assertSee('Manual therapy + ultrasound.', false);
 });
@@ -361,7 +365,7 @@ it('hides the session info block entirely when all three fields are empty', func
     ['user' => $u, 'patient' => $patient] = progressTestPatient($p);
     $case = progressTestCase($patient);
 
-    progressTestSession((int) $case->id, (int) $t->id, [
+    $session = progressTestSession((int) $case->id, (int) $t->id, [
         'notes' => null,
         'feedback' => null,
         'treatment' => null,
@@ -373,6 +377,7 @@ it('hides the session info block entirely when all three fields are empty', func
         'encryptedInjuryId' => EncryptedId::encode((int) $case->id),
     ])
         ->assertSuccessful()
+        ->call('openSessionExercises', (int) $session->id)
         ->assertDontSeeHtml('cd-session-info-block');
 });
 
@@ -381,7 +386,7 @@ it('renders all three fields when notes, feedback, and treatment are all filled'
     ['user' => $u, 'patient' => $patient] = progressTestPatient($p);
     $case = progressTestCase($patient);
 
-    progressTestSession((int) $case->id, (int) $t->id, [
+    $session = progressTestSession((int) $case->id, (int) $t->id, [
         'notes' => 'Session notes content.',
         'feedback' => 'Feedback content.',
         'treatment' => 'Treatment content.',
@@ -393,6 +398,7 @@ it('renders all three fields when notes, feedback, and treatment are all filled'
         'encryptedInjuryId' => EncryptedId::encode((int) $case->id),
     ])
         ->assertSuccessful()
+        ->call('openSessionExercises', (int) $session->id)
         ->assertSee('Session notes', false)
         ->assertSee('Session notes content.', false)
         ->assertSee('Feedback', false)

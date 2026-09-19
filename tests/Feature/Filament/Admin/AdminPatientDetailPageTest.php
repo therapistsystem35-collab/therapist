@@ -62,6 +62,7 @@ it('saves identity edits with lowercase gender values', function (): void {
         'last_name' => 'Demo',
         'gender' => 'female',
         'date_of_birth' => '1992-06-15',
+        'phone' => null,
     ]);
 
     $patient = Patient::factory()->create([
@@ -97,6 +98,7 @@ it('stores admin identity address encrypted at rest', function (): void {
         'gender' => 'female',
         'date_of_birth' => '1992-06-15',
         'address' => null,
+        'phone' => null,
     ]);
 
     $patient = Patient::factory()->create([

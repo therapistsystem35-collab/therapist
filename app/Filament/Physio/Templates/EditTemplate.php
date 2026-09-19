@@ -310,9 +310,10 @@ class EditTemplate extends Page
             return 0;
         }
 
-        return $this->formEntryService
-            ->listCaseUsagesForTemplate((int) $template->id, (int) auth()->id())
-            ->count();
+        return $this->formEntryService->countCaseUsagesForTemplate(
+            (int) $template->id,
+            (int) auth()->id(),
+        );
     }
 
     /**

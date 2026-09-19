@@ -54,6 +54,7 @@ Payment badge uses `ITransactionService::sumSessionPayments()` (patient name + c
 | Cases list → case detail | Session list, log session entry points |
 | Session payment quick-entry | Paid badge after record (physio panel) |
 | Closed case | Read-only chrome (no write controls) |
+| Medical history tabs | Chronic on load; allergy mounts on first open (B1) |
 
 Feature already: `PatientsListPageTest`, `SessionPaymentQuickEntryTest`, `ClosedCaseReadOnlyTest`. E2E only checks the visible path.
 
@@ -77,7 +78,7 @@ Feature: `AppointmentsPageTest`, `PatientProfileBookingTest`. Drag/resize is Fea
 | Exercises library | Grid + open details |
 | Templates list + preview | Page + preview chrome |
 | Income statement | Table + category UI |
-| Analysis | Period pills (Pattern C) |
+| Analysis | Period pills (Pattern C); **Inactive patients** flagged list / empty state |
 
 ### Phase 7 — admin people & catalog
 
@@ -98,6 +99,8 @@ Feature: `AppointmentsPageTest`, `PatientProfileBookingTest`. Drag/resize is Fea
 | Notifications inbox | List + detail modal |
 | System activity | Filters + details modal |
 | Contact submissions | List |
+| Leads | List + create modal |
+| Company expenses | Page shell |
 
 Skip: live LogBull iframe, Whish checkout against production, GPG backup download.
 
@@ -108,6 +111,7 @@ Skip: live LogBull iframe, Whish checkout against production, GPG backup downloa
 | Physio grants reports access → patient sees cases | Status Approved |
 | Patient session payment matches physio record | Both UIs Paid |
 | Expired subscription physio | Grace / expiry chrome (no real Whish) |
+| Cancel → Subscribe unlock (Alpine gate) | Confirm modal + demo thank-you |
 | Therapist cannot see another therapist’s patient URL | 403/redirect |
 
 ### Phase 10 — hardening

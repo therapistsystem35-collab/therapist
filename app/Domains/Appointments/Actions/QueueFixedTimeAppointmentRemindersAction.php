@@ -13,6 +13,7 @@ use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Throwable;
 
 final class QueueFixedTimeAppointmentRemindersAction
@@ -31,16 +32,16 @@ final class QueueFixedTimeAppointmentRemindersAction
         $now = now(config('app.timezone'));
         $hhmm = $now->format('H:i');
 
-        $profiles = TherapistProfile::query()
+        $profilesQuery = TherapistProfile::query()
             ->where('reminder_mode', ReminderMode::FixedTime->value)
-            ->whereNotNull('reminder_time')
+            ->whereNotNull('reminder_time');
+
+        $this->constrainReminderTimeToCurrentMinute($profilesQuery, $now);
+
+        $profiles = $profilesQuery
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
             ->with('user')
-            ->get()
-            ->filter(fn (TherapistProfile $profile): bool => $this->reminderTimeMatchesMinute(
-                $profile->reminder_time,
-                $hhmm,
-            ));
+            ->get();
 
         $therapistsMatched = 0;
         $queued = 0;
@@ -89,18 +90,21 @@ final class QueueFixedTimeAppointmentRemindersAction
         ];
     }
 
-    private function reminderTimeMatchesMinute(mixed $reminderTime, string $hhmm): bool
+    /**
+     * Match HH:MM regardless of stored seconds (sargable range on reminder_time).
+     *
+     * @param  Builder<TherapistProfile>  $query
+     */
+    private function constrainReminderTimeToCurrentMinute(Builder $query, CarbonInterface $now): void
     {
-        $raw = match (true) {
-            is_string($reminderTime) => trim($reminderTime),
-            $reminderTime instanceof CarbonInterface => $reminderTime->format('H:i:s'),
-            default => '',
-        };
+        $minuteStart = $now->copy()->startOfMinute();
+        $minuteEnd = $minuteStart->copy()->addMinute();
 
-        if ($raw === '') {
-            return false;
+        $query->where('reminder_time', '>=', $minuteStart->format('H:i:s'));
+
+        // 23:59 wraps to 00:00 next calendar day — only lower-bound is needed.
+        if ($minuteEnd->isSameDay($minuteStart)) {
+            $query->where('reminder_time', '<', $minuteEnd->format('H:i:s'));
         }
-
-        return substr($raw, 0, 5) === $hhmm;
     }
 }

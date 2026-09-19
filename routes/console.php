@@ -3,7 +3,6 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use Illuminate\Support\Facades\Storage;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -108,16 +107,7 @@ Schedule::command('theralink:prune-system-errors')
     ->withoutOverlapping()
     ->onOneServer();
 
-// Delete Livewire temporary upload files older than 24 hours.
-Schedule::call(function (): void {
-    $disk = (string) config('livewire.temporary_file_upload.disk', 'local');
-    $files = Storage::disk($disk)->allFiles('livewire-tmp');
-
-    foreach ($files as $file) {
-        $lastModified = Storage::disk($disk)->lastModified($file);
-
-        if ($lastModified < now()->subHours(24)->timestamp) {
-            Storage::disk($disk)->delete($file);
-        }
-    }
+// Delete Livewire temporary upload files older than 24 hours (paged, one directory level).
+Schedule::call(static function (): void {
+    app(\App\Core\Storage\Actions\CleanLivewireTemporaryUploadsAction::class)->execute();
 })->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();

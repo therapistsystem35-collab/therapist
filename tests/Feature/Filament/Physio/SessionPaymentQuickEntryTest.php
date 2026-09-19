@@ -139,9 +139,35 @@ describe('SessionPaymentModal', function (): void {
 
         expect($transaction)->not->toBeNull()
             ->and((int) $transaction->transaction_category_id)->toBe((int) $category->id)
+            ->and((int) $transaction->patient_id)->toBe((int) $patient->id)
+            ->and($transaction->session_date?->format('Y-m-d'))->toBe($session->session_date->format('Y-m-d'))
             ->and((float) $transaction->amount)->toBe(100.0)
             ->and($transaction->description)->toContain($patient?->fullName() ?? '')
             ->and($transaction->description)->toContain($session->session_date->format('Y-m-d'));
+    });
+
+    it('accepts alpine amount and date args on saveSessionPayment', function (): void {
+        $user = sessionPaymentTherapist('detail-pay-args@example.com');
+        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
+        $this->actingAs($user);
+
+        $paymentDate = now()->format('Y-m-d');
+
+        Livewire::test(SessionPaymentModal::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
+            ->call('saveSessionPayment', '75.50', $paymentDate)
+            ->assertHasNoErrors()
+            ->assertNotified()
+            ->assertDispatched('session-payment-recorded');
+
+        $transaction = Transaction::query()->where('therapist_id', $user->id)->first();
+
+        expect($transaction)->not->toBeNull()
+            ->and((float) $transaction->amount)->toBe(75.5)
+            ->and($transaction->transaction_date?->format('Y-m-d'))->toBe($paymentDate);
     });
 
     it('updates the paid badge from zero to one then two payments', function (): void {

@@ -157,10 +157,22 @@ final class SessionPaymentModal extends Component
         $this->dispatch('session-payment-modal-opened', sessionId: $this->sessionId);
     }
 
-    public function saveSessionPayment(): void
+    /**
+     * @param  string|null  $amount  Alpine-owned field (avoids nested wire.set onto CaseSessionPanel)
+     * @param  string|null  $transactionDate  Alpine-owned field
+     */
+    public function saveSessionPayment(?string $amount = null, ?string $transactionDate = null): void
     {
         if (! $this->assertCaseOpenForMutation()) {
             return;
+        }
+
+        if ($amount !== null) {
+            $this->paymentForm['amount'] = $amount;
+        }
+
+        if ($transactionDate !== null) {
+            $this->paymentForm['transactionDate'] = $transactionDate;
         }
 
         $session = $this->ensureSession();
@@ -197,6 +209,7 @@ final class SessionPaymentModal extends Component
 
         $sessionDate = $session->session_date->format('Y-m-d');
         $recorded = $this->recordSessionPayment(
+            patientId: (int) $patient->id,
             patientName: $patient->fullName() ?? '',
             sessionDate: $sessionDate,
             storageAmount: $storageAmount,

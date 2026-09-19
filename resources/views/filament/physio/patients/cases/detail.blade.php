@@ -148,6 +148,15 @@
         _assignWire: null,
         init() {
             this._assignWire = this.$wire;
+
+            // Stale session-assign teleports under body still carry wire:model and
+            // spam CaseSessionPanel whenever the panel re-renders (e.g. payment).
+            document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
+                if (overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')) {
+                    overlay.remove();
+                }
+            });
+
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'editCaseDetail',
                 key: `modal-edit-case:${caseId}`,
@@ -339,10 +348,12 @@
         openAssignTemplateModal() {
             this.assignTemplateSubmitting = false;
             this.assignTemplateModalOpen = true;
-            this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
+            return this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
                 if (! hasDraft) {
                     await this._assignWire.openAssignTemplateModal();
                 }
+            }).then(() => {
+                this.$dispatch('assign-template-picker-sync');
             });
         },
         submitAssignTemplate() {
@@ -521,27 +532,29 @@
         sessionSubmitting: false,
         _assignWire: null,
         init() { this._assignWire = this.$wire; },
-        openAssignTemplateModal() {
-            this.assignTemplateSubmitting = false;
-            this.assignTemplateModalOpen = true;
-            this._assignWire?.openAssignTemplateModal();
-        },
-        submitAssignTemplate() {
-            if (this.assignTemplateSubmitting || ! this._assignWire) {
-                return;
-            }
-            this.assignTemplateSubmitting = true;
-            return this._assignWire.assignSelectedTemplate().finally(() => {
+            openAssignTemplateModal() {
                 this.assignTemplateSubmitting = false;
-            });
-        },
-        scrollToCaseTemplates() {
-            this.referralBackgroundOpen = true;
-            this.$nextTick(() => {
-                document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-        },
-    }"
+                this.assignTemplateModalOpen = true;
+                this._assignWire?.openAssignTemplateModal()?.then?.(() => {
+                    this.$dispatch('assign-template-picker-sync');
+                });
+            },
+            submitAssignTemplate() {
+                if (this.assignTemplateSubmitting || ! this._assignWire) {
+                    return;
+                }
+                this.assignTemplateSubmitting = true;
+                return this._assignWire.assignSelectedTemplate().finally(() => {
+                    this.assignTemplateSubmitting = false;
+                });
+            },
+            scrollToCaseTemplates() {
+                this.referralBackgroundOpen = true;
+                this.$nextTick(() => {
+                    document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            },
+        }"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false; typeof editCaseDetailDraftHandleSaved === 'function' && editCaseDetailDraftHandleSaved($wire)"
     x-on:close-edit-case-notes-modal.window="editCaseNotesModalOpen = false; editCaseNotesSubmitting = false"

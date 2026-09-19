@@ -12,6 +12,11 @@ use Illuminate\Database\Eloquent\Collection;
 
 class FormEntryRepository
 {
+    /**
+     * Soft cap for case-detail form chrome (newest assignments first).
+     */
+    public const int CASE_LIST_MAX = 50;
+
     public function listForCase(int $injuryId): Collection
     {
         return FormEntry::query()
@@ -20,6 +25,7 @@ class FormEntryRepository
             ->where('is_active', true)
             ->with('template')
             ->orderByDesc('assigned_at')
+            ->limit(self::CASE_LIST_MAX)
             ->get();
     }
 
@@ -92,6 +98,11 @@ class FormEntryRepository
             ->with(['injury', 'patient'])
             ->orderByDesc('assigned_at')
             ->get();
+    }
+
+    public function countCaseUsagesForTemplate(int $templateId, int $therapistId): int
+    {
+        return $this->caseUsagesForTemplateQuery($templateId, $therapistId)->count();
     }
 
     public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry

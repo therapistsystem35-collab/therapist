@@ -13,6 +13,7 @@ function enableRedisHealthCheckConfig(): void
     config([
         'cache.default' => 'redis',
         'session.driver' => 'redis',
+        'session.encrypt' => true,
         'queue.default' => 'redis',
         'database.redis.default.database' => '0',
         'database.redis.cache.database' => '1',
@@ -47,7 +48,6 @@ function clearExplicitAppEnv(): void
 afterEach(function (): void {
     restoreTestingAppEnv();
 });
-
 
 it('passes when database is fine and redis is not in use outside production', function (): void {
     app()->detectEnvironment(fn (): string => 'local');
@@ -168,6 +168,7 @@ it('AssertProductionInfraConfiguration rejects shared redis logical DBs', functi
     config([
         'cache.default' => 'redis',
         'session.driver' => 'redis',
+        'session.encrypt' => true,
         'queue.default' => 'redis',
         'database.redis.default.database' => '0',
         'database.redis.cache.database' => '0',
@@ -175,6 +176,22 @@ it('AssertProductionInfraConfiguration rejects shared redis logical DBs', functi
 
     expect(fn () => app(AssertProductionInfraConfiguration::class)(app()))
         ->toThrow(RuntimeException::class, 'REDIS_DB and REDIS_CACHE_DB must differ');
+});
+
+it('AssertProductionInfraConfiguration rejects SESSION_ENCRYPT disabled', function (): void {
+    forceExplicitAppEnv('production');
+
+    config([
+        'cache.default' => 'redis',
+        'session.driver' => 'redis',
+        'session.encrypt' => false,
+        'queue.default' => 'redis',
+        'database.redis.default.database' => '0',
+        'database.redis.cache.database' => '1',
+    ]);
+
+    expect(fn () => app(AssertProductionInfraConfiguration::class)(app()))
+        ->toThrow(RuntimeException::class, 'SESSION_ENCRYPT must be true');
 });
 
 it('AssertProductionInfraConfiguration is a no-op outside production and staging', function (): void {

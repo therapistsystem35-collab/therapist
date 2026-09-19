@@ -1,11 +1,19 @@
+{{--
+    Nested under CaseSessionPanel: prefer no body teleport (same as assign modal).
+    Parent Alpine should expose `_assignWire` when nested; case page may use $wire.
+--}}
+@php
+    $teleportRemoveAssignedModal = (bool) ($teleportRemoveAssignedModal ?? true);
+@endphp
 <x-form-modal
     title="Remove assigned template"
     subtitle="This removes the template from this {{ $this->templateAssignmentContext() }}."
     dialog-id="remove-assigned-template"
     alpine-show="removeAssignedTemplateModalOpen"
-    wire-reset-method="resetRemoveAssignedTemplateModal"
+    alpine-close-method="removeAssignedTemplateModalOpen = false, (_assignWire || $wire).resetRemoveAssignedTemplateModal()"
     lock-when="removeAssignedTemplateSubmitting"
-    teleport
+    :teleport="$teleportRemoveAssignedModal"
+    overlay-class="{{ $teleportRemoveAssignedModal ? '' : 'tl-modal-overlay' }}"
 >
     <div class="tm-section">
         <p class="at-modal-lead">
@@ -20,7 +28,7 @@
         <button
             type="button"
             class="tm-btn tm-btn--ghost"
-            x-on:click="removeAssignedTemplateModalOpen = false; $wire.resetRemoveAssignedTemplateModal()"
+            x-on:click="removeAssignedTemplateModalOpen = false; (_assignWire || $wire).resetRemoveAssignedTemplateModal()"
             x-bind:disabled="removeAssignedTemplateSubmitting"
         >
             Cancel
@@ -31,7 +39,7 @@
             x-bind:disabled="removeAssignedTemplateSubmitting"
             x-on:click="
                 removeAssignedTemplateSubmitting = true;
-                $wire.removeAssignedTemplate().finally(() => { removeAssignedTemplateSubmitting = false; });
+                (_assignWire || $wire).removeAssignedTemplate().finally(() => { removeAssignedTemplateSubmitting = false; });
             "
         >
             <x-loading.busy-button

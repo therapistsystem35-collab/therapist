@@ -442,38 +442,25 @@ class PhysioPatientListRepository
 
         // Two distinct strategies depending on what the therapist typed.
         //
-        // Phone-like input (digits, spaces, dashes, parens, leading +) is
-        // routed entirely through PHP because `users.phone` is stored
-        // encrypted via EncryptionCastForPatientPhone — a SQL LIKE on the
-        // ciphertext can never produce a substring match. We load the
-        // therapist-scoped patient set once and filter on the decrypted
-        // value the cast hands back at hydration. The scope keeps the
-        // candidate set bounded; phone search at this scale is O(n) over
-        // a single therapist's patients, which is acceptable and far
-        // simpler than maintaining a separate searchable index.
+        // Phone-like input (digits, spaces, dashes, parens, leading +) uses
+        // SQL on users.phone_normalized (partial comparable match) with LIMIT.
+        // Null-phone_normalized PHP fallbacks stay deferred (Phase 7).
         //
-        // Name-like input (anything containing letters) stays in SQL —
-        // first_name / last_name are plaintext columns, the LIKE
-        // expressions hit the same index path Filament uses for the list
-        // page, and the cost is roughly identical to the prior implementation.
+        // Name-like input (anything containing letters) stays in SQL on
+        // first_name / last_name (plaintext) with the same LIMIT.
         $isPhoneSearch = strlen($digitTerm) >= 2
             && preg_match('/[a-zA-Z]/', $term) === 0;
 
         if ($isPhoneSearch) {
-            $candidates = Patient::query()
+            return Patient::query()
                 ->where('therapist_id', $therapistUserId)
                 ->select(self::LIST_COLUMNS)
                 ->with('user:id,first_name,middle_name,last_name,phone')
-                ->get();
-
-            return $candidates
-                ->filter(function ($p) use ($digitTerm): bool {
-                    $stored = (string) preg_replace('/\D/', '', (string) ($p->user?->phone ?? ''));
-
-                    return $stored !== '' && str_contains($stored, $digitTerm);
+                ->whereHas('user', function ($q) use ($digitTerm): void {
+                    UserPhoneComparableQuery::applyPartialComparableMatch($q, $digitTerm);
                 })
-                ->take($limit)
-                ->values();
+                ->limit($limit)
+                ->get();
         }
 
         $needle = '%'.$termLower.'%';

@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Actions\ExportMonthlyNeglectedCasesReportAction;
 use App\Domains\Patients\DTO\Patient\MonthlyNeglectedCasesReportResultData;
+use App\Domains\Patients\Jobs\SendMonthlyNeglectedCasesReportJob;
 use App\Domains\Patients\Repositories\MonthlyNeglectedCasesReportDeliveryRepository;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -31,23 +32,20 @@ final class MonthlyNeglectedCasesReportService
         private readonly FeatureAccessService $featureAccessService,
     ) {}
 
+    /**
+     * Command path: enqueue one job per eligible therapist. Excel + SMTP run on the worker.
+     */
     public function send(CarbonImmutable $reportMonth): MonthlyNeglectedCasesReportResultData
     {
         $month = $reportMonth->startOfMonth();
-        $counts = [
-            'sent' => 0,
-            'without_cases' => 0,
-            'without_email' => 0,
-            'duplicates' => 0,
-            'failed' => 0,
-        ];
+        $dispatched = 0;
 
         TherapistProfile::query()
             ->whereHas('user', static fn ($query) => $query
                 ->where('is_active', true)
                 ->whereNull('blocked_at'))
             ->with('user')
-            ->chunkById(100, function (Collection $profiles) use ($month, &$counts): void {
+            ->chunkById(100, function (Collection $profiles) use ($month, &$dispatched): void {
                 foreach ($profiles as $profile) {
                     $user = $profile->user;
 
@@ -63,25 +61,50 @@ final class MonthlyNeglectedCasesReportService
                         continue;
                     }
 
-                    $this->processTherapist($profile, $user, $month, $counts);
+                    SendMonthlyNeglectedCasesReportJob::dispatch(
+                        (int) $user->id,
+                        $month->toDateString(),
+                    );
+                    $dispatched++;
                 }
             });
 
-        return new MonthlyNeglectedCasesReportResultData(
-            sent: $counts['sent'],
-            withoutCases: $counts['without_cases'],
-            withoutEmail: $counts['without_email'],
-            duplicates: $counts['duplicates'],
-            failed: $counts['failed'],
-        );
+        return new MonthlyNeglectedCasesReportResultData(dispatched: $dispatched);
     }
 
-    /** @param array<string, int> $counts */
+    /**
+     * Worker path: build the workbook and send mail for one therapist.
+     */
+    public function deliverForTherapist(int $therapistUserId, CarbonImmutable $reportMonth): void
+    {
+        $month = $reportMonth->startOfMonth();
+        $user = User::query()->find($therapistUserId);
+
+        if (! $user instanceof User || ! $user->is_active || $user->blocked_at !== null) {
+            return;
+        }
+
+        if (! $this->featureAccessService->hasAutomation($therapistUserId)) {
+            return;
+        }
+
+        if (TherapistSubscriptionGuard::isLockedOut($user)) {
+            return;
+        }
+
+        $profile = TherapistProfile::query()->where('user_id', $therapistUserId)->first();
+
+        if ($profile === null) {
+            return;
+        }
+
+        $this->processTherapist($profile, $user, $month);
+    }
+
     private function processTherapist(
         TherapistProfile $profile,
         User $user,
         CarbonImmutable $month,
-        array &$counts,
     ): void {
         $deliveryId = null;
 
@@ -89,13 +112,10 @@ final class MonthlyNeglectedCasesReportService
             $rows = $this->patientRepository->findAllPendingFollowUpsForTherapist((int) $user->id);
 
             if ($rows->isEmpty()) {
-                $counts['without_cases']++;
-
                 return;
             }
 
             if (trim((string) $user->email) === '') {
-                $counts['without_email']++;
                 Log::warning('monthly_neglected_cases_report.missing_email', [
                     'therapist_profile_id' => (int) $profile->id,
                     'therapist_user_id' => (int) $user->id,
@@ -108,8 +128,6 @@ final class MonthlyNeglectedCasesReportService
             $deliveryId = $this->deliveryRepository->claim((int) $user->id, $month);
 
             if ($deliveryId === null) {
-                $counts['duplicates']++;
-
                 return;
             }
 
@@ -120,11 +138,8 @@ final class MonthlyNeglectedCasesReportService
                 throw new RuntimeException('Monthly neglected cases report delivery could not be marked sent.');
             }
 
-            $counts['sent']++;
             $this->auditSuccessfulDelivery($user, $month, $rows->count());
         } catch (Throwable $failure) {
-            $counts['failed']++;
-
             if ($deliveryId !== null) {
                 try {
                     $this->deliveryRepository->markFailed($deliveryId, $failure::class);

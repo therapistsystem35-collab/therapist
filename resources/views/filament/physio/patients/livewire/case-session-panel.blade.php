@@ -52,6 +52,12 @@
         sessionTextPreviewTitle: '',
         sessionTextPreviewBody: '',
         init() {
+            document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
+                if (overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')) {
+                    overlay.remove();
+                }
+            });
+
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'editSession',
                 key: `modal-edit-session:${sessionId}`,
@@ -126,7 +132,9 @@
       <button
         type="button"
         x-on:click="
-          $wire.ensurePaymentModalMounted().then(() => {
+          $wire.ensurePaymentModalMounted().then(async () => {
+            await $nextTick();
+            await new Promise((r) => requestAnimationFrame(r));
             $wire.$dispatch('open-session-payment-modal', { sessionId: {{ (int) $session->id }} });
           })
         "

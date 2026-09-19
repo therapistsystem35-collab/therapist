@@ -286,9 +286,9 @@ trait ManagesAppointmentDetail
      * Sessions this therapist logged for the patient on the appointment's own
      * date, with their payment state.
      *
-     * Session fees carry no foreign key to `workout_sessions`: they are income
-     * transactions matched on patient name + session date, so the paid state
-     * resolved here is the whole day's and is shared by every row it returns.
+     * Session fees are income transactions keyed by patient_id + session_date
+     * (day-scoped, not per workout_session row), so the paid state resolved
+     * here is the whole day's and is shared by every row it returns.
      *
      * @return list<array{id: int, name: string, isPaid: bool, paidLabel: string, amountLabel: ?string}>
      */
@@ -308,7 +308,7 @@ trait ManagesAppointmentDetail
 
         $payment = app(TransactionService::class)->sumSessionPayments(
             $therapistId,
-            $patient?->fullName() ?? '',
+            (int) $patient->id,
             $date,
         );
 

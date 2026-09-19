@@ -28,7 +28,9 @@
             openAssignTemplateModal() {
                 this.assignTemplateSubmitting = false;
                 this.assignTemplateModalOpen = true;
-                this._assignWire?.openAssignTemplateModal();
+                this._assignWire?.openAssignTemplateModal()?.then?.(() => {
+                    this.$dispatch('assign-template-picker-sync');
+                });
             },
             submitAssignTemplate() {
                 if (this.assignTemplateSubmitting || ! this._assignWire) {
@@ -68,6 +70,15 @@
             this._assignWire = wireId && window.Livewire
                 ? window.Livewire.find(wireId)
                 : this.$wire;
+
+            // Drop orphaned body-teleported assign overlays from older renders that
+            // still carry wire:model="assignPickerTemplateId" and spam CaseSessionPanel.
+            document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
+                if (overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')) {
+                    overlay.remove();
+                }
+            });
+
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'assignTemplate',
                 key: `modal-assign-template:session:${boundSessionId}`,
@@ -80,10 +91,12 @@
         openAssignTemplateModal() {
             this.assignTemplateSubmitting = false;
             this.assignTemplateModalOpen = true;
-            this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
+            return this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
                 if (! hasDraft) {
                     await this._assignWire.openAssignTemplateModal();
                 }
+            }).then(() => {
+                this.$dispatch('assign-template-picker-sync');
             });
         },
         submitAssignTemplate() {
@@ -107,6 +120,16 @@
       'anchorId' => 'session-assigned-templates',
       'scrollEvent' => 'scroll-to-session-templates',
       'case' => $case,
+      // Keep modals inside this island (no body teleport) so Livewire never
+      // rebinds picker fields onto CaseSessionPanel during payment/exercise mounts.
+      'skipModals' => true,
+  ])
+
+  @include('filament.physio.patients.partials.assign-template-modal', [
+      'teleportAssignModal' => false,
+  ])
+  @include('filament.physio.patients.partials.remove-assigned-template-modal', [
+      'teleportRemoveAssignedModal' => false,
   ])
 
   @if ($fillingEntryId)

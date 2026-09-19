@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Models\SystemError;
+use App\Domains\CompanyExpenses\Database\Seeders\ExpenseCategorySeeder;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
+use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Admins;
 use App\Filament\Admin\Pages\Analytics;
 use App\Filament\Admin\Pages\Billing;
+use App\Filament\Admin\Pages\CompanyExpenses;
 use App\Filament\Admin\Pages\ContactSubmissions;
+use App\Filament\Admin\Pages\Leads;
 use App\Filament\Admin\Pages\Notifications;
 use App\Filament\Admin\Pages\Storage\StoragePage;
 use App\Filament\Admin\Pages\SystemActivity;
@@ -179,4 +184,45 @@ test('admin system errors viewer renders and displays error modal', function ():
         ->assertSee('https://theralink.cloud/api/v1/test-failure')
         ->click('button:has-text("View")')
         ->assertSee('Simulated system error for E2E verification');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin leads list renders and opens create modal', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-leads@example.com',
+        'is_active' => true,
+    ]);
+
+    $phone = '+96171990888';
+    TherapistLead::query()->create([
+        'name' => 'E2e Lead Prospect',
+        'phone' => $phone,
+        'phone_digits' => '96171990888',
+        'status' => TherapistLeadStatus::NotContacted,
+        'source' => null,
+        'notes' => null,
+        'follow_up_date' => null,
+        'last_contacted_at' => null,
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(Leads::getUrl(panel: 'admin')))
+        ->assertSee('Leads')
+        ->assertSee('E2e Lead Prospect')
+        ->assertSee('Track therapists to follow up about subscribing.')
+        ->click('button.pcd-btn--primary.pcd-btn--section-edit')
+        ->assertSee('Track a therapist you have spoken to or have a phone number for.');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin company expenses page renders categories shell', function (): void {
+    (new ExpenseCategorySeeder)->run();
+
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-expenses@example.com',
+        'is_active' => true,
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(CompanyExpenses::getUrl(panel: 'admin')))
+        ->assertSee('Company Expenses')
+        ->assertSee('Company expenses');
 })->group('e2e', 'e2e-phase-8');

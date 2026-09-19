@@ -10,8 +10,10 @@ use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\PatientPortal\Support\PortalCaseDetailLimits;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\PainProgressionService;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
@@ -38,6 +40,9 @@ class CaseDetail extends Page
 
     #[Locked]
     public int $patientId = 0;
+
+    #[Locked]
+    public ?int $viewingExercisesSessionId = null;
 
     public function mount(string $encryptedInjuryId): void
     {
@@ -110,7 +115,7 @@ class CaseDetail extends Page
 
     /**
      * Session Fees payment flags keyed by session date (Y-m-d).
-     * Matches physio description-linked payments (patient name + calendar day).
+     * Matches physio fees via patient_id + session_date.
      *
      * @return array<string, bool>
      */
@@ -119,9 +124,8 @@ class CaseDetail extends Page
     {
         $patient = $this->patient;
         $therapistId = (int) $patient->therapist_id;
-        $patientName = $patient?->fullName() ?? '';
 
-        if ($therapistId <= 0 || $patientName === '') {
+        if ($therapistId <= 0 || (int) $patient->id <= 0) {
             return [];
         }
 
@@ -137,7 +141,7 @@ class CaseDetail extends Page
 
         return app(TransactionService::class)->sessionPaymentPaidFlagsByDates(
             $therapistId,
-            $patientName,
+            (int) $patient->id,
             $dates->all(),
         );
     }
@@ -155,12 +159,49 @@ class CaseDetail extends Page
         );
     }
 
+    public function openSessionExercises(int $sessionId): void
+    {
+        abort_unless(auth()->user()?->isPatient(), 403);
+        abort_unless($sessionId > 0, 404);
+
+        $belongsToListedCase = $this->injury->workoutSessions
+            ->contains(static fn (WorkoutSession $session): bool => (int) $session->id === $sessionId);
+
+        abort_unless($belongsToListedCase, 404);
+
+        $session = app(PatientPortalService::class)
+            ->findSessionForPortalExercisesModal($sessionId, $this->injuryId);
+
+        abort_unless($session instanceof WorkoutSession, 404);
+
+        $this->viewingExercisesSessionId = $sessionId;
+    }
+
+    public function closeSessionExercises(): void
+    {
+        $this->viewingExercisesSessionId = null;
+    }
+
+    #[Computed]
+    public function viewingExercisesSession(): ?WorkoutSession
+    {
+        if ($this->viewingExercisesSessionId === null) {
+            return null;
+        }
+
+        return app(PatientPortalService::class)
+            ->findSessionForPortalExercisesModal(
+                $this->viewingExercisesSessionId,
+                $this->injuryId,
+            );
+    }
+
     /**
      * Pain-progression chart payload for the patient progress summary block.
      * Delegates to PainProgressionService so the gate logic (≥2 sessions with
      * any pain value) is kept in one place — see PainProgressionService.
      *
-     * Zero new queries: injury.workoutSessions is already eager-loaded.
+     * Uses the capped portal session list (newest {@see PortalCaseDetailLimits::MAX_SESSIONS}).
      *
      * @return array{
      *     hasChart: bool,

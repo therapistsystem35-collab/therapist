@@ -383,6 +383,11 @@ class FormEntryService
         return $this->formEntryRepository->listCaseUsagesForTemplate($templateId, $therapistId);
     }
 
+    public function countCaseUsagesForTemplate(int $templateId, int $therapistId): int
+    {
+        return $this->formEntryRepository->countCaseUsagesForTemplate($templateId, $therapistId);
+    }
+
     public function setAssignmentActive(int $entryId, int $therapistId, bool $active): FormEntry
     {
         $entry = $this->formEntryRepository->findOwnedAssignment($entryId, $therapistId);

@@ -84,11 +84,13 @@ function physioAppointmentCalendarFixture(bool $withPaidSession = false): array
 
         Transaction::factory()->income()->create([
             'therapist_id' => $therapist->id,
+            'patient_id' => $patient->id,
             'transaction_category_id' => $sessionFees->id,
             'type' => TransactionType::Income->value,
             'description' => sprintf('Session fee — %s — %s', $patientName, $apptDate),
             'amount' => '80.00',
             'transaction_date' => $apptDate,
+            'session_date' => $apptDate,
         ]);
     }
 

@@ -1,7 +1,11 @@
 {{--
-    Teleported to body — do not use bare $wire here (resolves to wrong Livewire host).
+    Nested under CaseSessionPanel: never teleport (Livewire binds body-teleported
+    wire:* to the parent panel). Case page may teleport for viewport centering.
     Parent Alpine must expose `_assignWire` + `submitAssignTemplate()`.
 --}}
+@php
+    $teleportAssignModal = (bool) ($teleportAssignModal ?? true);
+@endphp
 <x-form-modal
     title="Assign template"
     subtitle="Choose an active template for this {{ $this->templateAssignmentContext() }}."
@@ -10,7 +14,8 @@
     alpine-close-method="assignTemplateDraftAccidentalClose(_assignWire)"
     lock-when="assignTemplateSubmitting"
     modal-class="at-assign-modal"
-    teleport
+    :teleport="$teleportAssignModal"
+    overlay-class="{{ $teleportAssignModal ? '' : 'tl-modal-overlay' }}"
 >
     <form
         wire:ignore
@@ -38,7 +43,7 @@
                         x-data="{
                             open: false,
                             query: '',
-                            selectedId: @entangle('assignPickerTemplateId').live,
+                            selectedId: null,
                             options: @js(collect($this->assignPickerTemplates)->map(fn ($template) => [
                                 'id' => (int) $template->id,
                                 'name' => (string) $template->name,
@@ -54,10 +59,41 @@
 
                                 return this.options.filter((row) => String(row.name || '').toLowerCase().includes(q));
                             },
+                            assignWire() {
+                                return this.$root?._assignWire ?? null;
+                            },
+                            readSelectedFromWire() {
+                                const wire = this.assignWire();
+                                if (! wire) {
+                                    this.selectedId = null;
+
+                                    return;
+                                }
+
+                                const value = typeof wire.get === 'function'
+                                    ? wire.get('assignPickerTemplateId')
+                                    : wire.assignPickerTemplateId;
+
+                                this.selectedId = value == null || value === '' ? null : Number(value);
+                            },
+                            writeSelectedToWire(value) {
+                                const wire = this.assignWire();
+                                if (! wire) {
+                                    return;
+                                }
+
+                                if (typeof wire.set === 'function') {
+                                    wire.set('assignPickerTemplateId', value, false);
+                                } else {
+                                    wire.assignPickerTemplateId = value;
+                                }
+                            },
                             select(row) {
                                 this.selectedId = Number(row.id);
+                                this.writeSelectedToWire(this.selectedId);
                                 this.open = false;
                                 this.query = '';
+                                this.$root.assignTemplateDraftQueueSave?.(this.assignWire());
                             },
                             resetIfMissing() {
                                 if (this.selectedId === null || this.selected !== null) {
@@ -65,16 +101,34 @@
                                 }
 
                                 this.selectedId = null;
+                                this.writeSelectedToWire(null);
+                            },
+                            init() {
+                                const sync = () => {
+                                    this.readSelectedFromWire();
+                                    this.resetIfMissing();
+                                };
+                                sync();
+                                this.$watch(() => this.$root.assignTemplateModalOpen, (open) => {
+                                    if (open) {
+                                        this.$nextTick(sync);
+                                    }
+                                });
+                                this.$watch(() => this.$root.assignTemplateDraftRestored, () => sync());
                             },
                         }"
-                        x-init="resetIfMissing()"
+                        x-on:assign-template-picker-sync.window="readSelectedFromWire(); resetIfMissing()"
                         x-on:keydown.escape.window="open = false"
                         x-on:click.outside="open = false"
                     >
                         <input
                             id="assign-template-select"
-                            type="hidden"
-                            wire:model="assignPickerTemplateId"
+                            type="text"
+                            class="sr-only"
+                            tabindex="-1"
+                            required
+                            autocomplete="off"
+                            x-bind:value="selectedId ? String(selectedId) : ''"
                         >
 
                         <button

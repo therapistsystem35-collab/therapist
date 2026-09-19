@@ -216,11 +216,8 @@ it('searchForTherapist eager loads user first_name, last_name, and phone', funct
 });
 
 // ─── searchForTherapist — phone search ─────────────────────────────────────
-// Phone is encrypted at rest, so the repository filters in PHP after a
-// bounded SELECT. These tests pin the digit-substring matching and the
-// digits-only branching rule: a term that contains letters routes to the
-// SQL name search, anything else (digits + spaces/dashes/parens) routes
-// to the in-PHP phone filter against the decrypted column.
+// Phone digits match via SQL on users.phone_normalized (LIMIT). Digits-only
+// terms route here; anything with letters routes to the SQL name branch.
 
 it('searchForTherapist matches an exact stored phone number', function () {
     $therapist = makeTherapistProfile();

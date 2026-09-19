@@ -184,7 +184,7 @@ class CaseSessionPanel extends Component
     }
 
     /**
-     * Derived Session Fees payment total for this session (description-linked).
+     * Derived Session Fees payment total for this session day (patient_id + session_date).
      *
      * @return array{total: float, count: int}
      */
@@ -199,7 +199,7 @@ class CaseSessionPanel extends Component
 
         return app(TransactionService::class)->sumSessionPayments(
             $this->therapistUserId(),
-            $patient?->fullName() ?? '',
+            (int) $patient->id,
             $session->session_date->format('Y-m-d'),
         );
     }

@@ -156,20 +156,14 @@ class TransactionRepository
     public function sumSessionPayments(
         int $therapistId,
         int $sessionFeesCategoryId,
-        string $patientFullName,
+        int $patientId,
         string $sessionDate,
     ): array {
-        $escapedName = str_replace(
-            ['\\', '%', '_'],
-            ['\\\\', '\\%', '\\_'],
-            $patientFullName,
-        );
-        $pattern = 'Session fee — '.$escapedName.' — '.$sessionDate.'%';
-
         $row = Transaction::query()
             ->where('therapist_id', $therapistId)
             ->where('transaction_category_id', $sessionFeesCategoryId)
-            ->whereRaw("description LIKE ? ESCAPE '\\'", [$pattern])
+            ->where('patient_id', $patientId)
+            ->whereDate('session_date', $sessionDate)
             ->selectRaw('COALESCE(SUM(amount), 0) AS total, COUNT(*) AS aggregate_count')
             ->first();
 
@@ -186,36 +180,30 @@ class TransactionRepository
     public function sessionPaymentPaidFlagsByDates(
         int $therapistId,
         int $sessionFeesCategoryId,
-        string $patientFullName,
+        int $patientId,
         array $sessionDates,
     ): array {
         if ($sessionDates === []) {
             return [];
         }
 
-        $escapedName = str_replace(
-            ['\\', '%', '_'],
-            ['\\\\', '\\%', '\\_'],
-            $patientFullName,
-        );
-        $prefix = 'Session fee — '.$escapedName.' — ';
-
-        $descriptions = Transaction::query()
+        $paidDates = Transaction::query()
             ->where('therapist_id', $therapistId)
             ->where('transaction_category_id', $sessionFeesCategoryId)
-            ->whereRaw("description LIKE ? ESCAPE '\\'", [$prefix.'%'])
-            ->pluck('description');
+            ->where('patient_id', $patientId)
+            ->whereIn('session_date', $sessionDates)
+            ->distinct()
+            ->pluck('session_date')
+            ->map(static fn ($date): string => $date instanceof \Carbon\CarbonInterface
+                ? $date->toDateString()
+                : (string) $date)
+            ->all();
 
-        $paidByDate = array_fill_keys($sessionDates, false);
+        $paidLookup = array_fill_keys($paidDates, true);
 
+        $paidByDate = [];
         foreach ($sessionDates as $date) {
-            $expected = $prefix.$date;
-            foreach ($descriptions as $desc) {
-                if (str_starts_with((string) $desc, $expected)) {
-                    $paidByDate[$date] = true;
-                    break;
-                }
-            }
+            $paidByDate[$date] = isset($paidLookup[$date]);
         }
 
         return $paidByDate;
