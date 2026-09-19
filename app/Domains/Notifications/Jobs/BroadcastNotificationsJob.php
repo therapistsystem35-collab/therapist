@@ -8,6 +8,7 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Support\NotificationUnreadCountCache;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -64,6 +65,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
                 $this->message,
                 $recipientUserIds,
             );
+            NotificationUnreadCountCache::forgetMany($recipientUserIds);
 
             return;
         } catch (Throwable $exception) {
@@ -96,6 +98,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
                         'source' => 'admin_broadcast',
                     ],
                 ));
+                NotificationUnreadCountCache::forget($toUserId);
             } catch (Throwable $exception) {
                 // Continue the loop: one bad recipient must not abort delivery to
                 // the remaining audience. Ids only — never title/body on error channels.

@@ -254,7 +254,16 @@
         },
         /**
          * Nested PatientCaseFieldModals owns case field modal state.
+         * Mounted on first open (B1) via ensureCaseFieldModalsMounted.
          */
+        async ensureCaseFormsReady() {
+            if (! $wire.caseFieldModalsMounted) {
+                await $wire.ensureCaseFieldModalsMounted();
+                await this.$nextTick();
+            }
+
+            return this.caseFormsWire();
+        },
         caseFormsWire() {
             const el = document.querySelector('[data-patient-case-field-modals] [wire\\:id]');
             if (!el || typeof Livewire === 'undefined') {
@@ -268,11 +277,11 @@
 
             return component;
         },
-        openEditCaseDetailModal() {
+        async openEditCaseDetailModal() {
             this.editCaseSubmitting = false;
             const draftKey = `modal-edit-case:${caseId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            const formsWire = this.caseFormsWire();
+            const formsWire = await this.ensureCaseFormsReady();
             formsWire.editCaseInfo().then(() => {
                 this.editCaseModalOpen = true;
                 if (hasDraft) {
@@ -309,11 +318,11 @@
                 document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         },
-        openEditCaseReferralModal() {
+        async openEditCaseReferralModal() {
             this.editCaseReferralSubmitting = false;
             const draftKey = `modal-edit-referral:${patientId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            const formsWire = this.caseFormsWire();
+            const formsWire = await this.ensureCaseFormsReady();
             formsWire.openEditCaseReferral().then(() => {
                 this.editCaseReferralModalOpen = true;
                 this.$nextTick(() => {
@@ -326,11 +335,11 @@
                 });
             });
         },
-        openEditCaseActivitiesModal() {
+        async openEditCaseActivitiesModal() {
             this.editCaseActivitiesSubmitting = false;
             const draftKey = `modal-edit-activities:${caseId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            const formsWire = this.caseFormsWire();
+            const formsWire = await this.ensureCaseFormsReady();
             formsWire.openEditCaseActivities().then(() => {
                 this.editCaseActivitiesModalOpen = true;
                 this.$nextTick(() => {
@@ -342,6 +351,27 @@
                     }
                 });
             });
+        },
+        async openEditCaseNotesModal() {
+            this.editCaseNotesModalOpen = true;
+            this.editCaseNotesSubmitting = false;
+            const formsWire = await this.ensureCaseFormsReady();
+            await formsWire.openEditCaseNotes();
+        },
+        async openEditCaseDischargeModal() {
+            this.editCaseDischargeModalOpen = true;
+            this.editCaseDischargeSubmitting = false;
+            const formsWire = await this.ensureCaseFormsReady();
+            await formsWire.openEditCaseDischargeSummary();
+        },
+        async openCloseCaseFromMenu() {
+            this.closeCaseModalOpen = true;
+            const formsWire = await this.ensureCaseFormsReady();
+            await formsWire.openCloseCaseModal();
+        },
+        async reopenCaseFromMenu() {
+            const formsWire = await this.ensureCaseFormsReady();
+            await formsWire.reopenCase();
         },
         openNewSessionModal() {
             if (this.sessionSubmitting) {
@@ -578,7 +608,7 @@
                         <button
                             type="button"
                             class="pcd-dropdown-item"
-                            x-on:click="open = false; closeCaseModalOpen = true; caseFormsWire().openCloseCaseModal()"
+                            x-on:click="open = false; openCloseCaseFromMenu()"
                         >
                             <x-physio.icon name="archive-box" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             Close Case
@@ -587,7 +617,7 @@
                         <button
                             type="button"
                             class="pcd-dropdown-item"
-                            x-on:click="open = false; caseFormsWire().reopenCase()"
+                            x-on:click="open = false; reopenCaseFromMenu()"
                         >
                             <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             Reopen Case
@@ -722,7 +752,7 @@
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="editCaseNotesModalOpen = true; editCaseNotesSubmitting = false; caseFormsWire().openEditCaseNotes()"
+                                        x-on:click="openEditCaseNotesModal()"
                                         aria-label="Edit notes"
                                         title="Edit notes"
                                     >
@@ -750,7 +780,7 @@
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="editCaseDischargeModalOpen = true; editCaseDischargeSubmitting = false; caseFormsWire().openEditCaseDischargeSummary()"
+                                        x-on:click="openEditCaseDischargeModal()"
                                         aria-label="Edit discharge summary"
                                         title="Edit discharge summary"
                                     >
@@ -1091,12 +1121,14 @@
     {{-- Delete uses Livewire showDeleteCaseModal on the parent host. --}}
     @include('filament.physio.patients.partials.delete-case-confirm-modal')
 
-    {{-- Case field modals: nested PatientCaseFieldModals (sole runtime owner). --}}
-    @livewire(\App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals::class, [
-        'patientId' => $patientId,
-        'caseId' => $caseId,
-        'encryptedPatientId' => $encryptedPatientId,
-    ], key('patient-case-field-modals-'.$caseId))
+    {{-- Case field modals: nested PatientCaseFieldModals (sole runtime owner). B1: mount on first open. --}}
+    @if ($caseFieldModalsMounted)
+        @livewire(\App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals::class, [
+            'patientId' => $patientId,
+            'caseId' => $caseId,
+            'encryptedPatientId' => $encryptedPatientId,
+        ], key('patient-case-field-modals-'.$caseId))
+    @endif
 
     @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.upload-case-document-modal')

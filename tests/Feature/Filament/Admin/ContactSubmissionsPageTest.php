@@ -125,11 +125,12 @@ it('renders and refreshes the contact submissions sidebar badge count', function
 
     $component = Livewire::test(ContactSubmissionBadge::class)
         ->assertSet('count', 2)
-        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.45s="refresh"')
         ->assertSeeHtml('data-sidebar="menu-badge"')
         ->assertSee('2');
 
-    $first->forceFill(['viewed_at' => now()])->save();
+    app(\App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService::class)
+        ->markAsViewed($first);
 
     $component
         ->dispatch('refresh-sidebar')

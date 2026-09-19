@@ -90,6 +90,9 @@ class PatientCaseDetail extends Page
 
     public bool $showSessionModal = false;
 
+    /** B1: mount PatientCaseFieldModals only after first modal open. */
+    public bool $caseFieldModalsMounted = false;
+
     public string $sessionForm_date = '';
 
     public ?int $sessionForm_duration = null;
@@ -187,6 +190,11 @@ class PatientCaseDetail extends Page
         }
 
         return app(FormEntryService::class)->listForCase($this->caseId);
+    }
+
+    public function ensureCaseFieldModalsMounted(): void
+    {
+        $this->caseFieldModalsMounted = true;
     }
 
     public function selectSession(int $sessionId): void

@@ -125,7 +125,11 @@
       @unless ($isCaseClosed)
       <button
         type="button"
-        wire:click="$dispatch('open-session-payment-modal', { sessionId: {{ (int) $session->id }} })"
+        x-on:click="
+          $wire.ensurePaymentModalMounted().then(() => {
+            $wire.$dispatch('open-session-payment-modal', { sessionId: {{ (int) $session->id }} });
+          })
+        "
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -286,7 +290,12 @@
         @unless ($isCaseClosed)
           <button
             type="button"
-            x-on:click="sessionExercisesOpen = true; $wire.$dispatch('open-session-create-exercise-modal')"
+            x-on:click="
+              sessionExercisesOpen = true;
+              $wire.ensureExerciseLogModalMounted().then(() => {
+                $wire.$dispatch('open-session-create-exercise-modal');
+              })
+            "
             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -294,7 +303,12 @@
           </button>
           <button
             type="button"
-            x-on:click="sessionExercisesOpen = true; $wire.$dispatch('open-add-session-exercise-modal')"
+            x-on:click="
+              sessionExercisesOpen = true;
+              $wire.ensureExerciseLogModalMounted().then(() => {
+                $wire.$dispatch('open-add-session-exercise-modal');
+              })
+            "
             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -536,16 +550,20 @@
   ], key('session-assigned-templates-'.$this->sessionId))
 
   @unless ($isCaseClosed)
+  @if ($exerciseLogModalMounted)
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,
       'sessionId' => $this->sessionId,
   ], key('session-exercise-log-modal-'.$this->sessionId))
+  @endif
+  @if ($paymentModalMounted)
   @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
       'patientId' => $this->patientId,
       'caseId' => $this->caseId,
       'sessionId' => $this->sessionId,
   ], key('session-payment-modal-'.$this->sessionId))
+  @endif
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
   @endunless
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')

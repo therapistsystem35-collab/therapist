@@ -11,6 +11,9 @@ use Livewire\Component;
 
 final class ContactSubmissionBadge extends Component
 {
+    /** Visible-sidebar poll interval (seconds). Kept with short unviewed COUNT cache. */
+    public const POLL_INTERVAL_SECONDS = 45;
+
     public int $count = 0;
 
     public function mount(ContactSubmissionAdminService $adminService): void

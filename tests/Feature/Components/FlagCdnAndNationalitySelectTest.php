@@ -163,24 +163,25 @@ it('renders work phone, insurance phone, and nationality selects on physio profi
         'therapist_id' => $user->id,
     ]);
 
-    $url = PatientSubjectiveInfo::getUrl(
-        ['patient_id' => EncryptedId::encode((int) $patient->id)],
-        panel: 'physio',
-    );
+    $this->actingAs($user);
 
-    $html = $this->actingAs($user)
-        ->get($url)
-        ->assertSuccessful()
-        ->getContent();
-
-    expect($html)->toContain('id="so-work-phone"')
-        ->and($html)->toContain('id="ins-phone"')
-        ->and($html)->toContain('id="pi-nationality"')
-        ->and($html)->toContain('phoneCountryInput')
-        ->and($html)->toContain('nationalitySelect')
-        ->and($html)->toContain('flagcdn.com')
-        ->and($html)->toContain('x-on:error="onFlagError($event)"')
-        ->and($html)->toContain('flag-searchable-select.js');
+    // Overview mounts on first paint; clinical/dymographic is lazy until loadTab('clinical').
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+    ])
+        ->test(PatientSubjectiveInfo::class)
+        ->assertSet('loadedTabs.overview', true)
+        ->assertSet('loadedTabs.clinical', false)
+        ->assertSeeHtml('id="pi-nationality"')
+        ->assertSeeHtml('id="ins-phone"')
+        ->call('loadTab', 'clinical')
+        ->assertSet('loadedTabs.clinical', true)
+        ->assertSeeHtml('id="so-work-phone"')
+        ->assertSeeHtml('phoneCountryInput')
+        ->assertSeeHtml('nationalitySelect')
+        ->assertSeeHtml('flagcdn.com')
+        ->assertSeeHtml('x-on:error="onFlagError($event)"')
+        ->assertSeeHtml('flag-searchable-select.js');
 });
 
 it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {

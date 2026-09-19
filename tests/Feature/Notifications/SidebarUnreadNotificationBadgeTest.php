@@ -156,14 +156,11 @@ it('renders the shared live notification badge with polling and refresh listener
 
     $component = Livewire::test(NotificationBadge::class)
         ->assertSet('count', 2)
-        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.45s="refresh"')
         ->assertSeeHtml('data-sidebar="menu-badge"')
         ->assertSee('2');
 
-    $notice->update([
-        'read_at' => now(),
-        'status' => 'read',
-    ]);
+    app(NotificationService::class)->markAsRead((int) $notice->id, (int) $guardian->id);
 
     $component
         ->dispatch('refresh-sidebar')
@@ -179,7 +176,7 @@ it('renders the notification badge as a danger laralcn menu badge', function ():
 
     Livewire::test(NotificationBadge::class)
         ->assertSet('count', 1)
-        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.45s="refresh"')
         ->assertSeeHtml('data-sidebar="menu-badge"')
         ->assertSeeHtml('var(--admin-danger, var(--physio-danger, #dc2626))')
         ->assertSeeHtml('text-white')

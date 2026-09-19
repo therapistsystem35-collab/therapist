@@ -4,7 +4,7 @@
 **Scope:** TheraLink codebase (`app/`, `database/migrations/`, `config/`, `resources/views/` Livewire surfaces, queue/cache defaults)  
 **Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.** Re-verify: code scan only (no APM).  
 **Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.  
-**Fix status:** Phase 1 (§1) ✅. Phase 3 (§2) ✅. Phase 4 (§5 select + injury index) ✅. Phase 5 (§4 broadcast) ✅. Phase 6 Analysis + clinical Livewire (§3, §6) ✅ (§7 badge poll still ⚠️). Phases 2, 7 — **mostly ⚠️ still open**. Other partial landings: physio export queue, cursor patient list. See tracker below.
+**Fix status:** Phase 1 (§1) ✅. Phase 3 (§2) ✅. Phase 4 (§5 select + injury index) ✅. Phase 5 (§4 broadcast) ✅. Phase 6 Analysis + clinical Livewire + badges (§3, §6, §7) ✅. Phases 2, 7 — **mostly ⚠️ still open**. Other partial landings: physio export queue, cursor patient list. See tracker below.
 
 ---
 
@@ -16,7 +16,7 @@ Highest leverage themes (status **2026-09-19**):
 
 1. ✅ **Global in-memory patient-user candidate set** for Add Patient search — replaced with SQL-bounded directory search (no `system:patients_user_list`)
 2. ✅ **Analytics / inactive-patient pipelines that hydrate then filter in PHP** — SQL inactivity predicate + UI `LIMIT` / export full set
-3. ✅ **Analysis Livewire chart fan-out** — deferred `chartPayload`; summaries on first paint; clinical islands B1-gated (§6 ✅; badge poll still ⚠️)
+3. ✅ **Analysis Livewire chart fan-out** — deferred `chartPayload`; summaries on first paint; clinical islands B1-gated (§6 ✅); sidebar badges 45s + COUNT cache (§7 ✅)
 4. ⚠️ **Cache versioning without key GC** (stale metric keys accumulate)
 5. ⚠️ **Infra defaults that fall back to DB for cache/session/queue** if Redis is not wired
 
@@ -31,11 +31,11 @@ Highest leverage themes (status **2026-09-19**):
 | Physio Analytics page mount | **High** | Every period change | ✅ | Summaries first; deferred single `chartPayload` |
 | Broadcast notifications | **High** | Audience size | ✅ | Chunked jobs (250) + bulk `insert`; UI confirm for bulk |
 | Encrypted clinical columns | **High** | Any list/detail hydrate | ✅ list | Physio patient + case list allowlists; detail hydrates still decrypt by design |
-| Nested Livewire on case / medical history | **Medium–High** | Page complexity | ✅ | B1 tab/session mounts + request memo; field-modals still always-on |
-| Sidebar badge `wire:poll` (15s) | **Medium** | Concurrent open tabs | ⚠️ | Still 15s; no short unread cache |
+| Nested Livewire on case / medical history | **Medium–High** | Page complexity | ✅ | B1 tab/session/field-modal mounts + request memo; Alpine one-host won’t-fix |
+| Sidebar badge `wire:poll` (15s) | **Medium** | Concurrent open tabs | ✅ | `45s` + 15s COUNT cache; export 3s poll scoped |
 | Phone backfill fallbacks (`phone_normalized` null) | **Medium** | Unbackfilled rows | ⚠️ | Still `get()` then PHP match |
-| Injuries indexes for therapist analytics | **Medium** | Appointment/case volume | ✅ partial | `(therapist_id, status)` added; optional date-range index deferred |
-| Audit log time-range browsing | **Medium** | Log growth | ⚠️ | No `created_at` index |
+| Injuries indexes for therapist analytics | **Medium** | Appointment/case volume | ✅ | `(therapist_id, status)` + `(therapist_id, injury_date, end_date)` |
+| Audit log time-range browsing | **Medium** | Log growth | ✅ | `audit_logs_created_at_index` |
 | Sync DomPDF paths (when hit on request) | **Medium** | Case/report size | ⚠️ partial | Physio exports queued ✅; admin/patient-portal sync ⚠️ |
 | Config defaults (`CACHE_STORE`/`SESSION`/`QUEUE` → database) | **Medium** | Misconfigured env | ⚠️ | No prod fail-closed |
 | Versioned cache bust (`Cache::increment`) | **Medium** | Write-heavy therapists | ⚠️ | Pattern unchanged |
@@ -169,7 +169,7 @@ Highest leverage themes (status **2026-09-19**):
 
 ### 6. Medium–High — Nested Livewire trees on clinical pages — ✅ CLOSED (B1 + memo)
 
-**Status (2026-09-19):** ✅ Case detail mounts at most one `CaseSessionPanel` (no adjacent prefetch). ✅ Medical history / subjective defer island mounts until first tab open (`loadedTabs`, TherapistDetails pattern). ✅ Request-scoped memo for `PatientService::findForTherapist` / `InjuryService::findForPatient` (exists check replaces list-all guard). ⚠️ `PatientCaseFieldModals` still always mounted on case detail; collapsing islands into Alpine left as redesign.
+**Status (2026-09-19):** ✅ Case detail mounts at most one `CaseSessionPanel` (no adjacent prefetch). ✅ Medical history / subjective defer island mounts until first tab open (`loadedTabs`, TherapistDetails pattern). ✅ Request-scoped memo for `PatientService::findForTherapist` / `InjuryService::findForPatient` (exists check replaces list-all guard). ✅ `PatientCaseFieldModals` + session exercise/payment modals mount on first open only. **Won’t fix:** collapsing MH/subjective islands into one Alpine host (redesign; B1 deferral covers cold-load cost).
 
 **Where**
 
@@ -184,45 +184,45 @@ Highest leverage themes (status **2026-09-19**):
 
 **Done (2026-09-19)**
 
-- B1: don’t mount heavy panels until needed (session selected-only; MH/subjective tab islands)  
+- B1: don’t mount heavy panels until needed (session selected-only; MH/subjective tab islands; field modals + session exercise/payment modals on first open)  
 - Request-level memoization for patient/case finds across nested islands (`RequestMemo`)  
 - `getCaseProperty` uses `loadMissing` instead of re-`load`  
 
 ---
 
-### 7. Medium — Continuous sidebar polling — ⚠️ OPEN
+### 7. Medium — Continuous sidebar polling — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Still `wire:poll.visible.15s` on notification + contact badges; no short per-user unread cache.
+**Status (2026-09-19):** ✅ Badge poll lengthened to `wire:poll.visible.45s`. ✅ Unread/unviewed COUNTs cached 15s (`NotificationUnreadCountCache` per user; `ContactUnviewedCountCache` admin-wide); busted on mark-read / view / delete / notify / broadcast chunk. Therapist export `wire:poll.3s` while in progress unchanged (acceptable).
 
 **Where**
 
-- `resources/views/livewire/notification-badge.blade.php` — `wire:poll.visible.15s="refresh"`  
+- `resources/views/livewire/notification-badge.blade.php` — `wire:poll.visible.45s="refresh"`  
 - Same pattern for contact-submission badge  
 - Therapist export progress uses `wire:poll.3s.keep-alive` while in progress (acceptable, scoped)  
 
 **Why it hurts**
 
-- Every open panel tab with a visible sidebar issues a Livewire round-trip + unread COUNT every 15s  
+- Every open panel tab with a visible sidebar issues a Livewire round-trip + unread COUNT every poll  
 - Multiplies with concurrent therapists/admins  
 
-**Direction**
+**Done (2026-09-19)**
 
-- Lengthen interval; debounce with visibility; or push via Echo/Reverb when available  
-- Cache unread counts briefly (5–15s) per user  
+- Lengthened visible poll (15s → 45s)  
+- Short unread/unviewed COUNT cache (15s) with mutation busts  
 
 ---
 
-### 8. Medium — Schema gaps that will show up under analytics load — ⚠️ OPEN (partial)
+### 8. Medium — Schema gaps that will show up under analytics load — ✅ CLOSED
 
-**Status (2026-09-19):** ✅ `injuries(therapist_id, status)` added. ✅ `users.role` index (`users_role_idx`, Phase 1). ⚠️ No `audit_logs.created_at` index. ⚠️ Optional `injuries(therapist_id, injury_date, end_date)` deferred pending EXPLAIN.
+**Status (2026-09-19):** ✅ `injuries(therapist_id, status)`. ✅ `injuries(therapist_id, injury_date, end_date)`. ✅ `users.role` (`users_role_idx`, Phase 1). ✅ `audit_logs(created_at)`.
 
 | Table / query pattern | Observation |
 |----------------------|-------------|
-| `injuries` | ✅ `(therapist_id, status)` (`injuries_therapist_id_status_index`); optional `(therapist_id, injury_date, end_date)` still deferred |
+| `injuries` | ✅ `(therapist_id, status)` + `(therapist_id, injury_date, end_date)` for therapist analytics status/date filters |
 | `users.role` | ✅ `users_role_idx` |
-| `audit_logs` | Indexes on entity and `(user_id, action)` — time-ordered admin browsing likely sorts/filters `created_at` without a dedicated index on create migration |
+| `audit_logs` | ✅ `audit_logs_created_at_index` for time-ordered admin browsing / since-counts |
 | `appointment_schedules` | Strong: `(therapist_id, date)`, `(therapist_id, status)`, `(date, time, status)`, `patient_id` — calendar path is comparatively healthy |
-| Name search | Trigram + metaphone migrations exist — good for SQL search paths that use them; Add Patient in-memory path bypasses that investment |
+| Name search | Trigram + metaphone migrations exist — good for SQL search paths that use them; Add Patient path is SQL-bounded (Phase 1) |
 
 ---
 
@@ -342,9 +342,9 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 | 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ✅ |
 | 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ⚠️ |
 | 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ✅ |
-| 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ✅ (`(therapist_id, status)`; date-range index deferred) |
+| 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ✅ |
 | 5 | §4 | Chunk / bulk broadcast notification writes | ✅ |
-| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ⚠️ partial (§3 ✅; §6 ✅; §7 ⚠️) |
+| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ✅ |
 | 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ⚠️ |
 
 ---
@@ -412,10 +412,10 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 **Done (2026-09-19)**
 1. Strict column `select()` on physio patient list / recent / picker / typeahead (`LIST_COLUMNS` + narrow `user`) and case list (`CASE_LIST_COLUMNS`).
-2. Migration: `injuries(therapist_id, status)` (`injuries_therapist_id_status_index`). Optional `(therapist_id, injury_date, end_date)` deferred pending EXPLAIN.
+2. Migrations: `injuries(therapist_id, status)`, `injuries(therapist_id, injury_date, end_date)`, `audit_logs(created_at)` (plus Phase 1 `users.role`).
 3. Never search encrypted columns in SQL; searchable facets stay plain + indexed.
 
-**Verify:** Pest asserts list hydrates omit unused encrypted attrs; injury EXPLAIN can use new index.
+**Verify:** Pest asserts list hydrates omit unused encrypted attrs; schema index guard covers new indexes.
 
 ---
 
@@ -434,7 +434,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ⚠️ partial
+### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ✅
 
 **Goal:** Period changes and clinical pages dehydrate less.
 
@@ -445,8 +445,8 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 **Done for §6 (2026-09-19)**
 3. Case/medical/subjective: B1 deferred mounts (`loadedTabs` / selected-only session panel); request memo for patient/case finds; `InjuryService::findForPatient` uses exists instead of list-all.
 
-**Still open**
-4. Notification / contact badges: lengthen poll, visibility debounce, or short per-user unread cache (5–15s).
+**Done for §7 (2026-09-19)**
+4. Notification / contact badges: `wire:poll.visible.45s` + 15s unread/unviewed COUNT cache with mutation busts.
 
 **Verify:** Analysis Livewire payload size down; badge QPS down under multi-tab sketch.
 
@@ -456,7 +456,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 | Item | Work | Status |
 |------|------|--------|
-| `audit_logs(created_at)` index | If admin activity UI filters by time | ⚠️ |
+| `audit_logs(created_at)` index | Admin activity UI / since-counts | ✅ |
 | Phone `phone_normalized` null PHP fallbacks | Remove after backfill verified | ⚠️ |
 | Request-path DomPDF/Excel | Bounds / async if case reports grow; keep multi-patient on exports queue | ⚠️ (physio queued ✅; admin/contact sync ⚠️) |
 | Versioned cache churn | Prefer Redis; avoid busting metrics that don’t depend on the write | ⚠️ |
@@ -487,6 +487,8 @@ app/Domains/Patients/Services/AdminPatientService.php
 app/Domains/Users/Support/UserPhoneComparableQuery.php
 database/migrations/2026_09_19_000001_add_role_index_to_users_table.php
 database/migrations/2026_09_19_000002_add_therapist_status_index_to_injuries_table.php
+database/migrations/2026_09_19_000003_add_created_at_index_to_audit_logs_table.php
+database/migrations/2026_09_19_000004_add_therapist_injury_date_end_date_index_to_injuries_table.php
 app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
 app/Domains/Analytics/Physio/Services/AnalyticsService.php
 app/Filament/Physio/Pages/Analysis.php

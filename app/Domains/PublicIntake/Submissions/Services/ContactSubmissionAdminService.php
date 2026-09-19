@@ -10,6 +10,7 @@ use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
 use App\Domains\PublicIntake\Submissions\Repositories\ContactSubmissionReadStatusRepository;
 use App\Domains\PublicIntake\Submissions\Repositories\ContactSubmissionRepository;
 use App\Domains\PublicIntake\Submissions\Support\ContactSubmissionRowPresenter;
+use App\Domains\PublicIntake\Submissions\Support\ContactUnviewedCountCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -74,12 +75,15 @@ final class ContactSubmissionAdminService
 
     public function getUnviewedCount(): int
     {
-        return $this->readStatusRepository->countUnviewed();
+        return ContactUnviewedCountCache::remember(
+            fn (): int => $this->readStatusRepository->countUnviewed(),
+        );
     }
 
     public function markAsViewed(ContactSubmission $submission): void
     {
         $this->readStatusRepository->markViewed($submission);
+        ContactUnviewedCountCache::forget();
     }
 
     public function delete(int $submissionId): void
@@ -87,6 +91,8 @@ final class ContactSubmissionAdminService
         if (! $this->repository->delete($submissionId)) {
             throw new ModelNotFoundException('Contact submission not found.');
         }
+
+        ContactUnviewedCountCache::forget();
     }
 
     /** @return array{0: ?CarbonImmutable, 1: ?CarbonImmutable} */
