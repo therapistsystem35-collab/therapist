@@ -8,6 +8,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
+use Tests\Browser\Support\DomClick;
 
 /**
  * Latest B1 deferred medical-history tabs: chronic mounts on load; allergy waits for click.
@@ -28,14 +29,15 @@ test('physio medical history loads chronic and mounts allergy tab on first open'
         'last_name' => 'Patient',
     ]);
 
-    AuthBrowser::loginToDashboard($therapist)
-        ->navigate(BrowserPath::fromUrl(PatientMedicalHistory::getUrl([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-        ], panel: 'physio')))
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->navigate(BrowserPath::fromUrl(PatientMedicalHistory::getUrl([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+    ], panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('Chronic Conditions')
         ->assertSee('No chronic conditions yet')
-        ->assertSee('Allergies')
-        ->click('Allergies')
-        ->assertSee('No allergies yet');
+        ->assertSee('Allergies');
+
+    DomClick::text($page, 'Allergies');
+    $page->assertSee('No allergies yet');
 })->group('e2e', 'e2e-phase-4');

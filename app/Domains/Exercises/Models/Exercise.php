@@ -87,6 +87,14 @@ class Exercise extends Model
         return $this->hasMany(SessionExercise::class, 'exercise_id');
     }
 
+    /**
+     * @return HasMany<TherapistExercisePin, $this>
+     */
+    public function pins(): HasMany
+    {
+        return $this->hasMany(TherapistExercisePin::class, 'exercise_id');
+    }
+
     public function sessions(): BelongsToMany
     {
         return $this->belongsToMany(

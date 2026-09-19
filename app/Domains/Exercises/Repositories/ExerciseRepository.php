@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Repositories;
 
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -140,6 +141,25 @@ class ExerciseRepository
             ->get();
     }
 
+    /**
+     * Physio-visible exercises (defaults + own), pinned own first then name.
+     *
+     * @return Collection<int, Exercise>
+     */
+    public function listForPhysioTherapistPinAware(int $therapistUserId): Collection
+    {
+        $builder = $this->physioLibraryBaseQuery($therapistUserId)
+            ->select(self::PHYSIO_LIBRARY_COLUMNS);
+
+        $this->applyTherapistPinExists($builder, $therapistUserId);
+
+        return $builder
+            ->orderByDesc('is_pinned')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+    }
+
     public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection
     {
         return $this->physioLibraryBaseQuery($therapistUserId)
@@ -155,11 +175,14 @@ class ExerciseRepository
 
         $this->applyPhysioFilters($builder, $therapistUserId, $query);
         $this->applySharedSearchAndTaxonomyFilters($builder, $query);
+        $this->applyTherapistPinExists($builder, $therapistUserId);
 
         return $builder
             ->with(['coverImageDocument'])
             ->withCount('sessionExercises')
+            ->orderByDesc('is_pinned')
             ->orderBy('name')
+            ->orderBy('id')
             ->paginate(
                 perPage: max(1, min(100, $query->perPage)),
                 page: max(1, $query->page),
@@ -188,6 +211,7 @@ class ExerciseRepository
                 'myCustom' => 0,
                 'myActive' => 0,
                 'myInactive' => 0,
+                'pinnedCount' => 0,
             ];
         }
 
@@ -197,6 +221,7 @@ class ExerciseRepository
             'myCustom' => (int) $row->my_custom,
             'myActive' => (int) $row->my_active,
             'myInactive' => (int) $row->my_inactive,
+            'pinnedCount' => ExercisePinOrder::countForTherapist($therapistUserId),
         ];
     }
 
@@ -271,6 +296,19 @@ class ExerciseRepository
                         ->where('user_id', $therapistUserId);
                 });
             });
+    }
+
+    /**
+     * @param  Builder<Exercise>  $builder
+     * @return Builder<Exercise>
+     */
+    private function applyTherapistPinExists(Builder $builder, int $therapistUserId): Builder
+    {
+        return $builder->withExists([
+            'pins as is_pinned' => static function ($query) use ($therapistUserId): void {
+                $query->where('therapist_user_id', $therapistUserId);
+            },
+        ]);
     }
 
     /**

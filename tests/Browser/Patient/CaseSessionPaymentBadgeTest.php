@@ -12,6 +12,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Tests\Browser\Support\DomClick;
 use Tests\Browser\Support\PatientCaseDetailBrowser;
 
 /**
@@ -122,11 +123,11 @@ test('patient opens and closes session exercises modal', function (): void {
 
     $page = PatientCaseDetailBrowser::openCase($patientUser, (int) $injury->id);
 
-    $page->assertSee('Session history')
-        ->click('table tbody tr:first-child [aria-label="View exercises"]')
-        ->assertSee('Session exercises')
-        ->click('[aria-label="Close"]')
-        ->assertDontSee('Session exercises');
+    $page->assertSee('Session history');
+    DomClick::selector($page, 'table tbody tr:first-child [aria-label="View exercises"]');
+    $page->assertSee('Session exercises');
+    DomClick::selector($page, '[aria-label="Close"]');
+    $page->assertDontSee('Session exercises');
 })->group('e2e', 'e2e-phase-3');
 
 test('patient profile renders identity fields and contact information', function (): void {

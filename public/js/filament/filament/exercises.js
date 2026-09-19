@@ -279,10 +279,64 @@ window.physioExercisesPage = function (options) {
                   myCustom: Number(options.initialStats.myCustom) || 0,
                   myActive: Number(options.initialStats.myActive) || 0,
                   myInactive: Number(options.initialStats.myInactive) || 0,
+                  pinnedCount: Number(options.initialStats.pinnedCount) || 0,
               }
             : null,
         libraryFetchSeq: 0,
+        pinSubmitting: false,
         _filterTimer: null,
+        get pinsAtLimit() {
+            var count = Number(this.serverStats?.pinnedCount) || 0;
+            return count >= 15;
+        },
+        pinButtonTitle(exercise) {
+            if (!exercise) {
+                return '';
+            }
+            if (exercise.is_pinned) {
+                return 'Unpin exercise';
+            }
+            if (this.pinsAtLimit) {
+                return 'Maximum 15 pinned exercises';
+            }
+            return 'Pin exercise';
+        },
+        async toggleExercisePin(exercise) {
+            if (!exercise || !exercise.can_pin || this.pinSubmitting) {
+                return;
+            }
+            if (!exercise.is_pinned && this.pinsAtLimit) {
+                return;
+            }
+
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.togglePin !== 'function') {
+                return;
+            }
+
+            var id = Number(exercise.id);
+            var nextPinned = !exercise.is_pinned;
+            this.pinSubmitting = true;
+            exercise.is_pinned = nextPinned;
+            if (this.serverStats) {
+                var current = Number(this.serverStats.pinnedCount) || 0;
+                this.serverStats.pinnedCount = Math.max(0, current + (nextPinned ? 1 : -1));
+            }
+            this.sortExercisesByName();
+
+            try {
+                await wire.togglePin(id);
+            } catch (e) {
+                exercise.is_pinned = !nextPinned;
+                if (this.serverStats) {
+                    var rolled = Number(this.serverStats.pinnedCount) || 0;
+                    this.serverStats.pinnedCount = Math.max(0, rolled + (nextPinned ? -1 : 1));
+                }
+                this.sortExercisesByName();
+            } finally {
+                this.pinSubmitting = false;
+            }
+        },
         init() {
             var self = this;
 
@@ -356,10 +410,16 @@ window.physioExercisesPage = function (options) {
             this.$watch('selectedDifficulty', schedule);
             this.$watch('librarySource', schedule);
             this.$watch('activeStatus', schedule);
-            // Do not refresh on livewire:navigated — that event also fires on the
-            // navigation that mounts this page, and a racing empty JSON response
-            // wiped the server-seeded library (blank grid until hard refresh).
-            // Creates/filters already call refreshLibraryFromJson explicitly.
+
+            // Hydrate library stats (+ rows) after SPA navigate. Server seed can
+            // miss Alpine binding when exercises.js races; silent fetch with stats
+            // fills the stat cards without a loading flash.
+            if (! self.detailsMode && self.libraryJsonUrl) {
+                self.$nextTick(function () {
+                    self.refreshLibraryFromJson(true, false, true);
+                });
+            }
+
             if (self.detailsMode) {
                 var usageFilterKeys = [
                     'search',
@@ -402,6 +462,12 @@ window.physioExercisesPage = function (options) {
         },
         sortExercisesByName() {
             this.exercises = [...this.exercises].sort(function (a, b) {
+                var aPinned = a && a.is_pinned ? 1 : 0;
+                var bPinned = b && b.is_pinned ? 1 : 0;
+                if (aPinned !== bPinned) {
+                    return bPinned - aPinned;
+                }
+
                 return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
             });
         },
@@ -469,8 +535,19 @@ window.physioExercisesPage = function (options) {
                     : Array.isArray(payload.data)
                       ? payload.data
                       : [];
+                if (payload.stats && typeof payload.stats === 'object') {
+                    this.serverStats = {
+                        total: Number(payload.stats.total) || 0,
+                        defaultLibrary: Number(payload.stats.defaultLibrary) || 0,
+                        myCustom: Number(payload.stats.myCustom) || 0,
+                        myActive: Number(payload.stats.myActive) || 0,
+                        myInactive: Number(payload.stats.myInactive) || 0,
+                        pinnedCount: Number(payload.stats.pinnedCount) || 0,
+                    };
+                }
                 // Guard: never replace a populated library with a suspicious empty
                 // payload when no filters are active (SPA race / transient API blip).
+                // Stats above still apply so stat cards hydrate.
                 if (
                     !append &&
                     rows.length === 0 &&
@@ -494,15 +571,6 @@ window.physioExercisesPage = function (options) {
                         per_page: Number(payload.meta.per_page) || EXERCISE_PAGE_SIZE,
                         total: Number(payload.meta.total) || 0,
                         has_more: !!payload.meta.has_more,
-                    };
-                }
-                if (payload.stats && typeof payload.stats === 'object') {
-                    this.serverStats = {
-                        total: Number(payload.stats.total) || 0,
-                        defaultLibrary: Number(payload.stats.defaultLibrary) || 0,
-                        myCustom: Number(payload.stats.myCustom) || 0,
-                        myActive: Number(payload.stats.myActive) || 0,
-                        myInactive: Number(payload.stats.myInactive) || 0,
                     };
                 }
             } catch (e) {

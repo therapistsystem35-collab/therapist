@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Tests\Browser\Support\DomClick;
 use Tests\Browser\Support\PhysioPatientsBrowser;
 
 /**
  * Phase 4 — Physio patients list search (Pattern A filter bar).
+ *
+ * Apply is wired to Enter on #patient-filter; bare click('Apply') hangs in Playwright
+ * waiting on the filterbar button (Livewire/Alpine, no full navigation).
  */
 test('patients list search narrows visible rows after Apply', function (): void {
     $therapist = User::factory()->therapist()->create([
-        'email' => 'e2e-physio-search@example.com',
+        'email' => 'e2e-physio-search-'.uniqid('', false).'@example.com',
         'is_active' => true,
     ]);
     TherapistProfile::factory()->physicalTherapist()->create([
@@ -38,7 +42,10 @@ test('patients list search narrows visible rows after Apply', function (): void 
         ->assertSee('E2eMatch Alpha')
         ->assertSee('E2eOther Beta')
         ->fill('#patient-filter', 'E2eMatch')
-        ->click('Apply')
-        ->assertSee('E2eMatch Alpha')
+        ->wait(1);
+
+    DomClick::selector($page, '.physio-patients-filterbar__actions button.physio-patients-filterbar__btn--white');
+
+    $page->assertSee('E2eMatch Alpha')
         ->assertDontSee('E2eOther Beta');
 })->group('e2e', 'e2e-phase-4');

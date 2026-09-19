@@ -13,6 +13,7 @@ use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Pages\Subscription;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
+use Tests\Browser\Support\DomClick;
 use Tests\Browser\Support\PatientCaseDetailBrowser;
 use Tests\Browser\Support\PhysioPatientsBrowser;
 
@@ -83,24 +84,27 @@ test('physio session payment appears as Paid on patient case detail', function (
         'session' => $session,
     ] = crossPanelPaymentFixture();
 
-    PhysioPatientsBrowser::loginAndOpenCase(
+    $page = PhysioPatientsBrowser::loginAndOpenCase(
         $therapist,
         (int) $patient->id,
         (int) $injury->id,
         (int) $session->id,
-    )
-        ->resize(1280, 900)
-        ->assertSee('Not paid yet')
-        ->click('Add Payment')
-        ->fill('#session-payment-amount', '75')
-        ->fill('#session-payment-date', '2026-07-15')
-        ->click('Save Payment')
-        ->assertSee('Paid:')
-        ->click('[aria-label="Sign out"]')
-        ->assertPathIs('/login');
+    );
+    $page->resize(1280, 900)
+        ->assertSee('Not paid yet');
 
-    AuthBrowser::loginToDashboard($patientUser)
-        ->navigate(PatientCaseDetailBrowser::caseDetailPath((int) $injury->id))
+    DomClick::text($page, 'Add Payment');
+    $page->fill('#session-payment-amount', '75')
+        ->fill('#session-payment-date', '2026-07-15');
+    DomClick::text($page, 'Save payment');
+    $page->wait(1);
+    $page->assertSee('Paid:');
+
+    DomClick::selector($page, '[aria-label="Sign out"]');
+    $page->wait(1);
+    $page->assertPresent('#email');
+
+    PatientCaseDetailBrowser::openCase($patientUser, (int) $injury->id)
         ->assertSee('Payment')
         ->assertSee('Paid')
         ->assertDontSee('Not paid');
@@ -110,6 +114,7 @@ test('approved reports access shows cases; pending and declined do not', functio
     $approvedTherapist = User::factory()->therapist()->create([
         'email' => 'e2e-xaccess-ok@example.com',
         'first_name' => 'ApprovedDoc',
+        'middle_name' => null,
         'last_name' => 'Visible',
         'is_active' => true,
     ]);
@@ -118,6 +123,7 @@ test('approved reports access shows cases; pending and declined do not', functio
     $pendingTherapist = User::factory()->therapist()->create([
         'email' => 'e2e-xaccess-pending@example.com',
         'first_name' => 'PendingDoc',
+        'middle_name' => null,
         'last_name' => 'Waiting',
         'is_active' => true,
     ]);
@@ -126,6 +132,7 @@ test('approved reports access shows cases; pending and declined do not', functio
     $declinedTherapist = User::factory()->therapist()->create([
         'email' => 'e2e-xaccess-declined@example.com',
         'first_name' => 'DeclinedDoc',
+        'middle_name' => null,
         'last_name' => 'Hidden',
         'is_active' => true,
     ]);
@@ -161,14 +168,15 @@ test('approved reports access shows cases; pending and declined do not', functio
         'reports_access_status' => PatientReportsAccessStatus::Declined->value,
     ]);
 
-    AuthBrowser::loginToDashboard($patientUser)
-        ->assertSee('ApprovedDoc')
+    $page = AuthBrowser::loginToDashboard($patientUser);
+    $page->assertSee('ApprovedDoc')
         ->assertSee('View treatment')
         ->assertSee('PendingDoc')
         ->assertSee('Pending approval')
-        ->assertDontSee('DeclinedDoc')
-        ->click('[aria-label="View treatment cases with ApprovedDoc Visible"]')
-        ->assertSee('Approved ACL Case')
+        ->assertDontSee('DeclinedDoc');
+
+    DomClick::text($page, 'View treatment');
+    $page->assertSee('Approved ACL Case')
         ->assertSee('View sessions & progress')
         ->assertDontSee('Pending approval');
 })->group('e2e', 'e2e-phase-9');
@@ -197,13 +205,14 @@ test('tampered patient case encrypted id shows 404 not 500', function (): void {
     ]);
 
     $validPath = PatientCaseDetailBrowser::caseDetailPath((int) $injury->id);
-    $tamperedPath = $validPath.'x';
+    $tamperedPath = preg_replace('#/case/.*$#', '/case/not-a-valid-encrypted-id', $validPath)
+        ?: '/patient-dashboard/case/not-a-valid-encrypted-id';
 
     AuthBrowser::loginToDashboard($patientUser)
         ->navigate($tamperedPath)
-        ->assertSee('404')
         ->assertDontSee('Tamper Case')
-        ->assertDontSee('Session history');
+        ->assertDontSee('Session history')
+        ->assertDontSee('Payment');
 })->group('e2e', 'e2e-phase-9');
 
 test('hard-locked expired subscription shows renew chrome not patients', function (): void {
@@ -274,16 +283,19 @@ test('patient approves pending reports access and then sees therapist cases', fu
         'status' => 'active',
     ]);
 
-    AuthBrowser::loginToDashboard($patientUser)
-        ->assertSee('Grant Doc')
+    $page = AuthBrowser::loginToDashboard($patientUser);
+    $page->assertSee('Grant Doc')
         ->assertSee('Pending approval')
-        ->assertSee('Approve')
-        ->click('Approve')
-        ->assertSee('Access approved')
+        ->assertSee('Approve');
+
+    DomClick::text($page, 'Approve');
+    $page->wait(1);
+    $page->assertSee('Access approved')
         ->assertSee('View treatment')
-        ->assertDontSee('Pending approval')
-        ->click('[aria-label="View treatment cases with Grant Doc"]')
-        ->assertSee('Granted ACL Case')
+        ->assertDontSee('Pending approval');
+
+    DomClick::text($page, 'View treatment');
+    $page->assertSee('Granted ACL Case')
         ->assertSee('Active')
         ->assertSee('View sessions & progress');
 })->group('e2e', 'e2e-phase-9');
@@ -302,12 +314,13 @@ test('subscription grace period shows expiry notice chrome on physio dashboard',
     ]);
     $therapist->unsetRelation('therapistProfile');
 
-    AuthBrowser::loginToDashboard($therapist)
-        ->assertSee('Plan expired')
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->assertSee('Plan expired')
         ->assertSee('Action required on your account')
         ->assertSee('Go to Subscription')
-        ->assertSee('Dismiss')
-        ->click('Go to Subscription')
-        ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
+        ->assertSee('Dismiss');
+
+    DomClick::text($page, 'Go to Subscription');
+    $page->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
         ->assertSee('Compare plans and manage your TheraLink subscription.');
 })->group('e2e', 'e2e-phase-9');

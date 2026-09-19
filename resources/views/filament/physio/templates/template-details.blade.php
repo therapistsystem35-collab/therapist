@@ -13,16 +13,17 @@
     @include('filament.physio.partials.modal-draft-js')
 
     @push('styles')
-        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/templates.css')) }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/template-details.css')) }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}" rel="stylesheet">
     @endpush
 
     <div
-        class="templates-page template-details-page"
+        class="templates-page template-builder-page template-details-page template-details-page--forms"
         x-data="{
             deleteModalOpen: false,
             deleteSubmitting: false,
+            settingsOpen: false,
             openDeleteModal() {
                 if (this.deleteSubmitting) return;
                 this.deleteModalOpen = true;
@@ -43,9 +44,18 @@
         }"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('template-details', deleteModalOpen)"
     >
-        <div class="template-details-toolbar">
-            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate class="template-details-toolbar__crumb" />
-            <div class="template-details-toolbar__actions">
+        <div class="template-builder-toolbar tpl-forms-header">
+            <div class="template-builder-toolbar__lead">
+                <a
+                    href="{{ \App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio') }}"
+                    class="template-builder-back"
+                    wire:navigate
+                >
+                    <x-heroicon-o-arrow-left class="template-builder-back__icon" aria-hidden="true" />
+                    <span>Back to templates</span>
+                </a>
+            </div>
+            <div class="template-builder-toolbar__actions tpl-forms-header__actions">
                 @if ($this->canDelete())
                     <button
                         type="button"
@@ -61,74 +71,7 @@
             </div>
         </div>
 
-        <div class="template-details-shell">
-            <div class="template-details-main">
-                @include('filament.physio.templates.partials.template-preview-body')
-            </div>
-
-            <aside class="template-details-sidebar" aria-label="Template information">
-                <section class="physio-section-card" aria-label="Overview">
-                    <div class="template-details-overview-groups">
-                        <div class="template-details-overview-group">
-                            <p class="template-details-overview-group__title">Details</p>
-                            <dl class="template-details-overview-dl">
-                                <div class="template-details-overview-dl__row">
-                                    <dt>Owner</dt>
-                                    <dd>{{ $this->ownerLabel() }}</dd>
-                                </div>
-                                <div class="template-details-overview-dl__row">
-                                    <dt>Applies to</dt>
-                                    <dd>{{ $this->appliesToLabel() }}</dd>
-                                </div>
-                                <div class="template-details-overview-dl__row">
-                                    <dt>Status</dt>
-                                    <dd class="template-details-status-cell">
-                                        <span class="template-details-status-badge {{ $this->isActiveForTherapist() ? 'template-details-status-badge--active' : 'template-details-status-badge--inactive' }}">
-                                            {{ $this->isActiveForTherapist() ? 'Active' : 'Inactive' }}
-                                        </span>
-                                        @if ($this->canToggleTemplateActive())
-                                            <button type="button" class="template-details-status-toggle" wire:click="toggleTemplateActive">
-                                                {{ $this->isActiveForTherapist() ? 'Deactivate' : 'Activate' }}
-                                            </button>
-                                        @endif
-                                    </dd>
-                                </div>
-                            </dl>
-                        </div>
-
-                        <div class="template-details-overview-group">
-                            <p class="template-details-overview-group__title">Usage</p>
-                            <dl class="template-details-overview-dl">
-                                <div class="template-details-overview-dl__row">
-                                    <dt>Questions</dt>
-                                    <dd>{{ $answerableCount }}</dd>
-                                </div>
-                                <div class="template-details-overview-dl__row">
-                                    <dt>Times used</dt>
-                                    <dd>{{ $this->caseUsages->count() }}</dd>
-                                </div>
-                                <div class="template-details-overview-dl__row">
-                                    <dt>Last updated</dt>
-                                    <dd>{{ $template?->updated_at?->format('M j, Y') ?? '—' }}</dd>
-                                </div>
-                            </dl>
-                        </div>
-                    </div>
-                </section>
-            </aside>
-        </div>
-
-        @if ($this->canDelete())
-            <div class="template-details-mobile-footer">
-                <button
-                    type="button"
-                    class="template-details-delete-btn template-details-delete-btn--mobile"
-                    x-on:click="openDeleteModal()"
-                >
-                    Delete template
-                </button>
-            </div>
-        @endif
+        @include('filament.physio.templates.partials.template-preview-body')
 
         @if ($this->canDelete())
             <x-confirm-modal

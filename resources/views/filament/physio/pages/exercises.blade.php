@@ -21,20 +21,38 @@
                 : {
                     exercises: @js($this->libraryRows),
                     loadingList: false,
+                    serverStats: @js($this->libraryStats),
+                    meta: @js($this->libraryMeta),
                     get filteredExercises() { return this.exercises || []; },
                     get visibleFilteredExercises() { return this.filteredExercises; },
-                    get hasMoreFilteredExercises() { return false; },
+                    get hasMoreFilteredExercises() { return !!(this.meta && this.meta.has_more); },
+                    get matchedTotal() { return Number(this.meta?.total) || (this.exercises || []).length; },
                     get libraryStats() {
-                        return @js($this->libraryStats);
+                        return this.serverStats || @js($this->libraryStats);
+                    },
+                    formatCount(n) {
+                        try {
+                            return new Intl.NumberFormat().format(Number(n) || 0);
+                        } catch (e) {
+                            return String(Number(n) || 0);
+                        }
                     },
                     formatBodyAreaLabel(v) { return v || ''; },
                     formatTargetMuscleLabel(v) { return v || ''; },
                     formatDifficultyLabel(v) { return v || ''; },
+                    filterMatchMeta() {
+                        const total = Number(this.libraryStats?.total) || 0;
+                        const matching = this.matchedTotal;
+                        if (total === 0) return 'No exercises in library';
+                        if (matching === total) return 'All exercises match';
+                        return matching + ' of ' + total;
+                    },
                     openCreateExerciseModal() {},
                     openEditModal() {},
                     loadMore() {},
                     clearFilters() {},
                     hasActiveFilters() { return false; },
+                    refreshLibraryFromJson() {},
                     init() {
                         console.warn('[TheraLink] physioExercisesPage missing on boot — hard refresh if the library looks empty.');
                     },
@@ -54,6 +72,17 @@
         x-on:close-create-exercise-modal.window="createModalOpen = false; typeof createExerciseDraftHandleSaved === 'function' && createExerciseDraftHandleSaved($wire)"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="refreshLibraryFromJson(false, false, true)"
+        x-on:exercise-pin-toggled.window="
+            if ($event.detail && $event.detail.exerciseId != null && serverStats) {
+                const id = Number($event.detail.exerciseId);
+                const pinned = !!$event.detail.isPinned;
+                const count = Number($event.detail.pinnedCount);
+                const row = exercises.find((e) => Number(e.id) === id);
+                if (row) { row.is_pinned = pinned; }
+                if (!Number.isNaN(count)) { serverStats.pinnedCount = count; }
+                sortExercisesByName();
+            }
+        "
         x-effect="window.theralinkBodyScrollLock?.syncOwner('exercises', (createModalOpen || editModalOpen))"
         x-init="
             document.querySelectorAll('body > .tl-modal-overlay.exercise-create-overlay, body > .tm-overlay.exercise-create-overlay').forEach((el) => el.remove());
@@ -126,11 +155,33 @@
                     <div class="exercise-card-content">
                         <div class="exercise-card-top">
                             <h2 class="exercise-name" x-text="exercise.name"></h2>
+                            <button
+                                type="button"
+                                class="exercise-card-pin-btn"
+                                x-show="exercise.can_pin"
+                                x-cloak
+                                x-bind:class="{ 'exercise-card-pin-btn--active': exercise.is_pinned }"
+                                x-bind:disabled="pinSubmitting || (!exercise.is_pinned && pinsAtLimit)"
+                                x-bind:title="pinButtonTitle(exercise)"
+                                x-bind:aria-label="exercise.is_pinned ? 'Unpin exercise' : 'Pin exercise'"
+                                x-bind:aria-pressed="exercise.is_pinned ? 'true' : 'false'"
+                                x-on:click.stop="toggleExercisePin(exercise)"
+                            >
+                                <template x-if="exercise.is_pinned">
+                                    <span class="exercise-card-pin-btn__icon-wrap">
+                                        <x-physio.push-pin class="exercise-card-pin-btn__icon" />
+                                    </span>
+                                </template>
+                                <template x-if="!exercise.is_pinned">
+                                    <span class="exercise-card-pin-btn__icon-wrap">
+                                        <x-physio.push-pin class="exercise-card-pin-btn__icon exercise-card-pin-btn__icon--outline" />
+                                    </span>
+                                </template>
+                            </button>
                         </div>
 
                         <div class="exercise-tags">
                             <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
-                            <span class="exercise-tag" x-show="exercise.body_area" x-text="formatBodyAreaLabel(exercise.body_area)"></span>
                             <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></span>
                         </div>
                     </div>

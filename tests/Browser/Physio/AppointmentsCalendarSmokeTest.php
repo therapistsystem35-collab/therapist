@@ -15,6 +15,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Tests\Browser\Support\AuthBrowser;
+use Tests\Browser\Support\DomClick;
 use Tests\Browser\Support\PhysioAppointmentsBrowser;
 use Tests\Browser\Support\PhysioPatientsBrowser;
 
@@ -109,9 +110,10 @@ test('appointments calendar paints and opens detail for today', function (): voi
     $page->resize(1280, 900)
         ->assertPresent('#appt-fullcalendar')
         ->assertSee('Appointments')
-        ->assertSee($patientName)
-        ->click('.fc-event')
-        ->assertSee('Follow-up')
+        ->assertSee($patientName);
+
+    DomClick::selector($page, '.fc-event');
+    $page->assertSee('Follow-up')
         ->assertSee('Scheduled')
         ->assertSee($patientName);
 })->group('e2e', 'e2e-phase-5');
@@ -123,9 +125,10 @@ test('appointment detail shows Paid badge for day session fees when visible', fu
 
     $page->resize(1280, 900)
         ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName)
-        ->click('.fc-event')
-        ->assertSee('Sessions this day')
+        ->assertSee($patientName);
+
+    DomClick::selector($page, '.fc-event');
+    $page->assertSee('Sessions this day')
         ->assertSee('Paid')
         ->assertSee('Appt Day Session');
 })->group('e2e', 'e2e-phase-5');
@@ -136,9 +139,10 @@ test('physio opens appointment booking modal from patient profile', function ():
 
     $page = AuthBrowser::loginToDashboard($therapist);
     $page->navigate(PhysioPatientsBrowser::profilePath((int) $patient->id))
-        ->assertSee('Schedule')
-        ->click('Schedule')
-        ->assertSee('New appointment')
+        ->assertSee('Schedule');
+
+    DomClick::text($page, 'Schedule');
+    $page->assertSee('New appointment')
         ->assertSee('Save appointment');
 })->group('e2e', 'e2e-phase-5');
 
@@ -186,12 +190,13 @@ test('appointment detail shows Not paid badge for unpaid day session when visibl
         'duration_minutes' => 45,
     ]);
 
-    PhysioAppointmentsBrowser::loginAndOpen($therapist)
-        ->resize(1280, 900)
+    $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
+    $page->resize(1280, 900)
         ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName)
-        ->click('.fc-event')
-        ->assertSee('Sessions this day')
+        ->assertSee($patientName);
+
+    DomClick::selector($page, '.fc-event');
+    $page->assertSee('Sessions this day')
         ->assertSee('Not paid')
         ->assertSee('Unpaid Day Session');
 })->group('e2e', 'e2e-phase-5');
@@ -199,14 +204,15 @@ test('appointment detail shows Not paid badge for unpaid day session when visibl
 test('physio completes a scheduled appointment from calendar detail', function (): void {
     ['therapist' => $therapist, 'patientName' => $patientName] = physioAppointmentCalendarFixture();
 
-    PhysioAppointmentsBrowser::loginAndOpen($therapist)
-        ->resize(1280, 900)
+    $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
+    $page->resize(1280, 900)
         ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName)
-        ->click('.fc-event')
-        ->assertSee('Scheduled')
-        ->click('button.appt-detail-btn-complete')
-        ->assertSee('Completed');
+        ->assertSee($patientName);
+
+    DomClick::selector($page, '.fc-event');
+    $page->assertSee('Scheduled');
+    DomClick::selector($page, 'button.appt-detail-btn-complete');
+    $page->assertSee('Completed');
 
     expect(
         AppointmentSchedule::query()
@@ -247,14 +253,15 @@ test('physio cancels a scheduled appointment from calendar detail', function ():
         'therapist_location_id' => $therapist->therapistProfile?->locations()->first()?->id,
     ]);
 
-    PhysioAppointmentsBrowser::loginAndOpen($therapist)
-        ->resize(1280, 900)
+    $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
+    $page->resize(1280, 900)
         ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName)
-        ->click('.fc-event')
-        ->assertSee('Scheduled')
-        ->click('button.appt-detail-btn-cancel-outline')
-        ->assertSee('Cancelled');
+        ->assertSee($patientName);
+
+    DomClick::selector($page, '.fc-event');
+    $page->assertSee('Scheduled');
+    DomClick::selector($page, 'button.appt-detail-btn-cancel-outline');
+    $page->assertSee('Cancelled');
 
     expect(
         AppointmentSchedule::query()
@@ -287,16 +294,19 @@ test('physio books appointment from patient profile and event appears on calenda
     $page = AuthBrowser::loginToDashboard($therapist);
     $page->navigate(PhysioPatientsBrowser::profilePath((int) $patient->id))
         ->resize(1280, 900)
-        ->assertSee('Schedule')
-        ->click('Schedule')
-        ->assertSee('New appointment')
+        ->assertSee('Schedule');
+
+    DomClick::text($page, 'Schedule');
+    $page->assertSee('New appointment')
         ->assertSee('Save appointment')
         ->assertPresent('#booking-date')
         ->fill('#booking-date', $bookDate)
         ->fill('#booking-time-hour', '10')
-        ->fill('#booking-time-minute', '15')
-        ->click('Save appointment')
-        ->assertSee('Appointment booked successfully')
+        ->fill('#booking-time-minute', '15');
+
+    DomClick::text($page, 'Save appointment');
+    $page->wait(2);
+    $page->assertSee('Appointment booked successfully')
         ->assertDontSee('New appointment');
 
     expect(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeTrue();

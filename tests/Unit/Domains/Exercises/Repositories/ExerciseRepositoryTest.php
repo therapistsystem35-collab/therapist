@@ -131,7 +131,70 @@ it('aggregates physio library stats in a single query', function () {
         'myCustom' => 2,
         'myActive' => 1,
         'myInactive' => 1,
+        'pinnedCount' => 0,
     ]);
+});
+
+it('orders physio library with therapist pins first then name', function (): void {
+    $therapist = makeTherapistProfile();
+    $therapistUserId = (int) $therapist->user_id;
+
+    Exercise::query()->create([
+        'name' => 'Alpha Default',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $pinned = Exercise::query()->create([
+        'name' => 'Zebra Pinned',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $therapistUserId,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'Beta Own',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $therapistUserId,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    app(\App\Domains\Exercises\Actions\PinExerciseAction::class)->execute(
+        new \App\Domains\Exercises\DTO\PinExerciseData(
+            exerciseId: (int) $pinned->getKey(),
+            therapistUserId: $therapistUserId,
+        ),
+    );
+
+    $results = app(ExerciseRepository::class)->listForPhysioTherapistPinAware($therapistUserId);
+
+    expect($results->pluck('name')->all())->toBe([
+        'Zebra Pinned',
+        'Alpha Default',
+        'Beta Own',
+    ])
+        ->and((bool) $results->first()->is_pinned)->toBeTrue();
+
+    $stats = app(ExerciseRepository::class)->physioLibraryStats($therapistUserId);
+    expect($stats['pinnedCount'])->toBe(1);
 });
 
 it('reports when an exercise is referenced by session_exercise', function () {

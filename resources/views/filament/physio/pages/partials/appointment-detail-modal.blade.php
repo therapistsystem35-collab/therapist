@@ -28,122 +28,156 @@
     :modal-class="$modalClass"
     teleport
 >
-    <div x-show="detail?.timezoneFriendlyName || detail?.timezoneMismatchNote" class="px-5 pt-3 -mb-1">
-        <p
-            class="dc-time-zone"
-            x-show="detail?.timezoneFriendlyName"
-            x-text="detail?.timezoneFriendlyName"
-        ></p>
-        <p
-            class="dc-time-zone-note"
-            x-show="detail?.timezoneMismatchNote"
-            x-text="detail?.timezoneMismatchNote"
-        ></p>
-    </div>
+    <x-slot:headerTrailing>
+        <x-laralcn.dropdown-menu align="end" class="appt-detail-overflow-menu">
+            <x-slot:trigger>
+                <button
+                    type="button"
+                    class="appt-detail-overflow-btn"
+                    x-bind:disabled="appointmentActionSubmitting || appointmentDeleteSubmitting"
+                    aria-label="Appointment actions"
+                >
+                    <x-physio.icon name="dots-vertical" class="appt-icon appt-icon--md" aria-hidden="true" />
+                </button>
+            </x-slot:trigger>
+
+            @if ($showViewPatient)
+                <a
+                    role="menuitem"
+                    class="appt-detail-overflow-item"
+                    x-show="detail?.patientUrl"
+                    x-bind:href="detail?.patientUrl"
+                    x-on:click="open = false"
+                >
+                    <x-physio.icon name="user" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                    View patient
+                </a>
+            @endif
+
+            @if ($showEdit)
+                <button
+                    type="button"
+                    role="menuitem"
+                    class="appt-detail-overflow-item"
+                    x-bind:disabled="appointmentActionSubmitting"
+                    x-on:click="open = false; openEditAppointment(detail)"
+                >
+                    <x-physio.icon name="pencil" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                    Edit
+                </button>
+            @endif
+
+            <button
+                type="button"
+                role="menuitem"
+                class="appt-detail-overflow-item appt-detail-overflow-item--danger"
+                x-bind:disabled="appointmentActionSubmitting || appointmentDeleteSubmitting"
+                x-on:click="open = false; openDeleteAppointmentModal(detail?.id, detail?.patientName || 'this patient')"
+            >
+                <x-physio.icon name="trash" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                Delete
+            </button>
+        </x-laralcn.dropdown-menu>
+    </x-slot:headerTrailing>
 
     <div class="dc-body" x-show="detail">
-        <div class="dc-body__col">
-            <div class="dc-row">
-                <x-physio.icon name="tag" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">Type</span>
-                    <span
-                        class="d-type-badge"
-                        x-bind:class="detail?.typeClass"
-                        x-text="detail?.typeLabel"
-                    ></span>
-                </div>
-            </div>
-            <div class="dc-row">
-                <x-physio.icon name="map-pin" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">Location</span>
-                    <span class="appt-loc-badge">
-                        <span x-show="detail?.isPrivateLocation">
-                            <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
+        <table class="dc-kv-table">
+            <tbody>
+                <tr x-show="detail?.timezoneFriendlyName">
+                    <th scope="row">Time zone</th>
+                    <td>
+                        <span class="dc-kv-table__value" x-text="detail?.timezoneFriendlyName"></span>
+                        <p
+                            class="dc-time-zone-note"
+                            x-show="detail?.timezoneMismatchNote"
+                            x-text="detail?.timezoneMismatchNote"
+                        ></p>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Type</th>
+                    <td>
+                        <span
+                            class="d-type-badge"
+                            x-bind:class="detail?.typeClass"
+                            x-text="detail?.typeLabel"
+                        ></span>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Location</th>
+                    <td>
+                        <span class="appt-loc-badge">
+                            <span x-show="detail?.isPrivateLocation">
+                                <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
+                            </span>
+                            <span x-show="! detail?.isPrivateLocation">
+                                <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
+                            </span>
+                            <span x-text="detail?.locationLabel"></span>
                         </span>
-                        <span x-show="! detail?.isPrivateLocation">
-                            <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
-                        </span>
-                        <span x-text="detail?.locationLabel"></span>
-                    </span>
-                </div>
-            </div>
-            <div class="dc-row">
-                <x-physio.icon name="status-dot" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">Status</span>
-                    <span
-                        class="d-status-pill"
-                        x-bind:class="detail?.statusValue"
-                        x-text="detail?.statusLabel"
-                    ></span>
-                </div>
-            </div>
-
-            <div class="dc-row" x-show="detail?.phoneDisplay">
-                <x-physio.icon name="phone" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">Phone</span>
-                    <a
-                        class="dc-row__link"
-                        x-bind:href="'tel:' + (detail?.phone || '')"
-                        x-text="detail?.phoneDisplay"
-                    ></a>
-                </div>
-            </div>
-
-            <div class="dc-row dc-row--top" x-show="detail?.notes">
-                <x-physio.icon name="note" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">Notes</span>
-                    <span class="dc-row__value dc-row__value--muted" x-text="detail?.notes"></span>
-                </div>
-            </div>
-        </div>
-
-        <div
-            class="dc-body__col dc-body__col--side"
-            x-show="detailDaySessions.length || detailLastSession"
-        >
-            <div class="dc-row dc-row--top" x-show="detailDaySessions.length">
-                <x-physio.icon name="numbered-circle" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Status</th>
+                    <td>
+                        <span
+                            class="d-status-pill"
+                            x-bind:class="detail?.statusValue"
+                            x-text="detail?.statusLabel"
+                        ></span>
+                    </td>
+                </tr>
+                <tr x-show="detail?.phoneDisplay">
+                    <th scope="row">Phone</th>
+                    <td>
+                        <a
+                            class="dc-row__link"
+                            x-bind:href="'tel:' + (detail?.phone || '')"
+                            x-text="detail?.phoneDisplay"
+                        ></a>
+                    </td>
+                </tr>
+                <tr x-show="detail?.notes">
+                    <th scope="row">Notes</th>
+                    <td>
+                        <span class="dc-kv-table__value dc-kv-table__value--muted" x-text="detail?.notes"></span>
+                    </td>
+                </tr>
+                <tr x-show="detailDaySessions.length">
+                    <th scope="row">
                         Sessions this day
                         <template x-if="detailDaySessions.length > 1">
                             <span x-text="'(' + detailDaySessions.length + ')'"></span>
                         </template>
-                    </span>
-                    <div class="dc-day-sessions">
-                        <template x-for="session in detailDaySessions" x-bind:key="session.id">
-                            <div class="dc-day-session">
-                                <span class="dc-day-session__name" x-text="session.name"></span>
-                                <span
-                                    class="dc-day-session__badge"
-                                    x-bind:class="session.isPaid ? 'is-paid' : 'is-unpaid'"
-                                    x-bind:title="session.amountLabel"
-                                    x-text="session.paidLabel"
-                                ></span>
-                            </div>
+                    </th>
+                    <td>
+                        <div class="dc-day-sessions">
+                            <template x-for="session in detailDaySessions" x-bind:key="session.id">
+                                <div class="dc-day-session">
+                                    <span class="dc-day-session__name" x-text="session.name"></span>
+                                    <span
+                                        class="dc-day-session__badge"
+                                        x-bind:class="session.isPaid ? 'is-paid' : 'is-unpaid'"
+                                        x-bind:title="session.amountLabel"
+                                        x-text="session.paidLabel"
+                                    ></span>
+                                </div>
+                            </template>
+                        </div>
+                        <template x-if="detailDaySessions.length > 1">
+                            <span class="dc-day-sessions__note">Session fees are recorded per day, not per session.</span>
                         </template>
-                    </div>
-                    <template x-if="detailDaySessions.length > 1">
-                        <span class="dc-day-sessions__note">Session fees are recorded per day, not per session.</span>
-                    </template>
-                </div>
-            </div>
-
-            <div class="dc-row dc-row--top" x-show="detailLastSession">
-                <x-physio.icon name="clock" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
-                <div class="dc-row__content">
-                    <span class="dc-row__label">Last session</span>
-                    <div class="dc-row__value">
-                        <span x-text="detailLastSession?.dateLabel"></span>
-                    </div>
-                </div>
-            </div>
-        </div>
+                    </td>
+                </tr>
+                <tr x-show="detailLastSession">
+                    <th scope="row">Last session</th>
+                    <td>
+                        <span class="dc-kv-table__value" x-text="detailLastSession?.dateLabel"></span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
     <div class="dc-actions" x-show="detail">
@@ -186,50 +220,6 @@
                 x-on:click="detailAction((id) => $wire.rescheduleToActive(id))"
             >
                 <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Scheduled" busy-label="Updating…" />
-            </button>
-        </div>
-
-        <div class="dc-actions__sep" role="presentation"></div>
-
-        <div class="appt-detail-secondary-row">
-            @if ($showViewPatient)
-                <a
-                    class="appt-detail-secondary-btn"
-                    x-show="detail?.patientUrl"
-                    x-bind:href="detail?.patientUrl"
-                >
-                    <x-physio.icon name="user" class="appt-icon appt-icon--sm" aria-hidden="true" />
-                    View Patient
-                </a>
-            @endif
-
-            @if ($showEdit)
-                <button
-                    type="button"
-                    class="appt-detail-secondary-btn"
-                    x-bind:disabled="appointmentActionSubmitting"
-                    x-on:click="openEditAppointment(detail)"
-                >
-                    Edit
-                </button>
-            @endif
-
-            <button
-                type="button"
-                class="appt-detail-secondary-btn danger"
-                x-bind:disabled="appointmentActionSubmitting || appointmentDeleteSubmitting"
-                x-on:click="openDeleteAppointmentModal(detail?.id, detail?.patientName || 'this patient')"
-            >
-                Delete
-            </button>
-
-            <button
-                type="button"
-                class="appt-detail-secondary-btn"
-                x-bind:disabled="appointmentActionSubmitting"
-                x-on:click="closeAppointmentDetail()"
-            >
-                Close
             </button>
         </div>
     </div>

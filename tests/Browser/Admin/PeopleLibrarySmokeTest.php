@@ -21,6 +21,7 @@ use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
+use Tests\Browser\Support\DomClick;
 
 /**
  * Phase 7 — Admin people and library (smoke). Therapist hard-delete: blocked path only.
@@ -44,6 +45,7 @@ test('admin therapists list opens therapist details', function (): void {
     ]);
     $therapist = User::factory()->therapist()->create([
         'first_name' => 'E2eAdmin',
+        'middle_name' => null,
         'last_name' => 'Therapist',
         'email' => 'e2e-listed-physio@example.com',
     ]);
@@ -53,11 +55,13 @@ test('admin therapists list opens therapist details', function (): void {
 
     AuthBrowser::loginToDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Therapists::getUrl(panel: 'admin')))
-        ->assertSee('E2eAdmin Therapist')
+        ->assertSee('E2eAdmin')
+        ->assertSee('Therapist')
         ->navigate(BrowserPath::fromUrl(TherapistDetails::getUrl([
             'therapist_id' => encrypt((int) $profile->id),
         ], panel: 'admin')))
-        ->assertSee('E2eAdmin Therapist');
+        ->assertSee('E2eAdmin')
+        ->assertSee('Therapist');
 })->group('e2e', 'e2e-phase-7');
 
 test('admin therapist hard-delete blocked path shows guard message', function (): void {
@@ -79,13 +83,23 @@ test('admin therapist hard-delete blocked path shows guard message', function ()
         'therapist_id' => (int) $therapist->id,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
-        ->navigate(BrowserPath::fromUrl(Therapists::getUrl(panel: 'admin')))
-        ->assertSee('E2eBlocked Delete')
-        ->click('tr:has-text("E2eBlocked Delete") [aria-label="Delete"]')
-        ->assertSee('Delete therapist')
-        ->click('button.tm-btn--danger')
-        ->assertSee('Cannot delete therapist');
+    $page = AuthBrowser::loginToDashboard($admin);
+    $page->navigate(BrowserPath::fromUrl(Therapists::getUrl(panel: 'admin')))
+        ->assertSee('E2eBlocked Delete');
+
+    $page->script(<<<'JS'
+        (() => {
+            const rows = [...document.querySelectorAll('tbody tr')];
+            const row = rows.find((r) => (r.innerText || '').includes('E2eBlocked Delete'));
+            if (!row) throw new Error('blocked delete row missing');
+            const btn = row.querySelector('[aria-label="Delete"]');
+            if (!btn) throw new Error('delete button missing');
+            btn.click();
+        })()
+    JS);
+    $page->assertSee('Delete therapist');
+    DomClick::selector($page, 'button.tm-btn--danger');
+    $page->assertSee('Cannot delete therapist');
 })->group('e2e', 'e2e-phase-7');
 
 test('admin patients list opens patient detail', function (): void {

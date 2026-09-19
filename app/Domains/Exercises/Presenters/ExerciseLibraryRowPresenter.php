@@ -51,6 +51,8 @@ final class ExerciseLibraryRowPresenter
         $row['user_id'] = $ownerUserId;
         $row['is_own'] = $isOwn;
         $row['can_edit'] = ! $isDefault && $isOwn;
+        $row['can_pin'] = ! $isDefault && $isOwn;
+        $row['is_pinned'] = (bool) ($exercise->is_pinned ?? false);
         $sessionExerciseCount = (int) ($exercise->session_exercises_count ?? 0);
         $row['session_exercise_count'] = $sessionExerciseCount;
         $row['can_delete'] = $row['can_edit'] && $sessionExerciseCount === 0;

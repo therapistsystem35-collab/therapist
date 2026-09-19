@@ -56,6 +56,13 @@ class Subscription extends Page
     public bool $subscribeThankYouOpen = false;
 
     /**
+     * Client-facing renewal gate. Must be a public Livewire property (not only a computed
+     * getter) so Alpine can entangle it — `$wire.subscribeLocked` for a missing/computed
+     * name is a method wrapper and is always truthy, which blocked the subscribe modal.
+     */
+    public bool $subscribeLocked = false;
+
+    /**
      * @var array{planName: string, periodLabel: string, totalLabel: string, endsAtLabel: string}
      */
     public array $subscribeThankYou = [
@@ -88,6 +95,11 @@ class Subscription extends Page
         $this->subscriptionRepository = $subscriptionRepository;
         $this->usageService = $usageService;
         $this->adminSettingService = $adminSettingService;
+    }
+
+    public function mount(): void
+    {
+        $this->refreshSubscribeLock();
     }
 
     public function getTitle(): string
@@ -188,11 +200,11 @@ class Subscription extends Page
     /**
      * Renewing is closed only while a paid plan is still running — cancelling stays available.
      */
-    public function getSubscribeLockedProperty(): bool
+    public function refreshSubscribeLock(): void
     {
         $user = Auth::user();
 
-        return $user instanceof User
+        $this->subscribeLocked = $user instanceof User
             && $this->renewalGate->isLocked($user);
     }
 
@@ -245,6 +257,7 @@ class Subscription extends Page
             ->success()
             ->send();
 
+        $this->refreshSubscribeLock();
         $this->dispatch('therapist-subscriptions-changed');
         $this->dispatch('close-cancel-subscription-modal');
     }
@@ -359,6 +372,7 @@ class Subscription extends Page
         ];
         $this->subscribeThankYouOpen = true;
 
+        $this->refreshSubscribeLock();
         $this->dispatch('therapist-subscriptions-changed');
         $this->dispatch('close-subscribe-modal');
     }

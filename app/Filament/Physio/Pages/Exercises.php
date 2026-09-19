@@ -5,19 +5,27 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
+use App\Domains\Exercises\Actions\PinExerciseAction;
+use App\Domains\Exercises\Actions\UnpinExerciseAction;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\DTO\PinExerciseData;
+use App\Domains\Exercises\DTO\UnpinExerciseData;
+use App\Domains\Exercises\Exceptions\ExercisePinLimitExceededException;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\WithFileUploads;
@@ -79,6 +87,7 @@ class Exercises extends Page
      *     myCustom: int,
      *     myActive: int,
      *     myInactive: int,
+     *     pinnedCount: int,
      * }
      */
     public array $libraryStats = [
@@ -87,6 +96,7 @@ class Exercises extends Page
         'myCustom' => 0,
         'myActive' => 0,
         'myInactive' => 0,
+        'pinnedCount' => 0,
     ];
 
     public function mount(ExerciseRepository $exerciseRepository): void
@@ -227,6 +237,52 @@ class Exercises extends Page
     public function notifyClientError(string $message): void
     {
         $this->notifyError($message);
+    }
+
+    public function togglePin(int $exerciseId): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $therapistUserId = (int) auth()->id();
+        $exercise = app(ExerciseRepository::class)->findById($exerciseId);
+
+        if ($exercise === null) {
+            throw (new ModelNotFoundException)->setModel(Exercise::class);
+        }
+
+        $this->authorize('update', $exercise);
+
+        $wasPinned = ExercisePinOrder::isPinned($therapistUserId, $exerciseId);
+
+        try {
+            if ($wasPinned) {
+                app(UnpinExerciseAction::class)->execute(new UnpinExerciseData(
+                    exerciseId: $exerciseId,
+                    therapistUserId: $therapistUserId,
+                ));
+            } else {
+                app(PinExerciseAction::class)->execute(new PinExerciseData(
+                    exerciseId: $exerciseId,
+                    therapistUserId: $therapistUserId,
+                ));
+            }
+        } catch (ExercisePinLimitExceededException $exception) {
+            Notification::make()
+                ->title($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->libraryStats = app(ExerciseRepository::class)->physioLibraryStats($therapistUserId);
+
+        $this->dispatch(
+            'exercise-pin-toggled',
+            exerciseId: $exerciseId,
+            isPinned: ! $wasPinned,
+            pinnedCount: (int) ($this->libraryStats['pinnedCount'] ?? 0),
+        );
     }
 
     /**

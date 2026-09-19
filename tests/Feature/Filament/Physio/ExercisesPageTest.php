@@ -533,16 +533,76 @@ it('does not include session usage from other therapists injuries on exercise de
         ->assertJsonPath('stats.total', 1);
 });
 
-it('embeds exercises.js in page content for wire:navigate (not footer-only push)', function (): void {
+it('seeds exercise library stats into the page for Alpine', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     $this->actingAs($user);
 
-    Livewire::test(Exercises::class)
-        ->assertSee('js/filament/filament/exercises.js', false)
-        ->assertSee('data-navigate-once', false)
+    $component = Livewire::test(Exercises::class);
+
+    expect($component->get('libraryStats'))
+        ->toBeArray()
+        ->toHaveKeys(['total', 'defaultLibrary', 'myCustom', 'myActive', 'myInactive', 'pinnedCount']);
+
+    $component
+        ->assertSee('formatCount(libraryStats.total)', false)
         ->assertSee('createExerciseDraftRestored', false)
-        ->assertSee('createSubmitting', false)
         ->assertSee('physioExercisesPage', false);
+});
+
+it('toggles pin on an owned custom exercise from the manage page', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Toggle Pin Own',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $user->id,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('togglePin', (int) $exercise->getKey())
+        ->assertDispatched('exercise-pin-toggled')
+        ->assertSet('libraryStats.pinnedCount', 1);
+
+    expect(\App\Domains\Exercises\Support\ExercisePinOrder::isPinned((int) $user->id, (int) $exercise->getKey()))->toBeTrue();
+
+    Livewire::test(Exercises::class)
+        ->call('togglePin', (int) $exercise->getKey())
+        ->assertSet('libraryStats.pinnedCount', 0);
+
+    expect(\App\Domains\Exercises\Support\ExercisePinOrder::isPinned((int) $user->id, (int) $exercise->getKey()))->toBeFalse();
+});
+
+it('rejects pinning a default exercise from the manage page', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $default = Exercise::query()->create([
+        'name' => 'Default No Pin',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('togglePin', (int) $default->getKey())
+        ->assertForbidden();
 });

@@ -143,7 +143,7 @@ trait ManagesSessionPanelExercises
         }
 
         return app(ExerciseRepository::class)
-            ->allOrderedByName()
+            ->listForPhysioTherapistPinAware($this->therapistUserId())
             ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
             ->values();
     }

@@ -318,3 +318,70 @@ it('maps duplicate session-exercise Action failures to a Livewire field error', 
 
     expect(SessionExercise::query()->where('session_id', $session->id)->count())->toBe(1);
 });
+
+it('orders availableExercisesForSelect with pinned own exercises first', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 1);
+    $this->actingAs($user);
+
+    $session = $sessions->first();
+
+    \App\Domains\Exercises\Models\Exercise::query()->create([
+        'name' => 'Alpha Default',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $pinned = \App\Domains\Exercises\Models\Exercise::query()->create([
+        'name' => 'Zebra Pinned Own',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $user->id,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    \App\Domains\Exercises\Models\Exercise::query()->create([
+        'name' => 'Beta Own',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $user->id,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    app(\App\Domains\Exercises\Actions\PinExerciseAction::class)->execute(
+        new \App\Domains\Exercises\DTO\PinExerciseData(
+            exerciseId: (int) $pinned->getKey(),
+            therapistUserId: (int) $user->id,
+        ),
+    );
+
+    $component = Livewire::test(SessionExerciseLogModal::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ]);
+
+    $names = $component->instance()
+        ->availableExercisesForSelect()
+        ->pluck('name')
+        ->all();
+
+    expect($names[0])->toBe('Zebra Pinned Own')
+        ->and($names)->toContain('Alpha Default', 'Beta Own');
+});

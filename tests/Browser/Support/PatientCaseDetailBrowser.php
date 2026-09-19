@@ -33,7 +33,7 @@ final class PatientCaseDetailBrowser
             'encryptedInjuryId' => EncryptedId::encode($injuryId),
         ], panel: 'patient');
 
-        return (string) (parse_url($url, PHP_URL_PATH) ?: $url);
+        return BrowserPath::fromUrl($url);
     }
 
     public static function therapistDetailPath(int $patientRelationshipId): string
@@ -42,6 +42,6 @@ final class PatientCaseDetailBrowser
             'encryptedPatientId' => EncryptedId::encode($patientRelationshipId),
         ], panel: 'patient');
 
-        return (string) (parse_url($url, PHP_URL_PATH) ?: $url);
+        return BrowserPath::fromUrl($url);
     }
 }

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Tests\Browser\Support\AuthBrowser;
+use Tests\Browser\Support\DomClick;
+
 /**
  * Phase 0 smoke: login page renders in a real browser.
  */
@@ -48,10 +51,16 @@ test('account activation page renders and activates account with password', func
     $page = visit('/activate/'.$rawToken);
     $page->assertSee('Create a password to activate your account')
         ->assertPresent('#password')
-        ->assertPresent('#password_confirmation')
-        ->type('#password', 'ValidSecretPass123!')
-        ->type('#password_confirmation', 'ValidSecretPass123!')
-        ->click('button[type="submit"]')
+        ->assertPresent('#password_confirmation');
+
+    AuthBrowser::prepareLoginForm($page);
+
+    $page->type('#password', 'ValidSecretPass123!')
+        ->type('#password_confirmation', 'ValidSecretPass123!');
+
+    DomClick::selector($page, 'button[type="submit"]');
+    $page->wait(2);
+    $page->assertPathIs('/login')
         ->assertSee('Log in');
 
     expect($tokenRecord->fresh()->isConsumed())->toBeTrue();

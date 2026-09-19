@@ -30,7 +30,13 @@ final class PhysioThemeSelector extends Component
         /** @var User|null $user */
         $user = Auth::user();
 
-        abort_unless($user?->isPhysioTherapist(), 403);
+        // Panel hooks can leak across Filament panels in long-lived Browser
+        // processes; never 403 the host page for non-physio actors.
+        if (! $user?->isPhysioTherapist()) {
+            $this->skipRender();
+
+            return;
+        }
 
         $this->currentTheme = $this->normalizeTheme($user?->therapistProfile?->panel_theme);
     }

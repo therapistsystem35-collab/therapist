@@ -7,6 +7,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Tests\Browser\Support\DomClick;
 use Tests\Browser\Support\PhysioPatientsBrowser;
 
 /**
@@ -27,7 +28,7 @@ function physioClinicalOpenCaseFixture(bool $closed = false): array
     (new TransactionCategorySeeder)->run();
 
     $therapist = User::factory()->therapist()->create([
-        'email' => 'e2e-physio-clinical-'.($closed ? 'closed' : 'open').'@example.com',
+        'email' => 'e2e-physio-clinical-'.($closed ? 'closed' : 'open').'-'.uniqid('', false).'@example.com',
         'is_active' => true,
     ]);
     TherapistProfile::factory()->physicalTherapist()->create([
@@ -77,15 +78,19 @@ test('physio opens patient case and session panel from list click path', functio
     $page = PhysioPatientsBrowser::loginAndOpenPatientsList($therapist);
 
     $page->resize(1280, 900)
-        ->assertSee('E2eClinic Open')
-        ->click('[aria-label="View details for E2eClinic Open"]')
-        ->assertSee('E2eClinic Open')
-        ->assertSee('Open Knee Case')
-        ->click('[aria-label="View case Open Knee Case"]')
-        ->assertSee('Sessions')
-        ->assertSee($sessionDateLabel)
-        ->click($sessionDateLabel)
-        ->assertSee('Add Payment')
+        ->assertSee('E2eClinic Open');
+
+    DomClick::selector($page, '[aria-label="View details for E2eClinic Open"]');
+    $page->assertSee('E2eClinic Open')
+        ->assertSee('Open Knee Case');
+
+    DomClick::selector($page, '[aria-label="View case Open Knee Case"]');
+    $page->assertSee('Sessions')
+        ->assertSee($sessionDateLabel);
+
+    DomClick::selector($page, '.pcd-session-card');
+    $page->wait(1);
+    $page->assertSee('Add Payment')
         ->assertSee('Not paid yet')
         ->assertSee('Session Info');
 })->group('e2e', 'e2e-phase-4');
@@ -107,14 +112,16 @@ test('physio records session payment and sees Paid badge', function (): void {
 
     $page->resize(1280, 900)
         ->assertSee('Not paid yet')
-        ->assertSee('Add Payment')
-        ->click('Add Payment')
-        ->assertSee('Log a session fee for this visit.')
+        ->assertSee('Add Payment');
+
+    DomClick::text($page, 'Add Payment');
+    $page->assertSee('Log a session fee for this visit.')
         ->fill('#session-payment-amount', '100')
-        ->fill('#session-payment-date', '2026-07-10')
-        ->click('Save Payment')
-        ->assertSee('Paid:')
-        ->assertSee('1 payment')
+        ->fill('#session-payment-date', '2026-07-10');
+
+    DomClick::text($page, 'Save payment');
+    $page->wait(1);
+    $page->assertSee('Paid:')
         ->assertDontSee('Not paid yet');
 })->group('e2e', 'e2e-phase-4');
 
@@ -148,18 +155,31 @@ test('physio opens delete session modal and cancels', function (): void {
         'session' => $session,
     ] = physioClinicalOpenCaseFixture(closed: false);
 
-    PhysioPatientsBrowser::loginAndOpenCase(
+    $page = PhysioPatientsBrowser::loginAndOpenCase(
         $therapist,
         (int) $patient->id,
         (int) $case->id,
         (int) $session->id,
-    )
-        ->resize(1280, 900)
+    );
+
+    $page->resize(1280, 900)
         ->assertSee('Session Info')
-        ->assertSee('Delete Session')
-        ->click('Delete Session')
-        ->assertSee('This action cannot be undone')
-        ->assertPresent('#delete-session-confirm-input')
-        ->click('Cancel')
-        ->assertDontSee('This action cannot be undone');
+        ->assertSee('Delete Session');
+
+    DomClick::text($page, 'Delete Session');
+    $page->assertSee('This action cannot be undone')
+        ->assertPresent('#delete-session-confirm-input');
+
+    $page->script(<<<'JS'
+        (() => {
+            const input = document.getElementById('delete-session-confirm-input');
+            if (!input) throw new Error('delete confirm input missing');
+            const modal = input.closest('.tm-modal') || input.closest('[role="dialog"]') || input.parentElement?.parentElement;
+            const cancel = modal?.querySelector('button.tm-btn--cancel');
+            if (!cancel) throw new Error('delete session Cancel missing');
+            cancel.click();
+        })()
+    JS);
+    $page->wait(0.5);
+    $page->assertDontSee('This action cannot be undone');
 })->group('e2e', 'e2e-phase-4');

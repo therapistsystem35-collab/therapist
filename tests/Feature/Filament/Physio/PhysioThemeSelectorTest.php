@@ -51,10 +51,13 @@ it('persists panel theme changes through the selector and writes an audit log', 
         ->and($audit?->new_values)->toMatchArray(['panel_theme' => 'dark']);
 });
 
-it('forbids admins from mounting the physio theme selector', function (): void {
+it('skips rendering the physio theme selector for non-physio users', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     Livewire::test(PhysioThemeSelector::class)
-        ->assertForbidden();
+        ->assertSuccessful()
+        ->assertDontSee('Colored')
+        ->assertDontSee('White')
+        ->assertDontSee('Dark');
 });

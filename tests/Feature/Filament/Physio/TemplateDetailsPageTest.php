@@ -172,17 +172,19 @@ it('shows overview and the form preview on the details page', function (): void 
         ->test(TemplateDetails::class)
         ->assertSuccessful()
         ->assertDontSeeHtml('role="tablist"')
-        ->assertSeeHtml('template-details-shell')
-        ->assertSeeHtml('template-details-sidebar')
+        ->assertDontSeeHtml('template-details-sidebar')
+        ->assertSeeHtml('template-builder-page')
+        ->assertSeeHtml('tpl-forms-canvas')
         ->assertSee('Questions')
         ->assertSee('Owner')
         ->assertSee('My custom template')
         ->assertSee('Times used')
+        ->assertSee('Settings')
         ->assertSee('Read-only preview — answers are not collected here.')
         ->assertSee('Delete');
 });
 
-it('renders native form controls in the preview heading without SurveyJS', function (): void {
+it('renders native form controls in the Forms-style preview without SurveyJS', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
 
@@ -211,21 +213,20 @@ it('renders native form controls in the preview heading without SurveyJS', funct
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(TemplateDetails::class)
         ->assertSuccessful()
-        ->assertSeeHtml('template-preview-heading')
-        ->assertSeeHtml('template-preview-heading__inner')
-        ->assertSeeHtml('template-preview-heading__title')
-        ->assertSeeHtml('template-preview-fields')
-        ->assertSeeHtml('template-preview-q')
+        ->assertSeeHtml('tpl-forms-canvas')
+        ->assertSeeHtml('tpl-forms-card')
+        ->assertSeeHtml('tpl-forms-q')
+        ->assertSeeHtml('tpl-forms-title-static')
         ->assertSeeHtml('tpl-fillout-type-badge')
         ->assertSeeHtml('tpl-fillout-body')
         ->assertSeeHtml('tpl-fillout-input')
         ->assertDontSee('template-survey-details-host', false)
-        ->assertSee('Form preview')
         ->assertSee('1 question')
         ->assertSee('Follow-up intake')
         ->assertSee('Weekly check-in questions.')
         ->assertSee('How are you feeling?')
-        ->assertSee('Text');
+        ->assertSee('Short answer')
+        ->assertSee('Back to templates');
 });
 
 it('deletes an unused custom template from the details page and redirects to the library', function (): void {

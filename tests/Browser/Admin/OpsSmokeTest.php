@@ -23,6 +23,7 @@ use App\Filament\Admin\Pages\SystemErrors;
 use App\Filament\Admin\Pages\SystemSettings;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
+use Tests\Browser\Support\DomClick;
 
 /**
  * Phase 8 — Admin ops (smoke). Skip LogBull and live payment providers.
@@ -70,11 +71,12 @@ test('admin notifications list opens detail modal', function (): void {
         'severity' => 'info',
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
-        ->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'admin')))
-        ->assertSee('E2e Storage Warning')
-        ->click('[aria-label="Unread notification: E2e Storage Warning"]')
-        ->assertSee('Clinic storage is approaching the plan limit.');
+    $page = AuthBrowser::loginToDashboard($admin);
+    $page->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'admin')))
+        ->assertSee('E2e Storage Warning');
+
+    DomClick::selector($page, '[aria-label="Unread notification: E2e Storage Warning"]');
+    $page->assertSee('Clinic storage is approaching the plan limit.');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin system activity opens details modal', function (): void {
@@ -96,11 +98,12 @@ test('admin system activity opens details modal', function (): void {
         'updated_at' => now(),
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
-        ->navigate(BrowserPath::fromUrl(SystemActivity::getUrl(panel: 'admin')))
-        ->assertSee('System activity')
-        ->click('View details')
-        ->assertSee('admin.analytics_exported');
+    $page = AuthBrowser::loginToDashboard($admin);
+    $page->navigate(BrowserPath::fromUrl(SystemActivity::getUrl(panel: 'admin')))
+        ->assertSee('System activity');
+
+    DomClick::text($page, 'View details');
+    $page->assertSee('admin.analytics_exported');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin contact inbox renders', function (): void {
@@ -118,6 +121,7 @@ test('admin admins management table renders and lists accounts', function (): vo
     $admin = User::factory()->admin()->create([
         'email' => 'e2e-admin-super@example.com',
         'first_name' => 'Super',
+        'middle_name' => null,
         'last_name' => 'Administrator',
         'is_active' => true,
     ]);
@@ -178,12 +182,13 @@ test('admin system errors viewer renders and displays error modal', function ():
         'message_stack_trace' => "RuntimeError: Simulated system error for E2E verification\n  at /var/www/html/app/Test.php:42",
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
-        ->navigate(BrowserPath::fromUrl(SystemErrors::getUrl(panel: 'admin')))
+    $page = AuthBrowser::loginToDashboard($admin);
+    $page->navigate(BrowserPath::fromUrl(SystemErrors::getUrl(panel: 'admin')))
         ->assertSee('System Errors')
-        ->assertSee('https://theralink.cloud/api/v1/test-failure')
-        ->click('button:has-text("View")')
-        ->assertSee('Simulated system error for E2E verification');
+        ->assertSee('https://theralink.cloud/api/v1/test-failure');
+
+    DomClick::text($page, 'View');
+    $page->assertSee('Simulated system error for E2E verification');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin leads list renders and opens create modal', function (): void {
@@ -204,13 +209,14 @@ test('admin leads list renders and opens create modal', function (): void {
         'last_contacted_at' => null,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
-        ->navigate(BrowserPath::fromUrl(Leads::getUrl(panel: 'admin')))
+    $page = AuthBrowser::loginToDashboard($admin);
+    $page->navigate(BrowserPath::fromUrl(Leads::getUrl(panel: 'admin')))
         ->assertSee('Leads')
         ->assertSee('E2e Lead Prospect')
-        ->assertSee('Track therapists to follow up about subscribing.')
-        ->click('button.pcd-btn--primary.pcd-btn--section-edit')
-        ->assertSee('Track a therapist you have spoken to or have a phone number for.');
+        ->assertSee('Track therapists to follow up about subscribing.');
+
+    DomClick::selector($page, 'button.pcd-btn--primary.pcd-btn--section-edit');
+    $page->assertSee('Track a therapist you have spoken to or have a phone number for.');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin company expenses page renders categories shell', function (): void {

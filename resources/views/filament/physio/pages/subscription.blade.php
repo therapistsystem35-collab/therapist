@@ -36,7 +36,7 @@
             periods: @js($periods),
             plans: @js($plansPurchaseEnabled ? $plans : []),
             hasActiveSubscription: @js($hasActiveSubscription),
-            subscribeLocked: @js($subscribeLocked),
+            subscribeLocked: @entangle('subscribeLocked').live,
             subscribeModalOpen: false,
             cancelModalOpen: false,
             subscribeSubmitting: false,
@@ -44,6 +44,13 @@
             subscribeThankYouOpen: @entangle('subscribeThankYouOpen').live,
             subscribeThankYou: @entangle('subscribeThankYou').live,
             pendingPlan: null,
+            planDescOpen: {},
+            isPlanDescOpen(planId) {
+                return !!this.planDescOpen[planId];
+            },
+            togglePlanDesc(planId) {
+                this.planDescOpen[planId] = !this.planDescOpen[planId];
+            },
             periodLabel(months) {
                 return months === 1 ? '1 month' : months + ' months';
             },
@@ -55,7 +62,9 @@
                 return plan.periods[String(this.selectedMonths)] || null;
             },
             planById(id) {
-                return this.plans.find((plan) => plan.id === id) ?? null;
+                const needle = Number(id);
+
+                return this.plans.find((plan) => Number(plan.id) === needle) ?? null;
             },
             planPeriodById(id) {
                 return this.planPeriod(this.planById(id));
@@ -93,16 +102,8 @@
             formatPeriodTab(months) {
                 return months === 1 ? '1 mo' : months + ' mo';
             },
-            syncGateFromWire() {
-                this.subscribeLocked = !!this.$wire.subscribeLocked;
-                const ctx = this.$wire.accountContext;
-                if (ctx && typeof ctx === 'object') {
-                    this.hasActiveSubscription = !!ctx.has_active_subscription;
-                }
-            },
             openSubscribeModal(plan) {
-                this.syncGateFromWire();
-                if (this.subscribeLocked) {
+                if (this.subscribeLocked || ! plan) {
                     return;
                 }
 
@@ -133,7 +134,6 @@
             },
         }"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || subscribeThankYouOpen))"
-        x-on:therapist-subscriptions-changed.window="syncGateFromWire()"
         x-on:close-cancel-subscription-modal.window="closeCancelModal(true)"
         x-on:close-subscribe-modal.window="closeSubscribeModal(true)"
     >

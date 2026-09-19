@@ -245,6 +245,19 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
 
 .physio-laralcn-shell .laralcn-sidebar-brand-button {
     justify-content: center !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-brand-button:hover,
+.physio-laralcn-shell .laralcn-sidebar-brand-button:active,
+.physio-laralcn-shell .laralcn-sidebar-brand-button[data-active='true'],
+.physio-laralcn-shell .laralcn-sidebar-brand-button[data-state='open'] {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+    box-shadow: none !important;
 }
 
 .physio-laralcn-shell .laralcn-sidebar-brand-mark {

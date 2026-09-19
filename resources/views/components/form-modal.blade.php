@@ -113,19 +113,22 @@
                     >{{ $subtitle }}</p>
                 @endif
             </div>
-            <button
-                type="button"
-                class="tm-modal__close"
-                x-on:click.stop="{{ $closeAction }}"
-                @if ($lockWhen !== null)
-                    x-bind:disabled="{{ $lockWhen }}"
-                @endif
-                aria-label="Close"
-            >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-            </button>
+            <div class="tm-modal__header-trailing">
+                {{ $headerTrailing ?? '' }}
+                <button
+                    type="button"
+                    class="tm-modal__close"
+                    x-on:click.stop="{{ $closeAction }}"
+                    @if ($lockWhen !== null)
+                        x-bind:disabled="{{ $lockWhen }}"
+                    @endif
+                    aria-label="Close"
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <div class="tm-modal__body">

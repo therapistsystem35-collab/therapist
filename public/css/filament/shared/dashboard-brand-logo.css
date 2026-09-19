@@ -89,6 +89,21 @@
 .laralcn-sidebar-brand-button {
     overflow: visible !important;
     justify-content: flex-start;
+    /* Logo is a mark, not a nav row — no chip / accent container behind it. */
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.laralcn-sidebar-brand-button:hover,
+.laralcn-sidebar-brand-button:active,
+.laralcn-sidebar-brand-button:focus-visible,
+.laralcn-sidebar-brand-button[data-active='true'],
+.laralcn-sidebar-brand-button[data-state='open'] {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+    box-shadow: none !important;
 }
 
 .laralcn-sidebar-brand-mark {

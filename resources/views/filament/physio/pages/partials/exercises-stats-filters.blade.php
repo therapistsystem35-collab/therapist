@@ -1,26 +1,44 @@
+@php
+    /** @var array{total?: int, defaultLibrary?: int, myCustom?: int, myActive?: int, myInactive?: int} $stats */
+    $stats = is_array($this->libraryStats ?? null) ? $this->libraryStats : [];
+    $statTotal = (int) ($stats['total'] ?? 0);
+    $statDefault = (int) ($stats['defaultLibrary'] ?? 0);
+    $statCustom = (int) ($stats['myCustom'] ?? 0);
+    $statActive = (int) ($stats['myActive'] ?? 0);
+    $statInactive = (int) ($stats['myInactive'] ?? 0);
+    $statMatched = (int) ($this->libraryMeta['total'] ?? $statTotal);
+@endphp
 <section class="exercises-stats" aria-label="Library statistics">
     <article class="exercise-stat-card">
         <p class="exercise-stat-label">In your library</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.total)"></p>
+        <p class="exercise-stat-value" x-text="formatCount(libraryStats.total)">{{ number_format($statTotal) }}</p>
         <p class="exercise-stat-meta">Default stock + custom</p>
     </article>
     <article class="exercise-stat-card exercise-stat-card--accent">
         <p class="exercise-stat-label">Default library</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.defaultLibrary)"></p>
+        <p class="exercise-stat-value" x-text="formatCount(libraryStats.defaultLibrary)">{{ number_format($statDefault) }}</p>
         <p class="exercise-stat-meta">Shared · view only</p>
     </article>
     <article class="exercise-stat-card">
         <p class="exercise-stat-label">My exercises</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.myCustom)"></p>
+        <p class="exercise-stat-value" x-text="formatCount(libraryStats.myCustom)">{{ number_format($statCustom) }}</p>
         <p class="exercise-stat-meta">
-            <span x-text="formatCount(libraryStats.myActive)"></span> active ·
-            <span x-text="formatCount(libraryStats.myInactive)"></span> inactive
+            <span x-text="formatCount(libraryStats.myActive)">{{ number_format($statActive) }}</span> active ·
+            <span x-text="formatCount(libraryStats.myInactive)">{{ number_format($statInactive) }}</span> inactive
         </p>
     </article>
     <article class="exercise-stat-card exercise-stat-card--highlight">
         <p class="exercise-stat-label">Matching filters</p>
-        <p class="exercise-stat-value" x-text="formatCount(matchedTotal)"></p>
-        <p class="exercise-stat-meta" x-text="filterMatchMeta()"></p>
+        <p class="exercise-stat-value" x-text="formatCount(matchedTotal)">{{ number_format($statMatched) }}</p>
+        <p class="exercise-stat-meta" x-text="filterMatchMeta()">
+            @if ($statTotal === 0)
+                No exercises in library
+            @elseif ($statMatched === $statTotal)
+                All exercises match
+            @else
+                {{ number_format($statMatched) }} of {{ number_format($statTotal) }}
+            @endif
+        </p>
     </article>
 </section>
 

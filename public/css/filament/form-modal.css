@@ -179,6 +179,13 @@ html:has(.tm-overlay.is-open) body {
     background: #f8fafc;
 }
 
+.tm-modal__header-trailing {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
 .tm-modal__heading {
     min-width: 0;
     flex: 1;
