@@ -353,7 +353,6 @@
         </select>
       </label>
     </div>
-    @endif
 
     <table class="patient-mobile-table pcd-table psd-exercises-table">
       <thead>
@@ -370,7 +369,7 @@
       </thead>
       <tbody>
 
-        @forelse($paginatedExercises as $index => $ex)
+        @foreach($paginatedExercises as $index => $ex)
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
@@ -515,19 +514,11 @@
           </tr>
           @endif
 
-        @empty
-          <tr>
-            <td colspan="8"
-              class="py-8 px-6 text-center text-xs text-gray-500 dark:text-gray-400" data-label="">
-              No exercises added yet.
-            </td>
-          </tr>
-        @endforelse
+        @endforeach
 
       </tbody>
     </table>
 
-    @if($exercisesTotal > 0)
     <div class="psd-exercises-pagination">
       <x-ui.pagination-numbered
         :total="$exercisesTotal"
@@ -536,6 +527,15 @@
         :last-page="$this->exercisesLastPage"
         on-page="gotoExercisePage"
         label="exercises"
+      />
+    </div>
+    @else
+    <div class="psd-exercises-empty">
+      <x-ui.empty-state
+        title="No exercises yet"
+        description="Add an exercise to this session to track sets, reps, and notes."
+        icon="queue-list"
+        size="compact"
       />
     </div>
     @endif

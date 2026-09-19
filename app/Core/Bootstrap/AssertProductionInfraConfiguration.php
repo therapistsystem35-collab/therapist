@@ -26,8 +26,26 @@ final class AssertProductionInfraConfiguration
             return;
         }
 
+        // Bare `composer install` / `package:discover` often has no .env, so Laravel
+        // defaults APP_ENV to "production". Only enforce when the environment is
+        // explicitly set (Docker compose / .env always set APP_ENV on deploy).
+        if (! $this->appEnvIsExplicitlyEnforced()) {
+            return;
+        }
+
         $this->assertRedisDrivers();
         $this->assertDistinctRedisDatabases();
+    }
+
+    private function appEnvIsExplicitlyEnforced(): bool
+    {
+        $raw = $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? getenv('APP_ENV');
+
+        if (! is_string($raw) || $raw === '') {
+            return false;
+        }
+
+        return in_array($raw, self::ENFORCED_ENVIRONMENTS, true);
     }
 
     private function assertRedisDrivers(): void

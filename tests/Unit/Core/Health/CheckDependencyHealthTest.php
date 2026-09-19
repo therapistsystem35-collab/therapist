@@ -19,6 +19,36 @@ function enableRedisHealthCheckConfig(): void
     ]);
 }
 
+function restoreTestingAppEnv(): void
+{
+    $_ENV['APP_ENV'] = 'testing';
+    $_SERVER['APP_ENV'] = 'testing';
+    putenv('APP_ENV=testing');
+}
+
+/**
+ * Mutate process APP_ENV for AssertProductionInfraConfiguration.
+ * Paired with afterEach restore so the next Pest boot stays on testing.
+ */
+function forceExplicitAppEnv(string $env): void
+{
+    $_ENV['APP_ENV'] = $env;
+    $_SERVER['APP_ENV'] = $env;
+    putenv('APP_ENV='.$env);
+    app()->detectEnvironment(fn () => $env);
+}
+
+function clearExplicitAppEnv(): void
+{
+    unset($_ENV['APP_ENV'], $_SERVER['APP_ENV']);
+    putenv('APP_ENV');
+}
+
+afterEach(function (): void {
+    restoreTestingAppEnv();
+});
+
+
 it('passes when database is fine and redis is not in use outside production', function (): void {
     app()->detectEnvironment(fn (): string => 'local');
 
@@ -118,7 +148,7 @@ it('throws a generic message when redis check fails and redis is in use', functi
 });
 
 it('fails health check in production when cache still uses database', function (): void {
-    app()->detectEnvironment(fn (): string => 'production');
+    forceExplicitAppEnv('production');
 
     config([
         'cache.default' => 'database',
@@ -133,7 +163,7 @@ it('fails health check in production when cache still uses database', function (
 });
 
 it('AssertProductionInfraConfiguration rejects shared redis logical DBs', function (): void {
-    app()->detectEnvironment(fn (): string => 'staging');
+    forceExplicitAppEnv('staging');
 
     config([
         'cache.default' => 'redis',
@@ -148,7 +178,7 @@ it('AssertProductionInfraConfiguration rejects shared redis logical DBs', functi
 });
 
 it('AssertProductionInfraConfiguration is a no-op outside production and staging', function (): void {
-    app()->detectEnvironment(fn (): string => 'local');
+    forceExplicitAppEnv('local');
 
     config([
         'cache.default' => 'database',
@@ -156,6 +186,21 @@ it('AssertProductionInfraConfiguration is a no-op outside production and staging
         'queue.default' => 'database',
         'database.redis.default.database' => '0',
         'database.redis.cache.database' => '0',
+    ]);
+
+    app(AssertProductionInfraConfiguration::class)(app());
+
+    expect(true)->toBeTrue();
+});
+
+it('AssertProductionInfraConfiguration is a no-op when APP_ENV is unset even if Laravel defaults to production', function (): void {
+    clearExplicitAppEnv();
+    app()->detectEnvironment(fn (): string => 'production');
+
+    config([
+        'cache.default' => 'array',
+        'session.driver' => 'array',
+        'queue.default' => 'sync',
     ]);
 
     app(AssertProductionInfraConfiguration::class)(app());

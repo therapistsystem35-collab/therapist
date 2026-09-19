@@ -17,6 +17,7 @@
         x-on:input.debounce.400ms="newSessionDraftQueueSave($wire)"
         x-on:change="newSessionDraftQueueSave($wire)"
     >
+        <div class="tm-section">
         <div class="pcd-modal-field">
             <label class="pcd-label" for="pcd-session-date">Session date <span class="pcd-req">*</span></label>
             <input
@@ -150,6 +151,7 @@
             @error('sessionForm_feedback')
                 <p class="pcd-field-error">{{ $message }}</p>
             @enderror
+        </div>
         </div>
     </fieldset>
 

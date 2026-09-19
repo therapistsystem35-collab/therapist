@@ -456,7 +456,8 @@ svg.pcd-icon.pcd-icon--md {
     --pcd-pain-chart-before-soft: color-mix(in srgb, var(--pcd-pain-chart-before-color) 10%, transparent);
     --pcd-pain-chart-after-soft: color-mix(in srgb, var(--pcd-pain-chart-after-color) 10%, transparent);
 
-    margin: 0 1rem 0.875rem;
+    /* Match .pcd-session-carousel inset so the title isn’t flush to the shell */
+    margin: 0.875rem 1rem 0.875rem;
     padding: 0 0 0.125rem;
     border: 0;
     border-radius: 0;
@@ -466,7 +467,7 @@ svg.pcd-icon.pcd-icon--md {
 
 @media (min-width: 768px) {
     .pcd-pain-chart-card {
-        margin: 0 1.25rem 1rem;
+        margin: 1rem 1.25rem 1rem;
     }
 }
 

@@ -159,6 +159,16 @@
     background: #ffffff;
 }
 
+.psd-exercises-empty {
+    padding: 1.5rem 1.25rem 1.75rem;
+}
+
+@media (min-width: 768px) {
+    .psd-exercises-empty {
+        padding: 1.75rem 1.5rem 2rem;
+    }
+}
+
 @media (max-width: 640px) {
     .psd-exercises-toolbar {
         flex-direction: column;
@@ -172,6 +182,10 @@
 
     .psd-exercises-pagination {
         padding: 1rem;
+    }
+
+    .psd-exercises-empty {
+        padding: 1.25rem 1rem 1.5rem;
     }
 }
 
