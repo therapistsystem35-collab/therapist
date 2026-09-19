@@ -552,6 +552,7 @@ class PatientService
             ['revoked_session_count' => $revokedSessionCount],
         );
 
+        PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 
     public function reactivatePatient(int $patientId, int $therapistUserId): void
@@ -566,6 +567,8 @@ class PatientService
         $patient->user?->update(['is_active' => true]);
 
         $this->auditLogService->log('patient.reactivated', $patient);
+
+        PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 
     public function hasClinicalData(int $patientId): bool

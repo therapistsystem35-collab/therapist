@@ -1,24 +1,25 @@
 # Broader-view performance audit
 
-**Date:** 2026-09-13 (re-verified **2026-09-19** against `3b80315c`)  
+**Date:** 2026-09-13 (re-verified **2026-09-19** against `3b80315c`; **second pass 2026-09-19** after §1–§12 landings)  
 **Scope:** TheraLink codebase (`app/`, `database/migrations/`, `config/`, `resources/views/` Livewire surfaces, queue/cache defaults)  
-**Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.** Re-verify: code scan only (no APM).  
+**Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.** Re-verify: code scan only (no APM). Second pass: leftovers outside closed §1–§12.  
 **Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.  
-**Fix status:** Phase 1 (§1) ✅. Phase 3 (§2) ✅. Phase 4 (§5 select + injury index) ✅. Phase 5 (§4 broadcast) ✅. Phase 6 Analysis + clinical Livewire + badges (§3, §6, §7) ✅. Phases 2, 7 — **mostly ⚠️ still open**. Other partial landings: physio export queue, cursor patient list. See tracker below.
+**Fix status:** Phases 1–6 + §12 ✅. Phase 7 mostly ✅ (phone null fallbacks ⚠️). **Phase 8–10 added** for post-§12 leftovers (case/session hydrate, patient-record PDF, reminders, finance LIKE, admin charts, mail/jobs hygiene). See tracker below.
 
 ---
 
 ## Verdict
 
-The product already shows intentional performance work in several places (cursor-paginated patient lists, appointment month aggregates, versioned analytics/finance caches, queued ZIP exports). The remaining risk is **concentration**: a few unbounded or PHP-side workflows will dominate cost as the patient-user population and clinical history grow, while Livewire request chatter and encrypted-column hydration quietly tax every interactive panel.
+The product already shows intentional performance work in several places (cursor-paginated patient lists, appointment month aggregates, versioned analytics/finance caches, queued ZIP/admin exports, Redis fail-closed). After closing §1–§12, remaining risk concentrates on **long clinical histories on interactive pages**, **uncapped patient-record PDF graphs on workers**, and a few **scheduler / finance / Livewire leftovers**.
 
-Highest leverage themes (status **2026-09-19**):
+Highest leverage themes (status **2026-09-19 second pass**):
 
-1. ✅ **Global in-memory patient-user candidate set** for Add Patient search — replaced with SQL-bounded directory search (no `system:patients_user_list`)
-2. ✅ **Analytics / inactive-patient pipelines that hydrate then filter in PHP** — SQL inactivity predicate + UI `LIMIT` / export full set
-3. ✅ **Analysis Livewire chart fan-out** — deferred `chartPayload`; summaries on first paint; clinical islands B1-gated (§6 ✅); sidebar badges 45s + COUNT cache (§7 ✅)
-4. ⚠️ **Cache versioning without key GC** (stale metric keys accumulate)
-5. ⚠️ **Infra defaults that fall back to DB for cache/session/queue** if Redis is not wired
+1. ✅ **Global in-memory patient-user candidate set** for Add Patient search — SQL-bounded directory search  
+2. ✅ **Analytics / inactive-patient pipelines that hydrate then filter in PHP** — SQL inactivity + UI `LIMIT`  
+3. ✅ **Analysis Livewire chart fan-out + clinical islands + badges** — deferred `chartPayload`, B1 mounts, 45s badge cache  
+4. ✅ **Infra Redis fail-closed** — prod/staging reject `database` cache/session/queue; distinct Redis DBs  
+5. ⚠️ **Unbounded case/session/portal hydrates** (§13–§14) — still full `get()` / eager trees on detail pages  
+6. ⚠️ **Patient-record PDF + fixed-time reminders + finance LIKE** (§15–§17) — worker/scheduler/finance cliffs  
 
 ---
 
@@ -36,10 +37,15 @@ Highest leverage themes (status **2026-09-19**):
 | Phone backfill fallbacks (`phone_normalized` null) | **Medium** | Unbackfilled rows | ⚠️ | Still `get()` then PHP match |
 | Injuries indexes for therapist analytics | **Medium** | Appointment/case volume | ✅ | `(therapist_id, status)` + `(therapist_id, injury_date, end_date)` |
 | Audit log time-range browsing | **Medium** | Log growth | ✅ | `audit_logs_created_at_index` |
-| Sync DomPDF paths (when hit on request) | **Medium** | Case/report size | ⚠️ partial | Physio exports queued ✅; admin/patient-portal sync ⚠️ |
-| Config defaults (`CACHE_STORE`/`SESSION`/`QUEUE` → database) | **Medium** | Misconfigured env | ⚠️ | No prod fail-closed |
-| Versioned cache bust (`Cache::increment`) | **Medium** | Write-heavy therapists | ⚠️ | Pattern unchanged |
-| Appointment calendar range loads | **Low–Medium** | Dense schedules | ✅ ok | Month aggregate healthy |
+| Sync DomPDF / multi-row Excel on HTTP | **Medium** | Case/report or roster size | ✅ | Physio + admin exports queued; case PDFs bounded (100 sessions / 50 form entries) |
+| Config defaults (`CACHE_STORE`/`SESSION`/`QUEUE` → redis) | **Medium** | Misconfigured env | ✅ | Prod/staging fail-closed + distinct Redis DBs |
+| Versioned cache bust (`Cache::increment`) | **Medium** | Write-heavy therapists | ✅ | Pattern kept; busts narrowed (sessions no longer orphan period keys) |
+| Case / portal session list hydrate | **High** | Sessions per case | ⚠️ NEW | `SessionRepository::listForCase` + portal case eager tree uncapped |
+| Patient-record PDF clinical graph | **High** | Cases × sessions × forms | ⚠️ NEW | Queued but uncapped; section flags do not trim query |
+| Fixed-time appointment reminders | **High** | Therapist count × every minute | ⚠️ NEW | PHP `reminder_time` filter; schedule every minute |
+| Finance session fees via `description LIKE` | **Medium** | Transaction volume | ⚠️ NEW | No `session_id` FK |
+| Admin Analytics Livewire chart arrays | **Medium** | Period changes | ⚠️ NEW | Physio deferred; admin still public series |
+| Appointment calendar range loads | **Low–Medium** | Dense schedules | ✅ ok | Month aggregate healthy; `getForRange` ≤ 62 days |
 | Patient / Admin list pages | **Low** | Roster growth | ✅ ok | Cursor/offset pagination present |
 
 ---
@@ -226,9 +232,9 @@ Highest leverage themes (status **2026-09-19**):
 
 ---
 
-### 9. Medium — Versioned cache bust leaves orphaned keys until TTL — ⚠️ OPEN (accepted pattern)
+### 9. Medium — Versioned cache bust leaves orphaned keys until TTL — ✅ CLOSED (discipline)
 
-**Status (2026-09-19):** ⚠️ Still `Cache::increment` on analytics / finance / patient-list busts. Correct for correctness; monitor store size.
+**Status (2026-09-19):** ✅ Kept `Cache::increment` versioning (accepted). ✅ Narrowed over-broad busts: patient updates only on `therapist_id`; injury updates only analytics columns; session writes no longer bump the analytics version (inactive list forgotten instead). ✅ Appointment + session observers clear inactive-patients key. ✅ Case list COUNT bust only when status changes. ⚠️ Prefer Redis in real deploys (compose already; prod fail-closed = §12).
 
 **Where**
 
@@ -240,64 +246,185 @@ Highest leverage themes (status **2026-09-19**):
 - Correct for correctness; each bust abandons prior version keys until TTL (analytics ~120s, inactive 300s, etc.)  
 - High write therapists (appointments/sessions) churn versions → temporary cache bloat, especially if `CACHE_STORE=database`  
 
-**Direction**
+**Done (2026-09-19)**
 
-- Prefer Redis + reasonable TTLs (already short)  
-- Avoid busting on every trivial touch if a metric does not depend on that write  
-- Monitor cache store size under load tests  
+- Avoid busting when the metric does not depend on the write (patient pin/notes; injury referral/notes; session → full analytics version)  
+- Explicit `forgetInactivePatientsCache` on appointment/session mutations  
+- Prefer Redis + short TTLs (unchanged); versioning pattern retained  
 
 ---
 
-### 10. Medium — Request-path PDF/Excel vs queued exports — ⚠️ partial
+### 10. Medium — Request-path PDF/Excel vs queued exports — ✅ CLOSED (2026-09-19)
 
-**Status (2026-09-19):** ✅ Physio ZIP/PDF/Excel go through `RequestPhysioExportAction` / exports queue. ⚠️ Admin patients Excel, admin analytics stream, contact CSV, and patient-portal case PDF remain sync on HTTP.
+**Status (2026-09-19):** ✅ Physio ZIP/PDF/Excel go through `RequestPhysioExportAction` / exports queue. ✅ Admin analytics CSV, patients Excel, and contact CSV go through `RequestAdminExportAction` / `GenerateAdminExportJob` (dedicated `exports` connection, R2 + notify when ready). ✅ Single-case PDFs stay sync but hydrate at most `CaseReportExportLimits::MAX_SESSIONS` (100) / `MAX_FORM_ENTRIES` (50).
 
 **Healthy**
 
 - Physio/Therapist ZIP exports: queued (`GeneratePhysioExportJob` / therapist export, dedicated `exports` connection, chunked patient processing, 1800s timeout)  
 - Analysis inactive-patient export goes through `RequestPhysioExportAction`  
+- Admin multi-row exports: queued (`GenerateAdminExportJob`), hard-capped at `AdminExportLimits::MAX_ROWS` (10_000)  
+- Case / patient-portal case PDFs: bounded session (+ form-entry) eager-loads  
 
 **Watch**
 
-- DomPDF/Excel actions (`ExportCaseReportAction`, income statement, appointment day/week/month, admin analytics stream) are CPU/memory heavy when invoked on the web request path  
-- Case report eager-loads sessions + form entries + answers (encrypted values) before PDF render  
+- DomPDF still CPU-heavy on workers for large-but-bounded case reports; raise queue memory if needed  
+- Prefer Redis for the `exports` connection (see §12)  
 
-**Direction**
+**Direction (done)**
 
 - Keep anything multi-patient or multi-chart on the exports queue  
-- For single case PDF, enforce max session/answer bounds or stream generation asynchronously if reports grow  
+- For single case PDF, enforce max session/answer bounds (async only if bounds prove insufficient)  
 
 ---
 
-### 11. Low–Medium — Other unbounded or growth-sensitive spots — ⚠️ partial
+### 11. Low–Medium — Other unbounded or growth-sensitive spots — ✅ CLOSED (2026-09-19)
 
-**Status (2026-09-19):** ✅ Dashboard uses limited follow-ups (6). ⚠️ `findAllPendingFollowUpsForTherapist()` still unbounded (batch mail only — OK if never called from UI).
+**Status (2026-09-19):** ✅ Dashboard follow-ups limited (6). ✅ Batch `findAllPendingFollowUpsForTherapist()` soft-capped (1 000) + architecture guard (no Filament/Livewire/HTTP). ✅ Contact UI paginates; export `listAll` requires a hard limit. ✅ Payment unbounded `listAll` removed (paginate-only). ✅ Discount plan lists soft-capped (200). ✅ `getForRange` rejects spans > 62 days. ✅ Dropdown search remains `LIMIT`-bounded. ⚠️ Leading-wildcard LIKE on large tables — mitigated by trigrams where present; **won’t rewrite** this pass.
 
-| Spot | Risk |
-|------|------|
-| `findAllPendingFollowUpsForTherapist()` (no limit) used by monthly neglected-cases command | OK as batch job; dangerous if ever called from UI |
-| `ContactSubmissionRepository` / payment repos returning `->get()` for filtered admin lists | Confirm all UI callers paginate |
-| `DiscountSubscriptionPlanRepository` / small catalogs `->get()` | Fine while catalogs stay tiny |
-| Appointment `getForRange` full hydrate | Fine for a week; avoid reusing for year-long ranges in UI |
-| `PatientRepository::searchDropdown` correlated subqueries ×3 per row | Bounded by `limit` (5) — acceptable |
-| LIKE `'%term%'` on phone / names in several admin searches | Mitigated where trigram indexes apply; leading-wildcard still costly on large tables |
+| Spot | Risk | Outcome |
+|------|------|---------|
+| `findAllPendingFollowUpsForTherapist()` | Batch mail only | Soft cap 1 000 + UI call-site guard |
+| Contact / payment admin lists | Unbounded `get()` | Contact paginates; payment `listAll` deleted; export requires limit |
+| `DiscountSubscriptionPlanRepository` | Tiny catalogs | Soft cap 200 |
+| Appointment `getForRange` | Year-long hydrate | Max 62 inclusive days |
+| Patient dropdown search | Correlated subqueries | Still `LIMIT`-bounded — OK |
+| LIKE `'%term%'` admin search | Leading wildcard | Trigram-mitigated; won’t-fix |
 
 ---
 
-### 12. Infra posture (broader ops view) — ⚠️ OPEN
+### 12. Infra posture (broader ops view) — ✅ CLOSED (2026-09-19)
 
-**Status (2026-09-19):** ⚠️ Config defaults still `database` / `sqlite`. `.env.example` documents Redis but there is **no** production fail-closed boot if drivers stay on database. `CheckDependencyHealth` only pings Redis when already configured as redis.
+**Status (2026-09-19):** ✅ Config defaults for cache/session/queue are `redis`. ✅ `AssertProductionInfraConfiguration` fail-closed on production/staging if any driver is not Redis or if `REDIS_DB` == `REDIS_CACHE_DB`. ✅ `CheckDependencyHealth` always pings Redis in production/staging. ✅ `.env.example` / compose / staging docs set `REDIS_DB=0`, `REDIS_CACHE_DB=1`.
 
 | Layer | `config` default | Compose / `.env.example` |
 |-------|------------------|---------------------------|
-| Cache | `database` | `redis` |
-| Session | `database` | `redis` |
-| Queue | `database` | `redis` |
+| Cache | `redis` | `redis` |
+| Session | `redis` | `redis` |
+| Queue | `redis` | `redis` |
+| Redis DBs | queue `0` / cache `1` | same (required distinct) |
 | DB | `sqlite` in config default | Postgres in real deploys |
 
-**Risk:** Any environment that boots on package defaults (or loses Redis) pushes cache, sessions, and jobs onto the primary DB — amplifying every issue above.
+**Risk (mitigated):** Misconfigured prod/staging cannot silently push cache, sessions, and jobs onto the primary DB — boot / health check throws.
 
-**Exports queue** is separated (`connection = exports`) — good isolation for heavy ZIP/PDF work **when workers are running**.
+**Exports queue** remains separated (`connection = exports`) — good isolation for heavy ZIP/PDF work **when workers are running**.
+
+---
+
+## Second-pass leftovers (2026-09-19) — after §1–§12
+
+Static re-scan of repositories, Filament pages, schedules, and export actions. Items below are **new open findings** (or still-open PERF overlaps). Do not re-open closed §1–§12.
+
+### 13. High — Physio case detail loads every session (full decrypt) — ⚠️ OPEN
+
+**Where:** `SessionRepository::listForCase()` → `PatientCaseDetail` sessions / pain chart.
+
+**Evidence:** `WorkoutSession::…->orderByDesc(…)->get()` with no `LIMIT`. Session casts encrypt `notes` / `feedback` / `treatment` / `progression_evaluation`, so list chrome decrypts unused clinical text.
+
+**Why it matters:** Cost scales with sessions-per-case on every Livewire touch of `$this->sessions`.
+
+**Direction:** Narrow `select()` for list/carousel; paginate or default last-N; ordinals via window SQL / running count.
+
+**Overlap:** security-performance **PERF-10**.
+
+---
+
+### 14. High — Patient portal case page hydrates full session tree — ⚠️ OPEN
+
+**Where:** `PatientPortalRepository::findInjuryForPortalCaseDetail()` → Patient `CaseDetail`.
+
+**Evidence:** Eager-loads all `workoutSessions` + `sessionExercises.exercise` + exercise `documents` with no cap. Sibling therapist-detail path can also load every injury’s sessions.
+
+**Why it matters:** Portal opens become full clinical-graph downloads as histories grow. Case-PDF bounds (§10) do **not** apply to interactive pages.
+
+**Direction:** Cap / paginate sessions (same spirit as `CaseReportExportLimits`); lazy-load exercise docs.
+
+**Overlap:** **PERF-10** (portal expansion).
+
+---
+
+### 15. High — Patient-record PDF still hydrates entire clinical graph — ⚠️ OPEN
+
+**Where:** `ExportPatientRecordAction::execute()` (queued via physio / therapist export jobs).
+
+**Evidence:** Unconditional `load([… injuries.workoutSessions.sessionExercises…, formEntries.answers…, documents …])` plus a second unbounded `FormEntry::…->get()`. Section flags do **not** trim the query. Case-report caps (§10) do not apply.
+
+**Why it matters:** Worker memory/CPU cliffs on long-history patients; long timeouts hide latency but not OOM.
+
+**Direction:** Load only requested sections; per-case chunking; hard caps + fail-soft.
+
+**Overlap:** **PERF-06**.
+
+---
+
+### 16. High — Fixed-time reminders: every minute + PHP `reminder_time` filter — ⚠️ OPEN (partial)
+
+**Where:** `routes/console.php` (`everyMinute`) → `QueueFixedTimeAppointmentRemindersAction`.
+
+**Evidence:** Loads fixed-time `TherapistProfile`s then `->filter(reminderTimeMatchesMinute)` in PHP. Appointment batch window SQL is already good; profile `reminder_time` is not.
+
+**Why it matters:** Scheduler + profile scan cost rises with therapist count × 1440 ticks/day.
+
+**Direction:** Match `reminder_time` in SQL to current HH:MM; index `(reminder_mode, reminder_time)`; partial index for unsent scheduled rows.
+
+**Overlap:** **PERF-04**.
+
+---
+
+### 17. Medium — Session fees matched via `description LIKE` — ⚠️ OPEN
+
+**Where:** `TransactionRepository::sumSessionPayments` / `sessionPaymentPaidFlagsByDates` → case/session payment UI + portal paid flags.
+
+**Evidence:** Pattern `Session fee — {name} — {date}%`; paid-flags may pluck all matching descriptions for a patient name prefix then PHP-match dates. Indexes are date/type-oriented, not description.
+
+**Why it matters:** Finance reads degrade with transaction volume; renames break matching.
+
+**Direction:** Structured `session_id` (or equivalent FK) + index; stop LIKE.
+
+**Overlap:** **PERF-12**.
+
+---
+
+### 18. Medium — Admin Analytics still dehydrates large public chart arrays — ⚠️ OPEN
+
+**Where:** `Filament\Admin\Pages\Analytics` (`summary`, `therapistGrowth`, `patientGrowth`, …) via `loadAnalytics()`.
+
+**Evidence:** Every period change assigns multiple `public array` series. Physio Analysis already deferred to `chartPayload` (§3 ✅); admin did not.
+
+**Why it matters:** Livewire re-serializes chart payloads on each filter interaction (admin-only, but cold + chatty).
+
+**Direction:** Mirror physio: summaries first; deferred single payload / JS JSON.
+
+**Overlap:** **PERF-09**.
+
+---
+
+### 19. Medium — Monthly neglected-cases mail is sync on the command path — ⚠️ OPEN
+
+**Where:** `MonthlyNeglectedCasesReportService::processTherapist` → `LaravelMonthlyNeglectedCasesMailer::send`.
+
+**Evidence:** Excel build + `Mail::to(…)->send(…)` inside `chunkById(100)` during the monthly command (not a per-therapist queued job). Follow-up fetch soft-capped at 1 000 (§11 ✅).
+
+**Why it matters:** One slow SMTP/therapist serializes the whole monthly run.
+
+**Direction:** Dispatch one queued job per therapist (Excel + mail on worker).
+
+**Overlap:** **PERF-13**.
+
+---
+
+### 20. Medium / Low — Hygiene leftovers — ⚠️ OPEN
+
+| Spot | Severity | Direction | Overlap |
+|------|----------|-----------|---------|
+| `FormEntryRepository::listForCase`, `InjuryDocumentRepository::listForCase`, template usage `->get()` then `count()` | Medium | Paginate / last-N; `COUNT(*)` for usage | PERF-10 |
+| `config/queue.php` `after_commit => false` (incl. `exports`) | Medium | Prefer `true` for mutating dispatches | PERF-16 |
+| `SESSION_ENCRYPT=false` default | Medium (ops/sec) | Enable in prod/staging | SEC hygiene |
+| `clean-livewire-tmp` `allFiles('livewire-tmp')` | Medium ops | Age-scoped / paged cleanup | PERF-15 |
+| `AppointmentRepository::visitNumbersFor` unbounded hydrate | Low–Medium | Windowed SQL or remove unused batch helper (UI uses `COUNT` today) | PERF-11 |
+| `ClearStaleDeviceFingerprintSessionsAction` every 15m | Low–Medium | Bound scan / SQL-only stale detect | — |
+| Phone digit typeahead therapist-scoped hydrate-then-filter | Low–Medium | Keep SQL-bounded; distinct from null-`phone_normalized` fallbacks | — |
+
+**Still intentionally deferred:** null-`phone_normalized` PHP fallbacks (§ heatmap / Phase 7) until production backfill verified.
 
 ---
 
@@ -331,8 +458,8 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ## Phased fix plan (edit this report as you complete)
 
-**Rule:** one phase ≈ one PR. Do Phases 0→4 in order for scale cliffs; 5–7 can follow. Mark ☐ → ✅ here when done (⚠️ = still open after 2026-09-19 re-verify).  
-**Overlap:** SEC tenant / Livewire PHI fixes live in `security-performance-broader-audit/[01]` — do not duplicate them here.
+**Rule:** one phase ≈ one PR. Do Phases 0→4 in order for scale cliffs; 5–7 landings done; **8–10 are the post-§12 leftovers**. Mark ☐ → ✅ here when done (⚠️ = still open after 2026-09-19 re-verify / second pass).  
+**Overlap:** SEC tenant / Livewire PHI fixes live in `security-performance-broader-audit/[01]` — do not duplicate them here. PERF IDs in §13–§20 map to that doc where noted.
 
 ### Tracker
 
@@ -340,12 +467,15 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 |------:|----------|-------|--------|
 | 0 | — | Measure baselines (search, Analysis, case detail) | ⚠️ |
 | 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ✅ |
-| 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ⚠️ |
+| 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ✅ |
 | 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ✅ |
 | 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ✅ |
 | 5 | §4 | Chunk / bulk broadcast notification writes | ✅ |
 | 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ✅ |
-| 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ⚠️ |
+| 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ⚠️ (phone only) |
+| 8 | §13, §14, §15 | Case/portal session caps + patient-record PDF graph | ⚠️ NEW |
+| 9 | §16, §17 | Reminder SQL + finance `session_id` | ⚠️ NEW |
+| 10 | §18–§20 | Admin charts, neglected mail queue, queue/session/tmp hygiene | ⚠️ NEW |
 
 ---
 
@@ -378,16 +508,17 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 2 — Redis fail-closed for prod infra (§12) ⚠️
+### Phase 2 — Redis fail-closed for prod infra (§12) ✅
 
 **Goal:** Misconfigured env cannot silently push cache/session/queue onto the primary DB.
 
-**Do**
-1. Deploy / boot check: fail or loudly alert if `CACHE_STORE` / `SESSION_DRIVER` / `QUEUE_CONNECTION` are `database` in production.
-2. Distinct Redis DBs for cache vs queue (document in `.env.example`).
-3. Keep exports on dedicated `exports` connection + workers.
+**Done (2026-09-19)**
+1. `AssertProductionInfraConfiguration` on boot + health: production/staging require Redis for cache/session/queue and distinct `REDIS_DB` / `REDIS_CACHE_DB`.
+2. Config defaults: cache/session/queue → `redis`; cache Redis DB default `1`.
+3. `.env.example`, compose prod/staging/local, staging docs document Redis DB split.
+4. `CheckDependencyHealth` always pings Redis in production/staging.
 
-**Verify:** staging boot with Redis missing fails closed (or alert fires).
+**Verify:** staging/prod boot with `CACHE_STORE=database` or shared Redis DB fails closed; health check fails if Redis unreachable.
 
 ---
 
@@ -458,20 +589,64 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 |------|------|--------|
 | `audit_logs(created_at)` index | Admin activity UI / since-counts | ✅ |
 | Phone `phone_normalized` null PHP fallbacks | Remove after backfill verified | ⚠️ |
-| Request-path DomPDF/Excel | Bounds / async if case reports grow; keep multi-patient on exports queue | ⚠️ (physio queued ✅; admin/contact sync ⚠️) |
-| Versioned cache churn | Prefer Redis; avoid busting metrics that don’t depend on the write | ⚠️ |
-| Unbounded `listAll` / pending follow-ups | Confirm UI never calls them; keep batch-only | ⚠️ (UI uses limit 6 ✅) |
+| Request-path DomPDF/Excel | Bounds / async if case reports grow; keep multi-patient on exports queue | ✅ (admin queued + case PDF bounds) |
+| Versioned cache churn | Prefer Redis; avoid busting metrics that don’t depend on the write | ✅ (busts narrowed; Redis = §12) |
+| Unbounded `listAll` / pending follow-ups | Confirm UI never calls them; keep batch-only | ✅ (caps + call-site guard; payment listAll removed) |
 | Memoize case/patient computed loads | Cut case-detail query multiplication | ✅ (`RequestMemo` + exists guard) |
 
-**Done when:** each row ✅ or **Won’t fix** with one-line reason.
+**Done when:** phone row ✅ or **Won’t fix** with one-line reason after backfill verified.
+
+---
+
+### Phase 8 — Clinical history hydrate bounds (§13–§15) ⚠️ NEW
+
+**Goal:** Interactive case/portal pages and patient-record PDFs stop loading unbounded session/form graphs.
+
+**Touch:** `SessionRepository::listForCase`, `PatientPortalRepository::findInjuryForPortalCaseDetail`, `ExportPatientRecordAction`; related Filament/Livewire consumers.
+
+**Do**
+1. Narrow session list `select()`; paginate or last-N for physio case chrome + pain chart.
+2. Cap / lazy-load portal case session + exercise document tree.
+3. Patient-record PDF: load only requested sections; chunk per case; hard caps + fail-soft (PERF-06).
+
+**Verify:** Case with 200+ sessions does not hydrate all encrypted note columns for list chrome; patient-record job memory stays bounded.
+
+---
+
+### Phase 9 — Reminders SQL + finance session FK (§16–§17) ⚠️ NEW
+
+**Goal:** Kill every-minute PHP profile filter and description-LIKE session fee matching.
+
+**Touch:** `QueueFixedTimeAppointmentRemindersAction`, `routes/console.php`, `TransactionRepository`, payment UI/portal paid-flag callers.
+
+**Do**
+1. Filter `reminder_time` in SQL; index `(reminder_mode, reminder_time)`; tighten unsent appointment indexes (PERF-04).
+2. Add structured `session_id` (or equivalent) on session-fee transactions; stop `description LIKE` (PERF-12).
+
+**Verify:** Reminder command does not `filter()` profiles in PHP; EXPLAIN session-fee lookups use FK/index.
+
+---
+
+### Phase 10 — Admin charts + mail/queue hygiene (§18–§20) ⚠️ NEW
+
+**Goal:** Shrink admin Livewire chart fan-out; stop sync monthly mail; close queue/tmp footguns.
+
+**Do**
+1. Admin Analytics: mirror physio deferred `chartPayload` / JS JSON (PERF-09).
+2. Queue one neglected-cases job per therapist (PERF-13).
+3. `after_commit => true` on mutating queue connections; consider `SESSION_ENCRYPT` in prod/staging (PERF-16).
+4. Livewire tmp cleanup without full `allFiles` materialization (PERF-15).
+5. Bound or remove `visitNumbersFor` hydrate; `COUNT(*)` for template usage; optional device-fingerprint scan bound.
+
+**Verify:** Admin analytics Livewire payload smaller on period change; monthly command only dispatches jobs; queue config shows `after_commit` true for redis/exports.
 
 ---
 
 ## Out of scope / not claimed
 
 - No production metrics were collected in this pass  
-- No comparison to earlier checkpoint docs (original); **2026-09-19** re-verify compared code to this document only  
-- No code changes shipped with this audit  
+- No comparison to earlier checkpoint docs (original); **2026-09-19** re-verify + second pass compared code to this document only  
+- Second pass added §13–§20 / Phases 8–10 as **documentation + backlog** (no code changes in that pass)  
 - Security authorization issues are out of scope except where they force wider queries (e.g. global patient search by design)
 
 ---
@@ -497,10 +672,21 @@ app/Domains/Notifications/Actions/BroadcastNotificationAction.php
 app/Domains/Notifications/Jobs/BroadcastNotificationsJob.php
 app/Livewire/NotificationBadge.php
 app/Domains/Exports/Jobs/GeneratePhysioExportJob.php
-app/Domains/Exports/Actions/GenerateTherapistExportAction.php
+app/Domains/Exports/Jobs/GenerateAdminExportJob.php
+app/Domains/Exports/Actions/RequestAdminExportAction.php
 app/Domains/Patients/Actions/ExportCaseReportAction.php
 app/Http/Controllers/Exports/AdminExportController.php
-app/Http/Controllers/Exports/PhysioExportController.php
+database/migrations/2026_09_19_000005_create_admin_export_requests_table.php
+app/Core/Bootstrap/AssertProductionInfraConfiguration.php
+app/Domains/Sessions/Repositories/SessionRepository.php  # listForCase uncapped
+app/Domains/PatientPortal/Repositories/PatientPortalRepository.php  # portal case session tree
+app/Domains/Patients/Actions/ExportPatientRecordAction.php  # full clinical graph
+app/Domains/Appointments/Actions/QueueFixedTimeAppointmentRemindersAction.php
+app/Domains/Finance/Repositories/TransactionRepository.php  # session fee LIKE
+app/Filament/Admin/Pages/Analytics.php  # public chart arrays
+app/Domains/Patients/Services/MonthlyNeglectedCasesReportService.php
+config/queue.php  # after_commit
+routes/console.php  # clean-livewire-tmp allFiles
 config/cache.php / config/queue.php / config/session.php
 database/migrations/2026_04_29_000033_create_appointment_schedules_table.php
 database/migrations/2026_04_29_000013_create_injuries_table.php

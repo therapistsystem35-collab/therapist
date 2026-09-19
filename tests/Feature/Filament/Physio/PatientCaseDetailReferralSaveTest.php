@@ -293,10 +293,11 @@ it('renders reason for referral and activities with shared referral edit actions
 
     $html = $component->html();
 
+    // Card label + preview title on the page; modal copy lives on PatientCaseFieldModals.
     expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(1)
         ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(1)
         ->and(substr_count($html, 'aria-label="Edit activities"'))->toBe(1)
-        ->and(substr_count($html, 'Reason for Referral'))->toBe(3);
+        ->and(substr_count($html, 'Reason for Referral'))->toBe(2);
 });
 
 it('renders referral and assessment labels plus one merged referral modal group with all 8 fields', function (): void {
@@ -323,7 +324,7 @@ it('renders referral and assessment labels plus one merged referral modal group 
 
     $html = $component->html();
 
-    expect(substr_count($html, 'Reason for Referral'))->toBe(3);
+    expect(substr_count($html, 'Reason for Referral'))->toBe(2);
 
     $component
         ->assertSee('Reason for Referral')
@@ -331,7 +332,9 @@ it('renders referral and assessment labels plus one merged referral modal group 
             'Reason for Referral',
             'Activities',
             'Assessment templates',
-        ])
+        ]);
+
+    Livewire::test(PatientCaseFieldModals::class, caseDetailReferralFieldModalsParams($patient, $case))
         ->assertSeeHtmlInOrder([
             'Referred by Dr.',
             'Date of referral',

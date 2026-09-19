@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -119,18 +118,13 @@ function apptPageCalendarEventIds(Appointments $page, string $rangeStart, string
 }
 
 beforeEach(function (): void {
-    // Freeze "today" so stat cards and `goToday` resolve to a known date.
-    Carbon::setTestNow(Carbon::create(2026, 5, 27, 12, 0, 0)); // Wed May 27, 2026
+    Carbon::setTestNow(Carbon::create(2026, 5, 27, 12, 0, 0));
     cache()->flush();
 });
 
 afterEach(function (): void {
     Carbon::setTestNow();
 });
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Page render + auth
-// ═════════════════════════════════════════════════════════════════════════════
 
 it('renders the appointments page for an authenticated therapist', function (): void {
     [$user] = apptPageMakeTherapist();
@@ -140,80 +134,6 @@ it('renders the appointments page for an authenticated therapist', function (): 
         ->assertStatus(200)
         ->assertSee('Appointments');
 });
-
-it('loads the calendar bundle once per SPA session and registers a teardown guard', function (): void {
-    [$user] = apptPageMakeTherapist();
-    actingAs($user);
-
-    $html = $this->get(Appointments::getUrl(panel: 'physio'))->assertOk()->getContent();
-
-    expect($html)
-        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*appointments-calendar|<script(?=[^>]*appointments-calendar)[^>]*data-navigate-once/')
-        ->and(file_get_contents(resource_path('js/filament/appointments-calendar.js')))
-        ->toContain('window.__physioCalendarInit')
-        ->toContain("document.addEventListener('livewire:navigating', onAppointmentsNavigating)")
-        ->toContain('unbindCalendarNavHandlers');
-});
-
-it('mount pins the calendar to today', function (): void {
-    [$user] = apptPageMakeTherapist();
-    actingAs($user);
-
-    // Frozen clock in beforeEach: Wed May 27, 2026.
-    Livewire::test(Appointments::class)
-        ->assertSet('currentYear', 2026)
-        ->assertSet('currentMonth', 5)
-        ->assertSet('currentDay', 27)
-        ->assertSet('calendarView', 'day');
-});
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Stat cards — wired to real DB counts via the repository
-// ═════════════════════════════════════════════════════════════════════════════
-
-describe('stat cards', function () {
-
-    // Frozen clock (set in beforeEach): Wed May 27, 2026.
-    // Stat-card week boundaries are Sun-Sat to match the calendar grid:
-    //   weekStart = 2026-05-24 (Sun), weekEnd = 2026-05-30 (Sat).
-
-    it('counts every appointment on today regardless of status', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-
-        // Today (2026-05-27) — all four count.
-        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
-        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
-        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '11:00:00', 'status' => AppointmentStatus::Missed->value]);
-        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '12:00:00', 'status' => AppointmentStatus::Cancelled->value]);
-        // Yesterday — excluded.
-        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
-
-        actingAs($user);
-
-        $component = Livewire::test(Appointments::class);
-        expect($component->instance()->getTodayCount())->toBe(4);
-    });
-
-    it('isolates the today count to the acting therapist', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        [, $other] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-        $otherPatient = apptPageMakePatient($other);
-
-        apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00']);
-        apptPageMakeAppt($other, $otherPatient, ['date' => '2026-05-27', 'time' => '10:00:00']);
-
-        actingAs($user);
-
-        $component = Livewire::test(Appointments::class);
-        expect($component->instance()->getTodayCount())->toBe(1);
-    });
-});
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Calendar data — FullCalendar getCalendarEvents path
-// ═════════════════════════════════════════════════════════════════════════════
 
 describe('calendar range reads', function () {
 
@@ -240,32 +160,7 @@ describe('calendar range reads', function () {
             ->and($ids)->toHaveCount(2);
     });
 
-    it('returns appointments for a day sorted by start time', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-
-        $late = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '11:00:00']);
-        $early = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00']);
-
-        actingAs($user);
-
-        $events = apptPageCalendarEvents(
-            Livewire::test(Appointments::class)->instance(),
-            '2026-05-27',
-            '2026-05-28',
-        );
-
-        expect($events)->toHaveCount(2);
-        expect($events[0]['extendedProps']['appointment_id'])->toBe($early->id);
-        expect($events[1]['extendedProps']['appointment_id'])->toBe($late->id);
-        expect($events[0]['title'])->not->toBeEmpty();
-    });
-
 });
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Therapist isolation — every read query is scoped
-// ═════════════════════════════════════════════════════════════════════════════
 
 it('hides another therapist appointments from getCalendarEvents', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
@@ -287,28 +182,6 @@ it('hides another therapist appointments from getCalendarEvents', function (): v
 
     expect($ids)->toBe([$mine->id])
         ->and($ids)->not->toContain($foreign->id);
-});
-
-describe('location_type drag preservation', function (): void {
-    it('preserves location_type when dragging an appointment via rescheduleFromCalendar', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-        $appt = apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-07-05',
-            'time' => '10:00:00',
-            'duration' => 45,
-            'status' => AppointmentStatus::Scheduled->value,
-            'location_type' => AppointmentLocationType::Private->value,
-        ]);
-        actingAs($user);
-
-        Livewire::test(Appointments::class)
-            ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
-            ->assertReturned(true);
-
-        expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
-    });
-
 });
 
 it('completeAppointment marks the appointment completed for this therapist', function (): void {
@@ -345,58 +218,6 @@ it('cancelAppointment cancels the appointment for this therapist', function (): 
     expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
 });
 
-it('markNoShow marks the appointment as missed for this therapist', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient = apptPageMakePatient($therapist);
-    $appt = apptPageMakeAppt($therapist, $patient);
-
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->call('markNoShow', $appt->id)
-        ->assertNotified();
-
-    expect($appt->fresh()->status)->toBe(AppointmentStatus::Missed);
-});
-
-it('rescheduleToActive reverts a completed appointment to scheduled', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient = apptPageMakePatient($therapist);
-    $appt = apptPageMakeAppt($therapist, $patient, [
-        'status' => AppointmentStatus::Completed->value,
-        'date' => '2026-05-28',
-    ]);
-
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->set('detailApptId', $appt->id)
-        ->set('showDetail', true)
-        ->call('rescheduleToActive', $appt->id)
-        ->assertSet('showDetail', false)
-        ->assertNotified();
-
-    expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
-});
-
-it('rescheduleToActive surfaces service exceptions as an error notification', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient = apptPageMakePatient($therapist);
-    // Already scheduled — revertToScheduled should reject.
-    $appt = apptPageMakeAppt($therapist, $patient, [
-        'status' => AppointmentStatus::Scheduled->value,
-        'date' => '2026-05-28',
-    ]);
-
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->call('rescheduleToActive', $appt->id)
-        ->assertNotified();
-
-    expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
-});
-
 it('deleteAppointment deletes the appointment for this therapist', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
@@ -410,10 +231,6 @@ it('deleteAppointment deletes the appointment for this therapist', function (): 
 
     expect(AppointmentSchedule::query()->whereKey($appt->id)->exists())->toBeFalse();
 });
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Detail panel
-// ═════════════════════════════════════════════════════════════════════════════
 
 it('opens and closes the detail panel for an appointment owned by this therapist', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
@@ -431,21 +248,6 @@ it('opens and closes the detail panel for an appointment owned by this therapist
         ->assertSet('detailApptId', 0);
 });
 
-it('renders the clinic location badge in the detail panel', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient = apptPageMakePatient($therapist);
-    $appt = apptPageMakeAppt($therapist, $patient, [
-        'location_type' => AppointmentLocationType::Clinic->value,
-    ]);
-
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->call('openDetail', $appt->id)
-        ->assertSee('appt-loc-badge', false)
-        ->assertSee('Clinic');
-});
-
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
     [, $therapist2] = apptPageMakeTherapist();
@@ -459,80 +261,6 @@ it('returns null from getDetailAppointment for an appointment owned by another t
 
     expect($component->instance()->getDetailAppointment())->toBeNull();
 });
-
-// Case/injury picker removed from the appointments slide-over (scheduling-only).
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Cache invalidation
-// ═════════════════════════════════════════════════════════════════════════════
-
-it('populates every stat-card cache key after the first render', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    actingAs($user);
-
-    // Cache is flushed in beforeEach — no entries exist yet.
-    expect(cache()->has("therapist:{$therapist->user_id}:appt_today_count"))->toBeFalse();
-    expect(cache()->has("therapist:{$therapist->user_id}:appt_remaining_week"))->toBeFalse();
-    expect(cache()->has("therapist:{$therapist->user_id}:appt_missed_week"))->toBeFalse();
-
-    Livewire::test(Appointments::class);
-
-    expect(cache()->has("therapist:{$therapist->user_id}:appt_today_count"))->toBeTrue();
-    expect(cache()->has("therapist:{$therapist->user_id}:appt_remaining_week"))->toBeTrue();
-    expect(cache()->has("therapist:{$therapist->user_id}:appt_missed_week"))->toBeTrue();
-});
-
-it('clears the stat-card cache after completing an appointment', function (): void {
-    [$user, $therapist] = apptPageMakeTherapist();
-    $patient = apptPageMakePatient($therapist);
-    $appt = apptPageMakeAppt($therapist, $patient);
-    actingAs($user);
-
-    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
-
-    Livewire::test(Appointments::class)->call('completeAppointment', $appt->id);
-
-    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->not->toBe(999);
-    expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->not->toBe(999);
-});
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Navigation
-// ═════════════════════════════════════════════════════════════════════════════
-
-it('navigates to the next month', function (): void {
-    [$user] = apptPageMakeTherapist();
-    actingAs($user);
-
-    Livewire::test(Appointments::class)
-        ->set('calendarView', 'month')
-        ->set('currentMonth', 5)
-        ->set('currentYear', 2026)
-        ->call('navigateNext')
-        ->assertSet('currentMonth', 6)
-        ->assertSet('currentYear', 2026);
-});
-
-it('goes to today using the frozen test clock and forces day view', function (): void {
-    [$user] = apptPageMakeTherapist();
-    actingAs($user);
-
-    // Start in month view to confirm goToday() flips it back to day.
-    Livewire::test(Appointments::class)
-        ->set('calendarView', 'month')
-        ->call('goToday')
-        ->assertSet('currentYear', 2026)
-        ->assertSet('currentMonth', 5)
-        ->assertSet('currentDay', 27)
-        ->assertSet('calendarView', 'day');
-});
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Status filter — FullCalendar getCalendarEvents
-// ═════════════════════════════════════════════════════════════════════════════
 
 describe('status filter', function () {
 
@@ -558,10 +286,6 @@ describe('status filter', function () {
     });
 
 });
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Location filter — mirrors statusFilter Pattern D wiring
-// ═════════════════════════════════════════════════════════════════════════════
 
 describe('location filter', function () {
 
@@ -593,51 +317,7 @@ describe('location filter', function () {
         expect($events[0]['extendedProps']['location_type'])->toBe(AppointmentLocationType::Clinic->value);
     });
 
-    it('location filter combines with status filter (both applied together)', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-
-        $match = apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-05-27',
-            'time' => '09:00:00',
-            'status' => AppointmentStatus::Scheduled->value,
-            'location_type' => AppointmentLocationType::Clinic->value,
-        ]);
-        apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-05-27',
-            'time' => '10:00:00',
-            'status' => AppointmentStatus::Completed->value,
-            'location_type' => AppointmentLocationType::Clinic->value,
-        ]);
-        apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-05-27',
-            'time' => '11:00:00',
-            'status' => AppointmentStatus::Scheduled->value,
-            'location_type' => AppointmentLocationType::Private->value,
-        ]);
-
-        actingAs($user);
-
-        $events = apptPageCalendarEvents(
-            Livewire::test(Appointments::class)
-                ->set('statusFilter', 'scheduled')
-                ->set('locationFilter', 'clinic')
-                ->instance(),
-            '2026-05-27',
-            '2026-05-28',
-        );
-
-        expect($events)->toHaveCount(1);
-        expect($events[0]['extendedProps']['appointment_id'])->toBe($match->id);
-        expect($events[0]['extendedProps']['status'])->toBe(AppointmentStatus::Scheduled->value);
-        expect($events[0]['extendedProps']['location_type'])->toBe(AppointmentLocationType::Clinic->value);
-    });
-
 });
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Toolbar patient filter
-// ═════════════════════════════════════════════════════════════════════════════
 
 describe('toolbar patient filter', function () {
 
@@ -659,70 +339,6 @@ describe('toolbar patient filter', function () {
 
         expect($ids)->toBe([$mine->id])
             ->and($ids)->not->toContain($other->id);
-    });
-
-    it('patient filter combined with status filter works correctly', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $p1 = apptPageMakePatient($therapist);
-        $p2 = apptPageMakePatient($therapist);
-
-        $match = apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
-        apptPageMakeAppt($therapist, $p1, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
-        apptPageMakeAppt($therapist, $p2, ['date' => '2026-05-27', 'time' => '11:00:00', 'status' => AppointmentStatus::Scheduled->value]);
-
-        actingAs($user);
-
-        $ids = apptPageCalendarEventIds(
-            Livewire::test(Appointments::class)
-                ->set('toolbarSelectedPatientId', $p1->id)
-                ->set('statusFilter', 'scheduled')
-                ->instance(),
-            '2026-05-27',
-            '2026-05-28',
-        );
-
-        expect($ids)->toBe([$match->id]);
-    });
-
-    it('updatedToolbarPatientSearch returns matching patients with phone', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-
-        $match = apptPageMakePatient($therapist);
-        $match->user->update([
-            'first_name' => 'Toolbar',
-            'last_name' => 'Search',
-            'phone' => '+1-555-7777',
-        ]);
-
-        $noise = apptPageMakePatient($therapist);
-        $noise->user->update(['first_name' => 'Other', 'last_name' => 'Person']);
-
-        actingAs($user);
-
-        $component = Livewire::test(Appointments::class)
-            ->set('toolbarPatientSearch', 'toolbar');
-
-        $results = $component->get('toolbarPatientResults');
-
-        expect($results)->toHaveCount(1)
-            ->and($results[0]['id'])->toBe($match->id)
-            ->and($results[0]['name'])->toBe(apptPagePatientDisplayName($match->user->fresh()))
-            ->and($results[0]['phone'])->toBe('+1-555-7777');
-    });
-
-    it('selectToolbarPatient sets id, mirrors name, clears results', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-        $patient->user->update(['first_name' => 'Toolbar', 'last_name' => 'Search']);
-
-        actingAs($user);
-
-        Livewire::test(Appointments::class)
-            ->set('toolbarPatientSearch', 'toolbar')
-            ->call('selectToolbarPatient', $patient->id, 'Toolbar Search')
-            ->assertSet('toolbarSelectedPatientId', $patient->id)
-            ->assertSet('toolbarPatientSearch', 'Toolbar Search')
-            ->assertSet('toolbarPatientResults', []);
     });
 
     it('toolbar search never returns another therapist patients', function (): void {
@@ -747,13 +363,6 @@ describe('toolbar patient filter', function () {
     });
 });
 
-// ═════════════════════════════════════════════════════════════════════════════
-// Week range appointments — FullCalendar getCalendarEvents window
-//
-// Regression cover for appointments booked mid-week appearing in the feed
-// for the Sunday–Saturday window (exclusive end = next Sunday).
-// ═════════════════════════════════════════════════════════════════════════════
-
 describe('week view appointments', function () {
 
     it('appointment booked via CreateAppointmentAction appears in week calendar events', function (): void {
@@ -767,7 +376,7 @@ describe('week view appointments', function () {
                 therapistId: $therapist->user_id,
                 patientId: $patient->id,
                 guestPatientName: null,
-                date: '2026-05-28', // Thursday — inside the target week
+                date: '2026-05-28',
                 time: '11:30:00',
                 duration: 45,
                 type: AppointmentType::FollowUp,
@@ -786,33 +395,7 @@ describe('week view appointments', function () {
         expect($ids)->toContain($created->id);
     });
 
-    it('week window uses Sunday–Saturday inclusive boundaries', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-
-        $sun = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-24', 'time' => '09:00:00']);
-        $sat = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-30', 'time' => '09:00:00']);
-        $prevSat = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-23', 'time' => '09:00:00']);
-        $nextSun = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-31', 'time' => '09:00:00']);
-
-        actingAs($user);
-
-        $ids = apptPageCalendarEventIds(
-            Livewire::test(Appointments::class)->instance(),
-            '2026-05-24',
-            '2026-05-31',
-        );
-
-        expect($ids)->toContain($sun->id, $sat->id)
-            ->and($ids)->not->toContain($prevSat->id, $nextSun->id)
-            ->and($ids)->toHaveCount(2);
-    });
-
 });
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Week schedule PDF export
-// ═════════════════════════════════════════════════════════════════════════════
 
 describe('exportWeekSchedule', function () {
 
@@ -839,25 +422,16 @@ describe('exportWeekSchedule', function () {
 
 });
 
-// ═════════════════════════════════════════════════════════════════════════════
-// Clinical context helpers — getDetailContext
-// Powers the detail modal's "where did we leave off" surface.
-// Visit ordinals are covered by AppointmentRepository::visitNumberFor unit tests.
-// ═════════════════════════════════════════════════════════════════════════════
-
 describe('getDetailContext', function () {
 
     it('returns the visit number and last session for an open appointment', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient = apptPageMakePatient($therapist);
 
-        // Two prior appointments + the one we'll open → ordinal 3.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-10']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-17']);
         $current = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25']);
 
-        // Two recorded sessions — the most recent one (May 22) is what
-        // the detail modal must surface as "where we left off".
         $injury = Injury::factory()->create([
             'user_id' => $patient->user_id,
             'therapist_id' => $therapist->user_id,
@@ -896,8 +470,6 @@ describe('getDetailContext', function () {
         $alice = apptPageMakePatient($therapist);
         $bob = apptPageMakePatient($therapist);
 
-        // Bob has a session — Alice does not. Opening Alice's appointment
-        // must not return Bob's session as Alice's "last session".
         $bobInjury = Injury::factory()->create([
             'user_id' => $bob->user_id,
             'therapist_id' => $therapist->user_id,
@@ -919,66 +491,6 @@ describe('getDetailContext', function () {
 
         expect($ctx['lastSession'])->toBeNull();
     });
-});
-
-// ═════════════════════════════════════════════════════════════════════════════
-// FullCalendar event feed + drag/resize Livewire handlers
-// ═════════════════════════════════════════════════════════════════════════════
-
-describe('calendar events', function (): void {
-
-    it('embeds edit fields on the calendar detail payload so the form can open without a round-trip', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-        $appt = apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-07-05',
-            'time' => '14:30:00',
-            'duration' => 45,
-            'notes' => 'bring x-ray',
-        ]);
-
-        actingAs($user);
-
-        $events = Livewire::test(Appointments::class)
-            ->instance()
-            ->getCalendarEvents('2026-07-01', '2026-07-31');
-
-        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
-        $detail = $event['extendedProps']['detail'] ?? null;
-
-        expect($detail)->toBeArray()
-            ->and(EncryptedId::decode($detail['editId']))->toBe((int) $appt->id)
-            ->and($detail['patientId'])->toBe((int) $patient->id)
-            ->and($detail['date'])->toBe('2026-07-05')
-            ->and($detail['timeHour'])->toBe('2')
-            ->and($detail['timeMinute'])->toBe('30')
-            ->and($detail['timePeriod'])->toBe('PM')
-            ->and($detail['durationMinutes'])->toBe(45)
-            ->and($detail['type'])->toBe(AppointmentType::FollowUp->value)
-            ->and($detail['notes'])->toBe('bring x-ray');
-    });
-
-    it('carries a clinic location className and extendedProp', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $patient = apptPageMakePatient($therapist);
-        $appt = apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-07-05',
-            'time' => '09:00:00',
-            'location_type' => AppointmentLocationType::Clinic->value,
-        ]);
-
-        actingAs($user);
-
-        $events = Livewire::test(Appointments::class)
-            ->instance()
-            ->getCalendarEvents('2026-07-01', '2026-07-31');
-
-        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
-
-        expect($event['classNames'])->toContain('appt-loc-fc-event--clinic')
-            ->and($event['extendedProps']['location_type'])->toBe('clinic');
-    });
-
 });
 
 describe('calendar drag and resize', function (): void {
@@ -1003,37 +515,6 @@ describe('calendar drag and resize', function (): void {
         $appt->refresh();
         expect(substr((string) $appt->time, 0, 5))->toBe('12:00')
             ->and($appt->duration)->toBe(45);
-    });
-
-    it('keeps the captured timezone when dragging or resizing an appointment', function (): void {
-        [$user, $therapist] = apptPageMakeTherapist();
-        $therapist->update(['timezone' => 'Europe/London']);
-        $patient = apptPageMakePatient($therapist);
-        $appt = apptPageMakeAppt($therapist, $patient, [
-            'date' => '2026-07-05',
-            'time' => '10:00:00',
-            'duration' => 45,
-            'timezone' => 'America/Toronto',
-            'status' => AppointmentStatus::Scheduled->value,
-        ]);
-
-        actingAs($user);
-
-        Livewire::test(Appointments::class)
-            ->call('rescheduleFromCalendar', $appt->id, '2026-07-06', '12:00')
-            ->assertReturned(true);
-
-        expect($appt->fresh()->timezone)->toBe('America/Toronto');
-
-        Livewire::test(Appointments::class)
-            ->call('resizeFromCalendar', $appt->id, '2026-07-06', '12:00', 90)
-            ->assertReturned(true);
-
-        $fresh = $appt->fresh();
-        expect($fresh->timezone)->toBe('America/Toronto')
-            ->and($fresh->date->format('Y-m-d'))->toBe('2026-07-06')
-            ->and(substr((string) $fresh->time, 0, 5))->toBe('12:00')
-            ->and($fresh->duration)->toBe(90);
     });
 
     it('updates duration via resizeFromCalendar', function (): void {

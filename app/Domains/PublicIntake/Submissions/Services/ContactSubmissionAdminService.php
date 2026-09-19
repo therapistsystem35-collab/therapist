@@ -53,10 +53,10 @@ final class ContactSubmissionAdminService
     }
 
     /** @return Collection<int, array<string, mixed>> */
-    public function listAll(ContactSubmissionFilterData $filters): Collection
+    public function listAll(ContactSubmissionFilterData $filters, int $limit): Collection
     {
         return $this->repository
-            ->listAll($filters)
+            ->listAll($filters, $limit)
             ->map(static fn (ContactSubmission $submission): array => ContactSubmissionRowPresenter::present($submission));
     }
 

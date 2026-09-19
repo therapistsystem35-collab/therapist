@@ -90,16 +90,16 @@
         </div>
 
         <div class="admin-analytics__toolbar-actions">
-            <a
-                href="{{ route('filament.admin.exports.analytics', array_filter([
+            <x-physio.export-form
+                route="filament.admin.exports.analytics"
+                :fields="array_filter([
                     'period' => $period,
                     'date_from' => $dateFrom !== '' ? $dateFrom : null,
                     'date_to' => $dateTo !== '' ? $dateTo : null,
-                ])) }}"
-                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-            >
-                <span class="pcd-btn__label">Export CSV</span>
-            </a>
+                ])"
+                button-class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                label="Export CSV"
+            />
         </div>
     </section>
 

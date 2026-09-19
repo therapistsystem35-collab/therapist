@@ -24,6 +24,12 @@ final class ActivityDescriptionResolver
         return match ($action) {
             'admin.analytics_exported' => "{$actor} exported admin analytics".($this->value($new, 'format') !== null ? ' as '.$this->value($new, 'format') : '').'.',
             'admin.broadcast_notification_sent' => $this->broadcastDescription($actor, $new),
+            'admin.contact_submissions_exported' => "{$actor} exported contact submissions.",
+            'admin.export_downloaded' => "{$actor} downloaded an admin export.",
+            'admin.export_expired' => 'An admin export expired.',
+            'admin.export_expire_failed' => 'Failed to delete R2 object while expiring an admin export.',
+            'admin.export_failed' => 'An admin export failed.',
+            'admin.export_requested' => "{$actor} requested an admin export.",
             'admin.user_created' => "{$actor} created admin {$target}.",
             'admin.user_updated' => "{$actor} updated admin {$target}".$this->changedFieldsSuffix($old, $new).'.',
             'appointment.datetime.changed' => $this->appointmentDatetimeDescription($actor, $target, $old, $new),

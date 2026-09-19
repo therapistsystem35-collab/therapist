@@ -558,6 +558,10 @@ class PatientCaseDetail extends Page
 
     public function openPainMapModal(): void
     {
+        if ($this->showPainMapModal) {
+            return;
+        }
+
         $case = $this->case;
         if ($case === null) {
             return;

@@ -137,6 +137,26 @@ describe('getForRange', function () {
         expect($result->first()->therapist_id)->toBe($t1->user_id);
     });
 
+    it('rejects ranges longer than MAX_RANGE_DAYS', function () {
+        [$t] = repoMakeTherapist();
+
+        expect(fn () => $this->repo->getForRange(
+            $t->user_id,
+            '2026-01-01',
+            '2026-03-15',
+        ))->toThrow(InvalidArgumentException::class);
+    });
+
+    it('allows a full calendar month within MAX_RANGE_DAYS', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        repoMakeAppt($t, $p, ['date' => '2026-01-15']);
+
+        $result = $this->repo->getForRange($t->user_id, '2026-01-01', '2026-01-31');
+
+        expect($result)->toHaveCount(1);
+    });
+
     it('eager loads patient user name and injury title', function () {
         [$t, $therapistUser] = repoMakeTherapist();
         $p = repoMakePatient($t);

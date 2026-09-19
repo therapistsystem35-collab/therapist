@@ -1,5 +1,9 @@
 (() => {
-    if (window.__theralinkModalDraftReady) {
+    // Re-run if a prior load set the ready flag but failed before exporting.
+    if (
+        window.__theralinkModalDraftReady
+        && typeof window.theralinkModalDraftMixin === 'function'
+    ) {
         return;
     }
 

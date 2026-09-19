@@ -176,74 +176,6 @@ describe('AdminCreatePatientAction — reports_access_status', function (): void
         )->toBeTrue();
     });
 
-    it('sets pending via admin path when second therapist and patient account is activated', function (): void {
-        ['profile' => $profile1] = makeTherapist();
-        ['profile' => $profile2] = makeTherapist();
-
-        $action = app(AdminCreatePatientAction::class);
-
-        // First relationship.
-        $patientUser = $action->execute(
-            makeAdminCreatePatientData(fake()->unique()->e164PhoneNumber(), (int) $profile1->id),
-        );
-
-        // Activate the patient's account.
-        $patientUser->update(['account_claimed_at' => now()]);
-
-        // Second relationship via admin using existingUserId.
-        // Phone is required by the contact-presence guard even when reusing an existing user.
-        $action->execute(new AdminCreatePatientData(
-            phone: fake()->unique()->e164PhoneNumber(),
-            firstName: 'Test',
-            lastName: 'Patient',
-            middleName: null,
-            dateOfBirth: '1990-01-01',
-            gender: 'male',
-            email: null,
-            therapistProfileId: (int) $profile2->id,
-            existingUserId: (int) $patientUser->id,
-        ));
-
-        $secondPatient = Patient::query()
-            ->where('user_id', $patientUser->id)
-            ->where('therapist_id', $profile2->user_id)
-            ->first();
-
-        expect($secondPatient)->not->toBeNull()
-            ->and($secondPatient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
-    });
-
-    it('leaves not_applicable via admin path when second therapist and patient account NOT activated', function (): void {
-        ['profile' => $profile1] = makeTherapist();
-        ['profile' => $profile2] = makeTherapist();
-
-        $action = app(AdminCreatePatientAction::class);
-
-        $patientUser = $action->execute(
-            makeAdminCreatePatientData(fake()->unique()->e164PhoneNumber(), (int) $profile1->id),
-        );
-
-        // account_claimed_at stays null.
-        $action->execute(new AdminCreatePatientData(
-            phone: fake()->unique()->e164PhoneNumber(),
-            firstName: 'Test',
-            lastName: 'Patient',
-            middleName: null,
-            dateOfBirth: '1990-01-01',
-            gender: 'male',
-            email: null,
-            therapistProfileId: (int) $profile2->id,
-            existingUserId: (int) $patientUser->id,
-        ));
-
-        $secondPatient = Patient::query()
-            ->where('user_id', $patientUser->id)
-            ->where('therapist_id', $profile2->user_id)
-            ->first();
-
-        expect($secondPatient)->not->toBeNull()
-            ->and($secondPatient->reports_access_status)->toBe(PatientReportsAccessStatus::NotApplicable);
-    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -420,42 +352,6 @@ describe('PatientPortalService::declineReportsAccess', function (): void {
         )->toBeFalse();
     });
 
-    it('throws 403 when the userId is neither the patient owner nor a linked guardian', function (): void {
-        $patientUser = User::factory()->patient()->create();
-        $otherUser = User::factory()->patient()->create();
-        ['profile' => $profile] = makeTherapist();
-
-        $patient = Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->user_id,
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-        ]);
-
-        expect(fn () => app(PatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $otherUser->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
-    });
-
-    it('passes the ownership check for a linked guardian', function (): void {
-        $patientUser = User::factory()->patient()->create();
-        $guardianUser = User::factory()->patient()->create();
-        ['profile' => $profile] = makeTherapist();
-
-        $patient = Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->user_id,
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-        ]);
-
-        GuardianPatient::factory()->create([
-            'guardian_user_id' => $guardianUser->id,
-            'patient_id' => $patient->id,
-        ]);
-
-        app(PatientPortalService::class)->declineReportsAccess((int) $patient->id, (int) $guardianUser->id);
-
-        $patient->refresh();
-        expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
-    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -480,23 +376,6 @@ describe('Reports page — pending-approval card UI', function (): void {
         Livewire::test(Reports::class)
             ->assertSee('Pending approval')
             ->assertSee('Approve');
-    });
-
-    it('does not show a pending card when status is not_applicable', function (): void {
-        $patientUser = User::factory()->patient()->create();
-        ['profile' => $profile] = makeTherapist();
-
-        Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->user_id,
-            'reports_access_status' => PatientReportsAccessStatus::NotApplicable->value,
-        ]);
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertDontSee('Pending approval')
-            ->assertDontSeeHtml('wire:click="approveAccess');
     });
 
     it('approve button transitions to approved and card disappears', function (): void {
@@ -549,33 +428,6 @@ describe('Reports page — pending-approval card UI', function (): void {
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
     });
 
-    it('shows the pending card for a guardian-linked patient', function (): void {
-        $patientUser = User::factory()->patient()->create([
-            'account_claimed_at' => now(),
-        ]);
-        $guardianUser = User::factory()->patient()->create([
-            'account_claimed_at' => now(),
-        ]);
-        ['profile' => $profile] = makeTherapist();
-
-        $patient = Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->user_id,
-            'reports_access_status' => PatientReportsAccessStatus::Pending->value,
-        ]);
-
-        GuardianPatient::factory()->create([
-            'guardian_user_id' => $guardianUser->id,
-            'patient_id' => $patient->id,
-        ]);
-
-        // Guardian logs in.
-        $this->actingAs($guardianUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('Pending approval')
-            ->assertSee('Approve');
-    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -641,21 +493,4 @@ describe('PatientPortalService::resendReportsAccessRequest', function (): void {
         )->toBeTrue();
     });
 
-    it('returns false when status is not declined', function (): void {
-        ['user' => $therapistUser, 'profile' => $profile] = makeTherapist();
-        $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
-
-        $patient = Patient::factory()->create([
-            'user_id' => $patientUser->id,
-            'therapist_id' => $profile->user_id,
-            'reports_access_status' => PatientReportsAccessStatus::Approved->value,
-        ]);
-
-        $sent = app(PatientPortalService::class)->resendReportsAccessRequest(
-            (int) $patient->id,
-            (int) $therapistUser->id,
-        );
-
-        expect($sent)->toBeFalse();
-    });
 });

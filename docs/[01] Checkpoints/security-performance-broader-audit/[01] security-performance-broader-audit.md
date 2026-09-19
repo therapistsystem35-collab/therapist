@@ -35,12 +35,12 @@ The remaining problems are not “no auth anywhere.” They cluster into three b
 | SEC-06 | High | ⚠️ phone/email/DOB still plaintext |
 | SEC-07–11 | Medium | ⚠️ (SEC-10 partial: finfo in `DocumentUploadValidator`) |
 | SEC-12–18 | Low/Info | ⚠️ |
-| PERF-01 | Critical | ⚠️ Admin patients XLSX still sync + unbounded |
+| PERF-01 | Critical | ✅ Admin patients XLSX queued + row-capped |
 | PERF-02 | High | ⚠️ Inactive patients still PHP filter |
 | PERF-03 | High | ⚠️ No `(therapist_id, status)` injury index |
 | PERF-04 | High | ⚠️ partial — profile `reminder_time` still PHP; appointment window SQL exists |
-| PERF-05 | High | ⚠️ Contact CSV still sync unbounded |
-| PERF-06–20 | var | ⚠️ (see §4) |
+| PERF-05 | High | ✅ Contact CSV queued + row-capped |
+| PERF-06–20 | var | ⚠️ (PERF-07 ✅; see §4 for rest) |
 
 ---
 
@@ -212,9 +212,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ### 4.1 Critical / High
 
-#### PERF-01 — Critical — Admin patients XLSX is sync + unbounded — ⚠️ OPEN
+#### PERF-01 — Critical — Admin patients XLSX is sync + unbounded — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ `AdminExportController::patients()` still sync download → `listAllWithFilters()->get()`.
+**Status (2026-09-19):** ✅ Queued via `RequestAdminExportAction` / `GenerateAdminExportJob`; rows hard-capped at `AdminExportLimits::MAX_ROWS` (10_000).
 
 **Evidence:** `AdminExportController::patients()` → `AdminPatientsExport` → `AdminPatientRepository::listAllWithFilters()` → `->get()` on the HTTP request.
 
@@ -260,9 +260,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-05 — High — Contact submissions CSV sync + unbounded list — ⚠️ OPEN
+#### PERF-05 — High — Contact submissions CSV sync + unbounded list — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Still sync `listAll` on request path.
+**Status (2026-09-19):** ✅ Queued via `RequestAdminExportAction` / `GenerateAdminExportJob`; `listAll` accepts hard cap (`AdminExportLimits::MAX_ROWS`).
 
 **Evidence:** Admin contact export via `ExportContactSubmissionsAction` / `listAll` pattern on request path.
 
@@ -284,9 +284,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-07 — High — Queue/cache/session config defaults to `database` — ⚠️ OPEN
+#### PERF-07 — High — Queue/cache/session config defaults to `database` — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Defaults unchanged; no prod fail-closed; Redis DB separation not documented in `.env.example`.
+**Status (2026-09-19):** ✅ Defaults are `redis`; production/staging fail-closed via `AssertProductionInfraConfiguration`; `REDIS_DB=0` / `REDIS_CACHE_DB=1` documented and defaulted.
 
 **Evidence:** `config/queue.php`, `cache.php`, `session.php` default to `database` if env missing. `.env.example` prefers Redis but is not a runtime guarantee. `REDIS_DB` and `REDIS_CACHE_DB` both default to `0`.
 
@@ -404,10 +404,10 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 | 3 | SEC-05 | Appointment → injury tenant check | ⚠️ |
 | 4 | SEC-04 | Patient-only phone search & link | ⚠️ partial |
 | 5 | SEC-03 | Directory search privacy redesign | ⚠️ |
-| 6 | PERF-01, PERF-05 | Queue admin + contact exports | ⚠️ |
+| 6 | PERF-01, PERF-05 | Queue admin + contact exports | ✅ |
 | 7 | PERF-02, PERF-03, PERF-04 | Inactive SQL, injury indexes, reminders SQL | ⚠️ (PERF-04 partial) |
 | 8 | SEC-07–11 | Whish, proxies, CSP, uploads, waiting list | ⚠️ (SEC-10 partial) |
-| 9 | SEC-06, PERF-07, PERF-16 | Contact encryption + Redis / `after_commit` | ⚠️ |
+| 9 | SEC-06, PERF-07, PERF-16 | Contact encryption + Redis / `after_commit` | ⚠️ (PERF-07 ✅ Redis fail-closed) |
 | 10 | PERF-06, PERF-08–15, PERF-17–20, SEC-13–18 | Payload, lists, leftovers | ⚠️ |
 
 ---
@@ -501,7 +501,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 6 — PERF-01 / PERF-05: Queue admin & contact exports ⚠️
+### Phase 6 — PERF-01 / PERF-05: Queue admin & contact exports ✅
 
 **Goal:** Admin exports never `->get()` the full graph on the HTTP request.
 
@@ -510,6 +510,8 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 **Do:** Mirror physio exports — job on Redis `exports`, chunk/stream, hard caps / required filters; HTTP returns queued/download-when-ready.
 
 **Verify:** controller dispatches job; no sync full `get()` on request.
+
+**Done (2026-09-19):** `RequestAdminExportAction` + `GenerateAdminExportJob` + `admin_export_requests`; analytics/patients/contact POST → queue; download via signed R2 URL; `MAX_ROWS` 10_000.
 
 ---
 

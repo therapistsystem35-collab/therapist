@@ -71,6 +71,19 @@ class AnalyticsRepository
     }
 
     /**
+     * Inactive-patients list is a separate (non-versioned) key — bust it when
+     * appointment/session activity changes without orphaning all period metrics.
+     */
+    public static function forgetInactivePatientsCache(int $therapistId): void
+    {
+        if ($therapistId <= 0) {
+            return;
+        }
+
+        Cache::forget(self::inactivePatientsCacheKey($therapistId));
+    }
+
+    /**
      * Assembles the versioned metric cache key from a pre-resolved version integer.
      * Used internally to avoid repeating the key-format string.
      */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Actions;
 
 use App\Core\Export\ExportLogoHelper;
+use App\Domains\Exports\Support\CaseReportExportLimits;
 use App\Domains\Injuries\Models\Injury;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdf;
@@ -14,7 +15,7 @@ use Illuminate\Support\Collection;
  * Render a patient-portal case report as a downloadable PDF.
  *
  * On-demand render only — nothing is written to storage. Authorization is
- * the caller's responsibility.
+ * the caller's responsibility. Session hydration is bounded for request-path safety.
  */
 final class RenderPatientCaseReportAction
 {
@@ -25,7 +26,9 @@ final class RenderPatientCaseReportAction
             'user',
             'therapist.therapistProfile',
             'workoutSessions' => static function ($query): void {
-                $query->orderBy('session_date')->orderBy('id');
+                $query->orderBy('session_date')
+                    ->orderBy('id')
+                    ->limit(CaseReportExportLimits::MAX_SESSIONS);
             },
             'workoutSessions.sessionExercises.exercise',
         ]);

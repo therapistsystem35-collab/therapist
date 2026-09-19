@@ -28,6 +28,41 @@
             'addForm_guardianRelationship',
         ]);
 
+        const addPatientDraftConfig = () => ({
+            prefix: 'addPatient',
+            key: 'modal-add-patient:global',
+            fields: addPatientFields,
+            alpineShow: 'createModalOpen',
+            wireResetMethod: 'resetAddModal',
+            isSubmitting: (c) => (
+                c.patientSearchSubmitting
+                || c.patientCreateSubmitting
+                || c.createPatientDirectlySubmitting
+                || c.addExistingPatientSubmitting
+                || c.forceCreateStateSubmitting
+                || c.patientStateSubmitting
+            ),
+            snapshotExtra: (wire) => ({
+                searchState: wire.searchState,
+                searchResults: wire.searchResults,
+                tooManyResults: wire.tooManyResults,
+            }),
+            applyExtra: (wire, draft) => {
+                if (Object.prototype.hasOwnProperty.call(draft, 'searchState')) {
+                    wire.set('searchState', draft.searchState, false);
+                }
+                if (Object.prototype.hasOwnProperty.call(draft, 'searchResults')) {
+                    wire.set('searchResults', draft.searchResults, false);
+                }
+                if (Object.prototype.hasOwnProperty.call(draft, 'tooManyResults')) {
+                    wire.set('tooManyResults', draft.tooManyResults, false);
+                }
+            },
+            onCancel: (wire, component) => {
+                component.clearPatientModalBusyState();
+            },
+        });
+
         window.physioPatientsListPage = () => ({
             createModalOpen: false,
             patientSearchSubmitting: false,
@@ -36,41 +71,56 @@
             addExistingPatientSubmitting: false,
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
+            // Seed before mixin apply so draft banners never see undefined.
+            addPatientDraftRestored: false,
+            addPatientDraftNote: '',
+            _addPatientDraftMixinReady: false,
+            /**
+             * modal-draft.js can still be loading on first wire:navigate.
+             * Fallbacks keep open/close working; mixin replaces these when ready.
+             */
+            applyAddPatientDraftMixin() {
+                if (this._addPatientDraftMixinReady) {
+                    return true;
+                }
+
+                if (typeof window.theralinkModalDraftMixin !== 'function') {
+                    return false;
+                }
+
+                Object.assign(this, window.theralinkModalDraftMixin(addPatientDraftConfig()));
+                this._addPatientDraftMixinReady = true;
+
+                return true;
+            },
+            addPatientDraftQueueSave() {},
+            addPatientDraftHandleSaved() {
+                this.addPatientDraftRestored = false;
+                this.addPatientDraftNote = '';
+            },
+            addPatientDraftAccidentalClose() {
+                this.createModalOpen = false;
+                this.clearPatientModalBusyState();
+            },
+            addPatientDraftCancel(wire) {
+                this.createModalOpen = false;
+                this.clearPatientModalBusyState();
+                this.addPatientDraftRestored = false;
+                this.addPatientDraftNote = '';
+
+                if (wire && typeof wire.resetAddModal === 'function') {
+                    wire.resetAddModal();
+                } else if (wire && typeof wire.call === 'function') {
+                    wire.call('resetAddModal');
+                }
+            },
+            async addPatientDraftPrepareOpen(wire, prepareWithoutDraft) {
+                if (typeof prepareWithoutDraft === 'function') {
+                    await prepareWithoutDraft(false);
+                }
+            },
             init() {
-                Object.assign(this, window.theralinkModalDraftMixin({
-                    prefix: 'addPatient',
-                    key: 'modal-add-patient:global',
-                    fields: addPatientFields,
-                    alpineShow: 'createModalOpen',
-                    wireResetMethod: 'resetAddModal',
-                    isSubmitting: (c) => (
-                        c.patientSearchSubmitting
-                        || c.patientCreateSubmitting
-                        || c.createPatientDirectlySubmitting
-                        || c.addExistingPatientSubmitting
-                        || c.forceCreateStateSubmitting
-                        || c.patientStateSubmitting
-                    ),
-                    snapshotExtra: (wire) => ({
-                        searchState: wire.searchState,
-                        searchResults: wire.searchResults,
-                        tooManyResults: wire.tooManyResults,
-                    }),
-                    applyExtra: (wire, draft) => {
-                        if (Object.prototype.hasOwnProperty.call(draft, 'searchState')) {
-                            wire.set('searchState', draft.searchState, false);
-                        }
-                        if (Object.prototype.hasOwnProperty.call(draft, 'searchResults')) {
-                            wire.set('searchResults', draft.searchResults, false);
-                        }
-                        if (Object.prototype.hasOwnProperty.call(draft, 'tooManyResults')) {
-                            wire.set('tooManyResults', draft.tooManyResults, false);
-                        }
-                    },
-                    onCancel: (wire, component) => {
-                        component.clearPatientModalBusyState();
-                    },
-                }));
+                this.applyAddPatientDraftMixin();
             },
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
@@ -170,6 +220,7 @@
                 this.createPatientDirectlySubmitting = false;
             },
             openAddPatientModal() {
+                this.applyAddPatientDraftMixin();
                 this.createModalOpen = true;
                 const modalWire = this.addPatientWire();
                 this.addPatientDraftPrepareOpen(modalWire, async (hasDraft) => {
@@ -208,8 +259,23 @@
             addExistingPatientSubmitting: false,
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
+            addPatientDraftRestored: false,
+            addPatientDraftNote: '',
+            clearPatientModalBusyState() {
+                this.patientSearchSubmitting = false;
+                this.patientCreateSubmitting = false;
+                this.patientStateSubmitting = false;
+                this.addExistingPatientSubmitting = false;
+                this.forceCreateStateSubmitting = false;
+                this.createPatientDirectlySubmitting = false;
+            },
+            addPatientDraftAccidentalClose() { this.createModalOpen = false; this.clearPatientModalBusyState(); },
+            addPatientDraftCancel() { this.createModalOpen = false; this.clearPatientModalBusyState(); },
+            addPatientDraftHandleSaved() {},
+            addPatientDraftQueueSave() {},
+            openAddPatientModal() { this.createModalOpen = true; },
         }"
-        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved(addPatientWire())"
+        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved(typeof addPatientWire === 'function' ? addPatientWire() : null)"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('patients-list', createModalOpen)"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">

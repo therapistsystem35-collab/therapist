@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Core\Audit\Services\AuditLogService;
+use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Models\Notification;
@@ -224,6 +225,8 @@ final class PatientPortalService
             'reports_access_status' => PatientReportsAccessStatus::Approved->value,
         ])->save();
 
+        RequestMemo::forget('patient.findForTherapist.'.$patientId.'.'.(int) $patient->therapist_id);
+
         $this->auditLogService->log('patient.reports_access_approved', $patient);
 
         $patient->injuries()
@@ -249,6 +252,8 @@ final class PatientPortalService
         $patient->forceFill([
             'reports_access_status' => PatientReportsAccessStatus::Declined->value,
         ])->save();
+
+        RequestMemo::forget('patient.findForTherapist.'.$patientId.'.'.(int) $patient->therapist_id);
 
         $this->auditLogService->log('patient.reports_access_declined', $patient);
     }
@@ -381,6 +386,8 @@ final class PatientPortalService
             'reports_access_status' => PatientReportsAccessStatus::Pending->value,
             'pending_since' => now(),
         ])->save();
+
+        RequestMemo::forget('patient.findForTherapist.'.$patientId.'.'.$therapistUserId);
 
         $this->auditLogService->log('patient.reports_access_resent', $patient);
 

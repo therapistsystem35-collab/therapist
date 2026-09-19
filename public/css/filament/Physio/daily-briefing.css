@@ -1,6 +1,6 @@
 /**
  * Physio Daily Briefing — right sheet overlay (desktop ≥1024px).
- * Always mounted; visibility via `.is-open` (same idea as Pattern A modals).
+ * Always mounted; visibility via `.is-open` / `.is-closing` (enter + leave).
  */
 
 .physio-daily-briefing {
@@ -31,14 +31,25 @@ html:has(.physio-daily-briefing) {
     pointer-events: none;
 }
 
-.physio-daily-briefing__backdrop.is-open {
+.physio-daily-briefing__backdrop.is-open,
+.physio-daily-briefing__backdrop.is-closing {
     display: flex;
+}
+
+.physio-daily-briefing__backdrop.is-open {
     pointer-events: auto;
     animation: physio-briefing-backdrop-in 0.2s ease-out both;
 }
 
+.physio-daily-briefing__backdrop.is-closing {
+    pointer-events: none;
+    animation: physio-briefing-backdrop-out 0.2s ease-in both;
+}
+
 html:has(.physio-daily-briefing__backdrop.is-open),
-html:has(.physio-daily-briefing__backdrop.is-open) body {
+html:has(.physio-daily-briefing__backdrop.is-open) body,
+html:has(.physio-daily-briefing__backdrop.is-closing),
+html:has(.physio-daily-briefing__backdrop.is-closing) body {
     overflow: hidden !important;
     overscroll-behavior: none;
 }
@@ -49,6 +60,15 @@ html:has(.physio-daily-briefing__backdrop.is-open) body {
     }
     to {
         opacity: 1;
+    }
+}
+
+@keyframes physio-briefing-backdrop-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
     }
 }
 
@@ -70,6 +90,10 @@ html:has(.physio-daily-briefing__backdrop.is-open) body {
     animation: physio-briefing-panel-in 0.28s ease-out both;
 }
 
+.physio-daily-briefing__backdrop.is-closing .physio-daily-briefing__panel {
+    animation: physio-briefing-panel-out 0.28s ease-in both;
+}
+
 @keyframes physio-briefing-panel-in {
     from {
         transform: translateX(100%);
@@ -79,9 +103,20 @@ html:has(.physio-daily-briefing__backdrop.is-open) body {
     }
 }
 
+@keyframes physio-briefing-panel-out {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .physio-daily-briefing__backdrop.is-open,
+    .physio-daily-briefing__backdrop.is-closing,
     .physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel,
+    .physio-daily-briefing__backdrop.is-closing .physio-daily-briefing__panel,
     .physio-daily-briefing__section {
         animation: none !important;
     }

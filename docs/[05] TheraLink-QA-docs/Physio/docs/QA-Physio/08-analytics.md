@@ -21,7 +21,7 @@
 
 - Period filter switching (weekly → monthly → yearly → custom) — confirm each switch triggers a properly scoped, indexed query rather than pulling all-time data and filtering in PHP.
 - Multi-sheet Excel export (`AnalyticsExport`) for a therapist with a large historical dataset (years of sessions/cases) — confirm this doesn't time out or exceed memory building all sheets in PHP before streaming.
-- `therapist:{id}:inactive_patients` cache (300s TTL, invalidated via `AppointmentScheduleAnalyticsObserver`) — confirm this observer actually fires on every relevant appointment/session mutation, not just some, or the "days inactive" figure could silently drift from reality for extended periods.
+- `therapist:{id}:inactive_patients` cache (300s TTL; cleared explicitly via `AppointmentScheduleAnalyticsObserver` / `WorkoutSessionAnalyticsObserver` — not via the versioned analytics bust) — confirm inactive "days" stay fresh after appointment/session mutations without waiting for TTL alone.
 - Confirm the analytics page doesn't recompute all four category breakdowns (Patient/Session/Case/Financial-placeholder) even when only one is currently visible/expanded in the UI, if the sections are collapsible.
 
 ## 🔀 Logic Flow

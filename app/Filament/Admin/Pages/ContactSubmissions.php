@@ -200,17 +200,6 @@ final class ContactSubmissions extends Page
         return ContactEnquiryType::options();
     }
 
-    public function getExportUrlProperty(): string
-    {
-        return route('filament.admin.exports.contact-submissions', array_filter([
-            'search' => trim($this->search) !== '' ? trim($this->search) : null,
-            'date_preset' => $this->datePreset !== 'all' ? $this->datePreset : null,
-            'date_from' => $this->datePreset === 'custom' ? $this->appliedDateFrom : null,
-            'date_to' => $this->datePreset === 'custom' ? $this->appliedDateTo : null,
-            'enquiry_type' => ContactEnquiryType::tryFrom($this->enquiryType)?->value,
-        ]));
-    }
-
     public function getHeading(): string|Htmlable|null
     {
         return null;

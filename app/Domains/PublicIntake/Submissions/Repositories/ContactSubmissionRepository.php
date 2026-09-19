@@ -51,9 +51,11 @@ class ContactSubmissionRepository
     }
 
     /** @return Collection<int, ContactSubmission> */
-    public function listAll(ContactSubmissionFilterData $filters): Collection
+    public function listAll(ContactSubmissionFilterData $filters, int $limit): Collection
     {
-        return $this->filteredQuery($filters)->get();
+        return $this->filteredQuery($filters)
+            ->limit(max(1, $limit))
+            ->get();
     }
 
     public function find(int $id): ?ContactSubmission

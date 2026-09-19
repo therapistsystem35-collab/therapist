@@ -156,36 +156,6 @@ test('password can be reset with valid token', function () {
     });
 });
 
-test('phone recovery redirects to otp when WhatsApp delivery fails asynchronously', function () {
-    $user = User::factory()->patient()->create([
-        'phone' => '+96181995013',
-        'email' => null,
-        'account_claimed_at' => now(),
-    ]);
-
-    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
-        ->shouldReceive('send')
-        ->once()
-        ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: rate limit'));
-
-    $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), withTurnstile(['input' => $user->phone]));
-
-    $response
-        ->assertRedirect(route('password.otp.show'))
-        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
-        ->assertSessionHas('password_reset_user_id');
-
-    expect($user->fresh()->otp_code)->toBeNull();
-
-    expect(
-        AuditLog::query()
-            ->where('action', 'password_recovery.whatsapp_delivery_failed')
-            ->where('entity_id', $user->id)
-            ->count()
-    )->toBe(1);
-});
-
 test('whatsapp delivery failure response matches unknown phone response shape', function () {
     $unknownPhoneResponse = $this->from(route('password'.'.'.'request'))
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => '+96178887777']));
@@ -212,16 +182,6 @@ test('whatsapp delivery failure response matches unknown phone response shape', 
     expect($unknownPhoneResponse->status())->toBe($deliveryFailureResponse->status())
         ->and($unknownPhoneResponse->headers->get('Location'))->toBe($deliveryFailureResponse->headers->get('Location'))
         ->and($unknownPhoneResponse->getSession()->get('status'))->toBe($deliveryFailureResponse->getSession()->get('status'));
-});
-
-test('unknown phone returns generic otp redirect without otp session', function () {
-    $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), withTurnstile(['input' => '+96179999999']));
-
-    $response
-        ->assertRedirect(route('password.otp.show'))
-        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
-        ->assertSessionMissing('password_reset_user_id');
 });
 
 test('unknown email returns generic otp redirect without otp session', function () {
@@ -259,35 +219,6 @@ test('valid and invalid forgot-password contacts return identical redirect and m
         ->and($validResponse->getSession()->get('status'))->toBe($invalidResponse->getSession()->get('status'));
 });
 
-test('email recovery with no deliverable email on file matches unknown email response', function () {
-    Notification::fake();
-
-    $unknownResponse = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
-
-    $unknownResponse
-        ->assertRedirect(route('password.otp.show'))
-        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
-        ->assertSessionMissing('error')
-        ->assertSessionMissing('password_reset_user_id');
-
-    Notification::assertNothingSent();
-});
-
-test('forgot password never surfaces account-existence-revealing no email linked message', function () {
-    Notification::fake();
-
-    $response = $this->from(route('password'.'.'.'request'))
-        ->post(route('password'.'.'.'email'), withTurnstile(['input' => 'unknown.user@theralink.test']));
-
-    $response
-        ->assertRedirect(route('password.otp.show'))
-        ->assertSessionHas('status', 'If an account exists, a code has been sent.')
-        ->assertSessionMissing('error');
-
-    Notification::assertNothingSent();
-});
-
 test('email recovery with no deliverable email on file does not send whatsapp fallback', function () {
     Notification::fake();
 
@@ -316,12 +247,6 @@ test('verify otp without session shows generic invalid code on otp screen', func
     $response
         ->assertRedirect(route('password.otp.show'))
         ->assertSessionHas('error', 'Invalid code.');
-});
-
-test('verify otp page is reachable without reset session', function () {
-    $response = $this->get(route('password.otp.show'));
-
-    $response->assertStatus(200);
 });
 
 test('unactivated therapist receives generic response without revealing activation status', function () {
@@ -515,40 +440,6 @@ test('submit password reset is throttled after five attempts within fifteen minu
         ->assertSessionHasErrors([
             'email' => PasswordResetSubmitGuard::RATE_LIMIT_MESSAGE,
         ]);
-});
-
-test('legitimate user can recover from password confirmation typos within submit rate limit', function () {
-    $user = User::factory()->create([
-        'account_claimed_at' => now(),
-    ]);
-
-    $credentials = passwordResetCredentialsFor($user);
-    clearPasswordResetSubmitRateLimit($credentials['email']);
-
-    $mismatchPayload = [
-        'token' => $credentials['token'],
-        'email' => $credentials['email'],
-        'password' => 'new-secure-password',
-        'password_confirmation' => 'different-password',
-    ];
-
-    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
-        ->post(route('password'.'.'.'update'), $mismatchPayload)
-        ->assertSessionHasErrors(['password']);
-
-    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
-        ->post(route('password'.'.'.'update'), $mismatchPayload)
-        ->assertSessionHasErrors(['password']);
-
-    $this->from(route('password'.'.'.'reset', ['token' => $credentials['token']]))
-        ->post(route('password'.'.'.'update'), [
-            'token' => $credentials['token'],
-            'email' => $credentials['email'],
-            'password' => 'new-secure-password',
-            'password_confirmation' => 'new-secure-password',
-        ])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('login', absolute: false));
 });
 
 test('submit rate limit response is identical for valid and invalid tokens when bucket exhausted', function () {

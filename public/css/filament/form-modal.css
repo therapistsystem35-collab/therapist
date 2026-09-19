@@ -59,7 +59,8 @@ html:has(.fi-panel-patient) {
 }
 
 .tm-modal-draft-restored {
-    margin: 0 0 1rem;
+    /* Match .tm-section / .tm-error--banner horizontal inset — body has no padding */
+    margin: 1rem 1.5rem 0;
     padding: 0.625rem 0.875rem;
     border-radius: 0.625rem;
     border: 1px solid var(--tm-brand-soft-border);
@@ -1019,6 +1020,12 @@ form:has(.tm-form-footer) .tm-section {
     .tm-confirm-body {
         padding-left: 1rem;
         padding-right: 1rem;
+    }
+
+    .tm-modal-draft-restored,
+    .tm-error--banner {
+        margin-left: 1rem;
+        margin-right: 1rem;
     }
 
     .tm-grid,

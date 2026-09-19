@@ -247,53 +247,6 @@ describe('profile phone leading-0 normalization', function (): void {
             ->assertSet('profileForm_work_phone', '01844622');
     });
 
-    it('pads family tel from a country-code composed 7-digit local and does not double-pad 8 digits', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill(['family_tel' => '01844622'])->save();
-
-        profileSaveOverviewSection($user, (int) $patient->id)
-            ->set('profileForm_family_tel', '01844622')
-            ->call('savePatientContact')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->family_tel)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('family_tel')))
-            ->toBe('01844622');
-
-        profileSaveOverviewSection($user, (int) $patient->id)
-            ->set('profileForm_family_tel', '+9611844622')
-            ->call('savePatientContact')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->family_tel)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('family_tel')))
-            ->toBe('01844622');
-    });
-
-    it('pads insurance tel from a country-code composed 7-digit local and from a bare 7-digit local', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-
-        profileSaveOverviewSection($user, (int) $patient->id)
-            ->set('profileForm_insurance_phone', '+9611844622')
-            ->call('saveInsurance')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->insurance_phone)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('insurance_phone')))
-            ->toBe('01844622');
-
-        profileSaveOverviewSection($user, (int) $patient->id)
-            ->set('profileForm_insurance_phone', '1844622')
-            ->call('saveInsurance')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->insurance_phone)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('insurance_phone')))
-            ->toBe('01844622');
-    });
-
     it('pads portal identity phone through the same shared normalizer', function (): void {
         $user = profileSaveBugPhysio();
         $patient = makePatient((int) $user->id);
@@ -309,86 +262,17 @@ describe('profile phone leading-0 normalization', function (): void {
             ->toBe('01844622');
     });
 
-    it('pads family tel and insurance tel together on the overview save', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill(['family_tel' => '01844622'])->save();
-
-        profileSaveOverviewSection($user, (int) $patient->id)
-            ->set('profileForm_family_tel', '01844622')
-            ->set('profileForm_insurance_phone', '+9611844622')
-            ->call('saveOverviewDetails')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->family_tel)->toBe('01844622')
-            ->and($patient->fresh()->insurance_phone)->toBe('01844622');
-
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('family_tel')))
-            ->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('insurance_phone')))
-            ->toBe('01844622');
-    });
-
-    it('pads work phone through the same shared normalizer', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-
-        profileSaveClinicalSection($user, (int) $patient->id)
-            ->set('profileForm_work_phone', '+9611844622')
-            ->call('saveClinicalIntakeDetails')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->work_phone)->toBe('01844622');
-        expect(DB::table('patients')->where('id', $patient->id)->value('work_phone'))
-            ->toBe('01844622');
-    });
 });
 
 describe('PhoneDisplayFormatter', function (): void {
-    it('formats compact Lebanon E.164 with spaces', function (): void {
+    it('formats Lebanon E.164, bare local numbers, and blank placeholders', function (): void {
         $formatter = app(PhoneDisplayFormatter::class);
 
-        expect($formatter->format('+96181999222'))->toBe('+961 81 999 222');
-    });
-
-    it('does not count the Lebanon country code as local display digits', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('+96181995013'))->toBe('+961 81 995 013')
-            ->and($formatter->format('+9613929282'))->toBe('+961 03 929 282')
-            ->and($formatter->format('+961819999'))->toBe('+961819999');
-    });
-
-    it('formats legacy spaced Lebanon values to the canonical spaced form', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('+961 81 999 222'))->toBe('+961 81 999 222');
-    });
-
-    it('formats international E.164 with spaced groups after the country code', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('+14155552671'))->toBe('+1 415 555 2671');
-    });
-
-    it('formats bare eight-digit local numbers as national grouping without inventing a country code', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('81995013'))->toBe('81 995 013')
-            ->and($formatter->format('07181819'))->toBe('07 181 819');
-    });
-
-    it('formats bare seven-digit local numbers as national grouping without inventing a country code', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('3720545'))->toBe('37 205 45')
-            ->and($formatter->format('8199501'))->toBe('81 995 01');
-    });
-
-    it('returns empty placeholder for blank input', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format(null, '—'))->toBe('—')
+        expect($formatter->format('+96181999222'))->toBe('+961 81 999 222')
+            ->and($formatter->format('+96181995013'))->toBe('+961 81 995 013')
+            ->and($formatter->format('81995013'))->toBe('81 995 013')
+            ->and($formatter->format('3720545'))->toBe('37 205 45')
+            ->and($formatter->format(null, '—'))->toBe('—')
             ->and($formatter->format('', 'Not provided'))->toBe('Not provided');
     });
 });

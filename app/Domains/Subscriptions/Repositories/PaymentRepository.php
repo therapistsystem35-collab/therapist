@@ -8,7 +8,6 @@ use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 class PaymentRepository
@@ -31,11 +30,6 @@ class PaymentRepository
         $payment->update($data);
 
         return $payment->refresh();
-    }
-
-    public function listAll(array $filters): Collection
-    {
-        return $this->queryAll($filters)->get();
     }
 
     public function paginateAll(array $filters, int $perPage, int $page = 1): LengthAwarePaginator

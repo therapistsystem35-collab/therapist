@@ -128,19 +128,18 @@
             >
                 <x-slot:actions>
                     <div class="patients-page__header-actions admin-page-actions">
-                        <div class="patients-page__export-wrap">
-                            <a
-                                href="{{ route('filament.admin.exports.patients', array_filter([
+            <div class="patients-page__export-wrap">
+                            <x-physio.export-form
+                                route="filament.admin.exports.patients"
+                                :fields="array_filter([
                                     'search' => $search !== '' ? $search : null,
                                     'therapist_search' => $therapistSearch !== '' ? $therapistSearch : null,
                                     'case_status' => in_array($caseStatusFilter, ['open', 'closed'], true) ? $caseStatusFilter : null,
                                     'account_status' => in_array($accountStatusFilter, ['active', 'disabled'], true) ? $accountStatusFilter : null,
-                                ])) }}"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                            >
-                                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Export Excel</span>
-                            </a>
+                                ])"
+                                icon-component="physio.icon"
+                                label="Export Excel"
+                            />
                             @if (
                                 $search
                                 || $therapistSearch

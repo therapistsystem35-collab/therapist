@@ -25,6 +25,8 @@ services:
       DB_PASSWORD: "${DB_PASSWORD:-secret}"
       REDIS_HOST: redis.
       REDIS_PORT: 6379
+      REDIS_DB: "${REDIS_DB:-0}"
+      REDIS_CACHE_DB: "${REDIS_CACHE_DB:-1}"
       CACHE_STORE: "${CACHE_STORE:-redis}"
       SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
       # Base compose loads .env.production; force local HTTP cookie scope or browsers

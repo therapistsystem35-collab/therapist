@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Filament\Facades\Filament;
 
 function physioBootstrapTherapist(string $theme): User
 {
@@ -14,8 +15,14 @@ function physioBootstrapTherapist(string $theme): User
         'panel_theme' => $theme,
     ]);
 
+    assignTherapistBasicAutomationPlan($user);
+
     return $user;
 }
+
+beforeEach(function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('physio'));
+});
 
 it('renders the persisted theme on the first physio page load and binds spa navigation re-sync', function (): void {
     $therapist = physioBootstrapTherapist('dark');

@@ -83,6 +83,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        app(\App\Core\Bootstrap\AssertProductionInfraConfiguration::class)($this->app);
+
         \App\Domains\Users\Models\User::observe(
             \App\Domains\Users\Observers\UserObserver::class,
         );
@@ -226,6 +228,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Exports\Models\PhysioExportRequest::class,
             \App\Domains\Exports\Policies\PhysioExportRequestPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exports\Models\AdminExportRequest::class,
+            \App\Domains\Exports\Policies\AdminExportRequestPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(

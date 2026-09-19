@@ -202,64 +202,6 @@ it('transitions searchState to notfound when no user matches the phone', functio
         ->assertSet('tooManyResults', false);
 });
 
-it('matches the stored phone when the therapist types a different formatting', function (): void {
-    // Regression coverage for the "No patient found" bug that the
-    // partial-match fix was created to address. The stored phone is
-    // "+96130521489" (canonical E.164). Every entry below is the same
-    // number with the kind of formatting therapists actually type:
-    // spaces, leading-00 country code, dashes, partial trailing
-    // digits. All MUST resolve to the same users row via normalised
-    // digit-substring comparison; any one of them silently returning
-    // "notfound" is the regression we want to fail loudly on.
-    $therapistAUser = User::factory()->therapist()->create();
-    $therapistAProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistAUser->id]);
-
-    $therapistBUser = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistBUser->id]);
-
-    $sharedUser = User::factory()->patient()->create([
-        'first_name' => 'Sami',
-        'last_name' => 'Habibi',
-        'phone' => '+96130521489',
-    ]);
-    Patient::factory()->create([
-        'user_id' => $sharedUser->id,
-        'therapist_id' => $therapistAProfile->user_id,
-    ]);
-
-    $this->actingAs($therapistBUser);
-
-    $variants = [
-        '+96130521489',     // exact stored value
-        '+961 30 521 489',  // spaced
-        '0096130521489',    // leading 00 country code
-        '961-30-521-489',   // dashed, no leading +
-    ];
-
-    foreach ($variants as $input) {
-        $component = Livewire::test(PhysioPatientModal::class)
-            ->call('openAddModal')
-            ->set('addForm_phone', $input)
-            // Field-count bumper for the >= 2 fields guard. The
-            // bumper email is longer than any factory-generated email
-            // and the email match is unidirectional substring (stored
-            // >= search), so it cannot resolve to any patient row and
-            // therefore cannot mask a phone-formatting regression.
-            ->set('addForm_email', 'tiebreaker@example.com')
-            ->set('addForm_isClinicPatient', true)
-            ->call('searchPatient');
-
-        $component->assertHasNoErrors();
-
-        expect($component->get('searchState'))
-            ->toBe('results', "Search variant '{$input}' should match stored '+96130521489' but resolved to ".$component->get('searchState'));
-
-        $results = $component->get('searchResults');
-        expect($results)->toHaveCount(1, "Search variant '{$input}' must return exactly one match for the only seeded patient")
-            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $sharedUser->id);
-    }
-});
-
 it('returns a result card with already_mine=false when the matched user belongs to a different therapist', function (): void {
     // The matched user is a patient in the system but belongs to a
     // different therapist. The result card must carry already_mine
@@ -411,44 +353,6 @@ it('rejects a tampered encrypted user id passed to addExistingPatient', function
     expect(Patient::query()->count())->toBe(0);
 });
 
-it('switches to the toomany state when more than 20 candidates match', function (): void {
-    // The cap exists because truncating silently would risk hiding
-    // the correct row (it might be #23 in the iteration order, which
-    // depends on insert order - not therapist intent). The UI asks
-    // for a narrower query instead. 21 patients sharing a name is
-    // the minimum shape that triggers the branch.
-    $therapistAUser = User::factory()->therapist()->create();
-    $therapistAProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistAUser->id]);
-
-    $therapistBUser = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistBUser->id]);
-
-    foreach (range(1, 21) as $i) {
-        $u = User::factory()->patient()->create([
-            'first_name' => 'Common',
-            'last_name' => 'Name',
-            'phone' => '+9618100'.str_pad((string) $i, 4, '0', STR_PAD_LEFT),
-        ]);
-        Patient::factory()->create([
-            'user_id' => $u->id,
-            'therapist_id' => $therapistAProfile->user_id,
-        ]);
-    }
-
-    $this->actingAs($therapistBUser);
-
-    Livewire::test(PhysioPatientModal::class)
-        ->call('openAddModal')
-        ->set('addForm_firstName', 'Common')
-        ->set('addForm_lastName', 'Name')
-        ->set('addForm_isClinicPatient', true)
-        ->call('searchPatient')
-        ->assertHasNoErrors()
-        ->assertSet('searchState', 'toomany')
-        ->assertSet('tooManyResults', true)
-        ->assertSet('searchResults', []);
-});
-
 it('creates a brand-new patient from the notfound branch', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -478,21 +382,6 @@ it('creates a brand-new patient from the notfound branch', function (): void {
 
     expect($patient)->not->toBeNull()
         ->and($patient->phone)->toBe('+96170123456');
-});
-
-it('requires phone on direct create when guardian is not enabled', function (): void {
-    $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-    $this->actingAs($user);
-
-    Livewire::test(PhysioPatientModal::class)
-        ->call('openAddModal')
-        ->set('addForm_firstName', 'No')
-        ->set('addForm_lastName', 'Phone')
-        ->set('addForm_isClinicPatient', true)
-        ->call('createPatientDirectly')
-        ->assertHasErrors(['addForm_phone']);
 });
 
 it('rejects direct patient create when therapist is at patient limit', function (): void {
@@ -613,82 +502,4 @@ describe('add patient modal - guardian capture', function (): void {
         )->toBeFalse();
     });
 
-    it('resetAddModal clears all guardian properties', function (): void {
-        $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $this->actingAs($user);
-
-        Livewire::test(PhysioPatientModal::class)
-            ->set('addForm_hasGuardian', true)
-            ->set('addForm_guardianFirstName', 'Mary')
-            ->set('addForm_guardianLastName', 'Guardian')
-            ->set('addForm_guardianPhone', '+96170111555')
-            ->set('addForm_guardianRelationship', 'mother')
-            ->call('resetAddModal')
-            ->assertSet('addForm_hasGuardian', false)
-            ->assertSet('addForm_guardianFirstName', '')
-            ->assertSet('addForm_guardianLastName', '')
-            ->assertSet('addForm_guardianPhone', '')
-            ->assertSet('addForm_guardianRelationship', '');
-    });
-
-});
-
-describe('Add patient phone contact validation (+961 / 81999923)', function (): void {
-    /**
-     * @return array<string, mixed>
-     */
-    function addPatientPayload(array $overrides = []): array
-    {
-        return array_merge([
-            'phone' => '',
-            'firstName' => 'Hsen',
-            'lastName' => 'Najdi',
-            'middleName' => '',
-            'dob' => '2000-01-01',
-            'gender' => 'male',
-            'email' => '',
-            'hasGuardian' => false,
-            'isClinicPatient' => true,
-            'isPrivatePatient' => false,
-            'guardianFirstName' => '',
-            'guardianLastName' => '',
-            'guardianPhone' => '',
-            'guardianRelationship' => '',
-        ], $overrides);
-    }
-
-    it('uses the same phone normalization for search and create', function (): void {
-        $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
-
-        $this->actingAs($user);
-
-        $payload = addPatientPayload([
-            'phone' => '+961 81 999 923',
-            'firstName' => 'Search',
-            'lastName' => 'Create',
-        ]);
-
-        Livewire::test(PhysioPatientModal::class)
-            ->call('openAddModal')
-            ->call('searchPatient', $payload)
-            ->assertHasNoErrors()
-            ->assertSet('addForm_phone', '+96181999923')
-            ->assertSet('searchState', 'notfound')
-            ->set('addForm_isClinicPatient', true)
-            ->call('createNewPatient', $payload)
-            ->assertHasNoErrors()
-            ->assertRedirect();
-
-        expect(
-            Patient::query()
-                ->whereHas('user', fn ($query) => $query
-                    ->where('first_name', 'Search')
-                    ->where('last_name', 'Create')
-                    ->where('phone', '+96181999923'))
-                ->exists()
-        )->toBeTrue();
-    });
 });

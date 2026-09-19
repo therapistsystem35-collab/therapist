@@ -9,7 +9,6 @@ use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 
 final class AdminBillingService
 {
@@ -20,14 +19,6 @@ final class AdminBillingService
     public function __construct(
         private readonly PaymentRepository $paymentRepository,
     ) {}
-
-    public function listAll(array $filters): Collection
-    {
-        return $this->paymentRepository
-            ->listAll($filters)
-            ->map(static fn (Payment $payment): array => PaymentTableRowFormatter::formatAdminRow($payment))
-            ->values();
-    }
 
     public function paginateAll(array $filters, int $perPage, int $page = 1): LengthAwarePaginator
     {

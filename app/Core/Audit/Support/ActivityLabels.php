@@ -12,6 +12,12 @@ final class ActivityLabels
     private const ACTION_LABELS = [
         'admin.analytics_exported' => 'Analytics Exported',
         'admin.broadcast_notification_sent' => 'Broadcast Notification Sent',
+        'admin.contact_submissions_exported' => 'Contact Submissions Exported',
+        'admin.export_downloaded' => 'Admin Export Downloaded',
+        'admin.export_expired' => 'Admin Export Expired',
+        'admin.export_expire_failed' => 'Admin Export Expire Failed',
+        'admin.export_failed' => 'Admin Export Failed',
+        'admin.export_requested' => 'Admin Export Requested',
         'admin.user_created' => 'Admin User Created',
         'admin.user_updated' => 'Admin User Updated',
         'appointment.datetime.changed' => 'Appointment Date/Time Changed',

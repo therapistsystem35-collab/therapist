@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Route;
 // ─── Admin panel ─────────────────────────────────────────────────────────────
 
 it('redirects guests from admin export routes', function (): void {
-    $this->get('/admin-dashboard/exports/analytics')->assertRedirect();
-    $this->get('/admin-dashboard/exports/patients')->assertRedirect();
+    $this->post('/admin-dashboard/exports/analytics')->assertRedirect();
+    $this->post('/admin-dashboard/exports/patients')->assertRedirect();
 });
 
 it('redirects non-admin users from admin export routes', function (): void {
@@ -28,58 +28,50 @@ it('redirects non-admin users from admin export routes', function (): void {
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
 
     $this->actingAs($therapist)
-        ->get('/admin-dashboard/exports/analytics')
+        ->post('/admin-dashboard/exports/analytics')
         ->assertRedirect();
 
     $this->actingAs($therapist)
-        ->get('/admin-dashboard/exports/patients')
+        ->post('/admin-dashboard/exports/patients')
         ->assertRedirect();
 });
 
-it('streams admin analytics csv for authorized admins', function (): void {
+it('queues admin analytics csv export for authorized admins', function (): void {
+    Queue::fake();
+
     $admin = User::factory()->admin()->create();
 
     $response = $this->actingAs($admin)
-        ->get('/admin-dashboard/exports/analytics?period=monthly');
+        ->post('/admin-dashboard/exports/analytics', ['period' => 'monthly']);
 
-    $response->assertOk()
-        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
-
-    expect(AuditLog::query()->where('action', 'admin.analytics_exported')->exists())->toBeTrue();
+    $response->assertRedirect();
+    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
+    expect(AuditLog::query()->where('action', 'admin.export_requested')->exists())->toBeTrue();
 });
 
-it('filters admin patients export by search query parameter', function (): void {
+it('queues admin patients export with search filters in the payload', function (): void {
+    Queue::fake();
+
     $admin = User::factory()->admin()->create();
 
-    $includedUser = User::factory()->patient()->create([
-        'first_name' => 'IncludedExport',
-        'last_name' => 'Patient',
-    ]);
-    $excludedUser = User::factory()->patient()->create([
-        'first_name' => 'ExcludedExport',
-        'last_name' => 'Patient',
-    ]);
-
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
-
-    Patient::factory()->create([
-        'user_id' => $includedUser->id,
-        'therapist_id' => $therapist->id,
-    ]);
-    Patient::factory()->create([
-        'user_id' => $excludedUser->id,
-        'therapist_id' => $therapist->id,
-    ]);
-
     $response = $this->actingAs($admin)
-        ->get('/admin-dashboard/exports/patients?search=IncludedExport');
+        ->from('/admin-dashboard/patients')
+        ->post('/admin-dashboard/exports/patients', ['search' => 'IncludedExport']);
 
-    $response->assertOk()
-        ->assertDownload();
+    $response->assertRedirect('/admin-dashboard/patients');
+    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
 
-    $disposition = (string) $response->headers->get('content-disposition');
-    expect($disposition)->toContain('.xlsx');
+    $request = \App\Domains\Exports\Models\AdminExportRequest::query()->sole();
+    expect($request->export_type)->toBe(\App\Domains\Exports\Enums\AdminExportType::PatientsXlsx)
+        ->and($request->payload['search'] ?? null)->toBe('IncludedExport');
+});
+
+it('rejects GET requests to admin export routes', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin-dashboard/exports/analytics?period=monthly')
+        ->assertMethodNotAllowed();
 });
 
 // ─── Physio panel ──────────────────────────────────────────────────────────────
@@ -267,10 +259,12 @@ it('streams a patient case report and writes a download audit log', function ():
         ->exists())->toBeTrue();
 });
 
-it('registers all fourteen direct export routes on their panels', function (): void {
+it('registers all admin, physio, and patient export routes on their panels', function (): void {
     $routeNames = [
         'filament.admin.exports.analytics',
         'filament.admin.exports.patients',
+        'filament.admin.exports.contact-submissions',
+        'filament.admin.exports.download',
         'filament.physio.exports.analytics.pdf',
         'filament.physio.exports.analytics.xlsx',
         'filament.physio.exports.inactive-patients',

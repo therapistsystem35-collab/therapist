@@ -40,8 +40,18 @@
         );
 
     $livewire = \Livewire\Livewire::current();
+    $routeController = request()->route()?->getControllerClass();
+    // LAYOUT_START usually runs before the full-page component mounts (current() is
+    // null). Under Livewire Feature tests, current() can still be a leftover page
+    // from an earlier Livewire::test() — never call patient-resolving methods on it
+    // unless it matches this request's page class.
     $filamentCrumbs = [];
-    if (is_object($livewire) && method_exists($livewire, 'getBreadcrumbs')) {
+    if (
+        is_object($livewire)
+        && is_string($routeController)
+        && $livewire instanceof $routeController
+        && method_exists($livewire, 'getBreadcrumbs')
+    ) {
         $raw = $livewire->getBreadcrumbs();
         if (is_array($raw)) {
             $filamentCrumbs = $raw;
@@ -58,7 +68,12 @@
     }
     if ($breadcrumbItems === []) {
         $pageTitle = null;
-        if (is_object($livewire) && method_exists($livewire, 'getTitle')) {
+        if (
+            is_object($livewire)
+            && is_string($routeController)
+            && $livewire instanceof $routeController
+            && method_exists($livewire, 'getTitle')
+        ) {
             $pageTitle = $livewire->getTitle();
             if (is_object($pageTitle) && method_exists($pageTitle, 'toHtml')) {
                 $pageTitle = strip_tags($pageTitle->toHtml());

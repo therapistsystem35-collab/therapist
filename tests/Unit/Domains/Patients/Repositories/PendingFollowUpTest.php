@@ -89,3 +89,17 @@ it('PendingFollowUp includes an open case that has never had a session', functio
         ->and($result->lastSessionDate)->toBeNull()
         ->and($result->daysSinceLastSession)->toBeNull();
 });
+
+it('batch findAllPendingFollowUpsForTherapist is soft-capped for mail jobs', function (): void {
+    expect(PatientCaseMetricsRepository::BATCH_PENDING_FOLLOW_UPS_MAX)->toBe(1000);
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+
+    $results = app(PatientCaseMetricsRepository::class)
+        ->findAllPendingFollowUpsForTherapist((int) $therapist->user_id);
+
+    expect($results)->toHaveCount(1)
+        ->and($results->count())->toBeLessThanOrEqual(PatientCaseMetricsRepository::BATCH_PENDING_FOLLOW_UPS_MAX);
+});

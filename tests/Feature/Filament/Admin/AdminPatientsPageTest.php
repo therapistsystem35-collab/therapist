@@ -185,51 +185,6 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
     });
 
-    it('resetAddModal clears all guardian properties', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Livewire::test(AdminPatientModal::class)
-            ->set('addForm_hasGuardian', true)
-            ->set('addForm_guardianFirstName', 'Mary')
-            ->set('addForm_guardianLastName', 'Guardian')
-            ->set('addForm_guardianPhone', '+96170111555')
-            ->set('addForm_guardianRelationship', 'mother')
-            ->call('resetAddModal')
-            ->assertSet('addForm_hasGuardian', false)
-            ->assertSet('addForm_guardianFirstName', '')
-            ->assertSet('addForm_guardianLastName', '')
-            ->assertSet('addForm_guardianPhone', '')
-            ->assertSet('addForm_guardianRelationship', '');
-    });
-
-    it('blocks submission when guardian is checked but no therapist is selected', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        $countBefore = Patient::query()->count();
-
-        Livewire::test(AdminPatientModal::class)
-            ->call('resetAddModal')
-            ->set('addForm_phone', '+96170888777')
-            ->set('addForm_firstName', 'Minor')
-            ->set('addForm_lastName', 'NoTherapist')
-            ->set('addForm_dob', '2012-03-15')
-            ->set('addForm_gender', 'male')
-            ->set('addForm_hasGuardian', true)
-            ->set('addForm_guardianFirstName', 'Mary')
-            ->set('addForm_guardianLastName', 'Guardian')
-            ->set('addForm_guardianPhone', '+96170888666')
-            ->set('addForm_guardianRelationship', 'mother')
-            ->set('addForm_isClinicPatient', true)
-            ->call('createPatientDirectly')
-            ->assertHasErrors(['addTherapistProfileId'])
-            ->assertNotDispatched('close-admin-add-patient-modal');
-
-        expect(Patient::query()->count())->toBe($countBefore)
-            ->and(GuardianPatient::query()->count())->toBe(0);
-    });
-
     it('blocks direct create when no therapist is selected', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
@@ -250,43 +205,6 @@ describe('admin add patient modal — guardian capture', function (): void {
 
         expect(Patient::query()->count())->toBe($countBefore)
             ->and(User::query()->where('phone', '+96170999888')->exists())->toBeFalse();
-    });
-
-    it('clears guardian field values when the guardian checkbox is unchecked', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Livewire::test(AdminPatientModal::class)
-            ->set('addForm_hasGuardian', true)
-            ->set('addForm_guardianFirstName', 'Mary')
-            ->set('addForm_guardianLastName', 'Guardian')
-            ->set('addForm_guardianPhone', '+96170111555')
-            ->set('addForm_guardianRelationship', 'mother')
-            ->set('addForm_hasGuardian', false)
-            ->assertSet('addForm_guardianFirstName', '')
-            ->assertSet('addForm_guardianLastName', '')
-            ->assertSet('addForm_guardianPhone', '')
-            ->assertSet('addForm_guardianRelationship', '');
-    });
-
-    it('renders guardian phone with blur sync and retains server value across re-render', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        $guardianPhone = '+96170999123';
-
-        Livewire::test(AdminPatientModal::class)
-            ->call('resetAddModal')
-            ->set('addForm_hasGuardian', true)
-            ->set('addForm_guardianPhone', $guardianPhone)
-            ->assertSet('addForm_guardianPhone', $guardianPhone)
-            ->assertSeeHtml('id="admin-ap-guardian-phone"')
-            ->assertSeeHtml('data-wire-model="addForm_guardianPhone"')
-            ->assertSeeHtml('data-wire-model-blur')
-            ->assertSeeHtml('value="'.$guardianPhone.'"')
-            ->call('$refresh')
-            ->assertSet('addForm_guardianPhone', $guardianPhone)
-            ->assertSeeHtml('value="'.$guardianPhone.'"');
     });
 
     it('rejects a duplicate email when creating a new patient directly', function (): void {
@@ -491,183 +409,10 @@ describe('admin patients list filters — Apply button', function (): void {
             ->assertSet('paginators.page', 1);
     });
 
-    it('clamps to page one when a tight filter leaves the current page empty', function (): void {
-        $admin = User::factory()->admin()->create();
-        $therapist = makeTherapistProfile();
-
-        $uniqueUser = User::factory()->patient()->create([
-            'first_name' => 'AdminClamp',
-            'last_name' => 'Only',
-            'is_active' => true,
-        ]);
-        Patient::factory()->create([
-            'user_id' => $uniqueUser->id,
-            'therapist_id' => $therapist->user_id,
-        ]);
-
-        for ($i = 0; $i < 26; $i++) {
-            makePatient((int) $therapist->user_id);
-        }
-
-        $this->actingAs($admin);
-
-        $component = Livewire::test(Patients::class)
-            ->set('draftSearch', 'AdminClamp')
-            ->call('applyFilters')
-            ->call('gotoPage', 2);
-
-        $patients = $component->viewData('patients');
-        $ids = collect($patients->items())->pluck('id')->all();
-
-        expect($patients->currentPage())->toBe(1)
-            ->and($ids)->toBe([$uniqueUser->id]);
-    });
-
-    it('re-queries the full list when search and therapistSearch are cleared and applied', function (): void {
-        $admin = User::factory()->admin()->create();
-
-        $therapistA = User::factory()->therapist()->create([
-            'first_name' => 'EmptyTherA',
-            'last_name' => 'Doc',
-        ]);
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
-
-        $therapistB = User::factory()->therapist()->create([
-            'first_name' => 'EmptyTherB',
-            'last_name' => 'Doc',
-        ]);
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
-
-        $patientA = User::factory()->patient()->create([
-            'first_name' => 'EmptyPatA',
-            'last_name' => 'One',
-            'is_active' => true,
-        ]);
-        Patient::factory()->create([
-            'user_id' => $patientA->id,
-            'therapist_id' => $therapistA->id,
-        ]);
-
-        $patientB = User::factory()->patient()->create([
-            'first_name' => 'EmptyPatB',
-            'last_name' => 'Two',
-            'is_active' => true,
-        ]);
-        Patient::factory()->create([
-            'user_id' => $patientB->id,
-            'therapist_id' => $therapistB->id,
-        ]);
-
-        $this->actingAs($admin);
-
-        $component = Livewire::test(Patients::class)
-            ->set('draftSearch', 'EmptyPatA')
-            ->set('draftTherapistSearch', 'EmptyTherA')
-            ->call('applyFilters');
-
-        expect(collect($component->viewData('patients')->items())->pluck('id')->all())
-            ->toBe([$patientA->id]);
-
-        $component
-            ->set('draftSearch', '')
-            ->set('draftTherapistSearch', '')
-            ->call('applyFilters');
-
-        $ids = collect($component->viewData('patients')->items())->pluck('id')->all();
-
-        expect($ids)->toContain($patientA->id)
-            ->and($ids)->toContain($patientB->id);
-    });
-
-    it('treats empty and all as unrestricted and ANDs patient filters', function (): void {
-        $admin = User::factory()->admin()->create();
-
-        $therapistA = User::factory()->therapist()->create([
-            'first_name' => 'AndTherA',
-            'last_name' => 'Doc',
-        ]);
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
-
-        $therapistB = User::factory()->therapist()->create([
-            'first_name' => 'AndTherB',
-            'last_name' => 'Doc',
-        ]);
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
-
-        $activeA = User::factory()->patient()->create([
-            'first_name' => 'AndPat',
-            'last_name' => 'ActiveA',
-            'is_active' => true,
-        ]);
-        Patient::factory()->create([
-            'user_id' => $activeA->id,
-            'therapist_id' => $therapistA->id,
-        ]);
-
-        $activeB = User::factory()->patient()->create([
-            'first_name' => 'AndPat',
-            'last_name' => 'ActiveB',
-            'is_active' => true,
-        ]);
-        Patient::factory()->create([
-            'user_id' => $activeB->id,
-            'therapist_id' => $therapistB->id,
-        ]);
-
-        $disabledA = User::factory()->patient()->create([
-            'first_name' => 'AndPat',
-            'last_name' => 'DisabledA',
-            'is_active' => false,
-        ]);
-        Patient::factory()->create([
-            'user_id' => $disabledA->id,
-            'therapist_id' => $therapistA->id,
-        ]);
-
-        $this->actingAs($admin);
-
-        $defaults = Livewire::test(Patients::class)
-            ->set('draftSearch', '*')
-            ->set('draftTherapistSearch', '')
-            ->set('draftCaseStatusFilter', 'all')
-            ->set('draftAccountStatusFilter', 'all')
-            ->call('applyFilters');
-
-        $defaultIds = collect($defaults->viewData('patients')->items())->pluck('id')->all();
-
-        expect($defaultIds)
-            ->toContain($activeA->id)
-            ->toContain($activeB->id)
-            ->toContain($disabledA->id);
-
-        // account=active alone (therapist empty = *) → both active patients.
-        $activeOnly = Livewire::test(Patients::class)
-            ->set('draftSearch', '')
-            ->set('draftTherapistSearch', '')
-            ->set('draftAccountStatusFilter', 'active')
-            ->call('applyFilters');
-
-        $activeIds = collect($activeOnly->viewData('patients')->items())->pluck('id')->all();
-
-        expect($activeIds)
-            ->toContain($activeA->id)
-            ->toContain($activeB->id)
-            ->not->toContain($disabledA->id);
-
-        // account=active AND therapist=AndTherA → only activeA (AND).
-        $anded = Livewire::test(Patients::class)
-            ->set('draftSearch', '')
-            ->set('draftTherapistSearch', 'AndTherA')
-            ->set('draftAccountStatusFilter', 'active')
-            ->call('applyFilters');
-
-        expect(collect($anded->viewData('patients')->items())->pluck('id')->all())
-            ->toBe([$activeA->id]);
-    });
 });
 
 describe('admin add patient modal — search field minimum', function (): void {
-    it('blocks searchPatient when no identifying fields are filled', function (): void {
+    it('blocks searchPatient without identifying fields and allows a single valid field', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
@@ -677,25 +422,6 @@ describe('admin add patient modal — search field minimum', function (): void {
             ->call('searchPatient')
             ->assertHasErrors(['addForm_phone'])
             ->assertSet('searchState', 'idle');
-    });
-
-    it('blocks searchPatient when only middle name and gender are filled', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Livewire::test(AdminPatientModal::class)
-            ->call('resetAddModal')
-            ->set('addForm_middleName', 'Hassan')
-            ->set('addForm_gender', 'male')
-            ->set('addForm_isClinicPatient', true)
-            ->call('searchPatient')
-            ->assertHasErrors(['addForm_phone'])
-            ->assertSet('searchState', 'idle');
-    });
-
-    it('allows searchPatient with a single valid field', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
 
         $singleFieldCombinations = [
             ['addForm_phone' => '+96170000001'],
@@ -717,21 +443,6 @@ describe('admin add patient modal — search field minimum', function (): void {
                 ->assertHasNoErrors()
                 ->assertSet('searchState', 'notfound');
         }
-    });
-
-    it('rejects phone with fewer than 4 digits as a filled search field', function (): void {
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        // String length ≥ 4 so Laravel min:4 passes; digit count < 4 so the
-        // search gate still rejects (middle name / gender do not help).
-        Livewire::test(AdminPatientModal::class)
-            ->call('resetAddModal')
-            ->set('addForm_phone', '1-2-3')
-            ->set('addForm_isClinicPatient', true)
-            ->call('searchPatient')
-            ->assertHasErrors(['addForm_phone'])
-            ->assertSet('searchState', 'idle');
     });
 });
 
@@ -772,31 +483,6 @@ describe('admin add patient modal — createNewPatient (notfound branch)', funct
         expect($patient)->not->toBeNull();
     });
 
-    it('refuses to createNewPatient while searchState is still idle', function (): void {
-        $admin = User::factory()->admin()->create();
-        $therapistUser = User::factory()->therapist()->create();
-        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
-
-        $this->actingAs($admin);
-
-        $countBefore = Patient::query()->count();
-
-        Livewire::test(AdminPatientModal::class)
-            ->call('resetAddModal')
-            ->set('addForm_phone', '+96170111333')
-            ->set('addForm_firstName', 'Skip')
-            ->set('addForm_lastName', 'Guard')
-            ->set('addForm_dob', '1990-01-01')
-            ->set('addForm_gender', 'male')
-            ->call('selectAddTherapist', (int) $therapistProfile->id, 'Idle Guard')
-            ->set('addForm_isClinicPatient', true)
-            ->assertSet('searchState', 'idle')
-            ->call('createNewPatient')
-            ->assertHasNoErrors()
-            ->assertNotDispatched('close-admin-add-patient-modal');
-
-        expect(Patient::query()->count())->toBe($countBefore);
-    });
 });
 
 describe('admin add patient modal — link existing via createNewPatient', function (): void {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Bootstrap\AssertProductionInfraConfiguration;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
@@ -13,10 +14,14 @@ function enableRedisHealthCheckConfig(): void
         'cache.default' => 'redis',
         'session.driver' => 'redis',
         'queue.default' => 'redis',
+        'database.redis.default.database' => '0',
+        'database.redis.cache.database' => '1',
     ]);
 }
 
-it('passes when database is fine and redis is not in use', function (): void {
+it('passes when database is fine and redis is not in use outside production', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
+
     config([
         'cache.default' => 'array',
         'session.driver' => 'array',
@@ -36,6 +41,7 @@ it('passes when database is fine and redis is not in use', function (): void {
 });
 
 it('passes redis check when redis is in use and connection is fine', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
     enableRedisHealthCheckConfig();
 
     DB::shouldReceive('select')
@@ -56,12 +62,9 @@ it('passes redis check when redis is in use and connection is fine', function ()
     expect(true)->toBeTrue();
 });
 
-it('passes redis check when only one driver uses redis', function (): void {
-    config([
-        'cache.default' => 'database',
-        'session.driver' => 'database',
-        'queue.default' => 'redis',
-    ]);
+it('requires redis ping in production even when drivers look redis-ready', function (): void {
+    app()->detectEnvironment(fn (): string => 'production');
+    enableRedisHealthCheckConfig();
 
     DB::shouldReceive('select')
         ->once()
@@ -82,6 +85,8 @@ it('passes redis check when only one driver uses redis', function (): void {
 });
 
 it('throws a generic message when database check fails', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
+
     DB::shouldReceive('select')
         ->once()
         ->with('SELECT 1')
@@ -92,6 +97,7 @@ it('throws a generic message when database check fails', function (): void {
 });
 
 it('throws a generic message when redis check fails and redis is in use', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
     enableRedisHealthCheckConfig();
 
     DB::shouldReceive('select')
@@ -109,4 +115,50 @@ it('throws a generic message when redis check fails and redis is in use', functi
 
     expect(fn () => app(CheckDependencyHealth::class)->handle(new DiagnosingHealth))
         ->toThrow(RuntimeException::class, 'Redis unreachable');
+});
+
+it('fails health check in production when cache still uses database', function (): void {
+    app()->detectEnvironment(fn (): string => 'production');
+
+    config([
+        'cache.default' => 'database',
+        'session.driver' => 'redis',
+        'queue.default' => 'redis',
+        'database.redis.default.database' => '0',
+        'database.redis.cache.database' => '1',
+    ]);
+
+    expect(fn () => app(CheckDependencyHealth::class)->handle(new DiagnosingHealth))
+        ->toThrow(RuntimeException::class, 'Production/staging infra misconfigured');
+});
+
+it('AssertProductionInfraConfiguration rejects shared redis logical DBs', function (): void {
+    app()->detectEnvironment(fn (): string => 'staging');
+
+    config([
+        'cache.default' => 'redis',
+        'session.driver' => 'redis',
+        'queue.default' => 'redis',
+        'database.redis.default.database' => '0',
+        'database.redis.cache.database' => '0',
+    ]);
+
+    expect(fn () => app(AssertProductionInfraConfiguration::class)(app()))
+        ->toThrow(RuntimeException::class, 'REDIS_DB and REDIS_CACHE_DB must differ');
+});
+
+it('AssertProductionInfraConfiguration is a no-op outside production and staging', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
+
+    config([
+        'cache.default' => 'database',
+        'session.driver' => 'database',
+        'queue.default' => 'database',
+        'database.redis.default.database' => '0',
+        'database.redis.cache.database' => '0',
+    ]);
+
+    app(AssertProductionInfraConfiguration::class)(app());
+
+    expect(true)->toBeTrue();
 });

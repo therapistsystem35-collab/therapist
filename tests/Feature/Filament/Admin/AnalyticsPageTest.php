@@ -9,6 +9,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Analytics;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 it('renders the admin analytics page for admins', function (): void {
@@ -107,13 +108,16 @@ it('shows revenue insufficient-data empty state when paid payments are below thr
         ->assertSee('at least 5 required');
 });
 
-it('serves admin analytics csv via the direct export route', function (): void {
+it('queues admin analytics csv via the export route', function (): void {
+    Queue::fake();
+
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $this->get('/admin-dashboard/exports/analytics?period=monthly')
-        ->assertOk()
-        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $this->post('/admin-dashboard/exports/analytics', ['period' => 'monthly'])
+        ->assertRedirect();
+
+    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
 });
 
 it('applies a complete custom date range and labels the subscription donut as all time', function (): void {

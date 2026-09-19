@@ -143,14 +143,15 @@ it('exports inactive patients from live data independent of the widget cache', f
     Carbon::setTestNow('2026-06-16');
 
     [$therapist, $user] = analysisInactiveMakeTherapist();
-    $patient = analysisInactiveSeedPatient($therapist, 45);
+    analysisInactiveSeedPatient($therapist, 45);
 
-    app(AnalyticsRepository::class)->getInactivePatients($therapist->user_id);
-
-    analysisInactiveMakeAppointment($therapist, $patient, [
-        'date' => Carbon::today()->subDays(5)->toDateString(),
-        'status' => AppointmentStatus::Completed->value,
-    ]);
+    // Poison the UI cache. Appointment/session observers bust this key on real
+    // writes; here we prove export never reads the cached UI payload.
+    \Illuminate\Support\Facades\Cache::put(
+        AnalyticsRepository::inactivePatientsCacheKey($therapist->user_id),
+        ['patients' => [], 'flagged_count' => 99],
+        3600,
+    );
 
     $this->actingAs($user);
 
@@ -158,12 +159,12 @@ it('exports inactive patients from live data independent of the widget cache', f
         ->assertSuccessful()
         ->get('inactivePatients');
 
-    expect($cachedInactive['flagged_count'])->toBe(1)
-        ->and($cachedInactive['patients'])->toHaveCount(1);
+    expect($cachedInactive['flagged_count'])->toBe(99)
+        ->and($cachedInactive['patients'])->toHaveCount(0);
 
     $export = new InactivePatientsExport($therapist->user_id);
 
-    expect($export->collection())->toHaveCount(0);
+    expect($export->collection())->toHaveCount(1);
 
     Carbon::setTestNow();
 });

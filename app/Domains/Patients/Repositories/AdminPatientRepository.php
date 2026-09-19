@@ -37,11 +37,16 @@ class AdminPatientRepository
         return $this->filteredUsersQuery($filters)->count();
     }
 
-    public function listAllWithFilters(AdminPatientFilterData $filters): Collection
+    public function listAllWithFilters(AdminPatientFilterData $filters, ?int $limit = null): Collection
     {
-        return $this->filteredUsersQuery($filters)
-            ->orderBy('users.id', 'desc')
-            ->get();
+        $query = $this->filteredUsersQuery($filters)
+            ->orderBy('users.id', 'desc');
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
     }
 
     public function countByStatus(): array

@@ -100,6 +100,18 @@ final class R2PathBuilder
         );
     }
 
+    public static function adminExportPath(int $adminId, string $type, string $timestamp, string $extension): string
+    {
+        return sprintf(
+            'admin-exports/%d/%s_%s_%s.%s',
+            $adminId,
+            $type,
+            $timestamp,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
     public static function backupPath(string $filename): string
     {
         return 'backup/scheduled/'.ltrim($filename, '/');

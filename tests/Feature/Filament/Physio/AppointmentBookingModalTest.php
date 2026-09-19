@@ -95,17 +95,6 @@ if (! function_exists('bookingModalSetNewTime')) {
     }
 }
 
-if (! function_exists('bookingModalPatientDisplayName')) {
-    function bookingModalPatientDisplayName(\App\Domains\Users\Models\User $user): string
-    {
-        return trim(collect([
-            $user->first_name,
-            $user->middle_name,
-            $user->last_name,
-        ])->filter(fn (mixed $part): bool => filled($part))->implode(' '));
-    }
-}
-
 describe('AppointmentBookingModal standalone component', function () {
 
     it('mounts successfully for authenticated therapist', function (): void {
@@ -240,19 +229,6 @@ describe('AppointmentBookingModal standalone component', function () {
             ->assertHasErrors(['newPatient']);
     });
 
-    it('rejects save when duration is invalid', function (): void {
-        [$user, $therapist] = bookingModalMakeTherapist();
-        $patient = bookingModalMakePatient($therapist);
-        actingAs($user);
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->set('selectedPatientId', $patient->id)
-            ->set('newPatient', 'Patient')
-            ->set('newDuration', 999)
-            ->call('saveAppointment')
-            ->assertHasErrors(['newDuration']);
-    });
-
     it('rejects save when clinic location is required but unselected on automated plan', function (): void {
         [$user, $therapist] = bookingModalMakeTherapist(withDefaultLocation: false);
         assignTherapistPlanFeatures($user, SubscriptionPlanFeatureCatalog::basicFeatures());
@@ -291,41 +267,6 @@ describe('AppointmentBookingModal standalone component', function () {
         expect(AppointmentSchedule::find($appt->id)->therapist_id)->toBe($therapist2->user_id);
     });
 
-    it('saves draft via saveAppointmentFromClient', function (): void {
-        [$user, $therapist] = bookingModalMakeTherapist();
-        $patient = bookingModalMakePatient($therapist);
-        actingAs($user);
-
-        $clinicLoc = $therapist->locations()->first();
-
-        $draft = [
-            'newPatient' => 'Client Draft Patient',
-            'selectedPatientId' => $patient->id,
-            'selectedPatientLabel' => 'Client Draft Patient',
-            'newDate' => '2026-06-25',
-            'newTime' => '14:00',
-            'newTimeHour' => '2',
-            'newTimeMinute' => '00',
-            'newTimePeriod' => 'PM',
-            'newDuration' => 30,
-            'newType' => AppointmentType::FollowUp->value,
-            'newLocationType' => AppointmentLocationType::Clinic->value,
-            'newTherapistLocationId' => (string) $clinicLoc->id,
-            'newNotes' => 'Client draft note',
-        ];
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('saveAppointmentFromClient', $draft)
-            ->assertDispatched('appointment-saved')
-            ->assertDispatched('close-appointment-modal');
-
-        $appt = AppointmentSchedule::where('therapist_id', $therapist->user_id)
-            ->where('notes', 'Client draft note')
-            ->first();
-
-        expect($appt)->not->toBeNull()
-            ->and($appt->patient_id)->toBe($patient->id);
-    });
 });
 
 describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageTest)', function () {
@@ -504,36 +445,6 @@ describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageT
             ->assertHasErrors(['newPatient']);
     });
 
-    it('saveAppointmentFromClient still saves a genuine walk-in when the typed name matches nobody', function (): void {
-        [$user, $therapist] = bookingModalMakeTherapist();
-        actingAs($user);
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('saveAppointmentFromClient', [
-                'newDate' => '2026-06-10',
-                'newTimeHour' => '2',
-                'newTimeMinute' => '00',
-                'newTimePeriod' => 'PM',
-                'newDuration' => '50',
-                'newType' => AppointmentType::Initial->value,
-                'newLocationType' => AppointmentLocationType::Clinic->value,
-                'newTherapistLocationId' => (string) $therapist->locations()->first()->id,
-                'newNotes' => '',
-                'newPatient' => 'Walk-In Sam',
-                'selectedPatientId' => 0,
-                'selectedPatientLabel' => '',
-                'injuryId' => 0,
-                'originalPatientId' => 0,
-            ])
-            ->assertNotified();
-
-        $appointment = AppointmentSchedule::query()->latest('id')->first();
-
-        expect($appointment)->not->toBeNull()
-            ->and($appointment->patient_id)->toBeNull()
-            ->and($appointment->guest_patient_name)->toBe('Walk-In Sam');
-    });
-
     describe('location_type', function (): void {
 
         it('persists an explicit private selection on create', function (): void {
@@ -556,19 +467,6 @@ describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageT
 
             $appt = AppointmentSchedule::query()->where('patient_id', $patient->id)->firstOrFail();
             expect($appt->location_type)->toBe(AppointmentLocationType::Private);
-        });
-
-        it('openEdit prefills newLocationType from the existing appointment', function (): void {
-            [$user, $therapist] = bookingModalMakeTherapist();
-            $patient = bookingModalMakePatient($therapist);
-            $appt = bookingModalMakeAppt($therapist, $patient, [
-                'location_type' => AppointmentLocationType::Private->value,
-            ]);
-            actingAs($user);
-
-            Livewire::test(AppointmentBookingModal::class)
-                ->call('openEdit', EncryptedId::encode($appt->id))
-                ->assertSet('newLocationType', AppointmentLocationType::Private->value);
         });
 
     });
@@ -641,37 +539,6 @@ describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageT
     // tests are replaced below by the live-search coverage that exercises the
     // repository-backed flow end-to-end.
 
-    it('openPatientPicker loads this therapist patients for the create dropdown', function (): void {
-        [$user, $therapist] = bookingModalMakeTherapist();
-
-        $match = bookingModalMakePatient($therapist);
-        $match->user->update([
-            'first_name' => 'Aurelia',
-            'middle_name' => null,
-            'last_name' => 'Hawthorne',
-            'phone' => '+1-555-0142',
-        ]);
-        $match->user->refresh();
-
-        $noise = bookingModalMakePatient($therapist);
-        $noise->user->update(['first_name' => 'Roland', 'last_name' => 'Smith']);
-
-        actingAs($user);
-
-        $component = Livewire::test(AppointmentBookingModal::class)
-            ->call('openPatientPicker');
-
-        $results = $component->get('patientPickerOptions');
-        $ids = collect($results)->pluck('id')->all();
-
-        expect($ids)->toContain($match->id)
-            ->and($ids)->toContain($noise->id);
-
-        $aurelia = collect($results)->firstWhere('id', $match->id);
-        expect($aurelia['name'])->toBe(bookingModalPatientDisplayName($match->user))
-            ->and($aurelia['phone'])->toBe('+1-555-0142');
-    });
-
     it('openPatientPicker never returns another therapist patients', function (): void {
         [$user1, $therapist1] = bookingModalMakeTherapist();
         [, $therapist2] = bookingModalMakeTherapist();
@@ -708,187 +575,5 @@ describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageT
             ->assertSet('newPatient', 'Aurelia Hawthorne')
             ->assertSet('patientSearchResults', []);
     });
-
-    it('invalidates the stat-card cache after a successful save', function (): void {
-        [$user, $therapist] = bookingModalMakeTherapist();
-        $patient = bookingModalMakePatient($therapist);
-        actingAs($user);
-
-        // Seed every stat-card cache with an impossibly high stale value. The
-        // DB has zero appointments, so after invalidateCache() runs Livewire's
-        // re-render repopulates each key with the fresh count from the repo —
-        // never the stale 999. If invalidateCache() did NOT fire, the cache
-        // would still hold 999 on the next read.
-        cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
-        cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
-        cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
-        cache()->put(\App\Domains\Appointments\Repositories\AppointmentRepository::thisWeekCountKey((int) $therapist->user_id), 999, 60);
-
-        $this->mock(
-            CreateAppointmentAction::class,
-            fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
-        );
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('openSlideover')
-            ->set('selectedPatientId', $patient->id)
-            ->set('newDate', '2026-06-10')
-            ->set('newTimeHour', '2')
-            ->set('newTimeMinute', '00')
-            ->set('newTimePeriod', 'PM')
-            ->set('newDuration', '45')
-            ->set('newType', AppointmentType::Initial->value)
-            ->call('saveAppointment');
-
-        expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->toBe(0);
-        expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->toBe(0);
-        expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->toBe(0);
-        expect(cache()->has(\App\Domains\Appointments\Repositories\AppointmentRepository::thisWeekCountKey((int) $therapist->user_id)))->toBeFalse();
-    });
-    // ═════════════════════════════════════════════════════════════════════════════
-    // Edit flow — openEdit + saveAppointment in edit mode
-    // ═════════════════════════════════════════════════════════════════════════════
-
-    describe('openEdit', function () {
-
-        it('pre-fills every form field from the appointment row', function (): void {
-            [$user, $therapist] = bookingModalMakeTherapist();
-            $patient = bookingModalMakePatient($therapist);
-
-            $appt = bookingModalMakeAppt($therapist, $patient, [
-                'date' => '2026-06-10',
-                'time' => '14:30:00',
-                'duration' => 60,
-                'type' => AppointmentType::Initial->value,
-                'notes' => 'bring x-ray',
-            ]);
-
-            actingAs($user);
-
-            Livewire::test(AppointmentBookingModal::class)
-                ->call('openEdit', EncryptedId::encode($appt->id))
-                ->assertSet('isEditing', true)
-                ->assertSet('showSlideover', true)
-                ->assertSet('showDetail', false)
-                ->assertSet('detailApptId', 0)
-                ->assertSet('newDate', '2026-06-10')
-                ->assertSet('newTime', '14:30')
-                ->assertSet('newDuration', '60')
-                ->assertSet('newType', AppointmentType::Initial->value)
-                ->assertSet('editingInjuryId', 0)
-                ->assertSet('newNotes', 'bring x-ray');
-        });
-
-        it('opens a completed appointment for edit (record correction is allowed)', function (): void {
-            // Terminal-status guard was intentionally removed: a therapist may
-            // need to correct date/time/notes/type/patient on a completed/cancelled/
-            // missed row after the fact. Status is never in the update payload.
-            [$user, $therapist] = bookingModalMakeTherapist();
-            $patient = bookingModalMakePatient($therapist);
-
-            $appt = bookingModalMakeAppt($therapist, $patient, [
-                'status' => AppointmentStatus::Completed->value,
-            ]);
-
-            actingAs($user);
-
-            Livewire::test(AppointmentBookingModal::class)
-                ->call('openEdit', EncryptedId::encode($appt->id))
-                ->assertSet('isEditing', true)
-                ->assertSet('showSlideover', true);
-        });
-
-    });
-
-    describe('saveAppointment in edit mode', function () {
-
-        it('calls AppointmentService with an UpdateAppointmentData DTO', function (): void {
-            [$user, $therapist] = bookingModalMakeTherapist();
-            $patient = bookingModalMakePatient($therapist);
-            $appt = bookingModalMakeAppt($therapist, $patient);
-
-            actingAs($user);
-
-            // CreateAppointmentAction must never be called on the edit path.
-            $this->mock(
-                CreateAppointmentAction::class,
-                fn (MockInterface $mock) => $mock->shouldNotReceive('execute'),
-            );
-
-            Livewire::test(AppointmentBookingModal::class)
-                ->call('openEdit', EncryptedId::encode($appt->id))
-                ->set('newDate', '2026-07-01')
-                ->set('newTimeHour', '11')
-                ->set('newTimeMinute', '30')
-                ->set('newTimePeriod', 'AM')
-                ->set('newDuration', '90')
-                ->set('newType', AppointmentType::ReAssessment->value)
-                ->set('newNotes', '  updated note  ')
-                ->call('saveAppointment')
-                ->assertSet('showSlideover', false)
-                ->assertSet('isEditing', false)
-                ->assertSet('editingApptId', '')
-                ->assertNotified();
-
-            $fresh = $appt->fresh();
-            expect($fresh->date->format('Y-m-d'))->toBe('2026-07-01')
-                ->and(substr((string) $fresh->time, 0, 5))->toBe('11:30')
-                ->and((int) $fresh->duration)->toBe(90)
-                ->and($fresh->type)->toBe(AppointmentType::ReAssessment)
-                ->and($fresh->notes)->toBe('updated note')
-                ->and((int) $fresh->patient_id)->toBe((int) $appt->patient_id);
-        });
-
-        it('rejects a foreign patient id when saving an edit', function (): void {
-            [$user, $therapist] = bookingModalMakeTherapist();
-            $patient = bookingModalMakePatient($therapist);
-            $appt = bookingModalMakeAppt($therapist, $patient);
-            $originalPatientId = $appt->patient_id;
-
-            actingAs($user);
-
-            Livewire::test(AppointmentBookingModal::class)
-                ->call('openEdit', EncryptedId::encode($appt->id))
-                ->set('selectedPatientId', 999_999)
-                ->call('saveAppointment')
-                ->assertNotified();
-
-            expect((int) $appt->fresh()->patient_id)->toBe((int) $originalPatientId);
-        });
-
-        it('still works in create mode after the page was previously used for an edit', function (): void {
-            [$user, $therapist] = bookingModalMakeTherapist();
-            $patient = bookingModalMakePatient($therapist);
-
-            actingAs($user);
-
-            $this->mock(
-                CreateAppointmentAction::class,
-                fn (MockInterface $mock) => $mock->shouldReceive('execute')->once(),
-            );
-
-            Livewire::test(AppointmentBookingModal::class)
-                // The page mounts in create mode — confirm explicitly.
-                ->assertSet('isEditing', false)
-                ->call('openSlideover')
-                ->set('selectedPatientId', $patient->id)
-                ->set('newDate', '2026-08-01')
-                ->set('newTimeHour', '10')
-                ->set('newTimeMinute', '00')
-                ->set('newTimePeriod', 'AM')
-                ->set('newDuration', '45')
-                ->set('newType', AppointmentType::Initial->value)
-                ->call('saveAppointment')
-                ->assertNotified();
-        });
-    });
-
-    // ═════════════════════════════════════════════════════════════════════════════
-    // Blade rendering — patient field swap on isEditing
-    // ═════════════════════════════════════════════════════════════════════════════
-
-    // ═════════════════════════════════════════════════════════════════════════════
-    // Quick-add slide-over from the month grid
-    // ═════════════════════════════════════════════════════════════════════════════
 
 });

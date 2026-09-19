@@ -7,6 +7,7 @@ use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Http\Controllers\Exports\AdminExportController;
+use App\Http\Controllers\Exports\AdminExportDownloadController;
 use App\Http\Controllers\Exports\TherapistExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
@@ -83,12 +84,14 @@ class AdminPanelProvider extends PanelProvider
                 RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
-                Route::get('/exports/analytics', [AdminExportController::class, 'analytics'])
+                Route::post('/exports/analytics', [AdminExportController::class, 'analytics'])
                     ->name('exports.analytics');
-                Route::get('/exports/patients', [AdminExportController::class, 'patients'])
+                Route::post('/exports/patients', [AdminExportController::class, 'patients'])
                     ->name('exports.patients');
-                Route::get('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
+                Route::post('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
                     ->name('exports.contact-submissions');
+                Route::get('/exports/{exportRequest}/download', AdminExportDownloadController::class)
+                    ->name('exports.download');
                 Route::get('/therapist-exports/{exportRequest}/download', TherapistExportDownloadController::class)
                     ->name('therapist-exports.download');
             })

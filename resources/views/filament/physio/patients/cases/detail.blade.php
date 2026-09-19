@@ -255,23 +255,53 @@
         /**
          * Nested PatientCaseFieldModals owns case field modal state.
          * Mounted on first open (B1) via ensureCaseFieldModalsMounted.
+         * Root element is both data-patient-case-field-modals and wire:id —
+         * do not require a descendant [wire:id].
          */
         async ensureCaseFormsReady() {
             if (! $wire.caseFieldModalsMounted) {
                 await $wire.ensureCaseFieldModalsMounted();
-                await this.$nextTick();
             }
 
-            return this.caseFormsWire();
+            return this.waitForCaseFormsWire();
+        },
+        async waitForCaseFormsWire(maxAttempts = 40) {
+            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                const wire = this.findCaseFormsWire();
+                if (wire) {
+                    return wire;
+                }
+
+                await new Promise((resolve) => {
+                    window.requestAnimationFrame(() => resolve());
+                });
+            }
+
+            throw new Error('PatientCaseFieldModals Livewire component not found');
+        },
+        findCaseFormsWire() {
+            if (typeof Livewire === 'undefined') {
+                return null;
+            }
+
+            const root = document.querySelector('[data-patient-case-field-modals]');
+            if (! root) {
+                return null;
+            }
+
+            const el = root.hasAttribute('wire:id')
+                ? root
+                : root.querySelector('[wire\\:id]');
+
+            if (! el) {
+                return null;
+            }
+
+            return Livewire.find(el.getAttribute('wire:id'));
         },
         caseFormsWire() {
-            const el = document.querySelector('[data-patient-case-field-modals] [wire\\:id]');
-            if (!el || typeof Livewire === 'undefined') {
-                throw new Error('PatientCaseFieldModals Livewire component not found');
-            }
-
-            const component = Livewire.find(el.getAttribute('wire:id'));
-            if (!component) {
+            const component = this.findCaseFormsWire();
+            if (! component) {
                 throw new Error('PatientCaseFieldModals Livewire component not found');
             }
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Exports\Support\AdminExportLimits;
 use App\Domains\PublicIntake\Submissions\Actions\ExportContactSubmissionsAction;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionExportData;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
@@ -10,6 +11,7 @@ use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ContactSubmissions;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 /** @param array<string, mixed> $overrides */
@@ -109,6 +111,7 @@ it('exports the expected unfiltered CSV columns and rows with formula guarding a
     $service = app(ContactSubmissionAdminService::class);
     $binary = app(ExportContactSubmissionsAction::class)->generate(
         new ContactSubmissionExportData($admin->id, $service->buildFilter()),
+        AdminExportLimits::MAX_ROWS,
     );
     $rows = parseContactSubmissionsCsv($binary->contents);
 
@@ -133,7 +136,10 @@ it('exports only submissions inside the active custom date range', function (): 
 
     $service = app(ContactSubmissionAdminService::class);
     $filter = $service->buildFilter(datePreset: 'custom', dateFrom: '2026-07-10', dateTo: '2026-07-20');
-    $binary = app(ExportContactSubmissionsAction::class)->generate(new ContactSubmissionExportData($admin->id, $filter));
+    $binary = app(ExportContactSubmissionsAction::class)->generate(
+        new ContactSubmissionExportData($admin->id, $filter),
+        AdminExportLimits::MAX_ROWS,
+    );
 
     expect($binary->contents)->toContain('Inside Date Export')
         ->not->toContain('Outside Date Export');
@@ -146,24 +152,31 @@ it('exports only submissions in the active enquiry category', function (): void 
 
     $service = app(ContactSubmissionAdminService::class);
     $filter = $service->buildFilter(enquiryType: 'feedback');
-    $binary = app(ExportContactSubmissionsAction::class)->generate(new ContactSubmissionExportData($admin->id, $filter));
-
+    $binary = app(ExportContactSubmissionsAction::class)->generate(
+        new ContactSubmissionExportData($admin->id, $filter),
+        AdminExportLimits::MAX_ROWS,
+    );
     expect($binary->contents)->toContain('Feedback Export')
         ->not->toContain('Other Export');
 });
 
-it('streams the authenticated CSV endpoint with its requested filters', function (): void {
+it('queues the authenticated CSV endpoint with its requested filters', function (): void {
+    Queue::fake();
+
     $admin = User::factory()->admin()->create();
     createContactSubmissionForEnhancements(['name' => 'Endpoint Feedback', 'enquiry_type' => 'feedback']);
     createContactSubmissionForEnhancements(['name' => 'Endpoint Other', 'enquiry_type' => 'other']);
 
     $response = $this->actingAs($admin)
-        ->get('/admin-dashboard/exports/contact-submissions?enquiry_type=feedback');
+        ->from('/admin-dashboard/contact-submissions')
+        ->post('/admin-dashboard/exports/contact-submissions', ['enquiry_type' => 'feedback']);
 
-    $response->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $response->assertRedirect('/admin-dashboard/contact-submissions');
+    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
 
-    expect($response->streamedContent())->toContain('Endpoint Feedback')
-        ->not->toContain('Endpoint Other');
+    $request = \App\Domains\Exports\Models\AdminExportRequest::query()->sole();
+    expect($request->export_type)->toBe(\App\Domains\Exports\Enums\AdminExportType::ContactSubmissionsCsv)
+        ->and($request->payload['enquiry_type'] ?? null)->toBe('feedback');
 });
 
 it('narrows the displayed table by a custom date range', function (): void {

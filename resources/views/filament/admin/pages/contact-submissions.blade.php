@@ -21,10 +21,18 @@
             subtitle="Review enquiries received through the public contact form."
         >
             <x-slot:actions>
-                <a href="{{ $this->exportUrl }}" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit">
-                    <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export CSV</span>
-                </a>
+                <x-physio.export-form
+                    route="filament.admin.exports.contact-submissions"
+                    :fields="array_filter([
+                        'search' => trim($this->search) !== '' ? trim($this->search) : null,
+                        'date_preset' => $this->datePreset !== 'all' ? $this->datePreset : null,
+                        'date_from' => $this->datePreset === 'custom' ? $this->appliedDateFrom : null,
+                        'date_to' => $this->datePreset === 'custom' ? $this->appliedDateTo : null,
+                        'enquiry_type' => \App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType::tryFrom($this->enquiryType)?->value,
+                    ])"
+                    icon-component="physio.icon"
+                    label="Export CSV"
+                />
             </x-slot:actions>
         </x-ui.admin-page-header>
 

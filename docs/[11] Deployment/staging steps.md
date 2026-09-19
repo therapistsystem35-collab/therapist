@@ -225,6 +225,12 @@ DB_DATABASE=theralink_staging
 DB_USERNAME=theralink_staging
 DB_PASSWORD=                     # openssl rand -base64 32
 
+CACHE_STORE=redis
+SESSION_DRIVER=redis
+QUEUE_CONNECTION=redis
+REDIS_DB=0
+REDIS_CACHE_DB=1
+
 SESSION_DOMAIN=staging.theralink.cloud
 
 CLOUDFLARE_R2_BUCKET=theralink-staging-documents

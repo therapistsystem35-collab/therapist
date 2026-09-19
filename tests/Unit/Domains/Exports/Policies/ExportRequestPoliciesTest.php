@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Models\TherapistExportRequest;
+use App\Domains\Exports\Policies\AdminExportRequestPolicy;
 use App\Domains\Exports\Policies\PhysioExportRequestPolicy;
 use App\Domains\Exports\Policies\TherapistExportRequestPolicy;
 use App\Domains\Therapists\Enums\TherapistType;
@@ -57,4 +59,23 @@ it('allows only admins to create and download therapist exports', function (): v
         ->and($policy->download($admin, $export))->toBeTrue()
         ->and($policy->create($physio))->toBeFalse()
         ->and($policy->download($physio, $export))->toBeFalse();
+});
+
+it('allows the owning admin to create and download admin exports', function (): void {
+    $owner = new User;
+    $owner->forceFill([
+        'id' => 1,
+        'role' => UserRole::Admin,
+    ]);
+    $intruder = new User;
+    $intruder->forceFill([
+        'id' => 2,
+        'role' => UserRole::Admin,
+    ]);
+    $export = new AdminExportRequest(['admin_id' => 1, 'requested_by' => 1]);
+    $policy = new AdminExportRequestPolicy;
+
+    expect($policy->create($owner))->toBeTrue()
+        ->and($policy->download($owner, $export))->toBeTrue()
+        ->and($policy->download($intruder, $export))->toBeFalse();
 });

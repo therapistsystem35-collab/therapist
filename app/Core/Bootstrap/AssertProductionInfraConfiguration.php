@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Bootstrap;
+
+use Illuminate\Contracts\Foundation\Application;
+use RuntimeException;
+
+/**
+ * Fail closed when a deployed environment would silently push
+ * cache / session / queue onto the primary database.
+ *
+ * Local + testing stay flexible (array/sync/database OK).
+ * Production and staging require Redis for all three drivers and
+ * distinct Redis logical DBs for queue vs cache.
+ */
+final class AssertProductionInfraConfiguration
+{
+    /** @var list<string> */
+    private const ENFORCED_ENVIRONMENTS = ['production', 'staging'];
+
+    public function __invoke(Application $app): void
+    {
+        if (! $app->environment(self::ENFORCED_ENVIRONMENTS)) {
+            return;
+        }
+
+        $this->assertRedisDrivers();
+        $this->assertDistinctRedisDatabases();
+    }
+
+    private function assertRedisDrivers(): void
+    {
+        $drivers = [
+            'CACHE_STORE' => (string) config('cache.default'),
+            'SESSION_DRIVER' => (string) config('session.driver'),
+            'QUEUE_CONNECTION' => (string) config('queue.default'),
+        ];
+
+        $bad = [];
+
+        foreach ($drivers as $envKey => $value) {
+            if ($value !== 'redis') {
+                $bad[] = "{$envKey}={$value}";
+            }
+        }
+
+        if ($bad === []) {
+            return;
+        }
+
+        throw new RuntimeException(
+            'Production/staging infra misconfigured: cache, session, and queue must use Redis. '
+            .'Got: '.implode(', ', $bad).'. '
+            .'Set CACHE_STORE=redis, SESSION_DRIVER=redis, QUEUE_CONNECTION=redis.',
+        );
+    }
+
+    private function assertDistinctRedisDatabases(): void
+    {
+        $queueDb = (string) config('database.redis.default.database', '0');
+        $cacheDb = (string) config('database.redis.cache.database', '0');
+
+        if ($queueDb !== $cacheDb) {
+            return;
+        }
+
+        throw new RuntimeException(
+            'Production/staging infra misconfigured: REDIS_DB and REDIS_CACHE_DB must differ '
+            ."(both are currently '{$queueDb}'). Use REDIS_DB=0 and REDIS_CACHE_DB=1.",
+        );
+    }
+}

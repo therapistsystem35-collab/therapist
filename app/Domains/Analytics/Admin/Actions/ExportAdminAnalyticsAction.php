@@ -10,7 +10,6 @@ use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Analytics\Admin\DTO\AdminAnalyticsExportData;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use Carbon\Carbon;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportAdminAnalyticsAction
 {
@@ -55,19 +54,6 @@ final class ExportAdminAnalyticsAction
             contents: $contents,
             fileName: $this->filename($data),
             mimeType: 'text/csv; charset=UTF-8',
-        );
-    }
-
-    public function execute(AdminAnalyticsExportData $data): StreamedResponse
-    {
-        $binary = $this->generate($data);
-
-        return response()->streamDownload(
-            static function () use ($binary): void {
-                echo $binary->contents;
-            },
-            $binary->fileName,
-            ['Content-Type' => $binary->mimeType],
         );
     }
 

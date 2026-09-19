@@ -13,13 +13,13 @@ use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminPatientsExport
 {
     public function __construct(
         private readonly AdminPatientFilterData $filters,
         private readonly AdminPatientRepository $repository,
+        private readonly ?int $rowLimit = null,
     ) {}
 
     public function generate(): ExportBinary
@@ -48,30 +48,6 @@ class AdminPatientsExport
         );
     }
 
-    public function download(): BinaryFileResponse
-    {
-        $binary = $this->generate();
-        $tempPath = tempnam(sys_get_temp_dir(), 'theralink-xlsx-');
-
-        if ($tempPath === false) {
-            throw new RuntimeException('Unable to create temporary export file.');
-        }
-
-        $xlsxPath = $tempPath.'.xlsx';
-
-        if (! rename($tempPath, $xlsxPath)) {
-            throw new RuntimeException('Unable to prepare temporary export file.');
-        }
-
-        file_put_contents($xlsxPath, $binary->contents);
-
-        return response()->download(
-            $xlsxPath,
-            $binary->fileName,
-            ['Content-Type' => $binary->mimeType],
-        )->deleteFileAfterSend(true);
-    }
-
     /**
      * @return list<string>
      */
@@ -98,7 +74,7 @@ class AdminPatientsExport
      */
     private function rows(): array
     {
-        return $this->repository->listAllWithFilters($this->filters)
+        return $this->repository->listAllWithFilters($this->filters, $this->rowLimit)
             ->map(function (User $user): array {
                 $dob = $user->date_of_birth;
                 $firstPatient = $user->patients->first();

@@ -24,6 +24,12 @@ class PatientCaseMetricsRepository
     public const PENDING_FOLLOW_UP_DAYS = 30;
 
     /**
+     * Soft cap for the monthly neglected-cases mail job (batch-only path).
+     * UI must use {@see findPendingFollowUpsForTherapist()} with a small limit.
+     */
+    public const int BATCH_PENDING_FOLLOW_UPS_MAX = 1_000;
+
+    /**
      * TTL (seconds) for the per-therapist open/closed case count cache.
      *
      * Intentionally short — correctness over performance at this scale.
@@ -89,10 +95,21 @@ class PatientCaseMetricsRepository
         );
     }
 
+    /**
+     * Unbounded pending follow-ups for the monthly neglected-cases mail job only.
+     *
+     * Do not call from Filament / Livewire / HTTP controllers — use
+     * {@see findPendingFollowUpsForTherapist()} with an explicit limit for UI.
+     * Soft-capped so a pathological therapist caseload cannot blow mail/Excel memory.
+     *
+     * @return SupportCollection<int, PendingFollowUpData>
+     */
     public function findAllPendingFollowUpsForTherapist(int $therapistUserId): SupportCollection
     {
         return $this->mapPendingFollowUps(
-            $this->pendingFollowUpsQuery($therapistUserId)->get(),
+            $this->pendingFollowUpsQuery($therapistUserId)
+                ->limit(self::BATCH_PENDING_FOLLOW_UPS_MAX)
+                ->get(),
         );
     }
 

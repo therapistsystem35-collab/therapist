@@ -11,9 +11,23 @@ use App\Domains\Injuries\Models\Injury;
  * Infrastructure cache-invalidation observer.
  * Contains ZERO domain/business logic — only invalidates the versioned
  * analytics read cache for the associated therapist on mutation.
+ *
+ * Updates bust only when fields used by Analysis metrics change
+ * (dates, status, body area, severity, ownership). Referral/notes edits skip.
  */
 final class InjuryAnalyticsObserver
 {
+    /** @var list<string> */
+    private const ANALYTICS_COLUMNS = [
+        'injury_date',
+        'end_date',
+        'status',
+        'body_area',
+        'severity',
+        'therapist_id',
+        'user_id',
+    ];
+
     public function created(Injury $injury): void
     {
         $this->bust((int) $injury->therapist_id);
@@ -21,6 +35,14 @@ final class InjuryAnalyticsObserver
 
     public function updated(Injury $injury): void
     {
+        if (! $injury->wasChanged(self::ANALYTICS_COLUMNS)) {
+            return;
+        }
+
+        if ($injury->wasChanged('therapist_id')) {
+            $this->bust((int) $injury->getOriginal('therapist_id'));
+        }
+
         $this->bust((int) $injury->therapist_id);
     }
 

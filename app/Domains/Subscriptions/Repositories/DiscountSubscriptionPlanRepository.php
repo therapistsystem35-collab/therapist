@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Collection;
 
 class DiscountSubscriptionPlanRepository
 {
+    /**
+     * Soft cap for plan discount tables in admin UI (catalogs stay tiny).
+     */
+    public const int MAX_LIST_ROWS = 200;
+
     public function create(array $data): DiscountSubscriptionPlan
     {
         return DiscountSubscriptionPlan::query()->create($data);
@@ -28,9 +33,15 @@ class DiscountSubscriptionPlanRepository
         return $discount->fresh();
     }
 
-    public function listForPlan(int $planId, array $filters): Collection
+    public function listForPlan(int $planId, array $filters, ?int $limit = self::MAX_LIST_ROWS): Collection
     {
-        return $this->filteredForPlanQuery($planId, $filters)->get();
+        $query = $this->filteredForPlanQuery($planId, $filters);
+
+        if ($limit !== null) {
+            $query->limit(max(1, $limit));
+        }
+
+        return $query->get();
     }
 
     public function paginateForPlan(int $planId, array $filters, int $perPage): LengthAwarePaginator

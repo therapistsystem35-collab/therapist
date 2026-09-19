@@ -2,11 +2,14 @@
     class="physio-daily-briefing"
     x-data="{
         autoOpening: false,
+        sheetOpen: false,
+        sheetClosing: false,
+        closeMs: 280,
         isDesktop() {
             return window.matchMedia('(min-width: 1024px)').matches;
         },
         async tryAutoOpen() {
-            if (this.autoOpening || this.$wire.open) {
+            if (this.autoOpening || this.$wire.open || this.sheetOpen || this.sheetClosing) {
                 return;
             }
             if (! this.$wire.pendingAutoOpen || ! this.isDesktop()) {
@@ -19,14 +22,37 @@
                 this.autoOpening = false;
             }
         },
+        syncOpenFromWire() {
+            if (this.$wire.open && ! this.sheetOpen && ! this.sheetClosing) {
+                this.sheetOpen = true;
+            }
+        },
+        async closeSheet() {
+            if (! this.sheetOpen || this.sheetClosing) {
+                return;
+            }
+
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            this.sheetClosing = true;
+
+            if (! reduced) {
+                await new Promise((resolve) => window.setTimeout(resolve, this.closeMs));
+            }
+
+            await this.$wire.close();
+            this.sheetOpen = false;
+            this.sheetClosing = false;
+        },
     }"
     x-init="
+        syncOpenFromWire();
         $nextTick(() => tryAutoOpen());
         $wire.$watch('pendingAutoOpen', (value) => {
             if (value) {
                 $nextTick(() => tryAutoOpen());
             }
         });
+        $wire.$watch('open', () => syncOpenFromWire());
     "
 >
     <div
@@ -34,12 +60,12 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="physio-daily-briefing-title"
-        x-bind:class="{ 'is-open': $wire.open }"
-        x-bind:aria-hidden="$wire.open ? 'false' : 'true'"
+        x-bind:class="{ 'is-open': sheetOpen && !sheetClosing, 'is-closing': sheetClosing }"
+        x-bind:aria-hidden="(sheetOpen || sheetClosing) ? 'false' : 'true'"
         x-cloak
-        x-trap.inert.noscroll="$wire.open"
-        x-on:keydown.escape.window="$wire.open && $wire.close()"
-        wire:click.self="close"
+        x-trap.inert.noscroll="sheetOpen && !sheetClosing"
+        x-on:keydown.escape.window="sheetOpen && !sheetClosing && closeSheet()"
+        x-on:click.self="closeSheet()"
     >
         <aside
             class="physio-daily-briefing__panel"
@@ -55,7 +81,7 @@
                 <button
                     type="button"
                     class="physio-daily-briefing__close"
-                    wire:click="close"
+                    x-on:click="closeSheet()"
                     aria-label="Close daily briefing"
                 >
                     <x-heroicon-o-x-mark class="size-5" />
@@ -209,7 +235,7 @@
             </div>
 
             <footer class="physio-daily-briefing__footer">
-                <button type="button" class="physio-daily-briefing__got-it" wire:click="close">
+                <button type="button" class="physio-daily-briefing__got-it" x-on:click="closeSheet()">
                     Got it
                 </button>
             </footer>

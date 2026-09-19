@@ -10,7 +10,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 /**
  * Infrastructure cache-invalidation observer.
  * Contains ZERO domain/business logic — only invalidates the versioned
- * analytics read cache for the associated therapist on mutation.
+ * analytics read cache (and inactive-patients key) for the therapist.
  */
 final class AppointmentScheduleAnalyticsObserver
 {
@@ -36,5 +36,6 @@ final class AppointmentScheduleAnalyticsObserver
         }
 
         AnalyticsRepository::bustAnalyticsCache($therapistId);
+        AnalyticsRepository::forgetInactivePatientsCache($therapistId);
     }
 }

@@ -10,7 +10,7 @@ use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 
-it('exports a CSV response and writes an audit log entry', function (): void {
+it('exports a CSV binary and writes an audit log entry', function (): void {
     $admin = User::factory()->admin()->create();
 
     $filter = new AdminAnalyticsFilterData(
@@ -18,7 +18,7 @@ it('exports a CSV response and writes an audit log entry', function (): void {
         Carbon::parse('2026-07-31')->endOfDay(),
     );
 
-    $response = app(ExportAdminAnalyticsAction::class)->execute(
+    $binary = app(ExportAdminAnalyticsAction::class)->generate(
         new AdminAnalyticsExportData(
             adminUserId: $admin->id,
             filter: $filter,
@@ -28,7 +28,8 @@ it('exports a CSV response and writes an audit log entry', function (): void {
         ),
     );
 
-    expect($response->headers->get('content-type'))->toContain('text/csv')
+    expect($binary->mimeType)->toContain('text/csv')
+        ->and($binary->contents)->not->toBe('')
         ->and(AuditLog::query()->where('action', 'admin.analytics_exported')->exists())->toBeTrue();
 });
 

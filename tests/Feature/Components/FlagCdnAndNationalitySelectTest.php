@@ -163,25 +163,38 @@ it('renders work phone, insurance phone, and nationality selects on physio profi
         'therapist_id' => $user->id,
     ]);
 
+    $encryptedPatientId = EncryptedId::encode((int) $patient->id);
+
     $this->actingAs($user);
 
-    // Overview mounts on first paint; clinical/dymographic is lazy until loadTab('clinical').
-    Livewire::withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-    ])
+    // Shell: overview mounts on first paint; clinical stays lazy until loadTab.
+    Livewire::withQueryParams(['patient_id' => $encryptedPatientId])
         ->test(PatientSubjectiveInfo::class)
         ->assertSet('loadedTabs.overview', true)
         ->assertSet('loadedTabs.clinical', false)
+        ->call('loadTab', 'clinical')
+        ->assertSet('loadedTabs.clinical', true);
+
+    // Islands own the markup (parent html() does not reliably include nested Livewire bodies).
+    Livewire::test(\App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection::class, [
+        'encryptedPatientId' => $encryptedPatientId,
+    ])
         ->assertSeeHtml('id="pi-nationality"')
         ->assertSeeHtml('id="ins-phone"')
-        ->call('loadTab', 'clinical')
-        ->assertSet('loadedTabs.clinical', true)
-        ->assertSeeHtml('id="so-work-phone"')
-        ->assertSeeHtml('phoneCountryInput')
         ->assertSeeHtml('nationalitySelect')
         ->assertSeeHtml('flagcdn.com')
-        ->assertSeeHtml('x-on:error="onFlagError($event)"')
-        ->assertSeeHtml('flag-searchable-select.js');
+        ->assertSeeHtml('x-on:error="onFlagError($event)"');
+
+    Livewire::test(\App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection::class, [
+        'encryptedPatientId' => $encryptedPatientId,
+    ])
+        ->assertSeeHtml('id="so-work-phone"')
+        ->assertSeeHtml('phoneCountryInput');
+
+    // Script tag is on the page shell / shared assets, not inside the island HTML.
+    $this->get(PatientSubjectiveInfo::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'))
+        ->assertOk()
+        ->assertSee('flag-searchable-select.js', false);
 });
 
 it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {

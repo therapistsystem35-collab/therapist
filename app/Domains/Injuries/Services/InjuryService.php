@@ -145,6 +145,7 @@ class InjuryService
 
         $wasClosed = $injury->status === 'closed';
         $hadReport = $injury->hasReport();
+        $previousStatus = (string) $injury->status;
 
         $updated = $this->injuryRepository->updateCase($injury, $attributes);
         $this->forgetFindForPatientMemo($updated);
@@ -160,7 +161,10 @@ class InjuryService
             }
         }
 
-        $this->forgetPatientStatusCountCache($updated);
+        // Open/closed list COUNT + admin stats only change when status changes.
+        if ($previousStatus !== (string) $updated->status) {
+            $this->forgetPatientStatusCountCache($updated);
+        }
 
         return $updated;
     }

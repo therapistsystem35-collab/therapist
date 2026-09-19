@@ -185,7 +185,8 @@ trait ManagesSubjectiveOverview
             ->duration(4000)
             ->send();
 
-        unset($this->patient);
+        // Bust memoized patient + badge/resend computeds so the next render shows Pending.
+        unset($this->patient, $this->reportsAccessStatusLabel, $this->canResendReportsAccess);
     }
 
     public function getGuardianLinksProperty(): \Illuminate\Support\Collection

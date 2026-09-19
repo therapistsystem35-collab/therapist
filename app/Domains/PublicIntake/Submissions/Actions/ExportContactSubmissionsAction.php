@@ -10,7 +10,6 @@ use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionExportData;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportContactSubmissionsAction
 {
@@ -19,9 +18,9 @@ final class ExportContactSubmissionsAction
         private readonly AuditLogService $auditLogService,
     ) {}
 
-    public function generate(ContactSubmissionExportData $data): ExportBinary
+    public function generate(ContactSubmissionExportData $data, int $rowLimit): ExportBinary
     {
-        $submissions = $this->contactSubmissionService->listAll($data->filter);
+        $submissions = $this->contactSubmissionService->listAll($data->filter, $rowLimit);
         $rows = [[
             'Name',
             'Email',
@@ -82,19 +81,6 @@ final class ExportContactSubmissionsAction
             contents: $contents,
             fileName: 'theralink-contact-submissions-'.now()->format('Y-m-d').'.csv',
             mimeType: 'text/csv; charset=UTF-8',
-        );
-    }
-
-    public function execute(ContactSubmissionExportData $data): StreamedResponse
-    {
-        $binary = $this->generate($data);
-
-        return response()->streamDownload(
-            static function () use ($binary): void {
-                echo $binary->contents;
-            },
-            $binary->fileName,
-            ['Content-Type' => $binary->mimeType],
         );
     }
 }

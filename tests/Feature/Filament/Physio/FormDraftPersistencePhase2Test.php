@@ -84,23 +84,23 @@ it('renders accidental-close restore wiring for all five create forms', function
 
     $exerciseHtml = $this->get(Exercises::getUrl(panel: 'physio'))->getContent();
     expect($exerciseHtml)->toContain('createExerciseDraftAccidentalClose($wire)')
-        ->toContain('x-show="createExerciseDraftRestored"')
+        ->toContain('x-if="typeof createExerciseDraftRestored !== \'undefined\' && createExerciseDraftRestored"')
         ->toContain('js/filament/filament/exercises.js');
 
     $caseHtml = $this->get(draftPhase2PatientProfileUrl($patient))->getContent();
     expect($caseHtml)->toContain('newCaseDraftAccidentalClose($wire)')
         ->toContain('newCaseDraftPrepareOpen($wire')
-        ->toContain('x-show="newCaseDraftRestored"');
+        ->toContain('x-if="typeof newCaseDraftRestored !== \'undefined\' && newCaseDraftRestored"');
 
     $appointmentHtml = $this->get(Appointments::getUrl(panel: 'physio'))->getContent();
     expect($appointmentHtml)->toContain('appointmentDraftAccidentalClose($wire)')
         ->toContain('appointmentDraftPrepareOpen($wire')
-        ->toContain('x-show="appointmentDraftRestored"');
+        ->toContain('x-if="typeof appointmentDraftRestored !== \'undefined\' && appointmentDraftRestored"');
 
     $patientHtml = $this->get(PatientsList::getUrl(panel: 'physio'))->getContent();
     expect($patientHtml)->toContain('addPatientDraftAccidentalClose(addPatientWire())')
         ->toContain('addPatientDraftPrepareOpen(modalWire')
-        ->toContain('x-show="addPatientDraftRestored"');
+        ->toContain('x-if="typeof addPatientDraftRestored !== \'undefined\' && addPatientDraftRestored"');
 
     $sessionHtml = $this->get(draftPhase2CaseDetailUrl($patient, $case))->getContent();
     expect($sessionHtml)->toContain('this.newSessionDraftRestore($wire)')
@@ -116,7 +116,7 @@ it('renders accidental-close restore wiring for all five create forms', function
         ->call('openSessionModal')
         ->assertSet('showSessionModal', true)
         ->assertSeeHtml('newSessionDraftAccidentalClose($wire)')
-        ->assertSeeHtml('x-show="newSessionDraftRestored"');
+        ->assertSeeHtml('x-if="typeof newSessionDraftRestored !== \'undefined\' && newSessionDraftRestored"');
 });
 
 it('renders the shared spa-navigation draft cleanup hook on all five target pages', function (): void {
