@@ -3,10 +3,12 @@ on:
   push:
     branches:
       - develop
+      - dev
       - main
   pull_request:
     branches:
       - develop
+      - dev
 jobs:
   ci:
     runs-on: ubuntu-latest

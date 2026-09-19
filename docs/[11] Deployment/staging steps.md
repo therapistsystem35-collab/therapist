@@ -1,5 +1,7 @@
 # Staging deploy — step-by-step reference
 
+> **Progress rule:** When a step is finished and you are sure it is applied correctly, mark it in this doc by putting ✅ beside that step’s title (example: `## Step 3 — R2 bucket ✅`). Do not mark a step until you have verified it. Leave later steps unmarked until done.
+
 Independent staging app next to production.  
 **Does not share** production DB, Redis, Docker volumes, `APP_KEY`, or R2 bucket.
 
@@ -15,73 +17,116 @@ Independent staging app next to production.
 
 Stack: Laravel · PHP-FPM · nginx · Postgres · Redis · queue · scheduler.
 
+**Order of work:** prepare → push `dev` → clone → `.env` → **deploy app** → **then** Traefik/HTTPS → verify.
+
 ---
 
-## Before you start — decide / prepare
+## How the subdomain maps to this app (read this first)
 
-Do **not** skip this. You can start Step 1 only after the checklist below is done.
+Nothing in Hostinger “creates” the staging website by itself. Mapping is two layers:
 
-### Must do first (blockers)
+```
+Browser
+  → DNS: staging.theralink.cloud  =  A record  →  VPS IP (same as prod)
+  → Traefik on the VPS sees Host: staging.theralink.cloud
+  → Traefik sends traffic to staging nginx (Docker)
+  → nginx → PHP app (therapist-staging)
+```
 
-1. **Commit & push staging files to `dev`**  
-   On your machine, these must exist **on `origin/dev`** before the VPS clone works:
+Production stays:
+
+```
+theralink.cloud  →  same VPS IP  →  Traefik  →  prod nginx
+```
+
+| Layer | What you configure | When |
+|---|---|---|
+| **DNS** | A record `staging` → VPS IP | Step 2 (before or while deploying) |
+| **App** | `APP_URL` / `SESSION_DOMAIN` in `.env.staging` | Step 6 |
+| **Traefik** | `Host(\`staging.theralink.cloud\`)` labels | Steps 10–11 **after** app is up |
+
+### Hostinger / DNS — what to do for an undefined subdomain
+
+You only need a **DNS record**. You do **not** need:
+
+- a new Hostinger “Website” / hPanel site
+- a separate VPS
+- Hostinger SSL for that subdomain (Traefik + Let’s Encrypt will issue it in Step 11)
+
+**Where to add the record** = wherever `theralink.cloud` DNS is managed today (same place prod’s A record lives):
+
+1. Open that DNS zone (`theralink.cloud`).
+2. Add:
+
+   | Type | Name / host | Value | TTL |
+   |---|---|---|---|
+   | **A** | `staging` | your VPS public IP (same IP as prod, e.g. the IP you SSH to) | Auto / 300 |
+
+3. Resulting hostname: `staging.theralink.cloud`.
+
+If DNS is in **Cloudflare**, add it there.  
+If DNS is in **Hostinger Domains → DNS / DNS Zone**, add it there.  
+Do **not** add it in both places unless you know which nameservers are authoritative.
+
+Check from your laptop:
+
+```bash
+dig +short staging.theralink.cloud
+```
+
+It must print the VPS IP. Until it does, HTTPS cannot work.
+
+---
+
+## Before you start — prepare only
+
+Finish these before Step 1. **Do not** inspect Traefik yet — that is **Step 10** (after the app is running).
+
+### Must do first
+
+1. **Commit & push staging files to `dev`** ✅  
+   Must exist on `origin/dev`:
    - `.env.staging.example`
    - `docker-compose.staging.yml`
    - `docker/nginx/staging.conf`
-   - this doc (optional but useful)
 
-   If they are only local / untracked, the VPS clone of `dev` will not have them.
+2. **DNS** — A record `staging` → VPS public IP. ✅
 
-2. **DNS** — create A record `staging` → VPS public IP (can propagate while you work).
+3. **R2** — bucket `theralink-staging-documents` (+ keys/endpoint). ✅
 
-3. **Cloudflare R2** — create bucket `theralink-staging-documents` (and API keys that can use it).
+4. **Turnstile** — add hostname `staging.theralink.cloud` on the same prod widget. ✅
 
-4. **Turnstile** — on the **same** prod widget, ensure hostname allows `staging.theralink.cloud` (root `theralink.cloud` often already covers subdomains).
+5. **VPS capacity** — enough RAM/disk for a second stack (you confirmed this). ✅
 
-5. **VPS capacity** — staging adds a second Postgres + Redis + PHP stack. Confirm free RAM/disk (`free -h`, `df -h`). Aim for several GB free RAM.
+### Do later (after app deploy) — not now
 
-6. **Know how prod Traefik is wired** — on the VPS, inspect how production gets HTTPS:
-
-   ```bash
-   ls /root/therapist/docker-compose*.yml
-   # often: docker-compose.traefik.yml (may exist only on VPS, not in git)
-   docker network ls
-   ```
-
-   You will mirror that for staging (labels + external `proxy` network). If you do not know the Traefik network name / cert resolver name, find them from prod before Step 8.
-
-### Nice to have (not blockers)
-
-- Light prod backup (DB dump + copy of `.env.production` stored privately) before touching the VPS.
-- Mail trap / test WhatsApp numbers if you do not want staging to message real users (Twilio can be shared).
-- Whish: same merchant OK; staging URLs already in `.env.staging.example`.
+| Later step | When |
+|---|---|
+| **Step 10** — Inspect prod Traefik (SSH, read-only) | After staging containers are up |
+| **Step 11** — Add Traefik overlay + HTTPS for staging | Right after Step 10 |
+| **Step 12** — Verify `https://staging.theralink.cloud` | After Traefik is wired |
 
 ### Explicitly independent (never copy from prod)
 
 | Item | Staging value |
 |---|---|
-| `APP_KEY` | New (`php artisan key:generate --show`) |
-| Database | `theralink_staging` / user `theralink_staging` / new password |
-| Redis | Own container + volume (compose project `therapist-staging`) |
-| R2 | Bucket `theralink-staging-documents` |
+| `APP_KEY` | New |
+| Database | `theralink_staging` / `theralink_staging` / new password |
+| Redis | Own container + volume |
+| R2 | `theralink-staging-documents` |
 | `APP_URL` / `SESSION_DOMAIN` | `https://staging.theralink.cloud` / `staging.theralink.cloud` |
 
 ### OK to share with prod
 
-- Turnstile site + secret (same widget)
-- Whish channel + secret (callbacks must use staging URLs)
-- Twilio / AI keys (optional)
-
-### Verdict
-
-**You can start Step 1 as soon as staging files are on `origin/dev`, DNS/R2/Turnstile are handled (or in progress), and you know Traefik’s network/certresolver names from prod.**  
-You do **not** need a new VPS.
+- Turnstile site + secret  
+- Whish channel + secret (staging callback URLs)  
+- Twilio / AI (optional)
 
 ---
 
-## Step 0 — Confirm production is healthy (do not touch it)
+## Step 0 — Confirm production is healthy ✅
 
-On the VPS:
+On the VPS (SSH):
 
 ```bash
 ssh root@YOUR_VPS_IP
@@ -89,73 +134,60 @@ docker ps
 curl -I https://theralink.cloud
 ```
 
-Leave `/root/therapist` alone for the rest of this guide.
+Leave `/root/therapist` alone until Step 10 (read-only Traefik peek).
 
 ---
 
-## Step 1 — Push staging scaffolding to `dev` (laptop)
-
-From the project on branch `dev`:
+## Step 1 — Push staging scaffolding to `dev` (laptop) ✅
 
 ```bash
 git status
-# ensure these are committed:
+# commit if needed:
 #   .env.staging.example
 #   docker-compose.staging.yml
 #   docker/nginx/staging.conf
 
 git push -u origin dev
-```
-
-Verify remote has the files (GitHub UI or):
-
-```bash
 git ls-tree -r origin/dev --name-only | grep -E 'staging|env.staging'
 ```
 
 ---
 
-## Step 2 — Create DNS record
-
-In Cloudflare (or your DNS for `theralink.cloud`):
+## Step 2 — DNS ✅
 
 | Field | Value |
 |---|---|
 | Type | A |
 | Name | `staging` |
 | Value | VPS public IP |
-| Proxy | DNS only (grey cloud) while first bringing Traefik up, or orange if that matches how prod works |
-| TTL | 300 / Auto |
-
-Check:
 
 ```bash
 dig +short staging.theralink.cloud
+# or: getent hosts staging.theralink.cloud
 ```
 
-Must equal the VPS IP before HTTPS will work.
+---
+
+## Step 3 — R2 bucket ✅
+
+Create `theralink-staging-documents`. Keep endpoint + access key + secret for Step 6  
+(example endpoint shape: `https://….r2.cloudflarestorage.com`).
 
 ---
 
-## Step 3 — Create the R2 bucket
+## Step 4 — Turnstile ✅
 
-In Cloudflare R2:
+Add hostname:
 
-1. Create bucket: `theralink-staging-documents`
-2. Note endpoint + access key + secret (can reuse the same R2 **API token** as prod **only if** it can access this new bucket; bucket name in env must still be staging)
+```text
+staging.theralink.cloud
+```
 
----
-
-## Step 4 — Turnstile hostname
-
-Cloudflare → Turnstile → your production widget → Hostname Management:
-
-- Confirm `staging.theralink.cloud` is allowed (or that `theralink.cloud` covers subdomains).
-- Keep the same site key + secret for staging `.env`.
+Same site key + secret as production → paste into `.env.staging` in Step 6.
 
 ---
 
-## Step 5 — Clone `dev` into a new VPS directory
+## Step 5 — Clone `dev` on the VPS (SSH) ✅
 
 ```bash
 ssh root@YOUR_VPS_IP
@@ -164,32 +196,30 @@ ssh root@YOUR_VPS_IP
 git clone --branch dev --single-branch YOUR_REPOSITORY_URL /root/therapist-staging
 cd /root/therapist-staging
 
-git status
 git rev-parse --abbrev-ref HEAD   # must print: dev
-
 ls docker-compose.staging.yml .env.staging.example docker/nginx/staging.conf Dockerfile.prod
 ```
 
-If any of those `ls` files are missing → stop and finish Step 1.
+If files are missing → finish Step 1 and `git pull` again.
 
 ---
 
-## Step 6 — Create `.env.staging`
+## Step 6 — Create `.env.staging` ✅
 
 ```bash
 cd /root/therapist-staging
 cp .env.staging.example .env.staging
 chmod 600 .env.staging
-nano .env.staging   # or vim
+nano .env.staging
 ```
 
-### Fill at least
+Fill at least:
 
 ```env
 APP_ENV=staging
 APP_DEBUG=false
 APP_URL=https://staging.theralink.cloud
-APP_KEY=                         # leave empty until Step 9 generate
+APP_KEY=                         # empty until Step 7
 
 DB_DATABASE=theralink_staging
 DB_USERNAME=theralink_staging
@@ -209,25 +239,83 @@ AWS_ENDPOINT=
 TURNSTILE_SITE_KEY=              # same as prod
 TURNSTILE_SECRET_KEY=            # same as prod
 
-WHISH_CHANNEL=                   # same as prod OK
-WHISH_SECRET=                    # same as prod OK
+WHISH_CHANNEL=
+WHISH_SECRET=
 WHISH_WEBSITE_URL=https://staging.theralink.cloud/home
 WHISH_PUBLIC_BASE_URL=https://staging.theralink.cloud
-
-# Twilio / mail / AI — fill as needed
 ```
-
-Generate DB password:
 
 ```bash
 openssl rand -base64 32
 ```
 
-**Do not** copy `.env.production` wholesale into `.env.staging`.
+Do **not** copy `.env.production` wholesale.
 
 ---
 
-## Step 7 — Learn prod Traefik wiring (read-only)
+## Step 7 — Build image & generate unique `APP_KEY` ✅
+
+Deploy uses **staging compose only** first (no Traefik yet):
+
+```bash
+cd /root/therapist-staging
+COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml"
+
+$COMPOSE config >/dev/null
+$COMPOSE build app queue scheduler
+
+$COMPOSE run --rm --no-deps app php artisan key:generate --show
+```
+
+Paste `base64:...` into `.env.staging` as `APP_KEY=...` and save.
+
+---
+
+## Step 8 — Start DB/Redis, migrate, start the app ✅
+
+```bash
+cd /root/therapist-staging
+COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml"
+
+$COMPOSE up -d postgres redis
+$COMPOSE run --rm app php artisan migrate --force --no-interaction
+$COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
+
+$COMPOSE ps
+$COMPOSE logs --tail=80 app
+```
+
+```bash
+$COMPOSE exec -T app php artisan filament:assets
+$COMPOSE exec -T app php artisan config:clear
+$COMPOSE exec -T app php artisan view:clear
+```
+
+Confirm isolation (still no public HTTPS required):
+
+```bash
+docker ps --format '{{.Names}}' | grep therapist-staging
+$COMPOSE exec app printenv APP_URL APP_ENV DB_DATABASE CLOUDFLARE_R2_BUCKET SESSION_DOMAIN
+```
+
+Must show staging values only. **Prod is untouched.**
+
+App is deployed. HTTPS comes next.
+
+---
+
+## Step 9 — (Pause) App is up — Traefik is next ✅
+
+At this point staging containers run on the Docker network only.  
+Public `https://staging.theralink.cloud` will work after Steps 10–11.
+
+---
+
+## Step 10 — Inspect prod Traefik (SSH, read-only) — DO THIS AFTER THE APP ✅
+
+**Where:** VPS over SSH (not your laptop).  
+**When:** After Step 8.  
+**Action:** Look only — do **not** change production.
 
 ```bash
 cd /root/therapist
@@ -236,26 +324,22 @@ grep -n 'traefik\|proxy\|certresolver\|Host(' docker-compose*.yml || true
 docker network ls
 ```
 
-Write down:
+Write down exact names:
 
-- External Docker network name (often `proxy`)
-- Entrypoint name (often `websecure`)
-- Cert resolver name (often `letsencrypt`)
-
-You need these exact strings in Step 8.
+- External network (often `proxy`)
+- Entrypoint (often `websecure`)
+- Cert resolver (often `letsencrypt`)
 
 ---
 
-## Step 8 — Add Traefik overlay for staging (VPS-only file)
-
-Still on the VPS, create a file that is **not** required in git (same pattern as prod’s Traefik overlay):
+## Step 11 — Wire Traefik for staging HTTPS ✅
 
 ```bash
 cd /root/therapist-staging
 nano docker-compose.traefik.staging.yml
 ```
 
-Paste (adjust `proxy` / `letsencrypt` / `websecure` to match Step 7):
+Paste (replace `proxy` / `websecure` / `letsencrypt` with names from Step 10):
 
 ```yaml
 services:
@@ -276,169 +360,165 @@ networks:
     external: true
 ```
 
-Load balancer port is **80** (staging nginx), not 3000.
-
----
-
-## Step 9 — Build images & generate `APP_KEY`
-
-```bash
-cd /root/therapist-staging
-
-COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
-
-$COMPOSE config >/dev/null
-$COMPOSE build app queue scheduler
-
-# Generate a UNIQUE app key (do not reuse prod)
-$COMPOSE run --rm --no-deps app php artisan key:generate --show
-```
-
-Copy the printed `base64:...` value into `.env.staging` as `APP_KEY=...` and save.
-
----
-
-## Step 10 — Start DB/Redis, migrate, start app
+Recreate with Traefik overlay:
 
 ```bash
 cd /root/therapist-staging
 COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
 
-$COMPOSE up -d postgres redis
-$COMPOSE run --rm app php artisan migrate --force --no-interaction
-$COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
-
+$COMPOSE up -d --force-recreate --remove-orphans nginx
 $COMPOSE ps
-$COMPOSE logs --tail=80 app
-$COMPOSE logs --tail=80 nginx
 ```
 
-Then:
-
-```bash
-$COMPOSE exec -T app php artisan filament:assets
-$COMPOSE exec -T app php artisan config:clear
-$COMPOSE exec -T app php artisan view:clear
-```
-
-Optional seed (only if you have a safe staging seeder):
-
-```bash
-# $COMPOSE exec app php artisan db:seed --force
-```
+Load balancer port is **80** (nginx).
 
 ---
 
-## Step 11 — Verify isolation & HTTPS
+## Step 12 — Verify HTTPS & prod still healthy ✅
 
 ```bash
-# Staging only
-docker ps --format '{{.Names}}' | grep therapist-staging
-
-COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
-$COMPOSE exec app printenv APP_URL APP_ENV DB_DATABASE CLOUDFLARE_R2_BUCKET SESSION_DOMAIN
-
-# Must show staging values, never theralink.cloud production DB name / prod bucket
-
 curl -I https://staging.theralink.cloud
-curl -I https://theralink.cloud          # prod still OK
+curl -I https://theralink.cloud
 ```
 
-Browser checks:
+Browser:
 
-1. `https://staging.theralink.cloud` loads (TLS OK)
-2. Login / Turnstile works
-3. Upload a file → appears in **staging** R2 bucket only
-4. Prod site and prod data unchanged
+1. Staging loads with valid TLS  
+2. Login / Turnstile works  
+3. Upload goes to **staging** R2 bucket only  
+4. Production unchanged  
 
 ---
 
-## Step 12 — Create a staging admin / test user
+## Step 13 — Seed staging catalog + admin user
 
-Use your normal create-admin path (Artisan command or first-user flow you already use in prod), **against staging**:
+Staging starts empty after migrate. Seed **only** what you need (do not run full `DatabaseSeeder` / `FullDemoDatasetSeeder` on the VPS unless you intentionally want a huge demo dump).
 
 ```bash
+cd /root/therapist-staging
 COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
-$COMPOSE exec app php artisan tinker
-# or whatever create-user / assign-role command you use in this project
 ```
 
-Do not log into staging with production-only assumptions about data — DB is empty until you seed/import.
+### 13a — Subscription plans ✅ (run this)
+
+Creates/updates by name (idempotent):
+
+| Name | Price | Patients | Storage | Notes |
+|---|---|---|---|---|
+| Free Trial | $0 | 50 | 1 GB | 3 days, admin-assign only |
+| Starter | $15 | 150 | 1 GB | 1 & 12 month |
+| Basic | $30 | 500 | 5 GB | 1 & 12 month |
+
+```bash
+$COMPOSE exec -T app php artisan db:seed --class=SubscriptionPlanSeeder --force
+
+$COMPOSE exec -T app php artisan tinker --execute='
+App\Domains\Subscriptions\Models\SubscriptionPlan::query()
+  ->orderBy("id")
+  ->get(["id","name","price","max_patients","max_storage_mb","is_active","is_free_trial"])
+  ->each(fn ($p) => print("{$p->id}\t{$p->name}\t\${$p->price}\tpatients={$p->max_patients}\tstorage_mb={$p->max_storage_mb}\tactive=".($p->is_active?"yes":"no")."\ttrial=".($p->is_free_trial?"yes":"no")."\n"));
+'
+```
+
+### 13b — Admin settings row (recommended)
+
+```bash
+$COMPOSE exec -T app php artisan db:seed --class=AdminSettingSeeder --force
+```
+
+### 13c — Staging admin login (required)
+
+`AdminAccountSeeder` **fails on staging/prod images** (needs Faker / `fake()`). Create admin with tinker instead:
+
+```bash
+$COMPOSE exec -T app php artisan tinker --execute='
+$u = App\Domains\Users\Models\User::query()->firstOrCreate(
+  ["email" => "admin@example.com"],
+  [
+    "first_name" => "Admin",
+    "last_name" => "User",
+    "password" => "password",
+    "is_active" => true,
+    "email_verified_at" => now(),
+  ]
+);
+$u->forceFill([
+  "password" => "password",
+  "is_active" => true,
+  "email_verified_at" => now(),
+])->save();
+app(App\Domains\Users\Services\UserService::class)->assignRole(
+  $u,
+  App\Domains\Users\Enums\UserRole::Admin
+);
+$u->refresh();
+echo "id={$u->id} email={$u->email} role={$u->role->value}\n";
+'
+```
+
+**Login:**
+- URL: https://staging.theralink.cloud/admin-dashboard  
+- Email: `admin@example.com`  
+- Password: `password`  
+
+Change the password after first login.
+
+### 13d — Optional extras (only if you want demo data)
+
+```bash
+# Free Trial only (already included in SubscriptionPlanSeeder):
+# $COMPOSE exec -T app php artisan db:seed --class=FreeTrialPlanSeeder --force
+
+# Demo physio account (needs Starter plan from 13a first):
+# $COMPOSE exec -T app php artisan db:seed --class=DemoTherapistAccountSeeder --force
+```
+
+Avoid on VPS unless intentional: `FullDemoDatasetSeeder`, `FilterTestDataSeeder`, `PhysioPanelDemoSeeder` (heavy / Faker-dependent).
 
 ---
 
-## Step 13 — Document what you deployed (no secrets)
+## Step 14 — Note what you deployed (no secrets)
 
-Keep a private note:
-
-- Staging URL: `https://staging.theralink.cloud`
-- Branch: `dev`
-- Path: `/root/therapist-staging`
-- Compose project: `therapist-staging`
-- DB name: `theralink_staging`
-- R2 bucket: `theralink-staging-documents`
-- Traefik network / certresolver names used
-- Date of first deploy
+- URL / branch `dev` / path `/root/therapist-staging`  
+- DB `theralink_staging` / R2 `theralink-staging-documents`  
+- Traefik: host-network Traefik + `docker-compose.traefik.staging.yml` labels (`websecure` / `letsencrypt`)  
+- Seeded: `SubscriptionPlanSeeder`, `AdminSettingSeeder`, admin via tinker  
+- Date  
 
 ---
 
 ## Later — update staging from `dev`
 
-```bash
-ssh root@YOUR_VPS_IP
-cd /root/therapist-staging
+### Automatic (GitHub Actions)
 
-git fetch origin
-git checkout dev
-git reset --hard origin/dev
+1. Push to `dev` → workflow **`tests`** runs (Pint + Unit + Feature).  
+2. **Only if tests succeed** → workflow **`Deploy staging to VPS`** deploys `/root/therapist-staging`.  
+3. If tests **fail**, staging auto-deploy **does not run**.
+
+Manual override: Actions → **Deploy staging to VPS** → Run workflow (use sparingly).
+
+### Manual (SSH)
+
+```bash
+cd /root/therapist-staging
+git fetch origin && git checkout dev && git reset --hard origin/dev
 
 COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
-
 $COMPOSE build app queue scheduler
 $COMPOSE run --rm app php artisan migrate --force --no-interaction
 $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
 $COMPOSE exec -T app php artisan filament:assets
 $COMPOSE exec -T app php artisan config:clear
 $COMPOSE exec -T app php artisan view:clear
-$COMPOSE ps
-```
-
-Production (`/root/therapist` + `main`) is untouched.
-
----
-
-## Rollback staging only
-
-```bash
-cd /root/therapist-staging
-git rev-parse HEAD          # note current
-git reset --hard PREVIOUS_SHA
-# then rebuild/recreate with the COMPOSE commands in “update staging”
-```
-
-Do not run staging rollback commands inside `/root/therapist`.
-
----
-
-## Quick command cheat sheet
-
-```bash
-cd /root/therapist-staging
-COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
-
-$COMPOSE ps
-$COMPOSE logs -f app
-$COMPOSE restart app queue scheduler nginx
-$COMPOSE exec app php artisan about
 ```
 
 ---
 
-## Safety rules (always)
+## Safety rules
 
-1. Never `cd /root/therapist` for staging commands.
-2. Never point staging `DB_*` / Redis / R2 at production.
-3. Never reuse production `APP_KEY`.
-4. Never use `SESSION_DOMAIN=.theralink.cloud` on staging.
-5. Staging scheduler/queue **will** run — live Twilio/mail keys can message real people.
-6. Prod GitHub deploy stays on `main` only; staging is updated manually from `dev` (unless you add a separate workflow later).
+1. Never run staging commands inside `/root/therapist`.  
+2. Never point staging DB / Redis / R2 at production.  
+3. Never reuse production `APP_KEY`.  
+4. Never use `SESSION_DOMAIN=.theralink.cloud` on staging.  
+5. Traefik inspect/wire = **after** app deploy (Steps 10–11).  
+6. Prod stays on `main`; staging updates from `dev`.
