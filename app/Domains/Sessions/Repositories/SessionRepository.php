@@ -9,31 +9,47 @@ use Illuminate\Database\Eloquent\Collection;
 
 class SessionRepository
 {
+    /**
+     * Soft cap for physio case-detail carousel + pain chart (newest first).
+     * Ordinals remain global via window over the full case.
+     */
+    public const int CASE_LIST_MAX = 150;
+
+    /**
+     * Columns for case-detail list chrome. Omits encrypted bulk text
+     * (`notes`, `feedback`, `treatment`) so list hydrate does not decrypt them.
+     * Keeps `progression_evaluation` for the pain chart tooltip.
+     *
+     * @var list<string>
+     */
+    public const array CASE_LIST_COLUMNS = [
+        'id',
+        'injury_id',
+        'therapist_id',
+        'session_date',
+        'duration_minutes',
+        'pain_level_before',
+        'pain_level_after',
+        'progression_evaluation',
+        'created_at',
+        'updated_at',
+    ];
+
     public function listForCase(int $injuryId): Collection
     {
         $sessions = WorkoutSession::query()
+            ->select(self::CASE_LIST_COLUMNS)
+            ->selectRaw(
+                'ROW_NUMBER() OVER (ORDER BY session_date ASC NULLS LAST, id ASC) AS case_ordinal',
+            )
             ->where('injury_id', $injuryId)
             ->orderByDesc('session_date')
             ->orderByDesc('id')
+            ->limit(self::CASE_LIST_MAX)
             ->get();
 
-        $chronologicalOrdinals = $sessions
-            ->sortBy([
-                ['session_date', 'asc'],
-                ['id', 'asc'],
-            ])
-            ->values()
-            ->mapWithKeys(
-                static fn (WorkoutSession $session, int $index): array => [
-                    (int) $session->id => $index + 1,
-                ],
-            );
-
-        $sessions->each(function (WorkoutSession $session) use ($chronologicalOrdinals): void {
-            $session->setAttribute(
-                'case_ordinal',
-                (int) ($chronologicalOrdinals->get((int) $session->id) ?? 0),
-            );
+        $sessions->each(static function (WorkoutSession $session): void {
+            $session->setAttribute('case_ordinal', (int) $session->getAttribute('case_ordinal'));
         });
 
         return $sessions;

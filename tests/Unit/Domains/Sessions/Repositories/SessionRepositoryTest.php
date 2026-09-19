@@ -47,3 +47,46 @@ it('returns the correct session count for a case', function () {
 
     expect(app(SessionRepository::class)->listForCase((int) $case->id))->toHaveCount(2);
 });
+
+it('listForCase omits encrypted bulk text columns from hydration', function (): void {
+    $case = Injury::factory()->create();
+    WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'notes' => 'Secret notes that must not hydrate on list',
+        'feedback' => 'Secret feedback',
+        'treatment' => 'Secret treatment',
+        'progression_evaluation' => 'Improving',
+        'pain_level_before' => 4,
+        'pain_level_after' => 2,
+    ]);
+
+    $session = app(SessionRepository::class)->listForCase((int) $case->id)->sole();
+    $attributes = $session->getAttributes();
+
+    expect($attributes)->not->toHaveKey('notes')
+        ->and($attributes)->not->toHaveKey('feedback')
+        ->and($attributes)->not->toHaveKey('treatment')
+        ->and($attributes)->toHaveKey('progression_evaluation')
+        ->and($attributes)->toHaveKey('pain_level_before')
+        ->and((int) $session->case_ordinal)->toBe(1);
+});
+
+it('listForCase caps at CASE_LIST_MAX while keeping global ordinals on newest rows', function (): void {
+    $case = Injury::factory()->create();
+    $limit = SessionRepository::CASE_LIST_MAX;
+    $total = $limit + 5;
+
+    WorkoutSession::factory()
+        ->count($total)
+        ->sequence(fn ($sequence): array => [
+            'injury_id' => $case->id,
+            'session_date' => now()->subDays($total - $sequence->index)->toDateString(),
+        ])
+        ->create();
+
+    $sessions = app(SessionRepository::class)->listForCase((int) $case->id);
+
+    expect($sessions)->toHaveCount($limit)
+        ->and((int) $sessions->first()->case_ordinal)->toBe($total)
+        ->and((int) $sessions->last()->case_ordinal)->toBe($total - $limit + 1);
+});

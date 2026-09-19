@@ -18,7 +18,7 @@ Highest leverage themes (status **2026-09-19 second pass**):
 2. ✅ **Analytics / inactive-patient pipelines that hydrate then filter in PHP** — SQL inactivity + UI `LIMIT`  
 3. ✅ **Analysis Livewire chart fan-out + clinical islands + badges** — deferred `chartPayload`, B1 mounts, 45s badge cache  
 4. ✅ **Infra Redis fail-closed** — prod/staging reject `database` cache/session/queue; distinct Redis DBs  
-5. ⚠️ **Unbounded case/session/portal hydrates** (§13–§14) — still full `get()` / eager trees on detail pages  
+5. ⚠️ **Unbounded portal / patient-record hydrates** (§14–§15) — physio case list chrome capped (§13 ✅); portal + PDF still open  
 6. ⚠️ **Patient-record PDF + fixed-time reminders + finance LIKE** (§15–§17) — worker/scheduler/finance cliffs  
 
 ---
@@ -40,7 +40,7 @@ Highest leverage themes (status **2026-09-19 second pass**):
 | Sync DomPDF / multi-row Excel on HTTP | **Medium** | Case/report or roster size | ✅ | Physio + admin exports queued; case PDFs bounded (100 sessions / 50 form entries) |
 | Config defaults (`CACHE_STORE`/`SESSION`/`QUEUE` → redis) | **Medium** | Misconfigured env | ✅ | Prod/staging fail-closed + distinct Redis DBs |
 | Versioned cache bust (`Cache::increment`) | **Medium** | Write-heavy therapists | ✅ | Pattern kept; busts narrowed (sessions no longer orphan period keys) |
-| Case / portal session list hydrate | **High** | Sessions per case | ⚠️ NEW | `SessionRepository::listForCase` + portal case eager tree uncapped |
+| Case / portal session list hydrate | **High** | Sessions per case | ✅ / ⚠️ | Physio `listForCase` narrow + last-150; portal tree still uncapped (§14) |
 | Patient-record PDF clinical graph | **High** | Cases × sessions × forms | ⚠️ NEW | Queued but uncapped; section flags do not trim query |
 | Fixed-time appointment reminders | **High** | Therapist count × every minute | ⚠️ NEW | PHP `reminder_time` filter; schedule every minute |
 | Finance session fees via `description LIKE` | **Medium** | Transaction volume | ⚠️ NEW | No `session_id` FK |
@@ -314,17 +314,13 @@ Highest leverage themes (status **2026-09-19 second pass**):
 
 Static re-scan of repositories, Filament pages, schedules, and export actions. Items below are **new open findings** (or still-open PERF overlaps). Do not re-open closed §1–§12.
 
-### 13. High — Physio case detail loads every session (full decrypt) — ⚠️ OPEN
+### 13. High — Physio case detail loads every session (full decrypt) — ✅ CLOSED
 
-**Where:** `SessionRepository::listForCase()` → `PatientCaseDetail` sessions / pain chart.
+**Status (2026-09-19):** ✅ Closed. `SessionRepository::listForCase()` uses `CASE_LIST_COLUMNS` (omits encrypted `notes` / `feedback` / `treatment`; keeps `progression_evaluation` for pain-chart tooltips), `ROW_NUMBER() … AS case_ordinal` over the full case, and soft `CASE_LIST_MAX` 150 (newest first). Carousel + chart share this list; full clinical text still loads via `CaseSessionPanel` / `findById` for the selected session only.
 
-**Evidence:** `WorkoutSession::…->orderByDesc(…)->get()` with no `LIMIT`. Session casts encrypt `notes` / `feedback` / `treatment` / `progression_evaluation`, so list chrome decrypts unused clinical text.
+**Where (was):** `SessionRepository::listForCase()` → `PatientCaseDetail` sessions / pain chart — unbounded `get()` decrypting unused bulk text.
 
-**Why it matters:** Cost scales with sessions-per-case on every Livewire touch of `$this->sessions`.
-
-**Direction:** Narrow `select()` for list/carousel; paginate or default last-N; ordinals via window SQL / running count.
-
-**Overlap:** security-performance **PERF-10**.
+**Overlap:** security-performance **PERF-10** (physio list path closed; portal/PDF still open under §14–§15).
 
 ---
 
@@ -598,14 +594,14 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 8 — Clinical history hydrate bounds (§13–§15) ⚠️ NEW
+### Phase 8 — Clinical history hydrate bounds (§13–§15) ⚠️
 
 **Goal:** Interactive case/portal pages and patient-record PDFs stop loading unbounded session/form graphs.
 
 **Touch:** `SessionRepository::listForCase`, `PatientPortalRepository::findInjuryForPortalCaseDetail`, `ExportPatientRecordAction`; related Filament/Livewire consumers.
 
 **Do**
-1. Narrow session list `select()`; paginate or last-N for physio case chrome + pain chart.
+1. ✅ Narrow session list `select()`; last-N (`CASE_LIST_MAX` 150) + window ordinals for physio case chrome + pain chart (§13).
 2. Cap / lazy-load portal case session + exercise document tree.
 3. Patient-record PDF: load only requested sections; chunk per case; hard caps + fail-soft (PERF-06).
 
@@ -678,7 +674,7 @@ app/Domains/Patients/Actions/ExportCaseReportAction.php
 app/Http/Controllers/Exports/AdminExportController.php
 database/migrations/2026_09_19_000005_create_admin_export_requests_table.php
 app/Core/Bootstrap/AssertProductionInfraConfiguration.php
-app/Domains/Sessions/Repositories/SessionRepository.php  # listForCase uncapped
+app/Domains/Sessions/Repositories/SessionRepository.php  # CASE_LIST_COLUMNS + CASE_LIST_MAX + window ordinals
 app/Domains/PatientPortal/Repositories/PatientPortalRepository.php  # portal case session tree
 app/Domains/Patients/Actions/ExportPatientRecordAction.php  # full clinical graph
 app/Domains/Appointments/Actions/QueueFixedTimeAppointmentRemindersAction.php

@@ -1,26 +1,27 @@
+{{--
+    Teleported to body — do not use bare $wire here (resolves to wrong Livewire host).
+    Parent Alpine must expose `_assignWire` + `submitAssignTemplate()`.
+--}}
 <x-form-modal
     title="Assign template"
     subtitle="Choose an active template for this {{ $this->templateAssignmentContext() }}."
     dialog-id="assign-template"
     alpine-show="assignTemplateModalOpen"
-    alpine-close-method="assignTemplateDraftAccidentalClose($wire)"
+    alpine-close-method="assignTemplateDraftAccidentalClose(_assignWire)"
     lock-when="assignTemplateSubmitting"
     modal-class="at-assign-modal"
     teleport
 >
     <form
         wire:ignore
-        x-on:submit.prevent="
-            assignTemplateSubmitting = true;
-            $wire.assignSelectedTemplate().finally(() => { assignTemplateSubmitting = false; });
-        "
+        x-on:submit.prevent="submitAssignTemplate()"
     >
         <x-modal-draft-restored prefix="assignTemplate" />
         <fieldset
             class="tm-form-body"
             x-bind:disabled="assignTemplateSubmitting"
-            x-on:input.debounce.400ms="assignTemplateDraftQueueSave($wire)"
-            x-on:change="assignTemplateDraftQueueSave($wire)"
+            x-on:input.debounce.400ms="assignTemplateDraftQueueSave(_assignWire)"
+            x-on:change="assignTemplateDraftQueueSave(_assignWire)"
         >
             <div class="tm-section">
                 <div class="at-assign-intro">
@@ -148,7 +149,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--ghost"
-                x-on:click="if (!assignTemplateSubmitting) assignTemplateDraftCancel($wire)"
+                x-on:click="if (!assignTemplateSubmitting) assignTemplateDraftCancel(_assignWire)"
                 x-bind:disabled="assignTemplateSubmitting"
             >
                 Cancel

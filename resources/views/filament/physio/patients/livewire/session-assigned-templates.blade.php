@@ -18,13 +18,29 @@
             assignTemplateSubmitting: false,
             removeAssignedTemplateModalOpen: false,
             removeAssignedTemplateSubmitting: false,
+            _assignWire: null,
+            init() {
+                const wireId = this.$el?.getAttribute?.('wire:id');
+                this._assignWire = wireId && window.Livewire
+                    ? window.Livewire.find(wireId)
+                    : this.$wire;
+            },
             openAssignTemplateModal() {
                 this.assignTemplateSubmitting = false;
                 this.assignTemplateModalOpen = true;
-                this.$wire.openAssignTemplateModal();
+                this._assignWire?.openAssignTemplateModal();
+            },
+            submitAssignTemplate() {
+                if (this.assignTemplateSubmitting || ! this._assignWire) {
+                    return;
+                }
+                this.assignTemplateSubmitting = true;
+                return this._assignWire.assignSelectedTemplate().finally(() => {
+                    this.assignTemplateSubmitting = false;
+                });
             },
         }"
-    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
+    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved(_assignWire)"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
     x-on:open-fill-template-modal.window="if (($event.detail.context ?? null) === 'session') { $nextTick(() => { $store.fillTemplateModal.openFor('session') }) }"
@@ -43,7 +59,15 @@
         assignTemplateSubmitting: false,
         removeAssignedTemplateModalOpen: false,
         removeAssignedTemplateSubmitting: false,
+        // Captured before teleport — body-teleported $wire resolves to CaseSessionPanel.
+        _assignWire: null,
         init() {
+            // Prefer this element's wire:id — nested under CaseSessionPanel, bare $wire
+            // from teleported modals resolves to the parent panel.
+            const wireId = this.$el?.getAttribute?.('wire:id');
+            this._assignWire = wireId && window.Livewire
+                ? window.Livewire.find(wireId)
+                : this.$wire;
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'assignTemplate',
                 key: `modal-assign-template:session:${boundSessionId}`,
@@ -56,10 +80,21 @@
         openAssignTemplateModal() {
             this.assignTemplateSubmitting = false;
             this.assignTemplateModalOpen = true;
-            this.assignTemplateDraftPrepareOpen($wire, async (hasDraft) => {
+            this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
                 if (! hasDraft) {
-                    await $wire.openAssignTemplateModal();
+                    await this._assignWire.openAssignTemplateModal();
                 }
+            });
+        },
+        submitAssignTemplate() {
+            if (this.assignTemplateSubmitting || ! this._assignWire) {
+                return;
+            }
+
+            this.assignTemplateSubmitting = true;
+
+            return this._assignWire.assignSelectedTemplate().finally(() => {
+                this.assignTemplateSubmitting = false;
             });
         },
     });

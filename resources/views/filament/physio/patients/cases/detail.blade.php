@@ -144,7 +144,10 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
+        // Captured before teleport — body-teleported $wire can resolve wrong.
+        _assignWire: null,
         init() {
+            this._assignWire = this.$wire;
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'editCaseDetail',
                 key: `modal-edit-case:${caseId}`,
@@ -336,10 +339,21 @@
         openAssignTemplateModal() {
             this.assignTemplateSubmitting = false;
             this.assignTemplateModalOpen = true;
-            this.assignTemplateDraftPrepareOpen($wire, async (hasDraft) => {
+            this.assignTemplateDraftPrepareOpen(this._assignWire, async (hasDraft) => {
                 if (! hasDraft) {
-                    await $wire.openAssignTemplateModal();
+                    await this._assignWire.openAssignTemplateModal();
                 }
+            });
+        },
+        submitAssignTemplate() {
+            if (this.assignTemplateSubmitting || ! this._assignWire) {
+                return;
+            }
+
+            this.assignTemplateSubmitting = true;
+
+            return this._assignWire.assignSelectedTemplate().finally(() => {
+                this.assignTemplateSubmitting = false;
             });
         },
         scrollToCaseTemplates() {
@@ -505,6 +519,22 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
+        _assignWire: null,
+        init() { this._assignWire = this.$wire; },
+        openAssignTemplateModal() {
+            this.assignTemplateSubmitting = false;
+            this.assignTemplateModalOpen = true;
+            this._assignWire?.openAssignTemplateModal();
+        },
+        submitAssignTemplate() {
+            if (this.assignTemplateSubmitting || ! this._assignWire) {
+                return;
+            }
+            this.assignTemplateSubmitting = true;
+            return this._assignWire.assignSelectedTemplate().finally(() => {
+                this.assignTemplateSubmitting = false;
+            });
+        },
         scrollToCaseTemplates() {
             this.referralBackgroundOpen = true;
             this.$nextTick(() => {
@@ -520,7 +550,7 @@
     x-on:close-edit-case-discharge-modal.window="editCaseDischargeModalOpen = false; editCaseDischargeSubmitting = false"
     x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false; typeof uploadDocDraftHandleSaved === 'function' && uploadDocDraftHandleSaved($wire)"
     x-on:upload-case-document-succeeded.window="uploadDocSuccessModalOpen = true"
-    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
+    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved(_assignWire)"
     x-on:assign-template-succeeded.window="assignTemplateSuccessContext = ($event.detail.context ?? 'case'); assignTemplateSuccessModalOpen = true"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
