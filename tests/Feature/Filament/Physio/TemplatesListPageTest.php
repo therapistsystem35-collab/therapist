@@ -6,7 +6,6 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\TemplatesList;
 use Illuminate\Support\Facades\DB;

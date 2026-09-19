@@ -80,6 +80,7 @@
             caseDetailTemplatesOpen: 'theralink.physio.caseDetail.templatesOpen',
             caseDetailDocumentsOpen: 'theralink.physio.caseDetail.documentsOpen',
             caseDetailShowReferral: 'theralink.physio.caseDetail.showReferral',
+            caseDetailShowPainProgression: 'theralink.physio.caseDetail.showPainProgression',
             sessionPanelInfoOpen: 'theralink.physio.sessionPanel.infoOpen',
             sessionPanelExercisesOpen: 'theralink.physio.sessionPanel.exercisesOpen',
             sessionPanelShowTreatment: 'theralink.physio.sessionPanel.showTreatment',
@@ -100,6 +101,7 @@
         readCaseLayoutVisibility: function () {
             return {
                 showReferral: getBool(this.KEYS.caseDetailShowReferral, true),
+                showPainProgression: getBool(this.KEYS.caseDetailShowPainProgression, true),
                 showTreatment: getBool(this.KEYS.sessionPanelShowTreatment, true),
                 showExercises: getBool(this.KEYS.sessionPanelShowExercises, true),
                 showTemplates: getBool(this.KEYS.sessionPanelShowTemplates, true),

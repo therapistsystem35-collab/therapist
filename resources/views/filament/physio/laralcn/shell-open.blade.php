@@ -11,14 +11,13 @@
     use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
     use App\Domains\Users\Models\User;
 
-    // Appointments is a calendar-focused, immersive page — no breadcrumb, page
-    // search, theme switcher, or avatar menu. Nav + sign-out stay reachable via
-    // the sidebar (always rendered, not gated by this header) regardless.
-    // Livewire::current() is null at this render-hook timing (LAYOUT_START
-    // fires before the full-page Livewire component starts rendering), so
-    // this keys off the route name instead, matching how Filament resolves
-    // this page's own URL (Appointments::getRouteName()).
-    $isImmersivePage = request()->routeIs('filament.physio.pages.appointments');
+    // Appointments: calendar-focused — hide shell header only (sidebar stays).
+    // Template builder: fullscreen designer — header skipped here; sidebar/mobile
+    // nav hidden via CSS :has(.template-builder-page) so @persist sidebar survives navigate.
+    $isImmersivePage = request()->routeIs(
+        'filament.physio.pages.appointments',
+        'filament.physio.pages.templates.create',
+    );
 
     $user = filament()->auth()->user();
     $userName = $user ? filament()->getUserName($user) : 'Therapist';

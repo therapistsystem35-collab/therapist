@@ -435,4 +435,3 @@ it('treats all case/account defaults as unrestricted and ANDs search with case s
     expect(collect($anded->get('patients')->items())->pluck('id')->all())
         ->toBe([$activeMatch->id]);
 });
-

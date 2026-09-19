@@ -37,6 +37,25 @@
             <div class="tm-layout-prefs" role="group" aria-label="Session body sections">
                 <div class="tm-layout-prefs__row">
                     <div class="tm-layout-prefs__copy">
+                        <p class="tm-layout-prefs__label" id="layout-show-pain-progression-label">Pain progression</p>
+                        <p class="tm-hint tm-hint--tight">Before/after pain chart across sessions</p>
+                    </div>
+                    <label class="tm-toggle" for="layout-show-pain-progression">
+                        <span class="sr-only">Show Pain progression</span>
+                        <input
+                            id="layout-show-pain-progression"
+                            type="checkbox"
+                            x-model="layoutShowPainProgression"
+                            x-bind:aria-checked="layoutShowPainProgression.toString()"
+                            aria-labelledby="layout-show-pain-progression-label"
+                        />
+                        <span class="tm-toggle__track" aria-hidden="true"></span>
+                        <span class="tm-toggle__text" x-text="layoutShowPainProgression ? 'On' : 'Off'"></span>
+                    </label>
+                </div>
+
+                <div class="tm-layout-prefs__row">
+                    <div class="tm-layout-prefs__copy">
                         <p class="tm-layout-prefs__label" id="layout-show-treatment-label">Treatment</p>
                         <p class="tm-hint tm-hint--tight">What was done in the selected session</p>
                     </div>

@@ -55,6 +55,9 @@ it('creates a custom template with normalized field definitions from the consoli
 
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
+        ->assertSee('Back to templates', false)
+        ->assertSeeHtml('template-builder-back')
+        ->assertSeeHtml(\App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio'))
         ->set('newTemplate_name', 'follow-up checklist')
         ->set('newTemplate_fields', [
             [

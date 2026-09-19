@@ -7,7 +7,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\PatientCaseFieldModals;
 use Livewire\Livewire;
 
@@ -123,4 +122,3 @@ it('closes and reopens a case with policy authorization and updates status', fun
     expect($case->status)->toBe('active')
         ->and($case->end_date)->toBeNull();
 });
-

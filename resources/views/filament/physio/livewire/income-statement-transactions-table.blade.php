@@ -3,21 +3,14 @@
     $allCategoriesByType = $allCategoriesByType ?? ['income' => [], 'expense' => []];
     $displayCurrency = $displayCurrency ?? 'USD';
     $createCategories = $createCategories ?? [];
+    // Nested under IncomeStatement Alpine — do not use bare $wire (resolves to the page).
+    $txLivewireId = $this->getId();
 @endphp
 
-<script
-    type="application/json"
-    id="finance-transactions-rows-payload"
-    wire:key="finance-tx-rows-{{ collect($transactionsById)->keys()->join('-') }}-{{ count($transactionsById) }}-{{ $displayCurrency }}"
->@json($transactionsById)</script>
-<script
-    type="application/json"
-    id="finance-tx-categories-by-type-payload"
-    wire:key="finance-tx-cats-{{ md5(json_encode($allCategoriesByType)) }}"
->@json($allCategoriesByType)</script>
-
+{{-- Single root so wire:id lands on the Alpine host (not sibling JSON <script> roots). --}}
 <div
     class="income-statement-transactions-island"
+    data-income-tx-island
     x-data="{
         surface: 'transactions',
         editModalOpen: false,
@@ -39,6 +32,25 @@
         rowsById: {},
         allCategoriesByType: { income: [], expense: [] },
 
+        txWire() {
+            if (window.Livewire) {
+                var found = window.Livewire.find(@js($txLivewireId));
+                if (found) {
+                    return found;
+                }
+            }
+            var root = this.$el?.closest?.('[data-income-tx-island]') ?? this.$el;
+            var el = root?.hasAttribute?.('wire:id')
+                ? root
+                : root?.querySelector?.('[wire\\:id]');
+            if (el && window.Livewire) {
+                var byDom = window.Livewire.find(el.getAttribute('wire:id'));
+                if (byDom) {
+                    return byDom;
+                }
+            }
+            throw new Error('Income transactions Livewire not found');
+        },
         parseJsonPayload(elId) {
             var el = document.getElementById(elId);
             if (!el || !el.textContent) return null;
@@ -79,23 +91,23 @@
         onCreateAmountInput(ev) {
             var raw = this.stripAmountInput(ev.target.value);
             ev.target.value = this.formatAmountDisplay(raw);
-            $wire.set('createData.amount', raw);
         },
         onCreateAmountBlur(ev) {
             var raw = this.stripAmountInput(ev.target.value);
             ev.target.value = this.formatAmountDisplay(raw);
-            $wire.set('createData.amount', raw);
+            this.txWire().set('createData.amount', raw);
         },
         submitCreateTransaction(formEl) {
             if (this.transactionCreateSubmitting) return;
             if (!formEl || !formEl.reportValidity()) return;
+            var wire = this.txWire();
             var amountEl = formEl.querySelector('[data-is-create-amount]');
             if (amountEl) {
-                $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
+                wire.set('createData.amount', this.stripAmountInput(amountEl.value));
             }
             this.transactionCreateSubmitting = true;
             var self = this;
-            $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
+            Promise.resolve(wire.call('saveTransaction')).finally(function () { self.transactionCreateSubmitting = false; });
         },
         openCreateTransactionModal() {
             this.createTransactionModalOpen = true;
@@ -103,7 +115,7 @@
         closeCreateTransactionModal() {
             if (this.transactionCreateSubmitting) return;
             this.createTransactionModalOpen = false;
-            $wire.resetCreateForm();
+            this.txWire().call('resetCreateForm');
         },
         closeCreateTransactionModalFromServer() {
             this.createTransactionModalOpen = false;
@@ -133,7 +145,7 @@
             if (this.transactionEditSubmitting) return;
             this.editModalOpen = false;
             this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
-            $wire.resetEditForm();
+            this.txWire().call('resetEditForm');
         },
         closeEditModalFromServer() {
             this.editModalOpen = false;
@@ -143,15 +155,18 @@
             if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
             this.transactionEditSubmitting = true;
             var self = this;
-            $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), Object.assign({}, this.editDraft, {
-                amount: this.stripAmountInput(this.editDraft.amount),
-            }))
-                .finally(function () { self.transactionEditSubmitting = false; });
+            Promise.resolve(this.txWire().call(
+                'submitEditTransactionFromClient',
+                Number(this.editingIdLocal),
+                Object.assign({}, this.editDraft, {
+                    amount: this.stripAmountInput(this.editDraft.amount),
+                }),
+            )).finally(function () { self.transactionEditSubmitting = false; });
         },
         openDeleteModal(id, name) {
             this.deletingName = name;
             this.deleteModalOpen = true;
-            $wire.openDeleteModal(id);
+            this.txWire().call('openDeleteModal', id);
         },
         closeDeleteModal() {
             if (this.transactionDeleteSubmitting) return;
@@ -166,7 +181,7 @@
             if (this.transactionDeleteSubmitting) return;
             this.transactionDeleteSubmitting = true;
             var self = this;
-            $wire.deleteTransaction().finally(function () { self.transactionDeleteSubmitting = false; });
+            Promise.resolve(this.txWire().call('deleteTransaction')).finally(function () { self.transactionDeleteSubmitting = false; });
         },
         editCategoriesForType() {
             return this.allCategoriesByType[this.editDraft.type] || [];
@@ -233,6 +248,17 @@
     x-on:income-view-changed.window="onIncomeViewChanged($event.detail)"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement-tx', (editModalOpen || deleteModalOpen || createTransactionModalOpen))"
 >
+    <script
+        type="application/json"
+        id="finance-transactions-rows-payload"
+        wire:key="finance-tx-rows-{{ collect($transactionsById)->keys()->join('-') }}-{{ count($transactionsById) }}-{{ $displayCurrency }}"
+    >@json($transactionsById)</script>
+    <script
+        type="application/json"
+        id="finance-tx-categories-by-type-payload"
+        wire:key="finance-tx-cats-{{ md5(json_encode($allCategoriesByType)) }}"
+    >@json($allCategoriesByType)</script>
+
     <div
         x-cloak
         x-show="surface === 'manage'"

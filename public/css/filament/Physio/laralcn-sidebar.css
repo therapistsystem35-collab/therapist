@@ -435,6 +435,30 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
     background-attachment: fixed !important;
 }
 
+/* Template builder: kill the panel frame gradient on document chrome too */
+.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page),
+.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page) .fi-layout {
+    background-color: #f5f9fc !important;
+    background-image: none !important;
+    background-attachment: scroll !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page),
+html[data-theme='dark'] .fi-panel-physio.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page) .fi-layout {
+    background-color: #0f172a !important;
+    background-image: none !important;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main-ctn,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .physio-page-shell,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page-header-main-ctn,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page-content {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
 /* Keep document scroll locked — page content scrolls inside .physio-laralcn-shell__body only. */
 html:has(.fi-body:has([data-physio-laralcn-shell])),
 html:has(.fi-body:has([data-physio-laralcn-shell])) body,
@@ -1013,4 +1037,70 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
 
 @media print {
     .physio-mobile-navigation { display: none; }
+}
+
+/* ── Template builder fullscreen ─────────────────────────────────
+   Hide LaralCN chrome when EditTemplate (.template-builder-page) is mounted.
+   Sidebar stays in the DOM (@persist) but is not shown; navigate away restores it.
+   Kill the colored frame gap so the designer canvas covers the full viewport. */
+.physio-laralcn-shell:has(.template-builder-page) {
+    --physio-shell-frame-gap: 0px;
+    --physio-shell-content-radius: 0px;
+    --physio-mobile-nav-height: 0px;
+    background: #f5f9fc;
+    background-image: none;
+    background-attachment: scroll;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__provider {
+    background: #f5f9fc;
+    background-image: none;
+    background-attachment: scroll;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__provider > [x-persist='physio-laralcn-sidebar'],
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-sidebar-scope,
+.physio-laralcn-shell:has(.template-builder-page) .physio-mobile-navigation,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__header {
+    display: none !important;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__inset {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: #f5f9fc;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body {
+    border-radius: 0;
+    background: #f5f9fc;
+    padding: 0;
+    height: 100%;
+    max-height: 100%;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main-ctn,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page-content {
+    min-height: 100%;
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page),
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__provider,
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__inset,
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body {
+    background: #0f172a;
+    background-image: none;
+}
+
+@supports not (height: 100dvh) {
+    .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__inset {
+        height: 100svh;
+        max-height: 100svh;
+    }
 }

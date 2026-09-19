@@ -69,8 +69,10 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
+// RefreshDatabase is used on PestBrowserTestCase itself (committed migrate:fresh).
+// Do not ->use(RefreshDatabase) here — a child trait would override and wrap tests
+// in beginDatabaseTransaction(), which Playwright HTTP cannot see.
 pest()->extend(Tests\Browser\PestBrowserTestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->beforeEach(function (): void {
         // Feature/Unit keep SESSION_DRIVER=array from $testEnv above.
         // Real browsers need a cookie-capable driver for session continuity.

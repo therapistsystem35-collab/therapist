@@ -583,6 +583,22 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     font-size: var(--physio-font-xs);
 }
 
+.is-currency-pills--popover {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 2px;
+    box-sizing: border-box;
+}
+
+.is-currency-pills--popover button {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    padding: 0.4375rem 0.5rem;
+    font-size: var(--physio-font-xs);
+}
+
 /* ── View tabs (Analytics / Transactions / Manage) ── */
 .is-view-tabs {
     display: inline-flex;
@@ -1214,15 +1230,20 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         padding: 10px 8px;
     }
 
-    /* In the view bar the pills sit beside the filter trigger, not stacked. */
-    .is-currency-pills--compact {
+    /* Compact pills stay inline when used outside the filter popover. */
+    .is-currency-pills--compact:not(.is-currency-pills--popover) {
         display: inline-flex;
         width: auto;
     }
 
-    .is-currency-pills--compact button {
+    .is-currency-pills--compact:not(.is-currency-pills--popover) button {
         width: auto;
         padding: 0.4375rem 0.75rem;
+    }
+
+    .is-currency-pills--popover {
+        display: grid;
+        width: 100%;
     }
 
     .is-date-range__fields {

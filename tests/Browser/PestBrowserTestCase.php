@@ -6,6 +6,7 @@ namespace Tests\Browser;
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,9 +22,15 @@ use Tests\TestCase;
  * Local Docker often has concurrent Feature pest on therapist_testing. We
  * terminate other backends in a short loop, set a lock_timeout, and retry
  * migrate:fresh so we fail/retry instead of hanging forever on DROP.
+ *
+ * Important: do NOT also `->use(RefreshDatabase::class)` in Pest.php for Browser.
+ * A trait on the generated Pest child class would override these methods and
+ * re-introduce beginDatabaseTransaction() (Playwright then cannot see seed data).
  */
 abstract class PestBrowserTestCase extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Define hooks to migrate the database before and after each test.
      *

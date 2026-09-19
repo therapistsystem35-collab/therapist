@@ -4,9 +4,9 @@
 
 <x-filament::page>
     @push('styles')
-        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/templates.css')) }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/template-details.css')) }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/surveyjs-physio.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/surveyjs-physio.css')) }}" rel="stylesheet">
     @endpush
 
@@ -93,7 +93,16 @@
         x-on:change="if ($event.target.closest('.builder-card--meta')) markDirty()"
     >
         <div class="template-builder-toolbar">
-            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate class="template-builder-toolbar__crumb" />
+            <div class="template-builder-toolbar__lead">
+                <a
+                    href="{{ $this->cancelUrl() }}"
+                    class="template-builder-back"
+                    wire:navigate
+                >
+                    <x-heroicon-o-arrow-left class="template-builder-back__icon" aria-hidden="true" />
+                    <span>Back to templates</span>
+                </a>
+            </div>
             @if ($this->isEditing() && $this->detailsUrl())
                 <div class="template-builder-toolbar__actions">
                     <a

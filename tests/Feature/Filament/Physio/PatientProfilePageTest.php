@@ -269,8 +269,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
     });
 });
 
-describe('Physio PatientSubjectiveInfo - reports file access status', function (): void {
-});
+describe('Physio PatientSubjectiveInfo - reports file access status', function (): void {});
 
 describe('Physio PatientProfile - unlink blocked reasons', function (): void {
     it('shows remove from list when the patient has no linked case or session data', function (): void {

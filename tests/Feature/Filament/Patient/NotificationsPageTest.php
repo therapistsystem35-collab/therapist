@@ -173,5 +173,4 @@ describe('Patient notifications nav badge', function (): void {
     });
 });
 
-describe('Patient notifications empty state', function (): void {
-});
+describe('Patient notifications empty state', function (): void {});

@@ -9,10 +9,12 @@ use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Livewire\Livewire;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -49,6 +51,17 @@ function incomeStatementExpenseCat(?int $therapistId = null): TransactionCategor
 
 beforeEach(function (): void {
     seedSystemCats();
+});
+
+it('mounts the transactions island and keeps createData off the page', function (): void {
+    $user = incomeStatementUser('is-tx-nesting@example.com');
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->assertSeeLivewire(IncomeStatementTransactionsTable::class);
+
+    expect(fn () => Livewire::test(IncomeStatement::class)->set('createData.amount', '25'))
+        ->toThrow(PublicPropertyNotFoundException::class);
 });
 
 it('switches to weekly period', function (): void {

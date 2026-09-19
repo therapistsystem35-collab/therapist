@@ -146,6 +146,7 @@
         sessionSubmitting: false,
         layoutSettingsModalOpen: false,
         layoutShowReferral: true,
+        layoutShowPainProgression: true,
         layoutShowTreatment: true,
         layoutShowExercises: true,
         layoutShowTemplates: true,
@@ -232,11 +233,13 @@
                     ? prefs.readCaseLayoutVisibility()
                     : {
                         showReferral: true,
+                        showPainProgression: true,
                         showTreatment: true,
                         showExercises: true,
                         showTemplates: true,
                     };
                 this.layoutShowReferral = layout.showReferral;
+                this.layoutShowPainProgression = layout.showPainProgression !== false;
                 this.layoutShowTreatment = layout.showTreatment;
                 this.layoutShowExercises = layout.showExercises;
                 this.layoutShowTemplates = layout.showTemplates;
@@ -260,6 +263,15 @@
                 this.$watch('layoutShowReferral', (value) => {
                     prefs.setBool(prefs.KEYS.caseDetailShowReferral, value);
                     this.broadcastLayoutPrefs();
+                });
+                this.$watch('layoutShowPainProgression', (value) => {
+                    prefs.setBool(prefs.KEYS.caseDetailShowPainProgression, value);
+                    this.broadcastLayoutPrefs();
+                    if (value && this.sessionsOpen) {
+                        this.$nextTick(() => {
+                            setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
+                        });
+                    }
                 });
                 this.$watch('layoutShowTreatment', (value) => {
                     prefs.setBool(prefs.KEYS.sessionPanelShowTreatment, value);
@@ -289,6 +301,7 @@
         broadcastLayoutPrefs() {
             const detail = {
                 showReferral: this.layoutShowReferral,
+                showPainProgression: this.layoutShowPainProgression,
                 showTreatment: this.layoutShowTreatment,
                 showExercises: this.layoutShowExercises,
                 showTemplates: this.layoutShowTemplates,
@@ -615,6 +628,7 @@
         sessionSubmitting: false,
         layoutSettingsModalOpen: false,
         layoutShowReferral: true,
+        layoutShowPainProgression: true,
         layoutShowTreatment: true,
         layoutShowExercises: true,
         layoutShowTemplates: true,
@@ -1179,7 +1193,12 @@
         >
             <div class="pcd-section-collapse__inner">
                 @if ($painChartPayload['hasChart'] || $sessions->isNotEmpty())
-                    <div class="pcd-pain-chart-card">
+                    <div
+                        class="pcd-pain-chart-card"
+                        x-show="layoutShowPainProgression"
+                        x-cloak
+                        x-bind:inert="!layoutShowPainProgression"
+                    >
                         <div class="pcd-pain-chart-card__head">
                             <p class="pcd-pain-chart-card__label">Pain progression</p>
                             <p class="pcd-pain-chart-card__sub">Before and after pain levels across sessions</p>

@@ -66,6 +66,7 @@ it('renders page layout settings entry and Pattern A modal on case detail', func
         ->assertSee('Page layout', false)
         ->assertSee('case-layout-settings', false)
         ->assertSee('layoutShowReferral', false)
+        ->assertSee('layoutShowPainProgression', false)
         ->assertSee('layoutShowTreatment', false)
         ->assertSee('layoutShowExercises', false)
         ->assertSee('layoutShowTemplates', false);

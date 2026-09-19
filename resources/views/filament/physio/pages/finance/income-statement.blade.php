@@ -200,7 +200,7 @@
                 ? 'Custom range'
                 : match ($period) {
                     'weekly' => 'Weekly',
-                    'yearly' => 'Yearly',
+                    'yearly' => 'This year',
                     default => 'Monthly',
                 };
         @endphp
@@ -298,8 +298,8 @@
                         <button
                             type="button"
                             @class(['is-filter-btn', 'is-filter-btn--active' => $hasCustomDateRange])
-                            title="Period and date range"
-                            aria-label="Period and date range"
+                            title="Period, date range, and currency"
+                            aria-label="Period, date range, and currency"
                         >
                             <x-heroicon-o-funnel class="is-filter-btn__icon" aria-hidden="true" />
                             <span class="is-filter-btn__label">{{ $periodSummary }}</span>
@@ -316,7 +316,7 @@
                         >
                             <option value="weekly" @selected($period === 'weekly' && ! $hasCustomDateRange)>Weekly</option>
                             <option value="monthly" @selected($period === 'monthly' && ! $hasCustomDateRange)>Monthly</option>
-                            <option value="yearly" @selected($period === 'yearly' && ! $hasCustomDateRange)>Yearly</option>
+                            <option value="yearly" @selected($period === 'yearly' && ! $hasCustomDateRange)>This year</option>
                         </select>
 
                         <label class="is-filters-popover__label" for="is-date-from">Date range</label>
@@ -324,6 +324,26 @@
                             <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
                             <span class="is-filters-popover__sep">to</span>
                             <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
+                        </div>
+
+                        <span class="is-filters-popover__label" id="is-currency-label">Currency</span>
+                        <div
+                            class="is-currency-pills is-currency-pills--popover"
+                            role="group"
+                            aria-labelledby="is-currency-label"
+                        >
+                            <button
+                                type="button"
+                                class="{{ $displayCurrency === 'USD' ? 'is-active' : '' }}"
+                                x-bind:class="{ 'is-active': displayCurrency === 'USD' }"
+                                x-on:click="toggleDisplayCurrency('USD')"
+                            >USD ($)</button>
+                            <button
+                                type="button"
+                                class="{{ $displayCurrency === 'LBP' ? 'is-active' : '' }}"
+                                x-bind:class="{ 'is-active': displayCurrency === 'LBP' }"
+                                x-on:click="toggleDisplayCurrency('LBP')"
+                            >LBP (L.L.)</button>
                         </div>
 
                         <div class="is-filters-popover__actions">
@@ -352,21 +372,6 @@
                         </div>
                     </div>
                 </x-laralcn.dropdown-menu>
-                </div>
-
-                <div class="is-currency-pills is-currency-pills--compact" role="group" aria-label="Display currency">
-                    <button
-                        type="button"
-                        class="{{ $displayCurrency === 'USD' ? 'is-active' : '' }}"
-                        x-bind:class="{ 'is-active': displayCurrency === 'USD' }"
-                        x-on:click="toggleDisplayCurrency('USD')"
-                    >USD ($)</button>
-                    <button
-                        type="button"
-                        class="{{ $displayCurrency === 'LBP' ? 'is-active' : '' }}"
-                        x-bind:class="{ 'is-active': displayCurrency === 'LBP' }"
-                        x-on:click="toggleDisplayCurrency('LBP')"
-                    >LBP (L.L.)</button>
                 </div>
             </div>
         </div>
