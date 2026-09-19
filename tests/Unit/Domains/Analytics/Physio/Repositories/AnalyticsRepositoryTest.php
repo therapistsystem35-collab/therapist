@@ -107,10 +107,11 @@ describe('getInactivePatients', function () {
 
         $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
-        expect($inactive)->toHaveCount(1)
-            ->and($inactive[0]['patient_id'])->toBe($patient->id)
-            ->and($inactive[0]['days_inactive'])->toBeGreaterThan(30)
-            ->and($inactive[0]['open_cases_count'])->toBeGreaterThan(0);
+        expect($inactive['flagged_count'])->toBe(1)
+            ->and($inactive['patients'])->toHaveCount(1)
+            ->and($inactive['patients'][0]['patient_id'])->toBe($patient->id)
+            ->and($inactive['patients'][0]['days_inactive'])->toBeGreaterThan(30)
+            ->and($inactive['patients'][0]['open_cases_count'])->toBeGreaterThan(0);
     });
 
     it('uses created_at for days inactive when patient has no completed session', function () {
@@ -127,10 +128,11 @@ describe('getInactivePatients', function () {
 
         $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
-        expect($inactive)->toHaveCount(1)
-            ->and($inactive[0]['last_session_date'])->toBeNull()
-            ->and($inactive[0]['days_inactive'])->toBeGreaterThanOrEqual(40)
-            ->and($inactive[0]['open_cases_count'])->toBeGreaterThan(0);
+        expect($inactive['flagged_count'])->toBe(1)
+            ->and($inactive['patients'])->toHaveCount(1)
+            ->and($inactive['patients'][0]['last_session_date'])->toBeNull()
+            ->and($inactive['patients'][0]['days_inactive'])->toBeGreaterThanOrEqual(40)
+            ->and($inactive['patients'][0]['open_cases_count'])->toBeGreaterThan(0);
     });
 
     it('does not return a patient with a completed appointment within the last 30 days', function () {
@@ -145,7 +147,8 @@ describe('getInactivePatients', function () {
 
         $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
-        expect($inactive)->toBeEmpty();
+        expect($inactive['flagged_count'])->toBe(0)
+            ->and($inactive['patients'])->toBeEmpty();
     });
 
     it('excludes inactive patients with no open cases', function () {
@@ -159,7 +162,28 @@ describe('getInactivePatients', function () {
 
         $inactive = $this->repo->getInactivePatients($therapist->user_id);
 
-        expect($inactive)->toBeEmpty();
+        expect($inactive['flagged_count'])->toBe(0)
+            ->and($inactive['patients'])->toBeEmpty();
+    });
+
+    it('caps the UI list while keeping the full flagged count', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $limit = AnalyticsRepository::UI_INACTIVE_LIST_LIMIT;
+
+        for ($i = 0; $i < $limit + 5; $i++) {
+            $patient = analyticsMakePatient($therapist, [
+                'created_at' => Carbon::today()->subDays(45),
+            ]);
+            analyticsMakeActiveInjury($therapist, $patient);
+        }
+
+        $inactive = $this->repo->getInactivePatients($therapist->user_id);
+
+        expect($inactive['flagged_count'])->toBe($limit + 5)
+            ->and($inactive['patients'])->toHaveCount($limit);
+
+        $exported = $this->repo->getInactivePatientsForExport($therapist->user_id);
+        expect($exported)->toHaveCount($limit + 5);
     });
 });
 

@@ -4,17 +4,25 @@
     @endpush
 <div class="analytics-page" x-data="{ chartsBooting: true }" x-on:theralink-analytics-charts-mounted.window="chartsBooting = false">
         @php
-            $canStatCards = $statCards !== null;
-            $canSessionStatus = $appointmentStatus !== null;
-            $canCasesOpenedClosed = $casesOpenedVsClosed !== null;
-            $canPeakHours = $peakHours !== null;
-            $canBodyAreas = $bodyAreas !== null;
-            $canCaseSeverity = $caseSeverity !== null;
-            $canCaseCompletionRate = $caseCompletionRate !== null;
-            $canBusiestDays = $busiestDays !== null;
-            $canInactivePatients = $inactivePatients !== null;
+            $canStatCards = ($metricAccess['stat_cards'] ?? false) && $statCards !== null;
+            $canSessionStatus = (bool) ($metricAccess['session_status_breakdown'] ?? false);
+            $canCasesOpenedClosed = (bool) ($metricAccess['case_opened_closed'] ?? false);
+            $canPeakHours = (bool) ($metricAccess['session_peak_hours'] ?? false);
+            $canBodyAreas = (bool) ($metricAccess['case_body_areas'] ?? false);
+            $canCaseSeverity = (bool) ($metricAccess['case_severity'] ?? false);
+            $canCaseCompletionRate = ($metricAccess['case_completion_rate'] ?? false) && $caseCompletionRate !== null;
+            $canBusiestDays = (bool) ($metricAccess['session_busiest_days'] ?? false);
+            $canInactivePatients = ($metricAccess['inactive_patients_list'] ?? false) && $inactivePatients !== null;
             $exportsEnabled = $this->analyticsExportsEnabled();
             $upgradePlan = $this->analyticsUpgradePlanLabel();
+            $bookedVsCompleted = $chartPayload['bookedVsCompleted'] ?? ['has_data' => false];
+            $appointmentStatus = $chartPayload['appointmentStatus'] ?? ['has_data' => false];
+            $casesOpenedVsClosed = $chartPayload['casesOpenedVsClosed'] ?? ['has_data' => false];
+            $peakHours = $chartPayload['peakHours'] ?? ['has_data' => false];
+            $bodyAreas = $chartPayload['bodyAreas'] ?? ['has_data' => false];
+            $caseSeverity = $chartPayload['caseSeverity'] ?? ['has_data' => false];
+            $busiestDays = $chartPayload['busiestDays'] ?? ['has_data' => false];
+            $chartsReady = $chartsLoaded === true;
         @endphp
         <header class="analytics-page__header">
             <div>
@@ -220,10 +228,10 @@
                         <span class="analytics-legend-swatch bg-[#155a7f]"></span> Completed
                     </span>
                 </div>
-                @if ($bookedVsCompleted['has_data'] ?? false)
+                @if ($chartsReady && ($bookedVsCompleted['has_data'] ?? false))
                     <div
                         class="analytics-chart-wrap h-[220px]"
-                        wire:key="chart-booked-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bookedVsCompleted)) }}"
+                        wire:key="chart-booked-{{ $chartsRevision }}"
                     >
                         <canvas id="chart-booked-vs-completed" wire:ignore></canvas>
                     </div>
@@ -236,10 +244,10 @@
                 <h2 class="analytics-chart-title">Appointment status</h2>
                 <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
                 @if ($canSessionStatus)
-                    @if ($appointmentStatus['has_data'] ?? false)
+                    @if ($chartsReady && ($appointmentStatus['has_data'] ?? false))
                         <div
                             class="analytics-chart-wrap h-[160px]"
-                            wire:key="chart-status-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($appointmentStatus)) }}"
+                            wire:key="chart-status-{{ $chartsRevision }}"
                         >
                             <canvas id="chart-appointment-status" wire:ignore></canvas>
                         </div>
@@ -279,10 +287,10 @@
                             <span class="analytics-legend-swatch bg-[#1a6b9e]"></span> Closed
                         </span>
                     </div>
-                    @if ($casesOpenedVsClosed['has_data'] ?? false)
+                    @if ($chartsReady && ($casesOpenedVsClosed['has_data'] ?? false))
                         <div
                             class="analytics-chart-wrap h-[200px]"
-                            wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
+                            wire:key="chart-cases-{{ $chartsRevision }}"
                         >
                             <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
                         </div>
@@ -298,10 +306,10 @@
                 <h2 class="analytics-chart-title">Peak appointment hours</h2>
                 <p class="analytics-chart-context">Based on scheduled appointment start times</p>
                 @if ($canPeakHours)
-                    @if ($peakHours['has_data'] ?? false)
+                    @if ($chartsReady && ($peakHours['has_data'] ?? false))
                         <div
                             class="analytics-peak-chart-wrap"
-                            wire:key="chart-peak-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($peakHours)) }}"
+                            wire:key="chart-peak-{{ $chartsRevision }}"
                         >
                             <canvas id="chart-peak-hours" wire:ignore></canvas>
                             {{-- HTML overlay: canvas fillText inherits Chart.js ctx transforms and can paint flipped glyphs --}}
@@ -328,10 +336,10 @@
                 <h2 class="analytics-chart-title">Body areas treated</h2>
                 <p class="analytics-chart-context">Based on completed session body areas — independent of appointment scheduling</p>
                 @if ($canBodyAreas)
-                    @if ($bodyAreas['has_data'] ?? false)
+                    @if ($chartsReady && ($bodyAreas['has_data'] ?? false))
                         <div
                             class="analytics-chart-wrap h-[220px]"
-                            wire:key="chart-body-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bodyAreas)) }}"
+                            wire:key="chart-body-{{ $chartsRevision }}"
                         >
                             <canvas id="chart-body-areas" wire:ignore></canvas>
                         </div>
@@ -346,10 +354,10 @@
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Case severity</h2>
                 @if ($canCaseSeverity)
-                    @if ($caseSeverity['has_data'] ?? false)
+                    @if ($chartsReady && ($caseSeverity['has_data'] ?? false))
                         <div
                             class="analytics-chart-wrap h-[160px]"
-                            wire:key="chart-severity-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($caseSeverity)) }}"
+                            wire:key="chart-severity-{{ $chartsRevision }}"
                         >
                             <canvas id="chart-case-severity" wire:ignore></canvas>
                         </div>
@@ -412,10 +420,10 @@
                 <h2 class="analytics-chart-title">Busiest days of the week</h2>
                 <p class="analytics-chart-context">Based on scheduled appointment dates</p>
                 @if ($canBusiestDays)
-                    @if ($busiestDays['has_data'] ?? false)
+                    @if ($chartsReady && ($busiestDays['has_data'] ?? false))
                         <div
                             class="analytics-chart-wrap h-[200px]"
-                            wire:key="chart-busiest-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($busiestDays)) }}"
+                            wire:key="chart-busiest-{{ $chartsRevision }}"
                         >
                             <canvas id="chart-busiest-days" wire:ignore></canvas>
                         </div>
@@ -510,6 +518,12 @@
                             </tbody>
                         </table>
                     </div>
+                    @if (($inactivePatients['truncated'] ?? false) === true)
+                        <p class="analytics-inactive-truncated-note">
+                            Showing {{ count($inactivePatients['patients'] ?? []) }} of {{ $inactivePatients['flagged_count'] }} —
+                            export for the full list.
+                        </p>
+                    @endif
                 @else
                     @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 240])
                 @endif
@@ -519,26 +533,28 @@
     </div>
 
     @php
-        $chartPayload = [
-            'period' => $period,
-            'dateFrom' => $dateFrom,
-            'dateTo' => $dateTo,
-            'bookedVsCompleted' => $bookedVsCompleted,
-            'appointmentStatus' => $appointmentStatus ?? ['has_data' => false],
-            'casesOpenedVsClosed' => $casesOpenedVsClosed ?? ['has_data' => false],
-            'peakHours' => $peakHours ?? ['has_data' => false],
-            'bodyAreas' => $bodyAreas ?? ['has_data' => false],
-            'caseSeverity' => $caseSeverity ?? ['has_data' => false],
-            'busiestDays' => $busiestDays ?? ['has_data' => false],
-        ];
+        $embeddedChartPayload = $chartsReady
+            ? ($chartPayload ?? [])
+            : [
+                'period' => $period,
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo,
+                'bookedVsCompleted' => ['has_data' => false],
+                'appointmentStatus' => ['has_data' => false],
+                'casesOpenedVsClosed' => ['has_data' => false],
+                'peakHours' => ['has_data' => false],
+                'bodyAreas' => ['has_data' => false],
+                'caseSeverity' => ['has_data' => false],
+                'busiestDays' => ['has_data' => false],
+            ];
     @endphp
     <script
         type="application/json"
         id="analytics-chart-payload"
         wire:ignore
-        wire:key="analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}"
+        wire:key="analytics-charts-{{ $chartsRevision }}"
     >
-        @json($chartPayload)
+        @json($embeddedChartPayload)
     </script>
 
     <x-chart-js-script :dataAttributes="['analytics-chartjs' => '1']" async />

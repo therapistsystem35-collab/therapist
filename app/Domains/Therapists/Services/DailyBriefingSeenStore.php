@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 final class DailyBriefingSeenStore
 {
     public function __construct(
-        private readonly string $cacheStore = 'redis',
+        private readonly ?string $cacheStore = null,
     ) {}
 
     public function hasSeenToday(int $userId): bool
@@ -19,7 +19,7 @@ final class DailyBriefingSeenStore
             return false;
         }
 
-        return Cache::store($this->cacheStore)->has($this->key($userId));
+        return Cache::store($this->storeName())->has($this->key($userId));
     }
 
     public function markSeenToday(int $userId): void
@@ -30,7 +30,7 @@ final class DailyBriefingSeenStore
 
         $ttlSeconds = $this->secondsUntilEndOfDay();
 
-        Cache::store($this->cacheStore)->put($this->key($userId), 1, $ttlSeconds);
+        Cache::store($this->storeName())->put($this->key($userId), 1, $ttlSeconds);
     }
 
     public function forget(int $userId): void
@@ -39,7 +39,13 @@ final class DailyBriefingSeenStore
             return;
         }
 
-        Cache::store($this->cacheStore)->forget($this->key($userId));
+        Cache::store($this->storeName())->forget($this->key($userId));
+    }
+
+    private function storeName(): string
+    {
+        // Prefer explicit store (tests); otherwise follow CACHE_STORE (array in CI/tests, redis in app).
+        return $this->cacheStore ?? (string) config('cache.default', 'array');
     }
 
     private function key(int $userId): string

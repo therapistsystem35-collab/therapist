@@ -16,6 +16,13 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
+/**
+ * Delivers one chunk of an admin broadcast via bulk insert.
+ *
+ * {@see \App\Domains\Notifications\Actions\BroadcastNotificationAction}
+ * splits large audiences into multiple jobs so no single payload / timeout
+ * window holds the entire recipient list.
+ */
 final class BroadcastNotificationsJob implements ShouldQueue
 {
     use Dispatchable;
@@ -25,7 +32,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 120;
+    public int $timeout = 60;
 
     /**
      * @param  list<int>  $recipientUserIds
@@ -39,13 +46,45 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
     public function handle(NotificationRepository $notificationRepository): void
     {
-        foreach ($this->recipientUserIds as $recipientUserId) {
-            $toUserId = (int) $recipientUserId;
+        $recipientUserIds = collect($this->recipientUserIds)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
 
-            if ($toUserId <= 0) {
-                continue;
+        if ($recipientUserIds === []) {
+            return;
+        }
+
+        try {
+            $notificationRepository->bulkCreateAdminBroadcast(
+                $this->fromUserId,
+                $this->title,
+                $this->message,
+                $recipientUserIds,
+            );
+
+            return;
+        } catch (Throwable $exception) {
+            Log::warning('Notifications: admin broadcast bulk insert failed; falling back to per-recipient creates', [
+                'from_user_id' => $this->fromUserId,
+                'recipient_count' => count($recipientUserIds),
+                'exception_class' => $exception::class,
+            ]);
+
+            try {
+                SystemErrorReporter::report('notification.broadcast_bulk_insert_failed', 'warning', [
+                    'from_user_id' => $this->fromUserId,
+                    'recipient_count' => count($recipientUserIds),
+                    'exception_class' => $exception::class,
+                ], $exception);
+            } catch (Throwable) {
+                // Logging must never replace delivery.
             }
+        }
 
+        foreach ($recipientUserIds as $toUserId) {
             try {
                 $notificationRepository->create(new CreateNotificationData(
                     type: SystemNotificationType::AdminBroadcast,

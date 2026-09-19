@@ -246,7 +246,41 @@ it('creates one admin_broadcast row per recipient with correct from and to', fun
         ->toEqual($recipients->pluck('id')->map(fn ($id): int => (int) $id)->sort()->values()->all())
         ->and($rows->every(fn (Notification $n): bool => (int) $n->user_id === (int) $n->to_user_id))->toBeTrue()
         ->and($rows->every(fn (Notification $n): bool => $n->title === 'Maintenance'))->toBeTrue()
-        ->and($rows->every(fn (Notification $n): bool => $n->severity === null))->toBeTrue();
+        ->and($rows->every(fn (Notification $n): bool => $n->severity === null))->toBeTrue()
+        ->and($rows->every(fn (Notification $n): bool => ($n->metadata['source'] ?? null) === 'admin_broadcast'))->toBeTrue();
+});
+
+it('chunks large audiences into multiple broadcast jobs', function (): void {
+    $admin = User::factory()->admin()->create();
+    $chunk = BroadcastNotificationAction::RECIPIENT_CHUNK_SIZE;
+    $recipients = User::factory()->therapist()->count($chunk + 3)->create(['is_active' => true]);
+
+    $result = app(BroadcastNotificationAction::class)->execute(new BroadcastNotificationData(
+        audience: BroadcastAudience::AllTherapists,
+        title: 'Chunked blast',
+        message: 'Hello everyone.',
+        actorUserId: (int) $admin->id,
+    ));
+
+    expect($result['recipient_count'])->toBe($chunk + 3);
+
+    Queue::assertPushed(BroadcastNotificationsJob::class, 2);
+
+    $jobs = Queue::pushed(BroadcastNotificationsJob::class);
+    $flat = collect($jobs)
+        ->flatMap(static fn (BroadcastNotificationsJob $job): array => $job->recipientUserIds)
+        ->map(static fn ($id): int => (int) $id)
+        ->sort()
+        ->values()
+        ->all();
+
+    expect(collect($jobs)->every(
+        static fn (BroadcastNotificationsJob $job): bool => $job->fromUserId === (int) $admin->id
+            && count($job->recipientUserIds) <= BroadcastNotificationAction::RECIPIENT_CHUNK_SIZE,
+    ))->toBeTrue()
+        ->and($flat)->toBe(
+            $recipients->pluck('id')->map(fn ($id): int => (int) $id)->sort()->values()->all(),
+        );
 });
 
 it('audits therapists-by-plan broadcasts with plan metadata', function (): void {

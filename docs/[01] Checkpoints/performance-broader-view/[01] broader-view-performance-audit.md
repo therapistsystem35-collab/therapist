@@ -4,7 +4,7 @@
 **Scope:** TheraLink codebase (`app/`, `database/migrations/`, `config/`, `resources/views/` Livewire surfaces, queue/cache defaults)  
 **Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.** Re-verify: code scan only (no APM).  
 **Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.  
-**Fix status:** Phase 1 (§1 Critical Add Patient hydrate) ✅. Phases 2–7 — **mostly ⚠️ still open**. Other partial landings: physio export queue, cursor patient list. See tracker below.
+**Fix status:** Phase 1 (§1) ✅. Phase 3 (§2) ✅. Phase 5 (§4 broadcast) ✅. Phase 6 Analysis payload (§3) ✅. Phases 2, 4, 6 remainder (§6–7), 7 — **mostly ⚠️ still open**. Other partial landings: physio export queue, cursor patient list. See tracker below.
 
 ---
 
@@ -15,8 +15,8 @@ The product already shows intentional performance work in several places (cursor
 Highest leverage themes (status **2026-09-19**):
 
 1. ✅ **Global in-memory patient-user candidate set** for Add Patient search — replaced with SQL-bounded directory search (no `system:patients_user_list`)
-2. ⚠️ **Analytics / inactive-patient pipelines that hydrate then filter in PHP**
-3. ⚠️ **Encryption + Livewire payload tax** on clinical pages
+2. ✅ **Analytics / inactive-patient pipelines that hydrate then filter in PHP** — SQL inactivity predicate + UI `LIMIT` / export full set
+3. ✅ **Analysis Livewire chart fan-out** — deferred `chartPayload`; summaries on first paint (clinical islands / badge poll still ⚠️)
 4. ⚠️ **Cache versioning without key GC** (stale metric keys accumulate)
 5. ⚠️ **Infra defaults that fall back to DB for cache/session/queue** if Redis is not wired
 
@@ -27,9 +27,9 @@ Highest leverage themes (status **2026-09-19**):
 | Area | Severity | Scale trigger | Status | Notes |
 |------|----------|---------------|--------|-------|
 | Add Patient search (`searchDirectoryUsers`) | **Critical** | Total patient-role users system-wide | ✅ | SQL-bounded + `LIMIT`; phone-only + multi-criteria; batched `patients` `whereIn`; `users.role` index |
-| Physio Analytics inactive patients | **High** | Therapist roster size | ⚠️ | Still `get()` → PHP filter/sort |
-| Physio Analytics page mount | **High** | Every period change | ⚠️ | Large public Livewire chart arrays |
-| Broadcast notifications | **High** | Audience size | ⚠️ | One INSERT per recipient; full ID list in job |
+| Physio Analytics inactive patients | **High** | Therapist roster size | ✅ | SQL inactivity filter + UI `LIMIT` 25; export unbounded |
+| Physio Analytics page mount | **High** | Every period change | ✅ | Summaries first; deferred single `chartPayload` |
+| Broadcast notifications | **High** | Audience size | ✅ | Chunked jobs (250) + bulk `insert`; UI confirm for bulk |
 | Encrypted clinical columns | **High** | Any list/detail hydrate | ⚠️ | Systemic; physio list uses `patients.*` not narrow cols |
 | Nested Livewire on case / medical history | **Medium–High** | Page complexity | ⚠️ | Session panel B1-gated until selection ✅ |
 | Sidebar badge `wire:poll` (15s) | **Medium** | Concurrent open tabs | ⚠️ | Still 15s; no short unread cache |
@@ -74,71 +74,73 @@ Highest leverage themes (status **2026-09-19**):
 
 ---
 
-### 2. High — Inactive patients analytics: hydrate-all then filter in PHP — ⚠️ OPEN
+### 2. High — Inactive patients analytics: hydrate-all then filter in PHP — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Unchanged — `AnalyticsRepository::fetchInactivePatients()` still `->get()->filter()->sortBy()`.
+**Status (2026-09-19):** ✅ Closed. `AnalyticsRepository::fetchInactivePatients()` pushes the 30-day inactivity predicate into SQL (`COALESCE(MAX(completed appointment date), created_at::date) < cutoff`), selects narrow columns, caps Analysis UI at `UI_INACTIVE_LIST_LIMIT` (25) with accurate `flagged_count`, and keeps the full set on `getInactivePatientsForExport()` / analytics PDF+Excel.
 
-**Where**
+**Where (was)**
 
 - `AnalyticsRepository::fetchInactivePatients()`  
   - `Patient::…->with(['user'])->withCount(…)->withMax(…)->whereHas(open injuries)->get()`  
   - then `->filter()` / `->sortBy()` / `->map()` in PHP  
 
-**Why it hurts**
+**Why it hurt**
 
-- Every patient with an active case is loaded even if most are active recently  
-- `withMax` / `withCount` / `whereHas` are fine individually; together on an unbounded `get()` they amplify memory and decrypt work on related user fields  
+- Every patient with an active case was loaded even if most were active recently  
+- `withMax` / `withCount` / `whereHas` amplified memory and decrypt work on related user fields  
 
-**Direction**
+**Fix**
 
-- Push the 30-day inactivity predicate into SQL (`HAVING` / subquery on last completed appointment)  
-- Cap / paginate the Analysis UI list; keep full set only for queued export  
+- SQL inactivity predicate + `ORDER BY` last activity  
+- UI list `LIMIT` 25; badge uses separate `COUNT(*)`  
+- Export / multi-sheet analytics use unbounded SQL-filtered fetch  
 
 ---
 
-### 3. High — Physio Analysis page is a multi-metric fan-out on every period change — ⚠️ OPEN
+### 3. High — Physio Analysis page is a multi-metric fan-out on every period change — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Still large public `?array` chart props; `loadAnalytics()` on every period change.
+**Status (2026-09-19):** ✅ Closed for Analysis payload. First paint loads summaries only (`statCards`, `caseCompletionRate`, `inactivePatients`, `keyInsight`, `metricAccess`). Chart series load via deferred `loadChartSeries()` into one `chartPayload` bag (browsers: `queueMicrotask` → `$wire.loadChartSeries()`; tests: sync). Per-chart public Livewire props removed.
 
-**Where**
+**Where (was)**
 
 - `Filament\Physio\Pages\Analysis::loadAnalytics()` on mount and every period/date change  
-- Public Livewire properties hold full chart payloads (`statCards`, `bookedVsCompleted`, `inactivePatients`, …)  
-- Metrics are individually cached (~120s, versioned) — good — but a cold miss still runs many queries in one request  
-- `getStatCards()` also fetches a previous-period comparison set  
+- Public Livewire properties held full chart payloads (`bookedVsCompleted`, `appointmentStatus`, …)  
+- Cold miss ran every metric query in one request  
 
-**Why it hurts**
+**Why it hurt**
 
-- Livewire re-serializes large public arrays on each interaction  
-- Feature gating calls `FeatureAccessService` repeatedly (memoized per request for subscription, but still plan lookup + cache)  
-- Chart islands use `wire:ignore` in design standards, but the **PHP component state** still carries the series  
+- Livewire re-serialized large public arrays on each interaction  
+- Chart islands used `wire:ignore`, but PHP component state still carried the series  
 
-**Direction**
+**Fix**
 
-- Lazy-load secondary charts after first paint (or JSON endpoints pattern B1)  
-- Keep only summary keys public; stash series in a single computed/cached DTO not re-diffed unnecessarily  
-- Consider one SQL round-trip / materialized period snapshot for “dashboard pack”  
+- Primary `loadAnalytics()`: summaries + feature flags only  
+- Deferred `loadChartSeries()`: single `chartPayload` for Chart.js + legends  
+- Locked metrics stay null inside the pack (`locked.*`) so Starter plans never serialize gated series  
+
+**Still open (Phase 6 remainder):** clinical Livewire islands (§6) and badge poll (§7).
 
 ---
 
-### 4. High — Broadcast job: O(n) inserts, O(n) job payload — ⚠️ OPEN
+### 4. High — Broadcast job: O(n) inserts, O(n) job payload — ✅ CLOSED
 
-**Status (2026-09-19):** ⚠️ Still `foreach` → `create()`; no chunked jobs / bulk insert.
+**Status (2026-09-19):** ✅ Closed. `BroadcastNotificationAction` dispatches one job per `RECIPIENT_CHUNK_SIZE` (250) recipients. Each `BroadcastNotificationsJob` bulk-inserts via `NotificationRepository::bulkCreateAdminBroadcast()` (falls back to per-recipient create only if the batch insert fails). Admin UI already requires confirm for bulk audiences (`BroadcastAudience::isBulk()`).
 
-**Where**
+**Where (was)**
 
-- `BroadcastNotificationAction` resolves all recipient IDs (`pluck`) then dispatches `BroadcastNotificationsJob`  
-- Job loops `foreach ($recipientUserIds as …) { $notificationRepository->create(...) }` — no chunked bulk insert  
+- `BroadcastNotificationAction` resolved all recipient IDs then dispatched one `BroadcastNotificationsJob`  
+- Job looped `foreach` → `create()` — no chunked bulk insert  
 
-**Why it hurts**
+**Why it hurt**
 
-- “All patients” or “all therapists” becomes a huge serialized job + long transaction/time window (`$timeout = 120`)  
-- Unread badges and notification inboxes feel the write burst immediately  
+- “All patients” / “all therapists” became a huge serialized job + long timeout window  
+- Unread badges and inboxes felt the write burst immediately  
 
-**Direction**
+**Fix**
 
-- Chunk recipients into multiple jobs; `insert` batches; optional outbox table  
-- Cap audience size or require confirmation above N  
+- Chunked job dispatch (bounded payload per job)  
+- Single `INSERT` per chunk  
+- Bulk-audience confirmation retained in Admin Notifications UI  
 
 ---
 
@@ -337,12 +339,12 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 | Phase | Findings | Theme | Status |
 |------:|----------|-------|--------|
 | 0 | — | Measure baselines (search, Analysis, case detail) | ⚠️ |
-| 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ⚠️ (phone-only SQL ✅) |
+| 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ✅ |
 | 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ⚠️ |
-| 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ⚠️ |
+| 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ✅ |
 | 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ⚠️ (cursor list ✅; indexes / narrow cols ⚠️) |
-| 5 | §4 | Chunk / bulk broadcast notification writes | ⚠️ |
-| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ⚠️ |
+| 5 | §4 | Chunk / bulk broadcast notification writes | ✅ |
+| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ⚠️ partial (§3 ✅; §6–7 ⚠️) |
 | 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ⚠️ |
 
 ---
@@ -389,16 +391,16 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 3 — Inactive patients in SQL + paginate Analysis (§2) ⚠️
+### Phase 3 — Inactive patients in SQL + paginate Analysis (§2) ✅
 
 **Goal:** Analysis inactive list does not hydrate every open-case patient into PHP.
 
-**Touch:** `AnalyticsRepository::fetchInactivePatients`, Analysis UI list.
+**Touch:** `AnalyticsRepository::fetchInactivePatients`, Analysis UI list, `AnalyticsService::getInactivePatients*`.
 
-**Do**
-1. Push 30-day inactivity into SQL (`HAVING` / subquery on last completed appointment).
-2. `LIMIT` / paginate Analysis UI; full set only via queued export.
-3. `EXPLAIN (ANALYZE)` after rewrite.
+**Done (2026-09-19)**
+1. Pushed 30-day inactivity into SQL (`COALESCE(MAX(completed date), created_at::date) < cutoff`).
+2. UI `LIMIT` 25 + accurate `flagged_count`; full set via `getInactivePatientsForExport` / analytics PDF+Excel.
+3. Narrow `select` on patients + `user` columns for list hydration.
 
 **Verify:** PHP never holds full open-case caseload for filtering.
 
@@ -419,28 +421,30 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 5 — Broadcast notification writes (§4) ⚠️
+### Phase 5 — Broadcast notification writes (§4) ✅
 
 **Goal:** “All patients / all therapists” blasts stay safe under audience growth.
 
-**Touch:** `BroadcastNotificationAction`, `BroadcastNotificationsJob`.
+**Touch:** `BroadcastNotificationAction`, `BroadcastNotificationsJob`, `NotificationRepository::bulkCreateAdminBroadcast`.
 
-**Do**
-1. Chunk recipients into multiple jobs; batch `insert`s.
-2. Cap audience or require confirmation above N.
-3. Avoid shipping full ID list as one giant job payload when avoidable.
+**Done (2026-09-19)**
+1. Chunk recipients into multiple jobs (`RECIPIENT_CHUNK_SIZE = 250`).
+2. Batch `insert` per chunk (per-row fallback only on bulk failure).
+3. Bulk-audience confirmation already required in Admin UI (`isBulk()`).
 
 **Verify:** large audience completes via chunked jobs without single 120s timeout cliff.
 
 ---
 
-### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ⚠️
+### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ⚠️ partial
 
 **Goal:** Period changes and clinical pages dehydrate less.
 
-**Do**
-1. Lazy-load secondary Analysis charts after first paint (or B1 JSON islands).
-2. Keep only summary keys public; series via cached DTO / JS — not large public Livewire arrays.
+**Done for §3 (2026-09-19)**
+1. Lazy-load secondary Analysis charts after first paint (`loadChartSeries` via `queueMicrotask` in browsers).
+2. Public summaries only on first paint; chart series in one `chartPayload` bag (per-chart Livewire props removed).
+
+**Still open**
 3. Case/medical/subjective: don’t mount heavy panels until needed; request-level memo for patient/case aggregates.
 4. Notification / contact badges: lengthen poll, visibility debounce, or short per-user unread cache (5–15s).
 

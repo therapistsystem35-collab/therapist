@@ -34,7 +34,7 @@ final class ExportPhysioAnalyticsPdfAction
             'caseCompletionRate' => $this->analyticsService->getCaseCompletionRate($filter),
             'busiestDays' => $this->analyticsService->getBusiestDays($filter),
             'peakHours' => $this->analyticsService->getPeakHours($filter),
-            'inactivePatients' => $this->analyticsService->getInactivePatients($filter),
+            'inactivePatients' => $this->analyticsService->getInactivePatientsForExport($filter),
         ];
     }
 

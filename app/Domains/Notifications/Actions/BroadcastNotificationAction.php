@@ -20,6 +20,12 @@ final class BroadcastNotificationAction
 {
     private const int AUDIT_BODY_MAX_CHARS = 200;
 
+    /**
+     * Recipients per queued job. Keeps job payloads and insert batches bounded
+     * so “all patients / all therapists” blasts scale without a 120s single-job cliff.
+     */
+    public const int RECIPIENT_CHUNK_SIZE = 250;
+
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly AuditLogService $auditLogService,
@@ -100,12 +106,14 @@ final class BroadcastNotificationAction
         );
 
         if ($recipientIds !== []) {
-            BroadcastNotificationsJob::dispatch(
-                $data->actorUserId,
-                $title,
-                $message,
-                $recipientIds,
-            );
+            foreach (array_chunk($recipientIds, self::RECIPIENT_CHUNK_SIZE) as $chunk) {
+                BroadcastNotificationsJob::dispatch(
+                    $data->actorUserId,
+                    $title,
+                    $message,
+                    $chunk,
+                );
+            }
         }
 
         return [

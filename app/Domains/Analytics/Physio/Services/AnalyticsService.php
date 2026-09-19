@@ -443,7 +443,32 @@ class AnalyticsService
 
     public function getInactivePatients(AnalyticsFilterData $filter): array
     {
-        $patients = collect($this->repository->getInactivePatients($filter->therapistId))
+        $payload = $this->repository->getInactivePatients($filter->therapistId);
+        $patients = collect($payload['patients'] ?? [])
+            ->map(static fn (array $patient): array => [
+                ...$patient,
+                'full_name' => Str::title($patient['full_name']),
+            ])
+            ->all();
+
+        $flaggedCount = (int) ($payload['flagged_count'] ?? count($patients));
+
+        return [
+            'patients' => $patients,
+            'flagged_count' => $flaggedCount,
+            'truncated' => count($patients) < $flaggedCount,
+            'list_limit' => AnalyticsRepository::UI_INACTIVE_LIST_LIMIT,
+        ];
+    }
+
+    /**
+     * Full inactive list for multi-sheet analytics exports (not the Analysis UI cap).
+     *
+     * @return array{patients: list<array<string, mixed>>, flagged_count: int, truncated: bool}
+     */
+    public function getInactivePatientsForExport(AnalyticsFilterData $filter): array
+    {
+        $patients = collect($this->repository->getInactivePatientsForExport($filter->therapistId))
             ->map(static fn (array $patient): array => [
                 ...$patient,
                 'full_name' => Str::title($patient['full_name']),
@@ -453,6 +478,7 @@ class AnalyticsService
         return [
             'patients' => $patients,
             'flagged_count' => count($patients),
+            'truncated' => false,
         ];
     }
 

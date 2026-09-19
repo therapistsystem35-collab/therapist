@@ -87,12 +87,13 @@ function analysisInactiveSeedPatient(
     return $patient;
 }
 
-it('renders as many inactive patient rows as the flagged count without truncation', function (): void {
+it('caps the Analysis inactive table while preserving the flagged count', function (): void {
     Carbon::setTestNow('2026-06-16');
 
     [$therapist, $user] = analysisInactiveMakeTherapist();
+    $limit = AnalyticsRepository::UI_INACTIVE_LIST_LIMIT;
 
-    for ($i = 0; $i < 12; $i++) {
+    for ($i = 0; $i < $limit + 3; $i++) {
         analysisInactiveSeedPatient($therapist, 45);
     }
 
@@ -102,8 +103,9 @@ it('renders as many inactive patient rows as the flagged count without truncatio
         ->assertSuccessful()
         ->get('inactivePatients');
 
-    expect($inactive['flagged_count'])->toBe(12)
-        ->and($inactive['patients'])->toHaveCount(12);
+    expect($inactive['flagged_count'])->toBe($limit + 3)
+        ->and($inactive['patients'])->toHaveCount($limit)
+        ->and($inactive['truncated'])->toBeTrue();
 
     Carbon::setTestNow();
 });

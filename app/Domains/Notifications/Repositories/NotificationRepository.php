@@ -32,6 +32,57 @@ final class NotificationRepository
         ]);
     }
 
+    /**
+     * Bulk-insert identical admin broadcast rows for a recipient chunk.
+     *
+     * @param  list<int>  $recipientUserIds
+     * @return int Number of rows inserted
+     */
+    public function bulkCreateAdminBroadcast(
+        int $fromUserId,
+        string $title,
+        string $message,
+        array $recipientUserIds,
+    ): int {
+        $recipientUserIds = collect($recipientUserIds)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($recipientUserIds === []) {
+            return 0;
+        }
+
+        $now = now();
+        $type = SystemNotificationType::AdminBroadcast->value;
+        $metadata = json_encode(['source' => 'admin_broadcast'], JSON_THROW_ON_ERROR);
+
+        $rows = array_map(
+            static fn (int $toUserId): array => [
+                'from_user_id' => $fromUserId,
+                'to_user_id' => $toUserId,
+                'user_id' => $toUserId,
+                'title' => $title,
+                'message' => $message,
+                'body' => $message,
+                'type' => $type,
+                'status' => 'unread',
+                'read_at' => null,
+                'severity' => null,
+                'metadata' => $metadata,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            $recipientUserIds,
+        );
+
+        Notification::query()->insert($rows);
+
+        return count($rows);
+    }
+
     public function hasPatientLimitNotification(int $userId, int $maxPatients): bool
     {
         return Notification::query()
