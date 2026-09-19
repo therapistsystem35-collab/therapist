@@ -80,7 +80,8 @@ return [
         // the 'redis' connection's retry_after (90s) so this does not affect the
         // reservation window of every other job on the default queue.
         'exports' => [
-            'driver' => 'redis',
+            // In tests (EXPORTS_QUEUE_DRIVER=sync) run inline — CI has no Redis.
+            'driver' => env('EXPORTS_QUEUE_DRIVER', 'redis'),
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => 'exports',
             'retry_after' => (int) env('EXPORTS_QUEUE_RETRY_AFTER', 2400),

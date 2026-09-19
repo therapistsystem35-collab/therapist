@@ -632,7 +632,6 @@ describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageT
         });
     });
 
-
     // ═════════════════════════════════════════════════════════════════════════════
     // Patient live search in the slide-over
     // ═════════════════════════════════════════════════════════════════════════════
@@ -891,6 +890,5 @@ describe('AppointmentBookingModal booking flows (migrated from AppointmentsPageT
     // ═════════════════════════════════════════════════════════════════════════════
     // Quick-add slide-over from the month grid
     // ═════════════════════════════════════════════════════════════════════════════
-
 
 });

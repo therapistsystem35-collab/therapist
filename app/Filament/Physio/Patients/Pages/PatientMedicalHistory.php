@@ -56,6 +56,28 @@ class PatientMedicalHistory extends Page
     /** @var array<string, bool> */
     public array $loadedSections = [];
 
+    /**
+     * True once a tab's Livewire island has been mounted this visit.
+     * Chronic starts mounted; other islands wait for first tab open (B1).
+     *
+     * @var array{
+     *     chronic: bool,
+     *     allergy: bool,
+     *     rehab: bool,
+     *     surgical: bool,
+     *     medications: bool,
+     *     documents: bool
+     * }
+     */
+    public array $loadedTabs = [
+        'chronic' => true,
+        'allergy' => false,
+        'rehab' => false,
+        'surgical' => false,
+        'medications' => false,
+        'documents' => false,
+    ];
+
     public ?string $loadingSection = null;
 
     public string $activeSection = 'chronic';
@@ -133,6 +155,27 @@ class PatientMedicalHistory extends Page
 
         if ($section !== 'documents') {
             $this->dispatch('load-mh-section', section: $section);
+        }
+    }
+
+    /**
+     * Mount a medical-history tab island on first visit (TherapistDetails pattern).
+     * List data for rehab/surgical/medications loads in the island mount (eagerLoad).
+     */
+    public function ensureTabMounted(string $tab): void
+    {
+        if (! in_array($tab, ['chronic', 'allergy', 'rehab', 'surgical', 'medications', 'documents'], true)) {
+            return;
+        }
+
+        if (($this->loadedTabs[$tab] ?? false) === true) {
+            return;
+        }
+
+        $this->loadedTabs[$tab] = true;
+
+        if (in_array($tab, ['rehab', 'surgical', 'medications'], true)) {
+            $this->loadedSections[$tab] = true;
         }
     }
 

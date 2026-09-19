@@ -56,13 +56,16 @@
              if (this.activeTab === tab) return;
              await $wire.cancelAddForTabSwitch(tab);
              this.activeTab = tab;
-             if (tab === 'rehab' || tab === 'surgical' || tab === 'medications' || tab === 'documents') {
+             const needsSectionLoad = tab === 'rehab' || tab === 'surgical' || tab === 'medications' || tab === 'documents';
+             if (needsSectionLoad) {
                  this.sectionLoading = tab;
-                 $wire.loadSection(tab).finally(() => {
-                     if (this.activeTab === tab) {
-                         this.sectionLoading = null;
-                     }
-                 });
+             }
+             await $wire.ensureTabMounted(tab);
+             if (tab === 'documents') {
+                 await $wire.loadSection('documents');
+             }
+             if (this.activeTab === tab) {
+                 this.sectionLoading = null;
              }
          },
          runWire(flag, callback) { return window.tlRunWire(this, flag, callback); },
@@ -136,10 +139,12 @@
     x-show="activeTab === 'chronic'"
     x-cloak
   >
-    @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
-        'encryptedPatientId' => $encryptedPatientId,
-        'panel' => 'chronic',
-    ], key('mh-general-chronic-'.$encryptedPatientId))
+    @if ($loadedTabs['chronic'] ?? false)
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'panel' => 'chronic',
+      ], key('mh-general-chronic-'.$encryptedPatientId))
+    @endif
   </div>
 
   {{-- Tab: Allergies --}}
@@ -151,10 +156,12 @@
     x-show="activeTab === 'allergy'"
     x-cloak
   >
-    @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
-        'encryptedPatientId' => $encryptedPatientId,
-        'panel' => 'allergy',
-    ], key('mh-general-allergy-'.$encryptedPatientId))
+    @if ($loadedTabs['allergy'] ?? false)
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'panel' => 'allergy',
+      ], key('mh-general-allergy-'.$encryptedPatientId))
+    @endif
   </div>
 
   {{-- Tab: Previous Rehabilitation --}}
@@ -168,10 +175,12 @@
   >
     <div class="relative min-h-[120px]">
       <x-loading.section-overlay alpine-show="sectionLoading === 'rehab'" variant="spinner" message="Loading records…" />
-      @livewire(\App\Filament\Physio\Patients\Livewire\PatientRehabilitationSection::class, [
-          'encryptedPatientId' => $encryptedPatientId,
-          'eagerLoad' => false,
-      ], key('mh-rehab-'.$encryptedPatientId))
+      @if ($loadedTabs['rehab'] ?? false)
+        @livewire(\App\Filament\Physio\Patients\Livewire\PatientRehabilitationSection::class, [
+            'encryptedPatientId' => $encryptedPatientId,
+            'eagerLoad' => true,
+        ], key('mh-rehab-'.$encryptedPatientId))
+      @endif
     </div>
   </div>
 
@@ -186,10 +195,12 @@
   >
     <div class="relative min-h-[120px]">
       <x-loading.section-overlay alpine-show="sectionLoading === 'surgical'" variant="spinner" message="Loading records…" />
-      @livewire(\App\Filament\Physio\Patients\Livewire\PatientSurgicalHistorySection::class, [
-          'encryptedPatientId' => $encryptedPatientId,
-          'eagerLoad' => false,
-      ], key('mh-surgical-'.$encryptedPatientId))
+      @if ($loadedTabs['surgical'] ?? false)
+        @livewire(\App\Filament\Physio\Patients\Livewire\PatientSurgicalHistorySection::class, [
+            'encryptedPatientId' => $encryptedPatientId,
+            'eagerLoad' => true,
+        ], key('mh-surgical-'.$encryptedPatientId))
+      @endif
     </div>
   </div>
 
@@ -204,10 +215,12 @@
   >
     <div class="relative min-h-[120px]">
       <x-loading.section-overlay alpine-show="sectionLoading === 'medications'" variant="spinner" message="Loading records…" />
-      @livewire(\App\Filament\Physio\Patients\Livewire\PatientMedicationsSection::class, [
-          'encryptedPatientId' => $encryptedPatientId,
-          'eagerLoad' => false,
-      ], key('mh-medications-'.$encryptedPatientId))
+      @if ($loadedTabs['medications'] ?? false)
+        @livewire(\App\Filament\Physio\Patients\Livewire\PatientMedicationsSection::class, [
+            'encryptedPatientId' => $encryptedPatientId,
+            'eagerLoad' => true,
+        ], key('mh-medications-'.$encryptedPatientId))
+      @endif
     </div>
   </div>
 

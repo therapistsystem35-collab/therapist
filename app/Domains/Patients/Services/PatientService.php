@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Services;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Core\Support\RequestMemo;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
@@ -322,6 +323,7 @@ class PatientService
         ];
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
+        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         $this->auditPracticeSettingChangeIfNeeded(
             $updated,
@@ -416,6 +418,7 @@ class PatientService
         }
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $allowed);
+        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         if ($touchesPracticeSetting) {
             $this->auditPracticeSettingChangeIfNeeded(
@@ -438,6 +441,7 @@ class PatientService
         $updated = $this->patientRepository->updateProfileDetails($patient, [
             'sleep_pattern' => $normalized,
         ]);
+        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         $this->auditLogService->log(
             'patient.sleep_pattern.updated',
@@ -499,7 +503,17 @@ class PatientService
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
-        return $this->patientRepository->findForTherapist($patientId, $therapistUserId);
+        $memoKey = "patient.findForTherapist.{$patientId}.{$therapistUserId}";
+
+        return RequestMemo::remember(
+            $memoKey,
+            fn (): ?Patient => $this->patientRepository->findForTherapist($patientId, $therapistUserId),
+        );
+    }
+
+    public function forgetFindForTherapistMemo(int $patientId, int $therapistUserId): void
+    {
+        RequestMemo::forget("patient.findForTherapist.{$patientId}.{$therapistUserId}");
     }
 
     public function deactivatePatient(int $patientId, int $therapistUserId): void
@@ -509,6 +523,7 @@ class PatientService
 
         // Relationship flag (admin/physio relationship enablement).
         $patient->forceFill(['is_active' => false])->save();
+        $this->forgetFindForTherapistMemo((int) $patient->id, (int) $patient->therapist_id);
 
         if ((bool) $patient->is_pinned) {
             PatientPinOrder::clearAndRecompact($patient->fresh() ?? $patient);
@@ -545,6 +560,7 @@ class PatientService
         abort_unless($patient !== null, 403);
 
         $patient->forceFill(['is_active' => true])->save();
+        $this->forgetFindForTherapistMemo((int) $patient->id, (int) $patient->therapist_id);
 
         $patient->load('user');
         $patient->user?->update(['is_active' => true]);

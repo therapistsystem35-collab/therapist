@@ -33,6 +33,15 @@ abstract class TestCase extends BaseTestCase
         // cheap insurance if a test overrides the store to redis.
         \Illuminate\Support\Facades\Cache::flush();
 
+        // CI/local Pest have no Redis — keep dedicated redis queue connections sync.
+        if ($this->app->environment('testing')) {
+            config([
+                'queue.connections.exports.driver' => 'sync',
+                'queue.connections.redis.driver' => 'sync',
+                'cache.default' => 'array',
+            ]);
+        }
+
         $this->withoutMiddleware([
             ValidateCsrfToken::class,
             VerifyCsrfToken::class,

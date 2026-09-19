@@ -36,6 +36,9 @@ it('indexes physio sidebar pages without patient detail routes', function (): vo
     $therapist = User::factory()->therapist()->create(['is_active' => true]);
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
+    // Unit CI has no npm build — skip Vite manifest while still asserting the search index HTML.
+    $this->withoutVite();
+
     $html = $this->actingAs($therapist)
         ->get('/physio-dashboard')
         ->assertOk()

@@ -83,10 +83,10 @@ class PatientCaseDetail extends Page
 
     public ?int $sessionPanelLoadingSessionId = null;
 
-    private const SESSION_PREFETCH_RADIUS = 2;
+    private const SESSION_PREFETCH_RADIUS = 0;
 
     /** Max mounted session panels per case page visit (LRU eviction beyond this). */
-    private const SESSION_CACHE_MAX_PANELS = 10;
+    private const SESSION_CACHE_MAX_PANELS = 1;
 
     public bool $showSessionModal = false;
 
@@ -210,7 +210,6 @@ class PatientCaseDetail extends Page
         }
 
         $wasCached = $this->isSessionPanelCached($sessionId);
-        $this->cacheSessionPanel($sessionId);
 
         // Panels are not in the DOM while selectedSessionId is null, so a
         // cached id still needs a fresh nested mount after deselect.
@@ -218,6 +217,8 @@ class PatientCaseDetail extends Page
         $this->sessionPanelLoading = $needsFreshMount;
         $this->sessionPanelLoadingSessionId = $needsFreshMount ? $sessionId : null;
         $this->selectedSessionId = (int) $session->id;
+        // Cache after selection so LRU eviction keeps the newly selected panel.
+        $this->cacheSessionPanel($sessionId);
         $this->dispatch('session-carousel-scroll-to', sessionId: $this->selectedSessionId);
 
         if ($wasCached && ! $needsFreshMount) {
@@ -433,7 +434,7 @@ class PatientCaseDetail extends Page
             return null;
         }
 
-        $case->load([
+        $case->loadMissing([
             'lifestyles',
             'psychologicalRecords',
             'painPoints',

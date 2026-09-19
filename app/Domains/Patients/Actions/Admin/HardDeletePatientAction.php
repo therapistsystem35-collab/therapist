@@ -98,7 +98,7 @@ class HardDeletePatientAction
             $this->cleanupDocumentObjects($user, $adminUserId);
 
             $user->forceDelete();
-        }        );
+        });
 
         AdminPatientListCacheInvalidator::forget();
     }

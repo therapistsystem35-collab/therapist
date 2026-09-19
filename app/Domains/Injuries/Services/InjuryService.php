@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Services;
 
+use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
@@ -77,15 +78,34 @@ class InjuryService
 
     public function findForPatient(int $injuryId, int $patientUserId): ?Injury
     {
-        $caseBelongsToTherapist = $this->injuryRepository
-            ->listForPatient($patientUserId, (int) auth()->id())
-            ->contains(fn (Injury $injury): bool => (int) $injury->id === $injuryId);
+        $therapistUserId = (int) auth()->id();
+        $memoKey = $this->findForPatientMemoKey($injuryId, $patientUserId, $therapistUserId);
 
-        if (! $caseBelongsToTherapist) {
-            return null;
-        }
+        return RequestMemo::remember($memoKey, function () use ($injuryId, $patientUserId, $therapistUserId): ?Injury {
+            if (! $this->injuryRepository->caseBelongsToPatientAndTherapist(
+                $injuryId,
+                $patientUserId,
+                $therapistUserId,
+            )) {
+                return null;
+            }
 
-        return $this->injuryRepository->findForPatient($injuryId, $patientUserId);
+            return $this->injuryRepository->findForPatient($injuryId, $patientUserId);
+        });
+    }
+
+    private function findForPatientMemoKey(int $injuryId, int $patientUserId, int $therapistUserId): string
+    {
+        return "injury.findForPatient.{$injuryId}.{$patientUserId}.{$therapistUserId}";
+    }
+
+    private function forgetFindForPatientMemo(Injury $injury): void
+    {
+        RequestMemo::forget($this->findForPatientMemoKey(
+            (int) $injury->id,
+            (int) $injury->user_id,
+            (int) $injury->therapist_id,
+        ));
     }
 
     public function updateCase(Injury $injury, UpdateCaseData $data): Injury
@@ -127,6 +147,7 @@ class InjuryService
         $hadReport = $injury->hasReport();
 
         $updated = $this->injuryRepository->updateCase($injury, $attributes);
+        $this->forgetFindForPatientMemo($updated);
 
         if (! $wasClosed && $data->status === 'closed') {
             $this->notifyCaseClosed($updated);
@@ -158,7 +179,10 @@ class InjuryService
             'activities_devices' => $this->normalizeOptionalString($data->activitiesDevices),
         ];
 
-        return $this->injuryRepository->updateReferralBackground($injury, $attributes);
+        $updated = $this->injuryRepository->updateReferralBackground($injury, $attributes);
+        $this->forgetFindForPatientMemo($updated);
+
+        return $updated;
     }
 
     public function closeCase(Injury $injury): Injury
@@ -174,6 +198,7 @@ class InjuryService
 
         $hadReport = $injury->hasReport();
         $closed = $this->injuryRepository->closeCase($injury);
+        $this->forgetFindForPatientMemo($closed);
 
         $this->forgetPatientStatusCountCache($closed);
 

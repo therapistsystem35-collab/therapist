@@ -122,6 +122,8 @@ it('keeps section counts on the page while deferring lazy clinical collection lo
     ]);
 
     clinicalSectionsPage($therapist, $patient)
+        ->assertSet('loadedTabs.chronic', true)
+        ->assertSet('loadedTabs.allergy', false)
         ->assertSet('loadedSections.rehab', false)
         ->assertSet('loadedSections.surgical', false)
         ->assertSet('loadedSections.medications', false)
@@ -130,7 +132,7 @@ it('keeps section counts on the page while deferring lazy clinical collection lo
         ->assertSet('surgicalTotal', 1)
         ->assertCount('documents', 0)
         ->assertSee('Asthma')
-        ->assertSee('Peanuts')
+        ->assertDontSee('Peanuts')
         ->assertDontSee('Deferred rehab')
         ->assertDontSee('Deferred surgery')
         ->assertDontSee('Deferred Atenolol')

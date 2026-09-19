@@ -185,7 +185,7 @@ it('deselects the active session when its card is clicked again', function (): v
         ->assertDontSeeHtml('pcd-session-panel');
 });
 
-it('keeps session panels cached so revisiting a tab does not reload', function (): void {
+it('evicts the previous session panel when selecting another (selected-only cache)', function (): void {
     $user = caseSessionEmbedTherapist();
     ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
     $this->actingAs($user);
@@ -203,15 +203,14 @@ it('keeps session panels cached so revisiting a tab does not reload', function (
         ->call('onSessionPanelMounted', (int) $newest->id)
         ->assertSet('sessionPanelLoading', false)
         ->call('selectSession', (int) $older->id)
-        ->assertSet('cachedSessionIds', fn (array $cached): bool => in_array((int) $newest->id, $cached, true)
-            && in_array((int) $older->id, $cached, true))
+        ->assertSet('cachedSessionIds', [(int) $older->id])
         ->call('onSessionPanelMounted', (int) $older->id)
         ->call('selectSession', (int) $newest->id)
-        ->assertSet('sessionPanelLoading', false)
-        ->assertSet('sessionPanelLoadingSessionId', null);
+        ->assertSet('sessionPanelLoading', true)
+        ->assertSet('sessionPanelLoadingSessionId', (int) $newest->id);
 });
 
-it('prefetches at most five adjacent session panels around the selection', function (): void {
+it('does not prefetch adjacent session panels around the selection', function (): void {
     $user = caseSessionEmbedTherapist();
     ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 12);
     $this->actingAs($user);
@@ -227,10 +226,10 @@ it('prefetches at most five adjacent session panels around the selection', funct
         ->assertSet('selectedSessionId', (int) $center->id)
         ->assertSet('cachedSessionIds', [(int) $center->id])
         ->call('onSessionPanelMounted', (int) $center->id)
-        ->assertSet('cachedSessionIds', fn (array $cached): bool => count($cached) === 5);
+        ->assertSet('cachedSessionIds', [(int) $center->id]);
 });
 
-it('evicts least-recently-used cached panels once the cache cap is exceeded', function (): void {
+it('keeps at most one cached session panel', function (): void {
     $user = caseSessionEmbedTherapist();
     ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 20);
     $this->actingAs($user);
@@ -246,28 +245,26 @@ it('evicts least-recently-used cached panels once the cache cap is exceeded', fu
             ->call('onSessionPanelMounted', (int) $session->id);
     }
 
-    $component->assertSet('cachedSessionIds', fn (array $cached): bool => count($cached) <= 10);
+    $component->assertSet('cachedSessionIds', fn (array $cached): bool => count($cached) <= 1);
 });
 
 it('reloads a session panel after it was evicted from the cache', function (): void {
     $user = caseSessionEmbedTherapist();
-    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 20);
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 3);
     $this->actingAs($user);
 
     $first = $sessions->first();
+    $last = $sessions->last();
 
-    $component = Livewire::withQueryParams([
+    Livewire::withQueryParams([
         'patient_id' => EncryptedId::encode((int) $patient->id),
         'case_id' => EncryptedId::encode((int) $case->id),
-    ])->test(PatientCaseDetail::class);
-
-    foreach ($sessions as $session) {
-        $component
-            ->call('selectSession', (int) $session->id)
-            ->call('onSessionPanelMounted', (int) $session->id);
-    }
-
-    $component
+    ])
+        ->test(PatientCaseDetail::class)
+        ->call('selectSession', (int) $first->id)
+        ->call('onSessionPanelMounted', (int) $first->id)
+        ->call('selectSession', (int) $last->id)
+        ->call('onSessionPanelMounted', (int) $last->id)
         ->assertSet('cachedSessionIds', fn (array $cached): bool => ! in_array((int) $first->id, $cached, true))
         ->call('selectSession', (int) $first->id)
         ->assertSet('sessionPanelLoading', true)
@@ -356,7 +353,8 @@ it('renders session info after cached remounts and does not leak a wire:id stub'
     $component
         ->call('onSessionPanelMounted', (int) $older->id)
         ->call('selectSession', (int) $newest->id)
-        ->assertSet('sessionPanelLoading', false)
+        ->assertSet('sessionPanelLoading', true)
+        ->assertSet('sessionPanelLoadingSessionId', (int) $newest->id)
         ->assertDontSeeHtml('< wire:id');
 
     $assertSessionInfo(Livewire::test(CaseSessionPanel::class, [

@@ -839,7 +839,6 @@ describe('exportWeekSchedule', function () {
 
 });
 
-
 // ═════════════════════════════════════════════════════════════════════════════
 // Clinical context helpers — getDetailContext
 // Powers the detail modal's "where did we leave off" surface.

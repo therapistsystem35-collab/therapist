@@ -182,12 +182,18 @@
             goToTab(tab, sectionId = null) {
                 if (sectionId != null) {
                     this.activeTab = tab;
+                    if (typeof $wire !== 'undefined' && typeof $wire.loadTab === 'function') {
+                        $wire.loadTab(tab);
+                    }
                     this.$nextTick(() => {
                         document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     });
                     return;
                 }
                 this.activeTab = tab;
+                if (typeof $wire !== 'undefined' && typeof $wire.loadTab === 'function') {
+                    $wire.loadTab(tab);
+                }
             },
             openBookingModal() {
                 this.openSharedAppointmentBooking();
@@ -251,16 +257,20 @@
 
             {{-- ═══ OVERVIEW TAB ═══ --}}
             <div x-show="activeTab === 'overview'" x-cloak class="pp-tab-panel">
-                @livewire(\App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection::class, [
-                    'encryptedPatientId' => $this->encryptedPatientId,
-                ], key('subjective-overview-'.$this->encryptedPatientId))
+                @if ($loadedTabs['overview'] ?? false)
+                    @livewire(\App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection::class, [
+                        'encryptedPatientId' => $this->encryptedPatientId,
+                    ], key('subjective-overview-'.$this->encryptedPatientId))
+                @endif
             </div>{{-- /overview tab --}}
 
             {{-- ═══ CLINICAL INTAKE TAB ═══ --}}
             <div x-show="activeTab === 'clinical'" x-cloak class="pp-tab-panel">
-                @livewire(\App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection::class, [
-                    'encryptedPatientId' => $this->encryptedPatientId,
-                ], key('subjective-clinical-'.$this->encryptedPatientId))
+                @if ($loadedTabs['clinical'] ?? false)
+                    @livewire(\App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection::class, [
+                        'encryptedPatientId' => $this->encryptedPatientId,
+                    ], key('subjective-clinical-'.$this->encryptedPatientId))
+                @endif
             </div>{{-- /clinical tab --}}
 
   @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal-subjective'))

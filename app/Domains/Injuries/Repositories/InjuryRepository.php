@@ -10,6 +10,30 @@ use Illuminate\Database\Eloquent\Collection;
 
 class InjuryRepository
 {
+    /**
+     * Columns for the patient profile cases list (and in-memory search).
+     * Includes `cause` (shown under the title) but skips other encrypted
+     * clinical blobs the list never renders.
+     *
+     * @var list<string>
+     */
+    private const CASE_LIST_COLUMNS = [
+        'id',
+        'user_id',
+        'therapist_id',
+        'title',
+        'body_area',
+        'severity',
+        'cause',
+        'injury_type',
+        'injury_date',
+        'end_date',
+        'status',
+        'report_generated_at',
+        'created_at',
+        'updated_at',
+    ];
+
     public function createForPatient(CreateCaseData $data): Injury
     {
         return Injury::query()->create([
@@ -30,6 +54,7 @@ class InjuryRepository
     public function listForPatient(int $patientUserId, int $therapistUserId): Collection
     {
         return Injury::query()
+            ->select(self::CASE_LIST_COLUMNS)
             ->with('formEntries.template')
             ->where('user_id', $patientUserId)
             ->where('therapist_id', $therapistUserId)
@@ -61,6 +86,22 @@ class InjuryRepository
         return Injury::query()
             ->whereKey($injuryId)
             ->where('user_id', $patientUserId)
+            ->exists();
+    }
+
+    public function caseBelongsToPatientAndTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): bool {
+        if ($injuryId <= 0 || $patientUserId <= 0 || $therapistUserId <= 0) {
+            return false;
+        }
+
+        return Injury::query()
+            ->whereKey($injuryId)
+            ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
             ->exists();
     }
 

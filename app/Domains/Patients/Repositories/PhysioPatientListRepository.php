@@ -35,6 +35,41 @@ class PhysioPatientListRepository
     public const ACTIVE_COUNT_TTL_SECONDS = 60;
 
     /**
+     * Plain columns for physio patient list / picker / recent cards.
+     * Excludes encrypted clinical/PII casts so list hydrates skip decrypt.
+     *
+     * @var list<string>
+     */
+    private const LIST_COLUMNS = [
+        'patients.id',
+        'patients.user_id',
+        'patients.therapist_id',
+        'patients.file_no',
+        'patients.is_clinic_patient',
+        'patients.is_private_patient',
+        'patients.is_pinned',
+        'patients.pinned_position',
+        'patients.created_at',
+        'patients.updated_at',
+    ];
+
+    /**
+     * User columns needed by list / picker / recent cards (no encrypted address).
+     *
+     * @var list<string>
+     */
+    private const LIST_USER_COLUMNS = [
+        'id',
+        'first_name',
+        'middle_name',
+        'last_name',
+        'phone',
+        'email',
+        'account_claimed_at',
+        'portal_enabled_at',
+    ];
+
+    /**
      * Columns needed by Add Patient directory search payloads / scoring.
      * Intentionally excludes encrypted `address` and other unused attrs.
      *
@@ -76,10 +111,11 @@ class PhysioPatientListRepository
      *     row no longer triggers a per-patient SELECT on users for
      *     name/phone/email display in the blade.
      *
-     *  2. `->select('patients.*')` is mandatory whenever we join `users`.
-     *     Without it `users.id` overwrites `patients.id` in the result
-     *     set and Eloquent hydrates the wrong model (and the wrong
-     *     foreign key for the eager-loaded user relation).
+     *  2. Narrow `select(LIST_COLUMNS)` is mandatory whenever we join `users`.
+     *     Without a patients-prefixed select, `users.id` overwrites `patients.id`
+     *     in the result set and Eloquent hydrates the wrong model (and the wrong
+     *     foreign key for the eager-loaded user relation). The allowlist also
+     *     skips encrypted clinical casts the list UI never shows.
      *
      *  3. Default (unfiltered) list orders pinned patients first by
      *     `pinned_position`, then `patients.id`. Filtered lists keep
@@ -102,7 +138,7 @@ class PhysioPatientListRepository
         ?Cursor $cursor = null,
     ): CursorPaginator {
         $query = $this->buildFilteredPatientQuery($therapistUserId, $filters)
-            ->select('patients.*')
+            ->select(self::LIST_COLUMNS)
             ->addSelect(['next_appointment_at' => DB::table('appointment_schedules')
                 ->selectRaw("CONCAT(date, ' ', time)")
                 ->whereColumn('patient_id', 'patients.id')
@@ -116,7 +152,7 @@ class PhysioPatientListRepository
                 })
                 ->orderBy('date')->orderBy('time')->limit(1),
             ])
-            ->with('user')
+            ->with(['user:'.implode(',', self::LIST_USER_COLUMNS)])
             ->withExists([
                 'injuries as has_open_case' => fn (Builder $injuryQuery) => $injuryQuery
                     ->whereIn('status', $this->openInjuryStatuses()),
@@ -231,7 +267,8 @@ class PhysioPatientListRepository
     public function recentForTherapist(int $therapistUserId, int $limit = 5): Collection
     {
         return Patient::query()
-            ->with('user')
+            ->select(self::LIST_COLUMNS)
+            ->with(['user:'.implode(',', self::LIST_USER_COLUMNS)])
             ->where('therapist_id', $therapistUserId)
             ->orderByDesc('id')
             ->limit($limit)
@@ -342,6 +379,7 @@ class PhysioPatientListRepository
         return Patient::query()
             ->where('therapist_id', $therapistUserId)
             ->whereIn('user_id', $userIds)
+            ->select(['id', 'user_id', 'therapist_id'])
             ->get()
             ->keyBy(fn (Patient $patient): int => (int) $patient->user_id);
     }
@@ -365,12 +403,12 @@ class PhysioPatientListRepository
 
         return Patient::query()
             ->where('therapist_id', $therapistUserId)
-            ->with('user:id,first_name,middle_name,last_name,phone')
+            ->select(self::LIST_COLUMNS)
+            ->with(['user:id,first_name,middle_name,last_name,phone'])
             ->join('users', 'users.id', '=', 'patients.user_id')
             ->orderBy('users.first_name')
             ->orderBy('users.last_name')
             ->orderBy('patients.id')
-            ->select('patients.*')
             ->limit($limit)
             ->get();
     }
@@ -385,6 +423,7 @@ class PhysioPatientListRepository
 
         return Patient::query()
             ->where('therapist_id', $therapistUserId)
+            ->select(self::LIST_COLUMNS)
             ->with('user:id,first_name,middle_name,last_name')
             ->get()
             ->filter(
@@ -423,6 +462,7 @@ class PhysioPatientListRepository
         if ($isPhoneSearch) {
             $candidates = Patient::query()
                 ->where('therapist_id', $therapistUserId)
+                ->select(self::LIST_COLUMNS)
                 ->with('user:id,first_name,middle_name,last_name,phone')
                 ->get();
 
@@ -440,6 +480,7 @@ class PhysioPatientListRepository
 
         return Patient::query()
             ->where('therapist_id', $therapistUserId)
+            ->select(self::LIST_COLUMNS)
             ->with('user:id,first_name,middle_name,last_name,phone')
             ->whereHas('user', function ($q) use ($needle): void {
                 $q->whereRaw(

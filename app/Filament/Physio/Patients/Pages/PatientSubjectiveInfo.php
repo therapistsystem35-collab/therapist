@@ -25,6 +25,16 @@ class PatientSubjectiveInfo extends Page
     #[Locked]
     public int $patientId = 0;
 
+    /**
+     * Overview mounts on first paint; clinical waits for first tab open (B1).
+     *
+     * @var array{overview: bool, clinical: bool}
+     */
+    public array $loadedTabs = [
+        'overview' => true,
+        'clinical' => false,
+    ];
+
     protected static ?string $slug = 'patients/subjective-info';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -57,6 +67,19 @@ class PatientSubjectiveInfo extends Page
         }
 
         $this->authorize('view', $patient);
+    }
+
+    public function loadTab(string $tab): void
+    {
+        if (! in_array($tab, ['overview', 'clinical'], true)) {
+            return;
+        }
+
+        if (($this->loadedTabs[$tab] ?? false) === true) {
+            return;
+        }
+
+        $this->loadedTabs[$tab] = true;
     }
 
     public function getPatientProperty(): ?Patient
