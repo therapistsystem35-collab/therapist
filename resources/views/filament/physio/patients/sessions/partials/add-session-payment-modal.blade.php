@@ -1,17 +1,20 @@
 {{--
     Nested under CaseSessionPanel — do not teleport (same as assign-template).
-    Parent Alpine must expose resolvePaymentWire(), paymentAmount, paymentDate, submitPayment().
+    Parent Alpine must expose `_paymentWire`, paymentAmount, paymentDate, submitPayment().
 --}}
 <x-form-modal
     title="Add Payment"
     subtitle="Log a session fee for this visit."
     alpine-show="paymentModalOpen"
-    alpine-close-method="typeof addPaymentDraftAccidentalClose === 'function' ? addPaymentDraftAccidentalClose(resolvePaymentWire()) : (paymentModalOpen = false)"
+    alpine-close-method="addPaymentDraftAccidentalClose(_paymentWire)"
     lock-when="paymentSubmitting"
     dialog-id="session-add-payment"
     overlay-class="tl-modal-overlay"
 >
-    <form x-on:submit.prevent="submitPayment()">
+    <form
+        wire:ignore
+        x-on:submit.prevent="submitPayment()"
+    >
         <x-modal-draft-restored prefix="addPayment" />
         @if ($errors->has('paymentForm.amount'))
             <p class="tm-error tm-error--banner" role="alert">{{ $errors->first('paymentForm.amount') }}</p>
@@ -22,8 +25,8 @@
         <fieldset
             class="tm-form-body"
             x-bind:disabled="paymentSubmitting"
-            x-on:input.debounce.400ms="typeof addPaymentDraftQueueSave === 'function' && addPaymentDraftQueueSave(resolvePaymentWire())"
-            x-on:change="typeof addPaymentDraftQueueSave === 'function' && addPaymentDraftQueueSave(resolvePaymentWire())"
+            x-on:input.debounce.400ms="typeof addPaymentDraftQueueSave === 'function' && addPaymentDraftQueueSave(_paymentWire)"
+            x-on:change="typeof addPaymentDraftQueueSave === 'function' && addPaymentDraftQueueSave(_paymentWire)"
         >
             <div class="tm-section">
                 <p class="tm-section__title">Payment details</p>
@@ -71,7 +74,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="paymentSubmitting"
-                x-on:click="if (!paymentSubmitting) { typeof addPaymentDraftCancel === 'function' ? addPaymentDraftCancel(resolvePaymentWire()) : (paymentModalOpen = false); }"
+                x-on:click="if (!paymentSubmitting) addPaymentDraftCancel(_paymentWire)"
             >Cancel</button>
             <button
                 type="submit"

@@ -132,9 +132,7 @@
       <button
         type="button"
         x-on:click="
-          $wire.ensurePaymentModalMounted().then(async () => {
-            await $nextTick();
-            await new Promise((r) => requestAnimationFrame(r));
+          $wire.ensurePaymentModalMounted().then(() => {
             $wire.$dispatch('open-session-payment-modal', { sessionId: {{ (int) $session->id }} });
           })
         "
