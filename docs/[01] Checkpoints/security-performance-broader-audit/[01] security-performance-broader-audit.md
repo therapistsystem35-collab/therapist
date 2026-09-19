@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-09-13 |
-| Git SHA | `27eb8371` |
+| Date | 2026-09-13 (re-verified **2026-09-19**) |
+| Git SHA | original `27eb8371` · re-verify `3b80315c` |
 | Method | Static code review only (app, config, routes, migrations, tests, Docker, `.env.example`) |
-| Independence | **No prior checkpoint / audit docs were used as input.** Findings come from the codebase. |
+| Independence | **No prior checkpoint / audit docs were used as input.** Findings come from the codebase. Re-verify compared code to this document. |
 | Runtime | No load test, APM, or live exploitation was performed |
-| Fix status | Phases 0–10 below — ☐ not started |
+| Fix status | Phases 0–10 — **⚠️ mostly still open**. Partial only: SEC-04 (phone-only role filter), SEC-10 (finfo in validator), PERF-04 (appointment window SQL). See tracker. |
 
 ---
 
@@ -15,13 +15,32 @@
 
 TheraLink already has a **strong security baseline for a multi-tenant medical SaaS**: panel RBAC, Gate policies, EncryptedId on core clinical URLs, clinical field encryption, login lockouts + Turnstile, private R2 uploads, contact-form abuse controls, log redaction into `system_errors`, and automated cross-tenant IDOR tests.
 
-The remaining problems are not “no auth anywhere.” They cluster into three broader themes:
+The remaining problems are not “no auth anywhere.” They cluster into three broader themes (**2026-09-19: all three still active**):
 
-1. **Identity & tenant edges** — directory search, Livewire model rehydration, and case-belonging checks that validate *patient user* but not *acting therapist*.
-2. **At-rest / edge defense-in-depth** — contact PII still plaintext; CSP report-only; trust-all proxies; unsigned payment callbacks (mitigated by live provider status checks).
-3. **Scale cliffs** — a few sync unbounded admin exports, PHP-side inactive-patient filtering, missing therapist-oriented injury indexes, and a every-minute reminder fan-out that filters in PHP.
+1. ⚠️ **Identity & tenant edges** — directory search, Livewire model rehydration, and case-belonging checks that validate *patient user* but not *acting therapist*.
+2. ⚠️ **At-rest / edge defense-in-depth** — contact PII still plaintext; CSP report-only; trust-all proxies; unsigned payment callbacks (mitigated by live provider status checks).
+3. ⚠️ **Scale cliffs** — a few sync unbounded admin exports, PHP-side inactive-patient filtering, missing therapist-oriented injury indexes, and a every-minute reminder fan-out that filters profiles in PHP.
 
 **Bottom line:** authorization for owned clinical CRUD is mature; privacy at the *discovery/linking* boundary and a handful of *belonging* helpers are the highest security debt. Performance debt is concentrated in admin exports, analytics inactive lists, reminder scheduling, and Livewire chart state — not in the everyday paginated patient list path.
+
+### Status snapshot (2026-09-19)
+
+| ID | Severity | Status |
+|----|----------|--------|
+| SEC-01 | Critical | ⚠️ `public Patient $patient` still on medical-history page + sections + appointments chain |
+| SEC-02 | Critical | ⚠️ `caseBelongsToPatient` / export guard still `user_id` only |
+| SEC-03 | High | ⚠️ Directory payload still full contact PII |
+| SEC-04 | High | ⚠️ partial — phone-only SQL is role-scoped; `userByNormalizedPhone` + link path not |
+| SEC-05 | High | ⚠️ Appointment create injury check still no `therapist_id` |
+| SEC-06 | High | ⚠️ phone/email/DOB still plaintext |
+| SEC-07–11 | Medium | ⚠️ (SEC-10 partial: finfo in `DocumentUploadValidator`) |
+| SEC-12–18 | Low/Info | ⚠️ |
+| PERF-01 | Critical | ⚠️ Admin patients XLSX still sync + unbounded |
+| PERF-02 | High | ⚠️ Inactive patients still PHP filter |
+| PERF-03 | High | ⚠️ No `(therapist_id, status)` injury index |
+| PERF-04 | High | ⚠️ partial — profile `reminder_time` still PHP; appointment window SQL exists |
+| PERF-05 | High | ⚠️ Contact CSV still sync unbounded |
+| PERF-06–20 | var | ⚠️ (see §4) |
 
 ---
 
@@ -58,7 +77,9 @@ The remaining problems are not “no auth anywhere.” They cluster into three b
 
 ### 3.1 Critical / High
 
-#### SEC-01 — Critical — Livewire public `Patient` models enable cross-tenant PHI reads
+#### SEC-01 — Critical — Livewire public `Patient` models enable cross-tenant PHI reads — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Still unlocked `public Patient $patient` on `PatientMedicalHistory`, four `Patient*Section` Livewires, and `PatientAppointmentsChain` (chain also has `#[Locked] int $patientId`). Contrast: `PatientCaseDetail` correctly uses Locked IDs only.
 
 **Evidence**
 
@@ -79,7 +100,9 @@ Contrast (correct pattern): `PatientCaseDetail.php` uses `#[Locked] int $patient
 
 ---
 
-#### SEC-02 — Critical — Case export belonging ignores `injury.therapist_id`
+#### SEC-02 — Critical — Case export belonging ignores `injury.therapist_id` — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ `InjuryRepository::caseBelongsToPatient`, `PhysioCaseSessionGuard`, `PhysioExportController::authorizeCaseBelongsToPatient`, and `GeneratePhysioExportAction` still match `user_id` only.
 
 **Evidence**
 
@@ -101,7 +124,9 @@ UI mount paths that call `InjuryService::findForPatient(..., therapistUserId)` a
 
 ---
 
-#### SEC-03 — High — System-wide patient directory returns full contact PII
+#### SEC-03 — High — System-wide patient directory returns full contact PII — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ `buildResultPayload()` still returns `full_name`, `phone`, `email`, `dob` unmasked.
 
 **Evidence**
 
@@ -113,7 +138,9 @@ UI mount paths that call `InjuryService::findForPatient(..., therapistUserId)` a
 
 ---
 
-#### SEC-04 — High — Phone fallback can surface / link non-patient users
+#### SEC-04 — High — Phone fallback can surface / link non-patient users — ⚠️ PARTIAL
+
+**Status (2026-09-19):** ⚠️ partial. Phone-only candidate query is role-scoped to Patient. ⚠️ `userByNormalizedPhone()` still has **no role filter** and is used when `$totalFound === 0`. Link/`existingUserId` path still lacks explicit `UserRole::Patient` assert.
 
 **Evidence**
 
@@ -129,7 +156,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### SEC-05 — High — Appointment create links foreign therapist’s injury
+#### SEC-05 — High — Appointment create links foreign therapist’s injury — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ `AppointmentService::create()` injury check still `id` + `user_id` only (same on update resolve).
 
 **Evidence**
 
@@ -141,7 +170,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### SEC-06 — High — Identity/contact fields plaintext at rest
+#### SEC-06 — High — Identity/contact fields plaintext at rest — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Unchanged — `phone` / `email` / `date_of_birth` plaintext; `address` encrypted.
 
 **Evidence**
 
@@ -155,25 +186,25 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ### 3.2 Medium
 
-| ID | Title | Evidence | Fix |
-|---|---|---|---|
-| SEC-07 | Whish callbacks lack authenticity (CSRF excepted) | `bootstrap/app.php` `validateCsrfTokens(except: ['whish/callback/*'])`; `WhishCallbackController` + `WhishCheckoutService` fulfill only after live `getPaymentStatus` success | Provider signature / shared-secret HMAC; rate-limit per `externalId`; IP allowlist if available |
-| SEC-08 | Trust all proxies | `bootstrap/app.php` `trustProxies(at: '*')` | Trust only LB / Fly CIDRs — spoofed `X-Forwarded-For` weakens IP rate limits |
-| SEC-09 | CSP still report-only + loose script/style | `.env.example` `CSP_REPORT_ONLY=true`; `ApplyContentSecurityPolicy` allows `'unsafe-eval'` / `'unsafe-inline'` styles | Enforce after cleanup; shrink `unsafe-*`; keep nonces |
-| SEC-10 | Upload MIME trust | `DocumentUploadValidator` + `getClientOriginalExtension()` on R2 paths | Server-side finfo / mime map; safe extension from sniffed type |
-| SEC-11 | Waiting list weaker than contact form | `routes/web.php`: waiting-list = throttle only; contact = `ProtectContactForm` + throttle | Reuse honeypot/token or Turnstile |
-| SEC-12 | Shared medical history keyed by `user_id` only | Medication/history tables lack `therapist_id` | Document as intentional shared record **or** scope per therapist; interacts badly with SEC-01 |
+| ID | Title | Status | Evidence | Fix |
+|---|---|---|---|---|
+| SEC-07 | Whish callbacks lack authenticity (CSRF excepted) | ⚠️ | `bootstrap/app.php` `validateCsrfTokens(except: ['whish/callback/*'])`; fulfill after live `getPaymentStatus` | Provider signature / shared-secret HMAC; rate-limit per `externalId`; IP allowlist if available |
+| SEC-08 | Trust all proxies | ⚠️ | `bootstrap/app.php` `trustProxies(at: '*')` | Trust only LB / Fly CIDRs — spoofed `X-Forwarded-For` weakens IP rate limits |
+| SEC-09 | CSP still report-only + loose script/style | ⚠️ | `.env.example` `CSP_REPORT_ONLY=true`; `ApplyContentSecurityPolicy` allows `'unsafe-eval'` / `'unsafe-inline'` styles | Enforce after cleanup; shrink `unsafe-*`; keep nonces |
+| SEC-10 | Upload MIME trust | ⚠️ partial | `DocumentUploadValidator` uses finfo/`getMimeType()` ✅; client extension still used on some R2 path builders | Server-side finfo / mime map everywhere; safe extension from sniffed type |
+| SEC-11 | Waiting list weaker than contact form | ⚠️ | `routes/web.php`: waiting-list = throttle only; contact = `ProtectContactForm` + throttle | Reuse honeypot/token or Turnstile |
+| SEC-12 | Shared medical history keyed by `user_id` only | ⚠️ | Medication/history tables lack `therapist_id` | Document as intentional shared record **or** scope per therapist; interacts badly with SEC-01 |
 
 ### 3.3 Low / Info
 
-| ID | Title | Notes |
-|---|---|---|
-| SEC-13 | `SESSION_ENCRYPT` default false | Enable in production |
-| SEC-14 | Export download numeric `{exportRequest}` | Mitigated by ownership policy; EncryptedId for consistency |
-| SEC-15 | Exercises use raw numeric IDs | Policy mitigates; enumeration + unlocked Livewire `exerciseId` remain |
-| SEC-16 | Broad `User::$fillable` includes security fields | Speculative unless unguarded mass-assign path exists |
-| SEC-17 | Child medical models lack dedicated policies | Rely on parent `authorize`; new Livewire methods can forget |
-| SEC-18 | Prod nginx listens :80 in compose | Secure only with upstream TLS terminator |
+| ID | Title | Status | Notes |
+|---|---|---|---|
+| SEC-13 | `SESSION_ENCRYPT` default false | ⚠️ | Enable in production |
+| SEC-14 | Export download numeric `{exportRequest}` | ⚠️ | Mitigated by ownership policy; EncryptedId for consistency |
+| SEC-15 | Exercises use raw numeric IDs | ⚠️ | Policy mitigates; enumeration + unlocked Livewire `exerciseId` remain |
+| SEC-16 | Broad `User::$fillable` includes security fields | ⚠️ | Speculative unless unguarded mass-assign path exists |
+| SEC-17 | Child medical models lack dedicated policies | ⚠️ | Rely on parent `authorize`; new Livewire methods can forget |
+| SEC-18 | Prod nginx listens :80 in compose | ⚠️ | Secure only with upstream TLS terminator |
 
 ---
 
@@ -181,7 +212,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ### 4.1 Critical / High
 
-#### PERF-01 — Critical — Admin patients XLSX is sync + unbounded
+#### PERF-01 — Critical — Admin patients XLSX is sync + unbounded — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ `AdminExportController::patients()` still sync download → `listAllWithFilters()->get()`.
 
 **Evidence:** `AdminExportController::patients()` → `AdminPatientsExport` → `AdminPatientRepository::listAllWithFilters()` → `->get()` on the HTTP request.
 
@@ -191,7 +224,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-02 — High — Inactive patients loads full open-case caseload into PHP
+#### PERF-02 — High — Inactive patients loads full open-case caseload into PHP — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Unchanged hydrate-then-filter.
 
 **Evidence:** `AnalyticsRepository::fetchInactivePatients()` — `Patient::…->get()->filter(...)->sortBy(...)`.
 
@@ -201,7 +236,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-03 — High — `injuries` missing therapist-oriented indexes
+#### PERF-03 — High — `injuries` missing therapist-oriented indexes — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ No migration added `(therapist_id, status)`.
 
 **Evidence:** `2026_04_29_000013_create_injuries_table.php` indexes `(user_id, therapist_id)`, `(user_id, status)`, `(template_id, status)` — **no** `(therapist_id)`, **no** `(therapist_id, status)`.
 
@@ -211,7 +248,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-04 — High — Fixed-time reminders: every minute + PHP filter
+#### PERF-04 — High — Fixed-time reminders: every minute + PHP filter — ⚠️ PARTIAL
+
+**Status (2026-09-19):** ⚠️ Still every-minute schedule; `QueueFixedTimeAppointmentRemindersAction` still filters profiles by `reminder_time` in PHP. ✅ Appointment batch query uses a SQL time window in `AppointmentReminderRepository`.
 
 **Evidence:** `routes/console.php` schedules fixed-time reminders every minute; `QueueFixedTimeAppointmentRemindersAction` loads all fixed-time profiles then `filter`s by `reminder_time` in PHP. Reminder claim columns (`reminder_sent_at`, `reminder_job_id`) lack partial indexes suited to “unsent scheduled” scans.
 
@@ -221,7 +260,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-05 — High — Contact submissions CSV sync + unbounded list
+#### PERF-05 — High — Contact submissions CSV sync + unbounded list — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Still sync `listAll` on request path.
 
 **Evidence:** Admin contact export via `ExportContactSubmissionsAction` / `listAll` pattern on request path.
 
@@ -231,7 +272,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-06 — High — Patient-record PDF hydrates entire clinical graph
+#### PERF-06 — High — Patient-record PDF hydrates entire clinical graph — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ `ExportPatientRecordAction` still loads full graph (queued physio path hides latency, not memory).
 
 **Evidence:** `ExportPatientRecordAction` (consumed by queued `GeneratePhysioExportAction`) loads injuries → sessions → exercises → form answers → documents, etc.
 
@@ -241,7 +284,9 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ---
 
-#### PERF-07 — High — Queue/cache/session config defaults to `database`
+#### PERF-07 — High — Queue/cache/session config defaults to `database` — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Defaults unchanged; no prod fail-closed; Redis DB separation not documented in `.env.example`.
 
 **Evidence:** `config/queue.php`, `cache.php`, `session.php` default to `database` if env missing. `.env.example` prefers Redis but is not a runtime guarantee. `REDIS_DB` and `REDIS_CACHE_DB` both default to `0`.
 
@@ -253,26 +298,26 @@ Link/create paths that accept `existingUserId` should assert `UserRole::Patient`
 
 ### 4.2 Medium
 
-| ID | Title | Evidence | Fix |
-|---|---|---|---|
-| PERF-08 | Analysis Livewire public chart arrays | `Filament/Physio/Pages/Analysis.php` many `public ?array` series | Keep series server-side or JS JSON; shrink dehydrate |
-| PERF-09 | Admin Analytics same pattern | `Filament/Admin/Pages/Analytics.php` | Same |
-| PERF-10 | Unbounded case history lists | `SessionRepository::listForCase`, appointment/document/form lists used by case detail / chain | Paginate / default last N |
-| PERF-11 | `visitNumbersFor` loads full patient appointment history | `AppointmentRepository::visitNumbersFor` | Windowed SQL / lookback limit |
-| PERF-12 | Finance session fees via `LIKE` on description | `TransactionRepository::sumSessionPayments` | Structured `session_id` FK + index |
-| PERF-13 | Monthly neglected-cases mail sync | `LaravelMonthlyNeglectedCasesMailer` `Mail::send` | Queue per therapist |
-| PERF-14 | Broadcast notifications one-by-one | `BroadcastNotificationsJob` | Bulk / chunked inserts |
-| PERF-15 | Livewire tmp cleanup `allFiles()` | `routes/console.php` daily | Prefix-scoped age cleanup |
-| PERF-16 | Queue `after_commit => false` | `config/queue.php` | Prefer `true` for mutating dispatches |
-| PERF-17 | Correlated next-appointment subquery per patient row | `PatientRepository::listForTherapist` | OK at page size 20; revisit if page grows |
+| ID | Title | Status | Evidence | Fix |
+|---|---|---|---|---|
+| PERF-08 | Analysis Livewire public chart arrays | ⚠️ | `Filament/Physio/Pages/Analysis.php` many `public ?array` series | Keep series server-side or JS JSON; shrink dehydrate |
+| PERF-09 | Admin Analytics same pattern | ⚠️ | `Filament/Admin/Pages/Analytics.php` | Same |
+| PERF-10 | Unbounded case history lists | ⚠️ | `SessionRepository::listForCase`, appointment/document/form lists | Paginate / default last N |
+| PERF-11 | `visitNumbersFor` loads full patient appointment history | ⚠️ | `AppointmentRepository::visitNumbersFor` | Windowed SQL / lookback limit |
+| PERF-12 | Finance session fees via `LIKE` on description | ⚠️ | `TransactionRepository::sumSessionPayments` | Structured `session_id` FK + index |
+| PERF-13 | Monthly neglected-cases mail sync | ⚠️ | `LaravelMonthlyNeglectedCasesMailer` `Mail::send` | Queue per therapist |
+| PERF-14 | Broadcast notifications one-by-one | ⚠️ | `BroadcastNotificationsJob` | Bulk / chunked inserts |
+| PERF-15 | Livewire tmp cleanup `allFiles()` | ⚠️ | `routes/console.php` daily | Prefix-scoped age cleanup |
+| PERF-16 | Queue `after_commit => false` | ⚠️ | `config/queue.php` | Prefer `true` for mutating dispatches |
+| PERF-17 | Correlated next-appointment subquery per patient row | ⚠️ ok at page 20 | `PatientRepository::listForTherapist` / physio list | OK at page size 20; revisit if page grows |
 
 ### 4.3 Low / Info
 
-| ID | Title | Notes |
-|---|---|---|
-| PERF-18 | Many separate cached metric queries on Analysis cold start | Pack into one CTE / one cache key |
-| PERF-19 | Unbounded `listAll` / `listForTherapist` helpers still exist | Footguns for future callers |
-| PERF-20 | Config DB default `sqlite` | Harmless if env always set |
+| ID | Title | Status | Notes |
+|---|---|---|---|
+| PERF-18 | Many separate cached metric queries on Analysis cold start | ⚠️ | Pack into one CTE / one cache key |
+| PERF-19 | Unbounded `listAll` / `listForTherapist` helpers still exist | ⚠️ | Footguns for future callers |
+| PERF-20 | Config DB default `sqlite` | ⚠️ info | Harmless if env always set |
 
 ---
 
@@ -347,27 +392,27 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ## 8. Phased fix plan (edit this report as you complete)
 
-**Rule:** one phase ≈ one PR. Do Phases 0→7 in order. Phases 8–10 may parallelize after Phase 2. Mark ☐ → ✅ in this section when done.
+**Rule:** one phase ≈ one PR. Do Phases 0→7 in order. Phases 8–10 may parallelize after Phase 2. Mark ☐ → ✅ when done (⚠️ = still open after 2026-09-19 re-verify).
 
 ### Tracker
 
 | Phase | IDs | Theme | Status |
 |------:|-----|-------|--------|
-| 0 | — | Inventory + shared belonging / Livewire contract | ☐ |
-| 1 | SEC-01 (+ SEC-12 note) | Lock public Livewire `Patient` models | ☐ |
-| 2 | SEC-02 | Case/session/export belonging needs `therapist_id` | ☐ |
-| 3 | SEC-05 | Appointment → injury tenant check | ☐ |
-| 4 | SEC-04 | Patient-only phone search & link | ☐ |
-| 5 | SEC-03 | Directory search privacy redesign | ☐ |
-| 6 | PERF-01, PERF-05 | Queue admin + contact exports | ☐ |
-| 7 | PERF-02, PERF-03, PERF-04 | Inactive SQL, injury indexes, reminders SQL | ☐ |
-| 8 | SEC-07–11 | Whish, proxies, CSP, uploads, waiting list | ☐ |
-| 9 | SEC-06, PERF-07, PERF-16 | Contact encryption + Redis / `after_commit` | ☐ |
-| 10 | PERF-06, PERF-08–15, PERF-17–20, SEC-13–18 | Payload, lists, leftovers | ☐ |
+| 0 | — | Inventory + shared belonging / Livewire contract | ⚠️ |
+| 1 | SEC-01 (+ SEC-12 note) | Lock public Livewire `Patient` models | ⚠️ |
+| 2 | SEC-02 | Case/session/export belonging needs `therapist_id` | ⚠️ |
+| 3 | SEC-05 | Appointment → injury tenant check | ⚠️ |
+| 4 | SEC-04 | Patient-only phone search & link | ⚠️ partial |
+| 5 | SEC-03 | Directory search privacy redesign | ⚠️ |
+| 6 | PERF-01, PERF-05 | Queue admin + contact exports | ⚠️ |
+| 7 | PERF-02, PERF-03, PERF-04 | Inactive SQL, injury indexes, reminders SQL | ⚠️ (PERF-04 partial) |
+| 8 | SEC-07–11 | Whish, proxies, CSP, uploads, waiting list | ⚠️ (SEC-10 partial) |
+| 9 | SEC-06, PERF-07, PERF-16 | Contact encryption + Redis / `after_commit` | ⚠️ |
+| 10 | PERF-06, PERF-08–15, PERF-17–20, SEC-13–18 | Payload, lists, leftovers | ⚠️ |
 
 ---
 
-### Phase 0 — Baseline inventory & shared contracts ☐
+### Phase 0 — Baseline inventory & shared contracts ⚠️
 
 **Goal:** One belonging helper + one Livewire-state rule so later phases do not invent three variants.
 
@@ -380,7 +425,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 1 — SEC-01: Lock Livewire `Patient` state ☐
+### Phase 1 — SEC-01: Lock Livewire `Patient` state ⚠️
 
 **Goal:** Medical-history / appointments-chain islands cannot be pointed at another therapist’s patient via snapshot tampering.
 
@@ -396,7 +441,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 2 — SEC-02: Therapist tenant on case/session belonging ☐
+### Phase 2 — SEC-02: Therapist tenant on case/session belonging ⚠️
 
 **Goal:** Export / guard / session entry cannot treat “same patient user” as “this therapist’s case.”
 
@@ -410,7 +455,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 3 — SEC-05: Appointment → injury attach ☐
+### Phase 3 — SEC-05: Appointment → injury attach ⚠️
 
 **Goal:** Appointment create cannot attach another therapist’s injury for a shared patient.
 
@@ -422,7 +467,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 4 — SEC-04: Patient-only phone search & link ☐
+### Phase 4 — SEC-04: Patient-only phone search & link ⚠️ partial
 
 **Goal:** Staff phones never appear in add-patient search; link rejects non-patients.
 
@@ -433,11 +478,13 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 2. Reject link unless role is Patient.
 3. Tests: staff phone → empty; link staff id → rejected.
 
+**Partial (2026-09-19):** phone-only list query is role-scoped; `userByNormalizedPhone` + link assert still open.
+
 **Verify:** staff never linkable via search.
 
 ---
 
-### Phase 5 — SEC-03: Directory privacy redesign ☐
+### Phase 5 — SEC-03: Directory privacy redesign ⚠️
 
 **Goal:** Cross-caseload directory hits do not dump full contact PII by default.
 
@@ -454,7 +501,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 6 — PERF-01 / PERF-05: Queue admin & contact exports ☐
+### Phase 6 — PERF-01 / PERF-05: Queue admin & contact exports ⚠️
 
 **Goal:** Admin exports never `->get()` the full graph on the HTTP request.
 
@@ -466,29 +513,29 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 7 — PERF-02 / PERF-03 / PERF-04: Hot-path SQL & indexes ☐
+### Phase 7 — PERF-02 / PERF-03 / PERF-04: Hot-path SQL & indexes ⚠️
 
 **Goal:** Fix the three daily growth cliffs.
 
-| Sub | ID | Work |
-|-----|-----|------|
-| 7a | PERF-02 | `fetchInactivePatients` → SQL filter/sort + `LIMIT`; no hydrate-then-filter |
-| 7b | PERF-03 | Migration `index(therapist_id, status)` (+ optional date cols) |
-| 7c | PERF-04 | Reminder `reminder_time` in SQL; sargable window; index unsent rows |
+| Sub | ID | Work | Status |
+|-----|-----|------|--------|
+| 7a | PERF-02 | `fetchInactivePatients` → SQL filter/sort + `LIMIT`; no hydrate-then-filter | ⚠️ |
+| 7b | PERF-03 | Migration `index(therapist_id, status)` (+ optional date cols) | ⚠️ |
+| 7c | PERF-04 | Reminder `reminder_time` in SQL; sargable window; index unsent rows | ⚠️ partial |
 
 **Verify:** `EXPLAIN` on inactive + reminders; injury index in schema.
 
 ---
 
-### Phase 8 — Edge hardening (SEC-07–11) ☐
+### Phase 8 — Edge hardening (SEC-07–11) ⚠️
 
-| Sub | ID | Work |
-|-----|-----|------|
-| 8a | SEC-07 | Whish HMAC/shared secret and/or IP allowlist; rate-limit per `externalId` |
-| 8b | SEC-08 | `trustProxies` → LB/Fly CIDRs only (config-driven) |
-| 8c | SEC-09 | Shrink `unsafe-*`; CSP enforce after staging soak |
-| 8d | SEC-10 | Server-side finfo / mime map; extension from sniffed type |
-| 8e | SEC-11 | Waiting list: honeypot/token or Turnstile like contact |
+| Sub | ID | Work | Status |
+|-----|-----|------|--------|
+| 8a | SEC-07 | Whish HMAC/shared secret and/or IP allowlist; rate-limit per `externalId` | ⚠️ |
+| 8b | SEC-08 | `trustProxies` → LB/Fly CIDRs only (config-driven) | ⚠️ |
+| 8c | SEC-09 | Shrink `unsafe-*`; CSP enforce after staging soak | ⚠️ |
+| 8d | SEC-10 | Server-side finfo / mime map; extension from sniffed type | ⚠️ partial |
+| 8e | SEC-11 | Waiting list: honeypot/token or Turnstile like contact | ⚠️ |
 
 **Verify:** staging with real proxy IPs; bad Whish signature rejected; waiting-list abuse control present.
 
@@ -496,7 +543,7 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 9 — SEC-06 + PERF-07 / PERF-16: Contact at rest + Redis ☐
+### Phase 9 — SEC-06 + PERF-07 / PERF-16: Contact at rest + Redis ⚠️
 
 **Goal:** Contact identity harder after DB theft; misconfigured prod cannot silently use DB cache/queue.
 
@@ -509,16 +556,16 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-### Phase 10 — Payload, lists, leftovers ☐
+### Phase 10 — Payload, lists, leftovers ⚠️
 
-| Batch | IDs | Work |
-|-------|-----|------|
-| Charts | PERF-08, PERF-09 | Series server-side / JS JSON — not large public Livewire arrays |
-| Case lists | PERF-10, PERF-11 | Paginate / last-N; window `visitNumbersFor` |
-| PDF | PERF-06 | Cap/chunk clinical graph; fail-soft oversized |
-| Finance | PERF-12 | Structured `session_id` instead of `LIKE` |
-| Jobs / ops | PERF-13–15 | Queue neglected mail; chunk broadcasts; prefix-scoped tmp cleanup |
-| Hygiene | PERF-17–20, SEC-13–18 | Session encrypt prod; EncryptedId consistency; child policies; no new unbounded `listAll` |
+| Batch | IDs | Work | Status |
+|-------|-----|------|--------|
+| Charts | PERF-08, PERF-09 | Series server-side / JS JSON — not large public Livewire arrays | ⚠️ |
+| Case lists | PERF-10, PERF-11 | Paginate / last-N; window `visitNumbersFor` | ⚠️ |
+| PDF | PERF-06 | Cap/chunk clinical graph; fail-soft oversized | ⚠️ |
+| Finance | PERF-12 | Structured `session_id` instead of `LIKE` | ⚠️ |
+| Jobs / ops | PERF-13–15 | Queue neglected mail; chunk broadcasts; prefix-scoped tmp cleanup | ⚠️ |
+| Hygiene | PERF-17–20, SEC-13–18 | Session encrypt prod; EncryptedId consistency; child policies; no new unbounded `listAll` | ⚠️ |
 
 **Done when:** each row ✅ or **Won’t fix** with one-line reason next to the ID in §3–§4.
 
@@ -558,4 +605,4 @@ RBAC + policies are strong. Remaining gaps are classic defense-in-depth: CSP enf
 
 ---
 
-*End of independent broader-view security & performance audit.*
+*End of independent broader-view security & performance audit. Re-verified 2026-09-19 against `3b80315c`.*

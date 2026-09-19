@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Subscriptions\Actions\SendSubscriptionExpiryNotificationsAction;
+use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
 use Illuminate\Console\Command;
 
 class CheckSubscriptionExpiryCommand extends Command
@@ -13,9 +13,9 @@ class CheckSubscriptionExpiryCommand extends Command
 
     protected $description = 'Sends in-app notifications for subscription expiry at 7d, 1d, and past-due.';
 
-    public function handle(SendSubscriptionExpiryNotificationsAction $action): int
+    public function handle(SubscriptionExpiryService $expiryService): int
     {
-        $result = $action->execute();
+        $result = $expiryService->sendNotifications();
 
         if ($result->skipped) {
             if (str_contains((string) $result->skipReason, 'No admin')) {

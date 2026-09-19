@@ -1,10 +1,10 @@
 # Broader-view performance audit
 
-**Date:** 2026-09-13  
+**Date:** 2026-09-13 (re-verified **2026-09-19** against `3b80315c`)  
 **Scope:** TheraLink codebase (`app/`, `database/migrations/`, `config/`, `resources/views/` Livewire surfaces, queue/cache defaults)  
-**Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.**  
+**Method:** Fresh static scan of hot paths only. **No prior checkpoint reports, plans, or audit markdown were read.** Re-verify: code scan only (no APM).  
 **Lens:** System-wide performance risk at growth (more therapists, more patients, denser calendars, larger clinical histories) — not a micro-optimization pass on one page.  
-**Fix status:** Phases 0–7 in **Phased fix plan** below — ☐ not started
+**Fix status:** Phases 0–7 — **mostly ⚠️ still open**. Partial landings only (§1 phone-SQL slice, physio export queue, cursor patient list). See tracker below.
 
 ---
 
@@ -12,47 +12,47 @@
 
 The product already shows intentional performance work in several places (cursor-paginated patient lists, appointment month aggregates, versioned analytics/finance caches, queued ZIP exports). The remaining risk is **concentration**: a few unbounded or PHP-side workflows will dominate cost as the patient-user population and clinical history grow, while Livewire request chatter and encrypted-column hydration quietly tax every interactive panel.
 
-Highest leverage themes:
+Highest leverage themes (status **2026-09-19**):
 
-1. **Global in-memory patient-user candidate set** for Add Patient search  
-2. **Analytics / inactive-patient pipelines that hydrate then filter in PHP**  
-3. **Encryption + Livewire payload tax** on clinical pages  
-4. **Cache versioning without key GC** (stale metric keys accumulate)  
-5. **Infra defaults that fall back to DB for cache/session/queue** if Redis is not wired  
+1. ⚠️ **Global in-memory patient-user candidate set** for Add Patient search (`system:patients_user_list` still full hydrate)
+2. ⚠️ **Analytics / inactive-patient pipelines that hydrate then filter in PHP**
+3. ⚠️ **Encryption + Livewire payload tax** on clinical pages
+4. ⚠️ **Cache versioning without key GC** (stale metric keys accumulate)
+5. ⚠️ **Infra defaults that fall back to DB for cache/session/queue** if Redis is not wired
 
 ---
 
 ## Risk heatmap (broader view)
 
-| Area | Severity | Scale trigger | Notes |
-|------|----------|---------------|-------|
-| Add Patient search (`allUsersWithPatients`) | **Critical** | Total patient-role users system-wide | Full Eloquent hydrate into cache; PHP filter; per-match patient lookup |
-| Physio Analytics inactive patients | **High** | Therapist roster size | Loads all patients with open cases, filters/sorts in PHP |
-| Physio Analytics page mount | **High** | Every period change | Many metric calls + large public Livewire arrays |
-| Broadcast notifications | **High** | Audience size | One INSERT per recipient in a single job; full ID list in job payload |
-| Encrypted clinical columns | **High** | Any list/detail hydrate of Patient/Injury/Session/FormAnswer | CPU decrypt cost; cannot index/search ciphertext |
-| Nested Livewire on case / medical history | **Medium–High** | Page complexity | Multiple child components + remorph cost |
-| Sidebar badge `wire:poll` (15s) | **Medium** | Concurrent open tabs | Steady COUNT traffic while visible |
-| Phone backfill fallbacks (`phone_normalized` null) | **Medium** | Unbackfilled rows | Full `get()` then PHP match |
-| Injuries indexes for therapist analytics | **Medium** | Appointment/case volume | `therapist_id` FK exists; no `(therapist_id, status)` / `(therapist_id, injury_date)` tailored composites found |
-| Audit log time-range browsing | **Medium** | Log growth | Entity/user indexes present; no `created_at` index on create migration |
-| Sync DomPDF paths (when hit on request) | **Medium** | Case/report size | Heavy when invoked on HTTP; large exports correctly queued |
-| Config defaults (`CACHE_STORE`/`SESSION`/`QUEUE` → database) | **Medium** | Misconfigured env | Compose/prod examples use Redis; bare defaults do not |
-| Versioned cache bust (`Cache::increment`) | **Medium** | Write-heavy therapists | Old versioned keys expire only by TTL; churn amplifies Redis/DB cache size |
-| Appointment calendar range loads | **Low–Medium** | Dense schedules | Month view is aggregate; day/week hydrate full rows with relations (appropriate but unbounded by count) |
-| Patient / Admin list pages | **Low** | Roster growth | Cursor/offset pagination present |
-
-Severity = impact × likelihood at realistic growth, not “code smell score.”
+| Area | Severity | Scale trigger | Status | Notes |
+|------|----------|---------------|--------|-------|
+| Add Patient search (`allUsersWithPatients`) | **Critical** | Total patient-role users system-wide | ⚠️ | Still on `PhysioPatientListRepository` (split from `PatientRepository`); phone-only path is SQL ✅ |
+| Physio Analytics inactive patients | **High** | Therapist roster size | ⚠️ | Still `get()` → PHP filter/sort |
+| Physio Analytics page mount | **High** | Every period change | ⚠️ | Large public Livewire chart arrays |
+| Broadcast notifications | **High** | Audience size | ⚠️ | One INSERT per recipient; full ID list in job |
+| Encrypted clinical columns | **High** | Any list/detail hydrate | ⚠️ | Systemic; physio list uses `patients.*` not narrow cols |
+| Nested Livewire on case / medical history | **Medium–High** | Page complexity | ⚠️ | Session panel B1-gated until selection ✅ |
+| Sidebar badge `wire:poll` (15s) | **Medium** | Concurrent open tabs | ⚠️ | Still 15s; no short unread cache |
+| Phone backfill fallbacks (`phone_normalized` null) | **Medium** | Unbackfilled rows | ⚠️ | Still `get()` then PHP match |
+| Injuries indexes for therapist analytics | **Medium** | Appointment/case volume | ⚠️ | No `(therapist_id, status)` migration |
+| Audit log time-range browsing | **Medium** | Log growth | ⚠️ | No `created_at` index |
+| Sync DomPDF paths (when hit on request) | **Medium** | Case/report size | ⚠️ partial | Physio exports queued ✅; admin/patient-portal sync ⚠️ |
+| Config defaults (`CACHE_STORE`/`SESSION`/`QUEUE` → database) | **Medium** | Misconfigured env | ⚠️ | No prod fail-closed |
+| Versioned cache bust (`Cache::increment`) | **Medium** | Write-heavy therapists | ⚠️ | Pattern unchanged |
+| Appointment calendar range loads | **Low–Medium** | Dense schedules | ✅ ok | Month aggregate healthy |
+| Patient / Admin list pages | **Low** | Roster growth | ✅ ok | Cursor/offset pagination present |
 
 ---
 
 ## Findings
 
-### 1. Critical — Global patient-user search loads the entire role set into PHP
+### 1. Critical — Global patient-user search loads the entire role set into PHP — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Core path still open. ✅ Phone-only search uses SQL on `phone_normalized` (no global list). Method moved to `PhysioPatientListRepository::allUsersWithPatients()` after H11 split (key still `system:patients_user_list`).
 
 **Where**
 
-- `PatientRepository::allUsersWithPatients()` — caches `User::query()->where('role', Patient)->get()` under `system:patients_user_list` (TTL 120s)  
+- `PhysioPatientListRepository::allUsersWithPatients()` — caches `User::query()->where('role', Patient)->get()` under `system:patients_user_list` (TTL 120s)  
 - `PatientSearchService::search()` — filters that collection in PHP; for each match (up to 20) runs a separate `Patient::query()->…->first()`  
 - Fallback phone path can still scan null-`phone_normalized` users via `UserPhoneComparableQuery::firstNullComparableMatch()` / `nullPartialComparableMatches()` (`->get()` then PHP)  
 - `users.role` has **no dedicated index** in the users create migration (only name LOWER indexes + later phone/email helpers)
@@ -76,7 +76,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 2. High — Inactive patients analytics: hydrate-all then filter in PHP
+### 2. High — Inactive patients analytics: hydrate-all then filter in PHP — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Unchanged — `AnalyticsRepository::fetchInactivePatients()` still `->get()->filter()->sortBy()`.
 
 **Where**
 
@@ -96,7 +98,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 3. High — Physio Analysis page is a multi-metric fan-out on every period change
+### 3. High — Physio Analysis page is a multi-metric fan-out on every period change — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Still large public `?array` chart props; `loadAnalytics()` on every period change.
 
 **Where**
 
@@ -119,7 +123,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 4. High — Broadcast job: O(n) inserts, O(n) job payload
+### 4. High — Broadcast job: O(n) inserts, O(n) job payload — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Still `foreach` → `create()`; no chunked jobs / bulk insert.
 
 **Where**
 
@@ -138,7 +144,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 5. High — Encryption tax is systemic (by design, but still a performance budget)
+### 5. High — Encryption tax is systemic (by design, but still a performance budget) — ⚠️ OPEN (discipline partial)
+
+**Status (2026-09-19):** ⚠️ Systemic decrypt cost remains. ✅ Physio list uses cursor pagination + `select('patients.*')`; user relation columns narrowed on some pickers. ⚠️ Case/injury lists still hydrate full models (no exercise-style column allowlists).
 
 **Where (casts `'encrypted'`)**
 
@@ -159,7 +167,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 6. Medium–High — Nested Livewire trees on clinical pages
+### 6. Medium–High — Nested Livewire trees on clinical pages — ⚠️ OPEN (B1 partial)
+
+**Status (2026-09-19):** ⚠️ Nested trees remain. ✅ Case detail does not mount `CaseSessionPanel` until a session is selected.
 
 **Where**
 
@@ -180,7 +190,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 7. Medium — Continuous sidebar polling
+### 7. Medium — Continuous sidebar polling — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Still `wire:poll.visible.15s` on notification + contact badges; no short per-user unread cache.
 
 **Where**
 
@@ -200,7 +212,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 8. Medium — Schema gaps that will show up under analytics load
+### 8. Medium — Schema gaps that will show up under analytics load — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ No `(therapist_id, status)` on injuries; no `users.role` index; no `audit_logs.created_at` index.
 
 | Table / query pattern | Observation |
 |----------------------|-------------|
@@ -212,7 +226,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 9. Medium — Versioned cache bust leaves orphaned keys until TTL
+### 9. Medium — Versioned cache bust leaves orphaned keys until TTL — ⚠️ OPEN (accepted pattern)
+
+**Status (2026-09-19):** ⚠️ Still `Cache::increment` on analytics / finance / patient-list busts. Correct for correctness; monitor store size.
 
 **Where**
 
@@ -232,7 +248,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 10. Medium — Request-path PDF/Excel vs queued exports
+### 10. Medium — Request-path PDF/Excel vs queued exports — ⚠️ partial
+
+**Status (2026-09-19):** ✅ Physio ZIP/PDF/Excel go through `RequestPhysioExportAction` / exports queue. ⚠️ Admin patients Excel, admin analytics stream, contact CSV, and patient-portal case PDF remain sync on HTTP.
 
 **Healthy**
 
@@ -251,7 +269,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 11. Low–Medium — Other unbounded or growth-sensitive spots
+### 11. Low–Medium — Other unbounded or growth-sensitive spots — ⚠️ partial
+
+**Status (2026-09-19):** ✅ Dashboard uses limited follow-ups (6). ⚠️ `findAllPendingFollowUpsForTherapist()` still unbounded (batch mail only — OK if never called from UI).
 
 | Spot | Risk |
 |------|------|
@@ -264,7 +284,9 @@ This is the clearest “works in demo, fails at multi-clinic scale” pattern in
 
 ---
 
-### 12. Infra posture (broader ops view)
+### 12. Infra posture (broader ops view) — ⚠️ OPEN
+
+**Status (2026-09-19):** ⚠️ Config defaults still `database` / `sqlite`. `.env.example` documents Redis but there is **no** production fail-closed boot if drivers stay on database. `CheckDependencyHealth` only pings Redis when already configured as redis.
 
 | Layer | `config` default | Compose / `.env.example` |
 |-------|------------------|---------------------------|
@@ -309,25 +331,25 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ## Phased fix plan (edit this report as you complete)
 
-**Rule:** one phase ≈ one PR. Do Phases 0→4 in order for scale cliffs; 5–7 can follow. Mark ☐ → ✅ here when done.  
+**Rule:** one phase ≈ one PR. Do Phases 0→4 in order for scale cliffs; 5–7 can follow. Mark ☐ → ✅ here when done (⚠️ = still open after 2026-09-19 re-verify).  
 **Overlap:** SEC tenant / Livewire PHI fixes live in `security-performance-broader-audit/[01]` — do not duplicate them here.
 
 ### Tracker
 
 | Phase | Findings | Theme | Status |
 |------:|----------|-------|--------|
-| 0 | — | Measure baselines (search, Analysis, case detail) | ☐ |
-| 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ☐ |
-| 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ☐ |
-| 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ☐ |
-| 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ☐ |
-| 5 | §4 | Chunk / bulk broadcast notification writes | ☐ |
-| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ☐ |
-| 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ☐ |
+| 0 | — | Measure baselines (search, Analysis, case detail) | ⚠️ |
+| 1 | §1 Critical | SQL-bounded Add Patient search (kill global hydrate) | ⚠️ (phone-only SQL ✅) |
+| 2 | §12 / infra | Prod Redis fail-closed for cache/session/queue | ⚠️ |
+| 3 | §2 | SQL-ify inactive patients + paginate Analysis list | ⚠️ |
+| 4 | §5, §8 | Encrypted-column `select()` on lists + injury indexes | ⚠️ (cursor list ✅; indexes / narrow cols ⚠️) |
+| 5 | §4 | Chunk / bulk broadcast notification writes | ⚠️ |
+| 6 | §3, §6, §7 | Analysis Livewire shrink + clinical islands + badge poll | ⚠️ |
+| 7 | §8–11 leftovers | Audit-log index, phone null fallbacks, PDF bounds, cache churn | ⚠️ |
 
 ---
 
-### Phase 0 — Measure before rewrite ☐
+### Phase 0 — Measure before rewrite ⚠️
 
 **Goal:** Confirm which findings burn wall-time/memory so PRs stay evidence-based.
 
@@ -337,11 +359,11 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 1 — Replace global Add Patient hydrate (§1 Critical) ☐
+### Phase 1 — Replace global Add Patient hydrate (§1 Critical) ⚠️
 
 **Goal:** Cost scales with match quality / `LIMIT`, not platform-wide patient-role count.
 
-**Touch:** `PatientRepository::allUsersWithPatients`, `PatientSearchService::search`, phone null fallbacks in `UserPhoneComparableQuery`.
+**Touch:** `PhysioPatientListRepository::allUsersWithPatients`, `PatientSearchService::search`, phone null fallbacks in `UserPhoneComparableQuery`.
 
 **Do**
 1. Delete / stop using full `User::…->get()` cache under `system:patients_user_list`.
@@ -350,11 +372,13 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 4. Add `users.role` index if EXPLAIN still sequential-scans role filter.
 5. Feature/perf test or Clockwork assert: no full patient-role collection hydrate on search.
 
+**Partial (2026-09-19):** phone-only branch already SQL-bounded on `phone_normalized`.
+
 **Verify:** search latency stable with 10k+ patient-role users in load sketch.
 
 ---
 
-### Phase 2 — Redis fail-closed for prod infra (§12) ☐
+### Phase 2 — Redis fail-closed for prod infra (§12) ⚠️
 
 **Goal:** Misconfigured env cannot silently push cache/session/queue onto the primary DB.
 
@@ -367,7 +391,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 3 — Inactive patients in SQL + paginate Analysis (§2) ☐
+### Phase 3 — Inactive patients in SQL + paginate Analysis (§2) ⚠️
 
 **Goal:** Analysis inactive list does not hydrate every open-case patient into PHP.
 
@@ -382,7 +406,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 4 — Encryption select discipline + injury indexes (§5, §8) ☐
+### Phase 4 — Encryption select discipline + injury indexes (§5, §8) ⚠️
 
 **Goal:** List/card queries stop decrypting unused clinical columns; therapist case scans use the right index.
 
@@ -391,11 +415,13 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 2. Migration: `index(therapist_id, status)` and optional `(therapist_id, injury_date, end_date)` after EXPLAIN justifies.
 3. Never search encrypted columns in SQL; searchable facets stay plain + indexed.
 
+**Partial (2026-09-19):** physio patient list cursor-paginated; injury indexes still missing.
+
 **Verify:** list queries select only needed columns; injury EXPLAIN uses new index.
 
 ---
 
-### Phase 5 — Broadcast notification writes (§4) ☐
+### Phase 5 — Broadcast notification writes (§4) ⚠️
 
 **Goal:** “All patients / all therapists” blasts stay safe under audience growth.
 
@@ -410,7 +436,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ☐
+### Phase 6 — Analysis payload + clinical Livewire tax (§3, §6, §7) ⚠️
 
 **Goal:** Period changes and clinical pages dehydrate less.
 
@@ -424,16 +450,16 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ---
 
-### Phase 7 — Leftover medium/low (§8–11) ☐
+### Phase 7 — Leftover medium/low (§8–11) ⚠️
 
 | Item | Work | Status |
 |------|------|--------|
-| `audit_logs(created_at)` index | If admin activity UI filters by time | ☐ |
-| Phone `phone_normalized` null PHP fallbacks | Remove after backfill verified | ☐ |
-| Request-path DomPDF/Excel | Bounds / async if case reports grow; keep multi-patient on exports queue | ☐ |
-| Versioned cache churn | Prefer Redis; avoid busting metrics that don’t depend on the write | ☐ |
-| Unbounded `listAll` / pending follow-ups | Confirm UI never calls them; keep batch-only | ☐ |
-| Memoize case/patient computed loads | Cut case-detail query multiplication | ☐ |
+| `audit_logs(created_at)` index | If admin activity UI filters by time | ⚠️ |
+| Phone `phone_normalized` null PHP fallbacks | Remove after backfill verified | ⚠️ |
+| Request-path DomPDF/Excel | Bounds / async if case reports grow; keep multi-patient on exports queue | ⚠️ (physio queued ✅; admin/contact sync ⚠️) |
+| Versioned cache churn | Prefer Redis; avoid busting metrics that don’t depend on the write | ⚠️ |
+| Unbounded `listAll` / pending follow-ups | Confirm UI never calls them; keep batch-only | ⚠️ (UI uses limit 6 ✅) |
+| Memoize case/patient computed loads | Cut case-detail query multiplication | ⚠️ |
 
 **Done when:** each row ✅ or **Won’t fix** with one-line reason.
 
@@ -442,7 +468,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 ## Out of scope / not claimed
 
 - No production metrics were collected in this pass  
-- No comparison to earlier checkpoint docs  
+- No comparison to earlier checkpoint docs (original); **2026-09-19** re-verify compared code to this document only  
 - No code changes shipped with this audit  
 - Security authorization issues are out of scope except where they force wider queries (e.g. global patient search by design)
 
@@ -452,6 +478,7 @@ Promote findings to “confirmed” only after one of the above shows wall-time 
 
 ```
 app/Domains/Patients/Repositories/PatientRepository.php
+app/Domains/Patients/Repositories/PhysioPatientListRepository.php  # allUsersWithPatients lives here post-H11
 app/Domains/Patients/Services/PatientSearchService.php
 app/Domains/Users/Support/UserPhoneComparableQuery.php
 app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
@@ -464,6 +491,8 @@ app/Livewire/NotificationBadge.php
 app/Domains/Exports/Jobs/GeneratePhysioExportJob.php
 app/Domains/Exports/Actions/GenerateTherapistExportAction.php
 app/Domains/Patients/Actions/ExportCaseReportAction.php
+app/Http/Controllers/Exports/AdminExportController.php
+app/Http/Controllers/Exports/PhysioExportController.php
 config/cache.php / config/queue.php / config/session.php
 database/migrations/2026_04_29_000033_create_appointment_schedules_table.php
 database/migrations/2026_04_29_000013_create_injuries_table.php

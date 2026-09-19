@@ -7,7 +7,7 @@ namespace App\Domains\Subscriptions\Jobs;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Domains\Subscriptions\Services\SubscriptionExpiryWhatsAppSenderService;
+use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,10 +28,10 @@ final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
 
     public function __construct(public readonly int $deliveryId) {}
 
-    public function handle(SubscriptionExpiryWhatsAppSenderService $senderService): void
+    public function handle(SubscriptionExpiryService $expiryService): void
     {
         try {
-            $senderService->sendIfStillDue($this->deliveryId);
+            $expiryService->sendWhatsAppIfStillDue($this->deliveryId);
         } catch (Throwable $failure) {
             $this->markFailedBestEffort();
             $this->logFailureBestEffort(

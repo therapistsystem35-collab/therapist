@@ -1,16 +1,23 @@
 # Deployment Process
 
-Follow these steps to deploy your application to a production VPS.
+Follow these steps to deploy your application to a VPS.
+
+| Env | Domain | Env file | Compose | Nginx |
+|---|---|---|---|---|
+| Production | `theralink.cloud` | `.env.production` | `docker-compose.prod.yml` | `docker/nginx/production.conf` |
+| Staging | `staging.theralink.cloud` | `.env.staging` | `docker-compose.staging.yml` | `docker/nginx/staging.conf` |
+
+Staging uses Compose project name `therapist-staging` (separate containers, Postgres volume, and Redis volume from prod).
 
 ---
 
-## 1. Prepare the VPS
+## Production
+
+### 1. Prepare the VPS
 
 - Ensure your VPS is set up and accessible.
 
----
-
-## 2. First Deployment
+### 2. First Deployment
 
 ```bash
 git clone YOUR_REPOSITORY
@@ -24,9 +31,7 @@ cp .env.production.example .env.production
 # fill secrets (APP_KEY, DB_PASSWORD, R2, Twilio, etc.)
 ```
 
----
-
-## 3. Build Docker Images
+### 3. Build Docker Images
 
 ```bash
 docker compose \
@@ -35,9 +40,7 @@ docker compose \
   build
 ```
 
----
-
-## 4. Start Docker Containers
+### 4. Start Docker Containers
 
 ```bash
 docker compose \
@@ -46,9 +49,7 @@ docker compose \
   up -d
 ```
 
----
-
-## 5. Check Container Status
+### 5. Check Container Status
 
 ```bash
 docker compose \
@@ -57,9 +58,7 @@ docker compose \
   ps
 ```
 
----
-
-## 6. Run Database Migrations
+### 6. Run Database Migrations
 
 The GitHub Actions VPS deploy runs this automatically on every push to `main`
 after building the new production image and before recreating live services.
@@ -74,9 +73,7 @@ docker compose \
   php artisan migrate --force
 ```
 
----
-
-## 7. Optimize Laravel
+### 7. Optimize Laravel
 
 ```bash
 docker compose \
@@ -86,11 +83,9 @@ docker compose \
   php artisan optimize
 ```
 
----
+### 8. Configure Your Domain
 
-## 8. Configure Your Domain
-
-### DNS
+#### DNS
 
 ```
 theralink.cloud
@@ -100,7 +95,7 @@ theralink.cloud
   YOUR VPS IP
 ```
 
-### Nginx & Laravel
+#### Nginx & Laravel
 
 ```
 :80 (Nginx)
@@ -108,9 +103,7 @@ theralink.cloud
  Laravel (App)
 ```
 
----
-
-## 9. Enable HTTPS
+### 9. Enable HTTPS
 
 ```
 https://theralink.cloud
@@ -122,9 +115,7 @@ https://theralink.cloud
     Laravel
 ```
 
----
-
-## 10. Generate APP_KEY (if empty)
+### 10. Generate APP_KEY (if empty)
 
 ```bash
 docker compose \
@@ -135,3 +126,25 @@ docker compose \
 ```
 
 Paste the value into `.env.production` as `APP_KEY=...`, then recreate app/queue/scheduler if they were already running.
+
+---
+
+## Staging (first deploy)
+
+Staging must **not** reuse prod `APP_KEY`, database, Redis volume, or R2 bucket.
+Whish merchant credentials may be shared. Turnstile may reuse the **same** widget as prod if hostname `staging.theralink.cloud` is allowed.
+
+| | Production | Staging |
+|---|---|---|
+| Branch | `main` | **`dev`** |
+| Path | `/root/therapist` | `/root/therapist-staging` |
+| Env / compose | `.env.production` · `docker-compose.prod.yml` | `.env.staging` · `docker-compose.staging.yml` |
+
+**Full ordered checklist:** [`docs/[11] Deployment/staging steps.md`](../[11]%20Deployment/staging%20steps.md)
+
+Quick reminders:
+
+- Unique: `APP_KEY`, `DB_*`, Redis volume, R2 bucket `theralink-staging-documents`, `SESSION_DOMAIN=staging.theralink.cloud`
+- Shared OK: Turnstile widget, Whish merchant (staging callback URLs)
+- Own Redis container in staging compose — no extra Redis change needed
+

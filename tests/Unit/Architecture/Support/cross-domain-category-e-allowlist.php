@@ -49,7 +49,7 @@ return [
     'Subscriptions|App\\Domains\\Analytics\\Physio\\Repositories\\AnalyticsRepository|Subscriptions/Services/FeatureAccessService.php',
     'Subscriptions|App\\Domains\\Notifications\\Repositories\\NotificationRepository|Subscriptions/Actions/GrantReferralGiftToTherapistAction.php',
     'Subscriptions|App\\Domains\\Notifications\\Repositories\\NotificationRepository|Subscriptions/Addons/Services/AddonExpiryProcessingService.php',
-    'Subscriptions|App\\Domains\\Notifications\\Repositories\\NotificationRepository|Subscriptions/Services/SubscriptionExpiryGraceService.php',
+    'Subscriptions|App\\Domains\\Notifications\\Repositories\\NotificationRepository|Subscriptions/Services/SubscriptionExpiryService.php',
     'Subscriptions|App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository|Subscriptions/Support/SubscriptionPlanUsageGuard.php',
     'Subscriptions|App\\Domains\\Storage\\Repositories\\FileUsageRepository|Subscriptions/Support/SubscriptionPlanUsageGuard.php',
     'Subscriptions|App\\Domains\\Therapists\\Repositories\\QuotaLimitRepository|Subscriptions/Support/SubscriptionPlanUsageGuard.php',

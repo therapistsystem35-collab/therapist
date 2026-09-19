@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Subscriptions\Actions\QueueSubscriptionExpiryWhatsAppMessagesAction;
+use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
 use Illuminate\Console\Command;
 
 final class SendSubscriptionExpiryWhatsAppCommand extends Command
@@ -13,9 +13,9 @@ final class SendSubscriptionExpiryWhatsAppCommand extends Command
 
     protected $description = 'Queues therapist WhatsApp alerts for subscriptions expiring in less than 24 hours.';
 
-    public function handle(QueueSubscriptionExpiryWhatsAppMessagesAction $action): int
+    public function handle(SubscriptionExpiryService $expiryService): int
     {
-        $result = $action->execute();
+        $result = $expiryService->queueWhatsAppMessages();
 
         if ($result['skipped']) {
             $this->info((string) $result['skip_reason']);

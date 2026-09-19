@@ -1,10 +1,10 @@
 # Fresh branch simplification audit — broader view
 
-**Date:** 2026-09-13  
+**Date:** 2026-09-13 (re-verified **2026-09-19** against `3b80315c`)  
 **Branch:** `dev` (working tree included)  
 **Method:** Code-only scan of `app/`, `resources/views/filament/`, `bootstrap/`, and `tests/` as needed for ownership. **No prior checkpoint reports, plans, or audit markdown were read.** Supplemental passes folded in after verification: Filament ([Scan Filament fat/duplication](e5d6c597-ac12-4afd-91e0-8a30feaceed8)) → §1 / H1 / H1b; Domains ([Scan Domains layering bloat](923b5862-6b8d-445b-bb75-5dd98f9aa396)) → §4.3 / H4b / H7 / H11–H12.  
 **Question:** Can the code related to this branch be simplified using a broader view?  
-**Fix status:** Phase 0–1 ✅ · Phase 2 (H1b) ✅ · Phase 3–4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ — see §8 tracker
+**Fix status:** Phase 0–1 ✅ · Phase 2 (H1b) ✅ · Phase 3–4 ✅ · Phase 5 ✅ · Phase 6 ✅ · Phase 7 ✅ · Phase 8 ✅ — see §8 tracker. **Re-verify 2026-09-19:** planned H1–H12 / Phases 0–8 still ✅ in code; residual ⚠️ = earned product surface only.
 
 ---
 
@@ -17,20 +17,20 @@ The branch already moved a lot of UI weight into Concerns and Livewire children.
 1. ✅ **Dual ownership (systemic)** — H1 purge done for Settings, income, medical history, subjective, case field modals, Admin patient modal, Admin therapist **tabs**, Physio add-patient, Admin therapist create (`AdminTherapistCreateModal` sole host).
 2. ✅ **Parallel twins collapsed** — document upload Actions share `DocumentFileUploader`; ✅ Physio/Therapist export engines + `ExportTenantStrategy`; ✅ Admin patient modal FormState/Search/Create/Delete facade; ✅ booking algorithm shared (`AppointmentBookingComposer` + `ResolvesAppointmentBookingLocations`); ✅ patient/case document UI shares `DocumentTablePreview` + `DocumentFileUsageGuard` (panel authorize/Actions stay separate — no branching mega-Concern).
 3. ⚠️ **Presentation fat that is still real workflow** — appointment booking chrome, subscription-plan admin — large because the product surface is large (earned; §6). Dual-host on income/settings ✅ removed; CaseSessionPanel children ✅.
-4. ⚠️ **Domain micro-layering notes (optional further trim)** — Subscriptions still has focused expiry/WhatsApp Services (real call volume; H7 already deleted thin forwards). ✅ clinical-history CRUD shares `PatientOwnedCrud` + `ForwardsPatientOwnedCrud`; ✅ `PatientRepository` split; ✅ Notifications trim; ✅ document-upload in `DocumentFileUploader`.
+4. ✅ **Domain micro-layering** — Subscriptions expiry cluster merged into `SubscriptionExpiryService` + `TherapistSubscriptionPopupService` (H7). ✅ clinical-history CRUD shares `PatientOwnedCrud` + `ForwardsPatientOwnedCrud`; ✅ `PatientRepository` split; ✅ Notifications trim; ✅ document-upload in `DocumentFileUploader`.
 5. ✅ **Legacy dead weight** — `ManagesLegacyCalendarViews` removed from production `Appointments` (file gone).
 
-**Net:** Planned H1–H12 / Phases 0–8 ✅. Remaining ⚠️ are **earned product surface** or optional Subscriptions clustering — not unfinished dual-host / twin deletes.
+**Net:** Planned H1–H12 / Phases 0–8 ✅. Remaining ⚠️ are **earned product surface** — not unfinished dual-host / twin deletes.
 
 **Composed size reality check** (host file lines ≠ what Livewire hydrates):
 
 | Host | Host LOC | Nested composed ≈ |
 |------|--------:|------------------:|
-| `PatientCaseDetail` | 652 | ~2520 |
+| `PatientCaseDetail` | 793 | ~2520+ (grew; still owns case templates/docs) |
 | `PatientMedicalHistory` | 325 | ~2450 |
 | `PatientSubjectiveInfo` | 120 | ~2165 |
 | `Settings` | 127 | ~1940 |
-| `PatientsList` (+ AddPatient nest) | 687 | ~1920 |
+| `PatientsList` (+ AddPatient nest) | 681 | ~1920 |
 | `TherapistDetails` | 420 | ~1910 |
 | `CaseSessionPanel` | 384 | ~1100 |
 | `Appointments` | 633 | ~1490 |
@@ -45,9 +45,9 @@ Measured against merge-base with `main` plus the current dirty tree.
 | Signal | Observation |
 |--------|-------------|
 | Scale | ~2.1k files touched historically on `dev`; Filament ≈ **35.7k** PHP LOC; Domains ≈ **59k** PHP LOC |
-| Active WIP (uncommitted) | Add-patient Concern split; appointment booking moved under `Livewire/Concerns`; template fill modal extracted; `SessionExerciseLogModal`; Admin therapist create Concern; Template designer Concerns; thin domain service/repo edits |
-| Presentation shape | **54** Concern PHP files under `app/Filament/**/Concerns`; **27** Livewire components; densest trait hosts: medical history (8), subjective (7), case detail (7), admin therapist details (7), physio settings (6) |
-| Domain shape | Heavy Action density in Patients / Therapists / Subscriptions / Exports; Interfaces mostly reduced to true polymorphic drivers (`ISubscriptionPaymentGateway`, `IMessageChannel`, `ITurnstileService`) |
+| Active WIP (uncommitted) | Originally: add-patient Concern split; booking under `Livewire/Concerns`; template fill / session children; Admin therapist create. **2026-09-19:** planned ownership work landed (see §8). |
+| Presentation shape | **~61** Concern PHP files under `app/Filament/**/Concerns`; **~30** Livewire component hosts; densest remaining fat: booking, income transactions, settings reminders, SubscriptionPlans, case detail shell |
+| Domain shape | Heavy Action density in Patients / Therapists / Subscriptions / Exports; polymorphic Interfaces: gateway + message channel (+ CompanyExpenses `I*` contracts still present — watch for 1:1 creep) |
 
 This audit treats “branch code” as the **current Filament + Domain architecture on `dev`**, with emphasis on the surfaces the WIP is actively reshaping.
 
@@ -78,31 +78,27 @@ Livewire child + parent still composing same Concern = complexity relocated, not
 
 ## 4. Inventory snapshot (code facts)
 
-### 4.1 Largest Filament PHP units (current tree)
+### 4.1 Largest Filament PHP units (re-verified 2026-09-19)
 
 | Lines | Path |
 |------:|------|
-| 765 | `app/Filament/Physio/Livewire/Concerns/ManagesAppointmentBooking.php` |
-| 764 | `app/Filament/Physio/Concerns/ManagesIncomeStatementTransactions.php` |
-| 384 | `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` |
+| 793 | `app/Filament/Physio/Patients/Pages/PatientCaseDetail.php` |
+| 762 | `app/Filament/Physio/Concerns/ManagesIncomeStatementTransactions.php` |
 | 712 | `app/Filament/Admin/Pages/SubscriptionPlans.php` |
+| 703 | `app/Filament/Physio/Livewire/Concerns/ManagesAppointmentBooking.php` |
+| 681 | `app/Filament/Physio/Pages/PatientsList.php` |
+| 675 | `app/Filament/Physio/Concerns/ManagesPhysioSettingsReminders.php` |
+| 644 | `app/Filament/Admin/Pages/Templates.php` |
+| 499 | `app/Filament/Physio/Patients/Concerns/ManagesPatientCaseFieldModals.php` |
+| 384 | `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` |
 | 23 | `app/Filament/Admin/Concerns/ManagesAdminPatientModal.php` (facade; FormState/Search/Create/Delete) |
-| 687 | `app/Filament/Physio/Pages/PatientsList.php` |
-| 672 | `app/Filament/Physio/Concerns/ManagesPhysioSettingsReminders.php` |
-| 654 | `app/Filament/Admin/Pages/Templates.php` |
-| 652 | `app/Filament/Physio/Patients/Pages/PatientCaseDetail.php` |
-| 629 | `app/Filament/Physio/Patients/Concerns/ManagesPatientCaseFieldModals.php` |
 
 ### 4.2 Concern density by folder
 
-| Count | Folder |
-|------:|--------|
-| 19 | `Filament/Physio/Patients/Concerns` |
-| 16 | `Filament/Physio/Concerns` |
-| 9 | `Filament/Concerns` (shared) |
-| 7 | `Filament/Admin/Concerns` |
-| 2 | `Filament/Physio/Templates/Concerns` (WIP) |
-| 1 | `Filament/Physio/Livewire/Concerns` (booking moved here) |
+| Count | Folder | Notes (2026-09-19) |
+|------:|--------|-------------------|
+| — | `Filament/**/Concerns` total | **~61** Concern PHP files (was ~54 at first audit) |
+| — | Livewire component hosts | **~30** under `Filament/**/Livewire` (excl. Concerns) |
 
 ### 4.3 Domain Action / Service density (approx.)
 
@@ -110,7 +106,7 @@ Livewire child + parent still composing same Concern = complexity relocated, not
 |--------|--------:|---------:|-------|
 | Patients | 21 | 13 | Fat creates; clinical-history CRUD shared via traits; `PatientRepository` split (H11) |
 | Therapists | 19 | 9 | Includes 341-line `CreateTherapistWithSubscriptionAction` |
-| Subscriptions | 9+ addon | 18 | Real billing call volume; many 2–3 method Services around expiry/popups |
+| Subscriptions | 7+ addon | ~15 | Real billing call volume; expiry clustered in `SubscriptionExpiryService` + popup Service |
 | Exports | 11 | 1 | Twin Physio/Therapist generate Actions (~750 LOC combined) |
 | Notifications | 1 | 1 | **45 PHP files** vs ~4 Filament callers; `NotificationRepository` dual `forUser`/`forUsers` API (~406 LOC) |
 | Sessions | **0** | 3 | **North-star pattern** — Service + DTO; Filament calls Services directly |
@@ -263,21 +259,21 @@ For these, prefer **Livewire islands or domain query services**, not trait shard
 
 **North star already in tree:** Sessions (0 Actions) + clinical-history Services called from Filament. Prefer that for single-aggregate CRUD. Keep Actions for multi-aggregate / tx / upload / export.
 
-Confirmed thin / near-thin Actions:
+Confirmed thin / near-thin Actions (2026-09-19):
 
-- `DeleteTherapistAction` — catch + forward to `TherapistService`
+- ✅ `DeleteTherapistAction` **removed** — Admin `Therapists` calls `TherapistService::deleteTherapist()` directly (Sessions rule)
 - Template create/update — NameCasing then `TemplateService`
 - Location create/update — `TherapistLocationService`
 - Several Users Actions are correctly tiny (role forceFill) — **keep** those; they are not Service forwards
 
-Subscriptions has many Services with **2–3 public methods** (`SubscriptionExpiryGraceService`, `ReferralGiftPopupService`, expiry WhatsApp/grace/sender siblings). Filament call volume is real (~38 files) but skewed to `FeatureAccessService` / assignment / Whish — leave those; merge the expiry/popup cluster.
+✅ Subscriptions expiry/popup cluster merged: `SubscriptionExpiryService` (in-app notices + auto-grace + WhatsApp queue/send) and `TherapistSubscriptionPopupService` (referral gift + plan-grace UI). Commands/jobs call the Service directly (Sessions rule). Leave `FeatureAccessService` / assignment / Whish alone — real Filament call volume.
 
 **Cross-domain smells (Med):** `GetDailyBriefingAction` composing Patient list + Analytics Services; Repositories injecting `Users/Services/NameSearchService` (`PatientRepository`, `AdminPatientRepository`, `TherapistRepository`) — move name-search to Core/Support or a shared query helper so data layer does not depend on a cross-domain Service.
 
 **Broader fix:**
 
 - Delete Action classes that only wrap one Service method; call the Service from the authorized Page/Controller.
-- Group expiry / assignment / cancellation into fewer Services with clear sections — or keep micro-services but stop adding new ones for single methods.
+- Group expiry into `SubscriptionExpiryService` (clear sections) — stop adding new micro-services for single methods. Assignment / cancellation / Whish stay separate (real call volume).
 - Do **not** reintroduce Interface folders for single implementations.
 - Do **not** invent an `ExerciseService` *and* keep all Exercise Actions — pick Service-first *or* Action→Repo, not both later.
 
@@ -371,7 +367,7 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 
 | Phase | Findings | Theme | Status |
 |------:|----------|-------|--------|
-| 0 | — | Freeze “one runtime owner” rule + dual-host inventory | ✅ |
+| 0 | — | Freeze “one runtime owner” rule + dual-host inventory | ✅ (2026-09-19 re-verify) |
 | 1 | H1 | Dual-host purge (Settings, income, medical, subjective, case, Admin therapist) | ✅ |
 | 2 | H1b | Delete / quarantine `ManagesLegacyCalendarViews` | ✅ |
 | 3 | H2 | Retarget Pest add-patient; split Admin patient modal | ✅ |
@@ -380,6 +376,8 @@ Overall: H1 dual-host purge ✅ completed for the §5 table. ✅ H2 Admin Concer
 | 6 | H5, H11, H12 | Export engine + PatientRepository split + Notifications trim | ✅ |
 | 7 | H6 follow-on | CaseSessionPanel children (payment / template / treatment) | ✅ |
 | 8 | H7, H8, H9, H10 | Thin Actions, exercise/document twins, provider hygiene, debug traits | ✅ |
+
+**Residual ⚠️ (not unfinished phases):** earned booking / SubscriptionPlans / income / reminders surface; watch CompanyExpenses `I*` contracts for 1:1 Interface creep.
 
 ---
 
