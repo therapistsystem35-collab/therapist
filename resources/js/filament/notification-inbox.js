@@ -165,8 +165,15 @@ function handleInboxEvent(raw) {
     }
 
     if (window.Livewire && typeof window.Livewire.dispatch === 'function') {
-        window.Livewire.dispatch('refresh-sidebar');
-        window.Livewire.dispatch('notification-inbox-updated', raw || {});
+        if (unread !== null && !Number.isNaN(unread)) {
+            window.Livewire.dispatch('notification-inbox-unread', { count: unread });
+        } else {
+            window.Livewire.dispatch('refresh-sidebar');
+        }
+        // Inbox page refetch only when the notifications UI is open.
+        if (/\/notifications(\/|$|\?)/.test(window.location.pathname || '')) {
+            window.Livewire.dispatch('notification-inbox-updated', raw || {});
+        }
     }
 }
 

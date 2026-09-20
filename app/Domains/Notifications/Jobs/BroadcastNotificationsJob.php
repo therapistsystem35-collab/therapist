@@ -72,15 +72,12 @@ final class BroadcastNotificationsJob implements ShouldQueue
             );
             NotificationUnreadCountCache::forgetMany($recipientUserIds);
 
-            $type = SystemNotificationType::AdminBroadcast->value;
-            foreach ($recipientUserIds as $toUserId) {
-                $inboxRealtime->publishCreatedCard(
-                    listenerUserId: $toUserId,
-                    title: $this->title,
-                    body: $this->message,
-                    type: $type,
-                );
-            }
+            $inboxRealtime->publishCreatedForRecipients(
+                $recipientUserIds,
+                $this->title,
+                $this->message,
+                SystemNotificationType::AdminBroadcast->value,
+            );
 
             return;
         } catch (Throwable $exception) {

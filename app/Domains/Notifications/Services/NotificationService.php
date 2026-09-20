@@ -13,7 +13,7 @@ use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Routing\NotificationRouter;
 use App\Domains\Notifications\Support\NotificationInboxRealtime;
 use App\Domains\Notifications\Support\NotificationUnreadCountCache;
-use App\Domains\PatientPortal\Services\NotificationVisibleUserResolver;
+use App\Domains\Notifications\Support\NotificationVisibleUserResolver;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;

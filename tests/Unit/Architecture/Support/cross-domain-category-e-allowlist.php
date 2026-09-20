@@ -45,8 +45,6 @@ return [
     'Injuries|App\\Domains\\Patients\\Repositories\\PatientCaseMetricsRepository|Injuries/Services/InjuryService.php',
     'Injuries|App\\Domains\\Patients\\Repositories\\PatientRepository|Injuries/Services/PhysioCaseSessionGuard.php',
     'Injuries|App\\Domains\\Sessions\\Repositories\\SessionRepository|Injuries/Services/PhysioCaseSessionGuard.php',
-    'Notifications|App\\Domains\\PatientPortal\\Services\\NotificationVisibleUserResolver|Notifications/Services/NotificationService.php',
-    'Notifications|App\\Domains\\PatientPortal\\Services\\NotificationVisibleUserResolver|Notifications/Support/NotificationInboxRealtime.php',
     'Notifications|App\\Domains\\Subscriptions\\Repositories\\SubscriptionRepository|Notifications/Services/NotificationService.php',
     'PatientPortal|App\\Domains\\Automation\\Actions\\SendPatientActivationMessageAction|PatientPortal/Listeners/SendActivationMessageListener.php',
     'PatientPortal|App\\Domains\\Patients\\Services\\PatientDocumentService|PatientPortal/Services/PatientPortalService.php',

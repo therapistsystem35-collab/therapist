@@ -115,6 +115,36 @@ final class NotificationRepository
             ->count();
     }
 
+    /**
+     * Unread counts keyed by recipient user id (uses to_user_id; matches create() writes).
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, int>
+     */
+    public function unreadCountsByToUserId(array $userIds): array
+    {
+        $userIds = collect($userIds)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($userIds === []) {
+            return [];
+        }
+
+        /** @var array<int, int> */
+        return Notification::query()
+            ->unread()
+            ->whereIn('to_user_id', $userIds)
+            ->selectRaw('to_user_id, COUNT(*) as aggregate')
+            ->groupBy('to_user_id')
+            ->pluck('aggregate', 'to_user_id')
+            ->map(static fn (mixed $count): int => (int) $count)
+            ->all();
+    }
+
     public function markAsReadForUsers(int $notificationId, array $userIds): void
     {
         $this->baseQueryForUsers($userIds)

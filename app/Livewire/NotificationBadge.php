@@ -13,8 +13,11 @@ use Livewire\Component;
 
 final class NotificationBadge extends Component
 {
-    /** Visible-sidebar poll interval (seconds). Kept with short unread COUNT cache. */
-    public const POLL_INTERVAL_SECONDS = 45;
+    /**
+     * Fallback poll when Echo is down. Kept long because healthy Reverb
+     * updates the count via notification-inbox-unread.
+     */
+    public const POLL_INTERVAL_SECONDS = 120;
 
     public int $count = 0;
 
@@ -35,6 +38,13 @@ final class NotificationBadge extends Component
         }
 
         $this->count = $notificationService->unreadCount((int) $user->id);
+    }
+
+    /** Realtime path: apply unread_count from the WS payload without a global sidebar refresh. */
+    #[On('notification-inbox-unread')]
+    public function applyRealtimeUnreadCount(int $count): void
+    {
+        $this->count = max(0, $count);
     }
 
     public function render(): View

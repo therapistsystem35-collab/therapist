@@ -209,3 +209,26 @@ it('dispatches created cards for admin broadcast job recipients after bulk inser
             && $event->unreadCount >= 1;
     });
 });
+
+it('redacts clinical copy from the realtime slim card', function (): void {
+    Event::fake([NotificationInboxUpdated::class]);
+
+    $therapist = inboxRealtimeTherapist();
+
+    app(NotificationService::class)->create(new CreateNotificationData(
+        type: \App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType::CASE_OPENED,
+        toUserId: (int) $therapist->id,
+        fromUserId: (int) User::factory()->admin()->create()->id,
+        title: 'Case: Sensitive patient name',
+        message: 'Clinical details that must not ride the websocket.',
+        metadata: ['source' => 'test'],
+    ));
+
+    Event::assertDispatched(NotificationInboxUpdated::class, function (NotificationInboxUpdated $event) use ($therapist): bool {
+        return $event->listenerUserId === (int) $therapist->id
+            && is_array($event->notification)
+            && $event->notification['title'] === 'New notification'
+            && $event->notification['body'] === ''
+            && $event->notification['type'] === 'case_opened';
+    });
+});
