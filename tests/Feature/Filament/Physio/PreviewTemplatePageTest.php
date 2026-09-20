@@ -48,14 +48,14 @@ it('renders grid row and column labels in the details page preview panel', funct
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(TemplateDetails::class)
         ->assertDontSeeHtml('role="tablist"')
-        ->assertSeeHtml('template-details-shell')
+        ->assertSeeHtml('template-details-page')
         ->assertSee('Questions')
         ->assertSee('Neck')
         ->assertSee('Shoulder')
         ->assertSee('Left')
         ->assertSee('Right')
         ->assertSee('Read-only preview — answers are not collected here.')
-        ->assertSeeHtml('template-preview-q')
+        ->assertSeeHtml('tpl-forms-q')
         ->assertSeeHtml('tpl-fillout-grid-table')
         ->assertDontSee('template-survey-details-host', false);
 });
@@ -80,7 +80,7 @@ it('shows overview and the form preview for shared system templates without an e
         ->test(TemplateDetails::class)
         ->assertSuccessful()
         ->assertDontSeeHtml('role="tablist"')
-        ->assertSeeHtml('template-details-sidebar')
+        ->assertSeeHtml('template-details-overview-inline')
         ->assertSee('Questions')
         ->assertSee('Shared template')
         ->assertDontSeeHtml('>Edit</a>');

@@ -110,6 +110,7 @@ final class ExerciseLibraryRowPresenter
         $row['is_default'] = (bool) $exercise->is_default;
         $row['images_count'] = (int) ($exercise->images_count ?? 0);
         $row['documents_count'] = (int) ($exercise->documents_count ?? 0);
+        $row['cover_url'] = self::resolveCoverUrl($exercise);
         $row['user_id'] = $exercise->user_id !== null ? (int) $exercise->user_id : null;
         $sessionExerciseCount = (int) ($exercise->session_exercises_count ?? 0);
         $row['session_exercise_count'] = $sessionExerciseCount;

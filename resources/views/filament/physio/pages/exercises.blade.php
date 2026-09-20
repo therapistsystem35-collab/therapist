@@ -132,12 +132,10 @@
                     <div class="exercise-card-image" x-bind:class="{ 'exercise-card-image--has-cover': !!exercise.cover_url }">
                         <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
                         <template x-if="exercise.cover_url">
-                            <x-loading.image
+                            <x-ui.animated-cover
                                 wrapper-class="exercise-card-cover-wrap"
-                                class="exercise-card-cover"
-                                x-bind:src="exercise.cover_url"
-                                x-bind:alt="exercise.name"
-                                loading="lazy"
+                                src-expr="exercise.cover_url"
+                                alt-expr="exercise.name"
                             />
                         </template>
                         <template x-if="!exercise.cover_url">

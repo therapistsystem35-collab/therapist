@@ -7,6 +7,9 @@ namespace App\Filament\Admin\Pages;
 use App\Core\Backup\Actions\GenerateManualDatabaseBackupAction;
 use App\Core\Backup\Exceptions\BackupFailedException;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Exercises\Actions\ImportExerciseLibraryAction;
+use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
+use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
@@ -27,6 +30,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use UnitEnum;
@@ -87,6 +91,12 @@ class SystemSettings extends Page
     public array $formPassword = [
         'password' => '',
         'confirm_password' => '',
+    ];
+
+    /** @var array{from_source_id: string, to_source_id: string} */
+    public array $formImportRange = [
+        'from_source_id' => '',
+        'to_source_id' => '',
     ];
 
     public function mount(AdminSettingService $service): void
@@ -326,6 +336,69 @@ class SystemSettings extends Page
         }
     }
 
+    public function importExerciseLibrary(ImportExerciseLibraryAction $action): void
+    {
+        $this->authorize('create', Exercise::class);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $action->execute(new ImportExerciseLibraryData(
+                adminUserId: (int) $user->getKey(),
+            ));
+            $this->notifyImportQueued($result['queued_source_ids'], $result['queued_jobs']);
+        } catch (Throwable $e) {
+            $this->notifyImportFailed($e);
+        }
+    }
+
+    public function importExerciseLibraryRange(ImportExerciseLibraryAction $action): void
+    {
+        $this->authorize('create', Exercise::class);
+
+        try {
+            $this->validate($this->importRangeValidationRules(), [], $this->importRangeValidationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $result = $action->execute(new ImportExerciseLibraryData(
+                adminUserId: (int) $user->getKey(),
+                fromSourceId: (int) $this->formImportRange['from_source_id'],
+                toSourceId: (int) $this->formImportRange['to_source_id'],
+            ));
+            $this->resetImportRangeForm();
+            $this->notifyImportQueued($result['queued_source_ids'], $result['queued_jobs']);
+            $this->dispatch('close-admin-exercise-import-range-modal');
+        } catch (InvalidArgumentException $e) {
+            Notification::make()
+                ->title('Invalid import range')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        } catch (Throwable $e) {
+            $this->notifyImportFailed($e);
+        }
+    }
+
+    public function resetImportRangeForm(): void
+    {
+        $this->formImportRange = [
+            'from_source_id' => '',
+            'to_source_id' => '',
+        ];
+        $this->resetValidation([
+            'formImportRange.from_source_id',
+            'formImportRange.to_source_id',
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -336,6 +409,33 @@ class SystemSettings extends Page
             'formGeneral.plans_purchase_enabled' => ['boolean'],
             'formGeneral.waiting_list_enabled' => ['boolean'],
             'formGeneral.whatsapp_reminders_enabled' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function importRangeValidationRules(): array
+    {
+        return [
+            'formImportRange.from_source_id' => ['required', 'integer', 'min:1'],
+            'formImportRange.to_source_id' => [
+                'required',
+                'integer',
+                'min:1',
+                'gte:formImportRange.from_source_id',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function importRangeValidationAttributes(): array
+    {
+        return [
+            'formImportRange.from_source_id' => 'from exercise id',
+            'formImportRange.to_source_id' => 'to exercise id',
         ];
     }
 
@@ -428,6 +528,28 @@ class SystemSettings extends Page
         Notification::make()
             ->title($section.' saved successfully')
             ->success()
+            ->send();
+    }
+
+    private function notifyImportQueued(int $sourceIds, int $jobs): void
+    {
+        Notification::make()
+            ->title('Exercise library import queued')
+            ->body($sourceIds === 0
+                ? 'No matching rows found for that selection.'
+                : "Queued {$sourceIds} exercises across {$jobs} job(s). Already imported rows will be skipped.")
+            ->success()
+            ->send();
+    }
+
+    private function notifyImportFailed(Throwable $e): void
+    {
+        Log::error('Admin exercise library import failed', ['exception' => $e]);
+
+        Notification::make()
+            ->title('Import failed')
+            ->body('Could not queue the exercise library import. Please try again.')
+            ->danger()
             ->send();
     }
 

@@ -26,5 +26,13 @@
     "toes",
     "full_body",
     "spine",
-    "jaw_tmj"
+    "jaw_tmj",
+    "waist",
+    "back",
+    "upper legs",
+    "upper arms",
+    "shoulders",
+    "lower arms",
+    "lower legs",
+    "cardio"
 ]

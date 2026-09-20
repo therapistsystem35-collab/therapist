@@ -3,11 +3,16 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Exercises\Jobs\ImportExerciseLibraryChunkJob;
+use App\Domains\Exercises\Support\ExerciseXlsxReader;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 it('creates the singleton settings row on first mount with seeded defaults', function () {
     expect(AdminSetting::query()->count())->toBe(0);
@@ -263,4 +268,73 @@ it('rate limits admin password change attempts to two per hour', function () {
 
     expect(Hash::check('second-new-password', $admin->password))->toBeTrue();
     expect(Hash::check('third-new-password', $admin->password))->toBeFalse();
+});
+
+it('queues exercise library import all from settings', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-settings-import-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', 'hip flexors', 'Lie down.'],
+        [2, 'Push-up', 'chest', 'body weight', 'pectorals', null, 'Lower.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        $this->app->instance(ExerciseXlsxReader::class, new ExerciseXlsxReader($path));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        Livewire::test(SystemSettings::class)
+            ->call('importExerciseLibrary')
+            ->assertNotified();
+
+        Bus::assertBatched(function ($batch) {
+            return $batch->jobs->count() === 1
+                && $batch->jobs->first() instanceof ImportExerciseLibraryChunkJob;
+        });
+    } finally {
+        @unlink($path);
+    }
+});
+
+it('queues exercise library import for a validated range', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-settings-import-range-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', null, 'Lie down.'],
+        [5, 'Push-up', 'chest', 'body weight', 'pectorals', null, 'Lower.'],
+        [10, 'Curl', 'upper arms', 'dumbbell', 'biceps', null, 'Curl.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        $this->app->instance(ExerciseXlsxReader::class, new ExerciseXlsxReader($path));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        Livewire::test(SystemSettings::class)
+            ->set('formImportRange.from_source_id', '5')
+            ->set('formImportRange.to_source_id', '10')
+            ->call('importExerciseLibraryRange')
+            ->assertHasNoErrors()
+            ->assertNotified();
+
+        Bus::assertBatched(function ($batch) {
+            $job = $batch->jobs->first();
+
+            return $batch->jobs->count() === 1
+                && $job instanceof ImportExerciseLibraryChunkJob
+                && $job->sourceExerciseIds === [5, 10];
+        });
+    } finally {
+        @unlink($path);
+    }
 });

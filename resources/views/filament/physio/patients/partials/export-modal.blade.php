@@ -15,7 +15,6 @@
     :subtitle="$modalSubtitle ?? null"
     alpine-show="exportModalOpen"
     alpine-close-method="closeExportModal"
-    lock-when="exporting"
     dialog-id="export-record-modal"
 >
     <form

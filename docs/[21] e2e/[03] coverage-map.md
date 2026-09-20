@@ -59,6 +59,12 @@ Payment badge uses `ITransactionService::sumSessionPayments()` (patient name + c
 | Session payment quick-entry | Paid badge after record (physio panel) |
 | Closed case | Read-only chrome (no write controls) |
 | Medical history tabs | Chronic on load; allergy mounts on first open (B1) |
+| **Subjective + MH CRUD** | Subjective Overview/Dymographic tabs; seeded chronic row edit → Save/Cancel chrome |
+| **Case documents** | Documents page + case-detail Upload doc modal (cancel) |
+| **Templates fill** | Assign modal + Fill modal for assigned assessment entry |
+| **Pain map** | Empty + populated thumbnail → Pain Map modal |
+| **Discharge summary** | Edit on open case; card on closed case with summary |
+| **Export PDF** | Profile Export record modal; case actions Export case control |
 
 Feature keeps Action/IDOR edges; Browser owns Alpine/modal click paths for the spine.
 
@@ -72,9 +78,10 @@ Highest flake risk (FullCalendar).
 | Open appointment detail | Modal/drawer |
 | Day session Paid / Not paid | Same finance rule as patient case detail |
 | Book from patient profile | Modal opens, saves, event appears |
-| Complete / Cancel from detail | Busy-button status change (no drag/resize) |
+| Complete / Cancel from detail | Busy-button status change |
+| **Drag / resize** | Week view editable FC event + resize handle (handlers covered in Feature) |
 
-Feature: Action/IDOR + calendar range; Browser owns open-detail + complete/cancel chrome.
+Feature: Action/IDOR + calendar range; Browser owns open-detail + complete/cancel + drag/resize chrome.
 
 ### Phase 6 — physio library / finance / analytics
 

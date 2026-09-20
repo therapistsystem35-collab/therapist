@@ -22,6 +22,7 @@ class Exercise extends Model
     protected $table = 'exercise';
 
     protected $fillable = [
+        'source_exercise_id',
         'user_id',
         'name',
         'desc',
@@ -41,6 +42,7 @@ class Exercise extends Model
     protected function casts(): array
     {
         return [
+            'source_exercise_id' => 'integer',
             'is_active' => 'boolean',
             'is_default' => 'boolean',
         ];

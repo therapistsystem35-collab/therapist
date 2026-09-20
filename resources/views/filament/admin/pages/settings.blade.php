@@ -11,6 +11,9 @@
             passwordSaveSubmitting: false,
             backupConfirmModalOpen: false,
             backupDownloadSubmitting: false,
+            importAllSubmitting: false,
+            importRangeModalOpen: false,
+            importRangeSubmitting: false,
 
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
@@ -87,9 +90,45 @@
                         this.backupConfirmModalOpen = false;
                     });
             },
+            openImportRangeModal() {
+                this.importRangeModalOpen = true;
+            },
+            closeImportRangeModal() {
+                if (this.importRangeSubmitting) {
+                    return;
+                }
+                this.importRangeModalOpen = false;
+                $wire.resetImportRangeForm();
+            },
+            submitImportAll() {
+                if (this.importAllSubmitting) {
+                    return;
+                }
+                this.importAllSubmitting = true;
+                $wire.importExerciseLibrary()
+                    .catch(() => {})
+                    .finally(() => {
+                        this.importAllSubmitting = false;
+                    });
+            },
+            submitImportRange(formEl) {
+                if (this.importRangeSubmitting) {
+                    return;
+                }
+                if (formEl && ! formEl.reportValidity()) {
+                    return;
+                }
+                this.importRangeSubmitting = true;
+                $wire.importExerciseLibraryRange()
+                    .catch(() => {})
+                    .finally(() => {
+                        this.importRangeSubmitting = false;
+                    });
+            },
         }"
         x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
-        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || backupConfirmModalOpen) ? 'hidden' : ''"
+        x-on:close-admin-exercise-import-range-modal.window="importRangeModalOpen = false"
+        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || backupConfirmModalOpen || importRangeModalOpen) ? 'hidden' : ''"
     >
             <x-ui.admin-page-header
                 title="Settings"
@@ -324,6 +363,44 @@
                             </div>
                         </div>
                     </article>
+
+                    {{-- Exercise library import --}}
+                    <article class="tm-settings-card">
+                        <header class="tm-settings-card__head">
+                            <h2 class="tm-settings-card__title">Exercise library import</h2>
+                        </header>
+
+                        <div class="tm-settings-card__body">
+                            <p class="tm-settings-card__subtitle">
+                                Import Admin Library exercises from
+                                <code>public/data/exercises/exercises.xlsx</code>
+                                and attach matching animated WebP covers. Already imported Excel ids are skipped.
+                            </p>
+
+                            <div class="tm-settings-card__actions">
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting"
+                                    x-on:click="submitImportAll()"
+                                >
+                                    <x-loading.busy-button
+                                        alpine-busy="importAllSubmitting"
+                                        idle-label="Import all"
+                                        busy-label="Queuing…"
+                                    />
+                                </button>
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting"
+                                    x-on:click="openImportRangeModal()"
+                                >
+                                    <span class="pcd-btn__label">Import range</span>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
                 </div>
 
                 <div class="tm-settings-column">
@@ -488,5 +565,84 @@
                 </button>
             </x-slot>
         </x-confirm-modal>
+
+        <x-form-modal
+            title="Import exercise range"
+            subtitle="Use Excel exerciseId values (not backend ids). Matching WebP covers are attached automatically."
+            alpine-show="importRangeModalOpen"
+            wire-reset-method="resetImportRangeForm"
+            alpine-close-method="closeImportRangeModal"
+            lock-when="importRangeSubmitting"
+            dialog-id="admin-exercise-import-range"
+        >
+            <form
+                id="admin-exercise-import-range-form"
+                x-on:submit.prevent="submitImportRange($el)"
+            >
+                <fieldset class="tm-form-body" x-bind:disabled="importRangeSubmitting">
+                    <div class="tm-grid">
+                        <div class="tm-field">
+                            <label for="admin-import-from-source-id" class="tm-label">
+                                From exercise id <span class="tm-required">*</span>
+                            </label>
+                            <input
+                                id="admin-import-from-source-id"
+                                type="number"
+                                min="1"
+                                step="1"
+                                required
+                                inputmode="numeric"
+                                class="tm-input @error('formImportRange.from_source_id') is-invalid @enderror"
+                                wire:model.blur="formImportRange.from_source_id"
+                            />
+                            @error('formImportRange.from_source_id')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="tm-field">
+                            <label for="admin-import-to-source-id" class="tm-label">
+                                To exercise id <span class="tm-required">*</span>
+                            </label>
+                            <input
+                                id="admin-import-to-source-id"
+                                type="number"
+                                min="1"
+                                step="1"
+                                required
+                                inputmode="numeric"
+                                class="tm-input @error('formImportRange.to_source_id') is-invalid @enderror"
+                                wire:model.blur="formImportRange.to_source_id"
+                            />
+                            @error('formImportRange.to_source_id')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="tm-footer">
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--cancel"
+                        x-bind:disabled="importRangeSubmitting"
+                        x-on:click="closeImportRangeModal()"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="tm-btn tm-btn--primary"
+                        x-bind:disabled="importRangeSubmitting"
+                    >
+                        <x-loading.busy-button
+                            alpine-busy="importRangeSubmitting"
+                            idle-label="Queue import"
+                            busy-label="Queuing…"
+                        />
+                    </button>
+                </div>
+            </form>
+        </x-form-modal>
     </div>
 </x-filament::page>

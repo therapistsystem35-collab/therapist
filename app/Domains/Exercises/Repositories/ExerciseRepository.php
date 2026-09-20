@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Repositories;
 
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -73,6 +74,13 @@ class ExerciseRepository
     public function create(array $attributes): Exercise
     {
         return Exercise::query()->create($attributes);
+    }
+
+    public function existsBySourceExerciseId(int $sourceExerciseId): bool
+    {
+        return Exercise::query()
+            ->where('source_exercise_id', $sourceExerciseId)
+            ->exists();
     }
 
     public function findById(int $id): ?Exercise
@@ -240,8 +248,9 @@ class ExerciseRepository
     {
         return Exercise::query()
             ->select(self::ADMIN_CARD_COLUMNS)
-            ->withCount(['images', 'documents'])
+            ->withCount($this->adminCardCountRelations())
             ->with([
+                'coverImageDocument',
                 'createrUser:id,first_name,middle_name,last_name,email',
             ])
             ->orderBy('name')
@@ -252,8 +261,9 @@ class ExerciseRepository
     {
         $builder = Exercise::query()
             ->select(self::ADMIN_CARD_COLUMNS)
-            ->withCount(['images', 'documents'])
+            ->withCount($this->adminCardCountRelations())
             ->with([
+                'coverImageDocument',
                 'createrUser:id,first_name,middle_name,last_name,email',
             ]);
 
@@ -277,6 +287,25 @@ class ExerciseRepository
                 perPage: max(1, min(100, $query->perPage)),
                 page: max(1, $query->page),
             );
+    }
+
+    /**
+     * @return array<int|string, string|\Closure>
+     */
+    private function adminCardCountRelations(): array
+    {
+        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
+
+        return [
+            'documents',
+            'documents as images_count' => static function ($query) use ($imageExtensions): void {
+                $query->where(function ($inner) use ($imageExtensions): void {
+                    foreach ($imageExtensions as $extension) {
+                        $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
+                    }
+                });
+            },
+        ];
     }
 
     /**

@@ -18,7 +18,6 @@
     @push('styles')
         <link href="{{ asset('css/filament/Admin/Pages/exercises.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/exercises.css')) }}" rel="stylesheet">
     @endpush
-
     <div
         class="exercises-page"
         x-data="adminExercisesPage(@js($adminExercisesAlpinePayload))"
@@ -152,6 +151,27 @@
                 <ul class="exercises-page__card-grid">
                     <template x-for="ex in visibleFilteredExercises" :key="'exercise-' + ex.id">
                         <li class="exercises-page__card">
+                            <div
+                                class="exercises-page__card-cover"
+                                x-bind:class="{ 'exercises-page__card-cover--has-image': !!ex.cover_url }"
+                            >
+                                <template x-if="ex.cover_url">
+                                    <x-ui.animated-cover
+                                        wrapper-class="exercises-page__card-cover-wrap"
+                                        src-expr="ex.cover_url"
+                                        alt-expr="ex.name"
+                                    />
+                                </template>
+                                <template x-if="!ex.cover_url">
+                                    <div class="exercises-page__card-cover-placeholder" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
+                                        </svg>
+                                        <span>No cover</span>
+                                    </div>
+                                </template>
+                            </div>
+
                             <div class="exercises-page__card-top">
                                 <div class="exercises-page__card-title-wrap">
                                     <h2 class="exercises-page__card-title" x-text="ex.name"></h2>

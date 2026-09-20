@@ -8,7 +8,10 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
+use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 
 /**
  * Browser helper for physio patients list → profile → case → session journeys.
@@ -41,6 +44,28 @@ final class PhysioPatientsBrowser
         return self::pathFromUrl(PatientCaseDetail::getUrl($params, panel: 'physio'));
     }
 
+    public static function medicalHistoryPath(int $patientId): string
+    {
+        return self::pathFromUrl(PatientMedicalHistory::getUrl([
+            'patient_id' => EncryptedId::encode($patientId),
+        ], panel: 'physio'));
+    }
+
+    public static function subjectiveInfoPath(int $patientId): string
+    {
+        return self::pathFromUrl(PatientSubjectiveInfo::getUrl([
+            'patient_id' => EncryptedId::encode($patientId),
+        ], panel: 'physio'));
+    }
+
+    public static function caseDocumentsPath(int $patientId, int $caseId): string
+    {
+        return self::pathFromUrl(PatientCaseDocuments::getUrl([
+            'patient_id' => EncryptedId::encode($patientId),
+            'case_id' => EncryptedId::encode($caseId),
+        ], panel: 'physio'));
+    }
+
     public static function loginAndOpenPatientsList(User $therapist): mixed
     {
         $page = AuthBrowser::loginToDashboard($therapist);
@@ -65,6 +90,30 @@ final class PhysioPatientsBrowser
     ): mixed {
         $page = AuthBrowser::loginToDashboard($therapist);
         $page->navigate(self::caseDetailPath($patientId, $caseId, $sessionId));
+
+        return $page;
+    }
+
+    public static function loginAndOpenMedicalHistory(User $therapist, int $patientId): mixed
+    {
+        $page = AuthBrowser::loginToDashboard($therapist);
+        $page->navigate(self::medicalHistoryPath($patientId));
+
+        return $page;
+    }
+
+    public static function loginAndOpenSubjectiveInfo(User $therapist, int $patientId): mixed
+    {
+        $page = AuthBrowser::loginToDashboard($therapist);
+        $page->navigate(self::subjectiveInfoPath($patientId));
+
+        return $page;
+    }
+
+    public static function loginAndOpenCaseDocuments(User $therapist, int $patientId, int $caseId): mixed
+    {
+        $page = AuthBrowser::loginToDashboard($therapist);
+        $page->navigate(self::caseDocumentsPath($patientId, $caseId));
 
         return $page;
     }

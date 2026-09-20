@@ -28,6 +28,7 @@ class CreateExerciseAction
         );
 
         $exercise = $this->exerciseRepository->create([
+            'source_exercise_id' => $data->sourceExerciseId,
             'name' => trim(NameCasing::format($data->name) ?? $data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,

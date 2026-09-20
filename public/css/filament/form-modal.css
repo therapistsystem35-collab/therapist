@@ -1626,6 +1626,8 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
 .tm-settings-card__actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
 .tm-settings-tabs {
