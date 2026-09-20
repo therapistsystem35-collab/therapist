@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Notifications as PhysioNotifications;
@@ -21,7 +21,7 @@ function inboxRealtimeUiTherapist(): User
 
 function inboxRealtimeUiNotification(int $toUserId, array $overrides = []): void
 {
-    app(NotificationRepository::class)->create(new CreateNotificationData(
+    app(NotificationService::class)->create(new CreateNotificationData(
         type: SystemNotificationType::AdminBroadcast,
         toUserId: $toUserId,
         fromUserId: (int) ($overrides['from_user_id'] ?? User::factory()->admin()->create()->id),
@@ -42,7 +42,7 @@ it('refreshes the sidebar badge unread count via refresh-sidebar', function (): 
         ->dispatch('refresh-sidebar')
         ->assertSet('count', 1);
 
-    app(NotificationRepository::class)->create(new CreateNotificationData(
+    app(NotificationService::class)->create(new CreateNotificationData(
         type: SystemNotificationType::AdminBroadcast,
         toUserId: (int) $therapist->id,
         fromUserId: (int) User::factory()->admin()->create()->id,
@@ -50,10 +50,6 @@ it('refreshes the sidebar badge unread count via refresh-sidebar', function (): 
         message: 'Another',
         metadata: ['source' => 'test'],
     ));
-
-    // Cache may still hold 1 until forget; badge refresh hits service remember after write paths forget.
-    // Simulate realtime: forget happens in publisher; here force refresh after direct create.
-    \App\Domains\Notifications\Support\NotificationUnreadCountCache::forget((int) $therapist->id);
 
     Livewire::test(NotificationBadge::class)
         ->dispatch('refresh-sidebar')

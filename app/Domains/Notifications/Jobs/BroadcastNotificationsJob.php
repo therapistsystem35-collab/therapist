@@ -8,6 +8,7 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Notifications\Support\NotificationInboxRealtime;
 use App\Domains\Notifications\Support\NotificationUnreadCountCache;
 use Illuminate\Bus\Queueable;
@@ -48,6 +49,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
     public function handle(
         NotificationRepository $notificationRepository,
+        NotificationService $notificationService,
         NotificationInboxRealtime $inboxRealtime,
     ): void {
         $recipientUserIds = collect($this->recipientUserIds)
@@ -69,8 +71,16 @@ final class BroadcastNotificationsJob implements ShouldQueue
                 $recipientUserIds,
             );
             NotificationUnreadCountCache::forgetMany($recipientUserIds);
-            // Count-only: Action already pushed created+toast from the web process.
-            $inboxRealtime->publishCountForUsers($recipientUserIds);
+
+            $type = SystemNotificationType::AdminBroadcast->value;
+            foreach ($recipientUserIds as $toUserId) {
+                $inboxRealtime->publishCreatedCard(
+                    listenerUserId: $toUserId,
+                    title: $this->title,
+                    body: $this->message,
+                    type: $type,
+                );
+            }
 
             return;
         } catch (Throwable $exception) {
@@ -93,7 +103,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
         foreach ($recipientUserIds as $toUserId) {
             try {
-                $notification = $notificationRepository->create(new CreateNotificationData(
+                $notificationService->create(new CreateNotificationData(
                     type: SystemNotificationType::AdminBroadcast,
                     toUserId: $toUserId,
                     fromUserId: $this->fromUserId,
@@ -103,7 +113,6 @@ final class BroadcastNotificationsJob implements ShouldQueue
                         'source' => 'admin_broadcast',
                     ],
                 ));
-                $inboxRealtime->publishCreated($notification);
             } catch (Throwable $exception) {
                 // Continue the loop: one bad recipient must not abort delivery to
                 // the remaining audience. Ids only — never title/body on error channels.

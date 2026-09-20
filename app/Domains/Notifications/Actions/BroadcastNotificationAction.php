@@ -7,11 +7,9 @@ namespace App\Domains\Notifications\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Notifications\Support\NotificationInboxRealtime;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -31,7 +29,6 @@ final class BroadcastNotificationAction
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly AuditLogService $auditLogService,
-        private readonly NotificationInboxRealtime $inboxRealtime,
     ) {}
 
     /**
@@ -115,17 +112,6 @@ final class BroadcastNotificationAction
                     $title,
                     $message,
                     $chunk,
-                );
-            }
-
-            // Toast immediately from the web process (Reverb env that already works
-            // for mark-as-read). The queued job inserts rows then pushes count-only.
-            foreach ($recipientIds as $toUserId) {
-                $this->inboxRealtime->publishCreatedNotice(
-                    listenerUserId: $toUserId,
-                    title: $title,
-                    body: $message,
-                    type: SystemNotificationType::AdminBroadcast->value,
                 );
             }
         }

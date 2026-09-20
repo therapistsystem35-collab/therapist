@@ -8,7 +8,6 @@ use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Support\NotificationInboxRealtime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -18,7 +17,7 @@ final class NotificationRepository
     {
         $type = $data->type->value();
 
-        $notification = Notification::create([
+        return Notification::create([
             'from_user_id' => $data->fromUserId,
             'to_user_id' => $data->toUserId,
             'user_id' => $data->toUserId,
@@ -31,11 +30,6 @@ final class NotificationRepository
             'severity' => $this->severityForType($type),
             'metadata' => $data->metadata,
         ]);
-
-        // Realtime inbox (badge + toast) — every typed create goes through here.
-        app(NotificationInboxRealtime::class)->publishCreated($notification);
-
-        return $notification;
     }
 
     /**

@@ -8,7 +8,6 @@ use App\Domains\Notifications\Events\NotificationInboxUpdated;
 use App\Domains\Notifications\Events\System\ExportReady;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -27,7 +26,7 @@ function inboxRealtimeTherapist(): User
 
 function inboxRealtimeCreateNotification(int $toUserId, array $overrides = []): Notification
 {
-    return app(NotificationRepository::class)->create(new CreateNotificationData(
+    return app(NotificationService::class)->create(new CreateNotificationData(
         type: SystemNotificationType::AdminBroadcast,
         toUserId: $toUserId,
         fromUserId: (int) ($overrides['from_user_id'] ?? User::factory()->admin()->create()->id),
@@ -179,7 +178,7 @@ it('dispatches count-only updates after mark all as read and bulk delete', funct
     });
 });
 
-it('dispatches count updates for admin broadcast job recipients after bulk insert', function (): void {
+it('dispatches created cards for admin broadcast job recipients after bulk insert', function (): void {
     Event::fake([NotificationInboxUpdated::class]);
 
     $admin = User::factory()->admin()->create();
@@ -203,8 +202,10 @@ it('dispatches count updates for admin broadcast job recipients after bulk inser
     expect($listenerIds)->toEqualCanonicalizing($recipients->pluck('id')->map(static fn ($id): int => (int) $id)->all());
 
     Event::assertDispatched(NotificationInboxUpdated::class, function (NotificationInboxUpdated $event): bool {
-        return $event->reason === 'count'
-            && $event->notification === null
+        return $event->reason === 'created'
+            && is_array($event->notification)
+            && $event->notification['title'] === 'Realtime fan-out'
+            && $event->notification['body'] === 'Hello therapists'
             && $event->unreadCount >= 1;
     });
 });

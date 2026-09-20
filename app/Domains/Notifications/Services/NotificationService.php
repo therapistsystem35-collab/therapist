@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Services;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
+use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Models\Notification;
@@ -33,8 +34,19 @@ final class NotificationService
     public function notify(NotifiableEvent $event): void
     {
         foreach ($this->router->resolve($event) as $notificationData) {
-            $this->repository->create($notificationData);
+            $this->create($notificationData);
         }
+    }
+
+    /**
+     * Persist one inbox row and publish the realtime created signal.
+     */
+    public function create(CreateNotificationData $data): Notification
+    {
+        $notification = $this->repository->create($data);
+        $this->inboxRealtime->publishCreated($notification);
+
+        return $notification;
     }
 
     public function resolveBroadcastRecipientIds(

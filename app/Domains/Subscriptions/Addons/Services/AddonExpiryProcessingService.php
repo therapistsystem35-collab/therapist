@@ -7,7 +7,7 @@ namespace App\Domains\Subscriptions\Addons\Services;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
 use App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository;
@@ -22,7 +22,7 @@ final class AddonExpiryProcessingService
     public function __construct(
         private readonly TherapistAddonRepository $therapistAddonRepository,
         private readonly AddonPaymentRepository $paymentRepository,
-        private readonly NotificationRepository $notificationRepository,
+        private readonly NotificationService $notificationService,
     ) {}
 
     /**
@@ -144,7 +144,7 @@ final class AddonExpiryProcessingService
             return false;
         }
 
-        $this->notificationRepository->create(new CreateNotificationData(
+        $this->notificationService->create(new CreateNotificationData(
             type: SystemNotificationType::ADDON_EXPIRY_1D,
             toUserId: $therapistUserId,
             fromUserId: $adminUserId > 0 ? $adminUserId : $therapistUserId,

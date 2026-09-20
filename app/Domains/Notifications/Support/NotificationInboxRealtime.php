@@ -53,9 +53,9 @@ final class NotificationInboxRealtime
     }
 
     /**
-     * Count + toastable slim card without an Eloquent row (e.g. admin bulk insert).
+     * Count + toastable slim card after persist (e.g. admin bulk insert).
      */
-    public function publishCreatedNotice(
+    public function publishCreatedCard(
         int $listenerUserId,
         string $title,
         string $body,
