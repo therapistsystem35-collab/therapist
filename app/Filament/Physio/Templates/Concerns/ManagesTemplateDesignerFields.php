@@ -25,6 +25,10 @@ trait ManagesTemplateDesignerFields
 
     public function updatedNewTemplateFields(mixed $value, ?string $key = null): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if ($key === null || ! str_ends_with($key, '.type')) {
             return;
         }
@@ -44,11 +48,19 @@ trait ManagesTemplateDesignerFields
 
     public function addField(): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         $this->newTemplate_fields[] = app(TemplateService::class)->emptyBuilderFieldRow();
     }
 
     public function addFieldOfType(string $type): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         $fieldType = TemplateFieldType::tryFrom($type);
 
         if ($fieldType === null || $fieldType === TemplateFieldType::Grid) {
@@ -63,6 +75,10 @@ trait ManagesTemplateDesignerFields
 
     public function addFieldAfter(int $afterIndex): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if (! isset($this->newTemplate_fields[$afterIndex])) {
             return;
         }
@@ -78,6 +94,10 @@ trait ManagesTemplateDesignerFields
 
     public function duplicateField(int $index): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if (! isset($this->newTemplate_fields[$index])) {
             return;
         }
@@ -94,6 +114,10 @@ trait ManagesTemplateDesignerFields
 
     public function removeField(int $index): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if (! isset($this->newTemplate_fields[$index])) {
             return;
         }
@@ -104,6 +128,10 @@ trait ManagesTemplateDesignerFields
 
     public function confirmRemoveField(int $index): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if (! isset($this->newTemplate_fields[$index])) {
             return;
         }
@@ -150,6 +178,10 @@ trait ManagesTemplateDesignerFields
 
     public function reorderField(int $fromIndex, int $toIndex): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if ($fromIndex === $toIndex) {
             return;
         }
@@ -167,6 +199,10 @@ trait ManagesTemplateDesignerFields
 
     public function addFieldOption(int $fieldIndex): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if (! isset($this->newTemplate_fields[$fieldIndex])) {
             return;
         }
@@ -176,6 +212,10 @@ trait ManagesTemplateDesignerFields
 
     public function removeFieldOption(int $fieldIndex, int $optionIndex): void
     {
+        if ($this->questionsAreReadOnly()) {
+            return;
+        }
+
         if (! isset($this->newTemplate_fields[$fieldIndex]['options'][$optionIndex])) {
             return;
         }
@@ -201,6 +241,10 @@ trait ManagesTemplateDesignerFields
 
     public function fieldsAreLocked(): bool
     {
+        if ($this->questionsAreReadOnly()) {
+            return true;
+        }
+
         if (! $this->isEditing()) {
             return false;
         }
@@ -216,6 +260,10 @@ trait ManagesTemplateDesignerFields
 
     public function lockedFieldsMessage(): string
     {
+        if ($this->questionsAreReadOnly()) {
+            return 'This is a system template. You can preview questions and review responses, but you cannot change the form.';
+        }
+
         $count = $this->lockedFieldsUsageCount();
 
         $reference = match (true) {
@@ -294,6 +342,11 @@ trait ManagesTemplateDesignerFields
         }
 
         $this->newTemplate_fields[$index]['options'] = [];
+    }
+
+    protected function questionsAreReadOnly(): bool
+    {
+        return property_exists($this, 'questionsReadOnly') && (bool) $this->questionsReadOnly;
     }
 
     abstract public function isEditing(): bool;

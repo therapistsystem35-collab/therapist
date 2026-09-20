@@ -15,7 +15,6 @@ use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\Subscription;
 use App\Filament\Physio\Pages\TemplatesList;
 use App\Filament\Physio\Templates\EditTemplate;
-use App\Filament\Physio\Templates\TemplateDetails;
 use Illuminate\Support\Carbon;
 
 /**
@@ -56,7 +55,6 @@ dataset('physio trait pages locked out', [
 
 dataset('physio hidden subscription-gated pages', [
     'EditTemplate' => [EditTemplate::class],
-    'TemplateDetails' => [TemplateDetails::class],
 ]);
 
 it('allows trait pages normally during post-expiry grace', function (string $pageClass): void {

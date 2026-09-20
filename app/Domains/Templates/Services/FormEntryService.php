@@ -410,6 +410,11 @@ class FormEntryService
         return $this->persistAssignmentActiveState($entry, $therapistId, $active);
     }
 
+    public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry
+    {
+        return $this->formEntryRepository->findCaseUsageForTemplate($entryId, $templateId, $therapistId);
+    }
+
     /**
      * @return list<string>
      */

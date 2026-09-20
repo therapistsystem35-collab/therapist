@@ -6,10 +6,10 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Templates\TemplateDetails;
+use App\Filament\Physio\Templates\EditTemplate;
 use Livewire\Livewire;
 
-it('renders grid row and column labels in the details page preview panel', function (): void {
+it('opens a grid field template on the EditTemplate questions canvas', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -44,23 +44,19 @@ it('renders grid row and column labels in the details page preview panel', funct
         'order_indx' => 1,
     ]);
 
-    Livewire::actingAs($user)
+    $component = Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
-        ->test(TemplateDetails::class)
-        ->assertDontSeeHtml('role="tablist"')
-        ->assertSeeHtml('template-details-page')
+        ->test(EditTemplate::class)
+        ->assertSuccessful()
         ->assertSee('Questions')
-        ->assertSee('Neck')
-        ->assertSee('Shoulder')
-        ->assertSee('Left')
-        ->assertSee('Right')
-        ->assertSee('Read-only preview — answers are not collected here.')
-        ->assertSeeHtml('tpl-forms-q')
-        ->assertSeeHtml('tpl-fillout-grid-table')
-        ->assertDontSee('template-survey-details-host', false);
+        ->assertSee('Responses')
+        ->assertSee('Range of Motion');
+
+    expect($component->get('newTemplate_fields.0.type'))->toBe('grid')
+        ->and($component->get('newTemplate_fields.0.label'))->toBe('Range of Motion');
 });
 
-it('shows overview and the form preview for shared system templates without an edit action', function (): void {
+it('opens shared system templates on EditTemplate without mutate chrome', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -75,15 +71,13 @@ it('shows overview and the form preview for shared system templates without an e
         'is_active' => true,
     ]);
 
-    $component = Livewire::actingAs($user)
+    Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
-        ->test(TemplateDetails::class)
+        ->test(EditTemplate::class)
         ->assertSuccessful()
-        ->assertDontSeeHtml('role="tablist"')
-        ->assertSeeHtml('template-details-overview-inline')
+        ->assertSet('questionsReadOnly', true)
         ->assertSee('Questions')
-        ->assertSee('Shared template')
-        ->assertDontSeeHtml('>Edit</a>');
-
-    expect($component->instance()->canEdit())->toBeFalse();
+        ->assertSee('Responses')
+        ->assertSee('Shared system template')
+        ->assertDontSeeHtml('id="template-name"');
 });

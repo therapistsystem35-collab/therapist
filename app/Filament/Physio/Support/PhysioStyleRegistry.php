@@ -24,7 +24,6 @@ use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use App\Filament\Physio\Templates\EditTemplate;
-use App\Filament\Physio\Templates\TemplateDetails;
 
 final class PhysioStyleRegistry
 {
@@ -115,7 +114,6 @@ final class PhysioStyleRegistry
             TemplatesList::class,
             Subscription::class,
             IncomeStatement::class,
-            TemplateDetails::class,
             EditTemplate::class,
             Notifications::class => [
                 self::BUNDLE_PCD,

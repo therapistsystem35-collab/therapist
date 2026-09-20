@@ -17,6 +17,7 @@ use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Pages\TemplatesList;
 use App\Filament\Physio\Templates\Concerns\ManagesTemplateDesignerFields;
+use App\Filament\Physio\Templates\Concerns\ManagesTemplateResponses;
 use App\Filament\Physio\Templates\Concerns\ManagesTemplateSurveyPreview;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -25,16 +26,16 @@ use Livewire\Attributes\Locked;
 use Throwable;
 
 /**
- * Custom template create/edit page.
+ * Custom template create/edit page (Forms-style Questions + Responses).
  *
- * Forms-style card builder chrome; persistence via TemplateService.
- * Field-row + preview presentation live in ManagesTemplateDesignerFields /
- * ManagesTemplateSurveyPreview.
+ * Persistence via TemplateService. Field-row + preview + responses chrome live in
+ * ManagesTemplateDesignerFields / ManagesTemplateSurveyPreview / ManagesTemplateResponses.
  */
 class EditTemplate extends Page
 {
     use DecryptsRouteIds;
     use ManagesTemplateDesignerFields;
+    use ManagesTemplateResponses;
     use ManagesTemplateSurveyPreview;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
@@ -49,6 +50,9 @@ class EditTemplate extends Page
 
     #[Locked]
     public ?int $templateId = null;
+
+    #[Locked]
+    public bool $questionsReadOnly = false;
 
     public string $newTemplate_name = '';
 
@@ -82,12 +86,15 @@ class EditTemplate extends Page
         if ($templateId !== null && $templateId > 0) {
             $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
 
-            abort_unless(
-                $template !== null && $this->templateService->canEditCustomTemplateMetadata($template, (int) auth()->id()),
-                403,
-            );
+            abort_unless($template !== null, 404);
+            $this->authorize('view', $template);
 
-            $this->authorize('update', $template);
+            $canEdit = $this->templateService->canEditCustomTemplateMetadata($template, (int) auth()->id());
+            $this->questionsReadOnly = ! $canEdit;
+
+            if ($canEdit) {
+                $this->authorize('update', $template);
+            }
 
             $this->fillFromTemplate($template);
         }
@@ -95,6 +102,10 @@ class EditTemplate extends Page
 
     public function updated(string $propertyName): void
     {
+        if ($this->questionsReadOnly) {
+            return;
+        }
+
         if (
             $propertyName !== 'newTemplate_name'
             && $propertyName !== 'newTemplate_desc'
@@ -128,6 +139,12 @@ class EditTemplate extends Page
      */
     public function saveFromSurvey(array $surveyJson)
     {
+        if ($this->questionsReadOnly) {
+            $this->notifyError('This template cannot be edited.');
+
+            return;
+        }
+
         $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
 
         return $this->saveTemplate();
@@ -135,6 +152,12 @@ class EditTemplate extends Page
 
     public function saveTemplate(): void
     {
+        if ($this->questionsReadOnly) {
+            $this->notifyError('This template cannot be edited.');
+
+            return;
+        }
+
         try {
             $this->validate($this->rules(), $this->messages());
             $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
@@ -243,6 +266,10 @@ class EditTemplate extends Page
 
     public function discardUnsavedChanges(): void
     {
+        if ($this->questionsReadOnly) {
+            return;
+        }
+
         $this->resetErrorBag();
         $this->lockedFieldIdsCache = null;
 
@@ -280,15 +307,9 @@ class EditTemplate extends Page
         return $this->templateId !== null;
     }
 
-    public function detailsUrl(): ?string
+    public function canMutateQuestions(): bool
     {
-        if (! $this->isEditing() || $this->templateId === null) {
-            return null;
-        }
-
-        return TemplateDetails::getUrl([
-            'template_id' => EncryptedId::encode((int) $this->templateId),
-        ], panel: 'physio');
+        return ! $this->questionsReadOnly;
     }
 
     protected function lockedFieldsUsageCount(): int

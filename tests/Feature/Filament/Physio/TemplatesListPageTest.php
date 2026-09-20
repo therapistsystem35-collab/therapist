@@ -160,6 +160,47 @@ it('cannot delete a shared system template from the list action', function (): v
     expect(app(\App\Domains\Templates\Services\TemplateService::class)->canHardDelete($system))->toBeFalse();
 });
 
+it('offers View for every template and never links to a details page', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Custom edit target',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Template::query()->create([
+        'user_id' => null,
+        'name' => 'System edit target',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $component = Livewire::actingAs($user)
+        ->test(TemplatesList::class)
+        ->assertSee('Custom edit target')
+        ->assertSee('System edit target')
+        ->assertSee('Custom')
+        ->assertSee('System')
+        ->assertDontSeeHtml('pcd-btn__label">Edit</span>')
+        ->assertDontSee('/templates/details', false)
+        ->assertSeeHtml('/physio-dashboard/templates/create?template_id=');
+
+    expect(method_exists($component->instance(), 'detailsUrlFor'))->toBeFalse()
+        ->and(method_exists($component->instance(), 'editUrlFor'))->toBeTrue()
+        ->and(substr_count($component->html(), 'pcd-btn__label">View</span>'))->toBeGreaterThanOrEqual(2);
+});
+
 it('issues no per-row hidden or answered-data queries when rendering the templates list', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);

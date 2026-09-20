@@ -11,7 +11,6 @@ use App\Domains\Templates\Services\TemplateService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Templates\EditTemplate;
-use App\Filament\Physio\Templates\TemplateDetails;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -94,19 +93,9 @@ class TemplatesList extends Page
         return null;
     }
 
-    public function detailsUrlFor(Template $template): string
-    {
-        return TemplateDetails::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
-    }
-
     public function editUrlFor(Template $template): string
     {
         return EditTemplate::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
-    }
-
-    public function previewUrlFor(Template $template): string
-    {
-        return $this->detailsUrlFor($template);
     }
 
     public function confirmTemplateAction(int $templateId): void

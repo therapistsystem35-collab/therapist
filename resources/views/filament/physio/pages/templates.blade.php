@@ -87,7 +87,14 @@
                 >
                     @php
                         $questionCount = $this->templateQuestionCount($template);
+                        $isSystem = $template->type === \App\Domains\Templates\Enums\TemplateType::System
+                            || (bool) $template->is_default;
+                        $appliesBits = array_values(array_filter([
+                            $template->applies_to_case ? 'Case' : null,
+                            $template->applies_to_session ? 'Session' : null,
+                        ]));
                     @endphp
+                    <div class="template-library-card__accent" aria-hidden="true"></div>
                     <button
                         type="button"
                         @class([
@@ -112,45 +119,44 @@
                             <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">
+                            <div class="template-card-badges" aria-label="Template type and status">
+                                <span @class([
+                                    'template-badge',
+                                    'template-badge--system' => $isSystem,
+                                    'template-badge--custom' => ! $isSystem,
+                                ])>
+                                    {{ $isSystem ? 'System' : 'Custom' }}
+                                </span>
+                                <span @class([
+                                    'template-badge',
+                                    'template-badge--active' => $isActive,
+                                    'template-badge--inactive' => ! $isActive,
+                                ])>
+                                    {{ $isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
                             <h2 class="template-title" title="{{ $template->name }}">{{ $template->name }}</h2>
                             <p class="template-description" title="{{ $template->desc ?? 'No description provided.' }}">{{ $template->desc ?? 'No description provided.' }}</p>
                             <div class="template-stats-row" aria-label="Template stats">
                                 <span class="template-stat {{ $questionCount === 0 ? 'template-stat--empty' : '' }}">
                                     @if ($questionCount === 0)
                                         <x-heroicon-o-exclamation-triangle class="template-stat__icon" aria-hidden="true" />
-                                        No questions added yet
+                                        No questions yet
                                     @else
-                                        {{ $questionCount }} questions
+                                        {{ $questionCount }} {{ $questionCount === 1 ? 'question' : 'questions' }}
                                     @endif
                                 </span>
+                                @if ($appliesBits !== [])
+                                    <span class="template-stat">{{ implode(' · ', $appliesBits) }}</span>
+                                @endif
                                 <span class="template-stat">Updated {{ optional($template->updated_at)->format('M j, Y') ?? '—' }}</span>
                             </div>
                         </div>
                     </div>
                     <div class="template-card-actions template-library-actions">
-                        @if ($this->canEditTemplate($template))
-                            <a
-                                href="{{ $this->editUrlFor($template) }}"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                                wire:navigate="false"
-                            >
-                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Edit</span>
-                            </a>
-                        @else
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                                disabled
-                                title="{{ $this->editDisabledReason($template) }}"
-                            >
-                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Edit</span>
-                            </button>
-                        @endif
                         <a
-                            href="{{ $this->detailsUrlFor($template) }}"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            href="{{ $this->editUrlFor($template) }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact template-library-view-btn"
                             wire:navigate="false"
                         >
                             <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />

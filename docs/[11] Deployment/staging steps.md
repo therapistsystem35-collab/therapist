@@ -19,6 +19,8 @@ Stack: Laravel · PHP-FPM · nginx · Postgres · Redis · queue · scheduler.
 
 **Order of work:** prepare → push `dev` → clone → `.env` → **deploy app** → **then** Traefik/HTTPS → verify.
 
+**Open follow-up:** staging auto-deploy on GitHub is **UNMADE** — see [Later — update staging from `dev`](#later--update-staging-from-dev) (workflow file must also exist on `main`). Until then, update staging via SSH only; do not use **Deploy to VPS** (that is prod).
+
 ---
 
 ## How the subdomain maps to this app (read this first)
@@ -232,6 +234,7 @@ REDIS_DB=0
 REDIS_CACHE_DB=1
 
 SESSION_ENCRYPT=true
+SESSION_COOKIE=theralink-staging-session
 SESSION_DOMAIN=staging.theralink.cloud
 
 CLOUDFLARE_R2_BUCKET=theralink-staging-documents
@@ -496,13 +499,43 @@ Avoid on VPS unless intentional: `FullDemoDatasetSeeder`, `FilterTestDataSeeder`
 
 ## Later — update staging from `dev`
 
-### Automatic (GitHub Actions)
+### UNMADE — enable staging auto-deploy on GitHub ❌
+
+**Status: not done.** Staging still updates only via manual SSH (or a mistaken prod deploy button) until this is fixed.
+
+GitHub only registers / auto-triggers workflows that exist on the **default branch (`main`)**.  
+`dev` → staging app is correct; that is **not** enough for Actions.
+
+| What | Branch / path |
+|---|---|
+| Staging **app** code | `dev` → `/root/therapist-staging` |
+| Staging **workflow file** (must also live on default branch) | `.github/workflows/deploy-staging.yml` on **`main`** as well as `dev` |
+
+**Symptoms if unfinished (current):**
+
+- Actions → “Deploy staging to VPS” → **This workflow does not exist**
+- Green **`tests`** on `dev` does **not** redeploy staging
+- Staging VPS stays on an old `git rev-parse HEAD`
+- Easy to click **Deploy to VPS** by mistake → that is **production** (`/root/therapist`), not staging
+
+**Do later (when ready):**
+
+1. Put `.github/workflows/deploy-staging.yml` on **`main`** (merge/cherry-pick that file only — does **not** mean staging runs from `main` code).  
+2. Confirm Actions lists **Deploy staging to VPS**.  
+3. Push a commit to `dev` with green **`tests`** → confirm a **Deploy staging to VPS** run follows and VPS `HEAD` matches `origin/dev`.  
+4. Mark this section ✅ when verified.
+
+Until then: use **Manual (SSH)** below. Never use **Deploy to VPS** for staging.
+
+### Automatic (GitHub Actions) — blocked until UNMADE above is ✅
+
+Intended flow (after workflow file is on `main`):
 
 1. Push to `dev` → workflow **`tests`** runs (Pint + Unit + Feature).  
-2. **Only if tests succeed** → workflow **`Deploy staging to VPS`** deploys `/root/therapist-staging`.  
+2. **Only if tests succeed** → workflow **`Deploy staging to VPS`** deploys `/root/therapist-staging` from **`dev`**.  
 3. If tests **fail**, staging auto-deploy **does not run**.
 
-Manual override: Actions → **Deploy staging to VPS** → Run workflow (use sparingly).
+Manual override (only after UNMADE is done): Actions → **Deploy staging to VPS** → Run workflow (use sparingly).
 
 ### Manual (SSH)
 
@@ -527,5 +560,6 @@ $COMPOSE exec -T app php artisan view:clear
 2. Never point staging DB / Redis / R2 at production.  
 3. Never reuse production `APP_KEY`.  
 4. Never use `SESSION_DOMAIN=.theralink.cloud` on staging.  
+5. Always set a unique `SESSION_COOKIE` on staging (e.g. `theralink-staging-session`) so prod’s `Domain=.theralink.cloud` cookie cannot collide.  
 5. Traefik inspect/wire = **after** app deploy (Steps 10–11).  
 6. Prod stays on `main`; staging updates from `dev`.

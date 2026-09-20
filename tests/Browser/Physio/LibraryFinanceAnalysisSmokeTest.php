@@ -21,7 +21,6 @@ use App\Filament\Physio\Pages\Notifications;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\TemplatesList;
 use App\Filament\Physio\Templates\EditTemplate;
-use App\Filament\Physio\Templates\TemplateDetails;
 use Carbon\Carbon;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
@@ -69,7 +68,7 @@ test('physio exercises list opens exercise details', function (): void {
         ->assertSee('Exercise overview');
 })->group('e2e', 'e2e-phase-6');
 
-test('physio templates list opens template details', function (): void {
+test('physio templates list opens edit template', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-tpl@example.com');
 
     $template = Template::query()->create([
@@ -86,15 +85,17 @@ test('physio templates list opens template details', function (): void {
     $page = AuthBrowser::loginToDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(TemplatesList::getUrl(panel: 'physio')))
         ->assertSee('E2e Knee Intake')
-        ->navigate(BrowserPath::fromUrl(TemplateDetails::getUrl([
+        ->navigate(BrowserPath::fromUrl(EditTemplate::getUrl([
             'template_id' => EncryptedId::encode((int) $template->id),
         ], panel: 'physio')))
         ->assertSee('E2e Knee Intake')
+        ->assertSee('Questions')
+        ->assertSee('Responses')
         ->assertSee('Settings');
 
     DomClick::selector($page, 'button.tpl-forms-settings-toggle');
     $page->wait(0.3);
-    $page->assertSee('Owner');
+    $page->assertSee('Case');
 })->group('e2e', 'e2e-phase-6');
 
 test('physio income statement renders without Whish checkout', function (): void {
