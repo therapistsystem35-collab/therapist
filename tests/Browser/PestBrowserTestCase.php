@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
+use Throwable;
 
 /**
  * Browser suite TestCase.
@@ -54,22 +55,14 @@ abstract class PestBrowserTestCase extends TestCase
                 $this->afterRefreshingDatabase();
 
                 return;
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 $attempts++;
-                $message = strtolower($exception->getMessage());
-                $retryable = str_contains($message, 'deadlock')
-                    || str_contains($message, 'lock_timeout')
-                    || str_contains($message, 'canceling statement due to lock timeout')
-                    || str_contains($message, 'users missing')
-                    || str_contains($message, 'already exists')
-                    || str_contains($message, 'does not exist')
-                    || str_contains($message, 'drop table')
-                    || str_contains($message, 'pg_type_typname_nsp_index');
 
-                if ($attempts >= 8 || ! $retryable) {
+                if ($attempts >= 8 || ! $this->isRetryableBrowserDatabaseException($exception)) {
                     throw $exception;
                 }
 
+                $this->recoverTestingDatabaseConnection();
                 usleep(300_000 * $attempts);
             }
         }
@@ -131,24 +124,52 @@ abstract class PestBrowserTestCase extends TestCase
                 }
 
                 return;
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 $attempts++;
-                $message = strtolower($exception->getMessage());
-                $retryable = str_contains($message, 'deadlock')
-                    || str_contains($message, 'lock_timeout')
-                    || str_contains($message, 'canceling statement due to lock timeout')
-                    || str_contains($message, 'users missing')
-                    || str_contains($message, 'already exists')
-                    || str_contains($message, 'does not exist')
-                    || str_contains($message, 'drop table')
-                    || str_contains($message, 'pg_type_typname_nsp_index');
 
-                if ($attempts >= 8 || ! $retryable) {
+                if ($attempts >= 8 || ! $this->isRetryableBrowserDatabaseException($exception)) {
                     throw $exception;
                 }
 
+                $this->recoverTestingDatabaseConnection();
                 usleep(300_000 * $attempts);
             }
+        }
+    }
+
+    private function isRetryableBrowserDatabaseException(Throwable $exception): bool
+    {
+        $message = strtolower($exception->getMessage());
+
+        return str_contains($message, 'deadlock')
+            || str_contains($message, 'lock_timeout')
+            || str_contains($message, 'canceling statement due to lock timeout')
+            || str_contains($message, 'users missing')
+            || str_contains($message, 'already exists')
+            || str_contains($message, 'does not exist')
+            || str_contains($message, 'drop table')
+            || str_contains($message, 'pg_type_typname_nsp_index')
+            || str_contains($message, 'no connection to the server')
+            || str_contains($message, 'server closed the connection')
+            || str_contains($message, 'terminating connection')
+            || str_contains($message, 'already an active transaction')
+            || str_contains($message, 'failed to find users table');
+    }
+
+    private function recoverTestingDatabaseConnection(): void
+    {
+        $connection = (string) config('database.default');
+
+        try {
+            DB::purge($connection);
+        } catch (Throwable) {
+            // Best-effort.
+        }
+
+        try {
+            DB::reconnect($connection);
+        } catch (Throwable) {
+            // Postgres may still be recovering; next retry will try again.
         }
     }
 
@@ -161,6 +182,8 @@ abstract class PestBrowserTestCase extends TestCase
             return;
         }
 
+        $this->recoverTestingDatabaseConnection();
+
         for ($i = 0; $i < 8; $i++) {
             try {
                 DB::connection($connection)->statement(<<<'SQL'
@@ -170,20 +193,27 @@ abstract class PestBrowserTestCase extends TestCase
                       AND pid <> pg_backend_pid()
                       AND backend_type = 'client backend'
                     SQL);
-            } catch (\Throwable) {
-                // Best-effort.
+            } catch (Throwable) {
+                $this->recoverTestingDatabaseConnection();
             }
 
-            DB::purge($connection);
-            DB::reconnect($connection);
+            try {
+                DB::purge($connection);
+                DB::reconnect($connection);
 
-            $others = (int) (DB::connection($connection)->selectOne(<<<'SQL'
-                SELECT count(*)::int AS c
-                FROM pg_stat_activity
-                WHERE datname = current_database()
-                  AND pid <> pg_backend_pid()
-                  AND backend_type = 'client backend'
-                SQL)->c ?? 0);
+                $others = (int) (DB::connection($connection)->selectOne(<<<'SQL'
+                    SELECT count(*)::int AS c
+                    FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND pid <> pg_backend_pid()
+                      AND backend_type = 'client backend'
+                    SQL)->c ?? 0);
+            } catch (Throwable) {
+                $this->recoverTestingDatabaseConnection();
+                usleep(50_000);
+
+                continue;
+            }
 
             if ($others === 0) {
                 return;

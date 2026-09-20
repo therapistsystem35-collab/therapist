@@ -197,7 +197,11 @@ window.physioExercisesPage = function (options) {
                   formatCount: formatCountShared,
               };
 
-    return Object.assign(listApi, {
+    // Use an object literal (not Object.assign) so getters stay as getters.
+    // Object.assign invokes source getters during copy — matchedTotal/libraryStats
+    // then read `this.meta` on the plain source object and throw.
+    return {
+        ...listApi,
         search: '',
         selectedBodyArea: '',
         selectedDifficulty: '',
@@ -444,7 +448,7 @@ window.physioExercisesPage = function (options) {
             return this.exercises;
         },
         get matchedTotal() {
-            return Number(this.meta.total) || 0;
+            return Number(this.meta?.total) || 0;
         },
         get bodyAreaOptions() {
             var presetValues = Array.isArray(this.bodyAreaPresetValues) ? this.bodyAreaPresetValues : [];
@@ -465,7 +469,7 @@ window.physioExercisesPage = function (options) {
             return this.filteredExercises;
         },
         get hasMoreFilteredExercises() {
-            return !!this.meta.has_more;
+            return !!this.meta?.has_more;
         },
         /** Aggregates from server stats when available (full library, not just loaded pages). */
         get libraryStats() {
@@ -898,5 +902,5 @@ window.physioExercisesPage = function (options) {
         imageAccent() {
             return '#f9fafb';
         },
-    });
+    };
 };

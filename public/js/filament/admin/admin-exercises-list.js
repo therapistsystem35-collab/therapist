@@ -121,7 +121,9 @@ window.adminExercisesPage = function (payload) {
                   },
               };
 
-    return Object.assign(listApi, {
+    // Object literal (not Object.assign): assign invokes source getters and breaks meta access.
+    return {
+        ...listApi,
         createModalOpen: false,
         editModalOpen: false,
         exerciseCreateSubmitting: false,
@@ -342,10 +344,10 @@ window.adminExercisesPage = function (payload) {
             return this.exercises;
         },
         get hasMoreFilteredCards() {
-            return !!this.meta.has_more;
+            return !!this.meta?.has_more;
         },
         get matchedTotal() {
-            return Number(this.meta.total) || 0;
+            return Number(this.meta?.total) || 0;
         },
         clearFilters() {
             if (this._filterTimer) {
@@ -369,5 +371,5 @@ window.adminExercisesPage = function (payload) {
 
             return url.toString();
         },
-    });
+    };
 };

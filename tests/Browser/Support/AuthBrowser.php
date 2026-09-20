@@ -40,8 +40,39 @@ final class AuthBrowser
     {
         $page = self::loginAs($user, $password);
         $page->assertPathIs(self::expectedDashboardPath($user));
+        self::dismissPhysioDailyBriefingIfOpen($page, $user);
 
         return $page;
+    }
+
+    /**
+     * Auto-open daily briefing covers panel content on desktop and races navigation.
+     * Dismiss it after physio login so smoke asserts see the destination page.
+     */
+    public static function dismissPhysioDailyBriefingIfOpen(mixed $page, User $user): void
+    {
+        if (! $user->isPhysioTherapist()) {
+            return;
+        }
+
+        $page->resize(1280, 900);
+        $page->wait(0.6);
+
+        $page->script(<<<'JS'
+            (() => {
+                const gotIt = document.querySelector('.physio-daily-briefing__got-it');
+                if (gotIt) {
+                    gotIt.click();
+                    return;
+                }
+                const closeBtn = document.querySelector('.physio-daily-briefing__close');
+                if (closeBtn) {
+                    closeBtn.click();
+                }
+            })()
+        JS);
+
+        $page->wait(0.4);
     }
 
     /**
