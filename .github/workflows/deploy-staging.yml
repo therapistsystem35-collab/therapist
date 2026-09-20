@@ -1,0 +1,214 @@
+name: Deploy staging to VPS
+
+# Runs only after `tests` succeeds on a push to `dev` (not in parallel with failing CI).
+# Failed tests → this workflow's deploy job is skipped (cannot auto-deploy).
+# Manual run still allowed via workflow_dispatch (use only when you intend to redeploy).
+on:
+  workflow_run:
+    workflows: ["tests"]
+    types:
+      - completed
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (
+        github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push'
+        && github.event.workflow_run.head_branch == 'dev'
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy staging over SSH (attempt 1)
+        id: deploy_attempt_1
+        uses: appleboy/ssh-action@v1.2.0
+        continue-on-error: true
+        timeout-minutes: 25
+        with: &deploy_ssh_inputs
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          timeout: 180s
+          command_timeout: 25m
+          script: |
+            set -e
+            cd /root/therapist-staging
+            mkdir -p /tmp
+            exec 9>/tmp/therapist-staging-deploy.lock
+            flock -w 300 9
+
+            # traefik overlay is VPS-local (untracked); keep it across git reset
+            COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
+
+            if [ ! -f .env.staging ]; then
+              echo "Missing /root/therapist-staging/.env.staging" >&2
+              exit 1
+            fi
+            if [ ! -f docker-compose.traefik.staging.yml ]; then
+              echo "Missing docker-compose.traefik.staging.yml (create Traefik overlay first)" >&2
+              exit 1
+            fi
+
+            git fetch origin dev
+            git checkout dev
+            git reset --hard origin/dev
+
+            mkdir -p nginx-public
+            rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
+            $COMPOSE build app queue scheduler
+
+            $COMPOSE create app >/dev/null
+            asset_container="$($COMPOSE ps -a -q app)"
+            if [ -z "$asset_container" ]; then
+              echo "Failed to resolve asset_container ID for staging app service" >&2
+              exit 1
+            fi
+            cleanup_asset_container() {
+              docker rm -f "$asset_container" >/dev/null 2>&1 || true
+            }
+            trap cleanup_asset_container EXIT
+            rm -rf nginx-public/build.tmp
+            mkdir -p nginx-public/build.tmp
+            docker cp "$asset_container:/var/www/html/public/build/." nginx-public/build.tmp/
+            rm -rf nginx-public/build
+            mv nginx-public/build.tmp nginx-public/build
+            cleanup_asset_container
+            trap - EXIT
+
+            $COMPOSE run --rm app php artisan migrate --force --no-interaction
+
+            for c in therapist-staging-app-1 therapist-staging-queue-1 therapist-staging-scheduler-1 therapist-staging-nginx-1; do
+              docker rm -f "$c" >/dev/null 2>&1 || true
+            done
+            docker ps -a --format '{{.Names}}' \
+              | grep -E '^[0-9a-f]+_therapist-staging-(app|queue|scheduler|nginx)-1$' \
+              | xargs -r docker rm -f \
+              || true
+
+            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
+
+            running_app="$($COMPOSE ps -q app)"
+            if [ -z "$running_app" ]; then
+              echo "Failed to resolve running staging app container for build sync" >&2
+              exit 1
+            fi
+            rm -rf nginx-public/build.tmp
+            mkdir -p nginx-public/build.tmp
+            docker cp "$running_app:/var/www/html/public/build/." nginx-public/build.tmp/
+            rm -rf nginx-public/build
+            mv nginx-public/build.tmp nginx-public/build
+
+            $COMPOSE exec -T app php artisan filament:assets
+            $COMPOSE exec -T app php artisan config:clear
+            $COMPOSE exec -T app php artisan view:clear
+
+            manifest_files="$($COMPOSE exec -T app php -r '$manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR); foreach ($manifest as $entry) { if (isset($entry["file"])) { echo $entry["file"], PHP_EOL; } }')"
+
+            verify_asset() {
+              local file="$1"
+              local url="https://staging.theralink.cloud/build/$file"
+              local local_path="nginx-public/build/$file"
+              local attempt status content_type response
+
+              if [ ! -f "$local_path" ]; then
+                echo "Asset verification failed: missing on disk: $local_path (manifest entry $file)" >&2
+                return 1
+              fi
+
+              for attempt in 1 2 3 4 5; do
+                response="$(curl -sS -o /tmp/therapist-staging-asset-check-body -w '%{http_code}|%{content_type}' "$url")"
+                status="${response%%|*}"
+                content_type="${response#*|}"
+
+                if [ "$status" = "200" ] && ! printf '%s' "$content_type" | grep -q '^text/html'; then
+                  break
+                fi
+
+                if [ "$attempt" -lt 5 ]; then
+                  echo "Asset check retry $attempt/5 for $url (HTTP $status, $content_type)"
+                  sleep 2
+                fi
+              done
+
+              case "$file" in
+                *.css)
+                  if ! printf '%s' "$content_type" | grep -Eq '^text/css(;|$)'; then
+                    echo "Asset verification failed: $url returned content-type $content_type, expected text/css" >&2
+                    return 1
+                  fi
+                  ;;
+                *.js)
+                  if ! printf '%s' "$content_type" | grep -Eq '^(application/javascript|text/javascript)(;|$)'; then
+                    echo "Asset verification failed: $url returned content-type $content_type, expected JavaScript" >&2
+                    return 1
+                  fi
+                  ;;
+              esac
+
+              if [ "$status" != "200" ]; then
+                echo "Asset verification failed: $url returned HTTP $status ($content_type)" >&2
+                return 1
+              fi
+
+              if printf '%s' "$content_type" | grep -q '^text/html'; then
+                echo "Asset verification failed: $url returned HTML, expected a static asset" >&2
+                return 1
+              fi
+
+              echo "Verified $url ($content_type)"
+            }
+
+            asset_verify_failed=0
+            while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              verify_asset "$file" || asset_verify_failed=1
+            done <<EOF
+            $manifest_files
+            EOF
+
+            if [ "$asset_verify_failed" -ne 0 ]; then
+              exit 1
+            fi
+
+            curl -sS -o /dev/null -w "staging_home_http=%{http_code}\n" https://staging.theralink.cloud
+            curl -sS -o /dev/null -w "prod_home_http=%{http_code}\n" https://theralink.cloud
+
+      - name: Wait before SSH retry 2
+        if: steps.deploy_attempt_1.outcome == 'failure'
+        run: sleep 45
+
+      - name: Deploy staging over SSH (attempt 2)
+        id: deploy_attempt_2
+        if: steps.deploy_attempt_1.outcome == 'failure'
+        uses: appleboy/ssh-action@v1.2.0
+        continue-on-error: true
+        timeout-minutes: 25
+        with: *deploy_ssh_inputs
+
+      - name: Wait before SSH retry 3
+        if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_attempt_2.outcome == 'failure'
+        run: sleep 90
+
+      - name: Deploy staging over SSH (attempt 3)
+        id: deploy_attempt_3
+        if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_attempt_2.outcome == 'failure'
+        uses: appleboy/ssh-action@v1.2.0
+        continue-on-error: true
+        timeout-minutes: 25
+        with: *deploy_ssh_inputs
+
+      - name: Require a successful staging deploy attempt
+        if: >-
+          steps.deploy_attempt_1.outcome != 'success'
+          && steps.deploy_attempt_2.outcome != 'success'
+          && steps.deploy_attempt_3.outcome != 'success'
+        run: |
+          echo "::error::All staging VPS deploy SSH attempts failed. Re-run Actions → Deploy staging to VPS → Run workflow, or fix VPS SSH reachability."
+          exit 1
