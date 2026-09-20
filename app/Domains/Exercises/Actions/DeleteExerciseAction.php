@@ -9,6 +9,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DeleteExerciseAction
@@ -49,5 +50,7 @@ class DeleteExerciseAction
             [],
             ['exercise_id' => $id],
         );
+
+        AdminExerciseLibraryStatsCache::forget();
     }
 }

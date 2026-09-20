@@ -8,6 +8,7 @@ use App\Domains\Exercises\Actions\BackfillExerciseLibraryImagesAction;
 use App\Domains\Exercises\Actions\ImportExerciseLibraryAction;
 use App\Domains\Exercises\DTO\BackfillExerciseLibraryImagesData;
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
+use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Users\Models\User;
 use BackedEnum;
@@ -100,6 +101,8 @@ class ExerciseLibraryImport extends Page
                 totalJobs: (int) $result['queued_jobs'],
             );
             $this->notifyImportQueued($result['queued_source_ids'], $result['queued_jobs']);
+        } catch (ExerciseLibraryBatchAlreadyRunning $e) {
+            $this->notifyLibraryBatchAlreadyRunning($e);
         } catch (Throwable $e) {
             $this->notifyImportFailed($e);
         }
@@ -133,6 +136,8 @@ class ExerciseLibraryImport extends Page
             );
             $this->notifyImportQueued($result['queued_source_ids'], $result['queued_jobs']);
             $this->dispatch('close-admin-exercise-import-range-modal');
+        } catch (ExerciseLibraryBatchAlreadyRunning $e) {
+            $this->notifyLibraryBatchAlreadyRunning($e);
         } catch (InvalidArgumentException $e) {
             Notification::make()
                 ->title('Invalid import range')
@@ -173,6 +178,8 @@ class ExerciseLibraryImport extends Page
                 totalJobs: (int) $result['queued_jobs'],
             );
             $this->notifyBackfillQueued($result['queued_exercise_ids'], $result['queued_jobs']);
+        } catch (ExerciseLibraryBatchAlreadyRunning $e) {
+            $this->notifyLibraryBatchAlreadyRunning($e);
         } catch (Throwable $e) {
             $this->notifyBackfillFailed($e);
         }
@@ -336,6 +343,15 @@ class ExerciseLibraryImport extends Page
         Notification::make()
             ->title('Import failed')
             ->body('Could not queue the exercise library import. Please try again.')
+            ->danger()
+            ->send();
+    }
+
+    private function notifyLibraryBatchAlreadyRunning(ExerciseLibraryBatchAlreadyRunning $e): void
+    {
+        Notification::make()
+            ->title('Library job already running')
+            ->body($e->getMessage())
             ->danger()
             ->send();
     }

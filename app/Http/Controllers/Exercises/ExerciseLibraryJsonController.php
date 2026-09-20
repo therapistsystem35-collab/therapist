@@ -63,8 +63,7 @@ final class ExerciseLibraryJsonController
 
         $therapistUserId = $apiPanel === ExerciseApiPanel::Physio ? (int) auth()->id() : null;
 
-        $includeStats = $apiPanel === ExerciseApiPanel::Admin
-            || $request->boolean('with_stats')
+        $includeStats = $request->boolean('with_stats')
             || ($query->page === 1 && ! $query->hasListFilters());
 
         return response()->json($action->execute(new ListExerciseLibraryData(

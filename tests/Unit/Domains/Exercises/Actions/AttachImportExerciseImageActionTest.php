@@ -129,3 +129,41 @@ it('queues backfill jobs only for imported exercises missing images', function (
             && (int) $job->rows[0]['source_exercise_id'] === 101;
     });
 });
+
+it('rejects backfill while an unfinished library batch exists', function (): void {
+    Bus::fake();
+
+    $admin = User::factory()->admin()->create();
+
+    Exercise::query()->create([
+        'source_exercise_id' => 202,
+        'name' => 'Needs cover blocked',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => 'abs',
+        'body_area' => 'waist',
+        'difficulety_klevel' => 'intermediate',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    \Illuminate\Support\Facades\DB::table('job_batches')->insert([
+        'id' => (string) \Illuminate\Support\Str::uuid(),
+        'name' => 'exercise-library-import-'.$admin->id,
+        'total_jobs' => 1,
+        'pending_jobs' => 1,
+        'failed_jobs' => 0,
+        'failed_job_ids' => '[]',
+        'options' => serialize([]),
+        'cancelled_at' => null,
+        'created_at' => now()->getTimestamp(),
+        'finished_at' => null,
+    ]);
+
+    expect(fn () => app(BackfillExerciseLibraryImagesAction::class)->execute(new BackfillExerciseLibraryImagesData(
+        adminUserId: (int) $admin->getKey(),
+    )))->toThrow(\App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning::class);
+
+    Bus::assertNothingBatched();
+});

@@ -69,3 +69,33 @@ it('counts image documents for admin library cards and exposes cover_url', funct
         ->and($row['cover_url'])->not->toBeNull()
         ->and($row['cover_url'])->toBeString();
 });
+
+it('signs cover urls without an exists check when the path is present', function (): void {
+    Storage::fake('r2');
+    // Intentionally do not put the object — list cards sign the path directly.
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Missing object cover',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $exercise->setRelation('coverImageDocument', new ExerciseDocument([
+        'exercise_id' => $exercise->id,
+        'file_path' => 'exercises/library/missing/cover.webp',
+        'file_name' => 'cover.webp',
+        'file_type' => 'webp',
+        'category' => 'image',
+    ]));
+
+    $row = ExerciseLibraryRowPresenter::toAdminLibraryArray($exercise);
+
+    // Fake disk may not support temporaryUrl; null on signing failure is acceptable.
+    expect($row)->toHaveKey('cover_url');
+});

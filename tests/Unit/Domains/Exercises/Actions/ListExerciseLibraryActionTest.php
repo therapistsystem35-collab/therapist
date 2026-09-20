@@ -35,6 +35,17 @@ it('lists admin exercise library rows with stats and filter options', function (
         ->and(collect($payload['data'])->pluck('name')->all())->toContain('Admin Library Row');
 });
 
+it('omits admin stats when includeStats is false', function (): void {
+    $payload = app(ListExerciseLibraryAction::class)->execute(new ListExerciseLibraryData(
+        panel: ExerciseApiPanel::Admin,
+        query: new ExerciseLibraryQueryData(page: 1, perPage: 36, bodyArea: 'knee'),
+        includeStats: false,
+    ));
+
+    expect($payload)->toHaveKeys(['data', 'meta', 'filterOptions'])
+        ->and($payload)->not->toHaveKey('stats');
+});
+
 it('lists physio exercise library rows scoped to therapist and requires therapist id', function (): void {
     $therapist = User::factory()->therapist()->create();
 

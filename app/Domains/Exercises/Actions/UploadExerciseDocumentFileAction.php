@@ -9,6 +9,7 @@ use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Storage\DTO\DocumentFileUsageSpec;
 use App\Domains\Storage\DTO\DocumentUploadAudit;
 use App\Domains\Storage\DTO\DocumentUploadPlan;
@@ -104,6 +105,8 @@ final class UploadExerciseDocumentFileAction
         if (! $document instanceof ExerciseDocument) {
             throw new RuntimeException('Expected ExerciseDocument from upload pipeline.');
         }
+
+        AdminExerciseLibraryStatsCache::forget();
 
         return $document;
     }

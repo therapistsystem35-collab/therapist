@@ -236,7 +236,7 @@ window.adminExercisesPage = function (payload) {
             }
             this._filterTimer = setTimeout(function () {
                 self.refetchLibrary(false);
-            }, 250);
+            }, 350);
         },
         closeCreateModal() {
             if (this.exerciseCreateSubmitting) {

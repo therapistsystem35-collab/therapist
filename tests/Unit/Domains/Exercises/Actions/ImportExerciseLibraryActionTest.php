@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Domains\Exercises\Actions\ImportExerciseLibraryAction;
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
+use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Jobs\ImportExerciseLibraryChunkJob;
 use App\Domains\Exercises\Support\ExerciseXlsxReader;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -42,6 +45,45 @@ it('dispatches a batched import of chunked queue jobs for matching source ids', 
             return $batch->jobs->count() === 2
                 && $batch->jobs->every(fn ($job) => $job instanceof ImportExerciseLibraryChunkJob);
         });
+    } finally {
+        @unlink($path);
+    }
+});
+
+it('rejects a second import while an unfinished library batch exists', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-exercise-import-guard-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', null, 'Lie down.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        $admin = User::factory()->admin()->create();
+
+        DB::table('job_batches')->insert([
+            'id' => (string) Str::uuid(),
+            'name' => 'exercise-library-import-'.$admin->id,
+            'total_jobs' => 1,
+            'pending_jobs' => 1,
+            'failed_jobs' => 0,
+            'failed_job_ids' => '[]',
+            'options' => serialize([]),
+            'cancelled_at' => null,
+            'created_at' => now()->getTimestamp(),
+            'finished_at' => null,
+        ]);
+
+        $action = new ImportExerciseLibraryAction(new ExerciseXlsxReader($path));
+
+        expect(fn () => $action->execute(new ImportExerciseLibraryData(
+            adminUserId: (int) $admin->getKey(),
+        )))->toThrow(ExerciseLibraryBatchAlreadyRunning::class);
+
+        Bus::assertNothingBatched();
     } finally {
         @unlink($path);
     }

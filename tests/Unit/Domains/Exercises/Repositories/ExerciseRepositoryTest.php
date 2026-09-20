@@ -339,3 +339,138 @@ it('paginates the admin exercise card list and filters by active status', functi
     expect($page->total())->toBe(1)
         ->and($page->first()?->name)->toBe('Active A');
 });
+
+it('aggregates admin library stats in a single cached query', function (): void {
+    \Illuminate\Support\Facades\Cache::flush();
+
+    Exercise::query()->create([
+        'name' => 'Active Default',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+    Exercise::query()->create([
+        'name' => 'Inactive Custom',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => false,
+        'is_default' => false,
+    ]);
+
+    $admin = \App\Domains\Users\Models\User::factory()->admin()->create();
+    $withCover = Exercise::query()->create([
+        'name' => 'With Cover',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+    \App\Domains\Exercises\Models\ExerciseDocument::query()->create([
+        'exercise_id' => $withCover->id,
+        'uploaded_by' => $admin->id,
+        'file_path' => 'exercises/library/x/cover.webp',
+        'file_name' => 'cover.webp',
+        'file_type' => 'webp',
+        'file_size' => 10,
+        'formatted_file_size' => '10 B',
+        'file_hash' => hash('sha256', 'cover'),
+        'category' => 'image',
+    ]);
+
+    $repo = app(ExerciseRepository::class);
+    $stats = $repo->adminLibraryStats();
+
+    expect($stats['total'])->toBe(3)
+        ->and($stats['active'])->toBe(2)
+        ->and($stats['inactive'])->toBe(1)
+        ->and($stats['default_library'])->toBe(2)
+        ->and($stats['with_images'])->toBe(1)
+        ->and($stats['without_images'])->toBe(2)
+        ->and(\Illuminate\Support\Facades\Cache::has(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::KEY))->toBeTrue();
+
+    Exercise::query()->create([
+        'name' => 'After Cache',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    expect($repo->adminLibraryStats()['total'])->toBe(3);
+
+    \App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::forget();
+
+    expect($repo->adminLibraryStats()['total'])->toBe(4);
+});
+
+it('searches name and equipment only when query is at least two characters', function (): void {
+    $therapist = makeTherapistProfile();
+
+    Exercise::query()->create([
+        'name' => 'Alpha Stretch',
+        'desc' => 'unique-desc-token-xyz',
+        'instructions' => null,
+        'target_munscle' => 'unique-muscle-token',
+        'body_area' => 'unique-area-token',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => 'resistance band',
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+    Exercise::query()->create([
+        'name' => 'Beta Curl',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => 'dumbbell',
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    $repo = app(ExerciseRepository::class);
+
+    $oneChar = $repo->paginateForPhysioTherapist(
+        (int) $therapist->user_id,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'A'),
+    );
+    expect($oneChar->total())->toBe(2);
+
+    $byDesc = $repo->paginateForPhysioTherapist(
+        (int) $therapist->user_id,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'unique-desc'),
+    );
+    expect($byDesc->total())->toBe(0);
+
+    $byName = $repo->paginateForPhysioTherapist(
+        (int) $therapist->user_id,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'Alpha'),
+    );
+    expect($byName->total())->toBe(1)
+        ->and($byName->first()?->name)->toBe('Alpha Stretch');
+
+    $byEquipment = $repo->paginateForPhysioTherapist(
+        (int) $therapist->user_id,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'dumbbell'),
+    );
+    expect($byEquipment->total())->toBe(1)
+        ->and($byEquipment->first()?->name)->toBe('Beta Curl');
+});

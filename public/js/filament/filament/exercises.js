@@ -397,7 +397,7 @@ window.physioExercisesPage = function (options) {
             }
             this._filterTimer = setTimeout(function () {
                 self.refreshLibraryFromJson(false, false);
-            }, 50);
+            }, 350);
         },
         resetExercisePaging() {
             // Server pagination: filter changes reload page 1 via scheduleLibraryRefetch.

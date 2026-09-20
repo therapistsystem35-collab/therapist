@@ -28,6 +28,7 @@ final readonly class ExerciseLibraryQueryData
             || trim($this->bodyArea) !== ''
             || trim($this->difficulty) !== ''
             || $this->librarySource !== 'all'
-            || $this->activeStatus !== 'all';
+            || $this->activeStatus !== 'all'
+            || $this->defaultFilter !== 'all';
     }
 }

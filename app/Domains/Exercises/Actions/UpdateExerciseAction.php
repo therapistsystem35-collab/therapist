@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
 use App\Domains\Users\Support\NameCasing;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -53,6 +54,8 @@ class UpdateExerciseAction
             $updated,
             auth()->id() !== null ? (int) auth()->id() : null,
         );
+
+        AdminExerciseLibraryStatsCache::forget();
 
         return $updated;
     }

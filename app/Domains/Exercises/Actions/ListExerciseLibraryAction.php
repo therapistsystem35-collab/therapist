@@ -67,7 +67,9 @@ final class ListExerciseLibraryAction
         ];
 
         if ($data->panel === ExerciseApiPanel::Admin) {
-            $response['stats'] = $this->exerciseRepository->adminLibraryStats();
+            if ($data->includeStats) {
+                $response['stats'] = $this->exerciseRepository->adminLibraryStats();
+            }
             $response['filterOptions'] = [
                 'body_areas' => ExerciseBodyAreas::values(),
                 'difficulties' => ExerciseDifficultyLevels::values(),

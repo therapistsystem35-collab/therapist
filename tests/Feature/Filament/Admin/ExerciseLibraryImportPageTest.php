@@ -155,3 +155,43 @@ it('shows and clears exercise library queue progress from job_batches', function
         ->assertSet('exerciseLibraryQueueProgress.active', false)
         ->assertSet('exerciseLibraryBatchId', null);
 });
+
+it('notifies when import is blocked by an unfinished library batch', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-library-import-busy-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', null, 'Lie down.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        $this->app->instance(ExerciseXlsxReader::class, new ExerciseXlsxReader($path));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        DB::table('job_batches')->insert([
+            'id' => (string) Str::uuid(),
+            'name' => 'exercise-library-images-backfill-'.$admin->id,
+            'total_jobs' => 2,
+            'pending_jobs' => 1,
+            'failed_jobs' => 0,
+            'failed_job_ids' => '[]',
+            'options' => serialize([]),
+            'cancelled_at' => null,
+            'created_at' => now()->getTimestamp(),
+            'finished_at' => null,
+        ]);
+
+        Livewire::test(ExerciseLibraryImport::class)
+            ->call('importExerciseLibrary')
+            ->assertNotified();
+
+        Bus::assertNothingBatched();
+    } finally {
+        @unlink($path);
+    }
+});

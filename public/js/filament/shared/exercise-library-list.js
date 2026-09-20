@@ -98,13 +98,13 @@
      * @param {(self: object) => boolean} [config.shouldGuardEmptyReplace]
      * @param {boolean} [config.pinSort]
      * @param {string} [config.loadingKey] default libraryLoading
-     * @param {number} [config.filterDebounceMs] default 50
+     * @param {number} [config.filterDebounceMs] default 350
      */
     function createExerciseLibraryList(config) {
         config = config || {};
         var loadingKey = config.loadingKey || 'libraryLoading';
         var pinSort = !!config.pinSort;
-        var debounceMs = typeof config.filterDebounceMs === 'number' ? config.filterDebounceMs : 50;
+        var debounceMs = typeof config.filterDebounceMs === 'number' ? config.filterDebounceMs : 350;
 
         return {
             exercises: Array.isArray(config.initialRows) ? config.initialRows : [],

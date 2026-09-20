@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Repositories;
 
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -289,39 +290,50 @@ class ExerciseRepository
 
     public function adminLibraryStats(): array
     {
-        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
-        $withImageConstraint = static function ($query) use ($imageExtensions): void {
-            $query->where(function ($inner) use ($imageExtensions): void {
-                foreach ($imageExtensions as $extension) {
-                    $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
-                }
-            });
-        };
+        return AdminExerciseLibraryStatsCache::remember(function (): array {
+            $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
+            $extensionPlaceholders = implode(', ', array_fill(0, count($imageExtensions), '?'));
 
-        $total = (int) Exercise::query()->count();
-        $withImages = (int) Exercise::query()->whereHas('documents', $withImageConstraint)->count();
+            /** @var object{total: int|string, active: int|string, inactive: int|string, default_library: int|string, with_images: int|string}|null $row */
+            $row = Exercise::query()
+                ->toBase()
+                ->selectRaw(
+                    "COUNT(*) AS total,
+                    COUNT(*) FILTER (WHERE is_active = true) AS active,
+                    COUNT(*) FILTER (WHERE is_active = false) AS inactive,
+                    COUNT(*) FILTER (WHERE is_default = true) AS default_library,
+                    COUNT(*) FILTER (WHERE EXISTS (
+                        SELECT 1 FROM exercise_documents ed
+                        WHERE ed.exercise_id = exercise.id
+                        AND LOWER(ed.file_type) IN ({$extensionPlaceholders})
+                    )) AS with_images",
+                    $imageExtensions,
+                )
+                ->first();
 
-        return [
-            'total' => $total,
-            'active' => (int) Exercise::query()->where('is_active', true)->count(),
-            'inactive' => (int) Exercise::query()->where('is_active', false)->count(),
-            'default_library' => (int) Exercise::query()->where('is_default', true)->count(),
-            'with_images' => $withImages,
-            'without_images' => max(0, $total - $withImages),
-        ];
-    }
+            if ($row === null) {
+                return [
+                    'total' => 0,
+                    'active' => 0,
+                    'inactive' => 0,
+                    'default_library' => 0,
+                    'with_images' => 0,
+                    'without_images' => 0,
+                ];
+            }
 
-    public function allForAdminCardListOrderedByName(): Collection
-    {
-        return Exercise::query()
-            ->select(self::ADMIN_CARD_COLUMNS)
-            ->withCount($this->adminCardCountRelations())
-            ->with([
-                'coverImageDocument',
-                'createrUser:id,first_name,middle_name,last_name,email',
-            ])
-            ->orderBy('name')
-            ->get();
+            $total = (int) $row->total;
+            $withImages = (int) $row->with_images;
+
+            return [
+                'total' => $total,
+                'active' => (int) $row->active,
+                'inactive' => (int) $row->inactive,
+                'default_library' => (int) $row->default_library,
+                'with_images' => $withImages,
+                'without_images' => max(0, $total - $withImages),
+            ];
+        });
     }
 
     public function paginateForAdminCardList(ExerciseLibraryQueryData $query): LengthAwarePaginator
@@ -431,15 +443,12 @@ class ExerciseRepository
     private function applySharedSearchAndTaxonomyFilters(Builder $builder, ExerciseLibraryQueryData $query): void
     {
         $search = trim($query->search);
-        if ($search !== '') {
+        if (strlen($search) >= 2) {
             $like = '%'.$search.'%';
             $builder->where(function (Builder $searchQuery) use ($like): void {
                 $searchQuery
                     ->where('name', 'ilike', $like)
-                    ->orWhere('desc', 'ilike', $like)
-                    ->orWhere('equipment_needed', 'ilike', $like)
-                    ->orWhere('body_area', 'ilike', $like)
-                    ->orWhere('target_munscle', 'ilike', $like);
+                    ->orWhere('equipment_needed', 'ilike', $like);
             });
         }
 

@@ -7,6 +7,7 @@ namespace App\Domains\Exercises\Actions;
 use App\Domains\Exercises\DTO\BackfillExerciseLibraryImagesData;
 use App\Domains\Exercises\Jobs\BackfillExerciseLibraryImagesChunkJob;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Notifications\Events\System\ExerciseLibraryImagesBackfillFinished;
 use App\Domains\Notifications\Services\NotificationService;
 use Illuminate\Bus\Batch;
@@ -27,6 +28,8 @@ final class BackfillExerciseLibraryImagesAction
      */
     public function execute(BackfillExerciseLibraryImagesData $data): array
     {
+        ExerciseLibraryBatchGuard::assertNoUnfinishedBatch($data->adminUserId);
+
         if ($data->fromSourceId !== null && $data->toSourceId !== null && $data->fromSourceId > $data->toSourceId) {
             throw new InvalidArgumentException('Backfill range from must be less than or equal to to.');
         }

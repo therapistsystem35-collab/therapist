@@ -89,11 +89,7 @@ final class ExerciseLibraryRowPresenter
         }
 
         try {
-            if (! PatientDocumentStorage::disk()->exists($path)) {
-                return null;
-            }
-
-            return ExerciseImageStorage::temporaryUrl($path);
+            return ExerciseImageStorage::temporaryUrl($path, now()->addMinutes(60));
         } catch (Throwable) {
             return null;
         }

@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
 use App\Domains\Exercises\Jobs\ImportExerciseLibraryChunkJob;
+use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Exercises\Support\ExerciseXlsxReader;
 use App\Domains\Notifications\Events\System\ExerciseLibraryImportFinished;
 use App\Domains\Notifications\Services\NotificationService;
@@ -27,6 +28,8 @@ final class ImportExerciseLibraryAction
      */
     public function execute(ImportExerciseLibraryData $data): array
     {
+        ExerciseLibraryBatchGuard::assertNoUnfinishedBatch($data->adminUserId);
+
         if ($data->fromSourceId !== null && $data->toSourceId !== null && $data->fromSourceId > $data->toSourceId) {
             throw new InvalidArgumentException('Import range from must be less than or equal to to.');
         }
