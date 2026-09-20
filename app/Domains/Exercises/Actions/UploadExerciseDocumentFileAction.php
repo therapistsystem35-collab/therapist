@@ -54,6 +54,7 @@ final class UploadExerciseDocumentFileAction
                         ? R2PathBuilder::exerciseLibraryDocumentPath($data->exerciseId, $extension)
                         : R2PathBuilder::exerciseDocumentPath((int) $exercise->user_id, $data->exerciseId, $extension);
                 },
+                bypassRateLimit: $data->bypassRateLimit,
             ),
             function (string $storagePath, HashedUploadBytes $bytes) use ($data): ExerciseDocument {
                 return $this->documentService->create(new CreateExerciseDocumentData(

@@ -23,7 +23,7 @@ final class ImportExerciseLibraryAction
     ) {}
 
     /**
-     * @return array{queued_jobs: int, queued_source_ids: int}
+     * @return array{queued_jobs: int, queued_source_ids: int, batch_id: ?string}
      */
     public function execute(ImportExerciseLibraryData $data): array
     {
@@ -46,6 +46,7 @@ final class ImportExerciseLibraryAction
             return [
                 'queued_jobs' => 0,
                 'queued_source_ids' => 0,
+                'batch_id' => null,
             ];
         }
 
@@ -53,7 +54,7 @@ final class ImportExerciseLibraryAction
         $queuedSourceCount = count($sourceIds);
         $exercisesUrl = url('/admin-dashboard/exercises');
 
-        Bus::batch($jobs)
+        $batch = Bus::batch($jobs)
             ->name('exercise-library-import-'.$adminUserId)
             ->allowFailures()
             ->finally(function (Batch $batch) use ($adminUserId, $queuedSourceCount, $exercisesUrl): void {
@@ -74,6 +75,7 @@ final class ImportExerciseLibraryAction
         return [
             'queued_jobs' => count($jobs),
             'queued_source_ids' => $queuedSourceCount,
+            'batch_id' => $batch->id,
         ];
     }
 }

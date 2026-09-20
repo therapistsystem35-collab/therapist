@@ -37,6 +37,7 @@ final class SystemMessageBuilder
             SystemNotificationType::EXPORT_FAILED => ['requesting_user'],
             SystemNotificationType::BACKUP_FAILED => ['admin'],
             SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED => ['requesting_user'],
+            SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => ['requesting_user'],
             // Admin-authored broadcasts bypass the router (CreateNotificationData
             // per recipient). Empty roles keep notify() from creating accidental rows.
             SystemNotificationType::AdminBroadcast => [],
@@ -204,6 +205,13 @@ final class SystemMessageBuilder
                 ],
                 default => throw new InvalidArgumentException('EXERCISE_LIBRARY_IMPORT_FINISHED is requesting-user-only.'),
             },
+            SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Missing exercise covers attached',
+                    'message' => $this->exerciseLibraryImagesBackfillFinishedMessage($payload),
+                ],
+                default => throw new InvalidArgumentException('EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED is requesting-user-only.'),
+            },
             SystemNotificationType::SUB_RENEWAL_GRACE => match ($recipientRole) {
                 'admin' => [
                     'title' => 'Therapist Subscription Renewal Reminder',
@@ -241,5 +249,20 @@ final class SystemMessageBuilder
         }
 
         return "Import finished for {$queued} Excel row(s). Open Exercises to view the updated library.";
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function exerciseLibraryImagesBackfillFinishedMessage(array $payload): string
+    {
+        $queued = (int) ($payload['queued_exercise_count'] ?? 0);
+        $failedJobs = (int) ($payload['failed_jobs'] ?? 0);
+
+        if ($failedJobs > 0) {
+            return "Finished attaching missing covers for {$queued} exercise(s), with {$failedJobs} failed job chunk(s). Open Exercises to review.";
+        }
+
+        return "Finished attaching missing covers for {$queued} exercise(s). Open Exercises to view the updated library.";
     }
 }

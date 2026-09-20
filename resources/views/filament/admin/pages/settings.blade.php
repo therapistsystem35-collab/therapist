@@ -14,6 +14,7 @@
             importAllSubmitting: false,
             importRangeModalOpen: false,
             importRangeSubmitting: false,
+            backfillImagesSubmitting: false,
 
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
@@ -125,6 +126,17 @@
                         this.importRangeSubmitting = false;
                     });
             },
+            submitBackfillImages() {
+                if (this.backfillImagesSubmitting) {
+                    return;
+                }
+                this.backfillImagesSubmitting = true;
+                $wire.backfillExerciseLibraryImages()
+                    .catch(() => {})
+                    .finally(() => {
+                        this.backfillImagesSubmitting = false;
+                    });
+            },
         }"
         x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
         x-on:close-admin-exercise-import-range-modal.window="importRangeModalOpen = false"
@@ -134,6 +146,41 @@
                 title="Settings"
                 subtitle="System-level configuration, notifications, and account security for your admin profile."
             />
+
+            @php
+                $exerciseQueueActive = (bool) ($exerciseLibraryQueueProgress['active'] ?? false);
+                $exerciseQueuePercent = (int) ($exerciseLibraryQueueProgress['percent'] ?? 0);
+                $exerciseQueueProcessed = (int) ($exerciseLibraryQueueProgress['processed'] ?? 0);
+                $exerciseQueueTotal = (int) ($exerciseLibraryQueueProgress['total'] ?? 0);
+                $exerciseQueueLabel = (string) ($exerciseLibraryQueueProgress['label'] ?? '');
+            @endphp
+
+            @if ($exerciseQueueActive)
+                <div
+                    class="tm-settings-queue-progress"
+                    wire:key="exercise-library-queue-progress"
+                    wire:poll.2s.keep-alive="refreshExerciseLibraryQueueProgress"
+                    role="status"
+                    aria-live="polite"
+                    aria-label="{{ $exerciseQueueLabel }} progress"
+                >
+                    <div class="tm-settings-queue-progress__meta">
+                        <span class="tm-settings-queue-progress__label">{{ $exerciseQueueLabel }}</span>
+                        <span class="tm-settings-queue-progress__stats">
+                            <strong class="tm-settings-queue-progress__percent">{{ $exerciseQueuePercent }}%</strong>
+                            @if ($exerciseQueueTotal > 0)
+                                — {{ $exerciseQueueProcessed }}/{{ $exerciseQueueTotal }} jobs
+                            @endif
+                        </span>
+                    </div>
+                    <div class="tm-settings-queue-progress__track">
+                        <div
+                            class="tm-settings-queue-progress__fill tm-settings-queue-progress__fill--active"
+                            style="width: {{ $exerciseQueuePercent }}%;"
+                        ></div>
+                    </div>
+                </div>
+            @endif
 
             <section class="tm-settings-grid" aria-label="Settings sections">
                 <div class="tm-settings-column">
@@ -375,13 +422,14 @@
                                 Import Admin Library exercises from
                                 <code>public/data/exercises/exercises.xlsx</code>
                                 and attach matching animated WebP covers. Already imported Excel ids are skipped.
+                                Use Attach missing images if covers failed during a prior import.
                             </p>
 
                             <div class="tm-settings-card__actions">
                                 <button
                                     type="button"
                                     class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting"
+                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting || backfillImagesSubmitting || {{ $exerciseQueueActive ? 'true' : 'false' }}"
                                     x-on:click="submitImportAll()"
                                 >
                                     <x-loading.busy-button
@@ -393,10 +441,22 @@
                                 <button
                                     type="button"
                                     class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting"
+                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting || backfillImagesSubmitting || {{ $exerciseQueueActive ? 'true' : 'false' }}"
                                     x-on:click="openImportRangeModal()"
                                 >
                                     <span class="pcd-btn__label">Import range</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                                    x-bind:disabled="importAllSubmitting || importRangeSubmitting || backfillImagesSubmitting || {{ $exerciseQueueActive ? 'true' : 'false' }}"
+                                    x-on:click="submitBackfillImages()"
+                                >
+                                    <x-loading.busy-button
+                                        alpine-busy="backfillImagesSubmitting"
+                                        idle-label="Attach missing images"
+                                        busy-label="Queuing…"
+                                    />
                                 </button>
                             </div>
                         </div>

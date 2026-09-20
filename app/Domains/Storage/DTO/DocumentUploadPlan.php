@@ -17,5 +17,6 @@ final readonly class DocumentUploadPlan
         public mixed $buildPath,
         public ?string $previousStatus = null,
         public ?float $previousPercent = null,
+        public bool $bypassRateLimit = false,
     ) {}
 }

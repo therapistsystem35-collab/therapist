@@ -83,6 +83,60 @@ class ExerciseRepository
             ->exists();
     }
 
+    public function hasImageDocument(int $exerciseId): bool
+    {
+        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
+
+        return Exercise::query()
+            ->whereKey($exerciseId)
+            ->whereHas('documents', static function ($query) use ($imageExtensions): void {
+                $query->where(function ($inner) use ($imageExtensions): void {
+                    foreach ($imageExtensions as $extension) {
+                        $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
+                    }
+                });
+            })
+            ->exists();
+    }
+
+    /**
+     * Imported library rows that still need a cover image attached.
+     *
+     * @return list<array{id: int, source_exercise_id: int}>
+     */
+    public function rowsNeedingImportImageBackfill(?int $fromSourceId = null, ?int $toSourceId = null): array
+    {
+        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
+
+        $builder = Exercise::query()
+            ->select(['id', 'source_exercise_id'])
+            ->whereNotNull('source_exercise_id')
+            ->whereDoesntHave('documents', static function ($query) use ($imageExtensions): void {
+                $query->where(function ($inner) use ($imageExtensions): void {
+                    foreach ($imageExtensions as $extension) {
+                        $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
+                    }
+                });
+            })
+            ->orderBy('source_exercise_id');
+
+        if ($fromSourceId !== null) {
+            $builder->where('source_exercise_id', '>=', $fromSourceId);
+        }
+
+        if ($toSourceId !== null) {
+            $builder->where('source_exercise_id', '<=', $toSourceId);
+        }
+
+        return $builder
+            ->get()
+            ->map(static fn (Exercise $exercise): array => [
+                'id' => (int) $exercise->getKey(),
+                'source_exercise_id' => (int) $exercise->source_exercise_id,
+            ])
+            ->all();
+    }
+
     public function findById(int $id): ?Exercise
     {
         return Exercise::query()->find($id);
@@ -235,12 +289,25 @@ class ExerciseRepository
 
     public function adminLibraryStats(): array
     {
+        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
+        $withImageConstraint = static function ($query) use ($imageExtensions): void {
+            $query->where(function ($inner) use ($imageExtensions): void {
+                foreach ($imageExtensions as $extension) {
+                    $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
+                }
+            });
+        };
+
+        $total = (int) Exercise::query()->count();
+        $withImages = (int) Exercise::query()->whereHas('documents', $withImageConstraint)->count();
+
         return [
-            'total' => (int) Exercise::query()->count(),
+            'total' => $total,
             'active' => (int) Exercise::query()->where('is_active', true)->count(),
             'inactive' => (int) Exercise::query()->where('is_active', false)->count(),
             'default_library' => (int) Exercise::query()->where('is_default', true)->count(),
-            'with_images' => (int) Exercise::query()->has('documents')->count(),
+            'with_images' => $withImages,
+            'without_images' => max(0, $total - $withImages),
         ];
     }
 

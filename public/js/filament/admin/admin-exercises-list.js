@@ -240,6 +240,7 @@ window.adminExercisesPage = function (payload) {
             inactive: 0,
             default_library: 0,
             with_images: 0,
+            without_images: 0,
         },
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
@@ -504,6 +505,7 @@ window.adminExercisesPage = function (payload) {
                     inactive: Number(result.stats.inactive) || 0,
                     default_library: Number(result.stats.default_library) || 0,
                     with_images: Number(result.stats.with_images) || 0,
+                    without_images: Number(result.stats.without_images) || 0,
                 };
             }
             if (result.filterOptions && typeof result.filterOptions === 'object') {

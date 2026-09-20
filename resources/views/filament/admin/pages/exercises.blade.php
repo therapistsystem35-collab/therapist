@@ -67,7 +67,12 @@
                 <article class="exercises-page__stat-card">
                     <p class="exercises-page__stat-label">With images</p>
                     <p class="exercises-page__stat-value" x-text="formatCount(stats.with_images)"></p>
-                    <p class="exercises-page__stat-meta">At least one media asset</p>
+                    <p class="exercises-page__stat-meta">At least one image attachment</p>
+                </article>
+                <article class="exercises-page__stat-card">
+                    <p class="exercises-page__stat-label">Without images</p>
+                    <p class="exercises-page__stat-value" x-text="formatCount(stats.without_images)"></p>
+                    <p class="exercises-page__stat-meta">No cover image yet</p>
                 </article>
             </section>
 

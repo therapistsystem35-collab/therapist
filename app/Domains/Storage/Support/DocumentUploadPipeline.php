@@ -32,7 +32,9 @@ final class DocumentUploadPipeline
 
         try {
             if ($plan->uploaderIsAdmin) {
-                UploadGuard::assertWithinAdminRateLimit($plan->uploadedBy);
+                if (! $plan->bypassRateLimit) {
+                    UploadGuard::assertWithinAdminRateLimit($plan->uploadedBy);
+                }
             } else {
                 $therapistProfileId = (int) $plan->therapistProfileId;
                 $reservation = UploadGuard::guard(

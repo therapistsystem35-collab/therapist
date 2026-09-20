@@ -19,7 +19,9 @@ Stack: Laravel · PHP-FPM · nginx · Postgres · Redis · queue · scheduler.
 
 **Order of work:** prepare → push `dev` → clone → `.env` → **deploy app** → **then** Traefik/HTTPS → verify.
 
-**Open follow-up:** staging auto-deploy on GitHub is **UNMADE** — see [Later — update staging from `dev`](#later--update-staging-from-dev) (workflow file must also exist on `main`). Until then, update staging via SSH only; do not use **Deploy to VPS** (that is prod).
+**Staging auto-deploy:** ✅ enabled — push to `dev` → green **`tests`** → **Deploy staging to VPS**. Do not use **Deploy to VPS** for staging (that is prod).
+
+**When staging is proven and you want production:** follow [`staging-to-production.md`](./staging-to-production.md) (`dev` → `main` PR checklist).
 
 ---
 
@@ -499,43 +501,30 @@ Avoid on VPS unless intentional: `FullDemoDatasetSeeder`, `FilterTestDataSeeder`
 
 ## Later — update staging from `dev`
 
-### UNMADE — enable staging auto-deploy on GitHub ❌
+### Enable staging auto-deploy on GitHub ✅
 
-**Status: not done.** Staging still updates only via manual SSH (or a mistaken prod deploy button) until this is fixed.
-
-GitHub only registers / auto-triggers workflows that exist on the **default branch (`main`)**.  
-`dev` → staging app is correct; that is **not** enough for Actions.
+**Status: done** (verified 2026-09-20). Workflow file is on **`main`** (Actions registration) and on **`dev`**; staging app still deploys **`dev`** only.
 
 | What | Branch / path |
 |---|---|
 | Staging **app** code | `dev` → `/root/therapist-staging` |
 | Staging **workflow file** (must also live on default branch) | `.github/workflows/deploy-staging.yml` on **`main`** as well as `dev` |
 
-**Symptoms if unfinished (current):**
+Verified:
 
-- Actions → “Deploy staging to VPS” → **This workflow does not exist**
-- Green **`tests`** on `dev` does **not** redeploy staging
-- Staging VPS stays on an old `git rev-parse HEAD`
-- Easy to click **Deploy to VPS** by mistake → that is **production** (`/root/therapist`), not staging
+1. ✅ `.github/workflows/deploy-staging.yml` on **`main`** (PR #1 — workflow file only).  
+2. ✅ Actions lists **Deploy staging to VPS**.  
+3. ✅ Push to `dev` with green **`tests`** → **Deploy staging to VPS** auto-ran; VPS `HEAD` matched `origin/dev` (`155fe741`).  
 
-**Do later (when ready):**
+Prefer auto-deploy. Manual SSH below is fallback only. Never use **Deploy to VPS** for staging (that is production).
 
-1. Put `.github/workflows/deploy-staging.yml` on **`main`** (merge/cherry-pick that file only — does **not** mean staging runs from `main` code).  
-2. Confirm Actions lists **Deploy staging to VPS**.  
-3. Push a commit to `dev` with green **`tests`** → confirm a **Deploy staging to VPS** run follows and VPS `HEAD` matches `origin/dev`.  
-4. Mark this section ✅ when verified.
-
-Until then: use **Manual (SSH)** below. Never use **Deploy to VPS** for staging.
-
-### Automatic (GitHub Actions) — blocked until UNMADE above is ✅
-
-Intended flow (after workflow file is on `main`):
+### Automatic (GitHub Actions) ✅
 
 1. Push to `dev` → workflow **`tests`** runs (Pint + Unit + Feature).  
-2. **Only if tests succeed** → workflow **`Deploy staging to VPS`** deploys `/root/therapist-staging` from **`dev`**.  
+2. **Only if tests succeed** → workflow **`Deploy staging to VPS`** deploys `/root/therapist-staging` from **`dev`** (includes `nginx-public` rsync + Vite `build` sync).  
 3. If tests **fail**, staging auto-deploy **does not run**.
 
-Manual override (only after UNMADE is done): Actions → **Deploy staging to VPS** → Run workflow (use sparingly).
+Manual override: Actions → **Deploy staging to VPS** → Run workflow (use sparingly).
 
 ### Manual (SSH)
 

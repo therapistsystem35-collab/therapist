@@ -35,7 +35,8 @@ it('dispatches a batched import of chunked queue jobs for matching source ids', 
         ));
 
         expect($result['queued_source_ids'])->toBe(30)
-            ->and($result['queued_jobs'])->toBe(2);
+            ->and($result['queued_jobs'])->toBe(2)
+            ->and($result['batch_id'])->not->toBeNull();
 
         Bus::assertBatched(function ($batch) {
             return $batch->jobs->count() === 2

@@ -59,6 +59,7 @@ final class DocumentFileUploader
             buildPath: $plan->buildPath,
             previousStatus: $plan->previousStatus,
             previousPercent: $plan->previousPercent,
+            bypassRateLimit: $plan->bypassRateLimit,
         ));
 
         $document = $this->uploadPipeline->run(
@@ -122,6 +123,7 @@ final class DocumentFileUploader
             buildPath: $plan->buildPath,
             previousStatus: $stats['status'],
             previousPercent: (float) $stats['used_percent'],
+            bypassRateLimit: $plan->bypassRateLimit,
         );
     }
 }

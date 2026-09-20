@@ -105,6 +105,7 @@ final class NotificationPresenter
             SystemNotificationType::EXPORT_FAILED,
             SystemNotificationType::BACKUP_FAILED,
             SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED,
+            SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED,
         ], true);
     }
 }
