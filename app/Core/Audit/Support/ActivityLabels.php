@@ -74,6 +74,7 @@ final class ActivityLabels
         'storage.upload_blocked_quota' => 'Upload Blocked By Quota',
         'system.backup_completed' => 'Backup Completed',
         'system.backup_manual_downloaded' => 'Manual Backup Downloaded',
+        'system.catalog_seeder_run' => 'Catalog Seeder Run',
         'therapist.activation_message_failed' => 'Therapist Activation Message Failed',
         'therapist.activation_resent' => 'Therapist Activation Resent',
         'therapist.created' => 'Therapist Created',

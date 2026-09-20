@@ -211,16 +211,6 @@
                         <span class="builder-view-toggle__track" aria-hidden="true"></span>
                         <span class="builder-view-toggle__label">Patient view</span>
                     </label>
-                @endunless
-                <button
-                    type="button"
-                    class="tpl-forms-secondary-btn"
-                    x-on:click="openPreview()"
-                    x-bind:disabled="saveSubmitting || discardSubmitting"
-                >
-                    Preview
-                </button>
-                @unless ($questionsReadOnly)
                     <button
                         type="button"
                         class="create-template-btn tpl-forms-header__save"

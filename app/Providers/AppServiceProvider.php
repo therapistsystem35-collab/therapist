@@ -250,6 +250,10 @@ class AppServiceProvider extends ServiceProvider
             'downloadDatabaseBackup',
             static fn (\App\Domains\Users\Models\User $user): bool => $user->isAdmin(),
         );
+        \Illuminate\Support\Facades\Gate::define(
+            'runCatalogSeeder',
+            static fn (\App\Domains\Users\Models\User $user): bool => $user->isAdmin(),
+        );
 
         View::composer('*', function (\Illuminate\View\View $view): void {
             if (! $view->offsetExists('cspNonce')) {

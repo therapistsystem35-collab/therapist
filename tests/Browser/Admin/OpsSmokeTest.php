@@ -18,6 +18,7 @@ use App\Filament\Admin\Pages\ContactSubmissions;
 use App\Filament\Admin\Pages\ExerciseLibraryImport;
 use App\Filament\Admin\Pages\Leads;
 use App\Filament\Admin\Pages\Notifications;
+use App\Filament\Admin\Pages\Seeds;
 use App\Filament\Admin\Pages\Storage\StoragePage;
 use App\Filament\Admin\Pages\SystemActivity;
 use App\Filament\Admin\Pages\SystemErrors;
@@ -50,6 +51,24 @@ test('admin settings page loads without triggering backup', function (): void {
         ->navigate(BrowserPath::fromUrl(SystemSettings::getUrl(panel: 'admin')))
         ->assertSee('General Settings')
         ->assertSee('Notifications');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin seeds page loads and opens confirm modal without running', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-seeds@example.com',
+        'is_active' => true,
+    ]);
+
+    $page = AuthBrowser::loginToDashboard($admin);
+    $page->navigate(BrowserPath::fromUrl(Seeds::getUrl(panel: 'admin')))
+        ->assertSee('Seeds')
+        ->assertSee('Seed subscription plans')
+        ->assertSee('Seed ROM templates')
+        ->assertSee('Seed admin accounts');
+
+    DomClick::text($page, 'Seed subscription plans');
+    $page->assertSee('Seed subscription plans?')
+        ->assertSee('Free Trial, Starter, and Basic');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin exercise library import page loads', function (): void {

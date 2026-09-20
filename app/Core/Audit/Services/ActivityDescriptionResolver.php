@@ -85,6 +85,7 @@ final class ActivityDescriptionResolver
             'storage.upload_blocked_quota' => $this->quotaBlockedDescription($actor, $target, $new),
             'system.backup_completed' => 'A scheduled database backup completed'.($this->value($new, 'filename') !== null ? ': '.$this->value($new, 'filename') : '').'.',
             'system.backup_manual_downloaded' => "{$actor} downloaded a manual database backup".($this->value($new, 'filename') !== null ? ': '.$this->value($new, 'filename') : '').'.',
+            'system.catalog_seeder_run' => "{$actor} ran catalog seeder".($this->value($new, 'label') !== null ? ': '.$this->value($new, 'label') : '').'.',
             'therapist.activation_message_failed' => "Sending a therapist activation message failed for {$target}.",
             'therapist.activation_resent' => "{$actor} resent the therapist activation link to {$target}.",
             'therapist.created' => "{$actor} created {$target}.",
