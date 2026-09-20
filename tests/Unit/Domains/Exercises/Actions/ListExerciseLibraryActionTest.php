@@ -73,6 +73,11 @@ it('lists physio exercise library rows scoped to therapist and requires therapis
         ->and($payload)->not->toHaveKey('filterOptions')
         ->and(collect($payload['data'])->pluck('name')->all())->toContain('Physio Own Row');
 
+    foreach ($payload['data'] as $row) {
+        expect($row)->not->toHaveKey('creater_owner_label')
+            ->and($row)->not->toHaveKey('email');
+    }
+
     expect(fn () => app(ListExerciseLibraryAction::class)->execute(new ListExerciseLibraryData(
         panel: ExerciseApiPanel::Physio,
         query: new ExerciseLibraryQueryData,

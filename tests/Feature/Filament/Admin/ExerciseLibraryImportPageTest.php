@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Exercises\Jobs\BackfillExerciseLibraryImagesChunkJob;
 use App\Domains\Exercises\Jobs\ImportExerciseLibraryChunkJob;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseXlsxReader;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ExerciseLibraryImport;
@@ -32,6 +33,7 @@ it('queues exercise library import all from library import page', function (): v
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
+        ExerciseRateLimiter::clearLivewire((int) $admin->getKey(), ExerciseRateLimiter::LIBRARY_IMPORT_OPS_METHOD);
 
         Livewire::test(ExerciseLibraryImport::class)
             ->call('importExerciseLibrary')
@@ -66,6 +68,7 @@ it('queues exercise library import for a validated range', function (): void {
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
+        ExerciseRateLimiter::clearLivewire((int) $admin->getKey(), ExerciseRateLimiter::LIBRARY_IMPORT_OPS_METHOD);
 
         Livewire::test(ExerciseLibraryImport::class)
             ->set('formImportRange.from_source_id', '5')
@@ -93,6 +96,7 @@ it('queues missing cover backfill from library import page', function (): void {
 
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
+    ExerciseRateLimiter::clearLivewire((int) $admin->getKey(), ExerciseRateLimiter::LIBRARY_IMPORT_OPS_METHOD);
 
     Exercise::query()->create([
         'source_exercise_id' => 201,
@@ -172,6 +176,7 @@ it('notifies when import is blocked by an unfinished library batch', function ()
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
+        ExerciseRateLimiter::clearLivewire((int) $admin->getKey(), ExerciseRateLimiter::LIBRARY_IMPORT_OPS_METHOD);
 
         DB::table('job_batches')->insert([
             'id' => (string) Str::uuid(),
@@ -191,6 +196,41 @@ it('notifies when import is blocked by an unfinished library batch', function ()
             ->assertNotified();
 
         Bus::assertNothingBatched();
+    } finally {
+        @unlink($path);
+    }
+});
+
+it('throttles a second library import queue within the same minute', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-library-import-throttle-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', null, 'Lie down.'],
+        [2, 'Push-up', 'chest', 'body weight', 'pectorals', null, 'Lower.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        $this->app->instance(ExerciseXlsxReader::class, new ExerciseXlsxReader($path));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+        ExerciseRateLimiter::clearLivewire((int) $admin->getKey(), ExerciseRateLimiter::LIBRARY_IMPORT_OPS_METHOD);
+
+        Livewire::test(ExerciseLibraryImport::class)
+            ->call('importExerciseLibrary')
+            ->assertNotified();
+
+        expect(Bus::batched(fn () => true))->toHaveCount(1);
+
+        Livewire::test(ExerciseLibraryImport::class)
+            ->call('importExerciseLibrary')
+            ->assertNotified();
+
+        expect(Bus::batched(fn () => true))->toHaveCount(1);
     } finally {
         @unlink($path);
     }

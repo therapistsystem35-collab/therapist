@@ -15,6 +15,5 @@ final readonly class UploadExerciseDocumentFileData
         public string $category,
         public bool $uploaderIsAdmin,
         public ?int $therapistProfileId = null,
-        public bool $bypassRateLimit = false,
     ) {}
 }

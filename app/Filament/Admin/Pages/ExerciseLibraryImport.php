@@ -10,6 +10,7 @@ use App\Domains\Exercises\DTO\BackfillExerciseLibraryImagesData;
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
 use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Users\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -88,6 +89,10 @@ class ExerciseLibraryImport extends Page
     {
         $this->authorize('create', Exercise::class);
 
+        if (! $this->assertLibraryImportOpsAllowed()) {
+            return;
+        }
+
         /** @var User $user */
         $user = Auth::user();
 
@@ -117,6 +122,10 @@ class ExerciseLibraryImport extends Page
         } catch (ValidationException $e) {
             $this->notifyValidationFailure($e);
             throw $e;
+        }
+
+        if (! $this->assertLibraryImportOpsAllowed()) {
+            return;
         }
 
         /** @var User $user */
@@ -164,6 +173,10 @@ class ExerciseLibraryImport extends Page
     public function backfillExerciseLibraryImages(BackfillExerciseLibraryImagesAction $action): void
     {
         $this->authorize('create', Exercise::class);
+
+        if (! $this->assertLibraryImportOpsAllowed()) {
+            return;
+        }
 
         /** @var User $user */
         $user = Auth::user();
@@ -296,6 +309,21 @@ class ExerciseLibraryImport extends Page
             })
             ->orderByDesc('created_at')
             ->first();
+    }
+
+    private function assertLibraryImportOpsAllowed(): bool
+    {
+        if (ExerciseRateLimiter::attemptLibraryImportOps()) {
+            return true;
+        }
+
+        Notification::make()
+            ->title('Please wait before starting another library job')
+            ->body('Library import and backfill can only be queued once per minute.')
+            ->danger()
+            ->send();
+
+        return false;
     }
 
     /**

@@ -59,13 +59,12 @@ final class AttachImportExerciseImageAction
                 true,
             );
 
-            $this->uploadExerciseDocumentFileAction->execute(new UploadExerciseDocumentFileData(
+            $this->uploadExerciseDocumentFileAction->executeForLibraryImport(new UploadExerciseDocumentFileData(
                 exerciseId: (int) $exercise->getKey(),
                 uploadedBy: $adminUserId,
                 file: $file,
                 category: ExerciseDocumentCategoryResolver::resolve('image/webp', 'webp'),
                 uploaderIsAdmin: true,
-                bypassRateLimit: true,
             ));
 
             return ['status' => 'attached'];

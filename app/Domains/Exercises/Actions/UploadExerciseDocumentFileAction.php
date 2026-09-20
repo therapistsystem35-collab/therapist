@@ -27,7 +27,28 @@ final class UploadExerciseDocumentFileAction
         private readonly DocumentFileUploader $documentFileUploader,
     ) {}
 
+    /**
+     * Interactive / panel uploads — always subject to upload rate limits.
+     */
     public function execute(UploadExerciseDocumentFileData $data): ExerciseDocument
+    {
+        return $this->upload($data, bypassRateLimit: false);
+    }
+
+    /**
+     * Library import/backfill image attach only. Hardcodes admin rate-limit bypass;
+     * must not be called from interactive Filament/Livewire upload paths.
+     */
+    public function executeForLibraryImport(UploadExerciseDocumentFileData $data): ExerciseDocument
+    {
+        if (! $data->uploaderIsAdmin) {
+            throw new InvalidArgumentException('Library import uploads require an admin uploader.');
+        }
+
+        return $this->upload($data, bypassRateLimit: true);
+    }
+
+    private function upload(UploadExerciseDocumentFileData $data, bool $bypassRateLimit): ExerciseDocument
     {
         if (! in_array($data->category, ExerciseDocument::CATEGORIES, true)) {
             throw new InvalidArgumentException('Invalid exercise attachment category.');
@@ -55,7 +76,7 @@ final class UploadExerciseDocumentFileAction
                         ? R2PathBuilder::exerciseLibraryDocumentPath($data->exerciseId, $extension)
                         : R2PathBuilder::exerciseDocumentPath((int) $exercise->user_id, $data->exerciseId, $extension);
                 },
-                bypassRateLimit: $data->bypassRateLimit,
+                bypassRateLimit: $bypassRateLimit,
             ),
             function (string $storagePath, HashedUploadBytes $bytes) use ($data): ExerciseDocument {
                 return $this->documentService->create(new CreateExerciseDocumentData(
