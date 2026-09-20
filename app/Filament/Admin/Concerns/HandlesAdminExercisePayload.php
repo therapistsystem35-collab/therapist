@@ -20,6 +20,7 @@ use Illuminate\Validation\ValidationException;
 trait HandlesAdminExercisePayload
 {
     use MapsExerciseFormPayload;
+
     /**
      * @return array<string, mixed>
      */

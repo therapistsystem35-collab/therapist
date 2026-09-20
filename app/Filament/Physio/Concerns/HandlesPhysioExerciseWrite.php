@@ -26,6 +26,7 @@ use Throwable;
 trait HandlesPhysioExerciseWrite
 {
     use MapsExerciseFormPayload;
+
     /**
      * @return array{ok: bool, redirect?: string, message?: string, error?: string}
      */

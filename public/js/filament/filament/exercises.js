@@ -127,7 +127,77 @@ window.physioExercisesPage = function (options) {
         };
     }
 
-    return {
+    var createList = Lib.createExerciseLibraryList || window.createExerciseLibraryList || null;
+    var listApi =
+        typeof createList === 'function'
+            ? createList({
+                  initialRows: Array.isArray(options.initialRows) ? options.initialRows : [],
+                  initialMeta: options.initialMeta,
+                  libraryJsonUrl: options.libraryJsonUrl || '',
+                  loadingKey: 'loadingList',
+                  pinSort: true,
+                  buildQueryUrl: function (self, page, extras) {
+                      extras = extras || {};
+                      var url = new URL(self.libraryJsonUrl, window.location.origin);
+                      url.searchParams.set('page', String(page));
+                      url.searchParams.set('per_page', String(EXERCISE_PAGE_SIZE));
+                      if (extras.withStats) {
+                          url.searchParams.set('with_stats', '1');
+                      }
+                      if (trimmed(self.search) !== '') {
+                          url.searchParams.set('q', trimmed(self.search));
+                      }
+                      if (self.selectedBodyArea !== '') {
+                          url.searchParams.set('body_area', self.selectedBodyArea);
+                      }
+                      if (self.selectedDifficulty !== '') {
+                          url.searchParams.set('difficulty', self.selectedDifficulty);
+                      }
+                      if (self.librarySource !== 'all') {
+                          url.searchParams.set('library_source', self.librarySource);
+                      }
+                      if (self.activeStatus !== 'all') {
+                          url.searchParams.set('active_status', self.activeStatus);
+                      }
+
+                      return url.toString();
+                  },
+                  applyStats: function (self, stats) {
+                      self.serverStats = {
+                          total: Number(stats.total) || 0,
+                          defaultLibrary: Number(stats.defaultLibrary) || 0,
+                          myCustom: Number(stats.myCustom) || 0,
+                          myActive: Number(stats.myActive) || 0,
+                          myInactive: Number(stats.myInactive) || 0,
+                          pinnedCount: Number(stats.pinnedCount) || 0,
+                      };
+                  },
+                  shouldGuardEmptyReplace: function (self) {
+                      return typeof self.hasActiveFilters === 'function' && !self.hasActiveFilters();
+                  },
+              })
+            : {
+                  exercises: Array.isArray(options.initialRows) ? [...options.initialRows] : [],
+                  meta: {
+                      current_page: 1,
+                      last_page: 1,
+                      per_page: EXERCISE_PAGE_SIZE,
+                      total: 0,
+                      has_more: false,
+                  },
+                  libraryJsonUrl: options.libraryJsonUrl || '',
+                  loadingList: false,
+                  scheduleLibraryRefetch: function () {},
+                  refetchLibrary: async function () {},
+                  sortExercisesByName: function () {},
+                  loadMoreLibraryCards: function () {},
+                  formatBodyAreaLabel: formatBodyAreaLabel,
+                  formatTargetMuscleLabel: formatTargetMuscleLabel,
+                  formatDifficultyLabel: formatDifficultyLabel,
+                  formatCount: formatCountShared,
+              };
+
+    return Object.assign(listApi, {
         search: '',
         selectedBodyArea: '',
         selectedDifficulty: '',
@@ -142,7 +212,6 @@ window.physioExercisesPage = function (options) {
         editExerciseDraftRestored: false,
         editExerciseDraftNote: '',
         editDraft: emptyEditDraft(),
-        loadingList: false,
         openCreateExerciseModal: function () {
             if (!options.enableCreateExerciseDraft) {
                 this.createModalOpen = true;
@@ -169,7 +238,6 @@ window.physioExercisesPage = function (options) {
                 }
             });
         },
-        libraryJsonUrl: options.libraryJsonUrl || '',
         sessionUsageJsonUrl: options.sessionUsageJsonUrl || '',
         detailsMode: !!options.detailsMode,
         detailExerciseId: options.detailExerciseId || null,
@@ -201,25 +269,6 @@ window.physioExercisesPage = function (options) {
                   return opt && opt.value ? String(opt.value) : '';
               }).filter(Boolean)
             : [],
-        formatBodyAreaLabel: formatBodyAreaLabel,
-        formatTargetMuscleLabel: formatTargetMuscleLabel,
-        formatDifficultyLabel: formatDifficultyLabel,
-        exercises: Array.isArray(options.initialRows) ? [...options.initialRows] : [],
-        meta: options.initialMeta && typeof options.initialMeta === 'object'
-            ? {
-                  current_page: Number(options.initialMeta.current_page) || 1,
-                  last_page: Number(options.initialMeta.last_page) || 1,
-                  per_page: Number(options.initialMeta.per_page) || EXERCISE_PAGE_SIZE,
-                  total: Number(options.initialMeta.total) || 0,
-                  has_more: !!options.initialMeta.has_more,
-              }
-            : {
-                  current_page: 1,
-                  last_page: 1,
-                  per_page: EXERCISE_PAGE_SIZE,
-                  total: Array.isArray(options.initialRows) ? options.initialRows.length : 0,
-                  has_more: false,
-              },
         serverStats: options.initialStats && typeof options.initialStats === 'object'
             ? {
                   total: Number(options.initialStats.total) || 0,
@@ -230,9 +279,7 @@ window.physioExercisesPage = function (options) {
                   pinnedCount: Number(options.initialStats.pinnedCount) || 0,
               }
             : null,
-        libraryFetchSeq: 0,
         pinSubmitting: false,
-        _filterTimer: null,
         get pinsAtLimit() {
             var count = Number(this.serverStats?.pinnedCount) || 0;
             return count >= 15;
@@ -359,15 +406,6 @@ window.physioExercisesPage = function (options) {
             this.$watch('librarySource', schedule);
             this.$watch('activeStatus', schedule);
 
-            // Hydrate library stats (+ rows) after SPA navigate. Server seed can
-            // miss Alpine binding when exercises.js races; silent fetch with stats
-            // fills the stat cards without a loading flash.
-            if (! self.detailsMode && self.libraryJsonUrl) {
-                self.$nextTick(function () {
-                    self.refreshLibraryFromJson(true, false, true);
-                });
-            }
-
             if (self.detailsMode) {
                 var usageFilterKeys = [
                     'search',
@@ -390,145 +428,17 @@ window.physioExercisesPage = function (options) {
                 });
             }
         },
-        scheduleLibraryRefetch() {
-            var self = this;
-            if (this._filterTimer) {
-                clearTimeout(this._filterTimer);
-            }
-            this._filterTimer = setTimeout(function () {
-                self.refreshLibraryFromJson(false, false);
-            }, 350);
-        },
         resetExercisePaging() {
             // Server pagination: filter changes reload page 1 via scheduleLibraryRefetch.
         },
         loadMore() {
-            if (this.loadingList || !this.meta.has_more) {
-                return;
-            }
-            this.refreshLibraryFromJson(false, true);
+            this.loadMoreLibraryCards();
         },
-        sortExercisesByName() {
-            this.exercises = [...this.exercises].sort(function (a, b) {
-                var aPinned = a && a.is_pinned ? 1 : 0;
-                var bPinned = b && b.is_pinned ? 1 : 0;
-                if (aPinned !== bPinned) {
-                    return bPinned - aPinned;
-                }
-
-                return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
+        refreshLibraryFromJson(silent, append, withStats) {
+            return this.refetchLibrary(!!append, {
+                silent: !!silent,
+                withStats: !!withStats,
             });
-        },
-        buildLibraryQueryUrl(page, withStats) {
-            var url = new URL(this.libraryJsonUrl, window.location.origin);
-            url.searchParams.set('page', String(page));
-            url.searchParams.set('per_page', String(EXERCISE_PAGE_SIZE));
-            if (withStats) {
-                url.searchParams.set('with_stats', '1');
-            }
-            if (trimmed(this.search) !== '') {
-                url.searchParams.set('q', trimmed(this.search));
-            }
-            if (this.selectedBodyArea !== '') {
-                url.searchParams.set('body_area', this.selectedBodyArea);
-            }
-            if (this.selectedDifficulty !== '') {
-                url.searchParams.set('difficulty', this.selectedDifficulty);
-            }
-            if (this.librarySource !== 'all') {
-                url.searchParams.set('library_source', this.librarySource);
-            }
-            if (this.activeStatus !== 'all') {
-                url.searchParams.set('active_status', this.activeStatus);
-            }
-
-            return url.toString();
-        },
-        async refreshLibraryFromJson(silent, append, withStats) {
-            if (!this.libraryJsonUrl) {
-                return;
-            }
-            append = !!append;
-            withStats = !!withStats;
-            var nextPage = append ? Number(this.meta.current_page || 1) + 1 : 1;
-            if (append && !this.meta.has_more) {
-                return;
-            }
-            var seq = ++this.libraryFetchSeq;
-            if (!silent) {
-                this.loadingList = true;
-            }
-            try {
-                var headers = (Lib.jsonFetchHeaders && Lib.jsonFetchHeaders()) || {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                };
-                var res = await fetch(this.buildLibraryQueryUrl(nextPage, withStats), {
-                    credentials: 'same-origin',
-                    headers: headers,
-                });
-                if (!res.ok) {
-                    throw new Error('HTTP ' + res.status);
-                }
-                var payload = await res.json();
-                if (seq !== this.libraryFetchSeq) {
-                    return;
-                }
-                var rows = Array.isArray(payload)
-                    ? payload
-                    : Array.isArray(payload.data)
-                      ? payload.data
-                      : [];
-                if (payload.stats && typeof payload.stats === 'object') {
-                    this.serverStats = {
-                        total: Number(payload.stats.total) || 0,
-                        defaultLibrary: Number(payload.stats.defaultLibrary) || 0,
-                        myCustom: Number(payload.stats.myCustom) || 0,
-                        myActive: Number(payload.stats.myActive) || 0,
-                        myInactive: Number(payload.stats.myInactive) || 0,
-                        pinnedCount: Number(payload.stats.pinnedCount) || 0,
-                    };
-                }
-                // Guard: never replace a populated library with a suspicious empty
-                // payload when no filters are active (SPA race / transient API blip).
-                // Stats above still apply so stat cards hydrate.
-                if (
-                    !append &&
-                    rows.length === 0 &&
-                    Array.isArray(this.exercises) &&
-                    this.exercises.length > 0 &&
-                    typeof this.hasActiveFilters === 'function' &&
-                    !this.hasActiveFilters()
-                ) {
-                    return;
-                }
-                if (append) {
-                    this.exercises = this.exercises.concat(rows);
-                } else {
-                    this.exercises = rows;
-                }
-                this.sortExercisesByName();
-                if (payload.meta && typeof payload.meta === 'object') {
-                    this.meta = {
-                        current_page: Number(payload.meta.current_page) || nextPage,
-                        last_page: Number(payload.meta.last_page) || 1,
-                        per_page: Number(payload.meta.per_page) || EXERCISE_PAGE_SIZE,
-                        total: Number(payload.meta.total) || 0,
-                        has_more: !!payload.meta.has_more,
-                    };
-                }
-            } catch (e) {
-                if (!silent) {
-                    var wire = resolveWire(this);
-                    if (wire && typeof wire.notifyClientError === 'function') {
-                        wire.notifyClientError('Could not load exercises.');
-                    }
-                }
-            } finally {
-                if (seq === this.libraryFetchSeq && !silent) {
-                    this.loadingList = false;
-                }
-            }
         },
         get filteredExercises() {
             return this.exercises;
@@ -966,5 +876,5 @@ window.physioExercisesPage = function (options) {
         imageAccent() {
             return '#f9fafb';
         },
-    };
+    });
 };

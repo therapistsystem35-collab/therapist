@@ -71,6 +71,7 @@ test('admin therapist hard-delete blocked path shows guard message', function ()
     ]);
     $therapist = User::factory()->therapist()->create([
         'first_name' => 'E2eBlocked',
+        'middle_name' => null,
         'last_name' => 'Delete',
         'email' => 'e2e-blocked-delete@example.com',
     ]);

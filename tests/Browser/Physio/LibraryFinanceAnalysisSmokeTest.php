@@ -88,7 +88,7 @@ test('physio templates list opens edit template', function (): void {
         ->navigate(BrowserPath::fromUrl(EditTemplate::getUrl([
             'template_id' => EncryptedId::encode((int) $template->id),
         ], panel: 'physio')))
-        ->assertSee('E2e Knee Intake')
+        ->assertValue('#template-name', 'E2e Knee Intake')
         ->assertSee('Questions')
         ->assertSee('Responses')
         ->assertSee('Settings');

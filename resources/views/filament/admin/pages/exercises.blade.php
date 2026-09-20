@@ -227,12 +227,7 @@
                                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                     x-bind:disabled="editingCardId === ex.id"
                                     x-bind:aria-busy="editingCardId === ex.id ? 'true' : 'false'"
-                                    x-on:click="
-                                        if (typeof adminExerciseEditDebugEnabled === 'function' && adminExerciseEditDebugEnabled()) {
-                                            adminExerciseEditLog('1', 'card Edit button clicked', null, { exerciseId: ex.id, name: ex.name, t: performance.now() });
-                                        }
-                                        openEditExerciseModal(ex);
-                                    "
+                                    x-on:click="openEditExerciseModal(ex)"
                                 >
                                     <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" x-show="editingCardId !== ex.id" aria-hidden="true" />
                                     <span class="pcd-btn__label" x-show="editingCardId !== ex.id">Edit</span>

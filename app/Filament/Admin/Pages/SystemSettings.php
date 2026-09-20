@@ -89,7 +89,6 @@ class SystemSettings extends Page
         'confirm_password' => '',
     ];
 
-
     public function mount(AdminSettingService $service): void
     {
         $row = $service->getOrCreate();
