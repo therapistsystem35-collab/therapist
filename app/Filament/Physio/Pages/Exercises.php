@@ -247,9 +247,37 @@ class Exercises extends Page
         $this->notifyError($message);
     }
 
+    /**
+     * Long text fields omitted from library card JSON — fetch on edit open.
+     *
+     * @return array{desc: string, instructions: string, video_url: string}
+     */
+    public function loadExerciseEditFields(int $id): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
+        $this->authorize('update', $exercise);
+
+        return [
+            'desc' => (string) ($exercise->desc ?? ''),
+            'instructions' => (string) ($exercise->instructions ?? ''),
+            'video_url' => (string) ($exercise->video_url ?? ''),
+        ];
+    }
+
     public function togglePin(int $exerciseId): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('togglePin', 30, 60)) {
+            Notification::make()
+                ->title('Too many pin requests. Please wait a moment and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $therapistUserId = (int) auth()->id();
         $exercise = app(ExerciseRepository::class)->findById($exerciseId);

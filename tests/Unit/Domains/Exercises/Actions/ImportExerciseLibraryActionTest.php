@@ -88,3 +88,72 @@ it('rejects a second import while an unfinished library batch exists', function 
         @unlink($path);
     }
 });
+
+it('rejects import for a second admin while another admin batch is unfinished', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-exercise-import-global-guard-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', null, 'Lie down.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        $firstAdmin = User::factory()->admin()->create();
+        $secondAdmin = User::factory()->admin()->create();
+
+        DB::table('job_batches')->insert([
+            'id' => (string) Str::uuid(),
+            'name' => 'exercise-library-import-'.$firstAdmin->id,
+            'total_jobs' => 1,
+            'pending_jobs' => 1,
+            'failed_jobs' => 0,
+            'failed_job_ids' => '[]',
+            'options' => serialize([]),
+            'cancelled_at' => null,
+            'created_at' => now()->getTimestamp(),
+            'finished_at' => null,
+        ]);
+
+        $action = new ImportExerciseLibraryAction(new ExerciseXlsxReader($path));
+
+        expect(fn () => $action->execute(new ImportExerciseLibraryData(
+            adminUserId: (int) $secondAdmin->getKey(),
+        )))->toThrow(ExerciseLibraryBatchAlreadyRunning::class);
+
+        Bus::assertNothingBatched();
+    } finally {
+        @unlink($path);
+    }
+});
+
+it('sets import-busy flag when dispatching an import batch', function (): void {
+    Bus::fake();
+
+    $path = sys_get_temp_dir().'/theralink-exercise-import-busy-flag-'.uniqid('', true).'.xlsx';
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->fromArray([
+        ['exerciseId', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'instructions'],
+        [1, 'Sit-up', 'waist', 'body weight', 'abs', null, 'Lie down.'],
+    ]);
+    (new Xlsx($spreadsheet))->save($path);
+
+    try {
+        \Illuminate\Support\Facades\Cache::forget(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY);
+
+        $admin = User::factory()->admin()->create();
+        $action = new ImportExerciseLibraryAction(new ExerciseXlsxReader($path));
+
+        $action->execute(new ImportExerciseLibraryData(
+            adminUserId: (int) $admin->getKey(),
+        ));
+
+        expect(\Illuminate\Support\Facades\Cache::get(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY))
+            ->toBeTrue();
+    } finally {
+        \Illuminate\Support\Facades\Cache::forget(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY);
+        @unlink($path);
+    }
+});

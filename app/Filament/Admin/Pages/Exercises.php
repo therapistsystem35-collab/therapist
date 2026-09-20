@@ -175,6 +175,25 @@ class Exercises extends Page
         $this->resetEditData();
     }
 
+    /**
+     * Long text fields omitted from library card JSON — fetch on edit open.
+     *
+     * @return array{desc: string, instructions: string, video_url: string}
+     */
+    public function loadExerciseEditFields(int $id): array
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
+        $this->authorize('update', $exercise);
+
+        return [
+            'desc' => (string) ($exercise->desc ?? ''),
+            'instructions' => (string) ($exercise->instructions ?? ''),
+            'video_url' => (string) ($exercise->video_url ?? ''),
+        ];
+    }
+
     public function createExercise(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);

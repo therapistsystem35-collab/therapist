@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
 use App\Domains\Exercises\Jobs\ImportExerciseLibraryChunkJob;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Exercises\Support\ExerciseXlsxReader;
 use App\Domains\Notifications\Events\System\ExerciseLibraryImportFinished;
@@ -57,10 +58,18 @@ final class ImportExerciseLibraryAction
         $queuedSourceCount = count($sourceIds);
         $exercisesUrl = url('/admin-dashboard/exercises');
 
+        AdminExerciseLibraryStatsCache::beginImportBusy();
+
         $batch = Bus::batch($jobs)
-            ->name('exercise-library-import-'.$adminUserId)
+            ->name(ExerciseLibraryBatchGuard::importName($adminUserId))
             ->allowFailures()
             ->finally(function (Batch $batch) use ($adminUserId, $queuedSourceCount, $exercisesUrl): void {
+                try {
+                    AdminExerciseLibraryStatsCache::endImportBusy();
+                } catch (Throwable $e) {
+                    report($e);
+                }
+
                 try {
                     app(NotificationService::class)->notify(new ExerciseLibraryImportFinished(
                         requestedByUserId: $adminUserId,

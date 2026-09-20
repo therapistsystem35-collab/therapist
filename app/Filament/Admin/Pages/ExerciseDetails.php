@@ -18,6 +18,7 @@ use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
@@ -169,6 +170,15 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
+        if (! ExerciseRateLimiter::attemptLivewire('uploadExerciseDocument', 30, 60)) {
+            Notification::make()
+                ->title('Too many upload requests. Please wait a moment and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
@@ -210,6 +220,15 @@ class ExerciseDetails extends Page
     public function deleteExerciseDocument(int $documentId): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('deleteExerciseDocument', 30, 60)) {
+            Notification::make()
+                ->title('Too many delete requests. Please wait a moment and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);

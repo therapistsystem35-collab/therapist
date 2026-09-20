@@ -95,7 +95,7 @@ final class ExerciseDocumentService
     public function temporaryUrl(ExerciseDocument $document, bool $download = true): string
     {
         $path = PatientDocumentStorage::normalizePath((string) $document->file_path);
-        if ($path === '' || ! PatientDocumentStorage::disk()->exists($path)) {
+        if ($path === '') {
             throw new RuntimeException('Exercise attachment file not found in storage.');
         }
 
@@ -103,7 +103,11 @@ final class ExerciseDocumentService
             ? ['ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name)]
             : [];
 
-        return PatientDocumentStorage::disk()->temporaryUrl($path, now()->addMinutes(5), $options);
+        try {
+            return PatientDocumentStorage::disk()->temporaryUrl($path, now()->addMinutes(5), $options);
+        } catch (\Throwable $e) {
+            throw new RuntimeException('Exercise attachment file not found in storage.', 0, $e);
+        }
     }
 
     public function temporaryUrlForPatient(

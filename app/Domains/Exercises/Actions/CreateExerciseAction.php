@@ -53,7 +53,7 @@ class CreateExerciseAction
             ],
         );
 
-        AdminExerciseLibraryStatsCache::forget();
+        AdminExerciseLibraryStatsCache::forgetUnlessImportBusy();
 
         return $exercise;
     }

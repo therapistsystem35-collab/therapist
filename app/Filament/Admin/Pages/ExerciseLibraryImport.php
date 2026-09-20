@@ -10,6 +10,7 @@ use App\Domains\Exercises\DTO\BackfillExerciseLibraryImagesData;
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
 use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Users\Models\User;
 use BackedEnum;
@@ -301,14 +302,7 @@ class ExerciseLibraryImport extends Page
             }
         }
 
-        return DB::table('job_batches')
-            ->whereNull('finished_at')
-            ->where(function ($query) use ($userId): void {
-                $query->where('name', 'exercise-library-import-'.$userId)
-                    ->orWhere('name', 'exercise-library-images-backfill-'.$userId);
-            })
-            ->orderByDesc('created_at')
-            ->first();
+        return ExerciseLibraryBatchGuard::latestUnfinishedBatchForAdmin($userId);
     }
 
     private function assertLibraryImportOpsAllowed(): bool

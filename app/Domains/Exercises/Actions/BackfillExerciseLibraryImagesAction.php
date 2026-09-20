@@ -61,7 +61,7 @@ final class BackfillExerciseLibraryImagesAction
         $exercisesUrl = url('/admin-dashboard/exercises');
 
         $batch = Bus::batch($jobs)
-            ->name('exercise-library-images-backfill-'.$adminUserId)
+            ->name(ExerciseLibraryBatchGuard::backfillName($adminUserId))
             ->allowFailures()
             ->finally(function (Batch $batch) use ($adminUserId, $queuedCount, $exercisesUrl): void {
                 try {

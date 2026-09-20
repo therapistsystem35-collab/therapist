@@ -36,6 +36,7 @@
                             x-data="{
                                 open: false,
                                 query: '',
+                                searching: false,
                                 selectedId: @entangle('exerciseForm_exercise_id').live,
                                 options: @js($availableExercisesForCreate->map(fn ($exercise) => [
                                     'id' => (int) $exercise->id,
@@ -45,12 +46,7 @@
                                     return this.options.find((row) => Number(row.id) === Number(this.selectedId)) || null;
                                 },
                                 matches() {
-                                    const q = this.query.trim().toLowerCase();
-                                    if (q === '') {
-                                        return this.options;
-                                    }
-
-                                    return this.options.filter((row) => String(row.name || '').toLowerCase().includes(q));
+                                    return this.options;
                                 },
                                 select(row) {
                                     this.selectedId = Number(row.id);
@@ -63,6 +59,17 @@
                                     }
 
                                     this.selectedId = null;
+                                },
+                                refreshOptions() {
+                                    const q = this.query;
+                                    this.searching = true;
+                                    this.$wire.searchSessionExerciseOptions(q).then((rows) => {
+                                        this.options = Array.isArray(rows) ? rows : [];
+                                        this.searching = false;
+                                        this.resetIfMissing();
+                                    }).catch(() => {
+                                        this.searching = false;
+                                    });
                                 },
                             }"
                             x-init="resetIfMissing()"
@@ -113,6 +120,7 @@
                                         autocomplete="off"
                                         x-ref="exerciseQuery"
                                         x-model="query"
+                                        x-on:input.debounce.300ms="refreshOptions()"
                                         x-on:keydown.escape.stop="open = false"
                                     />
                                 </div>
@@ -134,12 +142,12 @@
 
                                 <p
                                     class="at-template-combobox__empty"
-                                    x-show="matches().length === 0"
+                                    x-show="!searching && matches().length === 0"
                                     x-cloak
                                 >
                                     No exercises match that name.
                                 </p>
-                                <div class="px-3 pb-3" x-show="matches().length === 0" x-cloak>
+                                <div class="px-3 pb-3" x-show="!searching && matches().length === 0" x-cloak>
                                     <button
                                         type="button"
                                         class="tm-btn tm-btn--ghost w-full"

@@ -57,8 +57,12 @@ trait ManagesSessionPanelExercises
 
     public int $exercisePerPage = 10;
 
+    public string $exercisePickerSearch = '';
+
     /** @var list<int> */
     private const EXERCISE_PER_PAGE_OPTIONS = [10, 25, 50];
+
+    private const int EXERCISE_PICKER_LIMIT = 40;
 
     #[On('session-exercises-changed')]
     public function refreshSessionExercises(): void
@@ -142,10 +146,26 @@ trait ManagesSessionPanelExercises
             );
         }
 
-        return app(ExerciseRepository::class)
-            ->listForPhysioTherapistPinAware($this->therapistUserId())
+        $repo = app(ExerciseRepository::class);
+        $results = $repo
+            ->paginateOrSearchForPhysioSessionPicker(
+                $this->therapistUserId(),
+                $this->exercisePickerSearch,
+                self::EXERCISE_PICKER_LIMIT,
+            )
             ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
             ->values();
+
+        if ($keepExerciseId !== null && ! $results->contains(
+            static fn ($exercise): bool => (int) $exercise->id === $keepExerciseId
+        )) {
+            $kept = $repo->findById($keepExerciseId);
+            if ($kept !== null) {
+                $results->prepend($kept);
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -170,6 +190,7 @@ trait ManagesSessionPanelExercises
 
         $this->gotoExercisePageFor($exerciseId);
         $this->editingExerciseId = $exerciseId;
+        $this->exercisePickerSearch = '';
         $this->exerciseEditForm_exercise_id = $exercise->exercise_id;
         $this->exerciseEditForm_sets = $exercise->sets;
         $this->exerciseEditForm_reps = $exercise->reps;
@@ -182,6 +203,7 @@ trait ManagesSessionPanelExercises
     public function cancelEditExercise(): void
     {
         $this->editingExerciseId = null;
+        $this->exercisePickerSearch = '';
     }
 
     public function updateExercise(): void

@@ -13,6 +13,8 @@ final class AdminExerciseLibraryStatsCache
 {
     public const KEY = 'exercises.admin_library_stats';
 
+    public const IMPORT_BUSY_KEY = 'exercises.admin_library_stats.import_busy';
+
     public const TTL_SECONDS = 60;
 
     /**
@@ -44,5 +46,28 @@ final class AdminExerciseLibraryStatsCache
     public static function forget(): void
     {
         Cache::forget(self::KEY);
+    }
+
+    /**
+     * During bulk library import, skip per-row invalidation; call {@see endImportBusy()} in batch finally.
+     */
+    public static function forgetUnlessImportBusy(): void
+    {
+        if (Cache::get(self::IMPORT_BUSY_KEY) === true) {
+            return;
+        }
+
+        self::forget();
+    }
+
+    public static function beginImportBusy(): void
+    {
+        Cache::put(self::IMPORT_BUSY_KEY, true, 3600);
+    }
+
+    public static function endImportBusy(): void
+    {
+        Cache::forget(self::IMPORT_BUSY_KEY);
+        self::forget();
     }
 }

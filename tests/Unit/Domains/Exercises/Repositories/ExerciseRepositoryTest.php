@@ -50,7 +50,7 @@ it('lists default active exercises and therapist-owned exercises for a physio', 
     ]);
 
     $results = app(ExerciseRepository::class)
-        ->listForPhysioTherapistOrderedByName((int) $therapist->user_id);
+        ->listForPhysioTherapistPinAware((int) $therapist->user_id);
 
     expect($results->pluck('name'))->toContain('Default active', 'Therapist custom')
         ->and($results->pluck('name'))->not->toContain('Other therapist custom');

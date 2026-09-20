@@ -36,6 +36,7 @@ window.adminExercisesPage = function (payload) {
             name: null,
             desc: null,
             instructions: null,
+            video_url: null,
             target_munscle: notSpecified,
             body_area: notSpecified,
             difficulety_klevel: notSpecified,
@@ -202,8 +203,31 @@ window.adminExercisesPage = function (payload) {
             }
 
             this.editingExerciseIdLocal = id;
+            this.editingCardId = id;
             this.editDraft = this.mapCardRowToEditData(ex);
-            this.editModalOpen = true;
+
+            var self = this;
+            this.$wire
+                .loadExerciseEditFields(id)
+                .then(function (fields) {
+                    if (self.editingCardId !== id) {
+                        return;
+                    }
+
+                    if (fields && typeof fields === 'object') {
+                        self.editDraft.desc = toNullableTrimmedString(fields.desc);
+                        self.editDraft.instructions = toNullableTrimmedString(fields.instructions);
+                        self.editDraft.video_url = toNullableTrimmedString(fields.video_url);
+                    }
+
+                    self.editModalOpen = true;
+                    self.editingCardId = null;
+                })
+                .catch(function () {
+                    if (self.editingCardId === id) {
+                        self.editingCardId = null;
+                    }
+                });
         },
         applyEditCreaterTypeSideEffects() {
             if (!this.editDraft || typeof this.editDraft !== 'object') {
@@ -284,6 +308,7 @@ window.adminExercisesPage = function (payload) {
                 name: toNullableTrimmedString(ex && ex.name),
                 desc: toNullableTrimmedString(ex && ex.desc),
                 instructions: toNullableTrimmedString(ex && ex.instructions),
+                video_url: toNullableTrimmedString(ex && ex.video_url),
                 target_munscle: selectOrNotSpecified(ex && ex.target_munscle),
                 body_area: selectOrNotSpecified(ex && ex.body_area),
                 difficulety_klevel: selectOrNotSpecified(ex && ex.difficulety_klevel),

@@ -12,6 +12,7 @@ use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -112,7 +113,7 @@ class ExerciseDetails extends Page
         $therapistUserId = (int) auth()->id();
 
         $this->exerciseId = $exerciseId;
-        $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId);
+        $this->exercise = ExerciseLibraryRowPresenter::toPhysioDetailsArray($exercise, $therapistUserId);
         $this->documents = $this->mapExerciseDocuments($exercise->documents);
 
         $this->resetEditForm();
@@ -143,6 +144,12 @@ class ExerciseDetails extends Page
     public function uploadExerciseDocument(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('uploadExerciseDocument', 30, 60)) {
+            $this->notifyError('Too many upload requests. Please wait a moment and try again.');
+
+            return;
+        }
 
         if ($this->exerciseId === null || $this->exerciseId <= 0) {
             $this->notifyError('Exercise not found.');
@@ -209,6 +216,12 @@ class ExerciseDetails extends Page
     public function deleteExerciseDocument(int $documentId): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('deleteExerciseDocument', 30, 60)) {
+            $this->notifyError('Too many delete requests. Please wait a moment and try again.');
+
+            return;
+        }
 
         $exercise = app(ExerciseRepository::class)->findByIdOrFail((int) $this->exerciseId);
         $this->authorize('update', $exercise);

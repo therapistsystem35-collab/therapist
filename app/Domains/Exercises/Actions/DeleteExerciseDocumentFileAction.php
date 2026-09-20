@@ -7,6 +7,7 @@ namespace App\Domains\Exercises\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -62,5 +63,7 @@ final class DeleteExerciseDocumentFileAction
                 'category' => $document->category,
             ],
         );
+
+        AdminExerciseLibraryStatsCache::forget();
     }
 }

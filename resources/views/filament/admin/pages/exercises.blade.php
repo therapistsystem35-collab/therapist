@@ -201,8 +201,6 @@
                                 <li class="exercises-page__tag exercises-page__tag--subtle" x-show="ex.target_munscle" x-text="formatTargetMuscleLabel(ex.target_munscle)"></li>
                             </ul>
 
-                            <p class="exercises-page__card-desc" x-show="ex.desc" x-text="ex.desc"></p>
-
                             <dl class="exercises-page__card-meta">
                                 <div class="exercises-page__meta-row" x-show="ex.equipment_needed">
                                     <dt>Equipment</dt>

@@ -138,7 +138,7 @@ trait HandlesPhysioExerciseWrite
 
         return [
             'ok' => true,
-            'exercise' => ExerciseLibraryRowPresenter::toPhysioLibraryArray($updated, $presenterTherapistId),
+            'exercise' => ExerciseLibraryRowPresenter::toPhysioDetailsArray($updated, $presenterTherapistId),
         ];
     }
 

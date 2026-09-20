@@ -363,3 +363,29 @@ it('includes admin library stats on unfiltered page one and omits them when filt
         ->assertOk()
         ->assertJsonStructure(['stats']);
 });
+
+it('loads long edit fields on demand for admin library edit', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Edit Fields Drill',
+        'desc' => 'Full description body',
+        'instructions' => 'Step one then two',
+        'video_url' => 'https://example.test/video',
+        'target_munscle' => 'quads',
+        'body_area' => 'upper legs',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+        'user_id' => $admin->id,
+    ]);
+
+    Livewire::test(Exercises::class)
+        ->call('loadExerciseEditFields', (int) $exercise->id)
+        ->assertReturned(fn (mixed $result): bool => is_array($result)
+            && ($result['desc'] ?? null) === 'Full description body'
+            && ($result['instructions'] ?? null) === 'Step one then two'
+            && ($result['video_url'] ?? null) === 'https://example.test/video');
+});

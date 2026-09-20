@@ -64,6 +64,10 @@ final class SessionExerciseLogModal extends Component
 
     public ?string $exerciseForm_notes = null;
 
+    public string $exercisePickerSearch = '';
+
+    private const int EXERCISE_PICKER_LIMIT = 40;
+
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
@@ -176,10 +180,42 @@ final class SessionExerciseLogModal extends Component
             );
         }
 
-        return app(ExerciseRepository::class)
-            ->listForPhysioTherapistPinAware($this->therapistUserId())
+        $repo = app(ExerciseRepository::class);
+        $results = $repo
+            ->paginateOrSearchForPhysioSessionPicker(
+                $this->therapistUserId(),
+                $this->exercisePickerSearch,
+                self::EXERCISE_PICKER_LIMIT,
+            )
             ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
             ->values();
+
+        if ($keepExerciseId !== null && ! $results->contains(
+            static fn ($exercise): bool => (int) $exercise->id === $keepExerciseId
+        )) {
+            $kept = $repo->findById($keepExerciseId);
+            if ($kept !== null) {
+                $results->prepend($kept);
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * @return list<array{id: int, name: string}>
+     */
+    public function searchSessionExerciseOptions(string $search = ''): array
+    {
+        $this->exercisePickerSearch = $search;
+
+        return $this->availableExercisesForSelect()
+            ->map(static fn ($exercise): array => [
+                'id' => (int) $exercise->id,
+                'name' => (string) $exercise->name,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -256,6 +292,7 @@ final class SessionExerciseLogModal extends Component
         $this->exerciseForm_duration_seconds = null;
         $this->exerciseForm_equipment = null;
         $this->exerciseForm_notes = null;
+        $this->exercisePickerSearch = '';
     }
 
     public function saveExercise(): void

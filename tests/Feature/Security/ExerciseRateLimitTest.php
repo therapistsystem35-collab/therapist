@@ -111,6 +111,36 @@ it('allows normal physio createExercise usage within the per-minute limit', func
         ->assertReturned(fn (mixed $result): bool => is_array($result) && ($result['ok'] ?? null) === true);
 });
 
+it('blocks physio togglePin livewire calls after the per-minute limit', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $this->actingAs($user);
+
+    ExerciseRateLimiter::clearLivewire((int) $user->id, 'togglePin');
+
+    $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
+        'name' => 'Pin Rate Limit Drill',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => false,
+        'user_id' => $user->id,
+    ]);
+
+    $component = Livewire::test(PhysioExercises::class);
+
+    for ($i = 0; $i < 30; $i++) {
+        $component->call('togglePin', (int) $exercise->id);
+    }
+
+    $component->call('togglePin', (int) $exercise->id)
+        ->assertNotified('Too many pin requests. Please wait a moment and try again.');
+});
+
 afterEach(function (): void {
     RateLimiter::clear('127.0.0.1');
 });

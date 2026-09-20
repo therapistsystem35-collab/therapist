@@ -74,7 +74,7 @@
             <div
                 class="tm-exercise-import-queue-progress"
                 wire:key="exercise-library-queue-progress"
-                wire:poll.2s.keep-alive="refreshExerciseLibraryQueueProgress"
+                wire:poll.5s.keep-alive="refreshExerciseLibraryQueueProgress"
                 role="status"
                 aria-live="polite"
                 aria-label="{{ $exerciseQueueLabel }} progress"

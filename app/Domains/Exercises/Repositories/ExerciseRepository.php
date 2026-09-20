@@ -223,11 +223,34 @@ class ExerciseRepository
             ->get();
     }
 
-    public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection
-    {
-        return $this->physioLibraryBaseQuery($therapistUserId)
-            ->select(self::PHYSIO_LIBRARY_COLUMNS)
+    /**
+     * Bounded picker for session add/edit: pinned first, name order, LIMIT.
+     * Search under 2 characters is ignored (pins + first N by name).
+     *
+     * @return Collection<int, Exercise>
+     */
+    public function paginateOrSearchForPhysioSessionPicker(
+        int $therapistUserId,
+        string $search = '',
+        int $limit = 40,
+    ): Collection {
+        $limit = max(1, min(100, $limit));
+        $search = trim($search);
+
+        $builder = $this->physioLibraryBaseQuery($therapistUserId)
+            ->select(['id', 'name']);
+
+        $this->applyTherapistPinExists($builder, $therapistUserId);
+
+        if (strlen($search) >= 2) {
+            $builder->where('name', 'ilike', '%'.$search.'%');
+        }
+
+        return $builder
+            ->orderByDesc('is_pinned')
             ->orderBy('name')
+            ->orderBy('id')
+            ->limit($limit)
             ->get();
     }
 

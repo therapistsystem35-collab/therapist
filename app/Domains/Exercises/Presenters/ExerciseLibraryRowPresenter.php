@@ -41,6 +41,8 @@ final class ExerciseLibraryRowPresenter
     {
         $row = self::toArray($exercise);
 
+        unset($row['desc'], $row['instructions']);
+
         $isDefault = (bool) $exercise->is_default;
         $isActive = (bool) $exercise->is_active;
         $ownerUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
@@ -89,7 +91,7 @@ final class ExerciseLibraryRowPresenter
         }
 
         try {
-            return ExerciseImageStorage::temporaryUrl($path, now()->addMinutes(60));
+            return ExerciseImageStorage::cachedListCoverUrl($path);
         } catch (Throwable) {
             return null;
         }
@@ -101,6 +103,8 @@ final class ExerciseLibraryRowPresenter
     public static function toAdminLibraryArray(Exercise $exercise): array
     {
         $row = self::toArray($exercise);
+
+        unset($row['desc'], $row['instructions']);
 
         $row['is_active'] = (bool) $exercise->is_active;
         $row['is_default'] = (bool) $exercise->is_default;
@@ -130,7 +134,7 @@ final class ExerciseLibraryRowPresenter
 
     /**
      * Detail-page shape for the admin Exercise details view. Includes everything
-     * {@see self::toAdminLibraryArray()} returns plus audit timestamps.
+     * {@see self::toAdminLibraryArray()} returns plus long text and audit timestamps.
      *
      * @return array<string, mixed>
      */
@@ -138,8 +142,27 @@ final class ExerciseLibraryRowPresenter
     {
         $row = self::toAdminLibraryArray($exercise);
 
+        $row['desc'] = (string) ($exercise->desc ?? '');
+        $row['instructions'] = (string) ($exercise->instructions ?? '');
+        $row['video_url'] = (string) ($exercise->video_url ?? '');
         $row['created_at'] = $exercise->created_at?->toIso8601String();
         $row['updated_at'] = $exercise->updated_at?->toIso8601String();
+
+        return $row;
+    }
+
+    /**
+     * Detail-page shape for the physio Exercise details view.
+     *
+     * @return array<string, mixed>
+     */
+    public static function toPhysioDetailsArray(Exercise $exercise, int $therapistUserId): array
+    {
+        $row = self::toPhysioLibraryArray($exercise, $therapistUserId);
+
+        $row['desc'] = (string) ($exercise->desc ?? '');
+        $row['instructions'] = (string) ($exercise->instructions ?? '');
+        $row['video_url'] = (string) ($exercise->video_url ?? '');
 
         return $row;
     }

@@ -775,15 +775,37 @@ window.physioExercisesPage = function (options) {
             this.editingExerciseIdLocal = exercise.id;
             this.editDraft = {
                 name: exercise.name || '',
-                desc: exercise.desc || '',
-                instructions: exercise.instructions || '',
+                desc: '',
+                instructions: '',
                 target_munscle: selectValueOrNotSpecified(exercise.target_munscle),
                 body_area: selectValueOrNotSpecified(exercise.body_area),
                 difficulety_klevel: selectValueOrNotSpecified(exercise.difficulety_klevel),
                 equipment_needed: exercise.equipment_needed || '',
                 is_active: exercise.is_active !== false,
             };
-            this.editModalOpen = true;
+
+            var selfOpen = this;
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.loadExerciseEditFields !== 'function') {
+                this.editModalOpen = true;
+
+                return;
+            }
+
+            wire.loadExerciseEditFields(Number(exercise.id)).then(function (fields) {
+                if (selfOpen.editingExerciseIdLocal !== exercise.id) {
+                    return;
+                }
+
+                if (fields && typeof fields === 'object') {
+                    selfOpen.editDraft.desc = fields.desc || '';
+                    selfOpen.editDraft.instructions = fields.instructions || '';
+                }
+
+                selfOpen.editModalOpen = true;
+            }).catch(function () {
+                selfOpen.editModalOpen = true;
+            });
         },
         closeEditModal() {
             if (this.editSubmitting) {

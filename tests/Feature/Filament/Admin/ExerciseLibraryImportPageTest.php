@@ -146,7 +146,7 @@ it('shows and clears exercise library queue progress from job_batches', function
         ->assertSet('exerciseLibraryQueueProgress.active', true)
         ->assertSet('exerciseLibraryQueueProgress.percent', 60)
         ->assertSet('exerciseLibraryQueueProgress.kind', 'backfill')
-        ->assertSeeHtml('wire:poll.2s.keep-alive="refreshExerciseLibraryQueueProgress"')
+        ->assertSeeHtml('wire:poll.5s.keep-alive="refreshExerciseLibraryQueueProgress"')
         ->assertSee('Attaching missing covers');
 
     DB::table('job_batches')->where('id', $batchId)->update([

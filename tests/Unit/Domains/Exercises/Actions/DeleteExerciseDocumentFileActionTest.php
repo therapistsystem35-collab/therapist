@@ -8,6 +8,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Models\ExerciseImage;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Storage\Models\FileUsage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
@@ -51,6 +52,14 @@ it('deletes an unreferenced exercise document object', function (): void {
     Cache::put("therapist:{$therapist->id}:storage_used_bytes", 17, 60);
     Cache::put('admin:storage:stats', ['total_used_bytes' => 17], 60);
     Cache::put('admin:storage:therapists_usage', collect([]), 60);
+    Cache::put(AdminExerciseLibraryStatsCache::KEY, [
+        'total' => 1,
+        'active' => 1,
+        'inactive' => 0,
+        'default_library' => 0,
+        'with_images' => 0,
+        'without_images' => 1,
+    ], 60);
 
     app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
         documentId: (int) $document->id,
@@ -62,7 +71,8 @@ it('deletes an unreferenced exercise document object', function (): void {
         ->and((int) DB::table('therapist_profiles')->where('id', $therapist->id)->value('storage_used_bytes'))->toBe(0)
         ->and(Cache::has("therapist:{$therapist->id}:storage_used_bytes"))->toBeFalse()
         ->and(Cache::has('admin:storage:stats'))->toBeFalse()
-        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse();
+        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse()
+        ->and(Cache::has(AdminExerciseLibraryStatsCache::KEY))->toBeFalse();
     Storage::disk('r2')->assertMissing($path);
 });
 

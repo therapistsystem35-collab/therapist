@@ -471,6 +471,13 @@
               {{ $rowOffset + $index + 1 }}
             </td>
             <td class="psd-exercises-table__cell" data-label="Exercise">
+              <input
+                type="search"
+                wire:model.live.debounce.300ms="exercisePickerSearch"
+                class="psd-exercises-table__field psd-exercises-table__field--full mb-1"
+                placeholder="Search exercises…"
+                autocomplete="off"
+              />
               <select wire:model="exerciseEditForm_exercise_id"
                 class="psd-exercises-table__field psd-exercises-table__field--full">
                 <option value="">Select exercise</option>
