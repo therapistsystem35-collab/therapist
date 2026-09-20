@@ -6,7 +6,7 @@ namespace App\Filament\Admin\Concerns;
 
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
-use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Filament\Concerns\MapsExerciseFormPayload;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -15,10 +15,11 @@ use Illuminate\Validation\ValidationException;
  * Admin-only exercise form helpers: creater control, prefills, and thin Domain wrappers.
  *
  * Shared field rules and payload shaping live in
- * {@see ExerciseFormRules} and {@see ExercisePayloadNormalizer}.
+ * {@see ExerciseFormRules} and {@see MapsExerciseFormPayload}.
  */
 trait HandlesAdminExercisePayload
 {
+    use MapsExerciseFormPayload;
     /**
      * @return array<string, mixed>
      */
@@ -136,7 +137,7 @@ trait HandlesAdminExercisePayload
      */
     protected function prepareAdminExercisePayload(array $payload, bool $withCreater = true): array
     {
-        $payload = ExercisePayloadNormalizer::normalize($payload, mapChoicesToNull: true);
+        $payload = $this->normalizeExerciseFormPayload($payload, mapChoicesToNull: true);
 
         if (! array_key_exists('is_active', $payload)) {
             $payload['is_active'] = true;
@@ -193,13 +194,7 @@ trait HandlesAdminExercisePayload
      */
     protected function editDataFromLibraryRow(array $row, ?int $currentUserId, array $therapistUserIds): array
     {
-        $notSpecified = ExerciseFormRules::NOT_SPECIFIED;
-
-        $selectOrNotSpecified = static function (?string $value) use ($notSpecified): string {
-            $trimmed = trim((string) ($value ?? ''));
-
-            return $trimmed !== '' ? $trimmed : $notSpecified;
-        };
+        $clinical = $this->clinicalFieldsFromLibraryRow($row, useNotSpecifiedPlaceholder: true);
 
         $uid = $row['user_id'] ?? null;
         $uid = $uid === null || $uid === '' ? null : (int) $uid;
@@ -228,14 +223,7 @@ trait HandlesAdminExercisePayload
         }
 
         return [
-            'name' => (string) ($row['name'] ?? ''),
-            'desc' => (string) ($row['desc'] ?? ''),
-            'instructions' => (string) ($row['instructions'] ?? ''),
-            'video_url' => (string) ($row['video_url'] ?? ''),
-            'target_munscle' => $selectOrNotSpecified(isset($row['target_munscle']) ? (string) $row['target_munscle'] : null),
-            'body_area' => $selectOrNotSpecified(isset($row['body_area']) ? (string) $row['body_area'] : null),
-            'difficulety_klevel' => $selectOrNotSpecified(isset($row['difficulety_klevel']) ? (string) $row['difficulety_klevel'] : null),
-            'equipment_needed' => (string) ($row['equipment_needed'] ?? ''),
+            ...$clinical,
             'creater_type' => $createrType,
             'creater_therapist_user_id' => $createrTherapistUserId,
             'creater_other_label' => $createrOtherLabel,
@@ -249,17 +237,8 @@ trait HandlesAdminExercisePayload
      */
     protected function defaultAdminExerciseCreateData(): array
     {
-        $notSpecified = ExerciseFormRules::NOT_SPECIFIED;
-
         return [
-            'name' => '',
-            'desc' => '',
-            'instructions' => '',
-            'video_url' => '',
-            'target_munscle' => $notSpecified,
-            'body_area' => $notSpecified,
-            'difficulety_klevel' => $notSpecified,
-            'equipment_needed' => '',
+            ...$this->defaultClinicalExerciseFormData(),
             'creater_type' => 'me',
             'creater_therapist_user_id' => '',
             'creater_other_label' => '',
@@ -273,6 +252,6 @@ trait HandlesAdminExercisePayload
      */
     protected function adminExerciseFormLimitsForView(): array
     {
-        return ExerciseFormRules::limitsForView();
+        return $this->exerciseFormLimitsForView();
     }
 }

@@ -1529,7 +1529,7 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
     padding: 1.25rem;
 }
 
-.tm-settings-queue-progress {
+.tm-exercise-import-queue-progress {
     position: sticky;
     top: 0.75rem;
     z-index: 20;
@@ -1541,13 +1541,13 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-.dark .tm-settings-queue-progress {
+.dark .tm-exercise-import-queue-progress {
     border-color: rgba(148, 163, 184, 0.28);
     background: rgba(15, 23, 42, 0.92);
     box-shadow: none;
 }
 
-.tm-settings-queue-progress__meta {
+.tm-exercise-import-queue-progress__meta {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -1555,36 +1555,36 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
     margin-bottom: 0.45rem;
 }
 
-.tm-settings-queue-progress__label {
+.tm-exercise-import-queue-progress__label {
     font-size: 0.82rem;
     font-weight: 600;
     color: #1f2937;
 }
 
-.dark .tm-settings-queue-progress__label {
+.dark .tm-exercise-import-queue-progress__label {
     color: #e5e7eb;
 }
 
-.tm-settings-queue-progress__stats {
+.tm-exercise-import-queue-progress__stats {
     font-size: 0.75rem;
     color: #6b7280;
     white-space: nowrap;
 }
 
-.dark .tm-settings-queue-progress__stats {
+.dark .tm-exercise-import-queue-progress__stats {
     color: #94a3b8;
 }
 
-.tm-settings-queue-progress__percent {
+.tm-exercise-import-queue-progress__percent {
     font-weight: 700;
     color: #111827;
 }
 
-.dark .tm-settings-queue-progress__percent {
+.dark .tm-exercise-import-queue-progress__percent {
     color: #f8fafc;
 }
 
-.tm-settings-queue-progress__track {
+.tm-exercise-import-queue-progress__track {
     position: relative;
     width: 100%;
     height: 6px;
@@ -1594,18 +1594,18 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
     box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.06);
 }
 
-.dark .tm-settings-queue-progress__track {
+.dark .tm-exercise-import-queue-progress__track {
     background: rgba(148, 163, 184, 0.25);
 }
 
-.tm-settings-queue-progress__fill {
+.tm-exercise-import-queue-progress__fill {
     height: 100%;
     border-radius: 99px;
     background: #3E6AB3;
     transition: width 0.3s ease;
 }
 
-.tm-settings-queue-progress__fill--active {
+.tm-exercise-import-queue-progress__fill--active {
     background-image: linear-gradient(
         135deg,
         rgba(255, 255, 255, 0.28) 25%,
@@ -1626,7 +1626,7 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tm-settings-queue-progress__fill--active {
+    .tm-exercise-import-queue-progress__fill--active {
         animation: none;
     }
 }

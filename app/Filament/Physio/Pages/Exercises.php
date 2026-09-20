@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
+use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\PinExerciseAction;
 use App\Domains\Exercises\Actions\UnpinExerciseAction;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\DTO\ListExerciseLibraryData;
 use App\Domains\Exercises\DTO\PinExerciseData;
 use App\Domains\Exercises\DTO\UnpinExerciseData;
+use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Exceptions\ExercisePinLimitExceededException;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
@@ -99,28 +102,33 @@ class Exercises extends Page
         'pinnedCount' => 0,
     ];
 
-    public function mount(ExerciseRepository $exerciseRepository): void
+    public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->authorize('viewAny', Exercise::class);
 
         $therapistUserId = (int) auth()->id();
-        $query = new ExerciseLibraryQueryData(
-            page: 1,
-            perPage: self::PER_PAGE,
-        );
-        $paginator = $exerciseRepository->paginateForPhysioTherapist($therapistUserId, $query);
+        $result = app(ListExerciseLibraryAction::class)->execute(new ListExerciseLibraryData(
+            panel: ExerciseApiPanel::Physio,
+            query: new ExerciseLibraryQueryData(
+                page: 1,
+                perPage: self::PER_PAGE,
+            ),
+            therapistUserId: $therapistUserId,
+            includeStats: true,
+        ));
 
-        $this->libraryRows = $this->mapPhysioLibraryRows($paginator->getCollection());
-        $this->libraryMeta = [
-            'current_page' => $paginator->currentPage(),
-            'last_page' => $paginator->lastPage(),
-            'per_page' => $paginator->perPage(),
-            'total' => $paginator->total(),
-            'has_more' => $paginator->hasMorePages(),
+        $this->libraryRows = $result['data'];
+        $this->libraryMeta = $result['meta'];
+        $this->libraryStats = $result['stats'] ?? [
+            'total' => 0,
+            'defaultLibrary' => 0,
+            'myCustom' => 0,
+            'myActive' => 0,
+            'myInactive' => 0,
+            'pinnedCount' => 0,
         ];
-        $this->libraryStats = $exerciseRepository->physioLibraryStats($therapistUserId);
     }
 
     public function getTitle(): string
@@ -283,19 +291,5 @@ class Exercises extends Page
             isPinned: ! $wasPinned,
             pinnedCount: (int) ($this->libraryStats['pinnedCount'] ?? 0),
         );
-    }
-
-    /**
-     * @param  \Illuminate\Database\Eloquent\Collection<int, Exercise>  $exercises
-     * @return list<array<string, mixed>>
-     */
-    private function mapPhysioLibraryRows($exercises): array
-    {
-        $therapistUserId = (int) auth()->id();
-
-        return $exercises
-            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId))
-            ->values()
-            ->all();
     }
 }

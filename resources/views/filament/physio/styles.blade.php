@@ -2,6 +2,7 @@
 <link rel="stylesheet" href="{{ asset('css/filament/shared/panel-page-search.css') }}?v={{ filemtime(public_path('css/filament/shared/panel-page-search.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/shared/nationality-select.css') }}?v={{ filemtime(public_path('css/filament/shared/nationality-select.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/shared/animated-cover.css') }}?v={{ filemtime(public_path('css/filament/shared/animated-cover.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/filament/shared/exercises-library.css') }}?v={{ filemtime(public_path('css/filament/shared/exercises-library.css')) }}">
 @include('filament.shared.dashboard-brand-logo-styles')
 @include('filament.shared.laralcn-sidebar-account-styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/theme-tokens.css') }}?v={{ filemtime(public_path('css/filament/Physio/theme-tokens.css')) }}">

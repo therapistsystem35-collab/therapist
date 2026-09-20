@@ -21,6 +21,7 @@ use App\Filament\Admin\Pages\Storage\StoragePage;
 use App\Filament\Admin\Pages\SystemActivity;
 use App\Filament\Admin\Pages\SystemErrors;
 use App\Filament\Admin\Pages\SystemSettings;
+use App\Filament\Admin\Pages\ExerciseLibraryImport;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
 use Tests\Browser\Support\DomClick;
@@ -49,6 +50,19 @@ test('admin settings page loads without triggering backup', function (): void {
         ->navigate(BrowserPath::fromUrl(SystemSettings::getUrl(panel: 'admin')))
         ->assertSee('General Settings')
         ->assertSee('Notifications');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin exercise library import page loads', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-library-import@example.com',
+        'is_active' => true,
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(ExerciseLibraryImport::getUrl(panel: 'admin')))
+        ->assertSee('Exercise library import')
+        ->assertSee('Import all')
+        ->assertSee('Attach missing images');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin notifications list opens detail modal', function (): void {

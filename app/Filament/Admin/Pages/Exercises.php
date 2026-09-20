@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
+use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\DTO\ListExerciseLibraryData;
+use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
@@ -93,7 +92,6 @@ class Exercises extends Page
     protected static ?int $navigationSort = 13;
 
     public function mount(
-        ExerciseRepository $exerciseRepository,
         TherapistUserSelectRepository $therapistUserSelectRepository,
     ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -101,14 +99,9 @@ class Exercises extends Page
         $this->authorize('viewAny', Exercise::class);
 
         $this->adminExerciseCreaterTherapists = $therapistUserSelectRepository->allTherapistsForAdminSelectOrderedByLabel();
-        $this->adminExerciseFilterOptions = [
-            'body_areas' => ExerciseBodyAreas::values(),
-            'difficulties' => ExerciseDifficultyLevels::values(),
-            'target_muscles' => ExerciseTargetMuscles::values(),
-        ];
         $this->resetCreateData();
         $this->resetEditData();
-        $this->refreshExerciseLibrary($exerciseRepository);
+        $this->refreshExerciseLibrary();
     }
 
     public function getHeading(): string|Htmlable|null
@@ -231,7 +224,7 @@ class Exercises extends Page
         $this->js('console.log("[admin-exercise-edit][server]", '.$debugPayload.')');
     }
 
-    public function createExercise(ExerciseRepository $exerciseRepository): void
+    public function createExercise(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
@@ -296,7 +289,7 @@ class Exercises extends Page
         }
 
         $this->resetCreateData();
-        $this->refreshExerciseLibrary($exerciseRepository);
+        $this->refreshExerciseLibrary();
 
         Notification::make()
             ->title('Exercise created successfully')
@@ -396,7 +389,7 @@ class Exercises extends Page
 
         $this->editingExerciseId = null;
         $this->resetEditData();
-        $this->refreshExerciseLibrary($exerciseRepository);
+        $this->refreshExerciseLibrary();
 
         Notification::make()
             ->title('Exercise updated successfully')
@@ -426,32 +419,37 @@ class Exercises extends Page
      * Seed initial library rows for Alpine (mount / after mutations).
      * Filter refetches use admin.api.exercises JSON — not Livewire.
      */
-    private function refreshExerciseLibrary(ExerciseRepository $exerciseRepository): void
+    private function refreshExerciseLibrary(): void
     {
-        $query = new ExerciseLibraryQueryData(
-            page: 1,
-            perPage: self::PER_PAGE,
-            search: '',
-            bodyArea: '',
-            difficulty: '',
-            activeStatus: 'all',
-            defaultFilter: 'all',
-        );
+        $result = app(ListExerciseLibraryAction::class)->execute(new ListExerciseLibraryData(
+            panel: ExerciseApiPanel::Admin,
+            query: new ExerciseLibraryQueryData(
+                page: 1,
+                perPage: self::PER_PAGE,
+                search: '',
+                bodyArea: '',
+                difficulty: '',
+                activeStatus: 'all',
+                defaultFilter: 'all',
+            ),
+            includeStats: true,
+        ));
 
-        $paginator = $exerciseRepository->paginateForAdminCardList($query);
-        $this->exerciseCardRows = $paginator
-            ->getCollection()
-            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toAdminLibraryArray($exercise))
-            ->values()
-            ->all();
-        $this->adminExerciseStats = $exerciseRepository->adminLibraryStats();
-        $this->libraryMeta = [
-            'current_page' => $paginator->currentPage(),
-            'last_page' => $paginator->lastPage(),
-            'per_page' => $paginator->perPage(),
-            'total' => $paginator->total(),
-            'has_more' => $paginator->hasMorePages(),
+        $this->exerciseCardRows = $result['data'];
+        $this->adminExerciseStats = $result['stats'] ?? [
+            'total' => 0,
+            'active' => 0,
+            'inactive' => 0,
+            'default_library' => 0,
+            'with_images' => 0,
+            'without_images' => 0,
         ];
+        $this->adminExerciseFilterOptions = $result['filterOptions'] ?? [
+            'body_areas' => [],
+            'difficulties' => [],
+            'target_muscles' => [],
+        ];
+        $this->libraryMeta = $result['meta'];
     }
 
     private function dispatchLibraryUpdated(): void

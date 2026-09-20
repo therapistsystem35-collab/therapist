@@ -12,6 +12,7 @@ use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Users\Models\User;
+use App\Filament\Concerns\MapsExerciseFormPayload;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\Exercises;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,6 +25,7 @@ use Throwable;
  */
 trait HandlesPhysioExerciseWrite
 {
+    use MapsExerciseFormPayload;
     /**
      * @return array{ok: bool, redirect?: string, message?: string, error?: string}
      */
@@ -153,6 +155,6 @@ trait HandlesPhysioExerciseWrite
      */
     protected function prepareExercisePayload(array $payload): array
     {
-        return ExercisePayloadNormalizer::normalize($payload, mapChoicesToNull: false);
+        return $this->normalizeExerciseFormPayload($payload, mapChoicesToNull: false);
     }
 }

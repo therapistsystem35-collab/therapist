@@ -24,63 +24,11 @@ window.physioExercisesPage = function (options) {
         return window.Livewire.find(id);
     }
 
-    function formatBodyAreaLabel(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-
-        var text = String(value).trim();
-        if (text === '') {
-            return '';
-        }
-
-        if (text === 'jaw_tmj') {
-            return 'Jaw / TMJ';
-        }
-
-        return text
-            .split('_')
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1);
-            })
-            .join(' ');
-    }
-
-    function formatTargetMuscleLabel(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-
-        var text = String(value).trim();
-        if (text === '') {
-            return '';
-        }
-
-        return text
-            .split('_')
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1);
-            })
-            .join(' ');
-    }
-
-    function formatDifficultyLabel(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-
-        var text = String(value).trim();
-        if (text === '') {
-            return '';
-        }
-
-        return text
-            .split('_')
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1);
-            })
-            .join(' ');
-    }
+    var Lib = window.TheraLinkExerciseLibrary || {};
+    var formatBodyAreaLabel = Lib.formatBodyAreaLabel || function (v) { return v || ''; };
+    var formatTargetMuscleLabel = Lib.formatTargetMuscleLabel || function (v) { return v || ''; };
+    var formatDifficultyLabel = Lib.formatDifficultyLabel || function (v) { return v || ''; };
+    var formatCountShared = Lib.formatCount || function (n) { return String(Number(n) || 0); };
 
     function formatWireError(error) {
         if (!error) {
@@ -511,14 +459,10 @@ window.physioExercisesPage = function (options) {
                 this.loadingList = true;
             }
             try {
-                var token = document.querySelector('meta[name="csrf-token"]');
-                var headers = {
+                var headers = (Lib.jsonFetchHeaders && Lib.jsonFetchHeaders()) || {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                 };
-                if (token && token.getAttribute('content')) {
-                    headers['X-CSRF-TOKEN'] = token.getAttribute('content');
-                }
                 var res = await fetch(this.buildLibraryQueryUrl(nextPage, withStats), {
                     credentials: 'same-origin',
                     headers: headers,
@@ -666,11 +610,7 @@ window.physioExercisesPage = function (options) {
             };
         },
         formatCount(n) {
-            try {
-                return new Intl.NumberFormat().format(Number(n) || 0);
-            } catch (e) {
-                return String(Number(n) || 0);
-            }
+            return formatCountShared(n);
         },
         get sessionUsageFilteredRows() {
             return this.detailsMode ? this.sessionUsage.rows : [];
