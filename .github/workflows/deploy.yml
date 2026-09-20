@@ -46,7 +46,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
-            $COMPOSE build app queue scheduler
+            $COMPOSE build app queue scheduler reverb
 
             $COMPOSE create app >/dev/null
             asset_container="$($COMPOSE ps -a -q app)"
@@ -78,7 +78,7 @@ jobs:
               | xargs -r docker rm -f \
               || true
 
-            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
+            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler reverb nginx
 
             # Re-sync Vite output from the running app image onto the nginx static tree.
             running_app="$($COMPOSE ps -q app)"

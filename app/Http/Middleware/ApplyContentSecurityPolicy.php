@@ -158,6 +158,12 @@ final class ApplyContentSecurityPolicy
 
             $wsOrigin = preg_replace('#^http#', 'ws', $viteOrigin) ?? 'ws://localhost:5173';
             $sources[] = $wsOrigin;
+
+            // Local Reverb container (host 6001 → container 8080; nginx already uses :8080).
+            $sources[] = 'http://localhost:6001';
+            $sources[] = 'ws://localhost:6001';
+            $sources[] = 'http://127.0.0.1:6001';
+            $sources[] = 'ws://127.0.0.1:6001';
         }
 
         return 'connect-src '.implode(' ', $sources);

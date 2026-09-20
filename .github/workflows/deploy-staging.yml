@@ -62,7 +62,7 @@ jobs:
 
             mkdir -p nginx-public
             rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
-            $COMPOSE build app queue scheduler
+            $COMPOSE build app queue scheduler reverb
 
             $COMPOSE create app >/dev/null
             asset_container="$($COMPOSE ps -a -q app)"
@@ -92,7 +92,7 @@ jobs:
               | xargs -r docker rm -f \
               || true
 
-            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
+            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler reverb nginx
 
             running_app="$($COMPOSE ps -q app)"
             if [ -z "$running_app" ]; then

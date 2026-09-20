@@ -1,0 +1,38 @@
+# Traefik labels for Reverb (same-host PathPrefix `/app`)
+#
+# Copy the `reverb:` service block into the VPS-local overlay:
+#   staging: docker-compose.traefik.staging.yml
+#   prod:    docker-compose.traefik.yml
+#
+# Overlay files are untracked on the VPS — keep this snippet as the source of truth.
+
+services:
+  reverb:
+    labels:
+      - traefik.enable=true
+      # Staging example — replace Host and router names for production.
+      - traefik.http.routers.therapist-staging-reverb.rule=Host(`staging.theralink.cloud`) && PathPrefix(`/app`)
+      - traefik.http.routers.therapist-staging-reverb.entrypoints=websecure
+      - traefik.http.routers.therapist-staging-reverb.tls=true
+      - traefik.http.routers.therapist-staging-reverb.tls.certresolver=letsencrypt
+      - traefik.http.routers.therapist-staging-reverb.service=therapist-staging-reverb
+      - traefik.http.services.therapist-staging-reverb.loadbalancer.server.port=8080
+    networks:
+      - therapist-staging
+      - proxy
+
+# Production (theralink.cloud) — use alongside docker-compose.traefik.yml:
+#
+# services:
+#   reverb:
+#     labels:
+#       - traefik.enable=true
+#       - traefik.http.routers.therapist-reverb.rule=Host(`theralink.cloud`) && PathPrefix(`/app`)
+#       - traefik.http.routers.therapist-reverb.entrypoints=websecure
+#       - traefik.http.routers.therapist-reverb.tls=true
+#       - traefik.http.routers.therapist-reverb.tls.certresolver=letsencrypt
+#       - traefik.http.routers.therapist-reverb.service=therapist-reverb
+#       - traefik.http.services.therapist-reverb.loadbalancer.server.port=8080
+#     networks:
+#       - therapist
+#       - proxy

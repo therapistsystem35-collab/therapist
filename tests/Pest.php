@@ -20,6 +20,7 @@ $testEnv = [
     'CACHE_STORE' => 'array',
     'SESSION_DRIVER' => 'array',
     'MAIL_MAILER' => 'array',
+    'BROADCAST_CONNECTION' => 'null',
     'LOG_CHANNEL' => 'single',
     'LOG_LEVEL' => 'debug',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',

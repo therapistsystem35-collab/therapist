@@ -17,3 +17,4 @@
 <link rel="stylesheet" href="{{ asset('css/filament/Admin/laralcn-sidebar.css') }}?v={{ filemtime(public_path('css/filament/Admin/laralcn-sidebar.css')) }}">
 @include('filament.shared.scrollbar-styles')
 @include('filament.shared.loading-styles')
+<link rel="stylesheet" href="{{ asset('css/filament/shared/filament-toast.css') }}?v={{ filemtime(public_path('css/filament/shared/filament-toast.css')) }}">

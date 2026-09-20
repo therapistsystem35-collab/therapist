@@ -14,3 +14,4 @@
 <link rel="stylesheet" href="{{ asset('css/filament/Patient/treatment-experience.css') }}?v={{ filemtime(public_path('css/filament/Patient/treatment-experience.css')) }}">
 @include('filament.shared.scrollbar-styles')
 @include('filament.shared.loading-styles')
+<link rel="stylesheet" href="{{ asset('css/filament/shared/filament-toast.css') }}?v={{ filemtime(public_path('css/filament/shared/filament-toast.css')) }}">

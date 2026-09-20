@@ -146,6 +146,10 @@ class PatientPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => view('filament.shared.flag-searchable-select-scripts')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.notification-inbox-echo')->render(),
             );
     }
 }

@@ -386,6 +386,110 @@ Load balancer port is **80** (nginx).
 
 ---
 
+## Step 11b — Reverb realtime notifications (independent)
+
+In-app notification badges and the Notifications page use **Laravel Reverb** (WebSocket). The `reverb` container is a sibling of `queue` / `scheduler` — not Redis itself and not the scheduler.
+
+### What you need on staging
+
+1. Env vars in `.env.staging`
+2. Traefik labels so `wss://staging.theralink.cloud/app` reaches the reverb container
+3. `docker compose … up -d reverb`
+
+### 11b-1 — Generate and set Reverb keys
+
+Keys are **not** from a third-party dashboard. Generate them once per environment (staging ≠ production):
+
+```bash
+# From the app container (or any machine with PHP):
+php -r "echo 'REVERB_APP_ID='.bin2hex(random_bytes(4)).PHP_EOL; echo 'REVERB_APP_KEY='.bin2hex(random_bytes(16)).PHP_EOL; echo 'REVERB_APP_SECRET='.bin2hex(random_bytes(16)).PHP_EOL;"
+```
+
+Or run `php artisan reverb:install` locally and copy the generated values.
+
+Add to `/root/therapist-staging/.env.staging`:
+
+```env
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=...
+REVERB_APP_KEY=...
+REVERB_APP_SECRET=...
+REVERB_HOST=staging.theralink.cloud
+REVERB_PORT=443
+REVERB_SCHEME=https
+# PHP app/queue publish inside Docker network (not the public hostname).
+REVERB_BROADCAST_HOST=reverb
+REVERB_BROADCAST_PORT=8080
+REVERB_BROADCAST_SCHEME=http
+REVERB_SERVER_HOST=0.0.0.0
+REVERB_SERVER_PORT=8080
+```
+
+`REVERB_HOST` / `PORT` / `SCHEME` are what the **browser** uses (public HTTPS / WSS).  
+`REVERB_BROADCAST_*` is what **app/queue** use to push events to the reverb container (`reverb:8080`).  
+The reverb process still listens on **8080** internally.
+
+### 11b-2 — Traefik overlay: PathPrefix `/app` → reverb
+
+Edit the VPS-local overlay (untracked):
+
+```bash
+cd /root/therapist-staging
+nano docker-compose.traefik.staging.yml
+```
+
+Add a `reverb:` service with Traefik labels (keep existing `nginx:` labels). Full example lives in the repo:
+
+[`traefik-reverb-labels.example.yml`](traefik-reverb-labels.example.yml)
+
+Minimal shape:
+
+```yaml
+services:
+  nginx:
+    # ... existing staging Host → port 80 labels ...
+  reverb:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.therapist-staging-reverb.rule=Host(`staging.theralink.cloud`) && PathPrefix(`/app`)
+      - traefik.http.routers.therapist-staging-reverb.entrypoints=websecure
+      - traefik.http.routers.therapist-staging-reverb.tls=true
+      - traefik.http.routers.therapist-staging-reverb.tls.certresolver=letsencrypt
+      - traefik.http.routers.therapist-staging-reverb.service=therapist-staging-reverb
+      - traefik.http.services.therapist-staging-reverb.loadbalancer.server.port=8080
+    networks:
+      - therapist-staging
+      - proxy
+```
+
+Recreate:
+
+```bash
+cd /root/therapist-staging
+COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
+
+$COMPOSE up -d --force-recreate --remove-orphans reverb nginx
+$COMPOSE ps
+```
+
+### 11b-3 — Smoke test
+
+1. Log into staging Physio (or Admin / Patient) in two browsers or a private window.
+2. Create a notification that targets that user (admin broadcast, or any domain event that calls `NotificationService::notify`).
+3. Sidebar Notifications badge should bump **without** waiting ~45s; Notifications page list should refresh if open.
+4. If Reverb is down, the badge still corrects on the slow `wire:poll` (~45s).
+
+### Production parallel
+
+Same steps on prod with:
+
+- `.env.production` (different `REVERB_APP_*` secrets)
+- `REVERB_HOST=theralink.cloud` (or your prod host), `REVERB_PORT=443`, `REVERB_SCHEME=https`
+- `docker-compose.traefik.yml` reverb labels (`Host(\`theralink.cloud\`) && PathPrefix(\`/app\`)`)
+- Deploy workflow already builds/starts the `reverb` service alongside `app` / `queue` / `scheduler`
+
+---
+
 ## Step 12 — Verify HTTPS & prod still healthy ✅
 
 ```bash

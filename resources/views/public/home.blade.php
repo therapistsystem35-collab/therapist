@@ -39,6 +39,10 @@
     {{-- Favicon --}}
     @include('partials.favicon')
 
+    {{-- Literata — light-academia display face for Getting started (Bunny; CSP allowlisted). --}}
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=literata:400,400i,600,700" rel="stylesheet" />
+
     {{-- Manrope — self-hosted WOFF2, single face for headings + body. --}}
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
@@ -641,48 +645,56 @@
     @include('partials.public-subscription-plans', ['plansPreview' => $plansPreview ?? ['periods' => [], 'plans' => []]])
 
     {{-- ========================================================
-         GETTING STARTED — provisioned onboarding sequence
+         GETTING STARTED — light academia (flat section)
          ======================================================== --}}
     <section class="tl-section tl-section--getting-started" id="getting-started" aria-labelledby="tl-getting-started-heading">
-        <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">{{ __('public/features.getting_started_kicker') }}</p>
-            <h2 id="tl-getting-started-heading">{{ __('public/features.getting_started_heading') }}</h2>
-            <p class="tl-section__lead">
-                {{ __('public/features.getting_started_lead') }}
-            </p>
-        </div>
+        <div class="tl-la-start tl-reveal">
+            <header class="tl-la-start__header">
+                <p class="tl-la-start__kicker">{{ __('public/features.getting_started_kicker') }}</p>
 
-        <div class="tl-start-steps">
-            <article class="tl-start-step" data-reveal>
-                <span class="tl-start-step__badge" aria-hidden="true">{{ __('public/features.step_1_number') }}</span>
-                <div class="tl-start-step__copy">
+                <div class="tl-la-start__ornament" aria-hidden="true">
+                    <span class="tl-la-start__ornament-line"></span>
+                    <span class="tl-la-start__ornament-mark"></span>
+                    <span class="tl-la-start__ornament-line"></span>
+                </div>
+
+                <h2 id="tl-getting-started-heading" class="tl-la-start__headline">
+                    {{ __('public/features.getting_started_line_1') }}
+                    <em>{{ __('public/features.getting_started_line_2') }}</em>
+                    {{ __('public/features.getting_started_line_3') }}
+                </h2>
+
+                <p class="tl-la-start__lead">
+                    {{ __('public/features.getting_started_lead') }}
+                </p>
+            </header>
+
+            <ol class="tl-la-start__chapters" aria-label="{{ __('public/features.getting_started_heading') }}">
+                <li class="tl-la-start__chapter" data-reveal>
+                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_1_number') }}</span>
                     <h3>{{ __('public/features.step_contact_title') }}</h3>
                     <p>{{ __('public/features.step_contact_copy') }}</p>
-                </div>
-            </article>
+                </li>
 
-            <article class="tl-start-step" data-reveal>
-                <span class="tl-start-step__badge tl-start-step__badge--green" aria-hidden="true">{{ __('public/features.step_2_number') }}</span>
-                <div class="tl-start-step__copy">
+                <li class="tl-la-start__chapter" data-reveal>
+                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_2_number') }}</span>
                     <h3>{{ __('public/features.step_activate_title') }}</h3>
                     <p>{{ __('public/features.step_activate_copy') }}</p>
-                </div>
-            </article>
+                </li>
 
-            <article class="tl-start-step" data-reveal>
-                <span class="tl-start-step__badge" aria-hidden="true">{{ __('public/features.step_3_number') }}</span>
-                <div class="tl-start-step__copy">
+                <li class="tl-la-start__chapter" data-reveal>
+                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_3_number') }}</span>
                     <h3>{{ __('public/features.step_manage_title') }}</h3>
                     <p>{{ __('public/features.step_manage_copy') }}</p>
-                </div>
-            </article>
-        </div>
+                </li>
+            </ol>
 
-        <div class="tl-start-actions tl-reveal tl-reveal--stagger-2">
-            <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary">
-                <span>{{ __('public/features.getting_started_cta') }}</span>
-                <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
-            </a>
+            <div class="tl-la-start__actions">
+                <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary">
+                    <span>{{ __('public/features.getting_started_cta') }}</span>
+                    <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
         </div>
     </section>
 

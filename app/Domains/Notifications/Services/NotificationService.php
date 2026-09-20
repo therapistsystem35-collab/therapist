@@ -10,6 +10,7 @@ use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Routing\NotificationRouter;
+use App\Domains\Notifications\Support\NotificationInboxRealtime;
 use App\Domains\Notifications\Support\NotificationUnreadCountCache;
 use App\Domains\PatientPortal\Services\NotificationVisibleUserResolver;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
@@ -26,13 +27,13 @@ final class NotificationService
         private readonly NotificationRouter $router,
         private readonly NotificationVisibleUserResolver $visibleUserResolver,
         private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly NotificationInboxRealtime $inboxRealtime,
     ) {}
 
     public function notify(NotifiableEvent $event): void
     {
         foreach ($this->router->resolve($event) as $notificationData) {
-            $notification = $this->repository->create($notificationData);
-            NotificationUnreadCountCache::forget((int) $notification->to_user_id);
+            $this->repository->create($notificationData);
         }
     }
 
@@ -225,7 +226,7 @@ final class NotificationService
         }
 
         $this->repository->markAsReadForUsers($notificationId, $userIds);
-        NotificationUnreadCountCache::forget($userId);
+        $this->inboxRealtime->publishCountForUser($userId);
     }
 
     public function findForUser(int $notificationId, int $userId): ?Notification
@@ -236,7 +237,7 @@ final class NotificationService
     public function markAllAsRead(int $userId): void
     {
         $this->repository->markAllAsReadForUsers($this->visibleUserIdsFor($userId));
-        NotificationUnreadCountCache::forget($userId);
+        $this->inboxRealtime->publishCountForUser($userId);
     }
 
     public function listForUser(int $userId, NotificationFilterData $filters): Collection
@@ -267,7 +268,7 @@ final class NotificationService
         }
 
         $this->repository->bulkDeleteForUsers($ids, $userIds);
-        NotificationUnreadCountCache::forget($userId);
+        $this->inboxRealtime->publishCountForUser($userId);
     }
 
     public function countsByTab(int $userId, NotificationFilterData $filters): array
@@ -283,7 +284,7 @@ final class NotificationService
     public function markAllAsReadFiltered(int $userId, NotificationFilterData $filters): int
     {
         $updated = $this->repository->markAllAsReadFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
-        NotificationUnreadCountCache::forget($userId);
+        $this->inboxRealtime->publishCountForUser($userId);
 
         return $updated;
     }
@@ -291,7 +292,7 @@ final class NotificationService
     public function deleteAllFiltered(int $userId, NotificationFilterData $filters): int
     {
         $deleted = $this->repository->deleteAllFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
-        NotificationUnreadCountCache::forget($userId);
+        $this->inboxRealtime->publishCountForUser($userId);
 
         return $deleted;
     }

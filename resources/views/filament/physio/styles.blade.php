@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/laralcn-sidebar.css') }}?v={{ filemtime(public_path('css/filament/Physio/laralcn-sidebar.css')) }}">
 @include('filament.shared.scrollbar-styles')
 @include('filament.shared.loading-styles')
+<link rel="stylesheet" href="{{ asset('css/filament/shared/filament-toast.css') }}?v={{ filemtime(public_path('css/filament/shared/filament-toast.css')) }}">
 @foreach ($stylesheets ?? [] as $stylesheet)
     @include('filament.physio.partials.stylesheet-link', ['href' => $stylesheet])
 @endforeach
