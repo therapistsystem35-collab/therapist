@@ -8,7 +8,6 @@ use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Events\NotificationInboxUpdated;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Presenters\NotificationPresenter;
 use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use Illuminate\Support\Facades\DB;
@@ -65,14 +64,6 @@ final class NotificationInboxRealtime
         }
 
         $this->publish([$userId], null);
-    }
-
-    /**
-     * @param  list<int>  $userIds
-     */
-    public function publishCountForUsers(array $userIds): void
-    {
-        $this->publish($userIds, null);
     }
 
     /**
@@ -150,32 +141,6 @@ final class NotificationInboxRealtime
                 usleep(self::BULK_YIELD_MICROS);
             }
         }
-    }
-
-    /**
-     * Created card for one recipient after persist (recipient + guardians).
-     */
-    public function publishCreatedForRecipient(
-        int $recipientUserId,
-        string $title,
-        string $body,
-        string $type = 'admin_broadcast',
-        ?int $notificationId = null,
-    ): void {
-        if ($recipientUserId <= 0) {
-            return;
-        }
-
-        $this->publish(
-            $this->listenersForRecipient($recipientUserId),
-            $this->wireSafeCard(
-                id: $notificationId ?? 0,
-                title: $title,
-                type: $type,
-                body: $body,
-                createdAt: now()->toIso8601String(),
-            ),
-        );
     }
 
     /**
@@ -313,13 +278,14 @@ final class NotificationInboxRealtime
             id: (int) $notification->getKey(),
             title: (string) $notification->title,
             type: (string) $notification->type,
-            body: NotificationPresenter::body($notification),
+            body: '',
             createdAt: $notification->created_at?->toIso8601String(),
         );
     }
 
     /**
-     * Clinical / physio copy stays out of the WS payload; inbox page hydrates via authorize.
+     * WS toast card: title (short) + type + id only. Body never rides the wire;
+     * clinical/physio titles are replaced with a generic label. Inbox page hydrates via authorize.
      *
      * @return array{id: int, title: string, type: string, body: string, created_at: string|null}
      */
@@ -330,21 +296,17 @@ final class NotificationInboxRealtime
         string $body,
         ?string $createdAt,
     ): array {
-        if ($this->isSensitiveInboxType($type)) {
-            return [
-                'id' => $id,
-                'title' => 'New notification',
-                'type' => $type,
-                'body' => '',
-                'created_at' => $createdAt,
-            ];
-        }
+        unset($body);
+
+        $safeTitle = $this->isSensitiveInboxType($type)
+            ? 'New notification'
+            : Str::limit($title, 80);
 
         return [
             'id' => $id,
-            'title' => $title,
+            'title' => $safeTitle,
             'type' => $type,
-            'body' => Str::limit($body, 160),
+            'body' => '',
             'created_at' => $createdAt,
         ];
     }

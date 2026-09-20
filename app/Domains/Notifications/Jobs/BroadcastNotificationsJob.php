@@ -35,7 +35,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 60;
+    public int $timeout = 120;
 
     /**
      * @param  list<int>  $recipientUserIds

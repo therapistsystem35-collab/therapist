@@ -186,6 +186,16 @@ it('rejects non-admin actors', function (): void {
     )))->toThrow(AuthorizationException::class);
 });
 
+it('rejects audiences over the max recipient cap', function (): void {
+    expect(fn () => BroadcastNotificationAction::rejectOversizedAudience(
+        BroadcastNotificationAction::MAX_RECIPIENTS_PER_BROADCAST + 1,
+    ))->toThrow(InvalidArgumentException::class, 'maximum');
+
+    expect(fn () => BroadcastNotificationAction::rejectOversizedAudience(
+        BroadcastNotificationAction::MAX_RECIPIENTS_PER_BROADCAST,
+    ))->not->toThrow(InvalidArgumentException::class);
+});
+
 it('audits then dispatches with resolved recipient ids', function (): void {
     Event::fake([NotificationInboxUpdated::class]);
 

@@ -83,7 +83,7 @@ it('dispatches a slim created payload for the recipient', function (): void {
             && (int) $event->notification['id'] === (int) $notification->getKey()
             && $event->notification['title'] === 'Inbox realtime'
             && $event->notification['type'] === SystemNotificationType::AdminBroadcast->value
-            && $event->notification['body'] === 'Body for realtime card'
+            && $event->notification['body'] === ''
             && array_key_exists('created_at', $event->notification);
     });
 });
@@ -205,7 +205,7 @@ it('dispatches created cards for admin broadcast job recipients after bulk inser
         return $event->reason === 'created'
             && is_array($event->notification)
             && $event->notification['title'] === 'Realtime fan-out'
-            && $event->notification['body'] === 'Hello therapists'
+            && $event->notification['body'] === ''
             && $event->unreadCount >= 1;
     });
 });

@@ -21,10 +21,16 @@ final class BroadcastNotificationAction
     private const int AUDIT_BODY_MAX_CHARS = 200;
 
     /**
-     * Recipients per queued job. Keeps job payloads and insert batches bounded
-     * so “all patients / all therapists” blasts scale without a 120s single-job cliff.
+     * Recipients per queued job. Sized for insert + sync Reverb fan-out
+     * within the job timeout under typical Reverb latency.
      */
-    public const int RECIPIENT_CHUNK_SIZE = 250;
+    public const int RECIPIENT_CHUNK_SIZE = 100;
+
+    /** Hard cap so one admin action cannot enqueue unbounded worker load. */
+    public const int MAX_RECIPIENTS_PER_BROADCAST = 5_000;
+
+    /** Stagger consecutive chunk jobs to avoid a Reverb stampede. */
+    private const int CHUNK_DISPATCH_STAGGER_SECONDS = 2;
 
     public function __construct(
         private readonly NotificationService $notificationService,
@@ -75,6 +81,10 @@ final class BroadcastNotificationAction
             throw new InvalidArgumentException('The selected users could not be found.');
         }
 
+        if (count($recipientIds) > self::MAX_RECIPIENTS_PER_BROADCAST) {
+            self::rejectOversizedAudience(count($recipientIds));
+        }
+
         $planId = $data->audience === BroadcastAudience::TherapistsByPlan
             ? $data->subscriptionPlanId
             : null;
@@ -106,13 +116,13 @@ final class BroadcastNotificationAction
         );
 
         if ($recipientIds !== []) {
-            foreach (array_chunk($recipientIds, self::RECIPIENT_CHUNK_SIZE) as $chunk) {
+            foreach (array_values(array_chunk($recipientIds, self::RECIPIENT_CHUNK_SIZE)) as $index => $chunk) {
                 BroadcastNotificationsJob::dispatch(
                     $data->actorUserId,
                     $title,
                     $message,
                     $chunk,
-                );
+                )->delay(now()->addSeconds($index * self::CHUNK_DISPATCH_STAGGER_SECONDS));
             }
         }
 
@@ -120,5 +130,15 @@ final class BroadcastNotificationAction
             'recipient_count' => count($recipientIds),
             'recipient_ids' => $recipientIds,
         ];
+    }
+
+    public static function rejectOversizedAudience(int $recipientCount): void
+    {
+        if ($recipientCount > self::MAX_RECIPIENTS_PER_BROADCAST) {
+            throw new InvalidArgumentException(sprintf(
+                'Broadcast audience exceeds the maximum of %d recipients. Narrow the audience and try again.',
+                self::MAX_RECIPIENTS_PER_BROADCAST,
+            ));
+        }
     }
 }
