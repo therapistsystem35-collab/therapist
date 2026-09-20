@@ -47,3 +47,34 @@
     z-index: 0;
     background: #f9fafb;
 }
+
+/* Modal / lightbox: natural size (no upscale), hover to play (same JS as list cards). */
+.tm-animated-cover--contain {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    display: grid;
+    place-items: center;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    overflow: hidden;
+    background: #f8fafc;
+    border-radius: var(--physio-radius-sm, 0.5rem);
+}
+
+.tm-animated-cover--contain .tm-animated-cover__fallback {
+    display: none;
+}
+
+.tm-animated-cover--contain .tm-animated-cover__poster,
+.tm-animated-cover--contain .tm-animated-cover__live {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(70vh, 36rem);
+    object-fit: contain;
+}

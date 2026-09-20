@@ -1,16 +1,24 @@
 {{--
   Hover-play animated cover (WebP/GIF). First frame stays frozen until hover/focus.
-  Pass Alpine URL expression via src-expr, e.g. src-expr="ex.cover_url".
+  Pass Alpine URL expression via src-expr (e.g. src-expr="ex.cover_url"),
+  or a static URL via :src="$url".
 --}}
 @props([
+    'src' => null,
     'srcExpr' => '',
     'altExpr' => "''",
     'wrapperClass' => '',
 ])
 
+@php
+    $alpineSrc = $srcExpr !== ''
+        ? $srcExpr
+        : \Illuminate\Support\Js::from(is_string($src) ? $src : '');
+@endphp
+
 <div
-    @class(['tm-animated-cover', $wrapperClass])
-    x-data="tmAnimatedCover({{ $srcExpr }})"
+    {{ $attributes->class(['tm-animated-cover', $wrapperClass]) }}
+    x-data="tmAnimatedCover({{ $alpineSrc }})"
     x-bind:class="{ 'is-playing': playing }"
     x-on:mouseenter="play()"
     x-on:mouseleave="pause()"

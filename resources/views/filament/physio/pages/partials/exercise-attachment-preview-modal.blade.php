@@ -1,4 +1,5 @@
-{{-- Alpine-only attachment preview (images inline; other files open via link). Pattern A. --}}
+{{-- Alpine-only attachment preview (images inline; other files open via link). Pattern A.
+     Image attachments use the same hover-play cover as the physio exercises list. --}}
 <x-form-modal
     title="Attachment"
     alpine-show="attachmentPreviewOpen"
@@ -11,25 +12,32 @@
     <div class="exercise-attachment-preview-modal__body">
         <template x-if="attachmentPreviewOpen && attachmentPreviewIsImage && attachmentPreviewUrl">
             <div
-                class="tl-loading-img exercise-attachment-preview-modal__image-wrap"
-                x-data="{ loaded: false }"
-                x-effect="attachmentPreviewUrl; loaded = false"
+                class="tm-animated-cover tm-animated-cover--contain exercise-attachment-preview-modal__cover"
+                x-data="tmAnimatedCover(attachmentPreviewUrl)"
+                x-bind:class="{ 'is-playing': playing }"
+                x-on:mouseenter="play()"
+                x-on:mouseleave="pause()"
+                x-on:focusin="play()"
+                x-on:focusout="pause()"
+                tabindex="0"
+                role="img"
+                x-bind:aria-label="attachmentPreviewName || 'Attachment preview'"
             >
-                <div
-                    class="tl-loading-img__skeleton"
-                    x-show="!loaded"
+                <div class="tm-animated-cover__fallback" aria-hidden="true"></div>
+                <canvas
+                    x-ref="poster"
+                    class="tm-animated-cover__poster"
+                    x-bind:class="{ 'is-ready': posterReady }"
                     aria-hidden="true"
-                ></div>
+                ></canvas>
                 <img
-                    class="tl-loading-img__media exercise-attachment-preview-modal__image"
-                    x-bind:class="{ 'is-loaded': loaded }"
-                    x-bind:src="attachmentPreviewUrl"
-                    x-bind:alt="attachmentPreviewName || 'Attachment preview'"
+                    x-ref="live"
+                    class="tm-animated-cover__live"
+                    alt=""
                     decoding="async"
-                    x-on:load="loaded = true"
-                    x-on:error="loaded = true"
-                    x-init="if ($el.complete && $el.naturalWidth > 0) { loaded = true }"
+                    draggable="false"
                 />
+                <p class="exercise-attachment-preview-modal__hover-hint" aria-hidden="true">Hover to play</p>
             </div>
         </template>
         <template x-if="attachmentPreviewOpen && !attachmentPreviewIsImage">

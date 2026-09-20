@@ -73,10 +73,23 @@
                                     ])
                                     wire:key="exercise-document-{{ $document['id'] }}"
                                 >
-                                    <button
-                                        type="button"
+                                    <div
+                                        role="button"
+                                        tabindex="0"
                                         class="exercise-details-gallery__hit"
                                         x-on:click="openAttachmentPreview({
+                                            url: @js($document['url']),
+                                            name: @js($fileName),
+                                            meta: @js($metaLine),
+                                            isImage: @js($isImage),
+                                        })"
+                                        x-on:keydown.enter.prevent="openAttachmentPreview({
+                                            url: @js($document['url']),
+                                            name: @js($fileName),
+                                            meta: @js($metaLine),
+                                            isImage: @js($isImage),
+                                        })"
+                                        x-on:keydown.space.prevent="openAttachmentPreview({
                                             url: @js($document['url']),
                                             name: @js($fileName),
                                             meta: @js($metaLine),
@@ -93,12 +106,10 @@
                                             ])
                                         >
                                             @if ($isImage)
-                                                <x-loading.image
-                                                    wrapper-class="exercise-details-gallery__image-wrap"
-                                                    class="exercise-details-gallery__image"
+                                                <x-ui.animated-cover
+                                                    class="exercise-details-gallery__image-wrap"
                                                     :src="$document['url']"
-                                                    :alt="$fileName"
-                                                    loading="lazy"
+                                                    :alt-expr="\Illuminate\Support\Js::from($fileName)"
                                                 />
                                             @else
                                                 <div class="exercise-details-gallery__file-panel" aria-hidden="true">
@@ -122,7 +133,7 @@
                                                 <span class="exercise-details-gallery__meta-line">{{ $metaLine }}</span>
                                             @endif
                                         </div>
-                                    </button>
+                                    </div>
                                     @if ($canEdit)
                                         <button
                                             type="button"

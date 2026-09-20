@@ -51,6 +51,6 @@ class DeleteExerciseAction
             ['exercise_id' => $id],
         );
 
-        AdminExerciseLibraryStatsCache::forget();
+        AdminExerciseLibraryStatsCache::forgetUnlessImportBusy();
     }
 }

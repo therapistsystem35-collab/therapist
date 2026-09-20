@@ -209,6 +209,82 @@ class ExerciseRepository
      *
      * @return Collection<int, Exercise>
      */
+    /**
+     * Ids eligible for admin library wipe (not linked to session exercises).
+     *
+     * @param  'active'|'inactive'|null  $activeStatus
+     * @return list<int>
+     */
+    public function idsForAdminWipe(
+        bool $wipeAll = false,
+        ?string $activeStatus = null,
+        ?string $bodyArea = null,
+        ?string $targetMuscle = null,
+    ): array {
+        $builder = Exercise::query()
+            ->select(['id'])
+            ->whereDoesntHave('sessionExercises');
+
+        if (! $wipeAll) {
+            if ($activeStatus === 'active') {
+                $builder->where('is_active', true);
+            } elseif ($activeStatus === 'inactive') {
+                $builder->where('is_active', false);
+            }
+
+            $bodyArea = trim((string) $bodyArea);
+            if ($bodyArea !== '') {
+                $builder->where('body_area', $bodyArea);
+            }
+
+            $targetMuscle = trim((string) $targetMuscle);
+            if ($targetMuscle !== '') {
+                $builder->where('target_munscle', $targetMuscle);
+            }
+        }
+
+        /** @var list<int> $ids */
+        $ids = $builder
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        return $ids;
+    }
+
+    /**
+     * Bounded name search for admin wipe-by-name picker.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function searchForAdminWipePicker(string $search = '', int $limit = 40): array
+    {
+        $limit = max(1, min(100, $limit));
+        $search = trim($search);
+
+        $builder = Exercise::query()
+            ->select(['id', 'name'])
+            ->whereDoesntHave('sessionExercises')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit($limit);
+
+        if (strlen($search) >= 2) {
+            $builder->where('name', 'ilike', '%'.$search.'%');
+        }
+
+        return $builder
+            ->get()
+            ->map(static fn (Exercise $exercise): array => [
+                'id' => (int) $exercise->id,
+                'name' => (string) $exercise->name,
+            ])
+            ->values()
+            ->all();
+    }
+
     public function listForPhysioTherapistPinAware(int $therapistUserId): Collection
     {
         $builder = $this->physioLibraryBaseQuery($therapistUserId)

@@ -340,12 +340,13 @@ html[data-theme='dark'] .tl-stat-skeleton-card {
     background-size: 200% 100%;
 }
 
+/* Keep media at opacity 1 always — Chromium freezes animated WebP/GIF when
+   the bitmap first paints at opacity 0 (fade-in), until a later repaint/hover. */
 .tl-loading-img__media {
     display: block;
     width: 100%;
     height: 100%;
-    opacity: 0;
-    transition: opacity 0.2s ease;
+    opacity: 1;
 }
 
 .tl-loading-img__media.is-loaded {

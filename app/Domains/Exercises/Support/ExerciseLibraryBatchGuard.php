@@ -23,10 +23,16 @@ final class ExerciseLibraryBatchGuard
         return 'exercise-library-images-backfill-'.$adminUserId;
     }
 
+    public static function wipeName(int $adminUserId): string
+    {
+        return 'exercise-library-wipe-'.$adminUserId;
+    }
+
     public static function isLibraryBatchName(string $name): bool
     {
         return str_starts_with($name, 'exercise-library-import-')
-            || str_starts_with($name, 'exercise-library-images-backfill-');
+            || str_starts_with($name, 'exercise-library-images-backfill-')
+            || str_starts_with($name, 'exercise-library-wipe-');
     }
 
     /**
@@ -36,7 +42,8 @@ final class ExerciseLibraryBatchGuard
     {
         $query->where(function ($inner): void {
             $inner->where('name', 'like', 'exercise-library-import-%')
-                ->orWhere('name', 'like', 'exercise-library-images-backfill-%');
+                ->orWhere('name', 'like', 'exercise-library-images-backfill-%')
+                ->orWhere('name', 'like', 'exercise-library-wipe-%');
         });
     }
 
@@ -64,7 +71,8 @@ final class ExerciseLibraryBatchGuard
             ->whereNull('finished_at')
             ->where(function ($query) use ($adminUserId): void {
                 $query->where('name', self::importName($adminUserId))
-                    ->orWhere('name', self::backfillName($adminUserId));
+                    ->orWhere('name', self::backfillName($adminUserId))
+                    ->orWhere('name', self::wipeName($adminUserId));
             })
             ->orderByDesc('created_at')
             ->first();

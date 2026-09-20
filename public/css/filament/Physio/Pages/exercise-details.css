@@ -867,6 +867,10 @@ html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__file-kind {
     justify-content: center;
     min-height: 12rem;
     padding: 0.75rem 1rem 1rem;
+    background: #f8fafc;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__body {
     background: #0f172a;
 }
 
@@ -877,6 +881,29 @@ html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__file-kind {
     width: 100%;
     min-height: 12rem;
     height: auto;
+}
+
+.exercise-attachment-preview-modal__hover-hint {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 0.75rem;
+    margin: 0;
+    padding: 0.25rem 0.6rem;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 120ms ease;
+}
+
+.tm-animated-cover--contain.is-playing .exercise-attachment-preview-modal__hover-hint {
+    opacity: 0;
 }
 
 .exercise-attachment-preview-modal__image-wrap .tl-loading-img__skeleton {
