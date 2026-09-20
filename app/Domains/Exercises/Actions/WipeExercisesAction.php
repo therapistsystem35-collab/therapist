@@ -74,7 +74,7 @@ final class WipeExercisesAction
         $batch = Bus::batch($jobs)
             ->name(ExerciseLibraryBatchGuard::wipeName($adminUserId))
             ->allowFailures()
-            ->finally(function (Batch $batch) use ($adminUserId): void {
+            ->finally(function (Batch $batch): void {
                 try {
                     AdminExerciseLibraryStatsCache::endImportBusy();
                 } catch (Throwable $e) {
