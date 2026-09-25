@@ -74,6 +74,10 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
+      BROADCAST_CONNECTION: reverb
+      REVERB_BROADCAST_HOST: reverb
+      REVERB_BROADCAST_PORT: 8080
+      REVERB_BROADCAST_SCHEME: http
 
   scheduler:
     volumes:
@@ -101,6 +105,28 @@ services:
       SESSION_DRIVER: redis
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
+      QUEUE_CONNECTION: redis
+
+  reverb:
+    volumes:
+      - .:/var/www/html
+    env_file:
+      - .env
+    ports:
+      # Host 6001 — local nginx already binds APP_PORT (default 8080).
+      - "${REVERB_HOST_PORT:-6001}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
+    environment:
+      APP_ENV: "${APP_ENV:-local}"
+      APP_KEY: "${APP_KEY}"
+      REDIS_HOST: redis.
+      BROADCAST_CONNECTION: reverb
+      REVERB_SERVER_HOST: 0.0.0.0
+      REVERB_SERVER_PORT: 8080
       QUEUE_CONNECTION: redis
 
 

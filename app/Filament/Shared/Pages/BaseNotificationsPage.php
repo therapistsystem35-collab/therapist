@@ -12,6 +12,7 @@ use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 
 abstract class BaseNotificationsPage extends Page
 {
@@ -258,6 +259,16 @@ abstract class BaseNotificationsPage extends Page
     private function refreshSidebarBadge(): void
     {
         $this->dispatch('refresh-sidebar');
+    }
+
+    /**
+     * Realtime inbox push (Echo → Livewire) — refetch list/counts without full reload.
+     */
+    #[On('notification-inbox-updated')]
+    public function onNotificationInboxUpdated(): void
+    {
+        $this->refreshNotificationState();
+        $this->refreshSidebarBadge();
     }
 
     /**

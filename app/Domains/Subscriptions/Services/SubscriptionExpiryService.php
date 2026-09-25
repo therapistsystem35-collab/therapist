@@ -12,7 +12,7 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
@@ -45,7 +45,7 @@ final class SubscriptionExpiryService
 
     public function __construct(
         private readonly TherapistSubscriptionAssignmentService $assignmentService,
-        private readonly NotificationRepository $notificationRepository,
+        private readonly NotificationService $notificationService,
         private readonly SubscriptionRepository $subscriptionRepository,
         private readonly AuditLogService $auditLogService,
         private readonly FeatureAccessService $featureAccessService,
@@ -192,7 +192,7 @@ final class SubscriptionExpiryService
 
             $messages = $this->buildGraceMessages($expiryDate, $therapistName);
 
-            $this->notificationRepository->create(new CreateNotificationData(
+            $this->notificationService->create(new CreateNotificationData(
                 type: SystemNotificationType::SUB_RENEWAL_GRACE,
                 toUserId: (int) $user->id,
                 fromUserId: $adminUserId,
@@ -201,7 +201,7 @@ final class SubscriptionExpiryService
             ));
 
             if (! $this->adminGraceNotificationAlreadySentToday($adminUserId, $messages['admin']['message'])) {
-                $this->notificationRepository->create(new CreateNotificationData(
+                $this->notificationService->create(new CreateNotificationData(
                     type: SystemNotificationType::SUB_RENEWAL_GRACE,
                     toUserId: $adminUserId,
                     fromUserId: $adminUserId,

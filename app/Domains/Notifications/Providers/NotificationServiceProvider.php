@@ -14,4 +14,9 @@ final class NotificationServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationRouter::class);
 
     }
+
+    public function boot(): void
+    {
+        //
+    }
 }

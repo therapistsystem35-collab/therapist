@@ -101,6 +101,22 @@ services:
     networks:
       - therapist
 
+  reverb:
+    image: therapist-system-app:latest
+    restart: unless-stopped
+    working_dir: /var/www/html
+    env_file:
+      - .env.production
+    # WebSocket server for in-app notification inbox (Filament Echo).
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    depends_on:
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
+    networks:
+      - therapist
+
 
 networks:
   therapist:

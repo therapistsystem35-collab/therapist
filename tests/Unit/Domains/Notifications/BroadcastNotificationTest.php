@@ -7,6 +7,7 @@ use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Notifications\Events\NotificationInboxUpdated;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
@@ -15,6 +16,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
@@ -184,7 +186,19 @@ it('rejects non-admin actors', function (): void {
     )))->toThrow(AuthorizationException::class);
 });
 
+it('rejects audiences over the max recipient cap', function (): void {
+    expect(fn () => BroadcastNotificationAction::rejectOversizedAudience(
+        BroadcastNotificationAction::MAX_RECIPIENTS_PER_BROADCAST + 1,
+    ))->toThrow(InvalidArgumentException::class, 'maximum');
+
+    expect(fn () => BroadcastNotificationAction::rejectOversizedAudience(
+        BroadcastNotificationAction::MAX_RECIPIENTS_PER_BROADCAST,
+    ))->not->toThrow(InvalidArgumentException::class);
+});
+
 it('audits then dispatches with resolved recipient ids', function (): void {
+    Event::fake([NotificationInboxUpdated::class]);
+
     $admin = User::factory()->admin()->create();
     $therapistA = User::factory()->therapist()->create(['is_active' => true]);
     $therapistB = User::factory()->therapist()->create(['is_active' => true]);
@@ -204,6 +218,8 @@ it('audits then dispatches with resolved recipient ids', function (): void {
             (int) $therapistA->id,
             (int) $therapistB->id,
         ]);
+
+    Event::assertNotDispatched(NotificationInboxUpdated::class);
 
     $audit = AuditLog::query()->where('action', 'admin.broadcast_notification_sent')->sole();
     expect($audit->user_id)->toBe((int) $admin->id)

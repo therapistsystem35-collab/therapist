@@ -8,6 +8,8 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Notifications\Support\NotificationInboxRealtime;
 use App\Domains\Notifications\Support\NotificationUnreadCountCache;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,7 +35,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 60;
+    public int $timeout = 120;
 
     /**
      * @param  list<int>  $recipientUserIds
@@ -45,8 +47,11 @@ final class BroadcastNotificationsJob implements ShouldQueue
         public readonly array $recipientUserIds,
     ) {}
 
-    public function handle(NotificationRepository $notificationRepository): void
-    {
+    public function handle(
+        NotificationRepository $notificationRepository,
+        NotificationService $notificationService,
+        NotificationInboxRealtime $inboxRealtime,
+    ): void {
         $recipientUserIds = collect($this->recipientUserIds)
             ->map(static fn (mixed $id): int => (int) $id)
             ->filter(static fn (int $id): bool => $id > 0)
@@ -66,6 +71,13 @@ final class BroadcastNotificationsJob implements ShouldQueue
                 $recipientUserIds,
             );
             NotificationUnreadCountCache::forgetMany($recipientUserIds);
+
+            $inboxRealtime->publishCreatedForRecipients(
+                $recipientUserIds,
+                $this->title,
+                $this->message,
+                SystemNotificationType::AdminBroadcast->value,
+            );
 
             return;
         } catch (Throwable $exception) {
@@ -88,7 +100,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
         foreach ($recipientUserIds as $toUserId) {
             try {
-                $notificationRepository->create(new CreateNotificationData(
+                $notificationService->create(new CreateNotificationData(
                     type: SystemNotificationType::AdminBroadcast,
                     toUserId: $toUserId,
                     fromUserId: $this->fromUserId,
@@ -98,7 +110,6 @@ final class BroadcastNotificationsJob implements ShouldQueue
                         'source' => 'admin_broadcast',
                     ],
                 ));
-                NotificationUnreadCountCache::forget($toUserId);
             } catch (Throwable $exception) {
                 // Continue the loop: one bad recipient must not abort delivery to
                 // the remaining audience. Ids only — never title/body on error channels.

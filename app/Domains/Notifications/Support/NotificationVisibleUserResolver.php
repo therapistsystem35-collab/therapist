@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\PatientPortal\Services;
+namespace App\Domains\Notifications\Support;
 
 use App\Domains\Patients\Models\GuardianPatient;
 
+/**
+ * Resolves which user ids' inbox rows a listening user may see
+ * (self + active wards for guardians).
+ */
 final class NotificationVisibleUserResolver
 {
     /**
