@@ -4,29 +4,68 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
 use App\Domains\Patients\Models\SurgicalHistory;
-use App\Domains\Patients\Repositories\Concerns\PatientOwnedCrud;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
-/**
- * @phpstan-use PatientOwnedCrud<SurgicalHistory>
- */
-class SurgicalHistoryRepository
+class SurgicalHistoryRepository implements ISurgicalHistoryRepository
 {
-    /** @use PatientOwnedCrud<SurgicalHistory> */
-    use PatientOwnedCrud;
-
-    protected function modelClass(): string
+    public function listForPatient(int $patientUserId): Collection
     {
-        return SurgicalHistory::class;
+        return SurgicalHistory::query()
+            ->where('user_id', $patientUserId)
+            ->orderBy('surgery_date')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function countForPatient(int $patientUserId): int
+    {
+        return SurgicalHistory::query()
+            ->where('user_id', $patientUserId)
+            ->count();
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        $safePage = max(1, $page);
+        $safePerPage = max(1, $perPage);
+        $offset = ($safePage - 1) * $safePerPage;
+
+        return SurgicalHistory::query()
+            ->where('user_id', $patientUserId)
+            ->orderBy('surgery_date')
+            ->orderBy('id')
+            ->offset($offset)
+            ->limit($safePerPage)
+            ->get();
+    }
+
+    public function findById(int $id): ?SurgicalHistory
+    {
+        return SurgicalHistory::query()->find($id);
     }
 
     /**
-     * @param  Builder<SurgicalHistory>  $query
-     * @return Builder<SurgicalHistory>
+     * @param  array<string, mixed>  $attributes
      */
-    protected function applyDefaultOrder(Builder $query): Builder
+    public function create(array $attributes): SurgicalHistory
     {
-        return $query->orderBy('surgery_date')->orderBy('id');
+        return SurgicalHistory::query()->create($attributes);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function update(SurgicalHistory $surgicalHistory, array $attributes): SurgicalHistory
+    {
+        $surgicalHistory->update($attributes);
+
+        return $surgicalHistory->fresh() ?? $surgicalHistory;
+    }
+
+    public function delete(SurgicalHistory $surgicalHistory): void
+    {
+        $surgicalHistory->delete();
     }
 }

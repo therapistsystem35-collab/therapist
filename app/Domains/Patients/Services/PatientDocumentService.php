@@ -6,17 +6,18 @@ namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
+use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
+use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Patients\Repositories\PatientDocumentRepository;
+use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 
-class PatientDocumentService
+class PatientDocumentService implements IPatientDocumentService
 {
     public function __construct(
-        private readonly PatientDocumentRepository $patientDocumentRepository,
+        private readonly IPatientDocumentRepository $patientDocumentRepository,
     ) {}
 
     public function listForPatient(int $patientUserId): Collection
@@ -27,14 +28,6 @@ class PatientDocumentService
     public function countForPatient(int $patientUserId): int
     {
         return $this->patientDocumentRepository->countForPatient($patientUserId);
-    }
-
-    /**
-     * @param  list<int>  $userIds
-     */
-    public function countForUserIds(array $userIds): int
-    {
-        return $this->patientDocumentRepository->countForUserIds($userIds);
     }
 
     public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection

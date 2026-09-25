@@ -8,11 +8,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Support\AppointmentBookingComposer;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use Illuminate\Support\Carbon;
 
 /**
  * View payload for the shared appointment detail overlay.
@@ -30,24 +28,13 @@ final class AppointmentDetailPayload
         AppointmentSchedule $appointment,
         ?string $patientName = null,
         ?string $patientPhone = null,
-        ?string $currentPracticeTimezone = null,
     ): array {
         $timeHHMM = substr((string) $appointment->time, 0, 5);
-        $clock = AppointmentBookingComposer::fieldsFromTime24($timeHHMM);
+        $clock = self::splitTime12($timeHHMM);
         $phone = $patientPhone ?? $appointment->patient?->user?->phone;
         $patientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $isGuest = filled($appointment->guest_patient_name);
         $displayName = self::displayName($appointment, $patientName);
-        $capturedTimezone = self::capturedTimezone($appointment);
-        $practiceTimezone = $currentPracticeTimezone ?? self::resolvePracticeTimezone($appointment);
-        $timezoneFriendlyName = TherapistTimezone::label($capturedTimezone);
-        $timezoneMismatchNote = $capturedTimezone !== $practiceTimezone
-            ? sprintf(
-                'Booked in %s — your practice is now set to %s.',
-                $timezoneFriendlyName,
-                TherapistTimezone::label($practiceTimezone),
-            )
-            : null;
 
         return [
             'id' => (int) $appointment->id,
@@ -61,12 +48,7 @@ final class AppointmentDetailPayload
             'timeHour' => $clock['hour'],
             'timeMinute' => $clock['minute'],
             'timePeriod' => $clock['period'],
-            'timeLabel' => TherapistTimezone::formatTime($appointment),
-            'timezoneAbbreviation' => TherapistTimezone::abbreviationForAppointment($appointment),
-            'timezoneLabel' => TherapistTimezone::caption($appointment),
-            'timezoneIana' => $capturedTimezone,
-            'timezoneFriendlyName' => $timezoneFriendlyName,
-            'timezoneMismatchNote' => $timezoneMismatchNote,
+            'timeLabel' => Carbon::parse($timeHHMM)->format('g:i A'),
             'durationMinutes' => (int) $appointment->duration,
             'type' => $appointment->type->value,
             'typeLabel' => $appointment->type->label(),
@@ -91,29 +73,26 @@ final class AppointmentDetailPayload
         ];
     }
 
-    private static function capturedTimezone(AppointmentSchedule $appointment): string
+    /**
+     * @return array{hour: string, minute: string, period: string}
+     */
+    private static function splitTime12(string $timeHHMM): array
     {
-        $timezone = trim((string) ($appointment->timezone ?? ''));
+        $parts = explode(':', substr($timeHHMM, 0, 5));
+        $hour = isset($parts[0]) ? (int) $parts[0] : 9;
+        $minute = isset($parts[1]) ? (int) $parts[1] : 0;
+        $period = $hour >= 12 ? 'PM' : 'AM';
+        $hour12 = $hour % 12;
 
-        return $timezone !== '' ? $timezone : TherapistTimezone::DEFAULT;
-    }
-
-    private static function resolvePracticeTimezone(AppointmentSchedule $appointment): string
-    {
-        if ($appointment->relationLoaded('therapist')) {
-            $profile = $appointment->therapist?->therapistProfile;
-
-            if ($profile instanceof TherapistProfile) {
-                return TherapistTimezone::current($profile);
-            }
+        if ($hour12 === 0) {
+            $hour12 = 12;
         }
 
-        $appointment->loadMissing('therapist.therapistProfile');
-        $profile = $appointment->therapist?->therapistProfile;
-
-        return $profile instanceof TherapistProfile
-            ? TherapistTimezone::current($profile)
-            : TherapistTimezone::DEFAULT;
+        return [
+            'hour' => (string) $hour12,
+            'minute' => str_pad((string) $minute, 2, '0', STR_PAD_LEFT),
+            'period' => $period,
+        ];
     }
 
     private static function displayName(AppointmentSchedule $appointment, ?string $patientName): string

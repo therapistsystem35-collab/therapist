@@ -5,22 +5,22 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
-use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientService;
+use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Support\NameCasing;
-use App\Domains\Users\Support\PhoneNumberRules;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class CreatePatientAction
 {
     public function __construct(
-        private readonly PatientService $patientService,
-        private readonly NotificationService $notificationService,
+        private readonly IPatientService $patientService,
+        private readonly INotificationService $notificationService,
     ) {}
 
     public function execute(
@@ -93,7 +93,7 @@ class CreatePatientAction
         $this->notificationService->notify(new PatientCreated(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: $patient?->fullName() ?? '',
+            patientName: $patient->fullName(),
         ));
     }
 

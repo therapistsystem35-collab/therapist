@@ -4,27 +4,26 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Actions;
 
-use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\DTOs\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Repositories\NotificationRepository;
+use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Support\ReferralGiftSupport;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 
 final class GrantReferralGiftToTherapistAction
 {
     public function __construct(
-        private readonly TherapistSubscriptionAssignmentService $assignManualDaysAction,
-        private readonly NotificationRepository $notificationRepository,
-        private readonly TherapistRepository $therapistRepository,
+        private readonly AssignManualDaysToTherapistAction $assignManualDaysAction,
+        private readonly INotificationRepository $notificationRepository,
+        private readonly ITherapistRepository $therapistRepository,
     ) {}
 
     public function execute(GrantReferralGiftData $data): Subscription
     {
-        $subscription = $this->assignManualDaysAction->assignManualDays(new AssignManualDaysSubscriptionData(
+        $subscription = $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
             therapistProfileId: $data->therapistProfileId,
             therapistUserId: $data->therapistUserId,
             days: ReferralGiftSupport::giftDays(),

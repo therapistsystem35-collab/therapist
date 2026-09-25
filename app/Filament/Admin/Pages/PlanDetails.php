@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\Subscriptions\Actions\CreateDiscountSubscriptionPlanAction;
+use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
+use App\Domains\Subscriptions\Actions\UpdateDiscountSubscriptionPlanStatusAction;
+use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateDiscountSubscriptionPlanDTO;
+use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
+use App\Domains\Subscriptions\DTO\UpdateDiscountStatusDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -69,18 +73,30 @@ class PlanDetails extends Page
 
     public string $discountStatusFilter = 'all';
 
-    protected SubscriptionPlanService $planService;
+    protected UpdateSubscriptionPlanAction $updatePlanAction;
 
-    protected SubscriptionPlanRepository $planRepository;
+    protected DeleteSubscriptionPlanAction $deletePlanAction;
 
-    protected DiscountSubscriptionPlanRepository $discountRepository;
+    protected CreateDiscountSubscriptionPlanAction $createDiscountAction;
+
+    protected UpdateDiscountSubscriptionPlanStatusAction $toggleDiscountStatusAction;
+
+    protected ISubscriptionPlanRepository $planRepository;
+
+    protected IDiscountSubscriptionPlanRepository $discountRepository;
 
     public function boot(
-        SubscriptionPlanService $planService,
-        SubscriptionPlanRepository $planRepository,
-        DiscountSubscriptionPlanRepository $discountRepository,
+        UpdateSubscriptionPlanAction $updatePlanAction,
+        DeleteSubscriptionPlanAction $deletePlanAction,
+        CreateDiscountSubscriptionPlanAction $createDiscountAction,
+        UpdateDiscountSubscriptionPlanStatusAction $toggleDiscountStatusAction,
+        ISubscriptionPlanRepository $planRepository,
+        IDiscountSubscriptionPlanRepository $discountRepository,
     ): void {
-        $this->planService = $planService;
+        $this->updatePlanAction = $updatePlanAction;
+        $this->deletePlanAction = $deletePlanAction;
+        $this->createDiscountAction = $createDiscountAction;
+        $this->toggleDiscountStatusAction = $toggleDiscountStatusAction;
         $this->planRepository = $planRepository;
         $this->discountRepository = $discountRepository;
     }
@@ -93,7 +109,7 @@ class PlanDetails extends Page
             abort(404);
         }
 
-        $plan = $this->planRepository->find($planId);
+        $plan = SubscriptionPlan::query()->find($planId);
 
         if ($plan === null) {
             abort(404);
@@ -129,7 +145,13 @@ class PlanDetails extends Page
 
     public function planForDisplay(): SubscriptionPlan
     {
-        return $this->planRepository->findForDisplay($this->planId);
+        return SubscriptionPlan::query()
+            ->with([
+                'subscriptions' => static fn ($query) => $query
+                    ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
+                    ->orderByDesc('id'),
+            ])
+            ->findOrFail($this->planId);
     }
 
     /**
@@ -212,7 +234,7 @@ class PlanDetails extends Page
         $this->authorize('update', $plan);
 
         $this->editingPlanId = (int) $plan->id;
-        $this->editData = SubscriptionPlanFormMapper::planToEditFormData($plan);
+        $this->editData = SubscriptionPlans::planToEditFormData($plan);
 
         $this->resetErrorBag();
     }
@@ -266,7 +288,7 @@ class PlanDetails extends Page
 
         $this->authorize('update', $plan);
 
-        $this->editData = SubscriptionPlanFormMapper::normalizeDurationDaysFields($this->editData);
+        $this->editData = SubscriptionPlans::normalizeDurationDaysFields($this->editData);
 
         try {
             $this->validate($this->editOnlyRules());
@@ -275,9 +297,9 @@ class PlanDetails extends Page
             throw $e;
         }
 
-        $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlanFormMapper::normalizeStorageFields($this->editData));
+        $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlans::normalizeStorageFields($this->editData));
 
-        $this->planService->updatePlan($this->editingPlanId, $dto);
+        $this->updatePlanAction->execute($this->editingPlanId, $dto);
 
         $this->editingPlanId = null;
         $this->resetEditData();
@@ -299,7 +321,7 @@ class PlanDetails extends Page
         $this->authorize('delete', $plan);
 
         try {
-            $this->planService->deletePlan($this->planId);
+            $this->deletePlanAction->execute(new DeleteSubscriptionPlanDTO(planId: $this->planId));
         } catch (SubscriptionPlanCannotBeDeleted $e) {
             Notification::make()
                 ->title($e->getMessage())
@@ -321,7 +343,7 @@ class PlanDetails extends Page
 
     protected function rules(): array
     {
-        $c = SubscriptionPlanFormMapper::planFieldConstraints();
+        $c = SubscriptionPlans::planFieldConstraints();
         $editingId = $this->planId;
 
         $shared = [
@@ -333,7 +355,7 @@ class PlanDetails extends Page
             'is_active' => ['boolean'],
         ];
 
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
             $shared[$field] = ['boolean'];
         }
 
@@ -353,7 +375,7 @@ class PlanDetails extends Page
             }
         };
 
-        return array_merge($rules, SubscriptionPlanFormMapper::durationDaysRulesFor('editData'), $this->discountRules());
+        return array_merge($rules, SubscriptionPlans::durationDaysRulesFor('editData'), $this->discountRules());
     }
 
     /**
@@ -377,7 +399,7 @@ class PlanDetails extends Page
             'createDiscountData.expiry_date' => ['nullable', 'date', 'after:today'],
         ];
 
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
             $rules['createDiscountData.'.$field] = ['boolean'];
         }
 
@@ -426,7 +448,7 @@ class PlanDetails extends Page
             'createDiscountData.expiry_date.after' => 'The expiry date must be in the future.',
             'createDiscountData.billing_periods.required' => 'Select at least one billing period for this discount.',
             'createDiscountData.is_active.active_exists' => 'This plan already has an active discount. Deactivate it before creating a new one.',
-        ] + SubscriptionPlanFormMapper::durationDaysMessagesFor('editData');
+        ] + SubscriptionPlans::durationDaysMessagesFor('editData');
     }
 
     private function formatMoney(float $amount): string
@@ -450,7 +472,7 @@ class PlanDetails extends Page
             'is_active' => 'active flag',
         ];
 
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
             $labels[$field] = str_replace('_', ' ', $field);
         }
 
@@ -465,7 +487,7 @@ class PlanDetails extends Page
         $out['createDiscountData.discount_value'] = 'discount value';
         $out['createDiscountData.expiry_date'] = 'expiry date';
         $out['createDiscountData.is_active'] = 'active flag';
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
             $out['createDiscountData.'.$field] = str_replace('_', ' ', $field);
         }
 
@@ -520,7 +542,7 @@ class PlanDetails extends Page
             'max_storage_gb' => 0,
             'desc' => '',
             'is_active' => true,
-        ], SubscriptionPlanFormMapper::billingPeriodDefaults(), SubscriptionPlanFormMapper::durationDaysFieldDefaults());
+        ], SubscriptionPlans::billingPeriodDefaults(), SubscriptionPlans::durationDaysFieldDefaults());
     }
 
     public function createDiscount(): void
@@ -554,7 +576,7 @@ class PlanDetails extends Page
             ['subscription_plan_id' => $this->planId],
         ));
 
-        $this->discountRepository->create($dto->toArray());
+        $this->createDiscountAction->execute($dto);
 
         $this->resetCreateDiscountData();
         $this->resetPage();
@@ -610,7 +632,10 @@ class PlanDetails extends Page
             return;
         }
 
-        $this->discountRepository->update($discount, ['is_active' => $isActive]);
+        $this->toggleDiscountStatusAction->execute(new UpdateDiscountStatusDTO(
+            discountId: $discountId,
+            isActive: $isActive,
+        ));
 
         $this->dispatch('close-toggle-discount-modal');
 
@@ -631,7 +656,7 @@ class PlanDetails extends Page
      */
     private function hasAnyBillingPeriod(array $data): bool
     {
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (SubscriptionPlans::billingPeriodFieldNames() as $field) {
             if ((bool) ($data[$field] ?? false)) {
                 return true;
             }
@@ -647,6 +672,6 @@ class PlanDetails extends Page
             'discount_value' => '',
             'is_active' => true,
             'expiry_date' => '',
-        ], SubscriptionPlanFormMapper::billingPeriodDefaults());
+        ], SubscriptionPlans::billingPeriodDefaults());
     }
 }

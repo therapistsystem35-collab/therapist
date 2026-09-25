@@ -4,28 +4,27 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
-use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
-use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
+use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\Interface\Services\IPatientIdentityService;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
-use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Support\NationalityHelper;
-use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Services\UserService;
-use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PersonNameRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -97,8 +96,20 @@ class Profile extends Page
     #[Computed]
     public function visiblePatients(): Collection
     {
-        return app(PatientPortalService::class)
-            ->listVisiblePatientsForViewer((int) auth()->id());
+        $userId = (int) auth()->id();
+
+        $guardianPatientIds = GuardianPatient::query()
+            ->active()
+            ->where('guardian_user_id', $userId)
+            ->pluck('patient_id');
+
+        return Patient::query()
+            ->with(['therapist.therapistProfile', 'user'])
+            ->where(function ($q) use ($userId, $guardianPatientIds): void {
+                $q->where('user_id', $userId)
+                    ->orWhereIn('id', $guardianPatientIds);
+            })
+            ->get();
     }
 
     /**
@@ -176,8 +187,11 @@ class Profile extends Page
             return null;
         }
 
-        return app(PatientPortalService::class)
-            ->findActiveGuardianLink((int) auth()->id(), (int) $patient->id);
+        return GuardianPatient::query()
+            ->active()
+            ->where('guardian_user_id', (int) auth()->id())
+            ->where('patient_id', $patient->id)
+            ->first();
     }
 
     #[Computed]
@@ -223,11 +237,6 @@ class Profile extends Page
         $link = $this->currentGuardianLink;
         abort_unless($link !== null, 403);
         abort_unless($this->canEndGuardianAccess, 403);
-
-        $targetPatient = $this->selectedPatient;
-        if ($targetPatient !== null) {
-            $this->authorize('update', $targetPatient);
-        }
 
         $patientPhone = app(PhoneE164Normalizer::class)->formatOrBlank($this->phone) ?? '';
 
@@ -276,19 +285,14 @@ class Profile extends Page
             abort(404);
         }
 
-        $this->authorize('update', $targetPatient);
-
         $targetUserId = (int) $targetUser->id;
 
         $this->phone = app(PhoneE164Normalizer::class)->formatOrBlank($this->phone) ?? '';
 
         $this->validate(
             array_merge(
-                UpdatePhysioPatientProfileRules::patientPortalIdentityRules(
-                    $targetUserId,
-                    ! $this->isEditingAsGuardian,
-                ),
-                UpdatePhysioPatientProfileRules::patientPortalContactRules(),
+                $this->profileValidationRules($targetUserId, ! $this->isEditingAsGuardian),
+                UpdatePhysioPatientProfileRequest::patientPortalContactRules(),
             ),
             $this->profileValidationMessages(),
         );
@@ -307,7 +311,7 @@ class Profile extends Page
         $actorUserId = (int) auth()->id();
         $oldPhone = trim((string) ($targetUser->phone ?? ''));
         $needsPhoneTransfer = $identityData->phone !== null
-            && app(PatientIdentityService::class)->requiresGuardianPhoneTransferConfirmation(
+            && app(IPatientIdentityService::class)->requiresGuardianPhoneTransferConfirmation(
                 $targetUser,
                 $actorUserId,
                 $oldPhone !== '' ? $oldPhone : null,
@@ -375,15 +379,14 @@ class Profile extends Page
     {
         abort_unless($this->showPasswordSection, 403);
 
-        /** @var User $user */
-        $user = auth()->user();
-        $this->authorize('updatePassword', $user);
-
         $this->validate([
             'currentPassword' => ['required', 'string'],
             'newPassword' => ['required', 'string', Password::min(8)],
             'newPasswordConfirmation' => ['required', 'string', 'same:newPassword'],
         ]);
+
+        /** @var User $user */
+        $user = auth()->user();
 
         if (! Hash::check($this->currentPassword, $user->password)) {
             $this->addError('currentPassword', 'The current password is incorrect.');
@@ -391,13 +394,9 @@ class Profile extends Page
             return;
         }
 
-        app(UserService::class)->updatePassword(
-            $user,
-            UpdateAuthenticatedUserPasswordDTO::fromArray([
-                'password' => $this->newPassword,
-                'confirm_password' => $this->newPasswordConfirmation,
-            ]),
-        );
+        $user->update([
+            'password' => $this->newPassword,
+        ]);
 
         $this->reset(['currentPassword', 'newPassword', 'newPasswordConfirmation']);
 
@@ -488,6 +487,34 @@ class Profile extends Page
         ]);
     }
 
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function profileValidationRules(int $targetUserId, bool $phoneRequired = true): array
+    {
+        $phoneRules = $phoneRequired
+            ? PhoneNumberRules::required()
+            : PhoneNumberRules::optional();
+
+        return [
+            'firstName' => PersonNameRules::required(),
+            'lastName' => PersonNameRules::required(),
+            'middleName' => PersonNameRules::optional(),
+            'dateOfBirth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'gender' => ['required', 'string', 'in:male,female'],
+            'phone' => $phoneRules,
+            'email' => [
+                'nullable',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($targetUserId),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     private function profileValidationMessages(): array
     {
         return [

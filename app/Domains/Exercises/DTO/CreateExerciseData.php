@@ -18,6 +18,5 @@ readonly class CreateExerciseData
         public ?int $userId = null,
         public bool $isActive = true,
         public bool $isDefault = false,
-        public ?int $sourceExerciseId = null,
     ) {}
 }

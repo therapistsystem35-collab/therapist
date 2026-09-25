@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Services;
 
-use App\Domains\Notifications\DTO\CreateNotificationData;
-use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
-use App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository;
-use App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository;
+use App\Domains\Notifications\DTOs\CreateNotificationData;
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -20,9 +20,9 @@ use Illuminate\Support\Carbon;
 final class AddonExpiryProcessingService
 {
     public function __construct(
-        private readonly TherapistAddonRepository $therapistAddonRepository,
-        private readonly AddonPaymentRepository $paymentRepository,
-        private readonly NotificationRepository $notificationRepository,
+        private readonly ITherapistAddonRepository $therapistAddonRepository,
+        private readonly IAddonPaymentRepository $paymentRepository,
+        private readonly INotificationRepository $notificationRepository,
     ) {}
 
     /**

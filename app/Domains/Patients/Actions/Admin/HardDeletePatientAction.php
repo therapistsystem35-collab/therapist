@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,14 +24,14 @@ use Illuminate\Support\Facades\DB;
  * relationship — not just the relationship the admin clicked into. There
  * is no relationship-scoped variant and no blocking guard; the admin
  * reviews a pre-delete summary instead (see
- * {@see PatientRelationshipGuardRepository::buildHardDeleteSummary()}). Never invoked from
+ * {@see IPatientRepository::buildHardDeleteSummary()}). Never invoked from
  * the therapist-facing unlink flow.
  */
 class HardDeletePatientAction
 {
     public function __construct(
-        private readonly PatientRelationshipGuardRepository $guardRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
         private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
@@ -69,7 +71,7 @@ class HardDeletePatientAction
                 ->lockForUpdate()
                 ->get();
 
-            $summary = $this->guardRepository->buildHardDeleteSummary($userId);
+            $summary = $this->patientRepository->buildHardDeleteSummary($userId);
 
             $this->auditLogService->log(
                 'patient.hard_deleted',
@@ -101,6 +103,7 @@ class HardDeletePatientAction
         });
 
         AdminPatientListCacheInvalidator::forget();
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
     }
 
     /**

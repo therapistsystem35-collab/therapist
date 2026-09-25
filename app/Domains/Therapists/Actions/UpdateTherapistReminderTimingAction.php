@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Actions\RearmTherapistUpcomingRemindersAction;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
-use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistReminderTimingAction
 {
     public function __construct(
-        private readonly TherapistRepository $therapistRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly ITherapistRepository $therapistRepository,
+        private readonly IAuditLogService $auditLogService,
+        private readonly RearmTherapistUpcomingRemindersAction $rearmUpcomingReminders,
     ) {}
 
     public function execute(UpdateTherapistReminderTimingData $data): TherapistProfile
@@ -71,10 +72,7 @@ final class UpdateTherapistReminderTimingAction
             ],
         );
 
-        event(new TherapistReminderTimingChanged(
-            therapistUserId: $data->therapistUserId,
-            actorId: $data->therapistUserId,
-        ));
+        $this->rearmUpcomingReminders->execute($data->therapistUserId, $data->therapistUserId);
 
         return $updated;
     }

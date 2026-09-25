@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Soft-deletes a patient user when they have no remaining active
@@ -18,8 +20,8 @@ use App\Domains\Users\Models\User;
 class CleanupOrphanedPatientUserAction
 {
     public function __construct(
-        private readonly PatientRelationshipGuardRepository $guardRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(int $userId, int $actorUserId): void
@@ -30,11 +32,11 @@ class CleanupOrphanedPatientUserAction
             return;
         }
 
-        if ($this->guardRepository->userHasActivePatientLinks($userId)) {
+        if ($this->patientRepository->userHasActivePatientLinks($userId)) {
             return;
         }
 
-        if ($this->guardRepository->userHasAnyRelationshipClinicalData($userId)) {
+        if ($this->patientRepository->userHasAnyRelationshipClinicalData($userId)) {
             return;
         }
 
@@ -55,6 +57,8 @@ class CleanupOrphanedPatientUserAction
             $identitySnapshot,
             ['reason' => 'no_remaining_patient_or_guardian_links'],
         );
+
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
     }
 
     private function userHasGuardianLinks(int $userId): bool

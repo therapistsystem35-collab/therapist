@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Livewire;
 
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -24,9 +24,9 @@ final class TherapistSubscriptionHistoryTable extends Component
 
     public string $subscriptionStatusFilter = 'all';
 
-    private SubscriptionRepository $subscriptionRepository;
+    private ISubscriptionRepository $subscriptionRepository;
 
-    public function boot(SubscriptionRepository $subscriptionRepository): void
+    public function boot(ISubscriptionRepository $subscriptionRepository): void
     {
         $this->subscriptionRepository = $subscriptionRepository;
     }

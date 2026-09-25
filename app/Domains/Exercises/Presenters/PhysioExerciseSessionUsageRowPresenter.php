@@ -34,7 +34,7 @@ final class PhysioExerciseSessionUsageRowPresenter
         $injury = $session?->injury;
         $patient = $injury?->user;
 
-        $patientName = $patient !== null ? trim($patient?->fullName() ?? '') : '';
+        $patientName = $patient !== null ? trim($patient->fullName()) : '';
         if ($patientName === '' && $injury?->user_id !== null) {
             $patientName = 'Patient #'.(int) $injury->user_id;
         }

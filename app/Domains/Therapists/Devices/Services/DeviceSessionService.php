@@ -7,20 +7,13 @@ namespace App\Domains\Therapists\Devices\Services;
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Therapists\Devices\DTO\DeviceSessionData;
-use App\Domains\Therapists\Devices\Repositories\DeviceSessionRepository;
+use App\Domains\Therapists\Devices\Interface\Repositories\IDeviceSessionRepository;
+use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
 
-/**
- * Therapist self-service device list/revoke presentation (Physio Settings).
- *
- * Owns UX DTOs and revoke-from-list rules only. Persistence, login max-device
- * enforcement, and session destruction live in Core/Auth — call
- * ClearStaleDeviceFingerprintSessionsAction / RevokeUserSessionsAction; never
- * duplicate that logic here.
- */
-final class DeviceSessionService
+final class DeviceSessionService implements IDeviceSessionService
 {
     public function __construct(
-        private readonly DeviceSessionRepository $repository,
+        private readonly IDeviceSessionRepository $repository,
         private readonly ClearStaleDeviceFingerprintSessionsAction $clearStaleSessions,
     ) {}
 

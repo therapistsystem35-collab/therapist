@@ -24,12 +24,4 @@ final readonly class PhysioPatientListFilterData
 
         return hash('xxh128', $payload);
     }
-
-    public function isDefault(): bool
-    {
-        return $this->search === null
-            && $this->caseStatusFilter === null
-            && $this->accountStatusFilter === null
-            && $this->practiceTypeFilter === null;
-    }
 }

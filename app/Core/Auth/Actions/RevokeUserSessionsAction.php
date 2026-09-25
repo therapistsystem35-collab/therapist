@@ -10,13 +10,6 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
 use SessionHandlerInterface;
 
-/**
- * Session-store destruction and device_fingerprints.session_id clearing.
- *
- * Cross-role security infrastructure (logout, password reset, suspend, single-
- * device revoke from Therapists/Devices). Domains must not destroy sessions
- * directly — call execute() / executeForSession() from here.
- */
 final class RevokeUserSessionsAction
 {
     /**

@@ -23,14 +23,6 @@ class SubscriptionPolicy
             && ! $this->renewalGate->isLocked($user);
     }
 
-    /**
-     * Admin may assign or extend a therapist subscription (plan / manual days / gifts).
-     */
-    public function assignForTherapist(User $user): bool
-    {
-        return $user->isAdmin();
-    }
-
     public function cancel(User $user, Subscription $subscription): bool
     {
         return $user->isTherapist()

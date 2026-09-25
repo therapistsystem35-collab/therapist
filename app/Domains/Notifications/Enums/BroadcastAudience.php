@@ -8,7 +8,6 @@ enum BroadcastAudience: string
 {
     case AllUsers = 'all_users';
     case AllTherapists = 'all_therapists';
-    case TherapistsByPlan = 'therapists_by_plan';
     case AllPatients = 'all_patients';
     case SpecificUser = 'specific_user';
 

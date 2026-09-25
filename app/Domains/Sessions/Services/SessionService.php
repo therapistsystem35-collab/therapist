@@ -8,16 +8,17 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
+use App\Domains\Sessions\Interface\Repositories\ISessionRepository;
+use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Sessions\Repositories\SessionRepository;
 use App\Domains\Sessions\Support\SessionFieldGuard;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\Collection;
 
-class SessionService
+class SessionService implements ISessionService
 {
     public function __construct(
-        private readonly SessionRepository $sessionRepository,
+        private readonly ISessionRepository $sessionRepository,
         private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
@@ -29,23 +30,6 @@ class SessionService
     public function findById(int $id): ?WorkoutSession
     {
         return $this->sessionRepository->findById($id);
-    }
-
-    public function findDaySessionsForPatient(
-        int $therapistId,
-        int $patientUserId,
-        string $date,
-    ): Collection {
-        return $this->sessionRepository->findDaySessionsForPatient(
-            $therapistId,
-            $patientUserId,
-            $date,
-        );
-    }
-
-    public function findLastSessionForPatient(int $patientUserId): ?WorkoutSession
-    {
-        return $this->sessionRepository->findLastSessionForPatient($patientUserId);
     }
 
     public function createForCase(CreateSessionData $data): WorkoutSession

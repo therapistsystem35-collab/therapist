@@ -4,33 +4,31 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
-use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
+use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
+use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
+use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Repositories\TemplateRepository;
-use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Support\NameCasing;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class TemplateService
+class TemplateService implements ITemplateService
 {
     public function __construct(
-        private readonly TemplateRepository $templateRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly ITemplateRepository $templateRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function getAvailableTemplates(int $therapistId, string $context): array
@@ -72,7 +70,7 @@ class TemplateService
 
         $template = $this->templateRepository->createTemplate([
             'user_id' => $data->userId,
-            'name' => NameCasing::format($data->name) ?? $data->name,
+            'name' => $data->name,
             'desc' => $data->description,
             'type' => $data->type,
             'applies_to_case' => $data->appliesToCase,
@@ -93,7 +91,7 @@ class TemplateService
 
         return $this->templateRepository->updateTemplate($template, [
             'user_id' => $data->userId,
-            'name' => NameCasing::format($data->name) ?? $data->name,
+            'name' => $data->name,
             'desc' => $data->description,
             'type' => $data->type,
             'applies_to_case' => $data->appliesToCase,
@@ -108,7 +106,7 @@ class TemplateService
 
         $template = $this->templateRepository->createTemplate([
             'user_id' => $data->therapistId,
-            'name' => NameCasing::format($data->name) ?? $data->name,
+            'name' => $data->name,
             'desc' => $data->description,
             'type' => 'custom',
             'applies_to_case' => $data->appliesToCase,
@@ -140,7 +138,7 @@ class TemplateService
         $oldValues = $this->templateAuditValues($template);
 
         $this->templateRepository->updateTemplate($template, [
-            'name' => NameCasing::format($data->name) ?? $data->name,
+            'name' => $data->name,
             'desc' => $data->description,
             'applies_to_case' => $data->appliesToCase,
             'applies_to_session' => $data->appliesToSession,
@@ -353,99 +351,6 @@ class TemplateService
     public function answeredFieldIds(Template $template): array
     {
         return $this->templateRepository->answeredFieldIds($template->fields->pluck('id')->all());
-    }
-
-    /**
-     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
-     */
-    public function emptyBuilderFieldRow(): array
-    {
-        return [
-            'id' => null,
-            'uid' => bin2hex(random_bytes(8)),
-            'label' => '',
-            'type' => TemplateFieldType::Text->value,
-            'required' => false,
-            'options' => [],
-            'scale_min' => 0,
-            'scale_max' => 10,
-            'scale_step' => 1,
-        ];
-    }
-
-    /**
-     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
-     */
-    public function builderFieldRowFromModel(TemplateField $field): array
-    {
-        $row = $this->emptyBuilderFieldRow();
-        $optionJson = is_array($field->option_json) ? $field->option_json : [];
-        $row['id'] = (int) $field->id;
-        $row['label'] = (string) $field->label;
-        $row['type'] = (string) $field->type;
-        $row['required'] = (bool) $field->required;
-
-        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsOptions()) {
-            $row['options'] = array_values(array_filter(
-                array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
-                static fn (string $option): bool => $option !== '',
-            ));
-        }
-
-        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsScaleConfig()) {
-            $row['scale_min'] = (int) ($optionJson['min'] ?? 0);
-            $row['scale_max'] = (int) ($optionJson['max'] ?? 10);
-            $row['scale_step'] = max(1, (int) ($optionJson['step'] ?? 1));
-        }
-
-        return $row;
-    }
-
-    /**
-     * @return list<array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}>
-     */
-    public function builderFieldRowsFromTemplate(Template $template): array
-    {
-        return $template->fields
-            ->map(fn (TemplateField $field): array => $this->builderFieldRowFromModel($field))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Validate SurveyJS preview answers against normalized draft fields.
-     *
-     * @param  list<array<string, mixed>>  $normalizedFields
-     * @param  array<string, mixed>  $surveyData
-     * @return array<string, string> keyed by SurveyJS question name
-     */
-    public function validatePreviewSurveyAnswers(array $normalizedFields, array $surveyData): array
-    {
-        $mapper = new SurveyJsTemplateMapper;
-        $answers = $mapper->toAnswerStrings($normalizedFields, $surveyData);
-        $errors = [];
-
-        foreach ($normalizedFields as $index => $field) {
-            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
-
-            if ($type === null || ! $type->isAnswerable()) {
-                continue;
-            }
-
-            try {
-                TemplateAnswerValidator::assert(
-                    $type,
-                    (bool) ($field['required'] ?? false),
-                    (string) ($field['label'] ?? ''),
-                    is_array($field['option_json'] ?? null) ? $field['option_json'] : null,
-                    $answers[$index] ?? '',
-                );
-            } catch (FormEntryAnswerCannotBeSavedException $exception) {
-                $errors[$mapper->fieldName($index)] = $exception->getMessage();
-            }
-        }
-
-        return $errors;
     }
 
     public function archiveField(TemplateField $field): TemplateField

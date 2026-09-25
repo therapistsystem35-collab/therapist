@@ -6,11 +6,12 @@ namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplateType;
+use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
-use App\Domains\Templates\Services\TemplateService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateDetails;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -35,16 +36,6 @@ class TemplatesList extends Page
 
     protected string $view = 'filament.physio.pages.templates';
 
-    /**
-     * Keep "Templates" highlighted on create/details SPA navigations.
-     *
-     * @return string|array<string>
-     */
-    public static function getNavigationItemActiveRoutePattern(): string|array
-    {
-        return 'filament.physio.pages.templates*';
-    }
-
     public Collection $templates;
 
     /** @var array<int, array{isActive: bool, canHardDelete: bool}> */
@@ -55,9 +46,9 @@ class TemplatesList extends Page
 
     public bool $showActionModal = false;
 
-    protected TemplateService $templateService;
+    protected ITemplateService $templateService;
 
-    public function boot(TemplateService $templateService): void
+    public function boot(ITemplateService $templateService): void
     {
         $this->templateService = $templateService;
     }
@@ -65,7 +56,6 @@ class TemplatesList extends Page
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-        $this->authorize('viewAny', Template::class);
 
         $this->templates = new Collection;
         $this->loadTemplates();
@@ -93,9 +83,19 @@ class TemplatesList extends Page
         return null;
     }
 
+    public function detailsUrlFor(Template $template): string
+    {
+        return TemplateDetails::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
+    }
+
     public function editUrlFor(Template $template): string
     {
         return EditTemplate::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
+    }
+
+    public function previewUrlFor(Template $template): string
+    {
+        return $this->detailsUrlFor($template);
     }
 
     public function confirmTemplateAction(int $templateId): void
@@ -140,15 +140,12 @@ class TemplatesList extends Page
                     $this->notifySuccess('Template deactivated.');
                 }
             } elseif (! $this->isActiveForTherapist($template)) {
-                $this->authorize('update', $template);
                 $this->templateService->activateTemplate($template, (int) auth()->id());
                 $this->notifySuccess('Template activated.');
             } elseif ($this->templateService->canHardDelete($template)) {
-                $this->authorize('delete', $template);
                 $this->templateService->deleteCustomTemplate($template);
                 $this->notifySuccess('Template deleted.');
             } else {
-                $this->authorize('update', $template);
                 $this->templateService->deactivateTemplate($template, (int) auth()->id());
                 $this->notifySuccess('Template deactivated.');
             }
@@ -202,7 +199,7 @@ class TemplatesList extends Page
 
         return $template->type === TemplateType::System
             ? "Shared templates are managed by the clinic and can't be edited."
-            : 'You can only edit custom templates you created.';
+            : "You can only edit custom templates you created.";
     }
 
     public function hasContextualAction(Template $template): bool

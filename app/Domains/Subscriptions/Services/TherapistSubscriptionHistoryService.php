@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionHistoryService;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Subscriptions\Support\ValidityDayRowFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 
-final class TherapistSubscriptionHistoryService
+final class TherapistSubscriptionHistoryService implements ITherapistSubscriptionHistoryService
 {
     public const RECORD_TYPE_ALL = 'all';
 
@@ -23,8 +24,8 @@ final class TherapistSubscriptionHistoryService
     public const RECORD_TYPE_VALIDITY_DAYS = 'validity_days';
 
     public function __construct(
-        private readonly SubscriptionRepository $subscriptionRepository,
-        private readonly AddValidityDayRepository $addValidityDayRepository,
+        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly IAddValidityDayRepository $addValidityDayRepository,
     ) {}
 
     public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator

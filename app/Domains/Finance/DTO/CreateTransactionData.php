@@ -14,7 +14,5 @@ readonly class CreateTransactionData
         public ?string $description,
         public float $amount,
         public string $transactionDate,
-        public ?int $patientId = null,
-        public ?string $sessionDate = null,
     ) {}
 }

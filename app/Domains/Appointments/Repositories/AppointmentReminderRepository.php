@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
-class AppointmentReminderRepository
+final class AppointmentReminderRepository implements IAppointmentReminderRepository
 {
     public function findForExecution(int $appointmentId): ?AppointmentSchedule
     {
@@ -54,28 +55,6 @@ class AppointmentReminderRepository
                 'reminder_job_id' => null,
                 'reminder_sent_at' => null,
             ]);
-    }
-
-    public function claimForSend(int $appointmentId, string $jobId, string $claimToken): bool
-    {
-        return AppointmentSchedule::query()
-            ->whereKey($appointmentId)
-            ->where('status', AppointmentStatus::Scheduled->value)
-            ->whereNotNull('patient_id')
-            ->where('reminder_job_id', $jobId)
-            ->whereNull('reminder_sent_at')
-            ->update(['reminder_job_id' => $claimToken]) === 1;
-    }
-
-    public function restoreClaimForRetry(int $appointmentId, string $claimToken, string $jobId): void
-    {
-        AppointmentSchedule::query()
-            ->whereKey($appointmentId)
-            ->where('status', AppointmentStatus::Scheduled->value)
-            ->whereNotNull('patient_id')
-            ->where('reminder_job_id', $claimToken)
-            ->whereNull('reminder_sent_at')
-            ->update(['reminder_job_id' => $jobId]);
     }
 
     public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection

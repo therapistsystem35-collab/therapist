@@ -16,6 +16,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\DB;
 
 $therapist = User::query()->where('email', 'physio@example.com')->first();
 $patientUser = User::query()->where('email', 'patient1@example.com')->first();
@@ -122,7 +123,7 @@ $seedSessions = static function (Injury $injury, int $therapistUserId, array $ro
         }
     }
 
-    echo 'Seeded '.count($sessionIds)." sessions for \"{$injury->title}\".\n";
+    echo "Seeded ".count($sessionIds)." sessions for \"{$injury->title}\".\n";
 
     return $sessionIds;
 };

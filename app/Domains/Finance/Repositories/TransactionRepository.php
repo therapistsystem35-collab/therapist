@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Finance\Repositories;
 
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
 use App\Domains\Finance\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Pagination\Cursor;
@@ -13,7 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class TransactionRepository
+class TransactionRepository implements ITransactionRepository
 {
     public const STAT_CARD_TTL_SECONDS = 60;
 
@@ -37,7 +38,6 @@ class TransactionRepository
 
         Cache::increment(self::statCardCacheVersionKey($therapistId));
     }
-
     public function listForTherapist(
         int $therapistId,
         ?Carbon $from = null,
@@ -76,17 +76,17 @@ class TransactionRepository
      */
     public function statCardTotals(int $therapistId, Carbon $from, Carbon $to): array
     {
-        $totalRevenue = $this->sumByType($therapistId, $from, $to, TransactionType::Income);
+        $totalRevenue  = $this->sumByType($therapistId, $from, $to, TransactionType::Income);
         $totalExpenses = $this->sumByType($therapistId, $from, $to, TransactionType::Expense);
-        $netProfit = $totalRevenue - $totalExpenses;
+        $netProfit     = $totalRevenue - $totalExpenses;
         $marginPercent = $totalRevenue > 0
             ? round(($netProfit / $totalRevenue) * 100, 1)
             : 0.0;
 
         return [
-            'totalRevenue' => $totalRevenue,
+            'totalRevenue'  => $totalRevenue,
             'totalExpenses' => $totalExpenses,
-            'netProfit' => $netProfit,
+            'netProfit'     => $netProfit,
             'marginPercent' => $marginPercent,
         ];
     }
@@ -130,7 +130,7 @@ class TransactionRepository
             ->get()
             ->map(fn ($row): array => [
                 'category' => (string) $row->category_name,
-                'total' => (float) $row->total,
+                'total'    => (float) $row->total,
             ]);
     }
 
@@ -142,7 +142,7 @@ class TransactionRepository
         foreach ($dbRows as $row) {
             $key = Carbon::parse((string) $row->period_bucket)->toDateString();
             $indexed[$key] = [
-                'income' => (float) $row->income_total,
+                'income'  => (float) $row->income_total,
                 'expense' => (float) $row->expense_total,
             ];
         }
@@ -156,14 +156,20 @@ class TransactionRepository
     public function sumSessionPayments(
         int $therapistId,
         int $sessionFeesCategoryId,
-        int $patientId,
+        string $patientFullName,
         string $sessionDate,
     ): array {
+        $escapedName = str_replace(
+            ['\\', '%', '_'],
+            ['\\\\', '\\%', '\\_'],
+            $patientFullName,
+        );
+        $pattern = 'Session fee — '.$escapedName.' — '.$sessionDate.'%';
+
         $row = Transaction::query()
             ->where('therapist_id', $therapistId)
             ->where('transaction_category_id', $sessionFeesCategoryId)
-            ->where('patient_id', $patientId)
-            ->whereDate('session_date', $sessionDate)
+            ->whereRaw("description LIKE ? ESCAPE '\\'", [$pattern])
             ->selectRaw('COALESCE(SUM(amount), 0) AS total, COUNT(*) AS aggregate_count')
             ->first();
 
@@ -171,47 +177,6 @@ class TransactionRepository
             'total' => (float) ($row?->total ?? 0),
             'count' => (int) ($row?->aggregate_count ?? 0),
         ];
-    }
-
-    /**
-     * @param  list<string>  $sessionDates
-     * @return array<string, bool>
-     */
-    public function sessionPaymentPaidFlagsByDates(
-        int $therapistId,
-        int $sessionFeesCategoryId,
-        int $patientId,
-        array $sessionDates,
-    ): array {
-        if ($sessionDates === []) {
-            return [];
-        }
-
-        $paidDates = Transaction::query()
-            ->where('therapist_id', $therapistId)
-            ->where('transaction_category_id', $sessionFeesCategoryId)
-            ->where('patient_id', $patientId)
-            ->whereIn('session_date', $sessionDates)
-            ->distinct()
-            ->pluck('session_date')
-            ->map(static fn ($date): string => $date instanceof \Carbon\CarbonInterface
-                ? $date->toDateString()
-                : (string) $date)
-            ->all();
-
-        $paidLookup = array_fill_keys($paidDates, true);
-
-        $paidByDate = [];
-        foreach ($sessionDates as $date) {
-            $paidByDate[$date] = isset($paidLookup[$date]);
-        }
-
-        return $paidByDate;
-    }
-
-    public function findById(int $id): ?Transaction
-    {
-        return Transaction::query()->find($id);
     }
 
     public function create(array $data): Transaction
@@ -271,15 +236,15 @@ class TransactionRepository
      */
     private function fillDailySeries(Carbon $from, Carbon $to, array $indexed): array
     {
-        $result = [];
+        $result  = [];
         $current = $from->copy()->startOfDay();
-        $end = $to->copy()->startOfDay();
+        $end     = $to->copy()->startOfDay();
 
         while ($current->lte($end)) {
-            $key = $current->toDateString();
+            $key      = $current->toDateString();
             $result[] = [
-                'label' => $current->format('M d'),
-                'income' => $indexed[$key]['income'] ?? 0.0,
+                'label'   => $current->format('M d'),
+                'income'  => $indexed[$key]['income'] ?? 0.0,
                 'expense' => $indexed[$key]['expense'] ?? 0.0,
             ];
             $current->addDay();
@@ -294,9 +259,9 @@ class TransactionRepository
      */
     private function fillWeeklySeries(Carbon $from, Carbon $to, array $indexed): array
     {
-        $result = [];
+        $result  = [];
         $current = $from->copy()->startOfWeek(Carbon::MONDAY);
-        $end = $to->copy()->endOfDay();
+        $end     = $to->copy()->endOfDay();
         $weekNum = 1;
 
         while ($current->lte($end)) {
@@ -304,10 +269,10 @@ class TransactionRepository
 
             // Include week only if it overlaps with the selected range
             if ($weekEnd->gte($from) && $current->lte($to)) {
-                $key = $current->toDateString();
+                $key      = $current->toDateString();
                 $result[] = [
-                    'label' => 'Week '.$weekNum,
-                    'income' => $indexed[$key]['income'] ?? 0.0,
+                    'label'   => 'Week '.$weekNum,
+                    'income'  => $indexed[$key]['income'] ?? 0.0,
                     'expense' => $indexed[$key]['expense'] ?? 0.0,
                 ];
                 $weekNum++;
@@ -325,15 +290,15 @@ class TransactionRepository
      */
     private function fillMonthlySeries(Carbon $from, Carbon $to, array $indexed): array
     {
-        $result = [];
+        $result  = [];
         $current = $from->copy()->startOfMonth();
-        $end = $to->copy()->startOfMonth();
+        $end     = $to->copy()->startOfMonth();
 
         while ($current->lte($end)) {
-            $key = $current->toDateString();
+            $key      = $current->toDateString();
             $result[] = [
-                'label' => $current->format('M'),
-                'income' => $indexed[$key]['income'] ?? 0.0,
+                'label'   => $current->format('M'),
+                'income'  => $indexed[$key]['income'] ?? 0.0,
                 'expense' => $indexed[$key]['expense'] ?? 0.0,
             ];
             $current->addMonth();

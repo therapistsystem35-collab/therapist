@@ -4,34 +4,34 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Interface\Services\IAppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-final class AppointmentService
+final class AppointmentService implements IAppointmentService
 {
     public function __construct(
-        private readonly AppointmentRepository $repository,
-        private readonly AppointmentReminderService $reminderService,
-        private readonly AuditLogService $auditLogService,
-        private readonly PhysioPatientListRepository $patientRepository,
+        private readonly IAppointmentRepository $repository,
+        private readonly IAppointmentReminderService $reminderService,
+        private readonly IAuditLogService $auditLogService,
+        private readonly IPatientRepository $patientRepository,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -77,7 +77,6 @@ final class AppointmentService
                 'injury_id' => $data->injuryId,
                 'date' => $data->date,
                 'time' => $data->time,
-                'timezone' => $this->captureTimezoneForTherapist($data->therapistId),
                 'duration' => $data->duration,
                 'type' => $data->type->value,
                 'location_type' => $data->locationType->value,
@@ -535,15 +534,6 @@ final class AppointmentService
             locationType: $data->locationType,
             therapistLocationId: $data->therapistLocationId,
         );
-    }
-
-    private function captureTimezoneForTherapist(int $therapistUserId): string
-    {
-        $profile = TherapistProfile::query()->where('user_id', $therapistUserId)->first();
-
-        return $profile instanceof TherapistProfile
-            ? TherapistTimezone::current($profile)
-            : TherapistTimezone::DEFAULT;
     }
 
     private function scheduleStartKey(AppointmentSchedule $appointment): string

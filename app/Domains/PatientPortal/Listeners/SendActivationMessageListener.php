@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Listeners;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Automation\Actions\SendPatientActivationMessageAction;
-use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
+use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 /**
  * Patient portal activation WhatsApp is intentionally never gated by subscription plan features.
@@ -17,8 +17,8 @@ final class SendActivationMessageListener
 {
     public function __construct(
         private readonly SendPatientActivationMessageAction $messageAction,
-        private readonly AccountActivationService $activationService,
-        private readonly AuditLogService $auditLogService,
+        private readonly IAccountActivationService $activationService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function handle(PatientPortalAccountCreated $event): void

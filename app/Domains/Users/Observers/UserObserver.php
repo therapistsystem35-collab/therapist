@@ -4,16 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Observers;
 
-use App\Core\Support\NameMetaphone;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\NameMetaphone;
 use App\Domains\Users\Support\UserPhoneNormalized;
 
-/**
- * Pure persistence-tier indexing observer.
- * Contains ZERO domain/business logic — only synchronizes derived database
- * search indexes (phone_normalized, name_metaphone) at the model saving boundary.
- */
-final class UserObserver
+class UserObserver
 {
     public function saving(User $user): void
     {

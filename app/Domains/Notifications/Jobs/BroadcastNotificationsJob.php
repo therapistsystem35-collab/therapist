@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Jobs;
 
-use App\Core\ExceptionHandling\SystemErrorReporter;
-use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\DTOs\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Repositories\NotificationRepository;
-use App\Domains\Notifications\Support\NotificationUnreadCountCache;
+use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -17,13 +15,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/**
- * Delivers one chunk of an admin broadcast via bulk insert.
- *
- * {@see \App\Domains\Notifications\Actions\BroadcastNotificationAction}
- * splits large audiences into multiple jobs so no single payload / timeout
- * window holds the entire recipient list.
- */
 final class BroadcastNotificationsJob implements ShouldQueue
 {
     use Dispatchable;
@@ -33,7 +24,7 @@ final class BroadcastNotificationsJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 60;
+    public int $timeout = 120;
 
     /**
      * @param  list<int>  $recipientUserIds
@@ -45,48 +36,15 @@ final class BroadcastNotificationsJob implements ShouldQueue
         public readonly array $recipientUserIds,
     ) {}
 
-    public function handle(NotificationRepository $notificationRepository): void
+    public function handle(INotificationRepository $notificationRepository): void
     {
-        $recipientUserIds = collect($this->recipientUserIds)
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->filter(static fn (int $id): bool => $id > 0)
-            ->unique()
-            ->values()
-            ->all();
+        foreach ($this->recipientUserIds as $recipientUserId) {
+            $toUserId = (int) $recipientUserId;
 
-        if ($recipientUserIds === []) {
-            return;
-        }
-
-        try {
-            $notificationRepository->bulkCreateAdminBroadcast(
-                $this->fromUserId,
-                $this->title,
-                $this->message,
-                $recipientUserIds,
-            );
-            NotificationUnreadCountCache::forgetMany($recipientUserIds);
-
-            return;
-        } catch (Throwable $exception) {
-            Log::warning('Notifications: admin broadcast bulk insert failed; falling back to per-recipient creates', [
-                'from_user_id' => $this->fromUserId,
-                'recipient_count' => count($recipientUserIds),
-                'exception_class' => $exception::class,
-            ]);
-
-            try {
-                SystemErrorReporter::report('notification.broadcast_bulk_insert_failed', 'warning', [
-                    'from_user_id' => $this->fromUserId,
-                    'recipient_count' => count($recipientUserIds),
-                    'exception_class' => $exception::class,
-                ], $exception);
-            } catch (Throwable) {
-                // Logging must never replace delivery.
+            if ($toUserId <= 0) {
+                continue;
             }
-        }
 
-        foreach ($recipientUserIds as $toUserId) {
             try {
                 $notificationRepository->create(new CreateNotificationData(
                     type: SystemNotificationType::AdminBroadcast,
@@ -98,7 +56,6 @@ final class BroadcastNotificationsJob implements ShouldQueue
                         'source' => 'admin_broadcast',
                     ],
                 ));
-                NotificationUnreadCountCache::forget($toUserId);
             } catch (Throwable $exception) {
                 // Continue the loop: one bad recipient must not abort delivery to
                 // the remaining audience. Ids only — never title/body on error channels.
@@ -109,11 +66,11 @@ final class BroadcastNotificationsJob implements ShouldQueue
                 ]);
 
                 try {
-                    SystemErrorReporter::report('notification.broadcast_recipient_failed', 'warning', [
+                    Log::channel('logbull')->warning('notification.broadcast_recipient_failed', [
                         'from_user_id' => $this->fromUserId,
                         'to_user_id' => $toUserId,
                         'exception_class' => $exception::class,
-                    ], $exception);
+                    ]);
                 } catch (Throwable) {
                     // Logging must never replace the original delivery loop.
                 }

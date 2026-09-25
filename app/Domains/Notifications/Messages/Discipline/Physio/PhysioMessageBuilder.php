@@ -28,15 +28,15 @@ final class PhysioMessageBuilder
 
         return match ($type) {
             PhysioNotificationType::SESSION_COMPLETED => [
-                'title' => 'Session Completed',
+                'title'   => 'Session Completed',
                 'message' => "A session for {$patientName} on {$sessionDate} has been completed.",
             ],
             PhysioNotificationType::EXERCISE_PLAN_ASSIGNED => [
-                'title' => 'Exercise Plan Assigned',
+                'title'   => 'Exercise Plan Assigned',
                 'message' => "An exercise plan has been assigned to {$patientName}.",
             ],
             PhysioNotificationType::ASSESSMENT_DUE => [
-                'title' => 'Assessment Due',
+                'title'   => 'Assessment Due',
                 'message' => "An assessment for {$patientName} is due on {$dueDate}.",
             ],
         };

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
-use App\Domains\Storage\Repositories\FileUsageRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\QuotaLimitType;
-use App\Domains\Therapists\Repositories\QuotaLimitRepository;
+use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use DomainException;
 
@@ -21,9 +21,9 @@ final class SubscriptionPlanUsageGuard
     private const int BYTES_PER_MB = 1024 * 1024;
 
     public function __construct(
-        private readonly PhysioPatientListRepository $patientRepository,
-        private readonly FileUsageRepository $fileUsageRepository,
-        private readonly QuotaLimitRepository $quotaLimitRepository,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly IQuotaLimitRepository $quotaLimitRepository,
     ) {}
 
     public function assertFitsCurrentUsage(

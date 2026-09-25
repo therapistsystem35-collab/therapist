@@ -7,7 +7,6 @@ namespace App\Domains\Subscriptions\Enums;
 enum SubscriptionPlan: string
 {
     case Basic = 'basic';
-
     public function label(): string
     {
         return match ($this) {
@@ -19,7 +18,7 @@ enum SubscriptionPlan: string
     public function monthlyPriceUsd(): int
     {
         return match ($this) {
-            self::Basic => 30,
+            self::Basic =>30,
 
         };
     }

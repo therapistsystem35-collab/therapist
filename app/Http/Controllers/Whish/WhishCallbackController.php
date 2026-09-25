@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Whish;
 
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
-use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
+use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,7 +16,7 @@ use Throwable;
 
 final class WhishCallbackController extends Controller
 {
-    public function success(Request $request, WhishCheckoutService $checkout): Response
+    public function success(Request $request, IWhishCheckoutService $checkout): Response
     {
         $externalId = trim((string) $request->query('externalId', ''));
 
@@ -32,7 +32,7 @@ final class WhishCallbackController extends Controller
         return response('OK', 200);
     }
 
-    public function failure(Request $request, WhishCheckoutService $checkout): Response
+    public function failure(Request $request, IWhishCheckoutService $checkout): Response
     {
         $externalId = trim((string) $request->query('externalId', ''));
 

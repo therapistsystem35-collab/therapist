@@ -6,4 +6,6 @@ namespace App\Core\Auth\Exceptions;
 
 use RuntimeException;
 
-final class InvalidPasswordRecoveryInputException extends RuntimeException {}
+final class InvalidPasswordRecoveryInputException extends RuntimeException
+{
+}

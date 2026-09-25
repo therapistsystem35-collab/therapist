@@ -22,7 +22,7 @@ class PatientFactory extends Factory
     {
         return [
             'user_id' => User::factory()->patient()->state(fn (): array => [
-                'phone' => fake()->unique()->numerify('+96171######'),
+                'phone' => fake()->unique()->numerify('+961########'),
                 'nationality' => null,
                 'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
                 'address' => fake()->boolean(50) ? fake()->address() : null,
@@ -44,17 +44,7 @@ class PatientFactory extends Factory
             'is_clinic_patient' => true,
             'is_private_patient' => false,
             'is_active' => true,
-            'is_pinned' => false,
-            'pinned_position' => null,
         ];
-    }
-
-    public function pinned(int $position = 1): static
-    {
-        return $this->state(fn (array $attributes): array => [
-            'is_pinned' => true,
-            'pinned_position' => $position,
-        ]);
     }
 
     public function clinicPatient(): static

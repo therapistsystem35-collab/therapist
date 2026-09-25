@@ -7,25 +7,35 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
 use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
+use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
+use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
 use App\Domains\Patients\Models\SurgicalHistory;
-use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
-use App\Domains\Patients\Services\Concerns\ForwardsPatientOwnedCrud;
+use Illuminate\Database\Eloquent\Collection;
 
-/**
- * @phpstan-use ForwardsPatientOwnedCrud<SurgicalHistory, SurgicalHistoryRepository>
- */
-class SurgicalHistoryService
+class SurgicalHistoryService implements ISurgicalHistoryService
 {
-    /** @use ForwardsPatientOwnedCrud<SurgicalHistory, SurgicalHistoryRepository> */
-    use ForwardsPatientOwnedCrud;
-
     public function __construct(
-        private readonly SurgicalHistoryRepository $surgicalHistoryRepository,
+        private readonly ISurgicalHistoryRepository $surgicalHistoryRepository,
     ) {}
 
-    protected function patientOwnedRepository(): SurgicalHistoryRepository
+    public function listForPatient(int $patientUserId): Collection
     {
-        return $this->surgicalHistoryRepository;
+        return $this->surgicalHistoryRepository->listForPatient($patientUserId);
+    }
+
+    public function countForPatient(int $patientUserId): int
+    {
+        return $this->surgicalHistoryRepository->countForPatient($patientUserId);
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->surgicalHistoryRepository->paginateForPatient($patientUserId, $page, $perPage);
+    }
+
+    public function findById(int $id): ?SurgicalHistory
+    {
+        return $this->surgicalHistoryRepository->findById($id);
     }
 
     public function create(CreateSurgicalHistoryData $data): SurgicalHistory
@@ -53,6 +63,11 @@ class SurgicalHistoryService
             'surgeon' => $data->surgeon,
             'notes' => $data->notes,
         ]);
+    }
+
+    public function delete(SurgicalHistory $surgicalHistory): void
+    {
+        $this->surgicalHistoryRepository->delete($surgicalHistory);
     }
 
     private function assertSurgeryNamePresent(string $surgeryName): void

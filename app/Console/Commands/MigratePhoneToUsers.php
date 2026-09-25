@@ -51,7 +51,7 @@ class MigratePhoneToUsers extends Command
                 continue;
             }
 
-            $plainPhone = $patient->getRawOriginal('phone');
+            $plainPhone = $patient->phone;
 
             if (blank($plainPhone)) {
                 $skipped++;

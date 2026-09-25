@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Models;
 
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +33,6 @@ class TherapistProfile extends Model
         'reminder_display_name',
         'reminder_mode',
         'reminder_time',
-        'timezone',
         'subscription_ends_at',
         'plan_expiry_popup_acknowledged_at',
         'referral_gift_granted_at',
@@ -61,27 +61,6 @@ class TherapistProfile extends Model
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * Reminder sender display name: override, else linked user name, else "Therapist".
-     */
-    public function reminderDisplayName(): string
-    {
-        $override = trim((string) ($this->reminder_display_name ?? ''));
-
-        if ($override !== '') {
-            return $override;
-        }
-
-        $name = trim($this->user?->fullName() ?? '');
-
-        return $name !== '' ? $name : 'Therapist';
-    }
-
-    public function getPhoneAttribute(): ?string
-    {
-        return $this->user?->phone;
-    }
-
     public function locations(): HasMany
     {
         return $this->hasMany(TherapistLocation::class);
@@ -94,5 +73,23 @@ class TherapistProfile extends Model
     public function scopeWithLinkedUser($query)
     {
         return $query->whereHas('user');
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->user?->phone;
+    }
+
+    public function reminderDisplayName(): string
+    {
+        $override = trim((string) ($this->reminder_display_name ?? ''));
+
+        if ($override !== '') {
+            return $override;
+        }
+
+        $accountName = trim((string) $this->user?->fullName());
+
+        return $accountName !== '' ? $accountName : 'Therapist';
     }
 }

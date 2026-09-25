@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -13,18 +13,18 @@ use Livewire\Component;
 
 final class NotificationBadge extends Component
 {
-    /** Visible-sidebar poll interval (seconds). Kept with short unread COUNT cache. */
-    public const POLL_INTERVAL_SECONDS = 45;
-
     public int $count = 0;
 
-    public function mount(NotificationService $notificationService): void
+    public string $variant = 'filament';
+
+    public function mount(string $variant = 'filament', INotificationService $notificationService): void
     {
+        $this->variant = in_array($variant, ['filament', 'laralcn'], true) ? $variant : 'filament';
         $this->refresh($notificationService);
     }
 
     #[On('refresh-sidebar')]
-    public function refresh(NotificationService $notificationService): void
+    public function refresh(INotificationService $notificationService): void
     {
         $user = Auth::user();
 
@@ -39,6 +39,10 @@ final class NotificationBadge extends Component
 
     public function render(): View
     {
+        if ($this->variant === 'laralcn') {
+            return view('livewire.notification-badge-laralcn');
+        }
+
         return view('livewire.notification-badge');
     }
 }

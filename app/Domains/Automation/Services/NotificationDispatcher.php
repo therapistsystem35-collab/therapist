@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Services;
 
-use App\Core\ExceptionHandling\SystemErrorReporter;
-use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 
-class NotificationDispatcher
+final class NotificationDispatcher implements INotificationDispatcher
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
-        private readonly AdminSettingService $adminSettingService,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
     public function sendActivationMessage(User $patient, string $activationUrl, string $activationToken): bool
@@ -27,7 +28,7 @@ class NotificationDispatcher
 
         if ($phone === null) {
             try {
-                SystemErrorReporter::report('notification.skipped_no_phone', 'warning', [
+                Log::channel('logbull')->warning('notification.skipped_no_phone', [
                     'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
                 ]);
@@ -40,7 +41,7 @@ class NotificationDispatcher
 
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             try {
-                SystemErrorReporter::report('notification.skipped_whatsapp_reminders_disabled', 'warning', [
+                Log::channel('logbull')->warning('notification.skipped_whatsapp_reminders_disabled', [
                     'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
                 ]);
@@ -62,11 +63,11 @@ class NotificationDispatcher
             ));
         } catch (MessageDeliveryException $e) {
             try {
-                SystemErrorReporter::report('notification.delivery_failed', 'error', [
+                Log::channel('logbull')->error('notification.delivery_failed', [
                     'exception_class' => $e::class,
                     'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
                     'user_id' => auth()->id(),
-                ], $e);
+                ]);
             } catch (\Throwable) {
                 // Logging must never throw.
             }

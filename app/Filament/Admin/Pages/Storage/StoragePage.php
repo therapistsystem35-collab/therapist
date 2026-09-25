@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages\Storage;
 
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Core\Support\EncryptedId;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
-use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Storage\Services\StorageService;
-use App\Domains\Therapists\Repositories\TherapistRepository;
-use App\Filament\Concerns\NotifiesWithFilament;
+use App\Domains\Storage\Interface\Services\IStorageService;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -48,16 +46,11 @@ class StoragePage extends Page
 
     public string $quotaError = '';
 
-    protected StorageService $storageService;
+    protected IStorageService $storageService;
 
-    protected TherapistRepository $therapistRepository;
-
-    public function boot(
-        StorageService $storageService,
-        TherapistRepository $therapistRepository,
-    ): void {
+    public function boot(IStorageService $storageService): void
+    {
         $this->storageService = $storageService;
-        $this->therapistRepository = $therapistRepository;
     }
 
     public function updatedSearch(string $value): void
@@ -115,17 +108,6 @@ class StoragePage extends Page
         }
 
         $therapistProfileId = EncryptedId::decode($this->quotaModalTherapistId);
-
-        $profile = $this->therapistRepository->find($therapistProfileId);
-
-        if ($profile === null) {
-            $this->quotaError = 'Therapist not found.';
-
-            return;
-        }
-
-        $this->authorize('viewAny', FileUsage::class);
-        $this->authorize('update', $profile);
 
         try {
             $this->storageService->updateQuota(

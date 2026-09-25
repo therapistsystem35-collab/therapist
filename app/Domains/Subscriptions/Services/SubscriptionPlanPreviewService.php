@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use Illuminate\Database\Eloquent\Collection;
 
 class SubscriptionPlanPreviewService
 {
     public function __construct(
-        private readonly SubscriptionPlanRepository $planRepository,
-        private readonly DiscountSubscriptionPlanRepository $discountRepository,
+        private readonly ISubscriptionPlanRepository $planRepository,
+        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
     ) {}
 
     /**

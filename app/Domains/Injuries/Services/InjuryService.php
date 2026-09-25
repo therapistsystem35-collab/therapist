@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Services;
 
-use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
-use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
+use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
-use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Users\Enums\UserRole;
@@ -26,7 +26,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
-class InjuryService
+class InjuryService implements IInjuryService
 {
     /** @var list<string> */
     private const SEVERITIES = ['mild', 'moderate', 'severe'];
@@ -35,8 +35,9 @@ class InjuryService
     private const STATUSES = ['active', 'on_hold', 'closed'];
 
     public function __construct(
-        private readonly InjuryRepository $injuryRepository,
-        private readonly NotificationService $notificationService,
+        private readonly IInjuryRepository $injuryRepository,
+        private readonly INotificationService $notificationService,
+        private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
 
     public function createForPatient(CreateCaseData $data): Injury
@@ -78,34 +79,15 @@ class InjuryService
 
     public function findForPatient(int $injuryId, int $patientUserId): ?Injury
     {
-        $therapistUserId = (int) auth()->id();
-        $memoKey = $this->findForPatientMemoKey($injuryId, $patientUserId, $therapistUserId);
+        $caseBelongsToTherapist = $this->injuryRepository
+            ->listForPatient($patientUserId, (int) auth()->id())
+            ->contains(fn (Injury $injury): bool => (int) $injury->id === $injuryId);
 
-        return RequestMemo::remember($memoKey, function () use ($injuryId, $patientUserId, $therapistUserId): ?Injury {
-            if (! $this->injuryRepository->caseBelongsToPatientAndTherapist(
-                $injuryId,
-                $patientUserId,
-                $therapistUserId,
-            )) {
-                return null;
-            }
+        if (! $caseBelongsToTherapist) {
+            return null;
+        }
 
-            return $this->injuryRepository->findForPatient($injuryId, $patientUserId);
-        });
-    }
-
-    private function findForPatientMemoKey(int $injuryId, int $patientUserId, int $therapistUserId): string
-    {
-        return "injury.findForPatient.{$injuryId}.{$patientUserId}.{$therapistUserId}";
-    }
-
-    private function forgetFindForPatientMemo(Injury $injury): void
-    {
-        RequestMemo::forget($this->findForPatientMemoKey(
-            (int) $injury->id,
-            (int) $injury->user_id,
-            (int) $injury->therapist_id,
-        ));
+        return $this->injuryRepository->findForPatient($injuryId, $patientUserId);
     }
 
     public function updateCase(Injury $injury, UpdateCaseData $data): Injury
@@ -145,26 +127,18 @@ class InjuryService
 
         $wasClosed = $injury->status === 'closed';
         $hadReport = $injury->hasReport();
-        $previousStatus = (string) $injury->status;
 
         $updated = $this->injuryRepository->updateCase($injury, $attributes);
-        $this->forgetFindForPatientMemo($updated);
 
         if (! $wasClosed && $data->status === 'closed') {
             $this->notifyCaseClosed($updated);
 
             if (! $hadReport && $updated->hasReport()) {
-                event(new CaseClosedWithReport(
-                    injuryId: (int) $updated->id,
-                    trigger: 'first_close',
-                ));
+                $this->queueCaseReportEmail->execute($updated, 'first_close');
             }
         }
 
-        // Open/closed list COUNT + admin stats only change when status changes.
-        if ($previousStatus !== (string) $updated->status) {
-            $this->forgetPatientStatusCountCache($updated);
-        }
+        $this->forgetPatientStatusCountCache($updated);
 
         return $updated;
     }
@@ -183,10 +157,7 @@ class InjuryService
             'activities_devices' => $this->normalizeOptionalString($data->activitiesDevices),
         ];
 
-        $updated = $this->injuryRepository->updateReferralBackground($injury, $attributes);
-        $this->forgetFindForPatientMemo($updated);
-
-        return $updated;
+        return $this->injuryRepository->updateReferralBackground($injury, $attributes);
     }
 
     public function closeCase(Injury $injury): Injury
@@ -202,17 +173,13 @@ class InjuryService
 
         $hadReport = $injury->hasReport();
         $closed = $this->injuryRepository->closeCase($injury);
-        $this->forgetFindForPatientMemo($closed);
 
         $this->forgetPatientStatusCountCache($closed);
 
         $this->notifyCaseClosed($closed);
 
         if (! $hadReport && $closed->hasReport()) {
-            event(new CaseClosedWithReport(
-                injuryId: (int) $closed->id,
-                trigger: 'first_close',
-            ));
+            $this->queueCaseReportEmail->execute($closed, 'first_close');
         }
 
         return $closed;
@@ -344,8 +311,8 @@ class InjuryService
             return;
         }
 
-        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
-        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
+        Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
+        Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
         PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 
@@ -366,7 +333,7 @@ class InjuryService
         $this->notificationService->notify(new CaseOpened(
             therapistUserId: (int) $injury->therapist_id,
             fromUserId: $fromUserId,
-            patientName: $patient?->fullName() ?? '',
+            patientName: $patient->fullName(),
             caseTitle: $injury->title,
         ));
     }
@@ -388,7 +355,7 @@ class InjuryService
         $this->notificationService->notify(new CaseClosed(
             therapistUserId: (int) $injury->therapist_id,
             fromUserId: $fromUserId,
-            patientName: $patient?->fullName() ?? '',
+            patientName: $patient->fullName(),
             caseTitle: $injury->title,
         ));
     }

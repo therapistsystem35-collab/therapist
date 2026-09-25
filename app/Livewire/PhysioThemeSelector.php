@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Domains\Therapists\Actions\UpdateTherapistPanelThemeAction;
-use App\Domains\Therapists\Services\TherapistUiPreferenceService;
+use App\Domains\Therapists\Interface\Services\ITherapistUiPreferenceService;
 use App\Domains\Users\Models\User;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
@@ -18,9 +18,9 @@ final class PhysioThemeSelector extends Component
 {
     public string $currentTheme = 'colored';
 
-    protected TherapistUiPreferenceService $therapistUiPreferenceService;
+    protected ITherapistUiPreferenceService $therapistUiPreferenceService;
 
-    public function boot(TherapistUiPreferenceService $therapistUiPreferenceService): void
+    public function boot(ITherapistUiPreferenceService $therapistUiPreferenceService): void
     {
         $this->therapistUiPreferenceService = $therapistUiPreferenceService;
     }
@@ -30,13 +30,7 @@ final class PhysioThemeSelector extends Component
         /** @var User|null $user */
         $user = Auth::user();
 
-        // Panel hooks can leak across Filament panels in long-lived Browser
-        // processes; never 403 the host page for non-physio actors.
-        if (! $user?->isPhysioTherapist()) {
-            $this->skipRender();
-
-            return;
-        }
+        abort_unless($user?->isPhysioTherapist(), 403);
 
         $this->currentTheme = $this->normalizeTheme($user?->therapistProfile?->panel_theme);
     }

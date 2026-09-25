@@ -6,17 +6,18 @@ namespace App\Core\Auth\Middleware;
 
 use App\Core\Auth\Models\Session as AuthSession;
 use App\Core\Auth\Responses\LoginResponse;
-use App\Core\Logging\LogRedactor;
 use App\Domains\Users\Models\User;
-use Closure;
+use App\Domains\Users\Support\UserCredentialGuard;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Model;
+use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -162,10 +163,10 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
         }
 
         $wouldHaveAccessIfActive = match ($panel->getId()) {
-            'physio' => $user->isPhysioTherapist(),
-            'admin' => $user->isAdmin(),
+            'physio'  => $user->isPhysioTherapist(),
+            'admin'   => $user->isAdmin(),
             'patient' => $user->isPatient(),
-            default => false,
+            default   => false,
         };
 
         if (! $wouldHaveAccessIfActive) {

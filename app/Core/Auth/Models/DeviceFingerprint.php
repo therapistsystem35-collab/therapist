@@ -37,7 +37,7 @@ class DeviceFingerprint extends Model
     /**
      * Scope fingerprints for a specific user.
      *
-     * @param  mixed  $query
+     * @param mixed $query
      */
     public function scopeForUser($query, int $userId)
     {
@@ -47,7 +47,7 @@ class DeviceFingerprint extends Model
     /**
      * Scope active fingerprints seen within the last 30 minutes.
      *
-     * @param  mixed  $query
+     * @param mixed $query
      */
     public function scopeActive($query)
     {

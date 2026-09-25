@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Jobs\SendPatientCaseReportEmailJob;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -18,7 +18,7 @@ use Throwable;
 final class QueuePatientCaseReportEmailAction
 {
     public function __construct(
-        private readonly AuditLogService $auditLogService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(Injury $injury, string $trigger): void

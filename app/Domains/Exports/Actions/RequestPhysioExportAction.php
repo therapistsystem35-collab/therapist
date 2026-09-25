@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 final class RequestPhysioExportAction
 {
     public function __construct(
-        private readonly AuditLogService $auditLogService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(RequestPhysioExportData $data): PhysioExportRequest

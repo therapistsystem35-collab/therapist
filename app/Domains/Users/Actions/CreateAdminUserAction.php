@@ -9,7 +9,6 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Exceptions\InvalidAdminUserDataException;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\DuplicateUserCredentialMapper;
 use App\Domains\Users\Support\NameCasing;
@@ -20,7 +19,6 @@ final class CreateAdminUserAction
 {
     public function __construct(
         private readonly AdminUserFieldGuard $fieldGuard,
-        private readonly UserService $userService,
     ) {}
 
     public function execute(CreateAdminUserData $dto): User
@@ -50,7 +48,7 @@ final class CreateAdminUserAction
                     'email_verified_at' => now(),
                 ]);
 
-                $this->userService->assignRole($user, UserRole::Admin);
+                $user->assignRole(UserRole::Admin);
 
                 return $user;
             });

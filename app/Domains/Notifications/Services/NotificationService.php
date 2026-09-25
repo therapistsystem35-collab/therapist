@@ -5,41 +5,37 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Services;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
-use App\Domains\Notifications\DTO\NotificationFilterData;
+use App\Domains\Notifications\DTOs\NotificationFilterData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
+use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Routing\NotificationRouter;
-use App\Domains\Notifications\Support\NotificationUnreadCountCache;
-use App\Domains\PatientPortal\Services\NotificationVisibleUserResolver;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
+use App\Domains\PatientPortal\Interface\Services\INotificationVisibleUserResolver;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
-final class NotificationService
+final class NotificationService implements INotificationService
 {
     public function __construct(
-        private readonly NotificationRepository $repository,
+        private readonly INotificationRepository $repository,
         private readonly NotificationRouter $router,
-        private readonly NotificationVisibleUserResolver $visibleUserResolver,
-        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly INotificationVisibleUserResolver $visibleUserResolver,
     ) {}
 
     public function notify(NotifiableEvent $event): void
     {
         foreach ($this->router->resolve($event) as $notificationData) {
-            $notification = $this->repository->create($notificationData);
-            NotificationUnreadCountCache::forget((int) $notification->to_user_id);
+            $this->repository->create($notificationData);
         }
     }
 
     public function resolveBroadcastRecipientIds(
         BroadcastAudience $audience,
         array $specificUserIds = [],
-        ?int $subscriptionPlanId = null,
     ): array {
         if ($audience === BroadcastAudience::SpecificUser) {
             $requested = collect($specificUserIds)
@@ -70,33 +66,6 @@ final class NotificationService
             ));
         }
 
-        if ($audience === BroadcastAudience::TherapistsByPlan) {
-            if ($subscriptionPlanId === null || $subscriptionPlanId <= 0) {
-                throw new InvalidArgumentException(
-                    'A subscription plan is required for Therapists by plan broadcasts.',
-                );
-            }
-
-            $therapistIds = $this->subscriptionRepository
-                ->findTherapistUserIdsWithCurrentPlan($subscriptionPlanId);
-
-            if ($therapistIds === []) {
-                return [];
-            }
-
-            /** @var list<int> */
-            return User::query()
-                ->whereIn('id', $therapistIds)
-                ->where('role', UserRole::Therapist->value)
-                ->where('is_active', true)
-                ->whereNull('blocked_at')
-                ->orderBy('id')
-                ->pluck('id')
-                ->map(static fn (mixed $id): int => (int) $id)
-                ->values()
-                ->all();
-        }
-
         $query = User::query()
             ->where('is_active', true)
             ->whereNull('blocked_at');
@@ -105,7 +74,7 @@ final class NotificationService
             BroadcastAudience::AllUsers => $query->where('role', '!=', UserRole::Admin->value),
             BroadcastAudience::AllTherapists => $query->where('role', UserRole::Therapist->value),
             BroadcastAudience::AllPatients => $query->where('role', UserRole::Patient->value),
-            BroadcastAudience::SpecificUser, BroadcastAudience::TherapistsByPlan => null,
+            BroadcastAudience::SpecificUser => null,
         };
 
         /** @var list<int> */
@@ -158,7 +127,7 @@ final class NotificationService
 
         return $rows
             ->map(static function (User $user): array {
-                $name = trim($user?->fullName() ?? '');
+                $name = trim($user->fullName());
                 $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
                 $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
                 $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
@@ -194,7 +163,7 @@ final class NotificationService
             return null;
         }
 
-        $name = trim($user?->fullName() ?? '');
+        $name = trim($user->fullName());
         $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
         $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
         $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
@@ -211,9 +180,19 @@ final class NotificationService
         ];
     }
 
+    public function getForUser(int $userId, int $limit = 20): Collection
+    {
+        return $this->repository->getForUsers($this->visibleUserIdsFor($userId), $limit);
+    }
+
     public function visibleUserIdsFor(int $userId): array
     {
         return $this->visibleUserResolver->resolveForUser($userId);
+    }
+
+    public function countUnread(int $userId): int
+    {
+        return $this->repository->countUnreadForUsers($this->visibleUserIdsFor($userId));
     }
 
     public function markAsRead(int $notificationId, int $userId): void
@@ -225,7 +204,6 @@ final class NotificationService
         }
 
         $this->repository->markAsReadForUsers($notificationId, $userIds);
-        NotificationUnreadCountCache::forget($userId);
     }
 
     public function findForUser(int $notificationId, int $userId): ?Notification
@@ -236,7 +214,25 @@ final class NotificationService
     public function markAllAsRead(int $userId): void
     {
         $this->repository->markAllAsReadForUsers($this->visibleUserIdsFor($userId));
-        NotificationUnreadCountCache::forget($userId);
+    }
+
+    public function getFiltered(
+        int $userId,
+        int $limit = 20,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+    ): Collection {
+        return $this->repository->getForUsersFiltered(
+            $this->visibleUserIdsFor($userId),
+            $limit,
+            $fromDate,
+            $toDate,
+        );
+    }
+
+    public function deleteSelected(array $ids, int $userId): void
+    {
+        $this->bulkDelete($ids, $userId);
     }
 
     public function listForUser(int $userId, NotificationFilterData $filters): Collection
@@ -246,10 +242,7 @@ final class NotificationService
 
     public function unreadCount(int $userId): int
     {
-        return NotificationUnreadCountCache::remember(
-            $userId,
-            fn (): int => $this->repository->unreadCountForUsers($this->visibleUserIdsFor($userId)),
-        );
+        return $this->repository->unreadCountForUsers($this->visibleUserIdsFor($userId));
     }
 
     public function bulkDelete(array $ids, int $userId): void
@@ -267,7 +260,6 @@ final class NotificationService
         }
 
         $this->repository->bulkDeleteForUsers($ids, $userIds);
-        NotificationUnreadCountCache::forget($userId);
     }
 
     public function countsByTab(int $userId, NotificationFilterData $filters): array
@@ -282,17 +274,11 @@ final class NotificationService
 
     public function markAllAsReadFiltered(int $userId, NotificationFilterData $filters): int
     {
-        $updated = $this->repository->markAllAsReadFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
-        NotificationUnreadCountCache::forget($userId);
-
-        return $updated;
+        return $this->repository->markAllAsReadFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
     }
 
     public function deleteAllFiltered(int $userId, NotificationFilterData $filters): int
     {
-        $deleted = $this->repository->deleteAllFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
-        NotificationUnreadCountCache::forget($userId);
-
-        return $deleted;
+        return $this->repository->deleteAllFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
     }
 }

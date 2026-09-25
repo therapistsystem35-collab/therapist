@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Finance\Repositories;
 
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-class TransactionCategoryRepository
+class TransactionCategoryRepository implements ITransactionCategoryRepository
 {
     public function listForTherapist(int $therapistId, TransactionType $type): Collection
     {

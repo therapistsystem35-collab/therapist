@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Notifications\DTO\BroadcastNotificationData;
+use App\Domains\Notifications\DTOs\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
@@ -20,15 +19,9 @@ final class BroadcastNotificationAction
 {
     private const int AUDIT_BODY_MAX_CHARS = 200;
 
-    /**
-     * Recipients per queued job. Keeps job payloads and insert batches bounded
-     * so “all patients / all therapists” blasts scale without a 120s single-job cliff.
-     */
-    public const int RECIPIENT_CHUNK_SIZE = 250;
-
     public function __construct(
-        private readonly NotificationService $notificationService,
-        private readonly AuditLogService $auditLogService,
+        private readonly INotificationService $notificationService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     /**
@@ -60,29 +53,13 @@ final class BroadcastNotificationAction
             throw new InvalidArgumentException('At least one specific user is required for Specific User broadcasts.');
         }
 
-        if ($data->audience === BroadcastAudience::TherapistsByPlan
-            && ($data->subscriptionPlanId === null || $data->subscriptionPlanId <= 0)) {
-            throw new InvalidArgumentException('A subscription plan is required for Therapists by plan broadcasts.');
-        }
-
         $recipientIds = $this->notificationService->resolveBroadcastRecipientIds(
             $data->audience,
             $specificUserIds,
-            $data->subscriptionPlanId,
         );
 
         if ($data->audience === BroadcastAudience::SpecificUser && $recipientIds === []) {
             throw new InvalidArgumentException('The selected users could not be found.');
-        }
-
-        $planId = $data->audience === BroadcastAudience::TherapistsByPlan
-            ? $data->subscriptionPlanId
-            : null;
-        $planName = null;
-
-        if ($planId !== null && $planId > 0) {
-            $planName = SubscriptionPlan::query()->whereKey($planId)->value('name');
-            $planName = is_string($planName) && $planName !== '' ? $planName : null;
         }
 
         $this->auditLogService->log(
@@ -97,8 +74,6 @@ final class BroadcastNotificationAction
                 'specific_user_ids' => $data->audience === BroadcastAudience::SpecificUser
                     ? $specificUserIds
                     : [],
-                'plan_id' => $planId,
-                'plan_name' => $planName,
                 'body' => mb_substr($message, 0, self::AUDIT_BODY_MAX_CHARS),
             ],
             'admin_broadcast',
@@ -106,14 +81,12 @@ final class BroadcastNotificationAction
         );
 
         if ($recipientIds !== []) {
-            foreach (array_chunk($recipientIds, self::RECIPIENT_CHUNK_SIZE) as $chunk) {
-                BroadcastNotificationsJob::dispatch(
-                    $data->actorUserId,
-                    $title,
-                    $message,
-                    $chunk,
-                );
-            }
+            BroadcastNotificationsJob::dispatch(
+                $data->actorUserId,
+                $title,
+                $message,
+                $recipientIds,
+            );
         }
 
         return [

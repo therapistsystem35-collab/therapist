@@ -38,7 +38,7 @@ class UserPolicy
             return false;
         }
 
-        return $actor->isAdmin() || $actor->isPhysioTherapist() || $actor->isPatient();
+        return $actor->isAdmin() || $actor->isPhysioTherapist();
     }
 
     public function updateProfile(User $actor, User $target): bool
@@ -47,6 +47,6 @@ class UserPolicy
             return false;
         }
 
-        return $actor->isAdmin() || $actor->isPhysioTherapist() || $actor->isPatient();
+        return $actor->isAdmin() || $actor->isPhysioTherapist();
     }
 }

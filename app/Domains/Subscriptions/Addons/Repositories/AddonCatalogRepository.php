@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Repositories;
 
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use Illuminate\Database\Eloquent\Collection;
 
-final class AddonCatalogRepository
+final class AddonCatalogRepository implements IAddonCatalogRepository
 {
     /**
      * @return Collection<int, AddonCatalog>

@@ -6,4 +6,6 @@ namespace App\Domains\Injuries\Exceptions;
 
 use RuntimeException;
 
-class InvalidCaseStateException extends RuntimeException {}
+class InvalidCaseStateException extends RuntimeException
+{
+}

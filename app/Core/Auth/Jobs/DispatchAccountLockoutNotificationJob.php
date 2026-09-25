@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Jobs;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\AccountLockedNotification;
 use Illuminate\Bus\Queueable;
@@ -33,9 +32,10 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
         public readonly int $userId,
         public readonly string $deliveryChannel,
         public readonly ?string $phone = null,
-    ) {}
+    ) {
+    }
 
-    public function handle(IMessageChannel $messageChannel, AuditLogService $auditLogService): void
+    public function handle(IMessageChannel $messageChannel, IAuditLogService $auditLogService): void
     {
         /** @var User|null $user */
         $user = User::query()->find($this->userId);
@@ -96,10 +96,27 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
             'exception' => $exception->getMessage(),
         ]);
 
-        SystemErrorReporter::report('account.lockout_notification_failed', 'error', [
-            'user_id' => (int) $user->id,
-            'channel' => $this->deliveryChannel,
-            'error' => $exception->getMessage(),
-        ], $exception);
+        if (! $this->logBullReceivesDefaultChannel()) {
+            try {
+                Log::channel('logbull')->error('account.lockout_notification_failed', [
+                    'user_id' => (int) $user->id,
+                    'channel' => $this->deliveryChannel,
+                    'error' => $exception->getMessage(),
+                ]);
+            } catch (\Throwable) {
+                // Logging must never mask the original delivery failure.
+            }
+        }
+    }
+
+    private function logBullReceivesDefaultChannel(): bool
+    {
+        if (config('logging.default') !== 'stack') {
+            return false;
+        }
+
+        $channels = config('logging.channels.stack.channels', []);
+
+        return in_array('logbull', $channels, true);
     }
 }

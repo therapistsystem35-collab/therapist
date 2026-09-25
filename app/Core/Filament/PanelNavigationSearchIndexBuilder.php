@@ -8,8 +8,8 @@ use App\Core\Filament\DTO\PanelSearchPageData;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
-use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\Support\Arrayable;
 
 final class PanelNavigationSearchIndexBuilder
 {
@@ -38,7 +38,7 @@ final class PanelNavigationSearchIndexBuilder
     }
 
     /**
-     * @param  list<PanelSearchPageData>  $pages
+     * @param list<PanelSearchPageData> $pages
      */
     private function collectNavigationItem(NavigationItem $item, ?string $groupLabel, array &$pages): void
     {
@@ -74,7 +74,7 @@ final class PanelNavigationSearchIndexBuilder
         );
     }
 
-    private function normalizeIcon(string|BackedEnum|Htmlable|null $icon): ?string
+    private function normalizeIcon(string | BackedEnum | Htmlable | null $icon): ?string
     {
         if ($icon === null) {
             return null;

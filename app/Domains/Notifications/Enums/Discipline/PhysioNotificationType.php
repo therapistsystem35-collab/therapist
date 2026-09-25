@@ -8,9 +8,9 @@ use App\Domains\Notifications\Enums\NotificationType;
 
 enum PhysioNotificationType: string implements NotificationType
 {
-    case SESSION_COMPLETED = 'physio_session_completed';
-    case EXERCISE_PLAN_ASSIGNED = 'physio_exercise_plan_assigned';
-    case ASSESSMENT_DUE = 'physio_assessment_due';
+    case SESSION_COMPLETED       = 'physio_session_completed';
+    case EXERCISE_PLAN_ASSIGNED  = 'physio_exercise_plan_assigned';
+    case ASSESSMENT_DUE          = 'physio_assessment_due';
 
     public function value(): string
     {
@@ -20,9 +20,9 @@ enum PhysioNotificationType: string implements NotificationType
     public function label(): string
     {
         return match ($this) {
-            self::SESSION_COMPLETED => 'Session Completed',
+            self::SESSION_COMPLETED      => 'Session Completed',
             self::EXERCISE_PLAN_ASSIGNED => 'Exercise Plan Assigned',
-            self::ASSESSMENT_DUE => 'Assessment Due',
+            self::ASSESSMENT_DUE         => 'Assessment Due',
         };
     }
 

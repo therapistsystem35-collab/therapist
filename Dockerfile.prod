@@ -30,8 +30,7 @@ RUN composer config -g process-timeout 0 \
         i=$((i + 1)); \
         sleep $((i * 20)); \
     done \
-    && test -d vendor/livewire/livewire \
-    && test -d vendor/filament/filament
+    && test -f vendor/livewire/flux/dist/flux.css
 
 
 # ============================================================
@@ -89,7 +88,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         gd \
         zip \
         intl \
-        sockets \
         opcache \
     && pecl install redis \
     && docker-php-ext-enable redis \

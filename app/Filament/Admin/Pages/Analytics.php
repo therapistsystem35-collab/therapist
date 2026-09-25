@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\AdminAnalytics\DTO\AdminAnalyticsFilterData;
+use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -40,6 +40,15 @@ class Analytics extends Page
     public array $summary = [];
 
     /** @var array<string, mixed> */
+    public array $therapistGrowth = [];
+
+    /** @var array<string, mixed> */
+    public array $patientGrowth = [];
+
+    /** @var array<string, mixed> */
+    public array $subscriptionBreakdown = [];
+
+    /** @var array<string, mixed> */
     public array $revenueAvailability = [];
 
     /** @var list<array<string, mixed>> */
@@ -48,20 +57,9 @@ class Analytics extends Page
     /** @var array<string, mixed> */
     public array $storageOverview = [];
 
-    /**
-     * Single deferred Chart.js bag. Null until {@see loadChartSeries()} runs.
-     *
-     * @var array<string, mixed>|null
-     */
-    public ?array $chartPayload = null;
+    protected IAdminAnalyticsService $adminAnalyticsService;
 
-    public bool $chartsLoaded = false;
-
-    public int $chartsRevision = 0;
-
-    protected AdminAnalyticsService $adminAnalyticsService;
-
-    public function boot(AdminAnalyticsService $adminAnalyticsService): void
+    public function boot(IAdminAnalyticsService $adminAnalyticsService): void
     {
         $this->adminAnalyticsService = $adminAnalyticsService;
     }
@@ -115,7 +113,7 @@ class Analytics extends Page
      */
     public function getCacheMetaProperty(): array
     {
-        $seconds = app(AdminAnalyticsService::class)->cacheTtlSeconds();
+        $seconds = app(IAdminAnalyticsService::class)->cacheTtlSeconds();
         $minutes = (int) round($seconds / 60);
 
         return [
@@ -126,16 +124,14 @@ class Analytics extends Page
         ];
     }
 
-    /**
-     * First paint: summary cards + tables only. Chart series load via {@see loadChartSeries()}.
-     */
     public function loadAnalytics(): void
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
         $filter = $this->resolveFilter();
 
         $this->summary = $this->adminAnalyticsService->getSummary($filter)->toArray();
+        $this->therapistGrowth = $this->adminAnalyticsService->getTherapistGrowth($filter)->toChartArray();
+        $this->patientGrowth = $this->adminAnalyticsService->getPatientGrowth($filter)->toChartArray();
+        $this->subscriptionBreakdown = $this->adminAnalyticsService->getSubscriptionBreakdown()->toChartArray();
         $this->revenueAvailability = $this->adminAnalyticsService->getRevenueAvailability()->toArray();
         $this->therapistLimits = array_map(
             static fn ($row): array => $row->toArray(),
@@ -143,44 +139,19 @@ class Analytics extends Page
         );
         $this->storageOverview = $this->adminAnalyticsService->getStorageOverview();
 
-        $this->chartPayload = null;
-        $this->chartsLoaded = false;
-
-        // Feature / unit tests assert charts on the same request; browsers defer
-        // so first paint HTML skips the chart-series fan-out.
-        if ($this->shouldLoadChartsSynchronously()) {
-            $this->loadChartSeries();
-        } else {
-            $this->js('queueMicrotask(function () { $wire.loadChartSeries(); })');
-        }
-    }
-
-    /**
-     * Deferred Chart.js pack: one public bag instead of per-chart Livewire props.
-     */
-    public function loadChartSeries(): void
-    {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
-        $filter = $this->resolveFilter();
-
-        $this->chartPayload = [
-            'period' => $this->period,
-            'dateFrom' => $this->dateFrom,
-            'dateTo' => $this->dateTo,
-            'therapistGrowth' => $this->adminAnalyticsService->getTherapistGrowth($filter)->toChartArray(),
-            'patientGrowth' => $this->adminAnalyticsService->getPatientGrowth($filter)->toChartArray(),
-            'subscriptionBreakdown' => $this->adminAnalyticsService->getSubscriptionBreakdown()->toChartArray(),
-        ];
-
-        $this->chartsLoaded = true;
-        $this->chartsRevision++;
         $this->dispatchChartsReady();
     }
 
-    private function shouldLoadChartsSynchronously(): bool
+    /**
+     * @return array<string, mixed>
+     */
+    public function getChartPayloadProperty(): array
     {
-        return app()->runningUnitTests() || app()->runningInConsole();
+        return [
+            'therapistGrowth' => $this->therapistGrowth,
+            'patientGrowth' => $this->patientGrowth,
+            'subscriptionBreakdown' => $this->subscriptionBreakdown,
+        ];
     }
 
     private function resolveFilter(): AdminAnalyticsFilterData

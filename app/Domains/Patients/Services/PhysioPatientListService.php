@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Cache;
 
-final class PhysioPatientListService
+final class PhysioPatientListService implements IPhysioPatientListService
 {
     public function __construct(
-        private readonly PhysioPatientListRepository $listRepository,
-        private readonly PatientCaseMetricsRepository $metricsRepository,
+        private readonly IPatientRepository $patientRepository,
     ) {}
 
     public function listForTherapist(
@@ -25,7 +25,7 @@ final class PhysioPatientListService
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
-        return $this->listRepository->listForTherapist(
+        return $this->patientRepository->listForTherapist(
             $therapistUserId,
             $filters,
             $perPage,
@@ -44,23 +44,23 @@ final class PhysioPatientListService
 
         return (int) Cache::remember(
             $cacheKey,
-            PhysioPatientListRepository::ACTIVE_COUNT_TTL_SECONDS,
-            fn (): int => $this->listRepository->countForTherapist($therapistUserId, $filters),
+            PatientRepository::ACTIVE_COUNT_TTL_SECONDS,
+            fn (): int => $this->patientRepository->countForTherapist($therapistUserId, $filters),
         );
     }
 
     public function countCaseloadForTherapist(int $therapistUserId): int
     {
-        return $this->countForTherapist($therapistUserId, new PhysioPatientListFilterData);
+        return $this->countForTherapist($therapistUserId, new PhysioPatientListFilterData());
     }
 
     public function countOpenCasesForTherapist(int $therapistUserId): int
     {
-        return $this->metricsRepository->countOpenCasesForTherapist($therapistUserId);
+        return $this->patientRepository->countOpenCasesForTherapist($therapistUserId);
     }
 
     public function countClosedCasesForTherapist(int $therapistUserId): int
     {
-        return $this->metricsRepository->countClosedCasesForTherapist($therapistUserId);
+        return $this->patientRepository->countClosedCasesForTherapist($therapistUserId);
     }
 }

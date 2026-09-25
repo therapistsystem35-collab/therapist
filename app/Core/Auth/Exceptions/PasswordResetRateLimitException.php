@@ -6,4 +6,6 @@ namespace App\Core\Auth\Exceptions;
 
 use RuntimeException;
 
-final class PasswordResetRateLimitException extends RuntimeException {}
+final class PasswordResetRateLimitException extends RuntimeException
+{
+}

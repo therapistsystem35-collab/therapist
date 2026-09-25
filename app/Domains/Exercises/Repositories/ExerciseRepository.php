@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Repositories;
 
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
-use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
-use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class ExerciseRepository
+class ExerciseRepository implements IExerciseRepository
 {
     /**
      * Columns needed for the physio library list (avoids loading unused attributes).
@@ -77,101 +75,14 @@ class ExerciseRepository
         return Exercise::query()->create($attributes);
     }
 
-    public function existsBySourceExerciseId(int $sourceExerciseId): bool
-    {
-        return Exercise::query()
-            ->where('source_exercise_id', $sourceExerciseId)
-            ->exists();
-    }
-
-    public function hasImageDocument(int $exerciseId): bool
-    {
-        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
-
-        return Exercise::query()
-            ->whereKey($exerciseId)
-            ->whereHas('documents', static function ($query) use ($imageExtensions): void {
-                $query->where(function ($inner) use ($imageExtensions): void {
-                    foreach ($imageExtensions as $extension) {
-                        $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
-                    }
-                });
-            })
-            ->exists();
-    }
-
-    /**
-     * Imported library rows that still need a cover image attached.
-     *
-     * @return list<array{id: int, source_exercise_id: int}>
-     */
-    public function rowsNeedingImportImageBackfill(?int $fromSourceId = null, ?int $toSourceId = null): array
-    {
-        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
-
-        $builder = Exercise::query()
-            ->select(['id', 'source_exercise_id'])
-            ->whereNotNull('source_exercise_id')
-            ->whereDoesntHave('documents', static function ($query) use ($imageExtensions): void {
-                $query->where(function ($inner) use ($imageExtensions): void {
-                    foreach ($imageExtensions as $extension) {
-                        $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
-                    }
-                });
-            })
-            ->orderBy('source_exercise_id');
-
-        if ($fromSourceId !== null) {
-            $builder->where('source_exercise_id', '>=', $fromSourceId);
-        }
-
-        if ($toSourceId !== null) {
-            $builder->where('source_exercise_id', '<=', $toSourceId);
-        }
-
-        return $builder
-            ->get()
-            ->map(static fn (Exercise $exercise): array => [
-                'id' => (int) $exercise->getKey(),
-                'source_exercise_id' => (int) $exercise->source_exercise_id,
-            ])
-            ->all();
-    }
-
     public function findById(int $id): ?Exercise
     {
         return Exercise::query()->find($id);
     }
 
-    public function findByIdOrFail(int $id): Exercise
-    {
-        return Exercise::query()->findOrFail($id);
-    }
-
     public function findByIdForUpdate(int $id): ?Exercise
     {
         return Exercise::query()->lockForUpdate()->find($id);
-    }
-
-    public function findForAdminDetails(int $id): ?Exercise
-    {
-        return Exercise::query()
-            ->withCount(['images', 'documents', 'sessionExercises'])
-            ->with([
-                'createrUser:id,first_name,middle_name,last_name,email',
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->find($id);
-    }
-
-    public function findForPhysioDetails(int $id): ?Exercise
-    {
-        return Exercise::query()
-            ->with([
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->withCount('sessionExercises')
-            ->find($id);
     }
 
     /**
@@ -204,129 +115,11 @@ class ExerciseRepository
             ->get();
     }
 
-    /**
-     * Physio-visible exercises (defaults + own), pinned own first then name.
-     *
-     * @return Collection<int, Exercise>
-     */
-    /**
-     * Ids eligible for admin library wipe (not linked to session exercises).
-     *
-     * @param  'active'|'inactive'|null  $activeStatus
-     * @return list<int>
-     */
-    public function idsForAdminWipe(
-        bool $wipeAll = false,
-        ?string $activeStatus = null,
-        ?string $bodyArea = null,
-        ?string $targetMuscle = null,
-    ): array {
-        $builder = Exercise::query()
-            ->select(['id'])
-            ->whereDoesntHave('sessionExercises');
-
-        if (! $wipeAll) {
-            if ($activeStatus === 'active') {
-                $builder->where('is_active', true);
-            } elseif ($activeStatus === 'inactive') {
-                $builder->where('is_active', false);
-            }
-
-            $bodyArea = trim((string) $bodyArea);
-            if ($bodyArea !== '') {
-                $builder->where('body_area', $bodyArea);
-            }
-
-            $targetMuscle = trim((string) $targetMuscle);
-            if ($targetMuscle !== '') {
-                $builder->where('target_munscle', $targetMuscle);
-            }
-        }
-
-        /** @var list<int> $ids */
-        $ids = $builder
-            ->orderBy('id')
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->values()
-            ->all();
-
-        return $ids;
-    }
-
-    /**
-     * Bounded name search for admin wipe-by-name picker.
-     *
-     * @return list<array{id: int, name: string}>
-     */
-    public function searchForAdminWipePicker(string $search = '', int $limit = 40): array
+    public function listForPhysioTherapistOrderedByName(int $therapistUserId): Collection
     {
-        $limit = max(1, min(100, $limit));
-        $search = trim($search);
-
-        $builder = Exercise::query()
-            ->select(['id', 'name'])
-            ->whereDoesntHave('sessionExercises')
+        return $this->physioLibraryBaseQuery($therapistUserId)
+            ->select(self::PHYSIO_LIBRARY_COLUMNS)
             ->orderBy('name')
-            ->orderBy('id')
-            ->limit($limit);
-
-        if (strlen($search) >= 2) {
-            $builder->where('name', 'ilike', '%'.$search.'%');
-        }
-
-        return $builder
-            ->get()
-            ->map(static fn (Exercise $exercise): array => [
-                'id' => (int) $exercise->id,
-                'name' => (string) $exercise->name,
-            ])
-            ->values()
-            ->all();
-    }
-
-    public function listForPhysioTherapistPinAware(int $therapistUserId): Collection
-    {
-        $builder = $this->physioLibraryBaseQuery($therapistUserId)
-            ->select(self::PHYSIO_LIBRARY_COLUMNS);
-
-        $this->applyTherapistPinExists($builder, $therapistUserId);
-
-        return $builder
-            ->orderByDesc('is_pinned')
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
-    }
-
-    /**
-     * Bounded picker for session add/edit: pinned first, name order, LIMIT.
-     * Search under 2 characters is ignored (pins + first N by name).
-     *
-     * @return Collection<int, Exercise>
-     */
-    public function paginateOrSearchForPhysioSessionPicker(
-        int $therapistUserId,
-        string $search = '',
-        int $limit = 40,
-    ): Collection {
-        $limit = max(1, min(100, $limit));
-        $search = trim($search);
-
-        $builder = $this->physioLibraryBaseQuery($therapistUserId)
-            ->select(['id', 'name']);
-
-        $this->applyTherapistPinExists($builder, $therapistUserId);
-
-        if (strlen($search) >= 2) {
-            $builder->where('name', 'ilike', '%'.$search.'%');
-        }
-
-        return $builder
-            ->orderByDesc('is_pinned')
-            ->orderBy('name')
-            ->orderBy('id')
-            ->limit($limit)
             ->get();
     }
 
@@ -337,14 +130,11 @@ class ExerciseRepository
 
         $this->applyPhysioFilters($builder, $therapistUserId, $query);
         $this->applySharedSearchAndTaxonomyFilters($builder, $query);
-        $this->applyTherapistPinExists($builder, $therapistUserId);
 
         return $builder
             ->with(['coverImageDocument'])
             ->withCount('sessionExercises')
-            ->orderByDesc('is_pinned')
             ->orderBy('name')
-            ->orderBy('id')
             ->paginate(
                 perPage: max(1, min(100, $query->perPage)),
                 page: max(1, $query->page),
@@ -373,7 +163,6 @@ class ExerciseRepository
                 'myCustom' => 0,
                 'myActive' => 0,
                 'myInactive' => 0,
-                'pinnedCount' => 0,
             ];
         }
 
@@ -383,65 +172,38 @@ class ExerciseRepository
             'myCustom' => (int) $row->my_custom,
             'myActive' => (int) $row->my_active,
             'myInactive' => (int) $row->my_inactive,
-            'pinnedCount' => ExercisePinOrder::countForTherapist($therapistUserId),
         ];
     }
 
     public function adminLibraryStats(): array
     {
-        return AdminExerciseLibraryStatsCache::remember(function (): array {
-            $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
-            $extensionPlaceholders = implode(', ', array_fill(0, count($imageExtensions), '?'));
+        return [
+            'total' => (int) Exercise::query()->count(),
+            'active' => (int) Exercise::query()->where('is_active', true)->count(),
+            'inactive' => (int) Exercise::query()->where('is_active', false)->count(),
+            'default_library' => (int) Exercise::query()->where('is_default', true)->count(),
+            'with_images' => (int) Exercise::query()->has('documents')->count(),
+        ];
+    }
 
-            /** @var object{total: int|string, active: int|string, inactive: int|string, default_library: int|string, with_images: int|string}|null $row */
-            $row = Exercise::query()
-                ->toBase()
-                ->selectRaw(
-                    "COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE is_active = true) AS active,
-                    COUNT(*) FILTER (WHERE is_active = false) AS inactive,
-                    COUNT(*) FILTER (WHERE is_default = true) AS default_library,
-                    COUNT(*) FILTER (WHERE EXISTS (
-                        SELECT 1 FROM exercise_documents ed
-                        WHERE ed.exercise_id = exercise.id
-                        AND LOWER(ed.file_type) IN ({$extensionPlaceholders})
-                    )) AS with_images",
-                    $imageExtensions,
-                )
-                ->first();
-
-            if ($row === null) {
-                return [
-                    'total' => 0,
-                    'active' => 0,
-                    'inactive' => 0,
-                    'default_library' => 0,
-                    'with_images' => 0,
-                    'without_images' => 0,
-                ];
-            }
-
-            $total = (int) $row->total;
-            $withImages = (int) $row->with_images;
-
-            return [
-                'total' => $total,
-                'active' => (int) $row->active,
-                'inactive' => (int) $row->inactive,
-                'default_library' => (int) $row->default_library,
-                'with_images' => $withImages,
-                'without_images' => max(0, $total - $withImages),
-            ];
-        });
+    public function allForAdminCardListOrderedByName(): Collection
+    {
+        return Exercise::query()
+            ->select(self::ADMIN_CARD_COLUMNS)
+            ->withCount(['images', 'documents'])
+            ->with([
+                'createrUser:id,first_name,middle_name,last_name,email',
+            ])
+            ->orderBy('name')
+            ->get();
     }
 
     public function paginateForAdminCardList(ExerciseLibraryQueryData $query): LengthAwarePaginator
     {
         $builder = Exercise::query()
             ->select(self::ADMIN_CARD_COLUMNS)
-            ->withCount($this->adminCardCountRelations())
+            ->withCount(['images', 'documents'])
             ->with([
-                'coverImageDocument',
                 'createrUser:id,first_name,middle_name,last_name,email',
             ]);
 
@@ -468,25 +230,6 @@ class ExerciseRepository
     }
 
     /**
-     * @return array<int|string, string|\Closure>
-     */
-    private function adminCardCountRelations(): array
-    {
-        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
-
-        return [
-            'documents',
-            'documents as images_count' => static function ($query) use ($imageExtensions): void {
-                $query->where(function ($inner) use ($imageExtensions): void {
-                    foreach ($imageExtensions as $extension) {
-                        $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
-                    }
-                });
-            },
-        ];
-    }
-
-    /**
      * @return Builder<Exercise>
      */
     private function physioLibraryBaseQuery(int $therapistUserId): Builder
@@ -503,19 +246,6 @@ class ExerciseRepository
                         ->where('user_id', $therapistUserId);
                 });
             });
-    }
-
-    /**
-     * @param  Builder<Exercise>  $builder
-     * @return Builder<Exercise>
-     */
-    private function applyTherapistPinExists(Builder $builder, int $therapistUserId): Builder
-    {
-        return $builder->withExists([
-            'pins as is_pinned' => static function ($query) use ($therapistUserId): void {
-                $query->where('therapist_user_id', $therapistUserId);
-            },
-        ]);
     }
 
     /**
@@ -542,12 +272,15 @@ class ExerciseRepository
     private function applySharedSearchAndTaxonomyFilters(Builder $builder, ExerciseLibraryQueryData $query): void
     {
         $search = trim($query->search);
-        if (strlen($search) >= 2) {
+        if ($search !== '') {
             $like = '%'.$search.'%';
             $builder->where(function (Builder $searchQuery) use ($like): void {
                 $searchQuery
                     ->where('name', 'ilike', $like)
-                    ->orWhere('equipment_needed', 'ilike', $like);
+                    ->orWhere('desc', 'ilike', $like)
+                    ->orWhere('equipment_needed', 'ilike', $like)
+                    ->orWhere('body_area', 'ilike', $like)
+                    ->orWhere('target_munscle', 'ilike', $like);
             });
         }
 

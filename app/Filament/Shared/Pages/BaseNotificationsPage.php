@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Shared\Pages;
 
-use App\Domains\Notifications\DTO\NotificationFilterData;
+use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Presenters\NotificationPresenter;
-use App\Domains\Notifications\Services\NotificationService;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -49,7 +48,7 @@ abstract class BaseNotificationsPage extends Page
     {
         $page = max(1, $this->currentPage);
 
-        return app(NotificationService::class)->listForUser(
+        return app(INotificationService::class)->listForUser(
             (int) auth()->id(),
             new NotificationFilterData(
                 tab: $this->activeTab,
@@ -65,7 +64,7 @@ abstract class BaseNotificationsPage extends Page
 
     public function getTotalFilteredCountProperty(): int
     {
-        return app(NotificationService::class)->countFiltered(
+        return app(INotificationService::class)->countFiltered(
             (int) auth()->id(),
             new NotificationFilterData(
                 tab: $this->activeTab,
@@ -110,7 +109,7 @@ abstract class BaseNotificationsPage extends Page
      */
     public function getTabCountsProperty(): array
     {
-        return app(NotificationService::class)->countsByTab(
+        return app(INotificationService::class)->countsByTab(
             (int) auth()->id(),
             new NotificationFilterData(
                 tab: 'all',
@@ -135,7 +134,7 @@ abstract class BaseNotificationsPage extends Page
      */
     public function getGlobalUnreadCountProperty(): int
     {
-        return app(NotificationService::class)->unreadCount((int) auth()->id());
+        return app(INotificationService::class)->unreadCount((int) auth()->id());
     }
 
     public function getPanelTitleProperty(): string
@@ -227,14 +226,14 @@ abstract class BaseNotificationsPage extends Page
 
     public function markAsRead(int $id): void
     {
-        app(NotificationService::class)->markAsRead($id, (int) auth()->id());
+        app(INotificationService::class)->markAsRead($id, (int) auth()->id());
         $this->refreshNotificationState();
         $this->refreshSidebarBadge();
     }
 
     public function openNotificationDetail(int $id): void
     {
-        $notification = app(NotificationService::class)->findForUser($id, (int) auth()->id());
+        $notification = app(INotificationService::class)->findForUser($id, (int) auth()->id());
 
         if ($notification === null) {
             throw new AuthorizationException('You are not allowed to view this notification.');
@@ -242,8 +241,8 @@ abstract class BaseNotificationsPage extends Page
 
         $this->viewingNotificationId = $id;
 
-        if (NotificationPresenter::isUnread($notification)) {
-            app(NotificationService::class)->markAsRead($id, (int) auth()->id());
+        if ($notification->isUnread()) {
+            app(INotificationService::class)->markAsRead($id, (int) auth()->id());
             $this->refreshNotificationState();
             $this->refreshSidebarBadge();
         }
@@ -293,7 +292,7 @@ abstract class BaseNotificationsPage extends Page
             return null;
         }
 
-        return app(NotificationService::class)->findForUser(
+        return app(INotificationService::class)->findForUser(
             $this->viewingNotificationId,
             (int) auth()->id(),
         );
@@ -301,7 +300,7 @@ abstract class BaseNotificationsPage extends Page
 
     public function markAllAsRead(): void
     {
-        app(NotificationService::class)->markAllAsRead((int) auth()->id());
+        app(INotificationService::class)->markAllAsRead((int) auth()->id());
         $this->selectedIds = [];
         $this->selectAll = false;
         $this->refreshNotificationState();
@@ -311,7 +310,7 @@ abstract class BaseNotificationsPage extends Page
     public function bulkDelete(): void
     {
         if ($this->selectAll) {
-            app(NotificationService::class)->deleteAllFiltered(
+            app(INotificationService::class)->deleteAllFiltered(
                 (int) auth()->id(),
                 new NotificationFilterData(
                     tab: $this->activeTab,
@@ -321,8 +320,8 @@ abstract class BaseNotificationsPage extends Page
                     search: $this->normalizedSearch(),
                 ),
             );
-        } elseif (! empty($this->selectedIds)) {
-            app(NotificationService::class)->bulkDelete(
+        } elseif (!empty($this->selectedIds)) {
+            app(INotificationService::class)->bulkDelete(
                 array_map('intval', $this->selectedIds),
                 (int) auth()->id(),
             );
@@ -338,7 +337,7 @@ abstract class BaseNotificationsPage extends Page
     public function bulkMarkAsRead(): void
     {
         if ($this->selectAll) {
-            app(NotificationService::class)->markAllAsReadFiltered(
+            app(INotificationService::class)->markAllAsReadFiltered(
                 (int) auth()->id(),
                 new NotificationFilterData(
                     tab: $this->activeTab,
@@ -348,9 +347,9 @@ abstract class BaseNotificationsPage extends Page
                     search: $this->normalizedSearch(),
                 ),
             );
-        } elseif (! empty($this->selectedIds)) {
+        } elseif (!empty($this->selectedIds)) {
             foreach ($this->selectedIds as $id) {
-                app(NotificationService::class)->markAsRead((int) $id, (int) auth()->id());
+                app(INotificationService::class)->markAsRead((int) $id, (int) auth()->id());
             }
         }
 

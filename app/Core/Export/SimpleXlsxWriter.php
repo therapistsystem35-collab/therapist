@@ -57,7 +57,7 @@ final class SimpleXlsxWriter
             .'<sheetData>'.$sheetRowsXml.'</sheetData>'
             .'</worksheet>';
 
-        $zip = new ZipArchive;
+        $zip = new ZipArchive();
 
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Unable to create XLSX file.');

@@ -4,21 +4,31 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
+use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
 use App\Domains\Subscriptions\Models\Payment;
-use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
-final class AdminBillingService
+final class AdminBillingService implements IAdminBillingService
 {
     public const string STATS_GLOBAL_CACHE_KEY = 'admin:billing:stats_global';
 
     public const string MONTHLY_REVENUE_CACHE_PREFIX = 'admin:dashboard:monthly_revenue:';
 
     public function __construct(
-        private readonly PaymentRepository $paymentRepository,
+        private readonly IPaymentRepository $paymentRepository,
     ) {}
+
+    public function listAll(array $filters): Collection
+    {
+        return $this->paymentRepository
+            ->listAll($filters)
+            ->map(static fn (Payment $payment): array => PaymentTableRowFormatter::formatAdminRow($payment))
+            ->values();
+    }
 
     public function paginateAll(array $filters, int $perPage, int $page = 1): LengthAwarePaginator
     {

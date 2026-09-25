@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 
 final class MaintenanceModeLoginService
 {
     public function __construct(
-        private readonly AdminSettingService $adminSettingService,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
     public function canLogin(string $email): bool

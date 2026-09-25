@@ -4,39 +4,25 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
-use App\Core\Support\NameSearchService;
-use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
+use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
-class TherapistRepository
+class TherapistRepository implements ITherapistRepository
 {
     public function __construct(
-        private readonly NameSearchService $nameSearchService,
+        private readonly INameSearchService $nameSearchService,
     ) {}
 
     public function findById(int $id): TherapistProfile
     {
         return TherapistProfile::query()->findOrFail($id);
-    }
-
-    public function find(int $id): ?TherapistProfile
-    {
-        return TherapistProfile::query()->find($id);
-    }
-
-    public function findByIdForAdminDetail(int $id): ?TherapistProfile
-    {
-        return TherapistProfile::query()
-            ->with([
-                'user',
-                'user.subscriptions.plan',
-            ])
-            ->find($id);
     }
 
     public function findByUserId(int $userId): ?TherapistProfile

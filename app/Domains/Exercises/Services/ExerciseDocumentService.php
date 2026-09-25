@@ -5,25 +5,26 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Services;
 
 use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
+use App\Domains\Exercises\Interface\Repositories\IExerciseDocumentRepository;
+use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
-use App\Domains\Exercises\Repositories\ExerciseDocumentRepository;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
-use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 use RuntimeException;
 
-final class ExerciseDocumentService
+final class ExerciseDocumentService implements IExerciseDocumentService
 {
     public const int MAX_FILES_PER_EXERCISE = 5;
 
     public function __construct(
-        private readonly ExerciseRepository $exerciseRepository,
-        private readonly ExerciseDocumentRepository $documentRepository,
-        private readonly PatientPortalRepository $patientPortalRepository,
+        private readonly IExerciseRepository $exerciseRepository,
+        private readonly IExerciseDocumentRepository $documentRepository,
+        private readonly IPatientPortalRepository $patientPortalRepository,
     ) {}
 
     public function exerciseForUpload(int $exerciseId, int $uploadedBy, bool $uploaderIsAdmin): Exercise
@@ -95,7 +96,7 @@ final class ExerciseDocumentService
     public function temporaryUrl(ExerciseDocument $document, bool $download = true): string
     {
         $path = PatientDocumentStorage::normalizePath((string) $document->file_path);
-        if ($path === '') {
+        if ($path === '' || ! PatientDocumentStorage::disk()->exists($path)) {
             throw new RuntimeException('Exercise attachment file not found in storage.');
         }
 
@@ -103,11 +104,7 @@ final class ExerciseDocumentService
             ? ['ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name)]
             : [];
 
-        try {
-            return PatientDocumentStorage::disk()->temporaryUrl($path, now()->addMinutes(5), $options);
-        } catch (\Throwable $e) {
-            throw new RuntimeException('Exercise attachment file not found in storage.', 0, $e);
-        }
+        return PatientDocumentStorage::disk()->temporaryUrl($path, now()->addMinutes(5), $options);
     }
 
     public function temporaryUrlForPatient(

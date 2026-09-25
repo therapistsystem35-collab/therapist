@@ -6,9 +6,7 @@ use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
-use App\Http\Controllers\Exports\AdminExportController;
-use App\Http\Controllers\Exports\AdminExportDownloadController;
-use App\Http\Controllers\Exports\TherapistExportDownloadController;
+use App\Filament\Admin\Navigation\LogsAccess;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -26,6 +24,8 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Http\Controllers\Exports\AdminExportController;
+use App\Http\Controllers\Exports\TherapistExportDownloadController;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -37,8 +37,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin-dashboard')
             ->login(false)
             ->brandName('TheraLink')
-            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
+            ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
+            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#3E6AB3',
@@ -63,6 +63,8 @@ class AdminPanelProvider extends PanelProvider
                     ->label('System')
                     ->collapsed(),
             ])
+            ->navigationItems(LogsAccess::getNavigationItems())
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->middleware([
                 EncryptCookies::class,
@@ -84,21 +86,18 @@ class AdminPanelProvider extends PanelProvider
                 RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
-                Route::post('/exports/analytics', [AdminExportController::class, 'analytics'])
+                Route::get('/exports/analytics', [AdminExportController::class, 'analytics'])
                     ->name('exports.analytics');
-                Route::post('/exports/patients', [AdminExportController::class, 'patients'])
+                Route::get('/exports/patients', [AdminExportController::class, 'patients'])
                     ->name('exports.patients');
-                Route::post('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
+                Route::get('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
                     ->name('exports.contact-submissions');
-                Route::get('/exports/{exportRequest}/download', AdminExportDownloadController::class)
-                    ->name('exports.download');
                 Route::get('/therapist-exports/{exportRequest}/download', TherapistExportDownloadController::class)
                     ->name('therapist-exports.download');
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.admin.css-gate-critical')->render())
-            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.admin.partials.exercise-page-scripts')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin.styles')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.admin.css-gate-body')->render())

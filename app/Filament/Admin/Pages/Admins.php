@@ -10,8 +10,8 @@ use App\Domains\Users\DTO\CreateAdminUserData;
 use App\Domains\Users\DTO\UpdateAdminUserData;
 use App\Domains\Users\Exceptions\AdminUserNotFoundException;
 use App\Domains\Users\Exceptions\InvalidAdminUserDataException;
+use App\Domains\Users\Interface\Repositories\IAdminUserRepository;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Repositories\AdminUserRepository;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -92,12 +92,12 @@ class Admins extends Page
 
     protected UpdateAdminUserAction $updateAdminUserAction;
 
-    protected AdminUserRepository $adminUserRepository;
+    protected IAdminUserRepository $adminUserRepository;
 
     public function boot(
         CreateAdminUserAction $createAdminUserAction,
         UpdateAdminUserAction $updateAdminUserAction,
-        AdminUserRepository $adminUserRepository,
+        IAdminUserRepository $adminUserRepository,
     ): void {
         $this->createAdminUserAction = $createAdminUserAction;
         $this->updateAdminUserAction = $updateAdminUserAction;

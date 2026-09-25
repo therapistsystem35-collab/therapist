@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Auth\Middleware;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

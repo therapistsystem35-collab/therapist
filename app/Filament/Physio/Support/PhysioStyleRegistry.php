@@ -19,16 +19,16 @@ use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientCases;
+use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateDetails;
 
 final class PhysioStyleRegistry
 {
-    private const DAILY_BRIEFING_CSS = 'css/filament/Physio/daily-briefing.css';
-
     private const BUNDLE_DASHBOARD = 'dashboard';
 
     private const BUNDLE_PCD = 'pcd';
@@ -42,25 +42,17 @@ final class PhysioStyleRegistry
      */
     public static function resolve(mixed $livewire): array
     {
-        $paths = [self::DAILY_BRIEFING_CSS];
-
         if (! is_object($livewire)) {
-            return array_values(array_unique([
-                ...$paths,
-                ...self::pathsForBundles(self::defaultBundles()),
-            ]));
+            return self::pathsForBundles(self::defaultBundles());
         }
 
         $bundles = self::bundlesFor($livewire);
 
-        return array_values(array_unique([
-            ...$paths,
-            ...self::pathsForBundles($bundles),
-        ]));
+        return self::pathsForBundles($bundles);
     }
 
     /**
-     * @param  list<string>  $bundles
+     * @param list<string> $bundles
      * @return list<string>
      */
     private static function pathsForBundles(array $bundles): array
@@ -92,30 +84,29 @@ final class PhysioStyleRegistry
             Analysis::class => [
                 self::BUNDLE_PCD,
             ],
-            // Keep patient-flow CSS stable across list → profile → case so SPA
-            // head morph does not add/remove stylesheets (sidebar FOUC).
-            PatientsList::class,
-            PatientProfile::class,
-            PatientCases::class,
-            PatientSubjectiveInfo::class,
-            PatientMedicalHistory::class,
-            PatientAppointmentsChain::class,
             PatientCaseDetail::class,
             PatientCaseDocuments::class,
             PatientSessionDetail::class => [
-                self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
                 self::BUNDLE_CASE_FULL,
             ],
             Appointments::class,
+            PatientsList::class,
             Settings::class,
             Exercises::class,
             ExerciseDetails::class,
             TemplatesList::class,
             Subscription::class,
             IncomeStatement::class,
+            TemplateDetails::class,
             EditTemplate::class,
-            Notifications::class => [
+            Notifications::class,
+            PatientFolder::class,
+            PatientProfile::class,
+            PatientCases::class,
+            PatientSubjectiveInfo::class,
+            PatientMedicalHistory::class,
+            PatientAppointmentsChain::class => [
                 self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
             ],

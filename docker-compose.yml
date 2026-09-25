@@ -15,6 +15,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      logbull:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "sh docker/app-healthcheck.sh"]
       interval: 10s
@@ -79,6 +81,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      logbull:
+        condition: service_healthy
       app:
         condition: service_started
     networks:
@@ -96,11 +100,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      logbull:
+        condition: service_healthy
       app:
         condition: service_started
     networks:
       - therapist
 
+  logbull:
+    image: logbull/logbull:latest
+    mem_limit: 512m
+    restart: unless-stopped
+    networks:
+      - therapist
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4005/api/v1/system/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 networks:
   therapist:

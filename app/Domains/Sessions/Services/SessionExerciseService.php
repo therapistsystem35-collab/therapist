@@ -8,16 +8,17 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
+use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
+use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 use App\Domains\Sessions\Support\SessionExerciseFieldGuard;
 use Illuminate\Database\Eloquent\Collection;
 
-class SessionExerciseService
+class SessionExerciseService implements ISessionExerciseService
 {
     public function __construct(
-        private readonly SessionExerciseRepository $sessionExerciseRepository,
+        private readonly ISessionExerciseRepository $sessionExerciseRepository,
     ) {}
 
     public function listForSession(int $sessionId): Collection

@@ -5,28 +5,60 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Concerns;
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Requests\ExerciseFormRules;
-use App\Filament\Concerns\MapsExerciseFormPayload;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin-only exercise form helpers: creater control, prefills, and thin Domain wrappers.
+ * Shared rules, limits and payload normalization for the admin exercise forms.
  *
- * Shared field rules and payload shaping live in
- * {@see ExerciseFormRules} and {@see MapsExerciseFormPayload}.
+ * Lives in the UI (Filament) layer because it is pure presentation-side
+ * preparation: it does not own domain logic — domain rules stay in
+ * {@see \App\Domains\Exercises\Actions\CreateExerciseAction} and
+ * {@see \App\Domains\Exercises\Actions\UpdateExerciseAction}.
  */
 trait HandlesAdminExercisePayload
 {
-    use MapsExerciseFormPayload;
+    /**
+     * Realistic limits kept in sync with admin exercise form HTML5 attributes.
+     */
+    private const ADMIN_EXERCISE_NAME_MAX = 255;
+
+    private const ADMIN_EXERCISE_DESC_MAX = 5000;
+
+    private const ADMIN_EXERCISE_INSTRUCTIONS_MAX = 65000;
+
+    private const ADMIN_EXERCISE_TARGET_MUSCLE_MAX = 255;
+
+    private const ADMIN_EXERCISE_BODY_AREA_MAX = 255;
+
+    private const ADMIN_EXERCISE_DIFFICULTY_MAX = 255;
+
+    private const ADMIN_EXERCISE_EQUIPMENT_MAX = 255;
+
+    private const ADMIN_EXERCISE_VIDEO_URL_MAX = 2048;
+
+    private const ADMIN_EXERCISE_NOT_SPECIFIED = 'Not specified';
 
     /**
      * @return array<string, mixed>
      */
     protected function adminExercisePayloadRules(): array
     {
-        return ExerciseFormRules::adminPayloadRules();
+        return [
+            'name' => ['required', 'string', 'min:1', 'max:'.self::ADMIN_EXERCISE_NAME_MAX],
+            'desc' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DESC_MAX],
+            'instructions' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_INSTRUCTIONS_MAX],
+            'video_url' => ['nullable', 'url', 'max:'.self::ADMIN_EXERCISE_VIDEO_URL_MAX],
+            'target_munscle' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_TARGET_MUSCLE_MAX, Rule::in(ExerciseTargetMuscles::physioValidationValues())],
+            'body_area' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_BODY_AREA_MAX],
+            'difficulety_klevel' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DIFFICULTY_MAX, Rule::in(ExerciseDifficultyLevels::physioValidationValues())],
+            'equipment_needed' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_EQUIPMENT_MAX],
+            'is_active' => ['required', 'boolean'],
+            'is_default' => ['required', 'boolean'],
+        ];
     }
 
     /**
@@ -131,21 +163,32 @@ trait HandlesAdminExercisePayload
     }
 
     /**
-     * Trim strings, map empty / "Not specified" to null, normalize booleans and creater fields.
+     * Trim strings, map empty / "Not specified" to null, normalize booleans.
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
     protected function prepareAdminExercisePayload(array $payload, bool $withCreater = true): array
     {
-        $payload = $this->normalizeExerciseFormPayload($payload, mapChoicesToNull: true);
+        if (isset($payload['name']) && is_string($payload['name'])) {
+            $payload['name'] = trim($payload['name']);
+        }
 
-        if (! array_key_exists('is_active', $payload)) {
-            $payload['is_active'] = true;
+        foreach (['desc', 'instructions', 'video_url', 'target_munscle', 'body_area', 'difficulety_klevel', 'equipment_needed'] as $key) {
+            if (! array_key_exists($key, $payload)) {
+                continue;
+            }
+            if (! is_string($payload[$key])) {
+                continue;
+            }
+            $trimmed = trim($payload[$key]);
+            if ($trimmed === '' || $trimmed === self::ADMIN_EXERCISE_NOT_SPECIFIED) {
+                $payload[$key] = null;
+            }
         }
-        if (! array_key_exists('is_default', $payload)) {
-            $payload['is_default'] = true;
-        }
+
+        $payload['is_active'] = $this->booleanFromAdminPayload($payload['is_active'] ?? true);
+        $payload['is_default'] = $this->booleanFromAdminPayload($payload['is_default'] ?? true);
 
         if ($withCreater) {
             if (! isset($payload['creater_type']) || ! is_string($payload['creater_type'])) {
@@ -186,6 +229,43 @@ trait HandlesAdminExercisePayload
         return $payload;
     }
 
+    protected function booleanFromAdminPayload(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    protected function trimmedOrNullAdminPayload(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * @return array{
+     *     nameMax: int,
+     *     descMax: int,
+     *     instructionsMax: int,
+     *     targetMuscleMax: int,
+     *     bodyAreaMax: int,
+     *     difficultyMax: int,
+     *     equipmentMax: int,
+     *     notSpecified: string,
+     * }
+     */
+    protected function adminExerciseNotSpecifiedValue(): string
+    {
+        return self::ADMIN_EXERCISE_NOT_SPECIFIED;
+    }
+
     /**
      * Maps an admin library card row to Livewire {@see editData} for Pattern A modals.
      *
@@ -195,7 +275,13 @@ trait HandlesAdminExercisePayload
      */
     protected function editDataFromLibraryRow(array $row, ?int $currentUserId, array $therapistUserIds): array
     {
-        $clinical = $this->clinicalFieldsFromLibraryRow($row, useNotSpecifiedPlaceholder: true);
+        $notSpecified = self::ADMIN_EXERCISE_NOT_SPECIFIED;
+
+        $selectOrNotSpecified = static function (?string $value) use ($notSpecified): string {
+            $trimmed = trim((string) ($value ?? ''));
+
+            return $trimmed !== '' ? $trimmed : $notSpecified;
+        };
 
         $uid = $row['user_id'] ?? null;
         $uid = $uid === null || $uid === '' ? null : (int) $uid;
@@ -224,7 +310,14 @@ trait HandlesAdminExercisePayload
         }
 
         return [
-            ...$clinical,
+            'name' => (string) ($row['name'] ?? ''),
+            'desc' => (string) ($row['desc'] ?? ''),
+            'instructions' => (string) ($row['instructions'] ?? ''),
+            'video_url' => (string) ($row['video_url'] ?? ''),
+            'target_munscle' => $selectOrNotSpecified(isset($row['target_munscle']) ? (string) $row['target_munscle'] : null),
+            'body_area' => $selectOrNotSpecified(isset($row['body_area']) ? (string) $row['body_area'] : null),
+            'difficulety_klevel' => $selectOrNotSpecified(isset($row['difficulety_klevel']) ? (string) $row['difficulety_klevel'] : null),
+            'equipment_needed' => (string) ($row['equipment_needed'] ?? ''),
             'creater_type' => $createrType,
             'creater_therapist_user_id' => $createrTherapistUserId,
             'creater_other_label' => $createrOtherLabel,
@@ -238,8 +331,17 @@ trait HandlesAdminExercisePayload
      */
     protected function defaultAdminExerciseCreateData(): array
     {
+        $notSpecified = self::ADMIN_EXERCISE_NOT_SPECIFIED;
+
         return [
-            ...$this->defaultClinicalExerciseFormData(),
+            'name' => '',
+            'desc' => '',
+            'instructions' => '',
+            'video_url' => '',
+            'target_munscle' => $notSpecified,
+            'body_area' => $notSpecified,
+            'difficulety_klevel' => $notSpecified,
+            'equipment_needed' => '',
             'creater_type' => 'me',
             'creater_therapist_user_id' => '',
             'creater_other_label' => '',
@@ -248,11 +350,18 @@ trait HandlesAdminExercisePayload
         ];
     }
 
-    /**
-     * @return array<string, int|string>
-     */
     protected function adminExerciseFormLimitsForView(): array
     {
-        return $this->exerciseFormLimitsForView();
+        return [
+            'nameMax' => self::ADMIN_EXERCISE_NAME_MAX,
+            'descMax' => self::ADMIN_EXERCISE_DESC_MAX,
+            'instructionsMax' => self::ADMIN_EXERCISE_INSTRUCTIONS_MAX,
+            'targetMuscleMax' => self::ADMIN_EXERCISE_TARGET_MUSCLE_MAX,
+            'bodyAreaMax' => self::ADMIN_EXERCISE_BODY_AREA_MAX,
+            'difficultyMax' => self::ADMIN_EXERCISE_DIFFICULTY_MAX,
+            'equipmentMax' => self::ADMIN_EXERCISE_EQUIPMENT_MAX,
+            'videoUrlMax' => self::ADMIN_EXERCISE_VIDEO_URL_MAX,
+            'notSpecified' => self::ADMIN_EXERCISE_NOT_SPECIFIED,
+        ];
     }
 }

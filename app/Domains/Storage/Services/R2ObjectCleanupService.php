@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -26,7 +26,7 @@ final class R2ObjectCleanupService
     ];
 
     public function __construct(
-        private readonly AuditLogService $auditLogService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     /**
@@ -128,7 +128,7 @@ final class R2ObjectCleanupService
         ];
 
         try {
-            SystemErrorReporter::report('storage.r2_delete_failed', 'error', $context);
+            Log::channel('logbull')->error('storage.r2_delete_failed', $context);
         } catch (Throwable) {
             // Operational logging must never block the database deletion.
         }
@@ -145,13 +145,13 @@ final class R2ObjectCleanupService
             );
         } catch (Throwable $auditException) {
             try {
-                SystemErrorReporter::report('storage.r2_delete_failure_audit_failed', 'error', [
+                Log::channel('logbull')->error('storage.r2_delete_failure_audit_failed', [
                     'source_type' => $sourceType,
                     'source_id' => $sourceId,
                     'path_hash' => hash('sha256', $path),
                     'exception_class' => $auditException::class,
                     'error' => LogRedactor::maskSensitiveSubstrings($auditException->getMessage()),
-                ], $auditException);
+                ]);
             } catch (Throwable) {
                 // Reporting remains best-effort so cleanup cannot block deletion.
             }

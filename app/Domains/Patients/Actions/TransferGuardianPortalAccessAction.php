@@ -6,7 +6,11 @@ namespace App\Domains\Patients\Actions;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\PatientPortalActivationService;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -19,8 +23,10 @@ use Symfony\Component\HttpFoundation\Response;
 final class TransferGuardianPortalAccessAction
 {
     public function __construct(
-        private readonly AccountActivationService $activationService,
+        private readonly IAccountActivationService $activationService,
         private readonly UpdateSharedPatientIdentityAction $updateIdentityAction,
+        private readonly SendPatientActivationAction $sendActivationAction,
+        private readonly PatientPortalActivationService $portalActivationService,
         private readonly RevokeGuardianAccessAction $revokeGuardianAccessAction,
     ) {}
 
@@ -67,7 +73,10 @@ final class TransferGuardianPortalAccessAction
         });
 
         if ($activationWasOnGuardian) {
-            $this->activationService->invalidatePendingActivationTokens($guardianUser);
+            AccountActivationToken::query()
+                ->where('user_id', $guardianUserId)
+                ->whereNull('consumed_at')
+                ->delete();
         }
 
         $this->revokeGuardianAccessAction->executeForLink(
@@ -83,16 +92,16 @@ final class TransferGuardianPortalAccessAction
 
         $patientUser = $patientUser->fresh() ?? $patientUser;
 
-        if ($this->activationService->hasCompletedActivation($patientUser)) {
+        if ($this->portalActivationService->hasCompletedActivation($patientUser)) {
             return;
         }
 
         try {
-            $this->activationService->sendPatientActivation(
-                (int) $patient->id,
-                $phone,
-                $data->actorUserId,
-            );
+            $this->sendActivationAction->execute(new SendPatientActivationData(
+                patientId: (int) $patient->id,
+                phone: $phone,
+                actorUserId: $data->actorUserId,
+            ));
         } catch (ActivationRateLimitException) {
             // Phone and guardian link are already committed — portal staff can resend manually.
         }

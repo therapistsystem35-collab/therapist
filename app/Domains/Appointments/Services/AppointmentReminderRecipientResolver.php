@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\DTO\AppointmentReminderRecipientData;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Support\PhoneE164Normalizer;
 
-final class AppointmentReminderRecipientResolver
+final class AppointmentReminderRecipientResolver implements IAppointmentReminderRecipientResolver
 {
     public function __construct(
-        private readonly AppointmentReminderRepository $repository,
+        private readonly IAppointmentReminderRepository $repository,
         private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 
@@ -68,7 +69,7 @@ final class AppointmentReminderRecipientResolver
         string $kind,
         string $fallbackName,
     ): AppointmentReminderRecipientData {
-        $name = trim($user?->fullName() ?? '');
+        $name = trim($user->fullName());
 
         return new AppointmentReminderRecipientData(
             phone: $phone,

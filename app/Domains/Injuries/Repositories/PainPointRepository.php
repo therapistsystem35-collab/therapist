@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Repositories;
 
+use App\Domains\Injuries\Interface\Repositories\IPainPointRepository;
 use App\Domains\Injuries\Models\PainPoint;
 use Illuminate\Support\Facades\DB;
 
-class PainPointRepository
+class PainPointRepository implements IPainPointRepository
 {
     /**
      * @param  array<int, array{x: float, y: float, severity: string}>  $points

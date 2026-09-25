@@ -8,17 +8,18 @@ use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
-use App\Domains\Exercises\Support\ExerciseRateLimiter;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
-use App\Filament\Concerns\MapsExerciseDocumentRows;
 use App\Filament\Concerns\NotifiesWithFilament;
-use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -31,9 +32,7 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesPhysioExerciseWrite;
-    use MapsExerciseDocumentRows;
     use NotifiesWithFilament;
-    use ProvidesExerciseCatalogOptions;
     use WithFileUploads;
 
     protected static string|BackedEnum|null $navigationIcon = null;
@@ -94,6 +93,30 @@ class ExerciseDetails extends Page
         'is_active' => true,
     ];
 
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getBodyAreaOptions(): array
+    {
+        return ExerciseBodyAreas::options();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getTargetMuscleOptions(): array
+    {
+        return ExerciseTargetMuscles::options();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getDifficultyLevelOptions(): array
+    {
+        return ExerciseDifficultyLevels::options();
+    }
+
     public function mount(): void
     {
         $exerciseId = (int) request()->query('exercise', 0);
@@ -104,7 +127,12 @@ class ExerciseDetails extends Page
 
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $exercise = app(ExerciseRepository::class)->findForPhysioDetails($exerciseId);
+        $exercise = Exercise::query()
+            ->with([
+                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+            ])
+            ->withCount('sessionExercises')
+            ->find($exerciseId);
 
         if ($exercise === null || ! auth()->user()->can('view', $exercise)) {
             abort(404);
@@ -113,8 +141,8 @@ class ExerciseDetails extends Page
         $therapistUserId = (int) auth()->id();
 
         $this->exerciseId = $exerciseId;
-        $this->exercise = ExerciseLibraryRowPresenter::toPhysioDetailsArray($exercise, $therapistUserId);
-        $this->documents = $this->mapExerciseDocuments($exercise->documents);
+        $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId);
+        $this->documents = $this->mapDocuments($exercise->documents);
 
         $this->resetEditForm();
     }
@@ -145,29 +173,23 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        if (! ExerciseRateLimiter::attemptLivewire('uploadExerciseDocument', 30, 60)) {
-            $this->notifyError('Too many upload requests. Please wait a moment and try again.');
-
-            return;
-        }
-
         if ($this->exerciseId === null || $this->exerciseId <= 0) {
             $this->notifyError('Exercise not found.');
 
             return;
         }
 
-        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
+        $exercise = Exercise::query()->findOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
         $this->validate(
             [
-                'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
+                'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
             ],
             [
                 'uploadDocument.required' => 'Please choose a file to upload.',
                 'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-                'uploadDocument.max' => 'File size may not exceed 20MB.',
+                'uploadDocument.max' => 'File size may not exceed 25MB.',
             ],
         );
 
@@ -217,16 +239,10 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        if (! ExerciseRateLimiter::attemptLivewire('deleteExerciseDocument', 30, 60)) {
-            $this->notifyError('Too many delete requests. Please wait a moment and try again.');
-
-            return;
-        }
-
-        $exercise = app(ExerciseRepository::class)->findByIdOrFail((int) $this->exerciseId);
+        $exercise = Exercise::query()->findOrFail((int) $this->exerciseId);
         $this->authorize('update', $exercise);
 
-        $document = app(ExerciseDocumentService::class)->findById($documentId);
+        $document = app(IExerciseDocumentService::class)->findById($documentId);
         abort_unless($document !== null && (int) $document->exercise_id === (int) $this->exerciseId, 404);
 
         app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
@@ -246,9 +262,35 @@ class ExerciseDetails extends Page
             return;
         }
 
-        $this->documents = $this->mapExerciseDocuments(
-            app(ExerciseDocumentService::class)->listForExercise($this->exerciseId),
+        $this->documents = $this->mapDocuments(
+            app(IExerciseDocumentService::class)->listForExercise($this->exerciseId),
         );
+    }
+
+    /**
+     * @param  iterable<int, ExerciseDocument>  $documents
+     * @return list<array<string, mixed>>
+     */
+    private function mapDocuments(iterable $documents): array
+    {
+        $rows = [];
+
+        foreach ($documents as $document) {
+            $resolvedCategory = $document->resolvedCategory();
+
+            $rows[] = [
+                'id' => (int) $document->id,
+                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
+                'file_name' => (string) ($document->file_name ?? 'Attachment'),
+                'file_type' => (string) $document->file_type,
+                'file_size' => (string) ($document->formatted_file_size ?? ''),
+                'category' => $resolvedCategory,
+                'is_image' => $resolvedCategory === 'image',
+                'is_pdf' => $resolvedCategory === 'pdf',
+            ];
+        }
+
+        return $rows;
     }
 
     public function getTitle(): string
@@ -386,7 +428,7 @@ class ExerciseDetails extends Page
     protected function rules(): array
     {
         $rules = [
-            'uploadDocument' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
+            'uploadDocument' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
             'uploadCategory' => ['required', 'in:image,pdf,document'],
         ];
         foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
@@ -415,7 +457,7 @@ class ExerciseDetails extends Page
             'editData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
             'editData.is_active.required' => 'Please choose exercise status.',
             'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-            'uploadDocument.max' => 'File size may not exceed 20MB.',
+            'uploadDocument.max' => 'File size may not exceed 25MB.',
         ];
     }
 

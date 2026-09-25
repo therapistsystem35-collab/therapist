@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\DTO\CreateCaseData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 class CreateCaseAction
 {
     public function __construct(
-        private readonly InjuryService $injuryService,
-        private readonly AuditLogService $auditLogService,
+        private readonly IInjuryService $injuryService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(CreateCaseData $data): Injury

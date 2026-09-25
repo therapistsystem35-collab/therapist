@@ -11,7 +11,7 @@ use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
-use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -20,7 +20,7 @@ use Illuminate\View\View;
 
 final class ActivateAccountController extends Controller
 {
-    public function show(string $token, AccountActivationService $activationService): View
+    public function show(string $token, IAccountActivationService $activationService): View
     {
         return $this->viewForStatus($activationService->inspectToken($token), $token);
     }
@@ -28,7 +28,7 @@ final class ActivateAccountController extends Controller
     public function store(
         string $token,
         Request $request,
-        AccountActivationService $activationService,
+        IAccountActivationService $activationService,
         ActivateAccountAction $action,
     ): View|RedirectResponse {
         $status = $activationService->inspectToken($token);

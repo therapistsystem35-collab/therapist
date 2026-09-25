@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domains\Sessions\Models;
 
 use App\Domains\Exercises\Models\Exercise;

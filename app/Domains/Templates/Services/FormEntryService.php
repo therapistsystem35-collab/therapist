@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
@@ -15,22 +15,23 @@ use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
+use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Repositories\FormEntryRepository;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Str;
 
-class FormEntryService
+class FormEntryService implements IFormEntryService
 {
     public function __construct(
-        private readonly FormEntryRepository $formEntryRepository,
-        private readonly TemplateService $templateService,
-        private readonly AuditLogService $auditLogService,
+        private readonly IFormEntryRepository $formEntryRepository,
+        private readonly ITemplateService $templateService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function listForCase(int $injuryId): Collection
@@ -51,201 +52,6 @@ class FormEntryService
     public function findWithAnswers(int $entryId): ?FormEntry
     {
         return $this->formEntryRepository->findWithAnswers($entryId);
-    }
-
-    /**
-     * Resolve an active assignment owned by the therapist and scoped to a case or session.
-     */
-    public function findOwnedActiveAssignmentForContext(
-        int $entryId,
-        int $therapistId,
-        string $context,
-        int $targetId,
-    ): ?FormEntry {
-        $entry = $this->findWithAnswers($entryId);
-
-        if ($entry === null || ! $entry->isActive()) {
-            return null;
-        }
-
-        if ((int) $entry->therapist_id !== $therapistId) {
-            return null;
-        }
-
-        if ($context === 'case') {
-            if ((int) $entry->injury_id !== $targetId || $entry->session_id !== null) {
-                return null;
-            }
-        } elseif ((int) $entry->session_id !== $targetId || $entry->injury_id !== null) {
-            return null;
-        }
-
-        return $entry;
-    }
-
-    /**
-     * @return Collection<int, TemplateField>
-     */
-    public function activeFields(FormEntry $entry): Collection
-    {
-        return $entry->template?->fields
-            ->filter(static fn (TemplateField $field): bool => $field->archived_at === null)
-            ->sortBy('order_indx')
-            ->values() ?? new Collection;
-    }
-
-    /**
-     * @return Collection<int, TemplateField>
-     */
-    public function answerableFields(FormEntry $entry): Collection
-    {
-        return $this->activeFields($entry)
-            ->filter(static function (TemplateField $field): bool {
-                $type = TemplateFieldType::tryFrom($field->type);
-
-                return $type !== null && $type->isAnswerable();
-            })
-            ->values();
-    }
-
-    public function fieldByKey(FormEntry $entry, string $fieldKey): ?TemplateField
-    {
-        return $this->activeFields($entry)
-            ->first(static fn (TemplateField $field): bool => (string) $field->field_key === $fieldKey);
-    }
-
-    /**
-     * @return string|array<int, string>|array<string, array<string, string>>
-     */
-    public function decodedAnswerValue(FormEntry $entry, TemplateField $field): string|array
-    {
-        $answer = $entry->answers->firstWhere('template_field_id', (int) $field->id);
-        $rawValue = (string) ($answer?->value ?? '');
-
-        if ($field->type === TemplateFieldType::Multiselect->value) {
-            return $this->decodeMultiselectValue($rawValue);
-        }
-
-        if ($field->type === TemplateFieldType::Grid->value) {
-            return $this->decodeGridValue($rawValue);
-        }
-
-        return $rawValue;
-    }
-
-    /**
-     * @return array<int, string|array<int, string>|array<string, array<string, string>>>
-     */
-    public function decodedFillAnswers(FormEntry $entry): array
-    {
-        $answers = [];
-
-        foreach ($this->answerableFields($entry) as $field) {
-            $fieldId = (int) $field->id;
-            $answers[$fieldId] = $this->decodedAnswerValue($entry, $field);
-        }
-
-        return $answers;
-    }
-
-    public function serializeFillAnswerValue(FormEntry $entry, int $fieldId, mixed $value): string
-    {
-        $field = $entry->template?->fields->firstWhere('id', $fieldId);
-
-        if ($field !== null && $field->type === TemplateFieldType::Multiselect->value) {
-            if (! is_array($value)) {
-                return (string) ($value ?? '');
-            }
-
-            $selected = array_values(array_filter(
-                array_map(static fn ($item): string => (string) $item, $value),
-                static fn (string $item): bool => $item !== '',
-            ));
-
-            return json_encode($selected, JSON_THROW_ON_ERROR);
-        }
-
-        if ($field !== null && $field->type === TemplateFieldType::Grid->value) {
-            if (! is_array($value)) {
-                return (string) ($value ?? '');
-            }
-
-            return json_encode($value, JSON_THROW_ON_ERROR);
-        }
-
-        return (string) ($value ?? '');
-    }
-
-    /**
-     * @return list<array{id: int, label: string, type: string, required: bool, option_json: array<string, mixed>|null}>
-     */
-    public function draftFieldArrays(FormEntry $entry): array
-    {
-        return $this->activeFields($entry)
-            ->map(static fn (TemplateField $field): array => [
-                'id' => (int) $field->id,
-                'label' => (string) $field->label,
-                'type' => (string) $field->type,
-                'required' => (bool) $field->required,
-                'option_json' => is_array($field->option_json) ? $field->option_json : null,
-            ])
-            ->values()
-            ->all();
-    }
-
-    public function entryDisplayName(FormEntry $entry): string
-    {
-        $name = trim((string) ($entry->template?->name ?? ''));
-
-        return $name !== '' ? $name : 'Deleted template';
-    }
-
-    public function entryStatusLabel(FormEntry $entry): string
-    {
-        return $entry->filled_at === null
-            ? 'Not yet filled'
-            : 'Last filled '.$entry->filled_at->format('M d, Y g:i A');
-    }
-
-    public function entryPreviewText(FormEntry $entry): string
-    {
-        if ($entry->filled_at === null) {
-            return 'Not yet filled';
-        }
-
-        $firstAnswer = $entry->answers
-            ->first(static fn ($answer): bool => filled($answer->value));
-
-        if ($firstAnswer === null) {
-            return 'Filled '.$entry->filled_at->format('M d, Y');
-        }
-
-        $label = trim((string) ($firstAnswer->templateField?->label ?? ''));
-        $field = $entry->template?->fields->firstWhere('id', (int) $firstAnswer->template_field_id);
-        $value = $field !== null
-            ? $this->previewAnswerSnippet($field, (string) $firstAnswer->value)
-            : (string) $firstAnswer->value;
-
-        if ($label === '') {
-            return $value;
-        }
-
-        return Str::limit($label.': '.$value, 60);
-    }
-
-    private function previewAnswerSnippet(TemplateField $field, string $rawValue): string
-    {
-        if ($rawValue === '') {
-            return $rawValue;
-        }
-
-        $fieldType = TemplateFieldType::tryFrom((string) $field->type);
-
-        return match ($fieldType) {
-            TemplateFieldType::Boolean => $rawValue === '1' ? 'Yes' : ($rawValue === '0' ? 'No' : $rawValue),
-            TemplateFieldType::Multiselect => implode(', ', $this->decodeMultiselectValue($rawValue)),
-            default => $rawValue,
-        };
     }
 
     public function assignToCase(AssignTemplateToCaseData $data): FormEntry
@@ -383,11 +189,6 @@ class FormEntryService
         return $this->formEntryRepository->listCaseUsagesForTemplate($templateId, $therapistId);
     }
 
-    public function countCaseUsagesForTemplate(int $templateId, int $therapistId): int
-    {
-        return $this->formEntryRepository->countCaseUsagesForTemplate($templateId, $therapistId);
-    }
-
     public function setAssignmentActive(int $entryId, int $therapistId, bool $active): FormEntry
     {
         $entry = $this->formEntryRepository->findOwnedAssignment($entryId, $therapistId);
@@ -408,11 +209,6 @@ class FormEntryService
         }
 
         return $this->persistAssignmentActiveState($entry, $therapistId, $active);
-    }
-
-    public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry
-    {
-        return $this->formEntryRepository->findCaseUsageForTemplate($entryId, $templateId, $therapistId);
     }
 
     /**
@@ -548,11 +344,6 @@ class FormEntryService
         );
 
         return $updated;
-    }
-
-    public function countForPatientUser(int $patientUserId): int
-    {
-        return $this->formEntryRepository->countForPatientUser($patientUserId);
     }
 
     /**

@@ -6,7 +6,6 @@ namespace App\Filament\Concerns;
 
 use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 trait NotifiesWithFilament
 {
@@ -32,15 +31,6 @@ trait NotifiesWithFilament
             ->title($message)
             ->warning()
             ->send();
-    }
-
-    /**
-     * User-facing failure + persist via Laravel report() → system_errors.
-     */
-    protected function notifyAndReportError(string $userMessage, Throwable $exception): void
-    {
-        report($exception);
-        $this->notifyError($userMessage);
     }
 
     protected function notifyValidationFailure(ValidationException $exception): void

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Exercises\Models\Exercise;
@@ -18,12 +18,12 @@ use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
-use App\Domains\Patients\Repositories\PatientFileNoRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
@@ -65,7 +65,7 @@ class FullDemoDatasetSeeder extends Seeder
 
     private string $passwordHash = '';
 
-    private PatientFileNoRepository $patientFileNoRepository;
+    private IPatientRepository $patientRepository;
 
     /** @var array<string, TransactionCategory> */
     private array $categories = [];
@@ -101,7 +101,7 @@ class FullDemoDatasetSeeder extends Seeder
         NotificationFacade::fake();
 
         $this->scale = FullDemoScale::fromEnvironment();
-        $this->patientFileNoRepository = app(PatientFileNoRepository::class);
+        $this->patientRepository = app(IPatientRepository::class);
         $this->passwordHash = Hash::make('password');
 
         $startedAt = microtime(true);
@@ -611,7 +611,7 @@ class FullDemoDatasetSeeder extends Seeder
         $chunks = array_chunk(range(0, $target - 1), 75);
 
         foreach ($chunks as $chunk) {
-            $this->patientFileNoRepository->acquireFileNoGenerationLock();
+            $this->patientRepository->acquireFileNoGenerationLock();
 
             $appointmentRows = [];
             $sessionExerciseRows = [];
@@ -668,7 +668,7 @@ class FullDemoDatasetSeeder extends Seeder
                         'updated_at' => $createdAt,
                     ]);
 
-                    $fileNo = $this->patientFileNoRepository->generateFileNo();
+                    $fileNo = $this->patientRepository->generateFileNo();
 
                     $patientId = (int) DB::table('patients')->insertGetId([
                         'user_id' => $userId,

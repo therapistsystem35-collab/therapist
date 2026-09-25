@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
-use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
-use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
+use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
+use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
+use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Symfony\Component\HttpFoundation\Response;
 
-final class PatientReportViewService
+final class PatientReportViewService implements IPatientReportViewService
 {
     public function __construct(
-        private readonly PatientPortalRepository $repository,
-        private readonly AuditLogService $auditLogService,
+        private readonly IPatientPortalRepository $repository,
+        private readonly IAuditLogService $auditLogService,
         private readonly RenderPatientCaseReportAction $renderCaseReport,
         private readonly RenderPatientSessionReportAction $renderSessionReport,
     ) {}

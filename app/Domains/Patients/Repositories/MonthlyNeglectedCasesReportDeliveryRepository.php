@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Patients\Interface\Repositories\IMonthlyNeglectedCasesReportDeliveryRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-final class MonthlyNeglectedCasesReportDeliveryRepository
+final class MonthlyNeglectedCasesReportDeliveryRepository implements IMonthlyNeglectedCasesReportDeliveryRepository
 {
     private const string TABLE = 'monthly_neglected_cases_report_deliveries';
 

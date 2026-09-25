@@ -6,45 +6,52 @@ namespace App\Domains\Notifications\Routing;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
 use App\Domains\Notifications\Contracts\ProvidesNotificationMetadata;
-use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\DTOs\CreateNotificationData;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Messages\Clinical\ClinicalMessageBuilder;
 use App\Domains\Notifications\Messages\Discipline\Physio\PhysioMessageBuilder;
 use App\Domains\Notifications\Messages\System\SystemMessageBuilder;
+use App\Domains\Notifications\Recipients\RequestingUserRecipientResolver;
 use App\Domains\Notifications\Recipients\AdminRecipientResolver;
 use App\Domains\Notifications\Recipients\PatientRecipientResolver;
-use App\Domains\Notifications\Recipients\RequestingUserRecipientResolver;
 use App\Domains\Notifications\Recipients\TherapistRecipientResolver;
+use App\Domains\Notifications\Routing\Rules\Clinical\ClinicalNotificationRules;
 use App\Domains\Notifications\Routing\Rules\Discipline\PhysioNotificationRules;
+use App\Domains\Notifications\Routing\Rules\System\SystemNotificationRules;
 use InvalidArgumentException;
 
 final class NotificationRouter
 {
-    private readonly SystemMessageBuilder $systemChannel;
-
-    private readonly ClinicalMessageBuilder $clinicalChannel;
-
-    private readonly PhysioMessageBuilder $physioBuilder;
-
-    private readonly PhysioNotificationRules $physioRules;
+    /** @var list<object{resolve: callable}> */
+    private array $rules;
 
     /** @var array<string, object{resolve: callable}> */
     private array $resolvers;
 
+    /** @var array<string, object{build: callable}> */
+    private array $messageBuilders;
+
     public function __construct()
     {
-        $this->systemChannel = new SystemMessageBuilder;
-        $this->clinicalChannel = new ClinicalMessageBuilder;
-        $this->physioBuilder = new PhysioMessageBuilder;
-        $this->physioRules = new PhysioNotificationRules;
+        $this->rules = [
+            new SystemNotificationRules(),
+            new ClinicalNotificationRules(),
+            new PhysioNotificationRules(),
+        ];
 
         $this->resolvers = [
-            'therapist' => new TherapistRecipientResolver,
-            'admin' => new AdminRecipientResolver,
-            'patient' => new PatientRecipientResolver,
-            'requesting_user' => new RequestingUserRecipientResolver,
+            'therapist' => new TherapistRecipientResolver(),
+            'admin'     => new AdminRecipientResolver(),
+            'patient'   => new PatientRecipientResolver(),
+            'requesting_user' => new RequestingUserRecipientResolver(),
+        ];
+
+        $this->messageBuilders = [
+            'system'   => new SystemMessageBuilder(),
+            'clinical' => new ClinicalMessageBuilder(),
+            'physio'   => new PhysioMessageBuilder(),
         ];
     }
 
@@ -53,13 +60,15 @@ final class NotificationRouter
      */
     public function resolve(NotifiableEvent $event): array
     {
-        $roles = array_values(array_unique(array_merge(
-            $this->systemChannel->roles($event),
-            $this->clinicalChannel->roles($event),
-            $this->physioRules->resolve($event),
-        )));
+        $roles = [];
 
-        $builder = $this->builderForEvent($event);
+        foreach ($this->rules as $rule) {
+            $roles = array_merge($roles, $rule->resolve($event));
+        }
+
+        $roles = array_values(array_unique($roles));
+        $builderKey = $this->builderKeyForEvent($event);
+        $builder = $this->messageBuilders[$builderKey];
         $notifications = [];
 
         foreach ($roles as $role) {
@@ -90,20 +99,20 @@ final class NotificationRouter
         return $notifications;
     }
 
-    private function builderForEvent(NotifiableEvent $event): SystemMessageBuilder|ClinicalMessageBuilder|PhysioMessageBuilder
+    private function builderKeyForEvent(NotifiableEvent $event): string
     {
         $type = $event->getType();
 
         if ($type instanceof SystemNotificationType) {
-            return $this->systemChannel;
+            return 'system';
         }
 
         if ($type instanceof ClinicalNotificationType) {
-            return $this->clinicalChannel;
+            return 'clinical';
         }
 
         if ($type instanceof PhysioNotificationType) {
-            return $this->physioBuilder;
+            return 'physio';
         }
 
         throw new InvalidArgumentException('Unsupported notification event type.');

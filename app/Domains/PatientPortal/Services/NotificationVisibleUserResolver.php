@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Domains\PatientPortal\Interface\Services\INotificationVisibleUserResolver;
 use App\Domains\Patients\Models\GuardianPatient;
 
-final class NotificationVisibleUserResolver
+final class NotificationVisibleUserResolver implements INotificationVisibleUserResolver
 {
     /**
      * @return list<int>

@@ -6,4 +6,6 @@ namespace App\Domains\Appointments\Exceptions;
 
 use RuntimeException;
 
-class InvalidStatusTransitionException extends RuntimeException {}
+class InvalidStatusTransitionException extends RuntimeException
+{
+}

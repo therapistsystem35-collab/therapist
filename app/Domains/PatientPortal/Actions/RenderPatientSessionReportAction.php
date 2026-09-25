@@ -32,15 +32,15 @@ final class RenderPatientSessionReportAction
         [$sessionNumber, $totalSessions] = $this->sessionStats($session);
 
         return Pdf::loadView('exports.patient-session-report', [
-            'session' => $session,
-            'case' => $injury,
-            'patient' => $patient,
-            'patientUser' => $patient?->user ?? $injury?->user,
-            'sessionNumber' => $sessionNumber,
-            'totalSessions' => $totalSessions,
-            'therapist' => $injury?->therapist,
+            'session'          => $session,
+            'case'             => $injury,
+            'patient'          => $patient,
+            'patientUser'      => $patient?->user ?? $injury?->user,
+            'sessionNumber'    => $sessionNumber,
+            'totalSessions'    => $totalSessions,
+            'therapist'        => $injury?->therapist,
             'therapistProfile' => $injury?->therapist?->therapistProfile,
-            'logoDataUri' => ExportLogoHelper::logoDataUri(),
+            'logoDataUri'      => ExportLogoHelper::logoDataUri(),
         ])->setPaper('A4', 'portrait');
     }
 
@@ -50,13 +50,13 @@ final class RenderPatientSessionReportAction
      *
      * Ordering mirrors the original: session_date ASC, id ASC.
      *
-     * @return array{int, int} [sessionNumber, totalSessions]
+     * @return array{int, int}  [sessionNumber, totalSessions]
      */
     private function sessionStats(WorkoutSession $session): array
     {
-        $injuryId = (int) $session->injury_id;
+        $injuryId    = (int) $session->injury_id;
         $sessionDate = $session->session_date;
-        $sessionId = (int) $session->id;
+        $sessionId   = (int) $session->id;
 
         $position = WorkoutSession::query()
             ->where('injury_id', $injuryId)

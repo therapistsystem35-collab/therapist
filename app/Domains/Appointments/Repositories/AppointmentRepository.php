@@ -5,22 +5,16 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
-class AppointmentRepository
+class AppointmentRepository implements IAppointmentRepository
 {
     public const THIS_WEEK_COUNT_TTL_SECONDS = 30;
-
-    /**
-     * Inclusive day span allowed for full-row hydrate via {@see getForRange()}.
-     * Covers FullCalendar month padding (~42) and calendar-month PDF export (31).
-     */
-    public const int MAX_RANGE_DAYS = 62;
 
     /**
      * Lightweight payload for the month-view calendar dots.
@@ -55,11 +49,7 @@ class AppointmentRepository
 
     /**
      * Full appointments inside an inclusive [$start, $end] range with
-     * patient name and injury title eager-loaded for the week/month grid.
-     *
-     * Range is capped at {@see self::MAX_RANGE_DAYS} (calendar month export +
-     * FullCalendar month padding). Callers needing longer spans must aggregate
-     * or page — do not hydrate a year of rows into PHP.
+     * patient name and injury title eager-loaded for the week grid.
      *
      * @return Collection<int, AppointmentSchedule>
      */
@@ -72,8 +62,6 @@ class AppointmentRepository
         ?string $locationType = null,
         ?string $guestName = null,
     ): Collection {
-        $this->assertRangeWithinMaxDays($start, $end);
-
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
@@ -213,7 +201,6 @@ class AppointmentRepository
             $data['status'],
             $data['therapist_id'],
             $data['workout_session_id'],
-            $data['timezone'],
         );
 
         $appointment = AppointmentSchedule::query()->findOrFail($id);
@@ -358,42 +345,5 @@ class AppointmentRepository
             self::THIS_WEEK_COUNT_TTL_SECONDS,
             fn (): int => $this->countForWeek($therapistUserId, $weekStart, $weekEnd),
         );
-    }
-
-    public function visitNumberFor(
-        int $therapistId,
-        int $appointmentId,
-        ?int $patientId,
-    ): int {
-        if ($patientId === null || $patientId <= 0) {
-            return 0;
-        }
-
-        return AppointmentSchedule::query()
-            ->where('therapist_id', $therapistId)
-            ->where('patient_id', $patientId)
-            ->where('id', '<=', $appointmentId)
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-            ])
-            ->count();
-    }
-
-    private function assertRangeWithinMaxDays(string $start, string $end): void
-    {
-        $startDate = Carbon::parse($start)->startOfDay();
-        $endDate = Carbon::parse($end)->startOfDay();
-
-        if ($endDate->lt($startDate)) {
-            throw new InvalidArgumentException('Appointment range end must be on or after start.');
-        }
-
-        $inclusiveDays = $startDate->diffInDays($endDate) + 1;
-
-        if ($inclusiveDays > self::MAX_RANGE_DAYS) {
-            throw new InvalidArgumentException(
-                'Appointment range cannot exceed '.self::MAX_RANGE_DAYS.' days (got '.$inclusiveDays.').',
-            );
-        }
     }
 }

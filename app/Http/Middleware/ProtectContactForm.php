@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
+use App\Domains\Contact\Support\ContactFormProtection;
 use App\Support\Localization\PublicLocale;
 use Closure;
 use Illuminate\Http\RedirectResponse;

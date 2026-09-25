@@ -6,11 +6,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Core\Auth\Actions\InitiatePasswordRecoveryAction;
 use App\Core\Auth\Actions\VerifyPasswordResetOtpAction;
+use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Core\Auth\Exceptions\PasswordResetDeliveryException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Core\Auth\Responses\LoginResponse;
-use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -6,7 +6,7 @@ namespace App\Core\Logging;
 
 /**
  * Redacts PHI/PII from structured log and audit payloads before they reach
- * secondary stores (system_errors, audit_logs JSON columns).
+ * secondary stores (LogBull, audit_logs JSON columns).
  */
 final class LogRedactor
 {

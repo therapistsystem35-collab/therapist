@@ -12,5 +12,6 @@ final readonly class TurnstileVerificationResult
     public function __construct(
         public bool $success,
         public array $errorCodes = [],
-    ) {}
+    ) {
+    }
 }

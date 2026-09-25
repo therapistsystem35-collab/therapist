@@ -6,11 +6,10 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
-use App\Domains\Appointments\Support\TherapistTimezone;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
@@ -61,7 +60,7 @@ class PatientAppointmentsChain extends Page
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($this->patientId);
         $this->authorizePatientOwnership($this->patientId);
 
-        $patient = app(PatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
+        $patient = app(IPatientService::class)->findForTherapist($this->patientId, (int) auth()->id());
         if ($patient === null) {
             abort(404);
         }
@@ -75,7 +74,7 @@ class PatientAppointmentsChain extends Page
      */
     public function getAppointmentsProperty(): Collection
     {
-        return app(AppointmentRepository::class)->listForPatient(
+        return app(IAppointmentRepository::class)->listForPatient(
             (int) auth()->id(),
             (int) $this->patient->id,
         );
@@ -90,12 +89,8 @@ class PatientAppointmentsChain extends Page
      */
     public function appointmentDetailPayloads(Collection $appointments): array
     {
-        $patientName = $this->patient?->fullName() ?? '';
+        $patientName = $this->patient->fullName();
         $patientPhone = $this->patient->user?->phone;
-
-        $practiceTimezone = auth()->user()?->therapistProfile !== null
-            ? TherapistTimezone::current(auth()->user()->therapistProfile)
-            : TherapistTimezone::DEFAULT;
 
         return $appointments
             ->mapWithKeys(fn (AppointmentSchedule $appointment): array => [
@@ -103,7 +98,6 @@ class PatientAppointmentsChain extends Page
                     $appointment,
                     $patientName,
                     $patientPhone,
-                    currentPracticeTimezone: $practiceTimezone,
                 ),
             ])
             ->all();

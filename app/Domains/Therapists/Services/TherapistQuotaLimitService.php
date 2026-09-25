@@ -4,29 +4,30 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
-use App\Domains\Storage\Repositories\FileUsageRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
+use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Interface\Services\ITherapistQuotaLimitService;
 use App\Domains\Therapists\Models\QuotaLimit;
-use App\Domains\Therapists\Repositories\QuotaLimitRepository;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
-final class TherapistQuotaLimitService
+final class TherapistQuotaLimitService implements ITherapistQuotaLimitService
 {
     private const int BYTES_PER_MB = 1024 * 1024;
 
     public function __construct(
-        private readonly TherapistRepository $therapistRepository,
-        private readonly QuotaLimitRepository $quotaLimitRepository,
-        private readonly PhysioPatientListRepository $patientRepository,
-        private readonly FileUsageRepository $fileUsageRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly ITherapistRepository $therapistRepository,
+        private readonly IQuotaLimitRepository $quotaLimitRepository,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function addLimit(AddQuotaLimitData $data): QuotaLimit

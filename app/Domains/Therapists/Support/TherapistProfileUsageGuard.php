@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Support;
 
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
-use App\Domains\Therapists\Repositories\TherapistRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
 
 final class TherapistProfileUsageGuard
@@ -16,8 +16,8 @@ final class TherapistProfileUsageGuard
     public const string AUDIENCE_ADMIN = 'admin';
 
     public function __construct(
-        private readonly TherapistRepository $therapistRepository,
-        private readonly PhysioPatientListRepository $patientRepository,
+        private readonly ITherapistRepository $therapistRepository,
+        private readonly IPatientRepository $patientRepository,
     ) {}
 
     public function assertCanAddPatient(
