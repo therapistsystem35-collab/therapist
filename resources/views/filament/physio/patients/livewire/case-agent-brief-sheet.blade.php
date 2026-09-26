@@ -220,10 +220,15 @@
                 @if ($isPending && ! $isHistory)
                     <ol class="pcd-agent-brief__steps" aria-live="polite">
                         @foreach ($pendingSteps as $index => $step)
-                            <li @class(['pcd-agent-brief__step', 'is-current' => $stepIndex === $index, 'is-done' => $stepIndex > $index])>
+                            <li
+                                @class(['pcd-agent-brief__step', 'is-current' => $stepIndex === $index, 'is-done' => $stepIndex > $index])
+                                @if ($stepIndex === $index) aria-current="step" @endif
+                            >
                                 <span class="pcd-agent-brief__step-mark" aria-hidden="true">
                                     @if ($stepIndex > $index)
                                         <x-physio.icon name="check" class="size-3.5" />
+                                    @elseif ($stepIndex === $index)
+                                        <span class="tl-loading-spinner pcd-agent-brief__step-spinner"></span>
                                     @endif
                                 </span>
                                 <span>{{ $step }}</span>

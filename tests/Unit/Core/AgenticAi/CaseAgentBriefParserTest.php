@@ -52,13 +52,13 @@ it('reads clinic markdown from Responses output', function (): void {
 });
 
 it('keeps hashed headings as separate cards', function (): void {
-    $sections = app(CaseAgentBriefParser::class)->sections(
+    $localized = app(CaseAgentBriefParser::class)->localizedSections(
         "# Case brief\n\n## Do now\nTreat as routine.\n\n## Picture\nPersistent mechanical LBP.\n",
     );
 
-    expect($sections)->toHaveCount(2)
-        ->and($sections[0]['heading'])->toBe('Do now')
-        ->and($sections[1]['heading'])->toBe('Picture');
+    expect($localized['en'])->toHaveCount(2)
+        ->and($localized['en'][0]['heading'])->toBe('Do now')
+        ->and($localized['en'][1]['heading'])->toBe('Picture');
 });
 
 it('unwraps stored EN/AR wrapper cards into clinic cards', function (): void {
@@ -148,9 +148,9 @@ it('strips bullets into list lines', function (): void {
 });
 
 it('stores a single Brief card when the model returns text without headings', function (): void {
-    $sections = app(CaseAgentBriefParser::class)->sections("Plain proposal without markdown headings.");
+    $localized = app(CaseAgentBriefParser::class)->localizedSections("Plain proposal without markdown headings.");
 
-    expect($sections)->toHaveCount(1)
-        ->and($sections[0]['heading'])->toBe('Brief')
-        ->and($sections[0]['body'])->toBe('Plain proposal without markdown headings.');
+    expect($localized['en'])->toHaveCount(1)
+        ->and($localized['en'][0]['heading'])->toBe('Brief')
+        ->and($localized['en'][0]['body'])->toBe('Plain proposal without markdown headings.');
 });

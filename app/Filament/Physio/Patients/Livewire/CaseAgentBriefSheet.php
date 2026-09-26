@@ -18,7 +18,6 @@ use App\Core\AgenticAi\Services\CaseAgentCaseAccess;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Domains\Injuries\Support\CaseMutationGuard;
-use App\Domains\Users\Models\User;
 use App\Filament\Concerns\NotifiesWithFilament;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -50,20 +49,12 @@ class CaseAgentBriefSheet extends Component
 
     public string $generateBusyLabel = 'Starting…';
 
-    public const PENDING_STEP_SECONDS = 2;
-
     public int $stepIndex = 0;
-
-    public ?int $pendingStartedAt = null;
 
     /** @var list<string> */
     public array $pendingSteps = [
-        'Reviewing the case',
         'Selecting clinical references',
-        'Loading knowledge',
         'Drafting the brief',
-        'Preparing the Arabic version',
-        'Saving',
     ];
 
     public string $briefLocale = 'en';
@@ -160,7 +151,6 @@ class CaseAgentBriefSheet extends Component
         }
 
         $this->briefLocale = 'en';
-        $this->pendingStartedAt = now()->timestamp;
         $this->hydrateBrief();
         $this->dispatch('case-agent-brief-usage-changed');
     }
@@ -197,11 +187,7 @@ class CaseAgentBriefSheet extends Component
             return;
         }
 
-        $user = auth()->user();
-
-        if ($user instanceof User) {
-            $this->authorize('view', $brief);
-        }
+        $this->authorize('view', $brief);
 
         $snapshot = is_array($brief->request_context) ? $brief->request_context : [];
         $this->hasSnapshot = $snapshot !== [];
@@ -325,11 +311,7 @@ class CaseAgentBriefSheet extends Component
 
         if ($status === CaseAgentBriefStatus::Pending->value) {
             $this->status = $status;
-            $this->stepIndex = $this->sheetQuery()->stepIndex(
-                $this->pendingStartedAt ?? $brief->created_at?->timestamp,
-                count($this->pendingSteps),
-                self::PENDING_STEP_SECONDS,
-            );
+            $this->stepIndex = $this->sheetQuery()->stepIndex($brief);
 
             return;
         }
@@ -366,11 +348,7 @@ class CaseAgentBriefSheet extends Component
         );
 
         if ($brief instanceof CaseAgentBrief) {
-            $user = auth()->user();
-
-            if ($user instanceof User) {
-                $this->authorize('view', $brief);
-            }
+            $this->authorize('view', $brief);
         }
 
         $this->applyView($this->sheetQuery()->view(
@@ -378,9 +356,6 @@ class CaseAgentBriefSheet extends Component
             $this->therapistUserId(),
             $this->caseClosed,
             $this->briefLocale,
-            $this->pendingStartedAt,
-            count($this->pendingSteps),
-            self::PENDING_STEP_SECONDS,
         ));
     }
 
@@ -398,7 +373,6 @@ class CaseAgentBriefSheet extends Component
         $this->sections = $view->sections;
         $this->sectionsEn = $view->sectionsEn;
         $this->sectionsAr = $view->sectionsAr;
-        $this->pendingStartedAt = $view->pendingStartedAt;
         $this->stepIndex = $view->stepIndex;
         $this->sheetTab = 'brief';
         $this->diffGroups = [];
@@ -417,12 +391,14 @@ class CaseAgentBriefSheet extends Component
 
     private function ownedArchivedBrief(string $encryptedId): CaseAgentBrief
     {
-        $brief = app(CaseAgentBriefRepository::class)->findById(EncryptedId::decode($encryptedId));
+        $brief = app(CaseAgentBriefRepository::class)->findArchivedOwnedForTherapist(
+            EncryptedId::decode($encryptedId),
+            $this->caseId,
+            $this->therapistUserId(),
+        );
 
-        if (! $brief instanceof CaseAgentBrief
-            || (int) $brief->injury_id !== $this->caseId
-            || (int) $brief->therapist_id !== $this->therapistUserId()
-            || $brief->status !== CaseAgentBriefStatus::Archived) {
+        if ($brief === null
+            || app(CaseAgentCaseAccess::class)->find($this->patientId, $this->caseId, $this->therapistUserId()) === null) {
             abort(403);
         }
 

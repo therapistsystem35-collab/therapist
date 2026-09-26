@@ -22,27 +22,6 @@ final class CaseAgentContextDiffService
     }
 
     /**
-     * @param  array<string, mixed>  $snapshot
-     * @return array<string, list<array{path: string, value: string}>>
-     */
-    public function sentGroups(array $snapshot): array
-    {
-        $groups = [];
-
-        foreach ($snapshot as $key => $value) {
-            $group = $this->groupName((string) $key);
-            $leaves = [];
-            $this->collectLeaves($value, (string) $key, $leaves);
-
-            if ($leaves !== []) {
-                $groups[$group] = $leaves;
-            }
-        }
-
-        return $groups;
-    }
-
-    /**
      * @param  list<CaseAgentContextChange>  $changes
      * @return array<string, list<array{path: string, kind: string, before: ?string, after: ?string}>>
      */
@@ -118,33 +97,6 @@ final class CaseAgentContextDiffService
         }
 
         $changes[] = $this->change($path, 'changed', $snapshot, $live);
-    }
-
-    /**
-     * @param  list<array{path: string, value: string}>  $leaves
-     */
-    private function collectLeaves(mixed $value, string $path, array &$leaves): void
-    {
-        if ($this->isEmpty($value)) {
-            return;
-        }
-
-        if ($this->isMap($value)) {
-            foreach ($value as $key => $child) {
-                $this->collectLeaves(
-                    $child,
-                    $this->childPath($path, $key, $this->isList($value)),
-                    $leaves,
-                );
-            }
-
-            return;
-        }
-
-        $leaves[] = [
-            'path' => $path,
-            'value' => $this->display($value),
-        ];
     }
 
     private function change(string $path, string $kind, mixed $before, mixed $after): CaseAgentContextChange

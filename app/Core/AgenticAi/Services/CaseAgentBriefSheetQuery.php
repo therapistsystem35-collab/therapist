@@ -8,6 +8,7 @@ use App\Core\AgenticAi\DTO\CaseAgentBriefSheetView;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
+use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\Support\EncryptedId;
 
@@ -16,6 +17,7 @@ final class CaseAgentBriefSheetQuery
     public function __construct(
         private readonly CaseAgentBriefRepository $briefRepository,
         private readonly CaseAgentBriefUsageRepository $usageRepository,
+        private readonly CaseAgentBriefRequestRepository $requestRepository,
         private readonly CaseAgentBriefParser $parser,
     ) {}
 
@@ -24,9 +26,6 @@ final class CaseAgentBriefSheetQuery
         int $actingTherapistId,
         bool $caseClosed,
         string $briefLocale,
-        ?int $pendingStartedAt,
-        int $stepCount,
-        int $pendingStepSeconds,
     ): CaseAgentBriefSheetView {
         $usage = $this->usageRepository->snapshot($actingTherapistId);
         $hasRemaining = $usage->remaining > 0;
@@ -46,7 +45,6 @@ final class CaseAgentBriefSheetQuery
                 sections: [],
                 sectionsEn: [],
                 sectionsAr: [],
-                pendingStartedAt: null,
                 stepIndex: 0,
             );
         }
@@ -63,9 +61,6 @@ final class CaseAgentBriefSheetQuery
         $snapshot = is_array($brief->request_context) ? $brief->request_context : [];
         [$locale, $sections] = $this->localizedSections($briefLocale, $sectionsEn, $sectionsAr);
         $pending = $status === CaseAgentBriefStatus::Pending->value;
-        $startedAt = $pending
-            ? ($pendingStartedAt ?? $brief->created_at?->timestamp ?? now()->timestamp)
-            : null;
 
         return new CaseAgentBriefSheetView(
             status: $status,
@@ -84,10 +79,7 @@ final class CaseAgentBriefSheetQuery
             sections: $sections,
             sectionsEn: $sectionsEn,
             sectionsAr: $sectionsAr,
-            pendingStartedAt: $startedAt,
-            stepIndex: $pending
-                ? $this->stepIndex($startedAt, $stepCount, $pendingStepSeconds)
-                : 0,
+            stepIndex: $pending ? $this->stepIndex($brief) : 0,
         );
     }
 
@@ -124,22 +116,16 @@ final class CaseAgentBriefSheetQuery
         return $this->displayCards($cards);
     }
 
-    public function stepIndex(?int $startedAt, int $stepCount, int $pendingStepSeconds): int
+    public function stepIndex(CaseAgentBrief $brief): int
     {
-        $last = $stepCount - 1;
-
-        if ($last < 1 || $startedAt === null || $pendingStepSeconds < 1) {
-            return 0;
-        }
-
-        return min($last, intdiv(max(0, now()->timestamp - $startedAt), $pendingStepSeconds));
+        return $this->requestRepository->hasSuccessfulLabel((int) $brief->id, 'request_1') ? 1 : 0;
     }
 
     /**
      * @param  list<array{heading: string, body: string}>  $cards
      * @return list<array{heading: string, body: string, lines: list<string>}>
      */
-    public function displayCards(array $cards): array
+    private function displayCards(array $cards): array
     {
         return array_map(fn (array $card): array => [
             'heading' => $card['heading'],

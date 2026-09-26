@@ -12,11 +12,6 @@ class CaseAgentBriefRepository
 {
     public const PENDING_STALE_SECONDS = 240;
 
-    public function findForCase(int $injuryId): ?CaseAgentBrief
-    {
-        return $this->currentQuery($injuryId)->first();
-    }
-
     public function findOwnedForTherapist(int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
         return $this->currentQuery($injuryId)
@@ -57,9 +52,14 @@ class CaseAgentBriefRepository
         return $brief->fresh() ?? $brief;
     }
 
-    public function findById(int $briefId): ?CaseAgentBrief
+    public function findArchivedOwnedForTherapist(int $briefId, int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
-        return CaseAgentBrief::query()->find($briefId);
+        return CaseAgentBrief::query()
+            ->where('id', $briefId)
+            ->where('injury_id', $injuryId)
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', CaseAgentBriefStatus::Archived)
+            ->first();
     }
 
     public function createPending(int $injuryId, int $patientId, int $therapistUserId): CaseAgentBrief

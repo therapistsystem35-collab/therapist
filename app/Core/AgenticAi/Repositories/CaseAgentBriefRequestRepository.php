@@ -192,6 +192,15 @@ class CaseAgentBriefRequestRepository
         return CaseAgentBriefRequest::query()->exists();
     }
 
+    public function hasSuccessfulLabel(int $briefId, string $label): bool
+    {
+        return CaseAgentBriefRequest::query()
+            ->where('case_agent_brief_id', $briefId)
+            ->where('label', $label)
+            ->where('status', CaseAgentBriefRequestStatus::Success)
+            ->exists();
+    }
+
     /**
      * @return Builder<CaseAgentBriefRequest>
      */
@@ -215,7 +224,7 @@ class CaseAgentBriefRequestRepository
      * @param  array<string, mixed>  $json
      * @return array{prompt: int, completion: int, total: int}
      */
-    public function usageFromResponse(array $json): array
+    private function usageFromResponse(array $json): array
     {
         $usage = is_array($json['usage'] ?? null) ? $json['usage'] : [];
         $prompt = (int) ($usage['prompt_tokens'] ?? $usage['input_tokens'] ?? 0);

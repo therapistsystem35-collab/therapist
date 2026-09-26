@@ -145,7 +145,7 @@ final class CaseAgentBriefParser
         ];
     }
 
-    public function isSayHeading(string $heading): bool
+    private function isSayHeading(string $heading): bool
     {
         $normalized = mb_strtolower(trim($heading));
 
@@ -172,16 +172,6 @@ final class CaseAgentBriefParser
         $trimmed = trim($body);
 
         return $lines !== [] ? $lines : ($trimmed !== '' ? [$trimmed] : []);
-    }
-
-    /**
-     * @return list<array{heading: string, body: string}>
-     */
-    public function sections(string $markdown): array
-    {
-        $localized = $this->localizedSections($markdown);
-
-        return $localized['en'] !== [] ? $localized['en'] : $localized['ar'];
     }
 
     /**

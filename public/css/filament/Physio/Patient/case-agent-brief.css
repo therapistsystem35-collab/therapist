@@ -503,9 +503,17 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
 }
 
 .pcd-agent-brief__step.is-current .pcd-agent-brief__step-mark {
-    border-color: var(--agent-brief-primary);
-    background: var(--agent-brief-primary);
-    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.18);
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.pcd-agent-brief__step-spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-width: 2px;
+    border-color: color-mix(in srgb, var(--agent-brief-primary) 28%, transparent);
+    border-top-color: var(--agent-brief-primary);
 }
 
 .pcd-agent-brief__step.is-done {
@@ -536,6 +544,10 @@ html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__tab[aria-selected='tr
 html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__card,
 html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__step-mark {
     background: #1f2937;
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__step.is-current .pcd-agent-brief__step-mark {
+    background: transparent;
 }
 
 html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__list-item,

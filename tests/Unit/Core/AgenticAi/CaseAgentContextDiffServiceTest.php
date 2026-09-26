@@ -38,17 +38,3 @@ it('marks added changed and removed paths', function (): void {
         ->and($byPath['case.title']->kind)->toBe('removed')
         ->and($byPath['sessions[0].pain']->group)->toBe('Sessions');
 });
-
-it('groups sent leaves by top-level key', function (): void {
-    $groups = app(CaseAgentContextDiffService::class)->sentGroups([
-        'patient_main' => ['first_name' => 'Sarah', 'note' => ''],
-        'sessions' => [
-            ['pain' => 2],
-        ],
-    ]);
-
-    expect($groups)->toHaveKeys(['Patient', 'Sessions'])
-        ->and($groups['Patient'][0]['path'])->toBe('patient_main.first_name')
-        ->and($groups['Patient'][0]['value'])->toBe('Sarah')
-        ->and($groups['Sessions'][0]['path'])->toBe('sessions[0].pain');
-});

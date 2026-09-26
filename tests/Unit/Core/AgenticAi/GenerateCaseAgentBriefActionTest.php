@@ -43,7 +43,10 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
         (int) $therapist->user_id,
     ));
 
-    $brief = app(CaseAgentBriefRepository::class)->findForCase((int) $case->id);
+    $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+        (int) $case->id,
+        (int) $therapist->user_id,
+    );
 
     expect($brief)->not->toBeNull()
         ->and($brief->status)->toBe(CaseAgentBriefStatus::Ready)

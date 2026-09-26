@@ -24,7 +24,6 @@ final readonly class CaseAgentBriefSheetView
         public array $sections,
         public array $sectionsEn,
         public array $sectionsAr,
-        public ?int $pendingStartedAt,
         public int $stepIndex,
     ) {}
 }

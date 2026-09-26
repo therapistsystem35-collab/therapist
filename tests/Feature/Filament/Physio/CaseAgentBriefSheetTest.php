@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
+use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Models\CaseAgentBriefUsage;
 use App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter;
 use App\Core\Support\EncryptedId;
@@ -12,7 +14,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
 
@@ -146,7 +147,6 @@ it('shows only chart fields that changed after the brief', function (): void {
 
 it('shows both request steps without looping three labels', function (): void {
     Bus::fake();
-    Carbon::setTestNow('2026-09-26 12:00:00');
 
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -162,18 +162,39 @@ it('shows both request steps without looping three labels', function (): void {
         ->call('start')
         ->assertSet('status', 'pending')
         ->assertSet('stepIndex', 0)
-        ->assertSee('Reviewing the case')
         ->assertSee('Selecting clinical references')
         ->assertSee('Drafting the brief')
+        ->assertDontSee('Reviewing the case')
+        ->assertDontSee('Loading knowledge')
+        ->assertDontSee('Preparing the Arabic version')
         ->assertDontSee('Request 1')
         ->assertDontSee('Request 2')
-        ->assertSee('pcd-agent-brief__steps', false);
+        ->assertSee('pcd-agent-brief__steps', false)
+        ->assertSee('pcd-agent-brief__step-spinner', false);
 
-    Carbon::setTestNow('2026-09-26 12:00:04');
+    $brief = CaseAgentBrief::query()->where('injury_id', $case->id)->first();
+    expect($brief)->not->toBeNull();
+
+    CaseAgentBriefRequest::query()->create([
+        'case_agent_brief_id' => $brief->id,
+        'injury_id' => $brief->injury_id,
+        'patient_id' => $brief->patient_id,
+        'therapist_id' => $brief->therapist_id,
+        'label' => 'request_1',
+        'model' => 'gpt-5.4-mini',
+        'status' => CaseAgentBriefRequestStatus::Success,
+        'duration_ms' => 800,
+        'prompt_tokens' => 10,
+        'completion_tokens' => 4,
+        'total_tokens' => 14,
+        'request_messages' => [],
+        'response_body' => ['id' => 'resp_test'],
+        'created_at' => now(),
+    ]);
 
     $sheet->call('refreshStatus')
         ->assertSet('status', 'pending')
-        ->assertSet('stepIndex', 2);
+        ->assertSet('stepIndex', 1);
 });
 
 it('shows the reasoning steps again when regenerating a ready brief', function (): void {
@@ -208,11 +229,12 @@ it('shows the reasoning steps again when regenerating a ready brief', function (
         ->call('start')
         ->assertSet('status', 'pending')
         ->assertSet('briefLocale', 'en')
-        ->assertSee('Reviewing the case')
         ->assertSee('Selecting clinical references')
         ->assertSee('Drafting the brief')
+        ->assertDontSee('Reviewing the case')
         ->assertDontSee('Request 1')
         ->assertSee('pcd-agent-brief__steps', false)
+        ->assertSee('pcd-agent-brief__step-spinner', false)
         ->assertDontSee('Keep the old clinic card hidden.')
         ->assertDontSee('Clinic card — check it, then you decide.');
 });

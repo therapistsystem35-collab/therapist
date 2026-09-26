@@ -103,7 +103,7 @@ final class AiUsageAdminService
         $rows = $this->requestRepository->paginateForAdmin($filter, $page, $perPage);
 
         $mapped = $rows->getCollection()
-            ->map(fn (CaseAgentBriefRequest $row): array => $this->presentRow($row)->toArray())
+            ->map(fn (CaseAgentBriefRequest $row): array => $this->rowToArray($this->presentRow($row)))
             ->values();
 
         return new Paginator(
@@ -235,6 +235,29 @@ final class AiUsageAdminService
             durationMs: (int) $row->duration_ms,
             durationLabel: $this->formatDuration((int) $row->duration_ms),
         );
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private function rowToArray(AiUsageRequestRowData $row): array
+    {
+        return [
+            'id' => $row->id,
+            'created_at' => $row->createdAt,
+            'created_at_full' => $row->createdAtFull,
+            'therapist_name' => $row->therapistName,
+            'label' => $row->label,
+            'label_display' => $row->labelDisplay,
+            'status' => $row->status,
+            'status_display' => $row->statusDisplay,
+            'model' => $row->model,
+            'prompt_tokens' => $row->promptTokens,
+            'completion_tokens' => $row->completionTokens,
+            'total_tokens' => $row->totalTokens,
+            'duration_ms' => $row->durationMs,
+            'duration_label' => $row->durationLabel,
+        ];
     }
 
     /**
