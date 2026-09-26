@@ -63,15 +63,18 @@
                                                     <dd>{{ $location->phone ? app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($location->phone) : 'No phone set' }}</dd>
                                                 </div>
                                             @endif
-                                            @if(filled($location->maps_url))
+                                            @php
+                                                $patientMapUrl = app(\App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver::class)->patientFacingUrl($location);
+                                            @endphp
+                                            @if($patientMapUrl !== null)
                                                 <div>
                                                     <dt>Maps</dt>
                                                     <dd>
                                                         <a
-                                                            href="{{ $location->maps_url }}"
+                                                            href="{{ $patientMapUrl }}"
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                        >Google Maps</a>
+                                                        >{{ filled($location->maps_url) ? 'Google Maps' : 'Map pin' }}</a>
                                                     </dd>
                                                 </div>
                                             @endif

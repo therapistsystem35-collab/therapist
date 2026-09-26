@@ -1574,6 +1574,125 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     line-height: 1.45;
 }
 
+.appt-location-pin {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid #dbe8f1;
+    border-radius: 16px;
+    background: #ffffff;
+    container-type: inline-size;
+    container-name: appt-location-pin;
+}
+
+.appt-location-pin__title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--physio-text, #111827);
+}
+
+.appt-location-pin__intro {
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-location-pin__routes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.appt-location-pin__route {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.appt-location-pin__capture {
+    align-self: flex-start;
+}
+
+.appt-location-pin__notice,
+.appt-location-pin__precedence {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-location-pin__notice {
+    color: #9a3412;
+}
+
+.appt-location-pin__confirm,
+.appt-location-pin__saved {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid #dbe8f1;
+    background: #f8fbfd;
+}
+
+.appt-location-pin__confirm {
+    border-color: #fdba74;
+    background: #fff7ed;
+}
+
+.appt-location-pin__confirm-title {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--physio-text, #111827);
+}
+
+.appt-location-pin__confirm-body {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #334155;
+}
+
+.appt-location-pin__coords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    margin: 0;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--physio-text, #111827);
+}
+
+.appt-location-pin__accuracy {
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-location-pin__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.appt-location-pin__preview {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1a6b9e;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+@container appt-location-pin (min-width: 28rem) {
+    .appt-location-pin__routes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 /* ── Settings page — responsive layout ── */
 
 @media (max-width: 1279px) {
@@ -1826,6 +1945,24 @@ html[data-theme='dark'] .fi-panel-physio .appt-reminder-preview__notice {
     background: rgba(154, 52, 18, 0.18);
     border-color: rgba(251, 146, 60, 0.38);
     color: #fed7aa;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-pin, .appt-location-pin__saved) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-location-pin__confirm {
+    background: rgba(154, 52, 18, 0.18);
+    border-color: rgba(251, 146, 60, 0.38);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-pin__confirm-body, .appt-location-pin__notice) {
+    color: #fed7aa;
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-location-pin__preview {
+    color: var(--physio-primary);
 }
 
 html[data-theme='dark'] .fi-panel-physio :is(.appt-template-toggle, .appt-phone-shell) {
