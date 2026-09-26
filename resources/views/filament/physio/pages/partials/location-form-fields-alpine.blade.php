@@ -173,16 +173,19 @@
                         maxlength="2048"
                         placeholder="https://maps.app.goo.gl/..."
                         x-model="locationDraft.maps_url"
+                        x-on:input="$nextTick(() => onMapsUrlInput())"
                     />
                 </div>
+                <p class="appt-location-pin__link-status" role="status" x-show="linkPin.status === 'resolving'" x-cloak>
+                    <x-heroicon-o-arrow-path class="appt-location-pin__icon appt-location-pin__icon--xs appt-location-pin__icon--spin" aria-hidden="true" />
+                    Reading the pin from this link…
+                </p>
+                <p class="appt-location-pin__notice" role="status" x-show="linkPin.status === 'failed'" x-cloak>
+                    <x-heroicon-m-exclamation-triangle class="appt-location-pin__icon appt-location-pin__icon--xs" aria-hidden="true" />
+                    <span>No pin found in this link. Patients still get the link.</span>
+                </p>
             </div>
         </div>
-
-        <p
-            class="appt-location-pin__precedence"
-            x-show="draftHasPin() && String(locationDraft.maps_url || '').trim() !== ''"
-            x-cloak
-        >Patients get the Maps link, not the pin.</p>
     </section>
 
     <label class="appt-location-default-toggle">
