@@ -3,6 +3,9 @@ window.physioExercisesPage = function (options) {
 
     var EXERCISE_PAGE_SIZE = 48;
 
+    // Physio Status filter baseline (server: ExerciseLibraryQueryData::PHYSIO_DEFAULT_ACTIVE_STATUS).
+    var DEFAULT_ACTIVE_STATUS = 'active';
+
     var SESSION_USAGE_PAGE_SIZE = 25;
 
     function resolveWire(component) {
@@ -127,6 +130,33 @@ window.physioExercisesPage = function (options) {
         };
     }
 
+    function normalizeStats(stats) {
+        stats = stats || {};
+
+        return {
+            total: Number(stats.total) || 0,
+            active: Number(stats.active) || 0,
+            defaultLibrary: Number(stats.defaultLibrary) || 0,
+            defaultActive: Number(stats.defaultActive) || 0,
+            myCustom: Number(stats.myCustom) || 0,
+            myActive: Number(stats.myActive) || 0,
+            myInactive: Number(stats.myInactive) || 0,
+        };
+    }
+
+    function emptyBulkConfirm() {
+        return {
+            open: false,
+            isActive: false,
+            loading: false,
+            submitting: false,
+            defaultCount: 0,
+            customCount: 0,
+            total: 0,
+            libraryModeChanged: false,
+        };
+    }
+
     var createList = Lib.createExerciseLibraryList || window.createExerciseLibraryList || null;
     var listApi =
         typeof createList === 'function'
@@ -162,20 +192,14 @@ window.physioExercisesPage = function (options) {
                       if (self.librarySource !== 'all') {
                           url.searchParams.set('library_source', self.librarySource);
                       }
-                      if (self.activeStatus !== 'all') {
+                      if (self.activeStatus !== DEFAULT_ACTIVE_STATUS) {
                           url.searchParams.set('active_status', self.activeStatus);
                       }
 
                       return url.toString();
                   },
                   applyStats: function (self, stats) {
-                      self.serverStats = {
-                          total: Number(stats.total) || 0,
-                          defaultLibrary: Number(stats.defaultLibrary) || 0,
-                          myCustom: Number(stats.myCustom) || 0,
-                          myActive: Number(stats.myActive) || 0,
-                          myInactive: Number(stats.myInactive) || 0,
-                      };
+                      self.serverStats = normalizeStats(stats);
                   },
                   applyFilterOptions: function (self, filterOptions) {
                       if (filterOptions.target_muscles_by_body_area && typeof filterOptions.target_muscles_by_body_area === 'object') {
@@ -183,6 +207,13 @@ window.physioExercisesPage = function (options) {
                       }
                   },
                   shouldGuardEmptyReplace: function (self) {
+                      // After a visibility write an empty baseline result is real, not a transient blip.
+                      if (self.skipEmptyGuardOnce) {
+                          self.skipEmptyGuardOnce = false;
+
+                          return false;
+                      }
+
                       return typeof self.hasActiveFilters === 'function' && !self.hasActiveFilters();
                   },
               })
@@ -218,7 +249,12 @@ window.physioExercisesPage = function (options) {
         selectedDifficulty: '',
         selectedSort: 'name',
         librarySource: 'all',
-        activeStatus: 'all',
+        activeStatus: DEFAULT_ACTIVE_STATUS,
+        selectMode: false,
+        selectedIds: {},
+        visibilitySubmitting: false,
+        skipEmptyGuardOnce: false,
+        bulkConfirm: emptyBulkConfirm(),
         editModalOpen: false,
         editSubmitting: false,
         editingExerciseIdLocal: null,
@@ -291,13 +327,7 @@ window.physioExercisesPage = function (options) {
         pinnedCount: 0,
         hasUrlFilterState: false,
         serverStats: options.initialStats && typeof options.initialStats === 'object'
-            ? {
-                  total: Number(options.initialStats.total) || 0,
-                  defaultLibrary: Number(options.initialStats.defaultLibrary) || 0,
-                  myCustom: Number(options.initialStats.myCustom) || 0,
-                  myActive: Number(options.initialStats.myActive) || 0,
-                  myInactive: Number(options.initialStats.myInactive) || 0,
-              }
+            ? normalizeStats(options.initialStats)
             : null,
         pinSubmitting: false,
         get pinsAtLimit() {
@@ -511,7 +541,9 @@ window.physioExercisesPage = function (options) {
             if (this.serverStats) {
                 return {
                     total: this.serverStats.total,
+                    active: this.serverStats.active,
                     defaultLibrary: this.serverStats.defaultLibrary,
+                    defaultActive: this.serverStats.defaultActive,
                     myCustom: this.serverStats.myCustom,
                     myActive: this.serverStats.myActive,
                     myInactive: this.serverStats.myInactive,
@@ -526,14 +558,22 @@ window.physioExercisesPage = function (options) {
 
             var rows = this.exercises;
             var total = rows.length;
+            var active = 0;
             var defaultLibrary = 0;
+            var defaultActive = 0;
             var myCustom = 0;
             var myActive = 0;
             var myInactive = 0;
 
             rows.forEach(function (e) {
+                if (e.is_active) {
+                    active += 1;
+                }
                 if (e.is_default) {
                     defaultLibrary += 1;
+                    if (e.is_active) {
+                        defaultActive += 1;
+                    }
                 } else {
                     myCustom += 1;
                     if (e.is_active) {
@@ -546,7 +586,9 @@ window.physioExercisesPage = function (options) {
 
             return {
                 total: total,
+                active: active,
                 defaultLibrary: defaultLibrary,
+                defaultActive: defaultActive,
                 myCustom: myCustom,
                 myActive: myActive,
                 myInactive: myInactive,
@@ -575,7 +617,7 @@ window.physioExercisesPage = function (options) {
             ].some(function (key) { return params.has(key); });
             this.search = params.get('q') || params.get('search') || '';
             this.librarySource = ['all', 'default', 'mine'].indexOf(params.get('library_source')) >= 0 ? params.get('library_source') : 'all';
-            this.activeStatus = ['all', 'active', 'inactive'].indexOf(params.get('active_status')) >= 0 ? params.get('active_status') : 'all';
+            this.activeStatus = ['all', 'active', 'inactive'].indexOf(params.get('active_status')) >= 0 ? params.get('active_status') : DEFAULT_ACTIVE_STATUS;
             this.selectedBodyArea = params.get('body_area') || '';
             this.selectedTargetMuscle = params.get('target_muscle') || '';
             this.selectedDifficulty = params.get('difficulty') || '';
@@ -597,7 +639,7 @@ window.physioExercisesPage = function (options) {
             ].forEach(function (key) { params.delete(key); });
             if (trimmed(this.search) !== '') params.set('q', trimmed(this.search));
             if (this.librarySource !== 'all') params.set('library_source', this.librarySource);
-            if (this.activeStatus !== 'all') params.set('active_status', this.activeStatus);
+            if (this.activeStatus !== DEFAULT_ACTIVE_STATUS) params.set('active_status', this.activeStatus);
             if (this.selectedBodyArea !== '') params.set('body_area', this.selectedBodyArea);
             if (this.selectedTargetMuscle !== '') params.set('target_muscle', this.selectedTargetMuscle);
             if (this.selectedDifficulty !== '') params.set('difficulty', this.selectedDifficulty);
@@ -619,7 +661,7 @@ window.physioExercisesPage = function (options) {
             var chips = [];
             if (trimmed(this.search) !== '') chips.push({ key: 'search', label: 'Search: ' + trimmed(this.search) });
             if (this.librarySource !== 'all') chips.push({ key: 'librarySource', label: this.librarySource === 'mine' ? 'My exercises' : 'Default library' });
-            if (this.activeStatus !== 'all') chips.push({ key: 'activeStatus', label: this.activeStatus === 'active' ? 'Active' : 'Inactive' });
+            if (this.activeStatus !== DEFAULT_ACTIVE_STATUS) chips.push({ key: 'activeStatus', label: this.activeStatus === 'all' ? 'Active + inactive' : 'Inactive only' });
             if (this.selectedBodyArea !== '') chips.push({ key: 'bodyArea', label: 'Area: ' + this.formatBodyAreaLabel(this.selectedBodyArea) });
             if (this.selectedTargetMuscle !== '') chips.push({ key: 'targetMuscle', label: 'Muscle: ' + this.formatTargetMuscleLabel(this.selectedTargetMuscle) });
             if (this.selectedDifficulty !== '') chips.push({ key: 'difficulty', label: 'Difficulty: ' + this.formatDifficultyLabel(this.selectedDifficulty) });
@@ -629,7 +671,7 @@ window.physioExercisesPage = function (options) {
         removeFilterChip(key) {
             if (key === 'search') this.search = '';
             if (key === 'librarySource') this.librarySource = 'all';
-            if (key === 'activeStatus') this.activeStatus = 'all';
+            if (key === 'activeStatus') this.activeStatus = DEFAULT_ACTIVE_STATUS;
             if (key === 'bodyArea') this.selectedBodyArea = '';
             if (key === 'targetMuscle') this.selectedTargetMuscle = '';
             if (key === 'difficulty') this.selectedDifficulty = '';
@@ -850,7 +892,7 @@ window.physioExercisesPage = function (options) {
                 this.selectedTargetMuscle !== '' ||
                 this.selectedDifficulty !== '' ||
                 this.selectedSort !== 'name' ||
-                this.activeStatus !== 'all'
+                this.activeStatus !== DEFAULT_ACTIVE_STATUS
             );
         },
         hasActiveFilters() {
@@ -866,7 +908,7 @@ window.physioExercisesPage = function (options) {
             this.selectedDifficulty = '';
             this.selectedSort = 'name';
             this.librarySource = 'all';
-            this.activeStatus = 'all';
+            this.activeStatus = DEFAULT_ACTIVE_STATUS;
             this.resetExercisePaging();
         },
         applyQuickFilter(kind) {
@@ -880,6 +922,219 @@ window.physioExercisesPage = function (options) {
                 this.activeStatus = 'inactive';
             }
             this.resetExercisePaging();
+        },
+        currentFilterParams() {
+            return {
+                q: trimmed(this.search),
+                body_area: this.selectedBodyArea,
+                target_muscle: this.selectedTargetMuscle,
+                difficulty: this.selectedDifficulty,
+                library_source: this.librarySource,
+                active_status: this.activeStatus,
+            };
+        },
+        activeToggleLabel(exercise) {
+            return exercise && exercise.is_active ? 'Deactivate' : 'Activate';
+        },
+        activeToggleTitle(exercise) {
+            if (!exercise) {
+                return '';
+            }
+            if (exercise.is_default) {
+                return exercise.is_active
+                    ? 'Hide from your library and the assign picker. Existing sessions are not affected.'
+                    : 'Show in your library and the assign picker again.';
+            }
+
+            return exercise.is_active
+                ? 'Mark inactive. Existing sessions are not affected.'
+                : 'Mark active again.';
+        },
+        async reloadAfterVisibilityWrite() {
+            this.skipEmptyGuardOnce = true;
+            try {
+                await this.refetchLibrary(false, { withStats: true, silent: true });
+            } finally {
+                this.skipEmptyGuardOnce = false;
+            }
+        },
+        /** Refresh stats and match count only, so a toggled card stays in place until the next filter change. */
+        async refreshVisibilityCounts() {
+            if (!this.libraryJsonUrl) {
+                return;
+            }
+            try {
+                var res = await fetch(this.buildLibraryQueryUrl(1, { withStats: true }), {
+                    credentials: 'same-origin',
+                    headers: Lib.jsonFetchHeaders ? Lib.jsonFetchHeaders() : { Accept: 'application/json' },
+                });
+                if (!res.ok) {
+                    return;
+                }
+                var result = await res.json();
+                if (result && result.stats) {
+                    this.serverStats = normalizeStats(result.stats);
+                }
+                if (result && result.meta && this.meta) {
+                    this.meta.total = Number(result.meta.total) || 0;
+                }
+            } catch (e) {
+                // Counts refresh on the next list load.
+            }
+        },
+        async toggleExerciseActive(exercise) {
+            if (!exercise || !exercise.can_toggle_active || this.visibilitySubmitting) {
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.setExerciseActive !== 'function') {
+                return;
+            }
+
+            var next = !exercise.is_active;
+            this.visibilitySubmitting = true;
+            exercise.is_active = next;
+            try {
+                var result = await wire.setExerciseActive(Number(exercise.id), next);
+                if (!result || !result.ok) {
+                    exercise.is_active = !next;
+
+                    return;
+                }
+                await this.refreshVisibilityCounts();
+            } catch (e) {
+                exercise.is_active = !next;
+                if (typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError(formatWireError(e));
+                }
+            } finally {
+                this.visibilitySubmitting = false;
+            }
+        },
+        toggleSelectMode() {
+            this.selectMode = !this.selectMode;
+            if (!this.selectMode) {
+                this.clearSelection();
+            }
+        },
+        isSelected(exercise) {
+            return !!(exercise && this.selectedIds[exercise.id]);
+        },
+        toggleSelected(exercise) {
+            if (!exercise || !exercise.can_toggle_active) {
+                return;
+            }
+            var next = Object.assign({}, this.selectedIds);
+            if (next[exercise.id]) {
+                delete next[exercise.id];
+            } else {
+                next[exercise.id] = true;
+            }
+            this.selectedIds = next;
+        },
+        selectAllOnScreen() {
+            var next = {};
+            (this.exercises || []).forEach(function (e) {
+                if (e.can_toggle_active) {
+                    next[e.id] = true;
+                }
+            });
+            this.selectedIds = next;
+        },
+        clearSelection() {
+            this.selectedIds = {};
+        },
+        get selectedCount() {
+            return Object.keys(this.selectedIds).length;
+        },
+        async setSelectedActive(isActive) {
+            if (this.selectedCount === 0 || this.visibilitySubmitting) {
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.setSelectedExercisesActive !== 'function') {
+                return;
+            }
+            var ids = Object.keys(this.selectedIds).map(function (id) { return Number(id); });
+            this.visibilitySubmitting = true;
+            try {
+                var result = await wire.setSelectedExercisesActive(ids, !!isActive);
+                if (result && result.ok) {
+                    this.clearSelection();
+                    await this.reloadAfterVisibilityWrite();
+                }
+            } catch (e) {
+                if (typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError(formatWireError(e));
+                }
+            } finally {
+                this.visibilitySubmitting = false;
+            }
+        },
+        async openFilterBulkConfirm(isActive) {
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.previewFilteredExercisesActive !== 'function') {
+                return;
+            }
+            this.bulkConfirm = Object.assign(emptyBulkConfirm(), { open: true, isActive: !!isActive, loading: true });
+            try {
+                var result = await wire.previewFilteredExercisesActive(this.currentFilterParams(), !!isActive);
+                if (!result || !result.ok) {
+                    this.bulkConfirm = emptyBulkConfirm();
+
+                    return;
+                }
+                this.bulkConfirm.defaultCount = Number(result.change.default_count) || 0;
+                this.bulkConfirm.customCount = Number(result.change.custom_count) || 0;
+                this.bulkConfirm.total = Number(result.change.total) || 0;
+                this.bulkConfirm.libraryModeChanged = !!result.change.library_mode_changed;
+            } catch (e) {
+                this.bulkConfirm = emptyBulkConfirm();
+                if (typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError(formatWireError(e));
+                }
+            } finally {
+                this.bulkConfirm.loading = false;
+            }
+        },
+        closeFilterBulkConfirm() {
+            if (this.bulkConfirm.submitting) {
+                return;
+            }
+            this.bulkConfirm = emptyBulkConfirm();
+        },
+        async confirmFilterBulk() {
+            if (this.bulkConfirm.loading || this.bulkConfirm.submitting || this.bulkConfirm.total === 0) {
+                return;
+            }
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.setFilteredExercisesActive !== 'function') {
+                return;
+            }
+            this.bulkConfirm.submitting = true;
+            try {
+                var result = await wire.setFilteredExercisesActive(this.currentFilterParams(), this.bulkConfirm.isActive);
+                if (result && result.ok) {
+                    this.clearSelection();
+                    this.bulkConfirm.submitting = false;
+                    this.bulkConfirm = emptyBulkConfirm();
+                    await this.reloadAfterVisibilityWrite();
+                }
+            } catch (e) {
+                if (typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError(formatWireError(e));
+                }
+            } finally {
+                this.bulkConfirm.submitting = false;
+            }
+        },
+        pluralExercises(count) {
+            return this.formatCount(count) + (Number(count) === 1 ? ' exercise' : ' exercises');
+        },
+        get filterScopeDescription() {
+            return this.hasActiveFilters()
+                ? 'every exercise matching your current filters, including ones not loaded on screen'
+                : 'every exercise in your library';
         },
         openEditModal(exercise) {
             if (!exercise || !exercise.can_edit) {

@@ -302,9 +302,17 @@ it('returns only active default stock and this therapist custom exercises as JSO
     $response->assertJsonPath('meta.has_more', false);
     $response->assertJsonStructure(['data', 'meta' => ['current_page', 'last_page', 'per_page', 'total', 'has_more'], 'stats']);
     $response->assertJsonFragment(['name' => 'Default Active Stock', 'is_default' => true, 'can_edit' => false]);
-    $response->assertJsonFragment(['name' => 'My Inactive Custom', 'is_default' => false, 'can_edit' => true, 'library_label' => 'inactive']);
+    // Status defaults to active only, so the inactive custom needs active_status=all.
+    $response->assertJsonMissing(['name' => 'My Inactive Custom']);
     $response->assertJsonMissing(['name' => 'Default Inactive Hidden']);
     $response->assertJsonMissing(['name' => 'Other Therapist Custom']);
+
+    $all = $this->actingAs($user)->getJson(route('physio.api.exercises', ['active_status' => 'all']));
+
+    $all->assertOk();
+    $all->assertJsonFragment(['name' => 'My Inactive Custom', 'is_default' => false, 'can_edit' => true, 'library_label' => 'inactive']);
+    $all->assertJsonMissing(['name' => 'Default Inactive Hidden']);
+    $all->assertJsonMissing(['name' => 'Other Therapist Custom']);
 });
 
 it('paginates the physio exercises JSON endpoint', function (): void {
@@ -543,7 +551,7 @@ it('seeds exercise library stats into the page for Alpine', function (): void {
 
     expect($component->get('libraryStats'))
         ->toBeArray()
-        ->toHaveKeys(['total', 'defaultLibrary', 'myCustom', 'myActive', 'myInactive'])
+        ->toHaveKeys(['total', 'active', 'defaultLibrary', 'defaultActive', 'myCustom', 'myActive', 'myInactive'])
         ->not->toHaveKey('pinnedCount');
 
     $component

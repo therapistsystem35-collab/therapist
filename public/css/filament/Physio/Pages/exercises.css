@@ -1289,3 +1289,151 @@ html[data-theme='dark'] .fi-panel-physio .exercises-page .pcd-btn--secondary:not
     background: var(--physio-table-head);
     border-color: var(--physio-border);
 }
+
+/* ── Exercises page — per-therapist visibility, selection and bulk bar ── */
+.exercises-page .exercises-page__card--inactive {
+    border-style: dashed;
+    background: #f9fafb;
+}
+
+.exercises-page .exercises-page__card--inactive .exercise-card-image,
+.exercises-page .exercises-page__card--inactive .exercise-name,
+.exercises-page .exercises-page__card--inactive .exercise-tags {
+    opacity: 0.55;
+    filter: grayscale(0.85);
+}
+
+.exercises-page .exercises-page__card--inactive .exercise-card-image .exercise-card-watermark--inactive {
+    opacity: 1;
+    filter: none;
+}
+
+.exercises-page .exercises-page__card--selected {
+    border-color: #1a6b9e;
+    box-shadow: 0 0 0 2px rgba(26, 107, 158, 0.28);
+}
+
+.exercises-page .exercise-card-image {
+    position: relative;
+}
+
+.exercises-page .exercises-page__card-check {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+}
+
+.exercises-page .exercises-page__card-check input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #1a6b9e;
+}
+
+.exercises-page .exercises-page__active-toggle--activate {
+    border-color: #1a6b9e;
+    color: #1a6b9e;
+}
+
+.exercises-page .exercises-page__stat-of {
+    font-size: var(--physio-font-sm);
+    font-weight: 500;
+    color: #667085;
+}
+
+.exercises-page .exercises-page__select-toggle {
+    align-self: end;
+    justify-content: center;
+}
+
+.exercises-page .exercises-page__select-toggle--on {
+    border-color: #1a6b9e;
+    background: #eef5fa;
+    color: #1a6b9e;
+}
+
+.exercises-page .exercises-page__bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid #d0d5dd;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+
+.exercises-page .exercises-page__bulk-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.exercises-page .exercises-page__bulk-count {
+    font-size: var(--physio-font-sm);
+    color: #344054;
+    margin-right: 4px;
+}
+
+.exercises-page .exercises-page__bulk-danger {
+    color: #b42318;
+}
+
+.exercises-page__bulk-counts {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+    display: grid;
+    gap: 4px;
+}
+
+.exercises-page__bulk-counts-note {
+    color: #667085;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page .exercises-page__card--inactive {
+    background: var(--physio-surface-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page .exercises-page__bulk-bar {
+    background: var(--physio-surface-elevated);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page .exercises-page__bulk-count,
+html[data-theme='dark'] .fi-panel-physio .exercises-page .exercises-page__stat-of,
+html[data-theme='dark'] .fi-panel-physio .exercises-page__bulk-counts-note {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page .exercises-page__card-check {
+    background: var(--physio-surface-elevated);
+}
+
+@media (max-width: 767px) {
+    .exercises-page .exercises-page__bulk-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .exercises-page .exercises-page__bulk-group {
+        justify-content: flex-start;
+    }
+
+    .exercises-page .exercises-page__select-toggle {
+        width: 100%;
+    }
+}

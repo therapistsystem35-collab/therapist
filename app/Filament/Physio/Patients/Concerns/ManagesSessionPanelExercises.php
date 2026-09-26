@@ -21,6 +21,8 @@ use Livewire\Attributes\On;
  */
 trait ManagesSessionPanelExercises
 {
+    use GuardsAssignableExercise;
+
     /**
      * #[Locked] — security identifier. Used by updateExercise() to look
      * up the row being edited; a tampered value could otherwise let a
@@ -225,6 +227,16 @@ trait ManagesSessionPanelExercises
         );
 
         $sessionExercise = $this->findOwnedSessionExercise((int) $this->editingExerciseId);
+
+        // Swapping to a different library exercise is a new assignment; keeping
+        // the same one must work even if it has since been deactivated.
+        if ((int) $sessionExercise->exercise_id !== (int) $this->exerciseEditForm_exercise_id) {
+            $this->assertAssignable(
+                $this->therapistUserId(),
+                (int) $this->exerciseEditForm_exercise_id,
+                'exerciseEditForm_exercise_id',
+            );
+        }
 
         $data = new AddExerciseToSessionData(
             sessionId: $this->sessionId,

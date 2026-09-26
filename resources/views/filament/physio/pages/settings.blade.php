@@ -10,6 +10,7 @@
         $tabs = [
             'profile' => 'Profile',
             'appointment' => 'Appointment',
+            'exercises' => 'Exercise library',
             'security' => 'Security',
         ];
         $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
@@ -60,6 +61,7 @@
             </div>
         </div>
 
+        @livewire(\App\Filament\Physio\Livewire\PhysioSettingsExerciseLibraryTab::class, key('physio-settings-exercise-library'))
         <div class="tm-settings-panel" x-show="activeTab === 'security'" x-cloak>
             @livewire(\App\Filament\Physio\Livewire\PhysioSettingsSecurityTab::class, key('physio-settings-security'))
         </div>

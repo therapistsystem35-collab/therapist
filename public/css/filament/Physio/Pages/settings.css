@@ -1847,3 +1847,23 @@ html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-templa
 html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
     border-bottom-color: var(--physio-border);
 }
+
+/* ── Settings page — exercise library tab ── */
+.stg-exercise-library .stg-exercise-library__row {
+    align-items: flex-start;
+}
+
+.stg-exercise-library .stg-exercise-library__copy {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.stg-exercise-library .stg-exercise-library__help {
+    margin: 0;
+    max-width: 60ch;
+}
+
+.stg-exercise-library .switch {
+    margin-top: 2px;
+}

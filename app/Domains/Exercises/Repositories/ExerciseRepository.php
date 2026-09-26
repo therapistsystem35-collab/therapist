@@ -8,6 +8,7 @@ use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
+use App\Domains\Exercises\Support\ExerciseVisibilityResolver;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,23 +16,6 @@ use Illuminate\Database\Eloquent\Collection;
 
 class ExerciseRepository
 {
-    /**
-     * Columns needed for the physio library list (avoids loading unused attributes).
-     *
-     * @var list<string>
-     */
-    private const LIBRARY_COLUMNS = [
-        'id',
-        'name',
-        'desc',
-        'instructions',
-        'video_url',
-        'target_munscle',
-        'body_area',
-        'difficulety_klevel',
-        'equipment_needed',
-    ];
-
     /**
      * @var list<string>
      */
@@ -195,14 +179,6 @@ class ExerciseRepository
             ->exists();
     }
 
-    public function allOrderedByName(): Collection
-    {
-        return Exercise::query()
-            ->select(self::LIBRARY_COLUMNS)
-            ->orderBy('name')
-            ->get();
-    }
-
     /**
      * Physio-visible exercises (defaults + own), pinned own first then name.
      *
@@ -289,6 +265,8 @@ class ExerciseRepository
         $builder = $this->physioLibraryBaseQuery($therapistUserId)
             ->select(self::PHYSIO_LIBRARY_COLUMNS);
 
+        ExerciseVisibilityResolver::selectEffectiveActive($builder, $therapistUserId);
+        ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId);
         $this->applyTherapistPinExists($builder, $therapistUserId);
 
         return $builder
@@ -301,6 +279,7 @@ class ExerciseRepository
     /**
      * Bounded picker for session add/edit: pinned first, name order, LIMIT.
      * Search under 2 characters is ignored (pins + first N by name).
+     * Only exercises effectively active for this therapist are offered.
      *
      * @return Collection<int, Exercise>
      */
@@ -315,6 +294,7 @@ class ExerciseRepository
         $builder = $this->physioLibraryBaseQuery($therapistUserId)
             ->select(['id', 'name']);
 
+        ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId);
         $this->applyTherapistPinExists($builder, $therapistUserId);
 
         if (strlen($search) >= 2) {
@@ -334,6 +314,7 @@ class ExerciseRepository
         $builder = $this->physioLibraryBaseQuery($therapistUserId)
             ->select(self::PHYSIO_LIBRARY_COLUMNS);
 
+        ExerciseVisibilityResolver::selectEffectiveActive($builder, $therapistUserId);
         $this->applyPhysioFilters($builder, $therapistUserId, $query);
         $this->applySharedSearchAndTaxonomyFilters($builder, $query);
         $this->applyTherapistPinExists($builder, $therapistUserId);
@@ -348,25 +329,40 @@ class ExerciseRepository
             );
     }
 
+    /**
+     * @return array{total: int, active: int, defaultLibrary: int, defaultActive: int, myCustom: int, myActive: int, myInactive: int}
+     */
     public function physioLibraryStats(int $therapistUserId): array
     {
-        /** @var object{total: int|string, default_library: int|string, my_custom: int|string, my_active: int|string, my_inactive: int|string}|null $row */
+        $effective = ExerciseVisibilityResolver::effectiveActiveSql();
+
+        /** @var object{total: int|string, active: int|string, default_library: int|string, default_active: int|string, my_custom: int|string, my_active: int|string, my_inactive: int|string}|null $row */
         $row = $this->physioLibraryBaseQuery($therapistUserId)
             ->toBase()
             ->selectRaw(
-                'COUNT(*) AS total,
+                "COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE {$effective}) AS active,
                 COUNT(*) FILTER (WHERE is_default = true) AS default_library,
+                COUNT(*) FILTER (WHERE is_default = true AND {$effective}) AS default_active,
                 COUNT(*) FILTER (WHERE is_default = false AND user_id = ?) AS my_custom,
                 COUNT(*) FILTER (WHERE is_default = false AND user_id = ? AND is_active = true) AS my_active,
-                COUNT(*) FILTER (WHERE is_default = false AND user_id = ? AND is_active = false) AS my_inactive',
-                [$therapistUserId, $therapistUserId, $therapistUserId],
+                COUNT(*) FILTER (WHERE is_default = false AND user_id = ? AND is_active = false) AS my_inactive",
+                [
+                    ...ExerciseVisibilityResolver::bindings($therapistUserId),
+                    ...ExerciseVisibilityResolver::bindings($therapistUserId),
+                    $therapistUserId,
+                    $therapistUserId,
+                    $therapistUserId,
+                ],
             )
             ->first();
 
         if ($row === null) {
             return [
                 'total' => 0,
+                'active' => 0,
                 'defaultLibrary' => 0,
+                'defaultActive' => 0,
                 'myCustom' => 0,
                 'myActive' => 0,
                 'myInactive' => 0,
@@ -375,7 +371,9 @@ class ExerciseRepository
 
         return [
             'total' => (int) $row->total,
+            'active' => (int) $row->active,
             'defaultLibrary' => (int) $row->default_library,
+            'defaultActive' => (int) $row->default_active,
             'myCustom' => (int) $row->my_custom,
             'myActive' => (int) $row->my_active,
             'myInactive' => (int) $row->my_inactive,
@@ -383,11 +381,18 @@ class ExerciseRepository
     }
 
     /**
+     * Body area to target muscle options, following the same Status filter as the
+     * card list so options only name muscles the therapist can reach.
+     *
+     * @param  'all'|'active'|'inactive'|string  $activeStatus
      * @return array<string, list<string>>
      */
-    public function physioTargetMuscleMap(int $therapistUserId): array
+    public function physioTargetMuscleMap(int $therapistUserId, string $activeStatus = 'all'): array
     {
-        $rows = $this->physioLibraryBaseQuery($therapistUserId)
+        $builder = $this->physioLibraryBaseQuery($therapistUserId);
+        $this->applyPhysioActiveStatus($builder, $therapistUserId, $activeStatus);
+
+        $rows = $builder
             ->toBase()
             ->selectRaw('body_area, target_munscle')
             ->whereNotNull('body_area')
@@ -415,6 +420,65 @@ class ExerciseRepository
         }
 
         return $map;
+    }
+
+    /**
+     * Physio library rows matching the given filters (no select, pin or sort),
+     * for bulk visibility writes and their confirmation counts.
+     *
+     * @return Builder<Exercise>
+     */
+    public function physioFilteredQuery(int $therapistUserId, ExerciseLibraryQueryData $query): Builder
+    {
+        $builder = $this->physioLibraryBaseQuery($therapistUserId);
+
+        $this->applyPhysioFilters($builder, $therapistUserId, $query);
+        $this->applySharedSearchAndTaxonomyFilters($builder, $query);
+
+        return $builder;
+    }
+
+    /**
+     * Physio library rows limited to the given ids (visibility gate included).
+     *
+     * @param  list<int>  $exerciseIds
+     * @return Builder<Exercise>
+     */
+    public function physioQueryForIds(int $therapistUserId, array $exerciseIds): Builder
+    {
+        return $this->physioLibraryBaseQuery($therapistUserId)
+            ->whereIn('id', $exerciseIds);
+    }
+
+    /**
+     * True when the therapist may newly assign this exercise to a session:
+     * reachable (admin-active default or own custom) and effectively active.
+     */
+    public function isAssignableByPhysio(int $therapistUserId, int $exerciseId): bool
+    {
+        $builder = $this->physioLibraryBaseQuery($therapistUserId)->whereKey($exerciseId);
+
+        return ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId)->exists();
+    }
+
+    /**
+     * Writes is_active on the therapist's own custom exercises inside the given query.
+     * Default rows are never touched here.
+     *
+     * @param  Builder<Exercise>  $scope
+     */
+    public function setActiveForOwnCustomIn(Builder $scope, int $therapistUserId, bool $isActive): int
+    {
+        $ids = (clone $scope)
+            ->toBase()
+            ->select('exercise.id')
+            ->where('exercise.is_default', false)
+            ->where('exercise.user_id', $therapistUserId)
+            ->where('exercise.is_active', '<>', $isActive);
+
+        return Exercise::query()
+            ->whereIn('id', $ids)
+            ->update(['is_active' => $isActive, 'updated_at' => now()]);
     }
 
     public function adminLibraryStats(): array
@@ -559,10 +623,21 @@ class ExerciseRepository
             $builder->where('is_default', false)->where('user_id', $therapistUserId);
         }
 
-        if ($query->activeStatus === 'active') {
-            $builder->where('is_active', true);
-        } elseif ($query->activeStatus === 'inactive') {
-            $builder->where('is_active', false)->where('is_default', false);
+        $this->applyPhysioActiveStatus($builder, $therapistUserId, $query->activeStatus);
+    }
+
+    /**
+     * Status filter on the per-therapist effective state (custom is_active,
+     * default override, or default library mode).
+     *
+     * @param  Builder<Exercise>  $builder
+     */
+    private function applyPhysioActiveStatus(Builder $builder, int $therapistUserId, string $activeStatus): void
+    {
+        if ($activeStatus === 'active') {
+            ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId, true);
+        } elseif ($activeStatus === 'inactive') {
+            ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId, false);
         }
     }
 

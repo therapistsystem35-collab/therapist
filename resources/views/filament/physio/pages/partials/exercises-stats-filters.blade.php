@@ -1,8 +1,10 @@
 @php
-    /** @var array{total?: int, defaultLibrary?: int, myCustom?: int, myActive?: int, myInactive?: int} $stats */
+    /** @var array{total?: int, active?: int, defaultLibrary?: int, defaultActive?: int, myCustom?: int, myActive?: int, myInactive?: int} $stats */
     $stats = is_array($this->libraryStats ?? null) ? $this->libraryStats : [];
     $statTotal = (int) ($stats['total'] ?? 0);
+    $statActive = (int) ($stats['active'] ?? 0);
     $statDefault = (int) ($stats['defaultLibrary'] ?? 0);
+    $statDefaultActive = (int) ($stats['defaultActive'] ?? 0);
     $statCustom = (int) ($stats['myCustom'] ?? 0);
 @endphp
 <section class="exercises-stats" aria-label="Library statistics">
@@ -13,8 +15,11 @@
     </article>
     <article class="exercise-stat-card exercise-stat-card--accent">
         <p class="exercise-stat-label">Default library</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.defaultLibrary)">{{ number_format($statDefault) }}</p>
-        <p class="exercise-stat-meta">Shared, view only</p>
+        <p class="exercise-stat-value">
+            <span x-text="formatCount(libraryStats.defaultActive)">{{ number_format($statDefaultActive) }}</span>
+            <span class="exercises-page__stat-of">active of <span x-text="formatCount(libraryStats.defaultLibrary)">{{ number_format($statDefault) }}</span></span>
+        </p>
+        <p class="exercise-stat-meta">Shared library. Deactivate what you never use.</p>
     </article>
 </section>
 
@@ -38,8 +43,8 @@
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Status</span>
             <select class="filter-select" x-model="activeStatus">
-                <option value="all">Active + inactive</option>
                 <option value="active">Active only</option>
+                <option value="all">Active + inactive</option>
                 <option value="inactive">Inactive only</option>
             </select>
         </label>
@@ -78,6 +83,63 @@
                 <option value="recent">Recently added</option>
             </select>
         </label>
+        <button
+            type="button"
+            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit exercises-page__select-toggle"
+            x-bind:class="{ 'exercises-page__select-toggle--on': selectMode }"
+            x-bind:aria-pressed="selectMode ? 'true' : 'false'"
+            x-on:click="toggleSelectMode()"
+        >
+            <span class="pcd-btn__label" x-text="selectMode ? 'Done selecting' : 'Select'">Select</span>
+        </button>
+    </div>
+
+    <div class="exercises-page__bulk-bar" x-show="selectMode" x-cloak role="toolbar" aria-label="Bulk activation">
+        <div class="exercises-page__bulk-group">
+            <span class="exercises-page__bulk-count"><strong x-text="formatCount(selectedCount)"></strong> selected</span>
+            <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="selectAllOnScreen()">
+                <span class="pcd-btn__label">Select all on screen</span>
+            </button>
+            <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-show="selectedCount > 0" x-on:click="clearSelection()" x-cloak>
+                <span class="pcd-btn__label">Clear</span>
+            </button>
+        </div>
+        <div class="exercises-page__bulk-group">
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--compact"
+                x-bind:disabled="selectedCount === 0 || visibilitySubmitting"
+                x-on:click="setSelectedActive(true)"
+            >
+                <span class="pcd-btn__label">Activate selected</span>
+            </button>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--compact"
+                x-bind:disabled="selectedCount === 0 || visibilitySubmitting"
+                x-on:click="setSelectedActive(false)"
+            >
+                <span class="pcd-btn__label">Deactivate selected</span>
+            </button>
+        </div>
+        <div class="exercises-page__bulk-group exercises-page__bulk-group--filters">
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--ghost pcd-btn--compact"
+                x-bind:disabled="visibilitySubmitting"
+                x-on:click="openFilterBulkConfirm(true)"
+            >
+                <span class="pcd-btn__label">Activate all matching filters</span>
+            </button>
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--ghost pcd-btn--compact exercises-page__bulk-danger"
+                x-bind:disabled="visibilitySubmitting"
+                x-on:click="openFilterBulkConfirm(false)"
+            >
+                <span class="pcd-btn__label">Deactivate all matching filters</span>
+            </button>
+        </div>
     </div>
 
     <div class="exercises-filters__chips" x-show="activeFilterChips.length > 0" x-cloak>
@@ -95,9 +157,10 @@
             <span class="pcd-btn__label">Clear filters</span>
         </button>
         <p class="exercises-filters__summary" x-cloak>
-            Showing <strong x-text="formatCount(visibleFilteredExercises.length)"></strong> on screen ·
-            <strong x-text="formatCount(matchedTotal)"></strong> match ·
-            <strong x-text="formatCount(libraryStats.total)"></strong> in library
+            Showing <strong x-text="formatCount(visibleFilteredExercises.length)"></strong> on screen,
+            <strong x-text="formatCount(matchedTotal)"></strong> match,
+            <strong x-text="formatCount(libraryStats.active)">{{ number_format($statActive) }}</strong> active of
+            <strong x-text="formatCount(libraryStats.total)">{{ number_format($statTotal) }}</strong> in library
         </p>
     </div>
 </section>

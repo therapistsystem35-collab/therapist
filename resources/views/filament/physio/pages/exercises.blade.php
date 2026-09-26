@@ -1,7 +1,7 @@
 <x-filament::page>
     @include('filament.physio.partials.exercises-js')
     @push('styles')
-        <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/exercises.css')) }}" rel="stylesheet">
     @endpush
 
     <div
@@ -62,6 +62,24 @@
                     applyTargetMuscleFilter() {},
                     hasActiveFilters() { return false; },
                     refreshLibraryFromJson() {},
+                    selectMode: false,
+                    selectedCount: 0,
+                    visibilitySubmitting: false,
+                    bulkConfirm: { open: false, isActive: false, loading: false, submitting: false, defaultCount: 0, customCount: 0, total: 0, libraryModeChanged: false },
+                    filterScopeDescription: '',
+                    isSelected() { return false; },
+                    toggleSelected() {},
+                    toggleSelectMode() {},
+                    selectAllOnScreen() {},
+                    clearSelection() {},
+                    setSelectedActive() {},
+                    toggleExerciseActive() {},
+                    activeToggleLabel() { return ''; },
+                    activeToggleTitle() { return ''; },
+                    openFilterBulkConfirm() {},
+                    closeFilterBulkConfirm() {},
+                    confirmFilterBulk() {},
+                    pluralExercises(n) { return String(n); },
                     init() {
                         console.warn('[TheraLink] physioExercisesPage missing on boot — hard refresh if the library looks empty.');
                     },
@@ -136,10 +154,24 @@
                     x-bind:class="{
                         'exercise-card--default-library': exercise.is_default,
                         'exercise-card--inactive-own': !exercise.is_default && !exercise.is_active,
+                        'exercises-page__card--inactive': !exercise.is_active,
+                        'exercises-page__card--selected': selectMode && isSelected(exercise),
                     }"
                 >
                     <div class="exercise-card-image" x-bind:class="{ 'exercise-card-image--has-cover': !!exercise.cover_url }">
-                        <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
+                        <label
+                            class="exercises-page__card-check"
+                            x-show="selectMode && exercise.can_toggle_active"
+                            x-cloak
+                        >
+                            <input
+                                type="checkbox"
+                                x-bind:checked="isSelected(exercise)"
+                                x-on:change="toggleSelected(exercise)"
+                                x-bind:aria-label="'Select ' + exercise.name"
+                            />
+                        </label>
+                        <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_active" x-cloak>Inactive</span>
                         <template x-if="exercise.cover_url">
                             <x-ui.animated-cover
                                 wrapper-class="exercise-card-cover-wrap"
@@ -188,7 +220,7 @@
                         </div>
 
                         <div class="exercise-tags">
-                            <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
+                            <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_active" x-cloak>Inactive</span>
                             <button type="button" class="exercise-tag subtle-tag exercise-tag--button" x-show="exercise.target_munscle" x-on:click="applyTargetMuscleFilter(exercise.target_munscle)" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></button>
                             <span class="exercise-tag subtle-tag" x-show="exercise.difficulety_klevel" x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
                         </div>
@@ -206,9 +238,22 @@
                             <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Edit</span>
                         </button>
+                        <button
+                            type="button"
+                            x-show="exercise.is_default && exercise.can_toggle_active"
+                            x-cloak
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact exercises-page__active-toggle"
+                            x-bind:class="{ 'exercises-page__active-toggle--activate': !exercise.is_active }"
+                            x-bind:title="activeToggleTitle(exercise)"
+                            x-bind:aria-pressed="exercise.is_active ? 'true' : 'false'"
+                            x-bind:disabled="visibilitySubmitting"
+                            x-on:click="toggleExerciseActive(exercise)"
+                        >
+                            <span class="pcd-btn__label" x-text="activeToggleLabel(exercise)"></span>
+                        </button>
                         <a
                             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
-                            x-bind:class="{ 'exercise-card-actions__full': !exercise.can_edit }"
+                            x-bind:class="{ 'exercise-card-actions__full': !exercise.can_edit && !exercise.is_default }"
                             x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
                         >
                             <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -270,6 +315,7 @@
                 x-cloak
             />
         </div>
+        @include('filament.physio.pages.partials.exercises-bulk-confirm')
         </div>{{-- /wire:ignore library island --}}
 
         <div wire:ignore>

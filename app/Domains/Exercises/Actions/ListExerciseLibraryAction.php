@@ -87,7 +87,10 @@ final class ListExerciseLibraryAction
             'body_areas' => ExerciseBodyAreas::values(),
             'difficulties' => ExerciseDifficultyLevels::values(),
             'target_muscles' => ExerciseTargetMuscles::values(),
-            'target_muscles_by_body_area' => $this->exerciseRepository->physioTargetMuscleMap($therapistUserId),
+            'target_muscles_by_body_area' => $this->exerciseRepository->physioTargetMuscleMap(
+                $therapistUserId,
+                $data->query->activeStatus,
+            ),
         ];
 
         return $response;

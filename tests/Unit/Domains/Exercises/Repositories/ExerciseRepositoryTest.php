@@ -127,7 +127,9 @@ it('aggregates physio library stats in a single query', function () {
 
     expect($stats)->toBe([
         'total' => 3,
+        'active' => 2,
         'defaultLibrary' => 1,
+        'defaultActive' => 1,
         'myCustom' => 2,
         'myActive' => 1,
         'myInactive' => 1,
