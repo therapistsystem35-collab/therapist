@@ -10,6 +10,7 @@ use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
+use App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
 use App\Domains\Therapists\Services\TherapistLocationService;
@@ -18,7 +19,9 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Renderless;
 use Throwable;
 
 trait ManagesPhysioSettingsLocations
@@ -106,6 +109,34 @@ trait ManagesPhysioSettingsLocations
         $this->saveLocation(
             app(TherapistLocationService::class),
         );
+    }
+
+    /**
+     * Reads the pin out of a pasted Maps link so the form can show it before
+     * saving. Short links are expanded server side, hence the rate limit.
+     *
+     * @return array{latitude: string, longitude: string}|null
+     */
+    #[Renderless]
+    public function pinFromMapsUrl(string $url): ?array
+    {
+        $url = trim($url);
+
+        if ($url === '' || mb_strlen($url) > 2048) {
+            return null;
+        }
+
+        if (! RateLimiter::attempt('physio-location-maps-pin:'.Auth::id(), 30, fn (): bool => true, 60)) {
+            return null;
+        }
+
+        $parsed = app(IGoogleMapsUrlParser::class)->parse($url);
+
+        if (! $parsed->wasParsed || $parsed->latitude === null || $parsed->longitude === null) {
+            return null;
+        }
+
+        return ['latitude' => $parsed->latitude, 'longitude' => $parsed->longitude];
     }
 
     public function saveLocation(

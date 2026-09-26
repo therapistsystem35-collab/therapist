@@ -499,6 +499,19 @@ it('persists a captured map pin sent with the location draft', function (): void
         ->and($location->maps_url)->toBeNull();
 });
 
+it('reads the pin out of a pasted Maps link before saving', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $url = 'https://www.google.com/maps/place/Clinic/@33.8900000,35.4700000,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d33.8961234!4d35.4812345';
+
+    Livewire::test(PhysioSettingsLocationsTab::class)
+        ->call('pinFromMapsUrl', $url)
+        ->assertReturned(['latitude' => '33.8961234', 'longitude' => '35.4812345'])
+        ->call('pinFromMapsUrl', 'https://example.com/not-a-map')
+        ->assertReturned(null);
+});
+
 it('rejects a map pin with only one coordinate', function (): void {
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);

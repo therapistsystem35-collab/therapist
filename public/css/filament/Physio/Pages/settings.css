@@ -1890,21 +1890,26 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-location-pin__notice,
-.appt-location-pin__precedence {
+.appt-location-pin__link-status {
     margin: 0;
     font-size: 0.76rem;
     line-height: 1.45;
     color: var(--physio-muted, #64748b);
 }
 
-.appt-location-pin__notice {
+.appt-location-pin__notice,
+.appt-location-pin__link-status {
     display: flex;
     align-items: flex-start;
     gap: 0.35rem;
+}
+
+.appt-location-pin__notice {
     color: #9a3412;
 }
 
-.appt-location-pin__notice svg {
+.appt-location-pin__notice svg,
+.appt-location-pin__link-status svg {
     margin-top: 0.15rem;
 }
 
