@@ -147,6 +147,48 @@ class AnalyticsService
         ];
     }
 
+    /**
+     * "Reminders sent" stat card: reminders for appointments dated in the
+     * period, with the same equal-length previous-period delta as the other
+     * stat cards.
+     *
+     * @return array{count: int, trend: string, trend_up: bool}
+     */
+    public function getRemindersSentStat(AnalyticsFilterData $filter): array
+    {
+        $current = array_sum($this->repository->getRemindersSent($filter->therapistId, $filter->from, $filter->to)['sent']);
+
+        [$prevFrom, $prevTo] = $this->previousPeriod($filter->from, $filter->to);
+        $previous = array_sum($this->repository->getRemindersSent($filter->therapistId, $prevFrom, $prevTo)['sent']);
+
+        $trend = $this->countTrendDelta($current, $previous);
+
+        return [
+            'count' => $current,
+            'trend' => $trend['label'],
+            'trend_up' => $trend['positive'],
+        ];
+    }
+
+    /**
+     * Reminder volume chart, bucketed and trimmed exactly like booked vs completed.
+     *
+     * @return array{has_data: bool, labels: list<string>, sent: list<int>, sparse: bool}
+     */
+    public function getRemindersSentSeries(AnalyticsFilterData $filter): array
+    {
+        $result = $this->repository->getRemindersSent($filter->therapistId, $filter->from, $filter->to);
+
+        $trimmed = $this->trimPeriodSeries($result['labels'], ['sent' => $result['sent']]);
+
+        return [
+            'has_data' => array_sum($result['sent']) > 0,
+            'labels' => $trimmed['labels'],
+            'sent' => $trimmed['datasets']['sent'],
+            'sparse' => $trimmed['sparse'],
+        ];
+    }
+
     public function getAppointmentStatusBreakdown(AnalyticsFilterData $filter): array
     {
         $counts = $this->repository->getAppointmentStatusBreakdown(

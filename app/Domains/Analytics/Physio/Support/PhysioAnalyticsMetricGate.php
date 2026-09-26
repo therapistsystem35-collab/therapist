@@ -34,6 +34,8 @@ final class PhysioAnalyticsMetricGate
 
     public const string INACTIVE_PATIENTS_LIST = 'inactive_patients_list';
 
+    public const string REMINDERS_SENT = 'reminders_sent';
+
     public function __construct(
         private readonly FeatureAccessService $featureAccessService,
     ) {}
