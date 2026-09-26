@@ -6,6 +6,7 @@
         pendingSaveAction: null,
         pendingSectionLabel: '',
         upcomingScheduledCount: {{ (int) ($upcomingScheduledAppointmentCount ?? 0) }},
+        completedOnZoneChangeCount: 0,
         revokeConfirmModalOpen: false,
         revokeSubmitting: false,
         pendingRevokeFingerprintId: null,
@@ -39,6 +40,12 @@
                     rateEl.value = formatted;
                     $wire.set('formLbpRate', formatted);
                 }
+            }
+            if (action === 'saveTimezone') {
+                this.completedOnZoneChangeCount = 0;
+                $wire.timezoneChangeCompletionCount()
+                    .then((count) => { this.completedOnZoneChangeCount = Number(count) || 0; })
+                    .catch(() => {});
             }
             this.pendingSaveAction = action;
             this.pendingSectionLabel = label;
@@ -99,6 +106,6 @@
 >
     @include('filament.physio.pages.settings.partials.profile-panel')
 
-    <x-settings-save-confirm-modal dialog-id="physio-settings-profile-save-confirm" />
+    <x-settings-save-confirm-modal dialog-id="physio-settings-profile-save-confirm" timezone-hint />
     <x-devices-revoke-confirm-modal dialog-id="physio-devices-revoke-confirm" />
 </div>

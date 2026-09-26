@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction;
@@ -124,6 +126,16 @@ trait ManagesPhysioSettingsReminders
         }
 
         return false;
+    }
+
+    /**
+     * The profile tab saved a new practice zone: re-render so the fixed-time
+     * hint and preview date read it.
+     */
+    #[On('physio-settings-timezone-updated')]
+    public function onPhysioSettingsTimezoneUpdated(): void
+    {
+        $this->refreshTherapistProfileRelations();
     }
 
     #[On('physio-settings-locations-updated')]
@@ -354,12 +366,14 @@ trait ManagesPhysioSettingsReminders
             ]);
         }
 
+        $includeTiming = $this->reminderSaveIncludesTiming($user->therapistProfile, $mode);
+
         try {
             $profile = $action->execute(new UpdateTherapistReminderSettingsData(
                 therapistUserId: (int) $user->id,
                 reminderDisplayName: $this->formReminderDisplayName,
-                reminderMode: $mode,
-                reminderTime: $this->formReminderTime !== '' ? $this->formReminderTime : null,
+                reminderMode: $includeTiming ? $mode : null,
+                reminderTime: $includeTiming && $this->formReminderTime !== '' ? $this->formReminderTime : null,
             ));
 
             $this->refreshTherapistProfileRelations();
@@ -383,6 +397,27 @@ trait ManagesPhysioSettingsReminders
         }
     }
 
+    /**
+     * Timing is part of the save when it changed, or when nothing changed at
+     * all: a plain re-save is how a therapist retries a failed re-arm. A save
+     * that only changes the display name leaves timing out, so it triggers no
+     * re-arm and the audit trail does not attribute one to it.
+     */
+    private function reminderSaveIncludesTiming(TherapistProfile $profile, ReminderMode $mode): bool
+    {
+        $savedMode = $profile->reminder_mode instanceof ReminderMode
+            ? $profile->reminder_mode
+            : ReminderMode::Relative;
+        $savedTime = $this->formatReminderTimeForForm(
+            is_string($profile->reminder_time) ? $profile->reminder_time : null,
+        );
+
+        $timingChanged = $savedMode !== $mode || $savedTime !== trim($this->formReminderTime);
+        $nameChanged = trim($this->formReminderDisplayName) !== $profile->reminderDisplayName();
+
+        return $timingChanged || ! $nameChanged;
+    }
+
     public function reminderTherapistNameForUi(): string
     {
         return $this->resolvedReminderTherapistNameForUi();
@@ -396,10 +431,12 @@ trait ManagesPhysioSettingsReminders
             return 0;
         }
 
+        $today = app(IAppointmentClock::class)->todayFor($userId);
+
         return app(AppointmentRepository::class)->countForRange(
             therapistId: $userId,
-            start: now()->toDateString(),
-            end: now()->copy()->addYears(10)->toDateString(),
+            start: $today->toDateString(),
+            end: $today->addYears(10)->toDateString(),
             status: AppointmentStatus::Scheduled->value,
         );
     }
@@ -413,9 +450,11 @@ trait ManagesPhysioSettingsReminders
         $defaultLocation = $locations->firstWhere('is_default', true);
         $previewLocation = $this->selectedPreviewLocation();
 
-        $previewSampleStart = now((string) config('app.timezone'))->addDay()->setTime(14, 30);
+        $practiceTimezone = app(IAppointmentClock::class)->practiceZone((int) (Auth::id() ?? 0));
+        $previewSampleStart = now($practiceTimezone)->addDay()->setTime(14, 30);
 
         return [
+            'practiceTimezoneLabel' => TherapistTimezone::label($practiceTimezone),
             'locations' => $locations,
             'defaultLocation' => $defaultLocation,
             'previewLocation' => $previewLocation,

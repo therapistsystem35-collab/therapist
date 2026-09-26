@@ -43,9 +43,11 @@
                                         type="time"
                                         class="tm-input"
                                         wire:model="formReminderTime"
+                                        aria-describedby="reminder-time-zone-hint"
                                         required
                                     />
                                 </label>
+                                <span id="reminder-time-zone-hint" class="tm-hint">In your practice time zone: {{ $practiceTimezoneLabel }}</span>
                             @endif
                             @error('formReminderMode')<span class="tm-error" role="alert">{{ $message }}</span>@enderror
                             @error('formReminderTime')<span class="tm-error" role="alert">{{ $message }}</span>@enderror
