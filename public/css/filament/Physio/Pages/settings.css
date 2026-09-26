@@ -1712,7 +1712,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 
 .appt-location-pin__card {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 0.75rem;
@@ -1724,7 +1724,6 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-location-pin__card--confirm {
-    flex-wrap: wrap;
     border-color: #fdba74;
     background: #fff7ed;
 }
@@ -1778,13 +1777,31 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     margin-left: auto;
 }
 
-.appt-location-pin .appt-location-pin__btn {
+/* Not a .tm-btn: the modal's phone rules stretch every .tm-btn in a form to full width. */
+.appt-location-pin__btn {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    min-height: 2rem;
-    padding: 0.3rem 0.75rem;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--physio-primary, #3e6ab3);
+    color: #ffffff;
     font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.appt-location-pin__btn:hover {
+    background: var(--physio-primary-hover, #355a99);
+}
+
+.appt-location-pin__btn:focus-visible {
+    outline: 2px solid var(--physio-primary, #3e6ab3);
+    outline-offset: 2px;
 }
 
 .appt-location-pin__icon-btn,
@@ -1889,6 +1906,28 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 
 .appt-location-pin__notice svg {
     margin-top: 0.15rem;
+}
+
+/* Phone: bigger touch targets; actions drop under the pin when it does not fit. */
+@container appt-location-pin (max-width: 30rem) {
+    .appt-location-pin__icon-btn,
+    .appt-location-pin__text-btn,
+    .appt-location-pin__btn {
+        height: 2.5rem;
+    }
+
+    .appt-location-pin__icon-btn {
+        width: 2.5rem;
+    }
+
+    .appt-location-pin__card--confirm .appt-location-pin__actions {
+        width: 100%;
+    }
+
+    .appt-location-pin__card--confirm .appt-location-pin__btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
 }
 
 @container appt-location-pin (min-width: 34rem) {
