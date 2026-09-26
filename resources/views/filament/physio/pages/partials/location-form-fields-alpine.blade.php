@@ -91,7 +91,7 @@
                         </div>
                     </div>
                     <div class="appt-location-pin__actions">
-                        <button type="button" class="tm-btn tm-btn--primary appt-location-pin__btn" x-on:click="acceptCapturedPin()">
+                        <button type="button" class="appt-location-pin__btn" x-on:click="acceptCapturedPin()">
                             <x-heroicon-m-check class="appt-location-pin__icon" aria-hidden="true" />
                             Use pin
                         </button>
