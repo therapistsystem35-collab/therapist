@@ -9,12 +9,15 @@ use App\Domains\Analytics\Physio\Exports\Concerns\AbstractAnalyticsSheet;
 final class SchedulingSheet extends AbstractAnalyticsSheet
 {
     /**
-     * @param  array<string, mixed>  $busiestDays
-     * @param  array<string, mixed>  $peakHours
+     * Either half may be null when the plan does not grant it; that half is
+     * left out instead of exported as zeros.
+     *
+     * @param  array<string, mixed>|null  $busiestDays
+     * @param  array<string, mixed>|null  $peakHours
      */
     public function __construct(
-        private readonly array $busiestDays,
-        private readonly array $peakHours,
+        private readonly ?array $busiestDays,
+        private readonly ?array $peakHours,
     ) {}
 
     protected function sectionTitle(): string
@@ -37,7 +40,7 @@ final class SchedulingSheet extends AbstractAnalyticsSheet
      */
     public function headings(): array
     {
-        return ['Day', 'Sessions'];
+        return $this->busiestDays !== null ? ['Day', 'Sessions'] : ['Hour', 'Appointments'];
     }
 
     /**
@@ -54,8 +57,14 @@ final class SchedulingSheet extends AbstractAnalyticsSheet
             ];
         }
 
-        $rows[] = ['', ''];
-        $rows[] = ['Hour', 'Appointments'];
+        if ($this->peakHours === null) {
+            return $rows;
+        }
+
+        if ($this->busiestDays !== null) {
+            $rows[] = ['', ''];
+            $rows[] = ['Hour', 'Appointments'];
+        }
 
         foreach ($this->peakHours['labels'] ?? [] as $i => $label) {
             $rows[] = [
@@ -80,6 +89,10 @@ final class SchedulingSheet extends AbstractAnalyticsSheet
      */
     protected function secondaryHeaderRows(): array
     {
+        if ($this->busiestDays === null || $this->peakHours === null) {
+            return [];
+        }
+
         $busiestCount = count($this->busiestDays['labels'] ?? []);
 
         return [2 + $busiestCount + 2];
