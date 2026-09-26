@@ -8,9 +8,11 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Support\AppointmentReminderClaimToken;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
 use App\Domains\Appointments\Support\AppointmentReminderWindow;
 use App\Domains\Automation\DTO\MessageData;
@@ -26,6 +28,8 @@ use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use Throwable;
 use Twilio\Exceptions\TwilioException;
@@ -43,6 +47,7 @@ class AppointmentReminderService
         private readonly AdminSettingService $adminSettingService,
         private readonly FeatureAccessService $featureAccessService,
         private readonly TherapistLocationService $therapistLocationService,
+        private readonly IAppointmentClock $clock,
     ) {}
 
     public function arm(
@@ -102,8 +107,8 @@ class AppointmentReminderService
             return;
         }
 
-        $now = now(config('app.timezone'));
-        $startAt = $this->startAt($appointment);
+        $now = $this->clock->nowFor((int) $appointment->therapist_id);
+        $startAt = $this->clock->startAt($appointment);
 
         if ($this->reminderMode($therapist) === ReminderMode::FixedTime) {
             $this->armFixedTime($appointment, $trigger, $actorId, $now, $startAt, $therapist);
@@ -153,10 +158,6 @@ class AppointmentReminderService
             return;
         }
 
-        $timezone = (string) config('app.timezone');
-        $originalStart = Carbon::parse($originalDate.' '.$originalTime, $timezone);
-        $newStart = Carbon::parse($updatedDate.' '.$updatedTime, $timezone);
-
         if ($previousReminderSentAt !== null) {
             $appointment = $this->repository->findForExecution($appointmentId);
 
@@ -165,12 +166,19 @@ class AppointmentReminderService
                 $mode = $this->reminderMode($therapist);
                 $reminderTime = $this->normalizedReminderTime($therapist);
 
+                // Both wall clocks, and both window kinds (calendar day for
+                // relative, reminder_time cycle for fixed time), are read in
+                // the practice zone.
+                $zone = $this->clock->zoneFor($appointment);
+                $originalStart = $this->clock->localToInstant($originalDate, $originalTime, $zone);
+                $newStart = $this->clock->localToInstant($updatedDate, $updatedTime, $zone);
+
                 if (AppointmentReminderWindow::sameWindow(
                     $mode,
                     $originalStart,
                     $newStart,
                     $reminderTime,
-                    $timezone,
+                    $zone,
                 )) {
                     $this->auditLogService->log(
                         'reminder.resend_suppressed_same_window',
@@ -224,9 +232,8 @@ class AppointmentReminderService
             return;
         }
 
-        $timezone = (string) config('app.timezone');
-        $now = now($timezone);
-        $startAt = $this->startAt($appointment);
+        $now = $this->clock->nowFor((int) $appointment->therapist_id);
+        $startAt = $this->clock->startAt($appointment);
         $sendAt = AppointmentReminderSendInstantResolver::resolve(
             $startAt,
             ReminderMode::FixedTime,
@@ -244,7 +251,7 @@ class AppointmentReminderService
         try {
             SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
                 ->afterCommit()
-                ->delay($sendAt);
+                ->delay(Carbon::instance($sendAt));
         } catch (Throwable $failure) {
             $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
 
@@ -315,7 +322,7 @@ class AppointmentReminderService
 
         $template = $this->templateResolver->resolve($appointment->location_type);
         $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
-        $claimToken = (string) Str::uuid();
+        $claimToken = AppointmentReminderClaimToken::mint();
 
         if (! $this->repository->claimForSend($appointmentId, $jobId, $claimToken)) {
             return;
@@ -383,7 +390,7 @@ class AppointmentReminderService
     private function markSentWithRetries(int $appointmentId, string $claimToken): bool
     {
         for ($markAttempt = 0; $markAttempt < self::DELIVERY_MARK_MAX_ATTEMPTS; $markAttempt++) {
-            if ($this->repository->markSentIfCurrent($appointmentId, $claimToken)) {
+            if ($this->repository->markSentIfCurrent($appointmentId, $claimToken, $this->clock->storageNow())) {
                 return true;
             }
 
@@ -401,7 +408,9 @@ class AppointmentReminderService
         string $armedJobId,
         int $attempt,
     ): void {
-        if ($attempt <= 1 || $appointment->reminder_job_id === null) {
+        // Only a claim left by this job's earlier attempt can be recovered. A
+        // plain job id means the row was re-armed since; the new job owns it.
+        if ($attempt <= 1 || ! AppointmentReminderClaimToken::isClaim($appointment->reminder_job_id)) {
             return;
         }
 
@@ -493,7 +502,7 @@ class AppointmentReminderService
     ): void {
         $appointment->forceFill([
             'reminder_job_id' => null,
-            'reminder_sent_at' => now(),
+            'reminder_sent_at' => $this->clock->storageNow(),
         ]);
 
         $payload = [
@@ -504,7 +513,7 @@ class AppointmentReminderService
             'template' => $templateName,
             'content_sid' => $contentSid,
             'location_type' => $appointment->location_type->value,
-            'appointment_start' => $this->startAt($appointment)->toIso8601String(),
+            'appointment_start' => $this->clock->startAt($appointment)->toIso8601String(),
             'content_variable_2' => $variables['2'],
             'content_variables' => $this->auditReminderContentVariables($variables),
         ];
@@ -582,8 +591,8 @@ class AppointmentReminderService
         AppointmentSchedule $appointment,
         string $trigger,
         ?int $actorId,
-        Carbon $now,
-        Carbon $startAt,
+        CarbonImmutable $now,
+        CarbonImmutable $startAt,
         ?User $therapist,
     ): void {
         $rawTime = $therapist?->therapistProfile?->reminder_time;
@@ -610,7 +619,10 @@ class AppointmentReminderService
             return;
         }
 
-        $appointmentDate = $appointment->date->format('Y-m-d');
+        // Calendar days and the batch cutoff are read in the practice zone
+        // ($now comes from nowFor), where the daily batch runs.
+        $practiceZone = $now->getTimezone()->getName();
+        $appointmentDate = $startAt->setTimezone($practiceZone)->toDateString();
         $today = $now->toDateString();
 
         // Future calendar days are owned by the daily batch command on that day.
@@ -638,10 +650,7 @@ class AppointmentReminderService
             return;
         }
 
-        $todaysCutoff = Carbon::parse(
-            $today.' '.$time,
-            (string) config('app.timezone'),
-        );
+        $todaysCutoff = $this->clock->localToInstant($today, $time, $practiceZone);
 
         // Same day, before the therapist's daily batch clock — leave for the scheduler.
         if ($now->lt($todaysCutoff)) {
@@ -691,7 +700,7 @@ class AppointmentReminderService
      */
     private function dispatchDelayedReminder(
         AppointmentSchedule $appointment,
-        Carbon $sendAt,
+        CarbonInterface $sendAt,
         string $trigger,
         ?int $actorId,
         string $auditAction,
@@ -704,7 +713,7 @@ class AppointmentReminderService
         try {
             SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
                 ->afterCommit()
-                ->delay($sendAt);
+                ->delay(Carbon::instance($sendAt));
         } catch (Throwable $failure) {
             $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
 
@@ -723,14 +732,6 @@ class AppointmentReminderService
                 'remind_at' => $sendAt->toIso8601String(),
                 'trigger' => $trigger,
             ], $auditExtra),
-        );
-    }
-
-    private function startAt(AppointmentSchedule $appointment): Carbon
-    {
-        return Carbon::parse(
-            $appointment->date->format('Y-m-d').' '.(string) $appointment->time,
-            (string) config('app.timezone'),
         );
     }
 

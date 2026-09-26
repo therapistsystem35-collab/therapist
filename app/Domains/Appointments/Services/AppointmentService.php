@@ -10,18 +10,18 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Domains\Therapists\Models\TherapistProfile;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -32,6 +32,7 @@ final class AppointmentService
         private readonly AppointmentReminderService $reminderService,
         private readonly AuditLogService $auditLogService,
         private readonly PhysioPatientListRepository $patientRepository,
+        private readonly IAppointmentClock $clock,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -77,7 +78,7 @@ final class AppointmentService
                 'injury_id' => $data->injuryId,
                 'date' => $data->date,
                 'time' => $data->time,
-                'timezone' => $this->captureTimezoneForTherapist($data->therapistId),
+                'timezone' => $this->clock->practiceZone($data->therapistId),
                 'duration' => $data->duration,
                 'type' => $data->type->value,
                 'location_type' => $data->locationType->value,
@@ -87,7 +88,7 @@ final class AppointmentService
 
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
                 AppointmentStatus::Scheduled,
-                $appointment->endTime(),
+                $this->clock->endAt($appointment),
             );
 
             if ($resolvedStatus !== $appointment->status) {
@@ -226,7 +227,7 @@ final class AppointmentService
         // those stay as therapist-conditioned statuses.
         $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
             $updated->status,
-            $updated->endTime(),
+            $this->clock->endAt($updated),
         );
 
         if ($resolvedStatus !== $updated->status) {
@@ -384,7 +385,7 @@ final class AppointmentService
 
         // A window that already closed can never be scheduled again — the
         // auto-close scheduler would immediately complete it back.
-        if ($appointment->isPast()) {
+        if ($this->clock->endAt($appointment)->lte($this->clock->storageNow())) {
             throw new InvalidStatusTransitionException(
                 'Cannot set an appointment back to scheduled after its end time has passed.'
             );
@@ -537,15 +538,6 @@ final class AppointmentService
         );
     }
 
-    private function captureTimezoneForTherapist(int $therapistUserId): string
-    {
-        $profile = TherapistProfile::query()->where('user_id', $therapistUserId)->first();
-
-        return $profile instanceof TherapistProfile
-            ? TherapistTimezone::current($profile)
-            : TherapistTimezone::DEFAULT;
-    }
-
     private function scheduleStartKey(AppointmentSchedule $appointment): string
     {
         return $appointment->date->format('Y-m-d').' '.$this->auditTimeValue($appointment);
@@ -557,20 +549,35 @@ final class AppointmentService
     }
 
     /**
+     * Point the auto-close job at the row's current end instant, e.g. after a
+     * practice zone change moved it. The superseded job exits at its
+     * close_job_id check. Only Scheduled rows carry a close job.
+     */
+    public function rearmAutoClose(AppointmentSchedule $appointment): void
+    {
+        if ($appointment->status !== AppointmentStatus::Scheduled) {
+            return;
+        }
+
+        $this->scheduleAutoClose($appointment);
+    }
+
+    /**
      * Mint a fresh correlation token, dispatch the auto-close job with a
-     * delay until the appointment's computed end time, and persist the
-     * token onto the appointment row. A backdated appointment (end time
+     * delay until the appointment's end instant (practice zone), and persist
+     * the token onto the appointment row. A backdated appointment (end
      * already in the past) dispatches with no delay so the queue worker
      * closes it as soon as it can.
      */
     private function scheduleAutoClose(AppointmentSchedule $appointment): void
     {
         $jobId = (string) Str::uuid();
-        $endTime = $appointment->endTime();
-        $delay = $endTime->isPast() ? now() : $endTime;
+        $endAt = $this->clock->endAt($appointment);
+        $now = $this->clock->storageNow();
+        $delay = $endAt->lte($now) ? $now : $endAt;
 
         CloseAppointmentAtEndTimeJob::dispatch($appointment->id, $jobId)
-            ->delay($delay);
+            ->delay(Carbon::instance($delay));
 
         $this->repository->updateCloseJobId($appointment->id, $jobId);
     }

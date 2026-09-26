@@ -24,7 +24,7 @@ final class SendFixedTimeAppointmentRemindersCommand extends Command
         $this->info(sprintf(
             'Matched %d fixed-time therapist(s) at %s; queued %d reminder(s).',
             $result['therapists_matched'],
-            $result['hhmm'],
+            $result['zone_clocks'] !== [] ? implode(', ', $result['zone_clocks']) : 'no fixed-time zones',
             $result['queued'],
         ));
 

@@ -7,6 +7,7 @@ namespace App\Domains\Appointments\Models;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -91,22 +92,17 @@ class AppointmentSchedule extends Model
     // ─── Helper methods ───────────────────────────────────────────────────────
 
     /**
-     * Returns the Carbon datetime when this appointment ends.
-     * Combines date + time + duration minutes.
-     * Used by: AutoCloseAppointmentsJob, UI display.
+     * The instant this appointment ends: date + time in the therapist's
+     * practice zone, plus duration. Delegates to IAppointmentClock.
+     * Used by: status resolution on create/update, revert guard, UI display.
      */
     public function endTime(): Carbon
     {
-        $start = Carbon::parse(
-            $this->date->format('Y-m-d').' '.$this->time
-        );
-
-        return $start->addMinutes($this->duration);
+        return Carbon::instance(app(IAppointmentClock::class)->endAt($this));
     }
 
     /**
-     * Returns true if the appointment end time has already passed.
-     * Used by: AutoCloseAppointmentsJob to decide whether to auto-complete.
+     * Returns true if the appointment end instant has already passed.
      */
     public function isPast(): bool
     {

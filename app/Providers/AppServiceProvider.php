@@ -53,6 +53,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Scoped: its report-once memo resets per request / queued job.
+        $this->app->scoped(
+            \App\Domains\Appointments\Interface\Services\IAppointmentClock::class,
+            \App\Domains\Appointments\Services\AppointmentClock::class,
+        );
+
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,

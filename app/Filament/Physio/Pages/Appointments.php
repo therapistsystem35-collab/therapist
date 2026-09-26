@@ -8,11 +8,11 @@ use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -22,6 +22,7 @@ use App\Filament\Physio\Livewire\Concerns\ResolvesAppointmentBookingLocations;
 use App\Filament\Physio\Support\AppointmentDetailPayload;
 use BackedEnum;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\On;
@@ -33,6 +34,9 @@ class Appointments extends Page
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
     use ResolvesAppointmentBookingLocations;
+
+    /** Offset-less wall clock for FullCalendar's UTC coercion. */
+    private const string CALENDAR_WALL_FORMAT = 'Y-m-d\\TH:i:s';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
@@ -62,10 +66,16 @@ class Appointments extends Page
 
     protected FeatureAccessService $featureAccessService;
 
-    public function boot(AppointmentRepository $repository, FeatureAccessService $featureAccessService): void
-    {
+    protected IAppointmentClock $clock;
+
+    public function boot(
+        AppointmentRepository $repository,
+        FeatureAccessService $featureAccessService,
+        IAppointmentClock $clock,
+    ): void {
         $this->repository = $repository;
         $this->featureAccessService = $featureAccessService;
+        $this->clock = $clock;
     }
 
     // ─── View state (Alpine controls these — Livewire holds for SSR) ───────────
@@ -256,6 +266,8 @@ class Appointments extends Page
             return [];
         }
 
+        $practiceTimezone = $this->currentPracticeTimezone();
+
         return app(AppointmentCalendarQueryService::class)
             ->forRange(new TherapistCalendarRangeQueryData(
                 therapistId: $this->therapistId(),
@@ -267,7 +279,7 @@ class Appointments extends Page
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
                 guestName: $this->toolbarGuestNameFilter(),
             ))
-            ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt))
+            ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt, $practiceTimezone))
             ->values()
             ->all();
     }
@@ -277,11 +289,7 @@ class Appointments extends Page
      */
     private function currentPracticeTimezone(): string
     {
-        $profile = auth()->user()?->therapistProfile;
-
-        return $profile !== null
-            ? TherapistTimezone::current($profile)
-            : TherapistTimezone::DEFAULT;
+        return $this->clock->practiceZone($this->therapistId());
     }
 
     /**
@@ -311,13 +319,17 @@ class Appointments extends Page
         return $this->bookingPatientUserDisplayName($appt->patient?->user);
     }
 
-    private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt): array
+    /**
+     * FullCalendar runs with timeZone 'UTC' as a wall-clock coercion, so
+     * events are offset-less stored wall clocks, read from the same instant
+     * as the detail label and abbreviation.
+     */
+    private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt, string $practiceTimezone): array
     {
-        $timeHHMM = substr((string) $appt->time, 0, 5);
-        $startAt = Carbon::parse($appt->date->format('Y-m-d').' '.$timeHHMM);
+        $startWall = self::calendarWallClock($this->clock->displayStartAt($appt));
         $durationMinutes = max(1, (int) $appt->duration);
-        $endAt = $startAt->copy()->addMinutes($durationMinutes);
-        $dayEnd = $startAt->copy()->endOfDay();
+        $endAt = $startWall->addMinutes($durationMinutes);
+        $dayEnd = $startWall->endOfDay();
         $displayEnd = $endAt->gt($dayEnd) ? $dayEnd : $endAt;
         $displayName = $this->bookingAppointmentPatientDisplayName($appt);
 
@@ -333,8 +345,8 @@ class Appointments extends Page
 
         return [
             'title' => $displayName !== '' ? $displayName : '—',
-            'start' => $startAt->toIso8601String(),
-            'end' => $displayEnd->toIso8601String(),
+            'start' => $startWall->format(self::CALENDAR_WALL_FORMAT),
+            'end' => $displayEnd->format(self::CALENDAR_WALL_FORMAT),
             'editable' => true,
             'startEditable' => true,
             'durationEditable' => true,
@@ -351,10 +363,23 @@ class Appointments extends Page
                 'detail' => AppointmentDetailPayload::fromModel(
                     $appt,
                     $displayName,
-                    currentPracticeTimezone: $this->currentPracticeTimezone(),
+                    currentPracticeTimezone: $practiceTimezone,
                 ),
             ],
         ];
+    }
+
+    /**
+     * Practice-zone "now" for the grid's now-indicator, as an offset-less wall clock.
+     */
+    public function getCalendarNow(): string
+    {
+        return $this->clock->nowFor($this->therapistId())->format(self::CALENDAR_WALL_FORMAT);
+    }
+
+    private static function calendarWallClock(CarbonImmutable $zoned): CarbonImmutable
+    {
+        return CarbonImmutable::parse($zoned->format('Y-m-d H:i:s'), 'UTC');
     }
 
     /**

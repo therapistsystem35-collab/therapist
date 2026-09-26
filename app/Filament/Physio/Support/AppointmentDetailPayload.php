@@ -7,11 +7,11 @@ namespace App\Filament\Physio\Support;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 
 /**
@@ -38,8 +38,9 @@ final class AppointmentDetailPayload
         $patientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $isGuest = filled($appointment->guest_patient_name);
         $displayName = self::displayName($appointment, $patientName);
-        $capturedTimezone = self::capturedTimezone($appointment);
-        $practiceTimezone = $currentPracticeTimezone ?? self::resolvePracticeTimezone($appointment);
+        $appointmentClock = app(IAppointmentClock::class);
+        $capturedTimezone = $appointmentClock->displayZoneFor($appointment);
+        $practiceTimezone = $currentPracticeTimezone ?? $appointmentClock->practiceZone((int) $appointment->therapist_id);
         $timezoneFriendlyName = TherapistTimezone::label($capturedTimezone);
         $timezoneMismatchNote = $capturedTimezone !== $practiceTimezone
             ? sprintf(
@@ -79,7 +80,7 @@ final class AppointmentDetailPayload
             'isPrivateLocation' => $appointment->location_type === AppointmentLocationType::Private,
             'statusValue' => $appointment->status->value,
             'statusLabel' => $appointment->status->label(),
-            'canRevertToScheduled' => ! $appointment->isPast(),
+            'canRevertToScheduled' => ! $appointmentClock->endAt($appointment, $practiceTimezone)->isPast(),
             'phone' => $phone,
             'phoneDisplay' => filled($phone)
                 ? app(PhoneDisplayFormatter::class)->format($phone)
@@ -89,31 +90,6 @@ final class AppointmentDetailPayload
                 ? PatientProfile::getUrl(['patient_id' => EncryptedId::encode($patientId)], panel: 'physio')
                 : null,
         ];
-    }
-
-    private static function capturedTimezone(AppointmentSchedule $appointment): string
-    {
-        $timezone = trim((string) ($appointment->timezone ?? ''));
-
-        return $timezone !== '' ? $timezone : TherapistTimezone::DEFAULT;
-    }
-
-    private static function resolvePracticeTimezone(AppointmentSchedule $appointment): string
-    {
-        if ($appointment->relationLoaded('therapist')) {
-            $profile = $appointment->therapist?->therapistProfile;
-
-            if ($profile instanceof TherapistProfile) {
-                return TherapistTimezone::current($profile);
-            }
-        }
-
-        $appointment->loadMissing('therapist.therapistProfile');
-        $profile = $appointment->therapist?->therapistProfile;
-
-        return $profile instanceof TherapistProfile
-            ? TherapistTimezone::current($profile)
-            : TherapistTimezone::DEFAULT;
     }
 
     private static function displayName(AppointmentSchedule $appointment, ?string $patientName): string
