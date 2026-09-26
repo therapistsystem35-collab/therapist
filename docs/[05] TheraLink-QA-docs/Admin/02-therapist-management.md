@@ -4,7 +4,7 @@
 
 ## 🔒 Security
 
-- Admin sets an initial password on create — confirm it never lands in a log line, LogBull payload, or `audit_logs` entry en route to `Hash::make()`.
+- Admin sets an initial password on create — confirm it never lands in a log line payload, or `audit_logs` entry en route to `Hash::make()`.
 - License number as a soft uniqueness check, not a hard one — test creating a duplicate `license_nb` across two therapists; silently allowing this breaks the "verified before creation" trust model.
 - Suspended therapist's active sessions aren't killed — suspend a currently-logged-in therapist and confirm their existing session is invalidated immediately, not just blocked on next login.
 - Edit-therapist "new password" field sends no WhatsApp notification by design — confirm this action still writes an `audit_logs` entry, otherwise a compromised admin account could silently take over any therapist login untraceably.

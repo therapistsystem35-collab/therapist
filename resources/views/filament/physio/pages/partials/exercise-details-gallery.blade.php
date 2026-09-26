@@ -63,6 +63,9 @@
                                     }
                                     $isImage = $resolvedCategory === 'image';
                                     $isPdf = $resolvedCategory === 'pdf';
+                                    $exerciseName = (string) ($this->exercise['name'] ?? 'Exercise');
+                                    $displayName = $isImage ? $exerciseName : $fileName;
+                                    $imageAlt = $exerciseName.' demonstration image';
                                 @endphp
                                 <article
                                     class="exercise-details-gallery__frame"
@@ -79,23 +82,23 @@
                                         class="exercise-details-gallery__hit"
                                         x-on:click="openAttachmentPreview({
                                             url: @js($document['url']),
-                                            name: @js($fileName),
+                                            name: @js($displayName),
                                             meta: @js($metaLine),
                                             isImage: @js($isImage),
                                         })"
                                         x-on:keydown.enter.prevent="openAttachmentPreview({
                                             url: @js($document['url']),
-                                            name: @js($fileName),
+                                            name: @js($displayName),
                                             meta: @js($metaLine),
                                             isImage: @js($isImage),
                                         })"
                                         x-on:keydown.space.prevent="openAttachmentPreview({
                                             url: @js($document['url']),
-                                            name: @js($fileName),
+                                            name: @js($displayName),
                                             meta: @js($metaLine),
                                             isImage: @js($isImage),
                                         })"
-                                        aria-label="Preview {{ $fileName }}"
+                                        aria-label="Preview {{ $displayName }}"
                                     >
                                         <div
                                             class="exercise-details-gallery__stage"
@@ -109,7 +112,7 @@
                                                 <x-ui.animated-cover
                                                     class="exercise-details-gallery__image-wrap"
                                                     :src="$document['url']"
-                                                    :alt-expr="\Illuminate\Support\Js::from($fileName)"
+                                                    :alt-expr="\Illuminate\Support\Js::from($imageAlt)"
                                                 />
                                             @else
                                                 <div class="exercise-details-gallery__file-panel" aria-hidden="true">
@@ -128,7 +131,7 @@
                                             @endif
                                         </div>
                                         <div class="exercise-details-gallery__overlay">
-                                            <span class="exercise-details-gallery__filename" title="{{ $fileName }}">{{ $fileName }}</span>
+                                            <span class="exercise-details-gallery__filename" title="{{ $displayName }}">{{ $displayName }}</span>
                                             @if ($metaLine !== '')
                                                 <span class="exercise-details-gallery__meta-line">{{ $metaLine }}</span>
                                             @endif

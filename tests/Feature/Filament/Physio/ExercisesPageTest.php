@@ -543,7 +543,8 @@ it('seeds exercise library stats into the page for Alpine', function (): void {
 
     expect($component->get('libraryStats'))
         ->toBeArray()
-        ->toHaveKeys(['total', 'defaultLibrary', 'myCustom', 'myActive', 'myInactive', 'pinnedCount']);
+        ->toHaveKeys(['total', 'defaultLibrary', 'myCustom', 'myActive', 'myInactive'])
+        ->not->toHaveKey('pinnedCount');
 
     $component
         ->assertSee('formatCount(libraryStats.total)', false)
@@ -572,14 +573,13 @@ it('toggles pin on an owned custom exercise from the manage page', function (): 
 
     Livewire::test(Exercises::class)
         ->call('togglePin', (int) $exercise->getKey())
-        ->assertDispatched('exercise-pin-toggled')
-        ->assertSet('libraryStats.pinnedCount', 1);
+        ->assertDispatched('exercise-pin-toggled', pinnedCount: 1);
 
     expect(\App\Domains\Exercises\Support\ExercisePinOrder::isPinned((int) $user->id, (int) $exercise->getKey()))->toBeTrue();
 
     Livewire::test(Exercises::class)
         ->call('togglePin', (int) $exercise->getKey())
-        ->assertSet('libraryStats.pinnedCount', 0);
+        ->assertDispatched('exercise-pin-toggled', pinnedCount: 0);
 
     expect(\App\Domains\Exercises\Support\ExercisePinOrder::isPinned((int) $user->id, (int) $exercise->getKey()))->toBeFalse();
 });

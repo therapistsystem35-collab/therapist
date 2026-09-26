@@ -345,7 +345,7 @@ it('skips a queued send when the live end date was extended after capture', func
 });
 
 it('logs and isolates a delivery failure while other therapists and in-app alerts continue', function (): void {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
     User::factory()->admin()->create();
 
     $failingUser = User::factory()->therapist()->create([
@@ -382,7 +382,7 @@ it('logs and isolates a delivery failure while other therapists and in-app alert
             ->where('therapist_profile_id', $successfulProfile->id)
             ->value('status'))->toBe(SubscriptionExpiryWhatsAppDelivery::STATUS_SENT);
 
-    assertLogBullLogged($logs, 'therapist.subscription_expiry_whatsapp_failed');
+    assertLogged($logs, 'therapist.subscription_expiry_whatsapp_failed');
 
     $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
 
@@ -397,7 +397,7 @@ it('logs and isolates a delivery failure while other therapists and in-app alert
 });
 
 it('records a send failure in failed_jobs and still logs the same detail', function (): void {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
 
     $user = User::factory()->therapist()->create([
         'first_name' => 'Failing',
@@ -433,7 +433,7 @@ it('records a send failure in failed_jobs and still logs the same detail', funct
         ->and(DB::table('failed_jobs')->count())->toBe(1)
         ->and(DB::table('failed_jobs')->value('exception'))->toContain(MessageDeliveryException::class);
 
-    assertLogBullLogged(
+    assertLogged(
         $logs,
         'therapist.subscription_expiry_whatsapp_failed',
         'error',

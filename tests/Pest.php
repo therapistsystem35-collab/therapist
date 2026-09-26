@@ -191,16 +191,6 @@ function listenForLogEntries(): object
 }
 
 /**
- * @deprecated Use listenForLogEntries()
- *
- * @return object{entries: list<MessageLogged>}
- */
-function listenForLogBullEntries(): object
-{
-    return listenForLogEntries();
-}
-
-/**
  * @param  object{entries: list<MessageLogged>}  $bag
  * @param  callable(array<string, mixed>): bool|null  $contextMatcher
  */
@@ -221,17 +211,6 @@ function assertLogged(object $bag, string $message, string $level = 'error', ?ca
 }
 
 /**
- * @deprecated Use assertLogged()
- *
- * @param  object{entries: list<MessageLogged>}  $bag
- * @param  callable(array<string, mixed>): bool|null  $contextMatcher
- */
-function assertLogBullLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
-{
-    assertLogged($bag, $message, $level, $contextMatcher);
-}
-
-/**
  * @param  object{entries: list<MessageLogged>}  $bag
  * @return list<array<string, mixed>>
  */
@@ -241,17 +220,6 @@ function logContexts(object $bag): array
         static fn (MessageLogged $event): array => $event->context,
         $bag->entries,
     );
-}
-
-/**
- * @deprecated Use logContexts()
- *
- * @param  object{entries: list<MessageLogged>}  $bag
- * @return list<array<string, mixed>>
- */
-function logBullContexts(object $bag): array
-{
-    return logContexts($bag);
 }
 
 function assertSystemErrorRecorded(string $eventSubstring, ?callable $traceMatcher = null): SystemError

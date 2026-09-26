@@ -10,17 +10,19 @@ use App\Filament\Physio\Support\PhysioStyleRegistry;
 
 uses(Tests\TestCase::class);
 
-it('maps physio dashboard to dashboard bundle only', function (): void {
+it('maps physio dashboard to dashboard bundle plus global modal css', function (): void {
     expect(PhysioStyleRegistry::resolve(new Dashboard))->toBe([
         'css/filament/Physio/daily-briefing.css',
         'css/filament/Physio/Pages/dashboard.css',
+        'css/filament/form-modal.css',
     ]);
 });
 
-it('maps physio analysis to pcd bundle only', function (): void {
+it('maps physio analysis to pcd bundle plus global modal css', function (): void {
     expect(PhysioStyleRegistry::resolve(new Analysis))->toBe([
         'css/filament/Physio/daily-briefing.css',
         'css/filament/Physio/physio-pcd-components.css',
+        'css/filament/form-modal.css',
     ]);
 });
 

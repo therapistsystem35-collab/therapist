@@ -17,7 +17,7 @@ Leave these in Pest Feature / Unit (already large and green enough to regress):
 
 - Repository queries, DTO validation, Actions, Policies
 - Encrypted IDs, Turnstile token verification internals
-- Queue jobs, mail fakes, LogBull payload shape
+- Queue jobs, mail fakes, log payload shape
 - N+1 counts, cache keys
 
 If a bug is “wrong SQL / wrong policy”, write a Feature test. If it is “badge never shows / modal never opens”, write E2E.
@@ -55,7 +55,7 @@ Reuse known demo identities only as constants, matching seeders:
 
 Turnstile: keep testing keys already forced in `tests/Pest.php` (`1x00000000000000000000AA`).
 
-Whish / LogBull / real R2 / real WhatsApp: stay disabled or faked. E2E must not hit paid APIs.
+Whish / retired observability / real R2 / real WhatsApp: stay disabled or faked. E2E must not hit paid APIs.
 
 ## Selectors
 

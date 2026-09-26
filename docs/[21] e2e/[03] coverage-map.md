@@ -118,7 +118,7 @@ Feature keeps txn/category/IDOR Actions; Browser owns Alpine Quick Entry / setti
 | Leads | List + create modal |
 | Company expenses | Page shell |
 
-Skip: live LogBull iframe, Whish checkout against production, GPG backup download.
+Skip: retired observability iframe, Whish checkout against production, GPG backup download.
 
 ### Phase 9 — cross-panel
 

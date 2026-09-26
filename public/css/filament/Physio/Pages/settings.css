@@ -860,6 +860,9 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
         grid-template-areas:
             "reminders preview"
             "locations preview";
+        /* Preview spans both rows and is taller than the left column; let the
+           second row absorb the extra height so no gap opens under reminders. */
+        grid-template-rows: auto 1fr;
         align-items: start;
     }
 
@@ -892,6 +895,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     .tm-settings-workspace--appointment.appt-settings-layout.appt-settings-layout--locations-only {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "locations";
+        grid-template-rows: auto;
     }
 }
 

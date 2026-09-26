@@ -85,7 +85,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         User::factory()->admin()->create();
 
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
@@ -101,7 +101,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         app(SendTherapistActivationMessageListener::class)
             ->handle(new TherapistAccountCreated($profile->user));
 
-        assertLogBullLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
+        assertLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
             return ($context['user_id'] ?? null) === (int) $profile->user_id
                 && ($context['error'] ?? null) === 'token generation failed';
         });
@@ -139,7 +139,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     it('logs when WhatsApp delivery fails', function (): void {
         Queue::fake();
         User::factory()->admin()->create();
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         $profile = null;
 
@@ -155,7 +155,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         expect($profile)->toBeInstanceOf(TherapistProfile::class);
 
-        assertLogBullLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
+        assertLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
             return ($context['user_id'] ?? null) === (int) $profile->user_id
                 && ($context['error'] ?? null) === 'WhatsApp delivery failed: test'
                 && str_contains(json_encode($context), '/activate/') === false;
@@ -165,7 +165,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     it('creates distinct log entries for consecutive delivery failures', function (): void {
         Queue::fake();
         User::factory()->admin()->create();
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         $this->mock(IMessageChannel::class)
             ->shouldReceive('send')
@@ -191,7 +191,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     it('does not persist plaintext activation token in logs on delivery failure', function (): void {
         Queue::fake();
         User::factory()->admin()->create();
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         $capturedToken = null;
 
@@ -211,7 +211,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         expect($capturedToken)->not->toBe('');
 
-        $logPayload = json_encode(logBullContexts($logs));
+        $logPayload = json_encode(logContexts($logs));
         expect($logPayload)->not->toContain($capturedToken)
             ->and($logPayload)->not->toContain('/activate/'.$capturedToken);
     });

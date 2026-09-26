@@ -8,7 +8,6 @@ use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
-use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -342,9 +341,7 @@ class ExerciseRepository
         return $builder
             ->with(['coverImageDocument'])
             ->withCount('sessionExercises')
-            ->orderByDesc('is_pinned')
-            ->orderBy('name')
-            ->orderBy('id')
+            ->tap(fn (Builder $builder) => $this->applyLibrarySort($builder, $query, pinnedFirst: true))
             ->paginate(
                 perPage: max(1, min(100, $query->perPage)),
                 page: max(1, $query->page),
@@ -373,7 +370,6 @@ class ExerciseRepository
                 'myCustom' => 0,
                 'myActive' => 0,
                 'myInactive' => 0,
-                'pinnedCount' => 0,
             ];
         }
 
@@ -383,8 +379,42 @@ class ExerciseRepository
             'myCustom' => (int) $row->my_custom,
             'myActive' => (int) $row->my_active,
             'myInactive' => (int) $row->my_inactive,
-            'pinnedCount' => ExercisePinOrder::countForTherapist($therapistUserId),
         ];
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function physioTargetMuscleMap(int $therapistUserId): array
+    {
+        $rows = $this->physioLibraryBaseQuery($therapistUserId)
+            ->toBase()
+            ->selectRaw('body_area, target_munscle')
+            ->whereNotNull('body_area')
+            ->whereNotNull('target_munscle')
+            ->whereRaw("TRIM(body_area) <> ''")
+            ->whereRaw("TRIM(target_munscle) <> ''")
+            ->distinct()
+            ->orderBy('body_area')
+            ->orderBy('target_munscle')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $bodyArea = trim((string) $row->body_area);
+            $targetMuscle = trim((string) $row->target_munscle);
+
+            if ($bodyArea === '' || $targetMuscle === '') {
+                continue;
+            }
+
+            $map[$bodyArea] ??= [];
+            if (! in_array($targetMuscle, $map[$bodyArea], true)) {
+                $map[$bodyArea][] = $targetMuscle;
+            }
+        }
+
+        return $map;
     }
 
     public function adminLibraryStats(): array
@@ -460,7 +490,7 @@ class ExerciseRepository
         }
 
         return $builder
-            ->orderBy('name')
+            ->tap(fn (Builder $builder) => $this->applyLibrarySort($builder, $query, pinnedFirst: false))
             ->paginate(
                 perPage: max(1, min(100, $query->perPage)),
                 page: max(1, $query->page),
@@ -556,9 +586,37 @@ class ExerciseRepository
             $builder->where('body_area', $bodyArea);
         }
 
+        $targetMuscle = trim($query->targetMuscle);
+        if ($targetMuscle !== '') {
+            $builder->where('target_munscle', $targetMuscle);
+        }
+
         $difficulty = trim($query->difficulty);
         if ($difficulty !== '') {
             $builder->where('difficulety_klevel', $difficulty);
         }
+    }
+
+    /**
+     * @param  Builder<Exercise>  $builder
+     */
+    private function applyLibrarySort(Builder $builder, ExerciseLibraryQueryData $query, bool $pinnedFirst): void
+    {
+        if ($pinnedFirst) {
+            $builder->orderByDesc('is_pinned');
+        }
+
+        match ($query->sort) {
+            'difficulty' => $builder
+                ->orderByRaw("NULLIF(difficulety_klevel, '') ASC NULLS LAST")
+                ->orderBy('name')
+                ->orderBy('id'),
+            'recent' => $builder
+                ->orderByDesc('created_at')
+                ->orderByDesc('id'),
+            default => $builder
+                ->orderBy('name')
+                ->orderBy('id'),
+        };
     }
 }

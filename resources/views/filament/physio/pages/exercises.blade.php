@@ -15,18 +15,25 @@
                     libraryJsonUrl: @js(route('physio.api.exercises')),
                     bodyAreaPresets: @js($this->getBodyAreaOptions()),
                     targetMusclePresets: @js($this->getTargetMuscleOptions()),
+                    targetMusclesByBodyArea: @js($this->targetMusclesByBodyArea),
                     difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
                     enableCreateExerciseDraft: true,
                 })
                 : {
                     exercises: @js($this->libraryRows),
                     loadingList: false,
+                    loadingMore: false,
                     serverStats: @js($this->libraryStats),
                     meta: @js($this->libraryMeta),
+                    selectedTargetMuscle: '',
+                    selectedSort: 'name',
+                    targetMusclesByBodyArea: @js($this->targetMusclesByBodyArea),
                     get filteredExercises() { return this.exercises || []; },
                     get visibleFilteredExercises() { return this.filteredExercises; },
                     get hasMoreFilteredExercises() { return !!(this.meta && this.meta.has_more); },
                     get matchedTotal() { return Number(this.meta?.total) || (this.exercises || []).length; },
+                    get targetMuscleOptions() { return []; },
+                    get activeFilterChips() { return []; },
                     get libraryStats() {
                         return this.serverStats || @js($this->libraryStats);
                     },
@@ -51,6 +58,8 @@
                     openEditModal() {},
                     loadMore() {},
                     clearFilters() {},
+                    removeFilterChip() {},
+                    applyTargetMuscleFilter() {},
                     hasActiveFilters() { return false; },
                     refreshLibraryFromJson() {},
                     init() {
@@ -79,8 +88,7 @@
                 const count = Number($event.detail.pinnedCount);
                 const row = exercises.find((e) => Number(e.id) === id);
                 if (row) { row.is_pinned = pinned; }
-                if (!Number.isNaN(count)) { serverStats.pinnedCount = count; }
-                sortExercisesByName();
+                if (!Number.isNaN(count)) { pinnedCount = count; }
             }
         "
         x-effect="window.theralinkBodyScrollLock?.syncOwner('exercises', (createModalOpen || editModalOpen))"
@@ -124,6 +132,7 @@
             <template x-for="exercise in visibleFilteredExercises" :key="exercise.id">
                 <div
                     class="exercise-card"
+                    x-bind:data-exercise-id="exercise.id"
                     x-bind:class="{
                         'exercise-card--default-library': exercise.is_default,
                         'exercise-card--inactive-own': !exercise.is_default && !exercise.is_active,
@@ -180,16 +189,18 @@
 
                         <div class="exercise-tags">
                             <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
-                            <span class="exercise-tag subtle-tag" x-show="exercise.target_munscle" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></span>
+                            <button type="button" class="exercise-tag subtle-tag exercise-tag--button" x-show="exercise.target_munscle" x-on:click="applyTargetMuscleFilter(exercise.target_munscle)" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></button>
+                            <span class="exercise-tag subtle-tag" x-show="exercise.difficulety_klevel" x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
                         </div>
                     </div>
 
                     <div class="exercise-card-actions">
                         <button
                             type="button"
+                            x-show="exercise.can_edit"
+                            x-cloak
                             class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                            x-bind:disabled="!exercise.can_edit"
-                            x-bind:title="exercise.can_edit ? 'Edit exercise' : 'Default library exercises cannot be edited'"
+                            title="Edit exercise"
                             x-on:click="openEditModal(exercise)"
                         >
                             <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -197,6 +208,7 @@
                         </button>
                         <a
                             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            x-bind:class="{ 'exercise-card-actions__full': !exercise.can_edit }"
                             x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
                         >
                             <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -207,14 +219,27 @@
             </template>
             </div>
 
+            <div
+                x-ref="exerciseScrollSentinel"
+                class="exercise-load-more__sentinel"
+                x-show="!loadingList && hasMoreFilteredExercises"
+                x-cloak
+                aria-hidden="true"
+            ></div>
+
+            <div class="exercise-load-more exercise-load-more--loading" x-show="loadingMore" x-cloak>
+                <span class="exercise-load-more__spinner" aria-hidden="true"></span>
+                <span class="sr-only">Loading more exercises</span>
+            </div>
+
             <div class="exercise-load-more" x-show="!loadingList && hasMoreFilteredExercises" x-cloak>
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                    x-bind:disabled="loadingList"
+                    x-bind:disabled="loadingMore"
                     x-on:click="loadMore()"
                 >
-                    <span class="pcd-btn__label" x-text="loadingList ? 'Loading…' : 'Load more'"></span>
+                    <span class="pcd-btn__label" x-text="loadingMore ? 'Loading…' : 'Load more'"></span>
                 </button>
             </div>
 

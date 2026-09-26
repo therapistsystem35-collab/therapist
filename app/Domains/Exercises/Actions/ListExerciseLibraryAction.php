@@ -25,7 +25,7 @@ final class ListExerciseLibraryAction
      *     data: list<array<string, mixed>>,
      *     meta: array{current_page: int, last_page: int, per_page: int, total: int, has_more: bool},
      *     stats?: array<string, mixed>,
-     *     filterOptions?: array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>}
+     *     filterOptions?: array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>, target_muscles_by_body_area?: array<string, list<string>>}
      * }
      */
     public function execute(ListExerciseLibraryData $data): array
@@ -82,6 +82,13 @@ final class ListExerciseLibraryAction
         if ($data->includeStats) {
             $response['stats'] = $this->exerciseRepository->physioLibraryStats($therapistUserId);
         }
+
+        $response['filterOptions'] = [
+            'body_areas' => ExerciseBodyAreas::values(),
+            'difficulties' => ExerciseDifficultyLevels::values(),
+            'target_muscles' => ExerciseTargetMuscles::values(),
+            'target_muscles_by_body_area' => $this->exerciseRepository->physioTargetMuscleMap($therapistUserId),
+        ];
 
         return $response;
     }

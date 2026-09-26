@@ -4,41 +4,17 @@
     $statTotal = (int) ($stats['total'] ?? 0);
     $statDefault = (int) ($stats['defaultLibrary'] ?? 0);
     $statCustom = (int) ($stats['myCustom'] ?? 0);
-    $statActive = (int) ($stats['myActive'] ?? 0);
-    $statInactive = (int) ($stats['myInactive'] ?? 0);
-    $statMatched = (int) ($this->libraryMeta['total'] ?? $statTotal);
 @endphp
 <section class="exercises-stats" aria-label="Library statistics">
     <article class="exercise-stat-card">
-        <p class="exercise-stat-label">In your library</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.total)">{{ number_format($statTotal) }}</p>
-        <p class="exercise-stat-meta">Default stock + custom</p>
+        <p class="exercise-stat-label">My exercises</p>
+        <p class="exercise-stat-value" x-text="formatCount(libraryStats.myCustom)">{{ number_format($statCustom) }}</p>
+        <p class="exercise-stat-meta">Private to your clinic</p>
     </article>
     <article class="exercise-stat-card exercise-stat-card--accent">
         <p class="exercise-stat-label">Default library</p>
         <p class="exercise-stat-value" x-text="formatCount(libraryStats.defaultLibrary)">{{ number_format($statDefault) }}</p>
-        <p class="exercise-stat-meta">Shared · view only</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">My exercises</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.myCustom)">{{ number_format($statCustom) }}</p>
-        <p class="exercise-stat-meta">
-            <span x-text="formatCount(libraryStats.myActive)">{{ number_format($statActive) }}</span> active ·
-            <span x-text="formatCount(libraryStats.myInactive)">{{ number_format($statInactive) }}</span> inactive
-        </p>
-    </article>
-    <article class="exercise-stat-card exercise-stat-card--highlight">
-        <p class="exercise-stat-label">Matching filters</p>
-        <p class="exercise-stat-value" x-text="formatCount(matchedTotal)">{{ number_format($statMatched) }}</p>
-        <p class="exercise-stat-meta" x-text="filterMatchMeta()">
-            @if ($statTotal === 0)
-                No exercises in library
-            @elseif ($statMatched === $statTotal)
-                All exercises match
-            @else
-                {{ number_format($statMatched) }} of {{ number_format($statTotal) }}
-            @endif
-        </p>
+        <p class="exercise-stat-meta">Shared, view only</p>
     </article>
 </section>
 
@@ -77,6 +53,15 @@
             </select>
         </label>
         <label class="exercises-filters__field">
+            <span class="exercises-filters__label">Target muscle</span>
+            <select class="filter-select" x-model="selectedTargetMuscle">
+                <option value="">All muscles</option>
+                <template x-for="muscle in targetMuscleOptions" :key="'tm-' + muscle">
+                    <option x-bind:value="muscle" x-text="formatTargetMuscleLabel(muscle)"></option>
+                </template>
+            </select>
+        </label>
+        <label class="exercises-filters__field">
             <span class="exercises-filters__label">Difficulty</span>
             <select class="filter-select" x-model="selectedDifficulty">
                 <option value="">All levels</option>
@@ -85,6 +70,24 @@
                 </template>
             </select>
         </label>
+        <label class="exercises-filters__field">
+            <span class="exercises-filters__label">Sort</span>
+            <select class="filter-select" x-model="selectedSort">
+                <option value="name">Name A to Z</option>
+                <option value="difficulty">Difficulty</option>
+                <option value="recent">Recently added</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="exercises-filters__chips" x-show="activeFilterChips.length > 0" x-cloak>
+        <template x-for="chip in activeFilterChips" :key="chip.key">
+            <button type="button" class="exercise-filter-chip" x-on:click="removeFilterChip(chip.key)">
+                <span x-text="chip.label"></span>
+                <span aria-hidden="true">×</span>
+            </button>
+        </template>
+        <button type="button" class="exercise-filter-chip exercise-filter-chip--clear" x-on:click="clearFilters()">Clear all</button>
     </div>
 
     <div class="exercises-filters__foot">

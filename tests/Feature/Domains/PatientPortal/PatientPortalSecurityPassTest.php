@@ -417,7 +417,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 
 describe('§5 activation tokens are never persisted to logs', function (): void {
     it('does not write the raw activation token to logs during WhatsApp dispatch', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96176665555',
@@ -427,7 +427,7 @@ describe('§5 activation tokens are never persisted to logs', function (): void 
 
         $rawToken = (string) str($context['activationUrl'])->afterLast('/activate/');
 
-        $logPayload = json_encode(logBullContexts($logs));
+        $logPayload = json_encode(logContexts($logs));
 
         expect($logPayload)->not->toContain($rawToken)
             ->and($logPayload)->not->toContain('/activate/'.$rawToken);

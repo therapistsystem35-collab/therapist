@@ -54,7 +54,7 @@ function assertPostCommitCreateSucceededWithFailureReported(
         ->where('message', 'like', "%{$failedStep}%")
         ->exists())->toBeTrue();
 
-    assertLogBullLogged($logs, 'exception.uncaught', 'error', static function (array $context): bool {
+    assertLogged($logs, 'exception.uncaught', 'error', static function (array $context): bool {
         return ($context['exception_class'] ?? null) === RuntimeException::class
             && str_contains((string) ($context['message'] ?? ''), 'p***@example.test')
             && ! str_contains((string) ($context['message'] ?? ''), 'patient@example.test');
@@ -88,7 +88,7 @@ describe('Therapist create post-commit failure handling', function (): void {
     });
 
     it('keeps creation successful when the creation audit throws', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
         $auditCalls = 0;
 
         AuditLog::creating(static function () use (&$auditCalls): void {
@@ -114,7 +114,7 @@ describe('Therapist create post-commit failure handling', function (): void {
     });
 
     it('keeps creation successful when cache invalidation throws', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
         $cacheManager = Mockery::mock(app('cache'))->makePartial();
         $cacheManager->shouldReceive('forget')
             ->once()
@@ -134,7 +134,7 @@ describe('Therapist create post-commit failure handling', function (): void {
     });
 
     it('keeps creation successful when the supplied-password update throws', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         User::updating(static function (User $user): void {
             if ($user->email === 'postcommit-password@example.test' && $user->isDirty('portal_enabled_at')) {

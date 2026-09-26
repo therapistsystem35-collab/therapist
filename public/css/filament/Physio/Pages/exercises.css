@@ -605,6 +605,18 @@ html[data-theme='dark'] .fi-panel-physio .exercise-card-pin-btn--active {
     text-overflow: ellipsis;
 }
 
+.exercise-tag--button {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+.exercise-tag--button:hover,
+.exercise-tag--button:focus-visible {
+    color: #0f4c75;
+    background: #e3eef5;
+}
+
 .difficulty-tag {
     background: #ecfdf3;
     color: #027a48;
@@ -1164,6 +1176,63 @@ a.exercise-card-btn {
     flex: 1 1 calc(50% - 0.25rem);
     justify-content: center;
     text-decoration: none;
+}
+
+.exercise-card-actions .exercise-card-actions__full {
+    flex-basis: 100%;
+}
+
+.exercise-load-more__sentinel {
+    width: 100%;
+    height: 1px;
+}
+
+.exercise-load-more--loading {
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 42px;
+}
+
+.exercise-load-more__spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid #d6e8f2;
+    border-top-color: #1a6b9e;
+    border-radius: 999px;
+    animation: exercise-spinner 0.8s linear infinite;
+}
+
+@keyframes exercise-spinner {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.exercise-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid #d0d5dd;
+    border-radius: 999px;
+    background: #fff;
+    color: #344054;
+    padding: 7px 12px;
+    font-size: var(--physio-font-xs);
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.exercise-filter-chip:hover,
+.exercise-filter-chip:focus-visible {
+    border-color: #94a3b8;
+    color: #0f172a;
+    background: #f8fafc;
+}
+
+.exercise-filter-chip--clear {
+    color: #1a6b9e;
 }
 
 .exercise-card-actions .pcd-btn:disabled {

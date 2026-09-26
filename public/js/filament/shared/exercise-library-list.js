@@ -69,24 +69,6 @@
         return headers;
     }
 
-    function sortExerciseRows(rows, pinFirst) {
-        return [...rows].sort(function (a, b) {
-            if (pinFirst) {
-                var aPinned = a && a.is_pinned ? 1 : 0;
-                var bPinned = b && b.is_pinned ? 1 : 0;
-                if (aPinned !== bPinned) {
-                    return bPinned - aPinned;
-                }
-            }
-
-            return String(a && a.name ? a.name : '').localeCompare(
-                String(b && b.name ? b.name : ''),
-                undefined,
-                { sensitivity: 'base' },
-            );
-        });
-    }
-
     /**
      * @param {object} config
      * @param {list} config.initialRows
@@ -120,6 +102,7 @@
             libraryJsonUrl: config.libraryJsonUrl || '',
             libraryFetchSeq: 0,
             _filterTimer: null,
+            loadingMore: false,
             [loadingKey]: false,
 
             formatBodyAreaLabel: formatBodyAreaLabel,
@@ -128,7 +111,7 @@
             formatCount: formatCount,
 
             sortExercisesByName() {
-                this.exercises = sortExerciseRows(this.exercises || [], pinSort);
+                this.exercises = this.exercises || [];
             },
 
             scheduleLibraryRefetch() {
@@ -177,12 +160,19 @@
                     return false;
                 }
 
+                var previousScrollY = append ? window.scrollY : null;
                 if (append) {
                     this.exercises = (this.exercises || []).concat(rows);
                 } else {
                     this.exercises = rows;
                 }
-                this.sortExercisesByName();
+                if (append && previousScrollY !== null) {
+                    requestAnimationFrame(function () {
+                        if (window.scrollY !== previousScrollY) {
+                            window.scrollTo({ top: previousScrollY, left: window.scrollX, behavior: 'auto' });
+                        }
+                    });
+                }
 
                 if (result.meta && typeof result.meta === 'object') {
                     this.meta = {
@@ -223,8 +213,11 @@
 
                 var seq = ++this.libraryFetchSeq;
                 var silent = !!extras.silent;
-                if (!silent) {
+                if (!silent && !append) {
                     this[loadingKey] = true;
+                }
+                if (append) {
+                    this.loadingMore = true;
                 }
 
                 try {
@@ -244,14 +237,17 @@
                     }
                     this.applyLibraryFetchResult(result, append);
                 } finally {
-                    if (seq === this.libraryFetchSeq && !silent) {
+                    if (seq === this.libraryFetchSeq && !silent && !append) {
                         this[loadingKey] = false;
+                    }
+                    if (seq === this.libraryFetchSeq) {
+                        this.loadingMore = false;
                     }
                 }
             },
 
             loadMoreLibraryCards() {
-                if (this[loadingKey] || !this.meta.has_more) {
+                if (this[loadingKey] || this.loadingMore || !this.meta.has_more) {
                     return;
                 }
                 this.refetchLibrary(true, {});

@@ -29,6 +29,9 @@ final class PhysioStyleRegistry
 {
     private const DAILY_BRIEFING_CSS = 'css/filament/Physio/daily-briefing.css';
 
+    /** Panel-wide BODY_END modals (referral gift, expiry notice) render on every page. */
+    private const FORM_MODAL_CSS = 'css/filament/form-modal.css';
+
     private const BUNDLE_DASHBOARD = 'dashboard';
 
     private const BUNDLE_PCD = 'pcd';
@@ -48,6 +51,7 @@ final class PhysioStyleRegistry
             return array_values(array_unique([
                 ...$paths,
                 ...self::pathsForBundles(self::defaultBundles()),
+                self::FORM_MODAL_CSS,
             ]));
         }
 
@@ -56,6 +60,7 @@ final class PhysioStyleRegistry
         return array_values(array_unique([
             ...$paths,
             ...self::pathsForBundles($bundles),
+            self::FORM_MODAL_CSS,
         ]));
     }
 
@@ -139,7 +144,7 @@ final class PhysioStyleRegistry
         return match ($bundle) {
             self::BUNDLE_DASHBOARD => 'css/filament/Physio/Pages/dashboard.css',
             self::BUNDLE_PCD => 'css/filament/Physio/physio-pcd-components.css',
-            self::BUNDLE_MODALS => 'css/filament/form-modal.css',
+            self::BUNDLE_MODALS => self::FORM_MODAL_CSS,
             self::BUNDLE_CASE_FULL => 'css/filament/Physio/Patient/patientCaseDetail.css',
             default => null,
         };

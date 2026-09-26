@@ -379,7 +379,7 @@ flowchart TB
 
 #### 43. Audit Third-Party Script Performance
 - **Status:** Partial
-- **Evidence:** Chart.js from cdnjs (analysis, income-statement, billing); Tabler from jsdelivr (6 Physio blades); Google Fonts on LogBull only. FullCalendar loaded via panel scripts for appointments.
+- **Evidence:** Chart.js from cdnjs (analysis, income-statement, billing); Tabler from jsdelivr (6 Physio blades); Google Fonts on the retired observability page only. FullCalendar loaded via panel scripts for appointments.
 - **Fix:** Self-host or bundle Chart.js; remove Tabler CDN entirely.
 - **Priority:** P1
 
@@ -662,7 +662,7 @@ flowchart TB
 
 #### 87. Clarify Primary Navigation Structure
 - **Status:** Partial
-- **Evidence:** Filament nav groups: People, Library, Business, System (Admin); Finance, System (Physio). Labels clear. External LogBull link in Admin nav.
+- **Evidence:** Filament nav groups: People, Library, Business, System (Admin); Finance, System (Physio). Labels clear. Retired external observability link in Admin nav.
 - **Fix:** Review nav item order by usage frequency; hide rare items under System.
 - **Priority:** P3
 

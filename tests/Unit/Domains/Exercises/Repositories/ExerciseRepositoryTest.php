@@ -131,7 +131,6 @@ it('aggregates physio library stats in a single query', function () {
         'myCustom' => 2,
         'myActive' => 1,
         'myInactive' => 1,
-        'pinnedCount' => 0,
     ]);
 });
 
@@ -193,8 +192,109 @@ it('orders physio library with therapist pins first then name', function (): voi
     ])
         ->and((bool) $results->first()->is_pinned)->toBeTrue();
 
-    $stats = app(ExerciseRepository::class)->physioLibraryStats($therapistUserId);
-    expect($stats['pinnedCount'])->toBe(1);
+    expect(\App\Domains\Exercises\Support\ExercisePinOrder::countForTherapist($therapistUserId))->toBe(1);
+});
+
+it('filters physio library by target muscle and narrows target muscles by body area', function (): void {
+    $therapist = makeTherapistProfile();
+    $therapistUserId = (int) $therapist->user_id;
+
+    Exercise::query()->create([
+        'name' => 'Shoulder Row',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => 'Rhomboids',
+        'body_area' => 'Shoulder',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'Core Curl',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => 'Rectus abdominis',
+        'body_area' => 'Core',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'user_id' => $therapistUserId,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    $repo = app(ExerciseRepository::class);
+    $page = $repo->paginateForPhysioTherapist(
+        $therapistUserId,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, targetMuscle: 'Rhomboids'),
+    );
+
+    expect($page->pluck('name')->all())->toBe(['Shoulder Row'])
+        ->and($repo->physioTargetMuscleMap($therapistUserId))->toBe([
+            'Core' => ['Rectus abdominis'],
+            'Shoulder' => ['Rhomboids'],
+        ]);
+});
+
+it('sorts physio library by difficulty while keeping pinned exercises first', function (): void {
+    $therapist = makeTherapistProfile();
+    $therapistUserId = (int) $therapist->user_id;
+
+    $advancedPinned = Exercise::query()->create([
+        'name' => 'Advanced Pinned',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => 'advanced',
+        'equipment_needed' => null,
+        'user_id' => $therapistUserId,
+        'is_active' => true,
+        'is_default' => false,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'Beginner Default',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'Intermediate Default',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => 'intermediate',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    app(\App\Domains\Exercises\Actions\PinExerciseAction::class)->execute(
+        new \App\Domains\Exercises\DTO\PinExerciseData(
+            exerciseId: (int) $advancedPinned->getKey(),
+            therapistUserId: $therapistUserId,
+        ),
+    );
+
+    $page = app(ExerciseRepository::class)->paginateForPhysioTherapist(
+        $therapistUserId,
+        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, sort: 'difficulty'),
+    );
+
+    expect($page->pluck('name')->all())->toBe([
+        'Advanced Pinned',
+        'Beginner Default',
+        'Intermediate Default',
+    ]);
 });
 
 it('reports when an exercise is referenced by session_exercise', function () {

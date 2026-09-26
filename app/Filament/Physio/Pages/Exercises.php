@@ -90,7 +90,6 @@ class Exercises extends Page
      *     myCustom: int,
      *     myActive: int,
      *     myInactive: int,
-     *     pinnedCount: int,
      * }
      */
     public array $libraryStats = [
@@ -99,8 +98,12 @@ class Exercises extends Page
         'myCustom' => 0,
         'myActive' => 0,
         'myInactive' => 0,
-        'pinnedCount' => 0,
     ];
+
+    /**
+     * @var array<string, list<string>>
+     */
+    public array $targetMusclesByBodyArea = [];
 
     public function mount(): void
     {
@@ -127,8 +130,8 @@ class Exercises extends Page
             'myCustom' => 0,
             'myActive' => 0,
             'myInactive' => 0,
-            'pinnedCount' => 0,
         ];
+        $this->targetMusclesByBodyArea = $result['filterOptions']['target_muscles_by_body_area'] ?? [];
     }
 
     public function getTitle(): string
@@ -311,13 +314,13 @@ class Exercises extends Page
             return;
         }
 
-        $this->libraryStats = app(ExerciseRepository::class)->physioLibraryStats($therapistUserId);
+        $pinnedCount = ExercisePinOrder::countForTherapist($therapistUserId);
 
         $this->dispatch(
             'exercise-pin-toggled',
             exerciseId: $exerciseId,
             isPinned: ! $wasPinned,
-            pinnedCount: (int) ($this->libraryStats['pinnedCount'] ?? 0),
+            pinnedCount: $pinnedCount,
         );
     }
 }
