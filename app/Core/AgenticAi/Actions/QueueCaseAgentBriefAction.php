@@ -7,6 +7,7 @@ namespace App\Core\AgenticAi\Actions;
 use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefNotEnabledException;
 use App\Core\AgenticAi\Jobs\GenerateCaseAgentBriefJob;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
@@ -40,6 +41,11 @@ final class QueueCaseAgentBriefAction
             $data->caseId,
             $data->actingTherapistId,
         );
+
+        if (! $this->usageRepository->isEnabled($data->actingTherapistId)
+            && ! ($brief !== null && $brief->status === CaseAgentBriefStatus::Pending)) {
+            throw new CaseAgentBriefNotEnabledException;
+        }
 
         if ($brief !== null && $brief->status === CaseAgentBriefStatus::Pending) {
             if (! $this->briefRepository->isPendingStale($brief)) {

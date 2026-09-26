@@ -11,5 +11,6 @@ final readonly class CaseAgentBriefUsageSnapshot
         public int $limit,
         public int $remaining,
         public int $percent,
+        public bool $enabled,
     ) {}
 }

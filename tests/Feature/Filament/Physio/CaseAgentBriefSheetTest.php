@@ -20,6 +20,7 @@ use Livewire\Livewire;
 it('renders the case brief header button on case detail', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create();
 
@@ -39,6 +40,7 @@ it('starts a brief and shows do now and picture cards', function (): void {
 
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create();
 
@@ -118,6 +120,7 @@ it('shows only chart fields that changed after the brief', function (): void {
 
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create([
         'title' => 'Right knee pain',
@@ -150,6 +153,7 @@ it('shows both request steps without looping three labels', function (): void {
 
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create();
 
@@ -202,6 +206,7 @@ it('shows the reasoning steps again when regenerating a ready brief', function (
 
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create();
 
@@ -251,14 +256,44 @@ it('styles the sidebar usage meter as a light chip on the colored theme', functi
 it('shows case brief usage in the sidebar meter', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
 
     $this->actingAs($user);
 
     Livewire::test(CaseAgentBriefUsageMeter::class)
         ->assertSee('Case briefs')
-        ->assertSee('0 / 20')
+        ->assertSee('0 / 40')
         ->dispatch('case-agent-brief-usage-changed')
-        ->assertSee('0 / 20');
+        ->assertSee('0 / 40');
+});
+
+it('hides the sidebar meter when the therapist has no active brief access', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(CaseAgentBriefUsageMeter::class)
+        ->assertSet('enabled', false)
+        ->assertDontSee('Case briefs')
+        ->assertDontSee('0 / 40');
+});
+
+it('hides the case brief button when the therapist has no active brief access', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('canUseCaseBrief', false)
+        ->assertDontSee('open-case-agent-brief', false);
 });
 
 it('forbids another therapist from opening the sheet', function (): void {
@@ -298,6 +333,7 @@ it('opens a previous brief and discards it without changing the request count', 
             'en' => [['heading' => 'Do now', 'body' => 'Old plan.']],
             'ar' => [],
         ],
+        'preview' => 'Old plan.',
         'created_at' => now()->subDay(),
     ]);
 
@@ -343,6 +379,65 @@ it('opens a previous brief and discards it without changing the request count', 
     expect($archived->fresh()?->status)->toBe(CaseAgentBriefStatus::Discarded)
         ->and(CaseAgentBrief::query()->where('injury_id', $case->id)->count())->toBe(2)
         ->and(CaseAgentBriefUsage::query()->where('therapist_id', $user->id)->value('used_count'))->toBe(2);
+});
+
+it('opens this case history as the main sheet when the request limit is reached', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id, 1);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    CaseAgentBriefUsage::query()->create([
+        'therapist_id' => $user->id,
+        'used_count' => 1,
+    ]);
+
+    CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $user->id,
+        'status' => CaseAgentBriefStatus::Archived,
+        'brief_sections' => [
+            'en' => [['heading' => 'Do now', 'body' => 'Old plan.']],
+            'ar' => [],
+        ],
+        'preview' => 'Old plan.',
+        'created_at' => now()->subDay(),
+    ]);
+
+    $ready = CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $user->id,
+        'status' => CaseAgentBriefStatus::Ready,
+        'brief_sections' => [
+            'en' => [['heading' => 'Do now', 'body' => 'Latest plan.']],
+            'ar' => [],
+        ],
+        'preview' => 'Latest plan.',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(CaseAgentBriefSheet::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+    ])
+        ->call('openSheet')
+        ->assertSet('atLimit', true)
+        ->assertSet('canGenerate', false)
+        ->assertSet('sheetTab', 'history')
+        ->assertSee('You have used all case brief requests.')
+        ->assertSee('Old plan.')
+        ->assertSee('Latest plan.')
+        ->call('openHistoryAt', 0)
+        ->assertSet('historyBriefId', (int) $ready->id)
+        ->assertSet('historyViewOpen', true)
+        ->assertSet('historyCanDelete', false)
+        ->assertSee('Latest plan.')
+        ->call('askDiscardHistoryAt', 0)
+        ->assertForbidden();
 });
 
 it('does not open a discarded brief', function (): void {

@@ -28,13 +28,15 @@ final class CaseAgentBriefSheetQuery
         string $briefLocale,
     ): CaseAgentBriefSheetView {
         $usage = $this->usageRepository->snapshot($actingTherapistId);
-        $hasRemaining = $usage->remaining > 0;
+        $hasRemaining = $usage->enabled && $usage->remaining > 0;
         $brief = $this->briefRepository->findOwnedForTherapist($caseId, $actingTherapistId);
 
         if ($brief === null) {
             return new CaseAgentBriefSheetView(
                 status: 'idle',
-                failedMessage: $hasRemaining ? '' : 'You have used all '.$usage->limit.' case brief requests.',
+                failedMessage: $usage->enabled && ! $hasRemaining
+                    ? 'You have used all '.$usage->limit.' case brief requests.'
+                    : '',
                 canGenerate: ! $caseClosed && $hasRemaining,
                 generateIdleLabel: 'Start',
                 generateBusyLabel: 'Starting…',
@@ -46,6 +48,7 @@ final class CaseAgentBriefSheetQuery
                 sectionsEn: [],
                 sectionsAr: [],
                 stepIndex: 0,
+                atLimit: $usage->enabled && ! $hasRemaining,
             );
         }
 
@@ -58,7 +61,6 @@ final class CaseAgentBriefSheetQuery
         $sectionsAr = $this->displayCards($localized['ar']);
         $hasEnglish = $sectionsEn !== [];
         $hasArabic = $sectionsAr !== [];
-        $snapshot = is_array($brief->request_context) ? $brief->request_context : [];
         [$locale, $sections] = $this->localizedSections($briefLocale, $sectionsEn, $sectionsAr);
         $pending = $status === CaseAgentBriefStatus::Pending->value;
 
@@ -74,31 +76,34 @@ final class CaseAgentBriefSheetQuery
                 : 'Starting…',
             hasEnglish: $hasEnglish,
             hasArabic: $hasArabic,
-            hasSnapshot: $snapshot !== [],
+            hasSnapshot: (bool) $brief->has_request_context,
             briefLocale: $locale,
             sections: $sections,
             sectionsEn: $sectionsEn,
             sectionsAr: $sectionsAr,
             stepIndex: $pending ? $this->stepIndex($brief) : 0,
+            atLimit: $usage->enabled && ! $hasRemaining,
         );
     }
 
     /**
-     * @return list<array{id: string, when: string, preview: string}>
+     * @return list<array{id: string, when: string, preview: string, canDelete: bool}>
      */
-    public function historyItems(int $caseId, int $actingTherapistId): array
+    public function historyItems(int $caseId, int $actingTherapistId, bool $includeCurrent = false): array
     {
         $items = [];
 
-        foreach ($this->briefRepository->listArchivedForTherapist($caseId, $actingTherapistId) as $brief) {
-            $localized = $this->parser->localizedFromStored($brief->brief_sections);
-            $cards = $localized['en'] !== [] ? $localized['en'] : $localized['ar'];
-            $preview = trim((string) ($cards[0]['body'] ?? $cards[0]['heading'] ?? 'Previous brief'));
+        foreach ($this->briefRepository->listHistoryForTherapist($caseId, $actingTherapistId, $includeCurrent) as $brief) {
+            $preview = trim((string) $brief->preview);
+            $status = $brief->status instanceof CaseAgentBriefStatus
+                ? $brief->status
+                : CaseAgentBriefStatus::tryFrom((string) $brief->status);
 
             $items[] = [
                 'id' => EncryptedId::encode((int) $brief->id),
                 'when' => $brief->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '',
-                'preview' => mb_strlen($preview) > 90 ? mb_substr($preview, 0, 87).'…' : $preview,
+                'preview' => $preview !== '' ? $preview : ($status === CaseAgentBriefStatus::Ready ? 'Latest brief' : 'Previous brief'),
+                'canDelete' => $status === CaseAgentBriefStatus::Archived,
             ];
         }
 

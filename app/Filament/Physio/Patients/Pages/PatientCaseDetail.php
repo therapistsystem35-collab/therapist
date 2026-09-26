@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
+use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
@@ -67,6 +68,9 @@ class PatientCaseDetail extends Page
 
     #[Locked]
     public int $caseId = 0;
+
+    #[Locked]
+    public bool $canUseCaseBrief = false;
 
     /**
      * #[Locked] — selected session for the embedded panel. Set only via
@@ -165,6 +169,8 @@ class PatientCaseDetail extends Page
 
         $this->patientId = (int) $patient->id;
         $this->caseId = (int) $case->id;
+        $this->canUseCaseBrief = app(CaseAgentBriefUsageRepository::class)
+            ->isEnabled($this->therapistUserId());
 
         $this->initializeAssignedTemplateSupport();
         $this->resolveInitialSelectedSession();

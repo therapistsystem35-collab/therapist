@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
+use App\Core\AgenticAi\Policies\CaseAgentBriefLimitPolicy;
 use App\Core\AgenticAi\Policies\CaseAgentBriefPolicy;
 use App\Core\AgenticAi\Policies\CaseAgentBriefRequestPolicy;
 use App\Domains\Injuries\Models\Injury;
@@ -76,6 +77,20 @@ it('denies the author after the injury moves to another therapist', function ():
 
     expect($policy->view($author, $brief->fresh()))->toBeFalse()
         ->and($policy->view($newOwner, $brief->fresh()))->toBeFalse();
+});
+
+it('allows admins to manage brief limits and denies therapists', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = caseAgentBriefPhysio();
+    $limit = grantCaseAgentBriefAccess((int) $therapist->id);
+    $policy = app(CaseAgentBriefLimitPolicy::class);
+
+    expect($policy->viewAny($admin))->toBeTrue()
+        ->and($policy->create($admin))->toBeTrue()
+        ->and($policy->update($admin, $limit))->toBeTrue()
+        ->and($policy->viewAny($therapist))->toBeFalse()
+        ->and($policy->create($therapist))->toBeFalse()
+        ->and($policy->update($therapist, $limit))->toBeFalse();
 });
 
 it('allows admins to view AI usage and denies therapists', function (): void {

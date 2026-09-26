@@ -100,6 +100,30 @@ class InjuryService
         });
     }
 
+    public function findOwnedCaseRowForTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): ?Injury {
+        $memoKey = "injury.findOwnedCaseRowForTherapist.{$injuryId}.{$patientUserId}.{$therapistUserId}";
+
+        return RequestMemo::remember($memoKey, function () use ($injuryId, $patientUserId, $therapistUserId): ?Injury {
+            if (! $this->injuryRepository->caseBelongsToPatientAndTherapist(
+                $injuryId,
+                $patientUserId,
+                $therapistUserId,
+            )) {
+                return null;
+            }
+
+            return $this->injuryRepository->findOwnedCaseRowForTherapist(
+                $injuryId,
+                $patientUserId,
+                $therapistUserId,
+            );
+        });
+    }
+
     public function findForPatient(int $injuryId, int $patientUserId): ?Injury
     {
         $therapistUserId = (int) auth()->id();

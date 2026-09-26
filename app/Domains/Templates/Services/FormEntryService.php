@@ -44,9 +44,9 @@ class FormEntryService
         return $this->formEntryRepository->listForSession($sessionId);
     }
 
-    public function listFilledWithAnswersForCase(int $injuryId): Collection
+    public function listFilledWithAnswersForCase(int $injuryId, ?int $limit = null): Collection
     {
-        return $this->formEntryRepository->listFilledWithAnswersForCase($injuryId);
+        return $this->formEntryRepository->listFilledWithAnswersForCase($injuryId, $limit);
     }
 
     /**

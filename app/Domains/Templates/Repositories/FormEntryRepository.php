@@ -39,16 +39,21 @@ class FormEntryRepository
             ->get();
     }
 
-    public function listFilledWithAnswersForCase(int $injuryId): Collection
+    public function listFilledWithAnswersForCase(int $injuryId, ?int $limit = null): Collection
     {
-        return FormEntry::query()
+        $query = FormEntry::query()
             ->where('injury_id', $injuryId)
             ->whereNull('session_id')
             ->where('is_active', true)
             ->whereNotNull('filled_at')
             ->with(['answers.templateField', 'template.fields'])
-            ->orderByDesc('filled_at')
-            ->get();
+            ->orderByDesc('filled_at');
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
     }
 
     /**

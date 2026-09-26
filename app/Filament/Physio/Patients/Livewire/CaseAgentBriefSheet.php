@@ -11,6 +11,7 @@ use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefLimitReachedException;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefNotEnabledException;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
 use App\Core\AgenticAi\Services\CaseAgentBriefSheetQuery;
@@ -40,6 +41,8 @@ class CaseAgentBriefSheet extends Component
     public bool $caseClosed = false;
 
     public bool $canGenerate = false;
+
+    public bool $atLimit = false;
 
     public string $status = 'idle';
 
@@ -83,13 +86,15 @@ class CaseAgentBriefSheet extends Component
     /** @var list<array{heading: string, body: string, lines: list<string>}> */
     public array $sectionsAr = [];
 
-    /** @var list<array{id: string, when: string, preview: string}> */
+    /** @var list<array{id: string, when: string, preview: string, canDelete: bool}> */
     public array $historyItems = [];
 
     #[Locked]
     public int $historyBriefId = 0;
 
     public string $historyWhen = '';
+
+    public bool $historyCanDelete = false;
 
     /** @var list<array{heading: string, body: string, lines: list<string>}> */
     public array $historySections = [];
@@ -142,7 +147,7 @@ class CaseAgentBriefSheet extends Component
                 caseId: $this->caseId,
                 actingTherapistId: $this->therapistUserId(),
             ));
-        } catch (CaseAgentBriefLimitReachedException|CaseAgentBriefCannotGenerateException $exception) {
+        } catch (CaseAgentBriefLimitReachedException|CaseAgentBriefCannotGenerateException|CaseAgentBriefNotEnabledException $exception) {
             $this->failedMessage = $exception->getMessage();
             $this->hydrateBrief();
             $this->notifyError($exception->getMessage());
@@ -222,7 +227,7 @@ class CaseAgentBriefSheet extends Component
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->sheetTab = 'history';
-        $this->historyItems = $this->sheetQuery()->historyItems($this->caseId, $this->therapistUserId());
+        $this->loadHistoryItems();
     }
 
     public function openHistoryAt(int $index): void
@@ -234,11 +239,17 @@ class CaseAgentBriefSheet extends Component
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
 
-        $brief = $this->ownedArchivedBrief($this->historyItemIdAt($index));
+        $brief = $this->ownedHistoryBrief($this->historyItemIdAt($index));
+
+        if ($brief->status !== CaseAgentBriefStatus::Archived) {
+            abort(403);
+        }
+
         $this->authorize('delete', $brief);
 
         $this->historyBriefId = (int) $brief->id;
         $this->historyWhen = $brief->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '';
+        $this->historyCanDelete = true;
         $this->historyViewOpen = false;
         $this->historyDeleteOpen = true;
     }
@@ -247,11 +258,12 @@ class CaseAgentBriefSheet extends Component
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
 
-        $brief = $this->ownedArchivedBrief($encryptedId);
+        $brief = $this->ownedHistoryBrief($encryptedId);
         $this->authorize('view', $brief);
 
         $this->historyBriefId = (int) $brief->id;
         $this->historyWhen = $brief->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '';
+        $this->historyCanDelete = $brief->status === CaseAgentBriefStatus::Archived;
         $this->historySections = $this->sheetQuery()->historyCards($brief);
         $this->historyDeleteOpen = false;
         $this->historyViewOpen = true;
@@ -262,6 +274,7 @@ class CaseAgentBriefSheet extends Component
         $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->historyBriefId = 0;
         $this->historyWhen = '';
+        $this->historyCanDelete = false;
         $this->historySections = [];
         $this->historyViewOpen = false;
     }
@@ -280,12 +293,17 @@ class CaseAgentBriefSheet extends Component
             return;
         }
 
-        $brief = $this->ownedArchivedBrief(EncryptedId::encode($this->historyBriefId));
+        $brief = $this->ownedHistoryBrief(EncryptedId::encode($this->historyBriefId));
+
+        if ($brief->status !== CaseAgentBriefStatus::Archived) {
+            abort(403);
+        }
+
         $this->authorize('delete', $brief);
         app(CaseAgentBriefRepository::class)->discard($brief);
         $this->historyDeleteOpen = false;
         $this->resetHistoryView();
-        $this->historyItems = $this->sheetQuery()->historyItems($this->caseId, $this->therapistUserId());
+        $this->loadHistoryItems();
         $this->notifySuccess('Previous brief removed from history. Request count is unchanged.');
     }
 
@@ -374,8 +392,26 @@ class CaseAgentBriefSheet extends Component
         $this->sectionsEn = $view->sectionsEn;
         $this->sectionsAr = $view->sectionsAr;
         $this->stepIndex = $view->stepIndex;
-        $this->sheetTab = 'brief';
+        $this->atLimit = $view->atLimit;
+        $this->sheetTab = $view->atLimit && $view->status !== CaseAgentBriefStatus::Pending->value
+            ? 'history'
+            : 'brief';
         $this->diffGroups = [];
+
+        if ($this->sheetTab === 'history') {
+            $this->loadHistoryItems();
+        } else {
+            $this->historyItems = [];
+        }
+    }
+
+    private function loadHistoryItems(): void
+    {
+        $this->historyItems = $this->sheetQuery()->historyItems(
+            $this->caseId,
+            $this->therapistUserId(),
+            $this->atLimit,
+        );
     }
 
     private function historyItemIdAt(int $index): string
@@ -389,9 +425,9 @@ class CaseAgentBriefSheet extends Component
         return $encryptedId;
     }
 
-    private function ownedArchivedBrief(string $encryptedId): CaseAgentBrief
+    private function ownedHistoryBrief(string $encryptedId): CaseAgentBrief
     {
-        $brief = app(CaseAgentBriefRepository::class)->findArchivedOwnedForTherapist(
+        $brief = app(CaseAgentBriefRepository::class)->findHistoryOwnedForTherapist(
             EncryptedId::decode($encryptedId),
             $this->caseId,
             $this->therapistUserId(),

@@ -178,10 +178,19 @@
 
             <div
                 class="pcd-agent-brief__body tl-loading-section-anchor"
-                @if ($isPending) wire:poll.1s="refreshStatus" @endif
+                @if ($isPending) wire:poll.2s="refreshStatus" @endif
             >
                 <div class="pcd-agent-brief__toolbar" wire:key="brief-toolbar">
                     <div class="pcd-agent-brief__tabs" role="tablist" aria-label="Brief view">
+                        @if ($atLimit)
+                            <button
+                                type="button"
+                                role="tab"
+                                class="pcd-agent-brief__tab"
+                                wire:click="showHistory"
+                                aria-selected="{{ $isHistory ? 'true' : 'false' }}"
+                            >History</button>
+                        @endif
                         @if ($hasEnglish)
                             <button
                                 type="button"
@@ -335,11 +344,15 @@
                     @if (! $isHistory) hidden @endif
                     wire:key="history-pane"
                 >
-                    <p class="pcd-agent-brief__lead">Previous briefs stay on file for the request count. Removing one only hides it here.</p>
+                    <p class="pcd-agent-brief__lead">{{ $atLimit
+                        ? 'You have used all case brief requests. Briefs for this case stay on file.'
+                        : 'Previous briefs stay on file for the request count. Removing one only hides it here.' }}</p>
                     @if ($historyItems === [])
                         <x-ui.empty-state
                             title="No previous briefs"
-                            description="Older briefs appear here after you regenerate."
+                            :description="$atLimit && $failedMessage !== ''
+                                ? $failedMessage
+                                : 'Older briefs appear here after you regenerate.'"
                             icon="document-text"
                             size="compact"
                         />
@@ -363,17 +376,19 @@
                                         >
                                             <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                         </button>
-                                        <button
-                                            type="button"
-                                            class="pcd-agent-brief__history-delete"
-                                            wire:click="askDiscardHistoryAt({{ $index }})"
-                                            wire:loading.attr="disabled"
-                                            wire:target="askDiscardHistoryAt"
-                                            x-bind:disabled="historyDeleting"
-                                            aria-label="Remove previous brief from {{ $item['when'] }}"
-                                        >
-                                            <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                        </button>
+                                        @if ($item['canDelete'] ?? false)
+                                            <button
+                                                type="button"
+                                                class="pcd-agent-brief__history-delete"
+                                                wire:click="askDiscardHistoryAt({{ $index }})"
+                                                wire:loading.attr="disabled"
+                                                wire:target="askDiscardHistoryAt"
+                                                x-bind:disabled="historyDeleting"
+                                                aria-label="Remove previous brief from {{ $item['when'] }}"
+                                            >
+                                                <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                            </button>
+                                        @endif
                                     </div>
                                 </li>
                             @endforeach
@@ -422,14 +437,16 @@
                 >
                     Close
                 </button>
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--danger"
-                    x-bind:disabled="historyDeleting || $wire.historyBriefId < 1"
-                    x-on:click="historyDeleteOpen = true"
-                >
-                    Delete
-                </button>
+                @if ($historyCanDelete)
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--danger"
+                        x-bind:disabled="historyDeleting || $wire.historyBriefId < 1"
+                        x-on:click="historyDeleteOpen = true"
+                    >
+                        Delete
+                    </button>
+                @endif
             </div>
         </div>
     </x-form-modal>

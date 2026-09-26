@@ -25,5 +25,6 @@ final readonly class CaseAgentBriefSheetView
         public array $sectionsEn,
         public array $sectionsAr,
         public int $stepIndex,
+        public bool $atLimit,
     ) {}
 }

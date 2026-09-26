@@ -28,6 +28,10 @@ use Illuminate\Support\Collection;
 
 final class CaseAgentContextAssembler
 {
+    public const int MAX_SESSIONS = 20;
+
+    public const int MAX_CASE_FORMS = 20;
+
     public function __construct(
         private readonly MedicalHistoryService $medicalHistoryService,
         private readonly MedicationService $medicationService,
@@ -55,7 +59,7 @@ final class CaseAgentContextAssembler
     {
         $patient->loadMissing('user');
         $patientUserId = (int) $patient->user_id;
-        $sessions = $this->sessionService->listFullDetailsForCase((int) $case->id);
+        $sessions = $this->sessionService->listFullDetailsForCase((int) $case->id, self::MAX_SESSIONS);
         $sessionIds = $sessions
             ->map(static fn (WorkoutSession $session): int => (int) $session->id)
             ->values()
@@ -73,7 +77,7 @@ final class CaseAgentContextAssembler
             'health_profile' => $this->healthProfile($patient, $patientUserId),
             'case' => $this->caseDetails($case),
             'case_assessments_templates' => $this->exportEntries(
-                $this->formEntryService->listFilledWithAnswersForCase((int) $case->id),
+                $this->formEntryService->listFilledWithAnswersForCase((int) $case->id, self::MAX_CASE_FORMS),
             ),
             'sessions' => $this->sessions($sessions, $sessionEntries),
         ];
@@ -325,12 +329,6 @@ final class CaseAgentContextAssembler
             'id' => (int) $row->id,
             'exercise_id' => (int) $row->exercise_id,
             'name' => $this->text($exercise instanceof Exercise ? $exercise->name : null),
-            'description' => $this->text($exercise instanceof Exercise ? $exercise->desc : null),
-            'instructions' => $this->text($exercise instanceof Exercise ? $exercise->instructions : null),
-            'target_muscle' => $this->text($exercise instanceof Exercise ? $exercise->target_munscle : null),
-            'body_area' => $this->text($exercise instanceof Exercise ? $exercise->body_area : null),
-            'difficulty' => $this->text($exercise instanceof Exercise ? $exercise->difficulety_klevel : null),
-            'equipment_needed' => $this->text($exercise instanceof Exercise ? $exercise->equipment_needed : null),
             'sets' => $row->sets !== null ? (int) $row->sets : null,
             'reps' => $row->reps !== null ? (int) $row->reps : null,
             'weight' => $row->weight !== null ? (float) $row->weight : null,

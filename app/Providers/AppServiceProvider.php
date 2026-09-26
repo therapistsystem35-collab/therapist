@@ -160,6 +160,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\AgenticAi\Models\CaseAgentBriefRequest::class,
             \App\Core\AgenticAi\Policies\CaseAgentBriefRequestPolicy::class,
         );
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Core\AgenticAi\Models\CaseAgentBriefLimit::class,
+            \App\Core\AgenticAi\Policies\CaseAgentBriefLimitPolicy::class,
+        );
 
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\PublicIntake\Submissions\Models\ContactSubmission::class,

@@ -24,6 +24,8 @@ class CaseAgentBrief extends Model
         'brief_markdown',
         'brief_sections',
         'request_context',
+        'has_request_context',
+        'preview',
         'failed_message',
     ];
 
@@ -36,6 +38,7 @@ class CaseAgentBrief extends Model
             'brief_markdown' => 'encrypted',
             'brief_sections' => 'encrypted:array',
             'request_context' => 'encrypted:array',
+            'has_request_context' => 'boolean',
         ];
     }
 

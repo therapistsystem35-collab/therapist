@@ -15,9 +15,11 @@ final class CaseAgentBriefUsageMeter extends Component
 {
     public int $used = 0;
 
-    public int $limit = 20;
+    public int $limit = 40;
 
     public int $percent = 0;
+
+    public bool $enabled = false;
 
     public function mount(CaseAgentBriefUsageRepository $usageRepository): void
     {
@@ -41,8 +43,9 @@ final class CaseAgentBriefUsageMeter extends Component
 
         if (! $user instanceof User || ! $user->isPhysioTherapist()) {
             $this->used = 0;
-            $this->limit = $usageRepository->limit();
+            $this->limit = $usageRepository->defaultLimit();
             $this->percent = 0;
+            $this->enabled = false;
 
             return;
         }
@@ -51,5 +54,6 @@ final class CaseAgentBriefUsageMeter extends Component
         $this->used = $snapshot->used;
         $this->limit = $snapshot->limit;
         $this->percent = $snapshot->percent;
+        $this->enabled = $snapshot->enabled;
     }
 }

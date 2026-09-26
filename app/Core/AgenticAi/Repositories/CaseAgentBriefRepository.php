@@ -12,6 +12,8 @@ class CaseAgentBriefRepository
 {
     public const PENDING_STALE_SECONDS = 240;
 
+    public const HISTORY_LIMIT = 40;
+
     public function findOwnedForTherapist(int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
         return $this->currentQuery($injuryId)
@@ -22,22 +24,33 @@ class CaseAgentBriefRepository
     /**
      * @return list<CaseAgentBrief>
      */
-    public function listArchivedForTherapist(int $injuryId, int $therapistUserId): array
+    public function listHistoryForTherapist(int $injuryId, int $therapistUserId, bool $includeCurrent = false): array
     {
+        $statuses = $includeCurrent
+            ? [CaseAgentBriefStatus::Archived, CaseAgentBriefStatus::Ready]
+            : [CaseAgentBriefStatus::Archived];
+
         return CaseAgentBrief::query()
+            ->select(['id', 'created_at', 'preview', 'status'])
             ->where('injury_id', $injuryId)
             ->where('therapist_id', $therapistUserId)
-            ->where('status', CaseAgentBriefStatus::Archived)
+            ->whereIn('status', $statuses)
             ->orderByDesc('id')
+            ->limit(self::HISTORY_LIMIT)
             ->get()
             ->all();
     }
 
     public function archive(CaseAgentBrief $brief): CaseAgentBrief
     {
+        $preview = trim((string) $brief->preview);
+
         $brief->update([
             'status' => CaseAgentBriefStatus::Archived,
             'failed_message' => null,
+            'preview' => $preview !== ''
+                ? $preview
+                : $this->previewFromSections(is_array($brief->brief_sections) ? $brief->brief_sections : []),
         ]);
 
         return $brief->fresh() ?? $brief;
@@ -52,13 +65,13 @@ class CaseAgentBriefRepository
         return $brief->fresh() ?? $brief;
     }
 
-    public function findArchivedOwnedForTherapist(int $briefId, int $injuryId, int $therapistUserId): ?CaseAgentBrief
+    public function findHistoryOwnedForTherapist(int $briefId, int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
         return CaseAgentBrief::query()
             ->where('id', $briefId)
             ->where('injury_id', $injuryId)
             ->where('therapist_id', $therapistUserId)
-            ->where('status', CaseAgentBriefStatus::Archived)
+            ->whereIn('status', [CaseAgentBriefStatus::Archived, CaseAgentBriefStatus::Ready])
             ->first();
     }
 
@@ -104,6 +117,8 @@ class CaseAgentBriefRepository
             'brief_markdown' => $markdown,
             'brief_sections' => $sections,
             'request_context' => $requestContext,
+            'has_request_context' => $requestContext !== [],
+            'preview' => $this->previewFromSections($sections),
             'failed_message' => null,
         ]);
 
@@ -142,6 +157,27 @@ class CaseAgentBriefRepository
         }
 
         return $this->markFailed($brief, 'The case brief timed out. Try again.');
+    }
+
+    /**
+     * @param  array{en?: list<array{heading?: string, body?: string}>, ar?: list<array{heading?: string, body?: string}>}|list<array{heading?: string, body?: string}>  $sections
+     */
+    private function previewFromSections(array $sections): string
+    {
+        $cards = is_array($sections['en'] ?? null) ? $sections['en'] : [];
+
+        if ($cards === [] && is_array($sections['ar'] ?? null)) {
+            $cards = $sections['ar'];
+        }
+
+        if ($cards === [] && array_is_list($sections)) {
+            $cards = $sections;
+        }
+
+        $first = is_array($cards[0] ?? null) ? $cards[0] : [];
+        $preview = trim((string) ($first['body'] ?? $first['heading'] ?? 'Previous brief'));
+
+        return mb_strlen($preview) > 90 ? mb_substr($preview, 0, 87).'…' : ($preview !== '' ? $preview : 'Previous brief');
     }
 
     /**

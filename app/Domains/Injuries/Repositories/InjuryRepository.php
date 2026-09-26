@@ -97,6 +97,18 @@ class InjuryRepository
             ->first();
     }
 
+    public function findOwnedCaseRowForTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): ?Injury {
+        return Injury::query()
+            ->whereKey($injuryId)
+            ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
     public function caseBelongsToPatient(int $injuryId, int $patientUserId): bool
     {
         if ($injuryId <= 0 || $patientUserId <= 0) {

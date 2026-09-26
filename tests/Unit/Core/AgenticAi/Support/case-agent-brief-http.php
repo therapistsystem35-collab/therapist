@@ -131,6 +131,17 @@ function caseAgentBriefHttpFakes(): void
     ]);
 }
 
+function grantCaseAgentBriefAccess(int $therapistUserId, int $limit = 40, bool $active = true): App\Core\AgenticAi\Models\CaseAgentBriefLimit
+{
+    return App\Core\AgenticAi\Models\CaseAgentBriefLimit::query()->create([
+        'therapist_id' => $therapistUserId,
+        'request_limit' => $limit,
+        'status' => $active
+            ? App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus::Active
+            : App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus::Inactive,
+    ]);
+}
+
 function fakeCaseAgentBriefCompletions(): void
 {
     config()->set('services.openai.key', 'test-openai-key');

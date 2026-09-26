@@ -31,6 +31,7 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
     caseAgentBriefHttpFakes();
 
     $therapist = makeTherapistProfile();
+    grantCaseAgentBriefAccess((int) $therapist->user_id);
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->forPatient($patient)->create([
         'title' => 'Right knee pain',
@@ -58,6 +59,8 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
         ->and(collect($brief->brief_sections['ar'])->pluck('heading'))->not->toContain('قل للمريض')
         ->and($brief->brief_markdown)->toContain('### Call')
         ->and($brief->request_context)->toBeArray()
+        ->and($brief->has_request_context)->toBeTrue()
+        ->and($brief->preview)->not->toBe('')
         ->and($brief->request_context['patient_id'])->toBe((int) $patient->id)
         ->and($brief->request_context['case_id'])->toBe((int) $case->id)
         ->and(json_encode($brief->brief_sections))->not->toContain('secret.pdf')
@@ -102,6 +105,7 @@ it('regenerates a ready brief and counts one request', function (): void {
     Bus::fake();
 
     $therapist = makeTherapistProfile();
+    grantCaseAgentBriefAccess((int) $therapist->user_id);
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->forPatient($patient)->create();
 
@@ -131,9 +135,9 @@ it('regenerates a ready brief and counts one request', function (): void {
 
 it('stops a therapist after the request limit', function (): void {
     Bus::fake();
-    config()->set('services.openai.brief_request_limit', 1);
 
     $therapist = makeTherapistProfile();
+    grantCaseAgentBriefAccess((int) $therapist->user_id, 1);
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->forPatient($patient)->create();
 
@@ -150,6 +154,23 @@ it('stops a therapist after the request limit', function (): void {
 
     expect(CaseAgentBrief::query()->count())->toBe(0)
         ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->used)->toBe(1);
+});
+
+it('does not queue a brief when the therapist has no active access', function (): void {
+    Bus::fake();
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    expect(fn () => app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    )))->toThrow(App\Core\AgenticAi\Exceptions\CaseAgentBriefNotEnabledException::class);
+
+    expect(CaseAgentBrief::query()->count())->toBe(0)
+        ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->enabled)->toBeFalse();
 });
 
 it('does not generate for another therapist case', function (): void {

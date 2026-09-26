@@ -58,11 +58,28 @@ class SessionRepository
     /**
      * Full session rows for a case (encrypted notes included). Documents are never loaded.
      */
-    public function listFullDetailsForCase(int $injuryId): Collection
+    public function listFullDetailsForCase(int $injuryId, ?int $limit = null): Collection
     {
-        return WorkoutSession::query()
+        $query = WorkoutSession::query()
             ->with(['sessionExercises.exercise'])
-            ->where('injury_id', $injuryId)
+            ->where('injury_id', $injuryId);
+
+        if ($limit !== null) {
+            $latestIds = WorkoutSession::query()
+                ->where('injury_id', $injuryId)
+                ->orderByDesc('session_date')
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->pluck('id');
+
+            if ($latestIds->isEmpty()) {
+                return new Collection;
+            }
+
+            $query->whereIn('id', $latestIds);
+        }
+
+        return $query
             ->orderBy('session_date')
             ->orderBy('id')
             ->get();

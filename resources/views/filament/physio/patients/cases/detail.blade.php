@@ -726,14 +726,16 @@
                 </button>
             @endunless
 
-            <button
-                type="button"
-                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit"
-                x-on:click="$dispatch('open-case-agent-brief')"
-            >
-                <x-physio.icon name="sparkles" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                <span class="pcd-btn__label">Case brief</span>
-            </button>
+            @if ($canUseCaseBrief)
+                <button
+                    type="button"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit"
+                    x-on:click="$dispatch('open-case-agent-brief')"
+                >
+                    <x-physio.icon name="sparkles" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">Case brief</span>
+                </button>
+            @endif
 
             <div
                 class="pcd-overflow-menu"
@@ -1371,10 +1373,12 @@
     @include('filament.physio.patients.partials.case-text-preview-modal')
     @include('filament.physio.patients.partials.case-layout-settings-modal')
 
-    @livewire(\App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet::class, [
-        'patientId' => $patientId,
-        'caseId' => $caseId,
-    ], key('case-agent-brief-'.$caseId))
+    @if ($canUseCaseBrief)
+        @livewire(\App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet::class, [
+            'patientId' => $patientId,
+            'caseId' => $caseId,
+        ], key('case-agent-brief-'.$caseId))
+    @endif
 
     @include('filament.physio.patients.partials.pain-map-modal', ['case' => $case])
 

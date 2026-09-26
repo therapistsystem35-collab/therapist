@@ -25,7 +25,7 @@ final class LoadCaseAgentContextAction
      */
     public function execute(LoadCaseAgentContextData $data): array
     {
-        $owned = $this->caseAccess->find($data->patientId, $data->caseId, $data->actingTherapistId);
+        $owned = $this->caseAccess->findForAssemble($data->patientId, $data->caseId, $data->actingTherapistId);
 
         if ($owned === null) {
             throw new CaseAgentBriefCannotGenerateException('The case brief could not load this case.');

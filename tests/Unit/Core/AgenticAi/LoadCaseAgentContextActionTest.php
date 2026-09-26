@@ -280,6 +280,8 @@ it('assembles the full case payload from patient id and case id and skips docume
         ->and($payload['sessions'][0]['treatment'])->toBe('quad set + taping')
         ->and($payload['sessions'][0]['notes'])->toBe('tolerated well')
         ->and($payload['sessions'][0]['exercises'][0]['name'])->toBe('Terminal knee extension')
+        ->and($payload['sessions'][0]['exercises'][0])->not->toHaveKey('description')
+        ->and($payload['sessions'][0]['exercises'][0])->not->toHaveKey('instructions')
         ->and($payload['sessions'][0]['exercises'][0]['sets'])->toBe(3)
         ->and($payload['sessions'][0]['assessments_templates'][0]['answers'][0]['value'])->toBe('Full ROM')
         ->and($payload)->not->toHaveKey('documents')
@@ -289,7 +291,32 @@ it('assembles the full case payload from patient id and case id and skips docume
         ->and($payload['sessions'][0])->not->toHaveKey('documents')
         ->and(json_encode($payload))->not->toContain('secret.pdf')
         ->and(json_encode($payload))->not->toContain('xray.pdf')
-        ->and(json_encode($payload))->not->toContain('photo.jpg');
+        ->and(json_encode($payload))->not->toContain('photo.jpg')
+        ->and(json_encode($payload))->not->toContain('Banded TKE')
+        ->and(json_encode($payload))->not->toContain('Slow 3 seconds out');
+});
+
+it('keeps only the newest sessions for the agent payload', function (): void {
+    $therapist = makeTherapistProfile();
+    $therapistUserId = (int) $therapist->user_id;
+    $patient = makePatient($therapistUserId);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    foreach (range(1, 21) as $day) {
+        WorkoutSession::factory()->create([
+            'injury_id' => $case->id,
+            'therapist_id' => $therapistUserId,
+            'session_date' => sprintf('2026-01-%02d', $day),
+            'notes' => $day === 1 ? 'oldest-session-note' : 'session-'.$day,
+        ]);
+    }
+
+    $payload = loadCaseAgentContext((int) $patient->id, (int) $case->id, $therapistUserId);
+
+    expect($payload['sessions'])->toHaveCount(20)
+        ->and(collect($payload['sessions'])->pluck('notes')->all())->not->toContain('oldest-session-note')
+        ->and($payload['sessions'][0]['session_date'])->toBe('2026-01-02')
+        ->and($payload['sessions'][19]['session_date'])->toBe('2026-01-21');
 });
 
 it('rejects a case that does not belong to the acting therapist', function (): void {

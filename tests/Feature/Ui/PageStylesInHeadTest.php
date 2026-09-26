@@ -58,6 +58,16 @@ it('serves admin patients page stylesheets from head not body', function (): voi
     assertNoBodyStylesheets($html);
 });
 
+it('serves admin ai brief limits stylesheets from head not body', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard/ai-brief-limits')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'ai-brief-limits.css');
+    assertHeadContainsCss($html, 'form-modal.css');
+    assertNoBodyStylesheets($html);
+});
+
 it('serves admin ai usage stylesheets from head not body', function (): void {
     $admin = User::factory()->admin()->create();
 
