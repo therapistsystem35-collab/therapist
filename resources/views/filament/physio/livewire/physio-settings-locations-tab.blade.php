@@ -98,6 +98,14 @@
         pinMapsUrl(latitude, longitude) {
             return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(latitude + ',' + longitude);
         },
+        pinLabel(latitude, longitude) {
+            // Five decimals is about a metre; the full value is still what gets saved.
+            const round = (value) => {
+                const number = Number(value);
+                return Number.isFinite(number) ? number.toFixed(5) : String(value);
+            };
+            return round(latitude) + ', ' + round(longitude);
+        },
         draftHasPin() {
             return String(this.locationDraft.latitude || '') !== '' && String(this.locationDraft.longitude || '') !== '';
         },
