@@ -11,7 +11,9 @@
         locationFormModalOpen: false,
         locationFormSubmitting: false,
         editingLocationIdLocal: null,
-        locationDraft: { name: '', address: '', phone: '', maps_url: '', is_default: false },
+        locationDraft: { name: '', address: '', phone: '', maps_url: '', latitude: '', longitude: '', is_default: false },
+        pinCapture: { status: 'idle', latitude: '', longitude: '', accuracy: null, reason: '' },
+        pinCaptureToken: 0,
         locationRowsById: @js($locationRowsById),
         locationsCount: @js($locations->count()),
         locationFormExampleAddress: @js($locationFormExampleAddress),
@@ -41,6 +43,8 @@
                 address: '',
                 phone: '',
                 maps_url: '',
+                latitude: '',
+                longitude: '',
                 is_default: this.locationsCount === 0,
             };
         },
@@ -50,6 +54,8 @@
                 address: row.address || '',
                 phone: row.phone || '',
                 maps_url: row.maps_url || '',
+                latitude: row.latitude || '',
+                longitude: row.longitude || '',
                 is_default: !! row.is_default,
             };
         },
@@ -60,6 +66,7 @@
                 address: this.locationFormExampleAddress,
                 phone: this.locationFormExamplePhone,
             };
+            this.resetPinCapture();
             this.locationFormModalOpen = true;
         },
         openEditLocationById(locationId) {
@@ -69,6 +76,7 @@
             }
             this.editingLocationIdLocal = Number(row.id);
             this.locationDraft = this.mapRowToLocationDraft(row);
+            this.resetPinCapture();
             this.locationFormModalOpen = true;
         },
         closeLocationForm() {
@@ -78,12 +86,76 @@
             this.locationFormModalOpen = false;
             this.editingLocationIdLocal = null;
             this.locationDraft = this.defaultLocationDraft();
+            this.resetPinCapture();
             this.wire()?.call('resetLocationForm');
         },
         closeLocationFormFromServer() {
             this.locationFormModalOpen = false;
             this.editingLocationIdLocal = null;
             this.locationDraft = this.defaultLocationDraft();
+            this.resetPinCapture();
+        },
+        pinMapsUrl(latitude, longitude) {
+            return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(latitude + ',' + longitude);
+        },
+        draftHasPin() {
+            return String(this.locationDraft.latitude || '') !== '' && String(this.locationDraft.longitude || '') !== '';
+        },
+        resetPinCapture() {
+            // Bumping the token makes any in-flight capture land on nothing.
+            this.pinCaptureToken++;
+            this.pinCapture = { status: 'idle', latitude: '', longitude: '', accuracy: null, reason: '' };
+        },
+        captureCurrentLocation() {
+            if (this.pinCapture.status === 'locating') {
+                return;
+            }
+            if (typeof window.theralinkCaptureCoordinates !== 'function') {
+                this.pinCapture = { status: 'failed', latitude: '', longitude: '', accuracy: null, reason: 'unsupported' };
+                return;
+            }
+            const token = ++this.pinCaptureToken;
+            this.pinCapture = { status: 'locating', latitude: '', longitude: '', accuracy: null, reason: '' };
+            window.theralinkCaptureCoordinates()
+                .then((result) => {
+                    if (token !== this.pinCaptureToken) {
+                        return;
+                    }
+                    this.pinCapture = result && result.ok
+                        ? { status: 'confirm', latitude: result.latitude, longitude: result.longitude, accuracy: result.accuracy, reason: '' }
+                        : { status: 'failed', latitude: '', longitude: '', accuracy: null, reason: (result && result.reason) || 'unavailable' };
+                })
+                .catch(() => {
+                    if (token === this.pinCaptureToken) {
+                        this.pinCapture = { status: 'failed', latitude: '', longitude: '', accuracy: null, reason: 'unavailable' };
+                    }
+                });
+        },
+        acceptCapturedPin() {
+            if (this.pinCapture.status !== 'confirm') {
+                return;
+            }
+            this.locationDraft.latitude = this.pinCapture.latitude;
+            this.locationDraft.longitude = this.pinCapture.longitude;
+            this.resetPinCapture();
+        },
+        removeDraftPin() {
+            this.locationDraft.latitude = '';
+            this.locationDraft.longitude = '';
+            this.resetPinCapture();
+        },
+        pinCaptureFailureMessage() {
+            switch (this.pinCapture.reason) {
+                case 'denied':
+                    return 'Location access is turned off for this site. You can paste a Maps link instead.';
+                case 'timeout':
+                    return 'Finding your location took too long. Try again, or paste a Maps link instead.';
+                case 'insecure':
+                case 'unsupported':
+                    return 'This browser cannot share your location here. You can paste a Maps link instead.';
+                default:
+                    return 'Your location is not available on this device. You can paste a Maps link instead.';
+            }
         },
         submitLocationForm(formEl) {
             if (this.locationFormSubmitting || (formEl && ! formEl.reportValidity())) {

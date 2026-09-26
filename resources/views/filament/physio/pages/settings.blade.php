@@ -1,5 +1,6 @@
 <x-filament::page>
     @include('filament.physio.partials.modal-draft-js')
+    @include('filament.physio.partials.geolocate-js')
 
     @push('styles')
         <link href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}" rel="stylesheet">

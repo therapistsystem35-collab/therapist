@@ -62,6 +62,16 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser::class,
+            \App\Domains\Therapists\Support\GoogleMapsUrlParser::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver::class,
+            \App\Domains\Therapists\Support\ClinicLocationLinkResolver::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
         );

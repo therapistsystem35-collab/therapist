@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    'maps' => [
+        // Short link expansion is the application's only outbound call on a
+        // location save, so it is kept tight and configurable.
+        'short_link_timeout' => (int) env('MAPS_SHORT_LINK_TIMEOUT', 3),
+        'short_link_redirects' => (int) env('MAPS_SHORT_LINK_REDIRECTS', 3),
+    ],
+
     'twilio' => [
         'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
