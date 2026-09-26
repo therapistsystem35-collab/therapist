@@ -194,20 +194,22 @@
                         </div>
                     </section>
 
-                    <section class="physio-daily-briefing__section">
-                        <div class="physio-daily-briefing__section-head">
-                            <h3 class="physio-daily-briefing__section-title">Insight</h3>
-                            <a href="{{ $analysisUrl }}" class="physio-daily-briefing__link" wire:navigate>
-                                Analysis
-                            </a>
-                        </div>
-                        <p
-                            class="physio-daily-briefing__insight"
-                            x-data="physioBriefingTypewriter(@js($insightMessage), 480)"
-                            x-text="display"
-                            x-init="start()"
-                        >{{ $insightMessage }}</p>
-                    </section>
+                    @if (filled($insightMessage))
+                        <section class="physio-daily-briefing__section">
+                            <div class="physio-daily-briefing__section-head">
+                                <h3 class="physio-daily-briefing__section-title">Insight</h3>
+                                <a href="{{ $analysisUrl }}" class="physio-daily-briefing__link" wire:navigate>
+                                    Analysis
+                                </a>
+                            </div>
+                            <p
+                                class="physio-daily-briefing__insight"
+                                x-data="physioBriefingTypewriter(@js($insightMessage), 480)"
+                                x-text="display"
+                                x-init="start()"
+                            >{{ $insightMessage }}</p>
+                        </section>
+                    @endif
 
                     <section class="physio-daily-briefing__section">
                         <div class="physio-daily-briefing__section-head">
