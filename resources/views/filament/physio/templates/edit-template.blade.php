@@ -494,24 +494,63 @@
                                             @endif
                                         </div>
                                     @elseif ($bearsScale)
-                                        <div class="tpl-forms-scale" x-show="!patientView">
-                                            <label>
-                                                <span>Min</span>
-                                                <input type="number" wire:model.blur="newTemplate_fields.{{ $index }}.scale_min" @disabled($locked)>
-                                            </label>
-                                            <label>
-                                                <span>Max</span>
-                                                <input type="number" wire:model.blur="newTemplate_fields.{{ $index }}.scale_max" @disabled($locked)>
-                                            </label>
-                                            <label>
-                                                <span>Step</span>
-                                                <input type="number" min="1" wire:model.blur="newTemplate_fields.{{ $index }}.scale_step" @disabled($locked)>
-                                            </label>
-                                        </div>
-                                        <div class="tpl-forms-patient-control" x-show="patientView" x-cloak>
-                                            <span class="tpl-forms-scale-preview">
-                                                {{ (int) ($field['scale_min'] ?? 0) }} – {{ (int) ($field['scale_max'] ?? 10) }}
-                                            </span>
+                                        @php
+                                            $scaleMin = (int) ($field['scale_min'] ?? 0);
+                                            $scaleMax = (int) ($field['scale_max'] ?? 10);
+                                            $scaleStep = max(1, (int) ($field['scale_step'] ?? 1));
+                                            if ($scaleMax < $scaleMin) {
+                                                $scaleMax = $scaleMin;
+                                            }
+                                            $scaleTicks = [];
+                                            for ($tick = $scaleMin; $tick <= $scaleMax && count($scaleTicks) < 11; $tick += $scaleStep) {
+                                                $scaleTicks[] = $tick;
+                                            }
+                                            $scaleHasMore = ($scaleMin + ($scaleStep * 10)) < $scaleMax;
+                                        @endphp
+                                        <div class="tpl-forms-scale">
+                                            <div class="tpl-forms-scale__controls" x-show="!patientView">
+                                                <label class="tpl-forms-scale__field">
+                                                    <span>From</span>
+                                                    <input
+                                                        type="number"
+                                                        wire:model.blur="newTemplate_fields.{{ $index }}.scale_min"
+                                                        min="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MIN }}"
+                                                        max="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MAX }}"
+                                                        @disabled($locked)
+                                                    >
+                                                </label>
+                                                <label class="tpl-forms-scale__field">
+                                                    <span>To</span>
+                                                    <input
+                                                        type="number"
+                                                        wire:model.blur="newTemplate_fields.{{ $index }}.scale_max"
+                                                        min="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MIN }}"
+                                                        max="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MAX }}"
+                                                        @disabled($locked)
+                                                    >
+                                                </label>
+                                                <label class="tpl-forms-scale__field">
+                                                    <span>Step</span>
+                                                    <input
+                                                        type="number"
+                                                        wire:model.blur="newTemplate_fields.{{ $index }}.scale_step"
+                                                        min="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_STEP_MIN }}"
+                                                        max="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_STEP_MAX }}"
+                                                        @disabled($locked)
+                                                    >
+                                                </label>
+                                            </div>
+                                            <div class="tpl-forms-scale__track" role="presentation">
+                                                @foreach ($scaleTicks as $tick)
+                                                    <div class="tpl-forms-scale__tick">
+                                                        <span class="tpl-forms-scale__value">{{ $tick }}</span>
+                                                        <span class="tpl-forms-scale__dot" aria-hidden="true"></span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                            @if ($scaleHasMore)
+                                                <p class="tpl-forms-scale__more">Showing the first 11 points. Patients will still use {{ $scaleMin }}–{{ $scaleMax }}.</p>
+                                            @endif
                                         </div>
                                     @elseif ($fieldType === TemplateFieldType::Boolean)
                                         <div class="tpl-forms-patient-control">

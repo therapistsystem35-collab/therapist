@@ -448,9 +448,12 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
 }
 
 .tpl-fillout-scale-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
-    gap: 0.5rem;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.15rem;
 }
 
 .tpl-fillout-scale-btn {
@@ -590,8 +593,9 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
 
 .tpl-fillout-body .tpl-fillout-scale-grid {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.35rem;
+    overflow-x: auto;
 }
 
 .tpl-fillout-body .tpl-fillout-scale-btn {
@@ -655,7 +659,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-field + 
     }
 
     .tpl-fillout-scale-grid {
-        grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+        flex-wrap: nowrap;
         gap: 0.5rem;
     }
 
@@ -666,14 +670,10 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-field + 
 }
 
 @media (max-width: 480px) {
-    .tpl-fillout-scale-grid {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-
     .tpl-fillout-scale-btn {
         min-height: 2.75rem;
-        min-width: 0;
-        width: 100%;
+        min-width: 2.75rem;
+        flex: 0 0 auto;
     }
 }
 
