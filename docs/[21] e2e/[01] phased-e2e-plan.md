@@ -4,7 +4,7 @@
 
 **Constraint:** Laravel 12, PHP 8.2+, Pest 4, Filament v4, Livewire 3, custom Blade (patient/physio/admin). Feature tests already hit Livewire HTTP; E2E is for Alpine + CSS + click-paths those tests never see.
 
-**Out of scope for this plan:** rewriting Feature tests, introducing Dusk/Cypress, testing LogBull/Whish live, asserting PDF binary layout.
+**Out of scope for this plan:** rewriting Feature tests, introducing Dusk/Cypress, testing Whish live, asserting PDF binary layout.
 
 ---
 
@@ -203,7 +203,7 @@ Therapist hard-delete: E2E only the **blocked** path (guard message). Happy-path
 
 Billing table, settings (no real backup), notifications modal, system activity modal, contact inbox.
 
-Skip LogBull embedded UI and live payment providers.
+Skip retired observability UI and live payment providers.
 
 ---
 

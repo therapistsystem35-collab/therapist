@@ -7,6 +7,7 @@ namespace App\Domains\Appointments\Services;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 
@@ -21,6 +22,7 @@ final class ReconcileStuckReminderClaimsService
     public function __construct(
         private readonly AppointmentReminderRepository $repository,
         private readonly AuditLogService $auditLogService,
+        private readonly IAppointmentClock $clock,
     ) {}
 
     /**
@@ -48,7 +50,7 @@ final class ReconcileStuckReminderClaimsService
 
             $found++;
 
-            if ($this->repository->markSentIfCurrent($appointmentId, $claimToken)) {
+            if ($this->repository->markSentIfCurrent($appointmentId, $claimToken, $this->clock->storageNow())) {
                 $resolved++;
                 $this->auditLogService->log(
                     self::ACTION_RESOLVED_BY_SWEEP,

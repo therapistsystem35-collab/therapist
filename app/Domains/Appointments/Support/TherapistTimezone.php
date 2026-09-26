@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Support;
 
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -201,62 +202,55 @@ final class TherapistTimezone
         return $rows;
     }
 
+    // ─── Appointment display: instant math delegates to IAppointmentClock ────
+    // Labels read the stored snapshot zone (display only; scheduling follows
+    // the practice zone). Clock value and abbreviation share one instant.
+
     public static function instantFor(AppointmentSchedule $appointment): Carbon
     {
-        $zone = trim((string) ($appointment->timezone ?? '')) !== ''
-            ? (string) $appointment->timezone
-            : self::DEFAULT;
-
-        $date = $appointment->date instanceof DateTimeInterface
-            ? $appointment->date->format('Y-m-d')
-            : (string) $appointment->date;
-
-        return Carbon::parse($date.' '.substr((string) $appointment->time, 0, 8), $zone);
+        return Carbon::instance(self::clock()->displayStartAt($appointment));
     }
 
     public static function formatTime(AppointmentSchedule $appointment): string
     {
-        $clock = Carbon::parse(substr((string) $appointment->time, 0, 5))->format('g:i A');
-        $abbrev = self::abbreviationForAppointment($appointment);
+        $start = self::clock()->displayStartAt($appointment);
 
-        return $abbrev !== '' ? $clock.' '.$abbrev : $clock;
+        return self::withAbbreviation($start->format('g:i A'), $start->format('T'));
     }
 
     public static function formatClock24(AppointmentSchedule $appointment): string
     {
-        $clock = substr((string) $appointment->time, 0, 5);
-        $abbrev = self::abbreviationForAppointment($appointment);
+        $start = self::clock()->displayStartAt($appointment);
 
-        return $abbrev !== '' ? $clock.' '.$abbrev : $clock;
+        return self::withAbbreviation($start->format('H:i'), $start->format('T'));
     }
 
     public static function formatTimeRange(AppointmentSchedule $appointment): string
     {
-        $start = Carbon::parse(substr((string) $appointment->time, 0, 5));
-        $end = $start->copy()->addMinutes(max(1, (int) $appointment->duration));
-        $abbrev = self::abbreviationForAppointment($appointment);
-        $range = $start->format('H:i').'–'.$end->format('H:i');
+        $start = self::clock()->displayStartAt($appointment);
+        $end = $start->addMinutes(max(1, (int) $appointment->duration));
 
-        return $abbrev !== '' ? $range.' '.$abbrev : $range;
+        return self::withAbbreviation($start->format('H:i').'–'.$end->format('H:i'), $start->format('T'));
     }
 
     public static function caption(AppointmentSchedule $appointment): string
     {
-        $zone = trim((string) ($appointment->timezone ?? '')) !== ''
-            ? (string) $appointment->timezone
-            : self::DEFAULT;
-        $abbrev = self::abbreviationForAppointment($appointment);
-
-        return self::label($zone).' ('.$abbrev.')';
+        return self::clock()->labelFor($appointment);
     }
 
     public static function abbreviationForAppointment(AppointmentSchedule $appointment): string
     {
-        $zone = trim((string) ($appointment->timezone ?? '')) !== ''
-            ? (string) $appointment->timezone
-            : self::DEFAULT;
+        return self::clock()->displayStartAt($appointment)->format('T');
+    }
 
-        return self::abbreviation($zone, self::instantFor($appointment));
+    private static function clock(): IAppointmentClock
+    {
+        return app(IAppointmentClock::class);
+    }
+
+    private static function withAbbreviation(string $clock, string $abbreviation): string
+    {
+        return $abbreviation !== '' ? $clock.' '.$abbreviation : $clock;
     }
 
     private static function isPickerZone(string $iana): bool

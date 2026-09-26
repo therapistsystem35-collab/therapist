@@ -15,6 +15,7 @@ use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
@@ -31,6 +32,7 @@ use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
+use App\Domains\Therapists\Events\TherapistTimezoneChanged;
 use App\Domains\Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Users\Events\AdminUserCreated;
@@ -53,6 +55,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Scoped: its report-once memo resets per request / queued job.
+        $this->app->scoped(
+            \App\Domains\Appointments\Interface\Services\IAppointmentClock::class,
+            \App\Domains\Appointments\Services\AppointmentClock::class,
+        );
+
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
@@ -284,6 +292,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientLinkedToExistingTherapist::class, NotifyPatientTherapistLinkedListener::class);
         Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
         Event::listen(TherapistReminderTimingChanged::class, RearmUpcomingRemindersOnTimingChangedListener::class);
+        Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 

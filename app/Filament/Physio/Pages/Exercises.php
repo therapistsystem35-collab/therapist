@@ -7,10 +7,17 @@ namespace App\Filament\Physio\Pages;
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\PinExerciseAction;
+use App\Domains\Exercises\Actions\SetExerciseVisibilityAction;
+use App\Domains\Exercises\Actions\SetExerciseVisibilityForFilterAction;
+use App\Domains\Exercises\Actions\SetExerciseVisibilityForManyAction;
 use App\Domains\Exercises\Actions\UnpinExerciseAction;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\DTO\ExerciseVisibilityChangeData;
 use App\Domains\Exercises\DTO\ListExerciseLibraryData;
 use App\Domains\Exercises\DTO\PinExerciseData;
+use App\Domains\Exercises\DTO\SetExerciseVisibilityData;
+use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
+use App\Domains\Exercises\DTO\SetExerciseVisibilityForManyData;
 use App\Domains\Exercises\DTO\UnpinExerciseData;
 use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Exceptions\ExercisePinLimitExceededException;
@@ -27,10 +34,12 @@ use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Livewire\WithFileUploads;
 
 class Exercises extends Page
@@ -86,21 +95,28 @@ class Exercises extends Page
     /**
      * @var array{
      *     total: int,
+     *     active: int,
      *     defaultLibrary: int,
+     *     defaultActive: int,
      *     myCustom: int,
      *     myActive: int,
      *     myInactive: int,
-     *     pinnedCount: int,
      * }
      */
     public array $libraryStats = [
         'total' => 0,
+        'active' => 0,
         'defaultLibrary' => 0,
+        'defaultActive' => 0,
         'myCustom' => 0,
         'myActive' => 0,
         'myInactive' => 0,
-        'pinnedCount' => 0,
     ];
+
+    /**
+     * @var array<string, list<string>>
+     */
+    public array $targetMusclesByBodyArea = [];
 
     public function mount(): void
     {
@@ -114,6 +130,7 @@ class Exercises extends Page
             query: new ExerciseLibraryQueryData(
                 page: 1,
                 perPage: self::PER_PAGE,
+                activeStatus: ExerciseLibraryQueryData::PHYSIO_DEFAULT_ACTIVE_STATUS,
             ),
             therapistUserId: $therapistUserId,
             includeStats: true,
@@ -121,14 +138,8 @@ class Exercises extends Page
 
         $this->libraryRows = $result['data'];
         $this->libraryMeta = $result['meta'];
-        $this->libraryStats = $result['stats'] ?? [
-            'total' => 0,
-            'defaultLibrary' => 0,
-            'myCustom' => 0,
-            'myActive' => 0,
-            'myInactive' => 0,
-            'pinnedCount' => 0,
-        ];
+        $this->libraryStats = $result['stats'] ?? $this->libraryStats;
+        $this->targetMusclesByBodyArea = $result['filterOptions']['target_muscles_by_body_area'] ?? [];
     }
 
     public function getTitle(): string
@@ -242,6 +253,117 @@ class Exercises extends Page
         return $this->updatePhysioExercise($id, $payload);
     }
 
+    /**
+     * Per-card Activate / Deactivate. Custom exercises write their own is_active;
+     * default exercises write this therapist's visibility, never the shared row.
+     *
+     * @return array{ok: bool, change?: array<string, int|bool>, error?: string}
+     */
+    public function setExerciseActive(int $exerciseId, bool $isActive): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('setExerciseActive', 60, 60)) {
+            return $this->visibilityError('Too many requests. Please wait a moment and try again.');
+        }
+
+        return $this->runVisibilityWrite(fn (): ExerciseVisibilityChangeData => app(SetExerciseVisibilityAction::class)->execute(
+            new SetExerciseVisibilityData((int) auth()->id(), $exerciseId, $isActive),
+        ));
+    }
+
+    /**
+     * @param  list<int|string>  $exerciseIds
+     * @return array{ok: bool, change?: array<string, int|bool>, error?: string}
+     */
+    public function setSelectedExercisesActive(array $exerciseIds, bool $isActive): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('setSelectedExercisesActive', 20, 60)) {
+            return $this->visibilityError('Too many requests. Please wait a moment and try again.');
+        }
+
+        $ids = array_values(array_map('intval', array_filter($exerciseIds, 'is_numeric')));
+
+        return $this->runVisibilityWrite(fn (): ExerciseVisibilityChangeData => app(SetExerciseVisibilityForManyAction::class)->execute(
+            new SetExerciseVisibilityForManyData((int) auth()->id(), $ids, $isActive),
+        ), notify: true, isActive: $isActive);
+    }
+
+    /**
+     * Exact counts for the "all matching filters" confirmation modal.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{ok: bool, change?: array<string, int|bool>, error?: string}
+     */
+    public function previewFilteredExercisesActive(array $filters, bool $isActive): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('previewFilteredExercisesActive', 60, 60)) {
+            return $this->visibilityError('Too many requests. Please wait a moment and try again.');
+        }
+
+        $change = app(SetExerciseVisibilityForFilterAction::class)->preview(
+            (int) auth()->id(),
+            ExerciseLibraryQueryData::fromPhysioInput($filters),
+            $isActive,
+        );
+
+        return ['ok' => true, 'change' => $change->toArray()];
+    }
+
+    /**
+     * Applies to every exercise matching the filters, not only cards on screen.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{ok: bool, change?: array<string, int|bool>, error?: string}
+     */
+    public function setFilteredExercisesActive(array $filters, bool $isActive): array
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('setFilteredExercisesActive', 10, 60)) {
+            return $this->visibilityError('Too many requests. Please wait a moment and try again.');
+        }
+
+        return $this->runVisibilityWrite(fn (): ExerciseVisibilityChangeData => app(SetExerciseVisibilityForFilterAction::class)->execute(
+            new SetExerciseVisibilityForFilterData((int) auth()->id(), ExerciseLibraryQueryData::fromPhysioInput($filters), $isActive),
+        ), notify: true, isActive: $isActive);
+    }
+
+    /**
+     * @param  \Closure(): ExerciseVisibilityChangeData  $write
+     * @return array{ok: bool, change?: array<string, int|bool>, error?: string}
+     */
+    private function runVisibilityWrite(\Closure $write, bool $notify = false, bool $isActive = true): array
+    {
+        try {
+            $change = $write();
+        } catch (AuthorizationException|InvalidArgumentException $exception) {
+            return $this->visibilityError($exception->getMessage());
+        }
+
+        if ($notify) {
+            $count = $change->total();
+            $noun = $count === 1 ? 'exercise' : 'exercises';
+            $this->notifySuccess(number_format($count).' '.$noun.' '.($isActive ? 'activated.' : 'deactivated.'));
+        }
+
+        return ['ok' => true, 'change' => $change->toArray()];
+    }
+
+    /**
+     * @return array{ok: false, error: string}
+     */
+    private function visibilityError(string $message): array
+    {
+        $this->notifyError($message);
+
+        return ['ok' => false, 'error' => $message];
+    }
+
     public function notifyClientError(string $message): void
     {
         $this->notifyError($message);
@@ -311,13 +433,13 @@ class Exercises extends Page
             return;
         }
 
-        $this->libraryStats = app(ExerciseRepository::class)->physioLibraryStats($therapistUserId);
+        $pinnedCount = ExercisePinOrder::countForTherapist($therapistUserId);
 
         $this->dispatch(
             'exercise-pin-toggled',
             exerciseId: $exerciseId,
             isPinned: ! $wasPinned,
-            pinnedCount: (int) ($this->libraryStats['pinnedCount'] ?? 0),
+            pinnedCount: $pinnedCount,
         );
     }
 }

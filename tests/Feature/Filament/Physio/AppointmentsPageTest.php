@@ -6,6 +6,7 @@ use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Injuries\Models\Injury;
@@ -115,6 +116,28 @@ function apptPageCalendarEventIds(Appointments $page, string $rangeStart, string
         ->map(static fn (mixed $id): int => (int) $id)
         ->values()
         ->all();
+}
+
+/**
+ * @return array{0: User, 1: TherapistProfile, 2: Patient}
+ */
+function apptPageZonedPractice(string $zone): array
+{
+    [$user, $therapist] = apptPageMakeTherapist();
+    $therapist->update(['timezone' => $zone]);
+
+    return [$user, $therapist->fresh(), apptPageMakePatient($therapist)];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $events
+ * @return array<string, mixed>
+ */
+function apptPageEventFor(array $events, AppointmentSchedule $appointment): array
+{
+    return collect($events)->firstOrFail(
+        fn (array $event): bool => (int) $event['extendedProps']['appointment_id'] === $appointment->id,
+    );
 }
 
 beforeEach(function (): void {
@@ -511,5 +534,113 @@ describe('calendar drag and resize', function (): void {
 
         $appt->refresh();
         expect($appt->duration)->toBe(60);
+    });
+});
+
+describe('calendar wall clocks (timezone)', function (): void {
+    it('emits offset-less stored wall clocks with the label read from the same instant', function (): void {
+        [$user, $therapist, $patient] = apptPageZonedPractice('Africa/Freetown');
+        $freetownRow = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05', 'time' => '09:00:00', 'duration' => 45, 'timezone' => 'Africa/Freetown',
+        ]);
+        $beirutRow = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05', 'time' => '11:00:00', 'duration' => 45, 'timezone' => 'Asia/Beirut',
+        ]);
+
+        actingAs($user);
+        $events = apptPageCalendarEvents(Livewire::test(Appointments::class)->instance(), '2026-07-05', '2026-07-06');
+
+        $freetown = apptPageEventFor($events, $freetownRow);
+        $beirut = apptPageEventFor($events, $beirutRow);
+
+        expect($freetown['start'])->toBe('2026-07-05T09:00:00')
+            ->and($freetown['end'])->toBe('2026-07-05T09:45:00')
+            ->and($freetown['extendedProps']['detail']['timeLabel'])->toBe('9:00 AM GMT')
+            ->and($freetown['extendedProps']['detail']['timezoneAbbreviation'])->toBe('GMT')
+            ->and($freetown['extendedProps']['detail']['timezoneMismatchNote'])->toBeNull()
+            ->and($beirut['start'])->toBe('2026-07-05T11:00:00')
+            ->and($beirut['extendedProps']['detail']['timeLabel'])->toBe('11:00 AM EEST')
+            ->and($beirut['extendedProps']['detail']['timezoneAbbreviation'])->toBe('EEST')
+            ->and($beirut['extendedProps']['detail']['timezoneMismatchNote'])->toBe('Booked in Beirut Time — your practice is now set to Freetown.');
+    });
+
+    it('clips an overnight event at the wall-clock end of its own day', function (): void {
+        [$user, $therapist, $patient] = apptPageZonedPractice('America/Toronto');
+        $row = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05', 'time' => '23:30:00', 'duration' => 60, 'timezone' => 'America/Toronto',
+        ]);
+
+        actingAs($user);
+        $event = apptPageEventFor(
+            apptPageCalendarEvents(Livewire::test(Appointments::class)->instance(), '2026-07-05', '2026-07-06'),
+            $row,
+        );
+
+        expect($event['start'])->toBe('2026-07-05T23:30:00')
+            ->and($event['end'])->toBe('2026-07-05T23:59:59')
+            ->and($event['extendedProps']['continues_next_day'])->toBeTrue();
+    });
+
+    it('serves the practice-zone now for the now-indicator', function (): void {
+        Carbon::setTestNow(Carbon::create(2026, 7, 22, 22, 30, 0, 'UTC'));
+        [$user] = apptPageZonedPractice('America/Toronto');
+
+        actingAs($user);
+        $component = Livewire::test(Appointments::class);
+
+        expect($component->instance()->getCalendarNow())->toBe('2026-07-22T18:30:00');
+        $component->assertSeeHtml('"now":"2026-07-22T18:30:00"');
+    });
+
+    it('persists a drag as the stored wall clock, keeping the label; auto-close follows the practice zone', function (): void {
+        Queue::fake();
+        [$user, $therapist, $patient] = apptPageZonedPractice('Africa/Freetown');
+        $freetownRow = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05', 'time' => '10:00:00', 'duration' => 45, 'timezone' => 'Africa/Freetown',
+        ]);
+        $beirutRow = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-06', 'time' => '10:00:00', 'duration' => 45, 'timezone' => 'Asia/Beirut',
+        ]);
+
+        actingAs($user);
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $freetownRow->id, '2026-07-05', '12:00')
+            ->assertReturned(true)
+            ->call('rescheduleFromCalendar', $beirutRow->id, '2026-07-06', '12:00')
+            ->assertReturned(true);
+
+        $freetownFresh = $freetownRow->fresh();
+        $beirutFresh = $beirutRow->fresh();
+
+        expect(substr((string) $freetownFresh->time, 0, 5))->toBe('12:00')
+            ->and($freetownFresh->timezone)->toBe('Africa/Freetown')
+            ->and(substr((string) $beirutFresh->time, 0, 5))->toBe('12:00')
+            ->and($beirutFresh->timezone)->toBe('Asia/Beirut');
+
+        Queue::assertPushed(CloseAppointmentAtEndTimeJob::class, fn ($job): bool => $job->jobId === $freetownFresh->close_job_id
+            && Carbon::instance($job->delay)->utc()->toDateTimeString() === '2026-07-05 12:45:00');
+        Queue::assertPushed(CloseAppointmentAtEndTimeJob::class, fn ($job): bool => $job->jobId === $beirutFresh->close_job_id
+            && Carbon::instance($job->delay)->utc()->toDateTimeString() === '2026-07-06 12:45:00');
+    });
+
+    it('persists a resize against the practice zone end instant', function (): void {
+        Queue::fake();
+        [$user, $therapist, $patient] = apptPageZonedPractice('Africa/Freetown');
+        $row = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05', 'time' => '10:00:00', 'duration' => 45, 'timezone' => 'Africa/Freetown',
+        ]);
+
+        actingAs($user);
+        Livewire::test(Appointments::class)
+            ->call('resizeFromCalendar', $row->id, '2026-07-05', '10:00', 60)
+            ->assertReturned(true);
+
+        $fresh = $row->fresh();
+        expect($fresh->duration)->toBe(60)
+            ->and(substr((string) $fresh->time, 0, 5))->toBe('10:00')
+            ->and($fresh->timezone)->toBe('Africa/Freetown');
+
+        Queue::assertPushed(CloseAppointmentAtEndTimeJob::class, fn ($job): bool => $job->jobId === $fresh->close_job_id
+            && Carbon::instance($job->delay)->utc()->toDateTimeString() === '2026-07-05 11:00:00');
     });
 });

@@ -97,6 +97,14 @@ class Exercise extends Model
         return $this->hasMany(TherapistExercisePin::class, 'exercise_id');
     }
 
+    /**
+     * @return HasMany<TherapistExerciseVisibility, $this>
+     */
+    public function visibilityOverrides(): HasMany
+    {
+        return $this->hasMany(TherapistExerciseVisibility::class, 'exercise_id');
+    }
+
     public function sessions(): BelongsToMany
     {
         return $this->belongsToMany(

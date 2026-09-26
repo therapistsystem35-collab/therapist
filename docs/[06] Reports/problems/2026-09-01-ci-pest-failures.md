@@ -5,7 +5,7 @@
 **Duration:** 846.37s (~14.1 min)  
 **Exit code:** 2
 
-**Context:** Full suite on `ubuntu-latest` / PHP 8.4 against Postgres 15 (`theralink_test`). Workflow copies `.env.example` then runs Pest. No Redis or LogBull services are provisioned in CI.
+**Context:** Full suite on `ubuntu-latest` / PHP 8.4 against Postgres 15 (`theralink_test`). Workflow copies `.env.example` then runs Pest. No Redis or retired observability services are provisioned in CI.
 
 **Fix session:** Failures were diagnosed and patched the same day. Targeted Docker re-runs of the affected files passed after the changes below.
 
@@ -27,28 +27,28 @@
 
 ## Failures (11)
 
-### 1. LogBull channel tap never attached in CI (1) — **RESOLVED**
+### 1. retired observability channel tap never attached in CI (1) — **RESOLVED**
 
-**File:** `tests/Unit/Core/Logging/LogBullRedactionProcessorTest.php`  
-**Test:** `it applies redaction and level filtering to the runtime LogBull channel`
+**File:** `tests/Unit/Core/Logging/RetiredObservabilityRedactionProcessorTest.php`  
+**Test:** `it applies redaction and level filtering to the runtime logging channel`
 
 **Error:**
 
 ```
-Failed asserting that an array contains 'App\Core\Logging\LogBullRedactionProcessor'.
+Failed asserting that an array contains 'App\Core\Logging\loggingRedactionProcessor'.
 ```
 
-at `tests/Unit/Core/Logging/LogBullRedactionProcessorTest.php:55`.
+at `tests/Unit/Core/Logging/RetiredObservabilityRedactionProcessorTest.php:55`.
 
-**Cause:** `.env.example` ships `LOGBULL_PROJECT_ID=` (empty). PHPUnit does **not** override an already-set env var, so `phpunit.xml`’s `theralink-test` value never wins in CI or Docker Compose.
+**Cause:** `.env.example` ships `RETIRED_OBSERVABILITY_ENV=` (empty). PHPUnit does **not** override an already-set env var, so `phpunit.xml`’s `theralink-test` value never wins in CI or Docker Compose.
 
-`LogBull\Handlers\LaravelHandler` throws when `project_id` or `host` is blank. Laravel’s `LogManager::get()` catches that and silently swaps in the **emergency file logger**. Channel taps (`TapLogBullChannel` → `LogBullRedactionProcessor` + `FilterHandler`) never run.
+`logging\Handlers\LaravelHandler` throws when `project_id` or `host` is blank. Laravel’s `LogManager::get()` catches that and silently swaps in the **emergency file logger**. Channel taps (`TaploggingChannel` → `loggingRedactionProcessor` + `FilterHandler`) never run.
 
 **Fix applied:**
 
-- New factory `app/Core/Logging/MakeLogBullLogger.php` is the `logbull` channel `via`. Blank config yields a Monolog logger with `NullHandler` so taps still attach. Configured LogBull still delegates to `LaravelHandler`.
+- New factory `app/Core/Logging/MakeloggingLogger.php` is the `logging` channel `via`. Blank config yields a Monolog logger with `NullHandler` so taps still attach. Configured retired observability still delegated to `LaravelHandler`.
 - `TapRedactingLogChannel::monolog()` unwraps nested `Illuminate\Log\Logger` wrappers before pushing the processor.
-- Regression test: `it still taps redaction when LogBull is unconfigured`.
+- Regression test: `it still taps redaction when logging is unconfigured`.
 
 ---
 
@@ -197,13 +197,13 @@ Markup itself was already correct: `resources/views/partials/public-nav.blade.ph
 
 | Area | Path |
 |------|------|
-| LogBull factory | `app/Core/Logging/MakeLogBullLogger.php` |
-| LogBull taps | `app/Core/Logging/TapLogBullChannel.php`, `app/Core/Logging/TapRedactingLogChannel.php` |
-| Logging config | `config/logging.php` (`via` → `MakeLogBullLogger`) |
+| retired observability factory | `app/Core/Logging/MakeloggingLogger.php` |
+| retired observability taps | `app/Core/Logging/TaploggingChannel.php`, `app/Core/Logging/TapRedactingLogChannel.php` |
+| Logging config | `config/logging.php` (`via` → `MakeloggingLogger`) |
 | Appointments | `app/Domains/Appointments/Services/AppointmentService.php` (unchanged), `app/Domains/Appointments/Repositories/AppointmentRepository.php`, `app/Filament/Physio/Support/AppointmentDetailPayload.php` |
 | Case PDF | `resources/views/exports/case-report.blade.php` |
 | Session PDF | `resources/views/exports/patient-session-report.blade.php` |
-| Tests | `tests/Unit/Core/Logging/LogBullRedactionProcessorTest.php`, `tests/Unit/Domains/Appointments/Services/AppointmentServiceTest.php`, `tests/Feature/Domains/PatientPortal/GuardianPortalAccessTransferTest.php`, `tests/Feature/Filament/Physio/AppointmentsPageTest.php`, `tests/Feature/Filament/Physio/PatientsListPageTest.php`, `tests/Feature/Public/PublicPagesI18nTest.php` |
+| Tests | `tests/Unit/Core/Logging/RetiredObservabilityRedactionProcessorTest.php`, `tests/Unit/Domains/Appointments/Services/AppointmentServiceTest.php`, `tests/Feature/Domains/PatientPortal/GuardianPortalAccessTransferTest.php`, `tests/Feature/Filament/Physio/AppointmentsPageTest.php`, `tests/Feature/Filament/Physio/PatientsListPageTest.php`, `tests/Feature/Public/PublicPagesI18nTest.php` |
 
 ---
 
@@ -211,7 +211,7 @@ Markup itself was already correct: `resources/views/partials/public-nav.blade.ph
 
 | Factor | GitHub Actions | Local Compose |
 |--------|----------------|---------------|
-| `LOGBULL_PROJECT_ID` | Empty from `.env.example`; phpunit.xml does not override | Empty from `docker-compose.local.yml` unless `.env` sets it |
+| `RETIRED_OBSERVABILITY_ENV` | Empty from `.env.example`; phpunit.xml does not override | Empty from `docker-compose.local.yml` unless `.env` sets it |
 | Redis | Not a workflow service; `REDIS_HOST=redis` does not resolve | `therapist-system-redis-1` healthy |
 | “Today” | 2026-09-01 (hard-coded appointment dates in the past) | Same calendar date unless `Carbon::setTestNow()` |
 

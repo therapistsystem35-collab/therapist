@@ -18,7 +18,7 @@
 | Full Unit+Feature suite | **2205 passed**, 3 skipped, **1 pre-existing fail** (unrelated to Phase 0) |
 
 **Pre-existing fail (not introduced by Phase 0):**  
-`ActivationScaffoldingTest` → `NotificationDispatcher` → “it swallows MessageDeliveryException and logs …” — LogBull/`assertLogged` context matcher (`tests/Pest.php:213`). No Filament fat-page or Admin Patients code was changed for that path. Track outside this plan; do not block Phase 1 on it.
+`ActivationScaffoldingTest` → `NotificationDispatcher` → “it swallows MessageDeliveryException and logs …” — logging/`assertLogged` context matcher (`tests/Pest.php:213`). No Filament fat-page or Admin Patients code was changed for that path. Track outside this plan; do not block Phase 1 on it.
 
 ---
 

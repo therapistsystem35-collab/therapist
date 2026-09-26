@@ -11,7 +11,7 @@
 
 ## Executive summary
 
-TheraLink has a **real DDD backend** (Actions, DTOs, Services, concrete repositories, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, **cross-domain command coupling**, and **fat-page extraction (Phases 0–24)** are cleaned. Portal + Exercise detail Eloquent is cleared. Remaining drain is mainly **optional composed Filament LOC**, **ValueObjects absence**, and a few security mismatches vs rule text.
+TheraLink has a **real DDD backend** (Actions, DTOs, Services, concrete repositories, custom RBAC, clinical encryption). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, **cross-domain command coupling**, and **fat-page extraction (Phases 0–24)** are cleaned. Portal + Exercise detail Eloquent is cleared. Remaining drain is mainly **optional composed Filament LOC**, **ValueObjects absence**, and a few security mismatches vs rule text.
 
 | Area | Verdict |
 |------|---------|
@@ -46,7 +46,7 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, concrete reposito
 | PDF / Excel | DomPDF, Maatwebsite Excel |
 | Queue / Redis | predis |
 | WhatsApp | Twilio SDK |
-| Observability | LogBull + `UncaughtExceptionReporter` |
+| Observability | logging + `UncaughtExceptionReporter` |
 | UI kits in tree | laralcn (sidebar shells), SurveyJS (clinical); ✅ blatui package eliminated |
 
 **Composer identity:** ✅ `name: theralink/theralink`
@@ -91,7 +91,7 @@ User input → Filament Page / Livewire (validate + authorize)
 - 18 domains under `app/Domains/` with Actions (**106**), DTOs, Services (**81**), concrete repositories (**51**; polymorphic interfaces only where needed).
 - ✅ Custom RBAC aligned with rules (`UserRole`, panel middleware, `Gate::policy()` — **26** registrations).
 - Clinical encryption present on many Patient / Injury / FormAnswer / session note fields.
-- LogBull uncaught exception reporting wired in `bootstrap/app.php`.
+- logging uncaught exception reporting wired in `bootstrap/app.php`.
 - ✅ Pattern A (`x-form-modal` + `form-modal.css`) dominant (forms Phases 0–8).
 - ✅ `DTO/` folder only (no `DTOs/`); domain validation bags named `*Rules`.
 - ✅ Architecture Pest: `tests/Unit/Architecture/DomainStructureGuardTest.php` (+ cross-domain import guard; category-E allowlist **65/65**).
@@ -254,7 +254,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 
 - Host-local `.env.production` risk if present outside secret store.
 - ✅ CSP middleware + nonce bootstrap.
-- ✅ Log redaction / LogBull path.
+- ✅ Log redaction / logging path.
 
 ---
 

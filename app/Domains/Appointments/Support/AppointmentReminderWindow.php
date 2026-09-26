@@ -6,6 +6,7 @@ namespace App\Domains\Appointments\Support;
 
 use App\Domains\Therapists\Enums\ReminderMode;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 
 /**
  * Compares whether two appointment starts belong to the same reminder suppression window.
@@ -16,8 +17,8 @@ final class AppointmentReminderWindow
 {
     public static function sameWindow(
         ReminderMode $mode,
-        Carbon $originalStart,
-        Carbon $newStart,
+        CarbonInterface $originalStart,
+        CarbonInterface $newStart,
         string $reminderTimeHms,
         string $timezone,
     ): bool {
@@ -31,11 +32,11 @@ final class AppointmentReminderWindow
     }
 
     public static function fixedTimeBatchAnchorKey(
-        Carbon $startAt,
+        CarbonInterface $startAt,
         string $reminderTimeHms,
         string $timezone,
     ): string {
-        $startAt = $startAt->copy()->timezone($timezone);
+        $startAt = Carbon::instance($startAt)->timezone($timezone);
         $time = trim($reminderTimeHms);
 
         $candidate = Carbon::parse($startAt->toDateString().' '.$time, $timezone);

@@ -19,6 +19,7 @@ use App\Domains\Sessions\Services\SessionService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
+use App\Filament\Physio\Patients\Concerns\GuardsAssignableExercise;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,6 +32,7 @@ use Livewire\WithFileUploads;
 final class SessionExerciseLogModal extends Component
 {
     use AuthorizesPhysioPatientAccess;
+    use GuardsAssignableExercise;
     use GuardsClosedPhysioCase;
     use HandlesPhysioExerciseWrite;
     use ManagesPhysioExerciseCreateForm;
@@ -307,6 +309,12 @@ final class SessionExerciseLogModal extends Component
         $this->validate(
             SessionFormRules::exerciseFormRules('exerciseForm'),
             SessionFormRules::exerciseFormMessages('exerciseForm'),
+        );
+
+        $this->assertAssignable(
+            $this->therapistUserId(),
+            (int) $this->exerciseForm_exercise_id,
+            'exerciseForm_exercise_id',
         );
 
         $data = new AddExerciseToSessionData(

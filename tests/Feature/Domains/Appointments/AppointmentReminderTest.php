@@ -51,7 +51,9 @@ afterEach(function (): void {
     Carbon::setTestNow();
 });
 
-it('arms a matching delayed reminder for a linked appointment more than 24 hours away', function (): void {
+it('arms a matching delayed reminder for a linked appointment more than 24 hours away', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
 
@@ -69,12 +71,14 @@ it('arms a matching delayed reminder for a linked appointment more than 24 hours
     });
 
     expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(1);
-});
+})->with('engine zones');
 
-it('arms at now plus 10 minutes when created less than 24 hours away', function (): void {
+it('arms at now plus 10 minutes when created less than 24 hours away', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
-    $expectedSendAt = now()->copy()->addMinutes(10);
+    $expectedSendAt = reminderNow()->addMinutes(10);
 
     $appointment = app(AppointmentService::class)->create(
         reminderCreateData($therapist, $patient, '2026-07-23', '09:59:00'),
@@ -85,7 +89,7 @@ it('arms at now plus 10 minutes when created less than 24 hours away', function 
         return $job->appointmentId === $appointment->id
             && $job->delay?->format('Y-m-d H:i:s') === $expectedSendAt->format('Y-m-d H:i:s');
     });
-});
+})->with('engine zones');
 
 it('never arms or audits reminder work for a walk-in appointment', function (): void {
     [$therapist] = reminderTherapist();
@@ -100,7 +104,9 @@ it('never arms or audits reminder work for a walk-in appointment', function (): 
     expect(AuditLog::query()->where('action', 'like', 'reminder.%')->count())->toBe(0);
 });
 
-it('invalidates the old token and re-arms after a date or time reschedule', function (): void {
+it('invalidates the old token and re-arms after a date or time reschedule', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $oldToken = (string) Str::uuid();
@@ -128,9 +134,11 @@ it('invalidates the old token and re-arms after a date or time reschedule', func
 
     Queue::assertPushed(SendAppointmentReminderJob::class, fn (SendAppointmentReminderJob $job): bool => $job->appointmentId === $appointment->id && $job->jobId === $fresh->reminder_job_id
     );
-});
+})->with('engine zones');
 
-it('suppresses a same-day time nudge after the reminder was sent', function (): void {
+it('suppresses a same-day time nudge after the reminder was sent', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $token = (string) Str::uuid();
@@ -169,9 +177,11 @@ it('suppresses a same-day time nudge after the reminder was sent', function (): 
         ]);
 
     Queue::assertNotPushed(SendAppointmentReminderJob::class);
-});
+})->with('engine zones');
 
-it('re-arms a same-day time nudge when no reminder was sent yet', function (): void {
+it('re-arms a same-day time nudge when no reminder was sent yet', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $oldToken = (string) Str::uuid();
@@ -200,7 +210,7 @@ it('re-arms a same-day time nudge when no reminder was sent yet', function (): v
 
     Queue::assertPushed(SendAppointmentReminderJob::class);
     expect(AuditLog::query()->where('action', 'reminder.resend_suppressed_same_window')->count())->toBe(0);
-});
+})->with('engine zones');
 
 it('invalidates pending reminder work on complete cancel no-show and delete', function (): void {
     [$therapist] = reminderTherapist();
@@ -223,7 +233,9 @@ it('invalidates pending reminder work on complete cancel no-show and delete', fu
         ->and(AppointmentSchedule::query()->find($deleted->id))->toBeNull();
 });
 
-it('re-arms an eligible restored appointment but not an already-sent unchanged slot', function (): void {
+it('re-arms an eligible restored appointment but not an already-sent unchanged slot', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $service = app(AppointmentService::class);
@@ -245,7 +257,7 @@ it('re-arms an eligible restored appointment but not an already-sent unchanged s
     expect($unsent->fresh()->reminder_job_id)->not->toBeNull()
         ->and($sent->fresh()->reminder_job_id)->toBeNull();
     Queue::assertPushed(SendAppointmentReminderJob::class, 1);
-});
+})->with('engine zones');
 
 it('resolves the guardian from this exact patient relationship', function (): void {
     [$therapistA] = reminderTherapist('Maya', 'Haddad');
@@ -640,7 +652,9 @@ it('can succeed after a transient released attempt without a final failure audit
         ->and(AuditLog::query()->where('action', 'reminder.failed_final')->count())->toBe(0);
 });
 
-it('keeps relative-mode arming at start minus 24 hours even when reminder_time is stored', function (): void {
+it('keeps relative-mode arming at start minus 24 hours even when reminder_time is stored', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist, $profile] = reminderTherapist();
     $profile->forceFill([
         'reminder_mode' => ReminderMode::Relative,
@@ -658,9 +672,11 @@ it('keeps relative-mode arming at start minus 24 hours even when reminder_time i
         return $job->appointmentId === $appointment->id
             && $job->delay?->format('Y-m-d H:i:s') === '2026-07-23 14:30:00';
     });
-});
+})->with('engine zones');
 
-it('does not arm a delayed job for a future-dated fixed-time appointment', function (): void {
+it('does not arm a delayed job for a future-dated fixed-time appointment', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist, $profile] = reminderTherapist();
     $profile->forceFill([
         'reminder_mode' => ReminderMode::FixedTime,
@@ -679,16 +695,18 @@ it('does not arm a delayed job for a future-dated fixed-time appointment', funct
     expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
-});
+})->with('engine zones');
 
-it('arms an immediate fixed-time fallback for a same-day future slot after the cutoff', function (): void {
+it('arms an immediate fixed-time fallback for a same-day future slot after the cutoff', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist, $profile] = reminderTherapist();
     $profile->forceFill([
         'reminder_mode' => ReminderMode::FixedTime,
         'reminder_time' => '09:00:00',
     ])->save();
     $patient = reminderPatient($therapist);
-    $expectedSendAt = now()->copy()->addMinutes(10);
+    $expectedSendAt = reminderNow()->addMinutes(10);
 
     $appointment = app(AppointmentService::class)->create(
         reminderCreateData($therapist, $patient, '2026-07-22', '15:00:00'),
@@ -708,12 +726,12 @@ it('arms an immediate fixed-time fallback for a same-day future slot after the c
     expect($fallback->new_values['appointment_id'] ?? null)->toBe($appointment->id)
         ->and($fallback->new_values['trigger'] ?? null)->toBe('create')
         ->and($fallback->new_values['remind_at'] ?? null)->toBe($expectedSendAt->toIso8601String())
-        ->and($fallback->new_values['appointment_start'] ?? null)->toBe('2026-07-22T15:00:00+03:00')
+        ->and($fallback->new_values['appointment_start'] ?? null)->toBe(Carbon::create(2026, 7, 22, 15, 0, 0, $zone)->toIso8601String())
         ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_passed')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_too_soon')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
-});
+})->with('engine zones');
 
 it('rejects settings save for fixed_time without a reminder time and never invokes the action', function (): void {
     [$therapist, $profile] = reminderTherapist();
@@ -732,7 +750,9 @@ it('rejects settings save for fixed_time without a reminder time and never invok
     Queue::assertNotPushed(SendAppointmentReminderJob::class);
 });
 
-it('rearms only this therapists future unsent non-walk-in scheduled appointments on timing save', function (): void {
+it('rearms only this therapists future unsent non-walk-in scheduled appointments on timing save', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist, $profile] = reminderTherapist();
     [$otherTherapist] = reminderTherapist('Karim', 'Nassar');
     $patient = reminderPatient($therapist);
@@ -829,9 +849,11 @@ it('rearms only this therapists future unsent non-walk-in scheduled appointments
         ->and($profile->fresh()->reminder_mode)->toBe(ReminderMode::FixedTime);
 
     expect(AuditLog::query()->where('action', 'reminder.armed')->where('new_values->trigger', 'settings_rearm')->count())->toBe(0);
-});
+})->with('engine zones');
 
-it('does not touch already-sent reminder columns when the therapist flips modes', function (): void {
+it('does not touch already-sent reminder columns when the therapist flips modes', function (string $zone): void {
+    reminderUseZone($zone);
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $token = (string) Str::uuid();
@@ -851,7 +873,7 @@ it('does not touch already-sent reminder columns when the therapist flips modes'
     $fresh = $appointment->fresh();
     expect($fresh->reminder_job_id)->toBe($token)
         ->and($fresh->reminder_sent_at?->equalTo($sentAt))->toBeTrue();
-});
+})->with('engine zones');
 
 it('registers global appointment-reminders rate limiting on the send job', function (): void {
     $job = new SendAppointmentReminderJob(1, (string) Str::uuid());

@@ -69,8 +69,8 @@ it('lists physio exercise library rows scoped to therapist and requires therapis
         includeStats: true,
     ));
 
-    expect($payload)->toHaveKeys(['data', 'meta', 'stats'])
-        ->and($payload)->not->toHaveKey('filterOptions')
+    expect($payload)->toHaveKeys(['data', 'meta', 'stats', 'filterOptions'])
+        ->and($payload['filterOptions'])->toHaveKey('target_muscles_by_body_area')
         ->and(collect($payload['data'])->pluck('name')->all())->toContain('Physio Own Row');
 
     foreach ($payload['data'] as $row) {

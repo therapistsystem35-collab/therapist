@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Support;
 
 use App\Domains\Therapists\Enums\ReminderMode;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Computes when a WhatsApp appointment reminder job should run for a given start time.
  *
  * Relative and fixed-time modes share the same instant ladder once fixed-time window
  * gating (current vs future batch window) has already been applied by the caller.
+ *
+ * Pure instant math: callers pass zoned instants from IAppointmentClock, so the
+ * result is correct in any practice zone. The returned instant keeps the zone of
+ * the input it was derived from.
  */
 final class AppointmentReminderSendInstantResolver
 {
@@ -19,13 +24,12 @@ final class AppointmentReminderSendInstantResolver
 
     private const int IMMEDIATE_LEAD_MINUTES = 10;
 
-    public static function resolve(Carbon $startAt, ReminderMode $mode, Carbon $now): ?Carbon
+    public static function resolve(CarbonInterface $startAt, ReminderMode $mode, CarbonInterface $now): ?CarbonImmutable
     {
         unset($mode);
 
-        $timezone = (string) config('app.timezone');
-        $now = $now->copy()->timezone($timezone);
-        $startAt = $startAt->copy()->timezone($timezone);
+        $startAt = CarbonImmutable::instance($startAt);
+        $now = CarbonImmutable::instance($now);
 
         if ($startAt->lte($now)) {
             return null;
@@ -34,15 +38,15 @@ final class AppointmentReminderSendInstantResolver
         $minutesUntilStart = (int) $now->diffInMinutes($startAt, false);
 
         if ($minutesUntilStart < self::IMMEDIATE_LEAD_MINUTES) {
-            return $now->copy();
+            return $now;
         }
 
-        $twentyFourHoursBeforeStart = $startAt->copy()->subHours(24);
+        $twentyFourHoursBeforeStart = $startAt->subHours(24);
 
         if ($twentyFourHoursBeforeStart->gt($now)) {
             return $twentyFourHoursBeforeStart;
         }
 
-        return $now->copy()->addMinutes(self::FALLBACK_DELAY_MINUTES);
+        return $now->addMinutes(self::FALLBACK_DELAY_MINUTES);
     }
 }

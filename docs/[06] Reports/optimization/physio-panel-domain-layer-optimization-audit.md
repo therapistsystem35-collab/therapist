@@ -482,7 +482,7 @@ The domain layer is **well-structured for mutations** (Actions + DTOs on appoint
 | Queries per request | Laravel Debugbar / Telescope | Analysis Apply, Templates list, Case session panel render, Exercises API |
 | Duplicate query detection | Telescope duplicate query tab | `subscriptions` table hits on Analysis |
 | Cache hit rate | Redis `MONITOR` / custom logs | `analytics:*`, `plan_features:*`, `therapist:*:appt_*` |
-| Export duration | `logbull` + request timing | All `PhysioExportController` routes |
+| Export duration | request timing | All `PhysioExportController` routes |
 
 ---
 

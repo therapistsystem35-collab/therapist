@@ -7,6 +7,7 @@ namespace App\Domains\Exercises\Presenters;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Support\ExerciseImageStorage;
+use App\Domains\Exercises\Support\ExerciseVisibilityResolver;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use Throwable;
 
@@ -44,14 +45,19 @@ final class ExerciseLibraryRowPresenter
         unset($row['desc'], $row['instructions']);
 
         $isDefault = (bool) $exercise->is_default;
-        $isActive = (bool) $exercise->is_active;
         $ownerUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
         $isOwn = $ownerUserId !== null && $ownerUserId === $therapistUserId;
+
+        // Per-therapist effective state when the resolver column was selected;
+        // for default rows this is the therapist's visibility, never the platform flag.
+        $effective = $exercise->getAttribute(ExerciseVisibilityResolver::EFFECTIVE_ACTIVE_ALIAS);
+        $isActive = $effective !== null ? (bool) $effective : (bool) $exercise->is_active;
 
         $row['is_default'] = $isDefault;
         $row['is_active'] = $isActive;
         $row['user_id'] = $ownerUserId;
         $row['is_own'] = $isOwn;
+        $row['can_toggle_active'] = $isDefault || $isOwn;
         $row['can_edit'] = ! $isDefault && $isOwn;
         $row['can_pin'] = ! $isDefault && $isOwn;
         $row['is_pinned'] = (bool) ($exercise->is_pinned ?? false);

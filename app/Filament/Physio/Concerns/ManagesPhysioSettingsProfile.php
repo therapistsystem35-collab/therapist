@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Concerns;
 
+use App\Domains\Appointments\Actions\RearmTherapistUpcomingRemindersAction;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Storage\Services\StorageService;
@@ -202,10 +204,11 @@ trait ManagesPhysioSettingsProfile
 
             Notification::make()
                 ->title('Practice time zone saved')
-                ->body('New bookings will use this time zone. Existing appointments stay on the zone they were booked in.')
+                ->body('Appointment times are unchanged. Upcoming unsent reminders now follow this time zone.')
                 ->success()
                 ->send();
 
+            $this->dispatch('physio-settings-timezone-updated');
             $this->dispatch('close-physio-settings-save-confirm-modal');
         } catch (ValidationException $e) {
             throw $e;
@@ -219,6 +222,22 @@ trait ManagesPhysioSettingsProfile
                 ->danger()
                 ->send();
         }
+    }
+
+    /**
+     * For the save confirm dialog: how many Scheduled appointments the selected
+     * zone would mark completed straight away, because under it they have
+     * already ended.
+     */
+    public function timezoneChangeCompletionCount(RearmTherapistUpcomingRemindersAction $rearm): int
+    {
+        $userId = (int) (Auth::id() ?? 0);
+
+        if ($userId === 0 || ! in_array($this->formTimezone, TherapistTimezone::identifiers(), true)) {
+            return 0;
+        }
+
+        return $rearm->countCompletedByTimezoneChange($userId, $this->formTimezone);
     }
 
     public function saveProfile(UpdateAuthenticatedUserProfileAction $action): void
@@ -301,10 +320,11 @@ trait ManagesPhysioSettingsProfile
         $upcomingCount = 0;
         $userId = (int) (Auth::id() ?? 0);
         if ($userId > 0) {
+            $today = app(IAppointmentClock::class)->todayFor($userId);
             $upcomingCount = app(AppointmentRepository::class)->countForRange(
                 therapistId: $userId,
-                start: now()->toDateString(),
-                end: now()->copy()->addYears(10)->toDateString(),
+                start: $today->toDateString(),
+                end: $today->addYears(10)->toDateString(),
                 status: AppointmentStatus::Scheduled->value,
             );
         }

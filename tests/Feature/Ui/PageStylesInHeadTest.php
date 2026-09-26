@@ -102,7 +102,7 @@ it('serves patient profile and notifications stylesheets from head not body', fu
     assertNoBodyStylesheets($profile);
 });
 
-it('serves physio dashboard stylesheets scoped to dashboard bundle only', function (): void {
+it('serves physio dashboard stylesheets scoped to dashboard bundle plus global modal css', function (): void {
     $therapist = physioStyleTherapist();
 
     $html = $this->actingAs($therapist)->get(Dashboard::getUrl(panel: 'physio'))->assertOk()->getContent();
@@ -110,13 +110,13 @@ it('serves physio dashboard stylesheets scoped to dashboard bundle only', functi
     assertHeadContainsCss($html, 'dashboard.css');
     assertHeadContainsCss($html, 'theme-tokens.css');
     assertHeadContainsCss($html, 'daily-briefing.css');
-    assertHeadDoesNotContainCss($html, 'form-modal.css');
+    assertHeadCssLinkCount($html, 'form-modal.css', 1);
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'physio-pcd-components.css');
     assertNoBodyStylesheets($html);
 });
 
-it('serves physio analysis stylesheets with pcd bundle and without modals', function (): void {
+it('serves physio analysis stylesheets with pcd bundle plus global modal css', function (): void {
     $therapist = physioStyleTherapist();
 
     $html = $this->actingAs($therapist)->get(Analysis::getUrl(panel: 'physio'))->assertOk()->getContent();
@@ -124,7 +124,7 @@ it('serves physio analysis stylesheets with pcd bundle and without modals', func
     assertHeadContainsCss($html, 'physio-pcd-components.css');
     assertHeadContainsCss($html, 'analytics.css');
     assertHeadContainsCss($html, 'daily-briefing.css');
-    assertHeadDoesNotContainCss($html, 'form-modal.css');
+    assertHeadCssLinkCount($html, 'form-modal.css', 1);
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');
     assertNoBodyStylesheets($html);

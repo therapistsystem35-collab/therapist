@@ -860,6 +860,9 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
         grid-template-areas:
             "reminders preview"
             "locations preview";
+        /* Preview spans both rows and is taller than the left column; let the
+           second row absorb the extra height so no gap opens under reminders. */
+        grid-template-rows: auto 1fr;
         align-items: start;
     }
 
@@ -892,6 +895,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     .tm-settings-workspace--appointment.appt-settings-layout.appt-settings-layout--locations-only {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "locations";
+        grid-template-rows: auto;
     }
 }
 
@@ -1842,4 +1846,24 @@ html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-templa
 
 html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
     border-bottom-color: var(--physio-border);
+}
+
+/* ── Settings page — exercise library tab ── */
+.stg-exercise-library .stg-exercise-library__row {
+    align-items: flex-start;
+}
+
+.stg-exercise-library .stg-exercise-library__copy {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.stg-exercise-library .stg-exercise-library__help {
+    margin: 0;
+    max-width: 60ch;
+}
+
+.stg-exercise-library .switch {
+    margin-top: 2px;
 }

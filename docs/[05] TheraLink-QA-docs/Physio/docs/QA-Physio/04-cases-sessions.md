@@ -8,7 +8,7 @@ Case (`Injury` model, UI always "Case") lifecycle, `WorkoutSession` records, exe
 - Delete pattern requires typing `DELETE` (case-sensitive) — confirm lowercase "delete" is genuinely rejected, and that this same-case guard applies consistently to both Case delete and Session delete, not just one of the two.
 - Confirm `Injury::patient()` relationship (`belongsTo(Patient, 'user_id', 'user_id')`) can't be exploited to view a case for a `user_id` that matches a different therapist's patient row for the same shared real person — re-verify the therapist-scoping fix (`PatientInjuriesTherapistScopingTest`) holds specifically at the Case Detail page's `mount()`, not just at the list-query level.
 - `ExportCaseReportAction` ownership guard — confirm export can't be triggered for a case ID belonging to another therapist via a direct route hit, even if the export button itself is hidden in the UI for that case.
-- Confirm encrypted fields on this page (`diagnosis`, `notes`, `cause`, assessment `notes`/`observation`) are never logged in plaintext anywhere (LogBull, browser console, network tab) during normal create/edit operations.
+- Confirm encrypted fields on this page (`diagnosis`, `notes`, `cause`, assessment `notes`/`observation`) are never logged in plaintext anywhere (logging, browser console, network tab) during normal create/edit operations.
 
 ## 🎨 UI
 

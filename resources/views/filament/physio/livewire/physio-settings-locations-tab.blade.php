@@ -4,12 +4,6 @@
     $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
 @endphp
 
-<script
-    type="application/json"
-    id="physio-location-rows-payload"
-    wire:key="physio-location-rows-{{ collect($locationRowsById)->keys()->join('-') }}-{{ count($locationRowsById) }}"
->@json($locationRowsById)</script>
-
 <div
     class="physio-settings-locations-island"
     x-data="{
@@ -145,6 +139,12 @@
     x-on:close-physio-location-delete-confirm-modal.window="locationDeleteConfirmOpen = false; pendingDeleteLocationId = null; pendingDeleteLocationName = ''"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('physio-settings-locations', (locationFormModalOpen || locationDeleteConfirmOpen))"
 >
+    <script
+        type="application/json"
+        id="physio-location-rows-payload"
+        wire:key="physio-location-rows-{{ collect($locationRowsById)->keys()->join('-') }}-{{ count($locationRowsById) }}"
+    >@json($locationRowsById)</script>
+
     @include('filament.physio.pages.settings.partials.locations-panel')
 
     <div wire:ignore>

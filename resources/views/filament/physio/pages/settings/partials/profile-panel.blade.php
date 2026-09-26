@@ -178,7 +178,7 @@
                         >
                             <div class="tm-settings-sheet__pane-head">
                                 <h3 class="tm-settings-sheet__pane-title">Practice time zone</h3>
-                                <p class="tm-settings-sheet__pane-lede">Used for new appointments and reminders.</p>
+                                <p class="tm-settings-sheet__pane-lede">Sets when reminders are sent.</p>
                             </div>
                             <div class="tm-field">
                                 <label for="settings-timezone" class="tm-label">
@@ -193,7 +193,7 @@
                                 @error('formTimezone')
                                     <span class="tm-error">{{ $message }}</span>
                                 @enderror
-                                <p class="tm-hint">This is the time zone your appointments and reminders are scheduled in. It should match where your patients are, not where you currently are. Changing this only affects appointments you book after this change — nothing already scheduled will move.</p>
+                                <p class="tm-hint">This is the time zone your appointments and reminders are scheduled in. It should match where your patients are, not where you currently are. Changing it never changes appointment times. Reminders for all scheduled appointments will be sent according to the new time zone.</p>
                             </div>
 
                             <div class="tm-settings-sheet__actions">

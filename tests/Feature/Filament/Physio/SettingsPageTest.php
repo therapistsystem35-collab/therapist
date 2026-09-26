@@ -6,10 +6,12 @@ use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -18,7 +20,10 @@ use App\Filament\Physio\Livewire\PhysioSettingsProfileTab;
 use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
 use App\Filament\Physio\Livewire\PhysioSettingsSecurityTab;
 use App\Filament\Physio\Pages\Settings;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -275,6 +280,41 @@ it('adds and updates clinic locations via saveLocationFromClient and saveLocatio
         ->and($fresh->is_default)->toBeTrue();
 });
 
+it('re-renders the clinic locations list immediately after add and delete', function (): void {
+    $user = physioSettingsTherapist();
+    assignTherapistPlanFeatures($user, SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $component = Livewire::test(PhysioSettingsLocationsTab::class)
+        ->assertSee('No clinic locations yet')
+        ->call('saveLocationFromClient', null, [
+            'name' => 'Badaro Clinic',
+            'address' => 'Badaro Main St',
+            'phone' => '+96170333333',
+            'maps_url' => 'https://maps.google.com/?q=Badaro',
+            'is_default' => true,
+        ])
+        ->assertHasNoErrors()
+        ->assertSee('Badaro Clinic')
+        ->assertDontSee('No clinic locations yet');
+
+    $component->call('saveLocationFromClient', null, [
+        'name' => 'Verdun Clinic',
+        'address' => 'Verdun St',
+        'phone' => '+96170555555',
+        'maps_url' => 'https://maps.google.com/?q=Verdun',
+        'is_default' => false,
+    ])
+        ->assertHasNoErrors()
+        ->assertSee('Verdun Clinic');
+
+    $verdun = TherapistLocation::query()->where('name', 'Verdun Clinic')->firstOrFail();
+
+    $component->call('deleteLocation', (int) $verdun->id)
+        ->assertDontSee('Verdun Clinic')
+        ->assertSee('Badaro Clinic');
+});
+
 it('saves combined reminder settings atomically via saveReminderSettings', function (): void {
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
@@ -293,20 +333,77 @@ it('saves combined reminder settings atomically via saveReminderSettings', funct
         ->and($profile->reminder_time)->toBe('11:00:00');
 });
 
-it('saves practice timezone on the therapist profile only', function (): void {
+it('saves practice timezone on the profile, leaves appointment rows untouched and re-arms their reminders', function (): void {
+    Queue::fake();
     $user = physioSettingsTherapist();
+    assignTherapistBasicAutomationPlan($user);
     $user->therapistProfile->update(['timezone' => 'Asia/Beirut']);
     $patientUser = User::factory()->patient()->create();
     $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
         'therapist_id' => $user->id,
     ]);
+    $date = now()->addDays(3)->toDateString();
+    $oldJobId = (string) Str::uuid();
     $appointment = AppointmentSchedule::query()->create([
         'therapist_id' => $user->id,
         'patient_id' => $patient->id,
-        'date' => now()->addDay()->toDateString(),
+        'date' => $date,
         'time' => '10:00:00',
         'timezone' => 'Asia/Beirut',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
+        'reminder_job_id' => $oldJobId,
+    ]);
+    $this->actingAs($user);
+
+    Livewire::test(PhysioSettingsProfileTab::class)
+        ->assertSet('formTimezone', 'Asia/Beirut')
+        ->assertSee('Changing it never changes appointment times. Reminders for all scheduled appointments will be sent according to the new time zone.')
+        ->assertSee('Reminders not yet sent will follow the new time zone.')
+        ->assertDontSee('nothing already scheduled will move')
+        ->set('formTimezone', 'America/Toronto')
+        ->call('saveTimezone')
+        ->assertHasNoErrors()
+        ->assertNotified('Practice time zone saved')
+        ->assertDispatched('physio-settings-timezone-updated');
+
+    $fresh = $appointment->fresh();
+
+    expect($user->therapistProfile->fresh()->timezone)->toBe('America/Toronto')
+        ->and($fresh->timezone)->toBe('Asia/Beirut')
+        ->and($fresh->date->toDateString())->toBe($date)
+        ->and(substr((string) $fresh->time, 0, 8))->toBe('10:00:00')
+        ->and($fresh->reminder_job_id)->not->toBeNull()
+        ->and($fresh->reminder_job_id)->not->toBe($oldJobId);
+
+    Queue::assertPushed(SendAppointmentReminderJob::class, fn (SendAppointmentReminderJob $job): bool => $job->appointmentId === $appointment->id
+        && $job->jobId === $fresh->reminder_job_id);
+
+    $audit = AuditLog::query()->where('action', 'therapist.timezone_updated')->sole();
+
+    expect($audit->old_values)->toMatchArray(['timezone' => 'Asia/Beirut'])
+        ->and($audit->new_values)->toMatchArray(['timezone' => 'America/Toronto'])
+        ->and(AuditLog::query()->where('action', 'reminder.timezone_change_rearmed')->sole()->new_values['reminders_rearmed'])->toBe(1);
+});
+
+it('counts, before saving, the appointments a zone change would mark completed', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 10, 20, 10, 0, 0, 'Africa/Freetown'));
+    $user = physioSettingsTherapist();
+    $user->therapistProfile->update(['timezone' => 'Africa/Freetown']);
+    $patientUser = User::factory()->patient()->create();
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $user->id,
+    ]);
+    // 11:00 today: 11:00Z in Freetown, 08:00Z in Beirut, so over once Beirut applies.
+    AppointmentSchedule::query()->create([
+        'therapist_id' => $user->id,
+        'patient_id' => $patient->id,
+        'date' => '2026-10-20',
+        'time' => '11:00:00',
+        'timezone' => 'Africa/Freetown',
         'duration' => 45,
         'type' => AppointmentType::FollowUp->value,
         'status' => AppointmentStatus::Scheduled->value,
@@ -314,17 +411,62 @@ it('saves practice timezone on the therapist profile only', function (): void {
     $this->actingAs($user);
 
     Livewire::test(PhysioSettingsProfileTab::class)
-        ->assertSet('formTimezone', 'Asia/Beirut')
-        ->set('formTimezone', 'America/Toronto')
-        ->call('saveTimezone')
-        ->assertHasNoErrors()
-        ->assertNotified();
+        ->assertSee('will be marked completed, because')
+        ->assertSee('already ended in the new time zone.')
+        ->set('formTimezone', 'Asia/Beirut')
+        ->call('timezoneChangeCompletionCount')
+        ->assertReturned(1)
+        ->set('formTimezone', 'Africa/Freetown')
+        ->call('timezoneChangeCompletionCount')
+        ->assertReturned(0);
 
-    expect($user->therapistProfile->fresh()->timezone)->toBe('America/Toronto')
-        ->and($appointment->fresh()->timezone)->toBe('Asia/Beirut');
+    expect($user->therapistProfile->fresh()->timezone)->toBe('Africa/Freetown');
+    Carbon::setTestNow();
+});
 
-    $audit = AuditLog::query()->where('action', 'therapist.timezone_updated')->sole();
+it('re-arms from a reminder settings save only when timing is part of it, including an unchanged re-save', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $user->therapistProfile->forceFill([
+        'reminder_mode' => ReminderMode::FixedTime,
+        'reminder_time' => '08:00:00',
+    ])->save();
+    $this->actingAs($user);
+    Event::fake([TherapistReminderTimingChanged::class]);
 
-    expect($audit->old_values)->toMatchArray(['timezone' => 'Asia/Beirut'])
-        ->and($audit->new_values)->toMatchArray(['timezone' => 'America/Toronto']);
+    $tab = Livewire::test(PhysioSettingsRemindersTab::class)
+        ->set('formReminderDisplayName', 'Dr. Charbel Clinic')
+        ->call('saveReminderSettings')
+        ->assertHasNoErrors();
+
+    expect($user->therapistProfile->fresh()->reminder_display_name)->toBe('Dr. Charbel Clinic');
+    Event::assertNotDispatched(TherapistReminderTimingChanged::class);
+
+    $tab->call('saveReminderSettings')->assertHasNoErrors();
+    Event::assertDispatched(TherapistReminderTimingChanged::class, 1);
+
+    $tab->set('formReminderDisplayName', 'Dr. Charbel')
+        ->set('formReminderTime', '09:30')
+        ->call('saveReminderSettings')
+        ->assertHasNoErrors();
+    Event::assertDispatched(TherapistReminderTimingChanged::class, 2);
+    expect($user->therapistProfile->fresh()->reminder_time)->toBe('09:30:00');
+});
+
+it('labels the fixed daily send time with the practice zone and refreshes it after a zone change', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $user->therapistProfile->forceFill([
+        'timezone' => 'Asia/Beirut',
+        'reminder_mode' => ReminderMode::FixedTime,
+        'reminder_time' => '08:00:00',
+    ])->save();
+    $this->actingAs($user);
+
+    $tab = Livewire::test(PhysioSettingsRemindersTab::class)
+        ->assertSee('In your practice time zone: Beirut Time');
+
+    $user->therapistProfile->update(['timezone' => 'Africa/Freetown']);
+
+    $tab->dispatch('physio-settings-timezone-updated')
+        ->assertSee('In your practice time zone: Freetown')
+        ->assertDontSee('In your practice time zone: Beirut Time');
 });

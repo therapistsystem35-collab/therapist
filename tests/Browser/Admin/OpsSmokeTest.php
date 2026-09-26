@@ -28,7 +28,7 @@ use Tests\Browser\Support\BrowserPath;
 use Tests\Browser\Support\DomClick;
 
 /**
- * Phase 8 — Admin ops (smoke). Skip LogBull and live payment providers.
+ * Phase 8 — Admin ops (smoke). Skip live payment providers.
  */
 test('admin billing table renders', function (): void {
     $admin = User::factory()->admin()->create([

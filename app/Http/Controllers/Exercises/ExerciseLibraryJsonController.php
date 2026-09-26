@@ -34,7 +34,12 @@ final class ExerciseLibraryJsonController
                 perPage: max(1, min(100, (int) $request->query('per_page', ExerciseLibraryQueryData::DEFAULT_PER_PAGE))),
                 search: trim((string) $request->query('q', $request->query('search', ''))),
                 bodyArea: trim((string) $request->query('body_area', '')),
+                targetMuscle: trim((string) $request->query('target_muscle', '')),
                 difficulty: trim((string) $request->query('difficulty', '')),
+                sort: ExerciseApiRequest::normalizeChoice(
+                    (string) $request->query('sort', 'name'),
+                    ['name', 'difficulty', 'recent'],
+                ),
                 activeStatus: ExerciseApiRequest::normalizeChoice(
                     (string) $request->query('active_status', $request->query('active_filter', 'all')),
                     ['all', 'active', 'inactive'],
@@ -44,27 +49,21 @@ final class ExerciseLibraryJsonController
                     ['all', 'default', 'custom'],
                 ),
             ),
-            ExerciseApiPanel::Physio => new ExerciseLibraryQueryData(
-                page: max(1, (int) $request->query('page', 1)),
-                perPage: max(1, min(100, (int) $request->query('per_page', ExerciseLibraryQueryData::DEFAULT_PER_PAGE))),
-                search: trim((string) $request->query('q', '')),
-                bodyArea: trim((string) $request->query('body_area', '')),
-                difficulty: trim((string) $request->query('difficulty', '')),
-                librarySource: ExerciseApiRequest::normalizeChoice(
-                    (string) $request->query('library_source', 'all'),
-                    ['all', 'default', 'mine'],
-                ),
-                activeStatus: ExerciseApiRequest::normalizeChoice(
-                    (string) $request->query('active_status', 'all'),
-                    ['all', 'active', 'inactive'],
-                ),
+            ExerciseApiPanel::Physio => ExerciseLibraryQueryData::fromPhysioInput(
+                $request->query(),
+                page: (int) $request->query('page', 1),
+                perPage: (int) $request->query('per_page', ExerciseLibraryQueryData::DEFAULT_PER_PAGE),
             ),
         };
 
         $therapistUserId = $apiPanel === ExerciseApiPanel::Physio ? (int) auth()->id() : null;
 
+        $baselineActiveStatus = $apiPanel === ExerciseApiPanel::Physio
+            ? ExerciseLibraryQueryData::PHYSIO_DEFAULT_ACTIVE_STATUS
+            : 'all';
+
         $includeStats = $request->boolean('with_stats')
-            || ($query->page === 1 && ! $query->hasListFilters());
+            || ($query->page === 1 && ! $query->hasListFilters($baselineActiveStatus));
 
         return response()->json($action->execute(new ListExerciseLibraryData(
             panel: $apiPanel,

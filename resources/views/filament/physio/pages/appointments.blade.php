@@ -836,6 +836,7 @@
                 'initialView'  => $this->getFullCalendarViewName(),
                 'initialDate'  => $this->getCalendarAnchorDate(),
                 'calendarView' => $calendarView,
+                'now'          => $this->getCalendarNow(),
             ];
         @endphp
         <script

@@ -126,7 +126,7 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
 });
 
 it('skips patient activation dispatch and logs when whatsapp reminders are disabled', function (): void {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
 
     $patient = User::factory()->patient()->create([
         'phone' => '+96170123460',
@@ -143,7 +143,7 @@ it('skips patient activation dispatch and logs when whatsapp reminders are disab
 
     expect($result)->toBeFalse();
 
-    assertLogBullLogged($logs, 'notification.skipped_whatsapp_reminders_disabled', 'warning', function (array $context) use ($patient): bool {
+    assertLogged($logs, 'notification.skipped_whatsapp_reminders_disabled', 'warning', function (array $context) use ($patient): bool {
         return ($context['user_id'] ?? null) === (int) $patient->id;
     });
 });
