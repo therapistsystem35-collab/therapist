@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\AgenticAi\Services\KnowledgeDocumentResolver;
 
-
 it('exposes Responses-native document tools', function (): void {
     $tools = app(KnowledgeDocumentResolver::class)->tools();
 

@@ -5,11 +5,11 @@ declare(strict_types=1);
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Models\CaseAgentBriefUsage;
-use App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter;
 use App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Illuminate\Support\Facades\Bus;
@@ -135,7 +135,7 @@ it('shows only chart fields that changed after the brief', function (): void {
 
     $case->update(['title' => 'Left knee pain after stairs']);
 
-    $sheet        ->call('showDiff')
+    $sheet->call('showDiff')
         ->assertSee('Changed')
         ->assertSee('Case · case.title')
         ->assertSee('Right knee pain')

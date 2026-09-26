@@ -148,7 +148,7 @@ it('strips bullets into list lines', function (): void {
 });
 
 it('stores a single Brief card when the model returns text without headings', function (): void {
-    $localized = app(CaseAgentBriefParser::class)->localizedSections("Plain proposal without markdown headings.");
+    $localized = app(CaseAgentBriefParser::class)->localizedSections('Plain proposal without markdown headings.');
 
     expect($localized['en'])->toHaveCount(1)
         ->and($localized['en'][0]['heading'])->toBe('Brief')

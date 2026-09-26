@@ -133,7 +133,7 @@ final class CaseAgentContextDiffService
             return 'case';
         }
 
-        $cut = strcspn($path, '.[') ;
+        $cut = strcspn($path, '.[');
 
         return substr($path, 0, $cut) ?: $path;
     }
