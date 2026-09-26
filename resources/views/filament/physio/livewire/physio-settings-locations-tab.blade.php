@@ -14,6 +14,11 @@
         locationDraft: { name: '', address: '', phone: '', maps_url: '', latitude: '', longitude: '', is_default: false },
         pinCapture: { status: 'idle', latitude: '', longitude: '', accuracy: null, reason: '' },
         pinCaptureToken: 0,
+        // The pin and the link fill each other. autoMapsUrl is the link written
+        // from a pin; pinFromLink marks a pin read from a pasted link.
+        autoMapsUrl: '',
+        pinFromLink: false,
+        linkPin: { status: 'idle', token: 0, timer: null },
         locationRowsById: @js($locationRowsById),
         locationsCount: @js($locations->count()),
         locationFormExampleAddress: @js($locationFormExampleAddress),
@@ -67,6 +72,7 @@
                 phone: this.locationFormExamplePhone,
             };
             this.resetPinCapture();
+            this.resetPinSync();
             this.locationFormModalOpen = true;
         },
         openEditLocationById(locationId) {
@@ -77,6 +83,7 @@
             this.editingLocationIdLocal = Number(row.id);
             this.locationDraft = this.mapRowToLocationDraft(row);
             this.resetPinCapture();
+            this.resetPinSync();
             this.locationFormModalOpen = true;
         },
         closeLocationForm() {
@@ -87,6 +94,7 @@
             this.editingLocationIdLocal = null;
             this.locationDraft = this.defaultLocationDraft();
             this.resetPinCapture();
+            this.resetPinSync();
             this.wire()?.call('resetLocationForm');
         },
         closeLocationFormFromServer() {
@@ -94,12 +102,84 @@
             this.editingLocationIdLocal = null;
             this.locationDraft = this.defaultLocationDraft();
             this.resetPinCapture();
+            this.resetPinSync();
         },
         pinMapsUrl(latitude, longitude) {
             return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(latitude + ',' + longitude);
         },
+        pinLabel(latitude, longitude) {
+            // Five decimals is about a metre; the full value is still what gets saved.
+            const round = (value) => {
+                const number = Number(value);
+                return Number.isFinite(number) ? number.toFixed(5) : String(value);
+            };
+            return round(latitude) + ', ' + round(longitude);
+        },
         draftHasPin() {
             return String(this.locationDraft.latitude || '') !== '' && String(this.locationDraft.longitude || '') !== '';
+        },
+        resetPinSync() {
+            clearTimeout(this.linkPin.timer);
+            this.linkPin = { status: 'idle', token: this.linkPin.token + 1, timer: null };
+            this.pinFromLink = false;
+            this.autoMapsUrl = this.draftHasPin()
+                && this.locationDraft.maps_url === this.pinMapsUrl(this.locationDraft.latitude, this.locationDraft.longitude)
+                ? this.locationDraft.maps_url
+                : '';
+        },
+        setDraftPin(latitude, longitude) {
+            this.locationDraft.latitude = latitude;
+            this.locationDraft.longitude = longitude;
+            this.autoMapsUrl = this.pinMapsUrl(latitude, longitude);
+            this.locationDraft.maps_url = this.autoMapsUrl;
+            clearTimeout(this.linkPin.timer);
+            this.linkPin = { status: 'idle', token: this.linkPin.token + 1, timer: null };
+        },
+        onMapsUrlInput() {
+            clearTimeout(this.linkPin.timer);
+            const token = ++this.linkPin.token;
+            const link = String(this.locationDraft.maps_url || '').trim();
+            if (link === '' || link === this.autoMapsUrl) {
+                if (link === '' && this.pinFromLink) {
+                    this.locationDraft.latitude = '';
+                    this.locationDraft.longitude = '';
+                    this.pinFromLink = false;
+                }
+                if (link === '') {
+                    this.autoMapsUrl = '';
+                }
+                this.linkPin.status = 'idle';
+                return;
+            }
+            this.linkPin.status = 'resolving';
+            this.linkPin.timer = setTimeout(() => {
+                const component = this.wire();
+                if (! component) {
+                    this.linkPin.status = 'idle';
+                    return;
+                }
+                component.call('pinFromMapsUrl', link)
+                    .then((pin) => {
+                        if (token !== this.linkPin.token) {
+                            return;
+                        }
+                        if (pin && pin.latitude && pin.longitude) {
+                            this.autoMapsUrl = '';
+                            this.locationDraft.latitude = String(pin.latitude);
+                            this.locationDraft.longitude = String(pin.longitude);
+                            this.pinFromLink = true;
+                            this.resetPinCapture();
+                            this.linkPin.status = 'idle';
+                        } else {
+                            this.linkPin.status = 'failed';
+                        }
+                    })
+                    .catch(() => {
+                        if (token === this.linkPin.token) {
+                            this.linkPin.status = 'failed';
+                        }
+                    });
+            }, 600);
         },
         resetPinCapture() {
             // Bumping the token makes any in-flight capture land on nothing.
@@ -135,13 +215,19 @@
             if (this.pinCapture.status !== 'confirm') {
                 return;
             }
-            this.locationDraft.latitude = this.pinCapture.latitude;
-            this.locationDraft.longitude = this.pinCapture.longitude;
+            this.pinFromLink = false;
+            this.setDraftPin(this.pinCapture.latitude, this.pinCapture.longitude);
             this.resetPinCapture();
         },
         removeDraftPin() {
+            // The pin and the link describe one place, so they go together.
+            this.locationDraft.maps_url = '';
             this.locationDraft.latitude = '';
             this.locationDraft.longitude = '';
+            this.autoMapsUrl = '';
+            this.pinFromLink = false;
+            clearTimeout(this.linkPin.timer);
+            this.linkPin = { status: 'idle', token: this.linkPin.token + 1, timer: null };
             this.resetPinCapture();
         },
         pinCaptureFailureMessage() {
