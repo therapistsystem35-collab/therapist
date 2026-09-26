@@ -16,17 +16,21 @@ declare(strict_types=1);
  *   - Service layer  (PatientService::createForTherapist): no uniqueness checks
  *     in the existingUserId branch; the (user_id, therapist_id) unique
  *     constraint is handled by the duplicate-link guard returning silently.
- *   - Request layer  (StorePhysioPatientRequest::rules): when called with
+ *   - Request layer  (StorePhysioPatientRules::rules): when called with
  *     $linkingExistingUser = true, Rule::unique('users','email') is dropped
  *     so Laravel does not reject the existing user's own email as a duplicate.
+ *     Wire keys are `addForm_*` (Admin / Physio add-patient modals).
  */
 
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\StorePhysioPatientRequest;
+use App\Domains\Patients\Requests\StorePhysioPatientRules;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Validator;
 
 it('links an existing user to a different therapist without triggering uniqueness errors', function (): void {
@@ -54,7 +58,7 @@ it('links an existing user to a different therapist without triggering uniquenes
         email: $existingUser->email,
     );
 
-    $patient = app(IPatientService::class)->createForTherapist(
+    $patient = app(PatientService::class)->createForTherapist(
         $data,
         (int) $therapistB->user_id,
         (int) $existingUser->id,
@@ -65,6 +69,50 @@ it('links an existing user to a different therapist without triggering uniquenes
         ->and((int) $patient->therapist_id)->toBe((int) $therapistB->user_id);
 
     expect(User::query()->where('email', 'existing@example.com')->count())->toBe(1);
+
+    expect(Notification::query()
+        ->where('to_user_id', $existingUser->id)
+        ->where('type', 'therapist_linked')
+        ->count())->toBe(1);
+});
+
+it('dispatches PatientLinkedToExistingTherapist when linking a multi-therapist patient', function (): void {
+    Event::fake([PatientLinkedToExistingTherapist::class]);
+
+    $therapistA = TherapistProfile::factory()->create();
+    $therapistB = TherapistProfile::factory()->create();
+
+    $existingUser = User::factory()->patient()->create([
+        'email' => 'existing-event@example.com',
+        'phone' => '+96181000011',
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $existingUser->id,
+        'therapist_id' => $therapistA->user_id,
+    ]);
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapistB->user_id,
+        firstName: 'Ignored',
+        middleName: null,
+        lastName: 'Ignored',
+        dateOfBirth: '1990-01-01',
+        gender: 'male',
+        phone: $existingUser->phone,
+        email: $existingUser->email,
+    );
+
+    app(PatientService::class)->createForTherapist(
+        $data,
+        (int) $therapistB->user_id,
+        (int) $existingUser->id,
+    );
+
+    Event::assertDispatched(PatientLinkedToExistingTherapist::class, function (PatientLinkedToExistingTherapist $event) use ($existingUser, $therapistB): bool {
+        return $event->patientUserId === (int) $existingUser->id
+            && $event->therapistUserId === (int) $therapistB->user_id;
+    });
 });
 
 it('returns the existing patient silently when the same user is already linked to the same therapist', function (): void {
@@ -89,7 +137,7 @@ it('returns the existing patient silently when the same user is already linked t
         email: null,
     );
 
-    $result = app(IPatientService::class)->createForTherapist(
+    $result = app(PatientService::class)->createForTherapist(
         $data,
         (int) $therapist->user_id,
         (int) $user->id,
@@ -105,53 +153,49 @@ it('returns the existing patient silently when the same user is already linked t
     )->toBe(1);
 });
 
-it('drops Rule::unique on email when StorePhysioPatientRequest::rules is called for the linking flow', function (): void {
+it('drops Rule::unique on email when StorePhysioPatientRules::rules is called for the linking flow', function (): void {
     User::factory()->create(['email' => 'taken@example.com']);
 
     $form = [
-        'createForm' => [
-            'first_name' => 'Linker',
-            'middle_name' => null,
-            'last_name' => 'Tester',
-            'date_of_birth' => '1990-01-01',
-            'gender' => 'female',
-            'phone' => '+96181000003',
-            'email' => 'taken@example.com',
-        ],
+        'addForm_firstName' => 'Linker',
+        'addForm_middleName' => null,
+        'addForm_lastName' => 'Tester',
+        'addForm_dob' => '1990-01-01',
+        'addForm_gender' => 'female',
+        'addForm_phone' => '+96181000003',
+        'addForm_email' => 'taken@example.com',
     ];
 
-    $newUserRules = StorePhysioPatientRequest::rules(false);
-    $linkUserRules = StorePhysioPatientRequest::rules(true);
+    $newUserRules = StorePhysioPatientRules::rules(linkingExistingUser: false);
+    $linkUserRules = StorePhysioPatientRules::rules(linkingExistingUser: true);
 
-    $newUserValidator = Validator::make($form, $newUserRules, StorePhysioPatientRequest::messages());
-    $linkUserValidator = Validator::make($form, $linkUserRules, StorePhysioPatientRequest::messages());
+    $newUserValidator = Validator::make($form, $newUserRules, StorePhysioPatientRules::messages());
+    $linkUserValidator = Validator::make($form, $linkUserRules, StorePhysioPatientRules::messages());
 
     expect($newUserValidator->fails())->toBeTrue()
-        ->and($newUserValidator->errors()->has('createForm.email'))->toBeTrue();
+        ->and($newUserValidator->errors()->has('addForm_email'))->toBeTrue();
 
     expect($linkUserValidator->fails())->toBeFalse();
 });
 
 it('still enforces format and required rules on the linking flow', function (): void {
     $form = [
-        'createForm' => [
-            'first_name' => '',
-            'middle_name' => null,
-            'last_name' => 'Tester',
-            'date_of_birth' => '1990-01-01',
-            'gender' => 'female',
-            'phone' => 'not-a-phone',
-            'email' => null,
-        ],
+        'addForm_firstName' => '',
+        'addForm_middleName' => null,
+        'addForm_lastName' => 'Tester',
+        'addForm_dob' => '1990-01-01',
+        'addForm_gender' => 'female',
+        'addForm_phone' => 'not-a-phone',
+        'addForm_email' => null,
     ];
 
     $validator = Validator::make(
         $form,
-        StorePhysioPatientRequest::rules(true),
-        StorePhysioPatientRequest::messages(),
+        StorePhysioPatientRules::rules(linkingExistingUser: true),
+        StorePhysioPatientRules::messages(),
     );
 
     expect($validator->fails())->toBeTrue()
-        ->and($validator->errors()->has('createForm.first_name'))->toBeTrue()
-        ->and($validator->errors()->has('createForm.phone'))->toBeTrue();
+        ->and($validator->errors()->has('addForm_firstName'))->toBeTrue()
+        ->and($validator->errors()->has('addForm_phone'))->toBeTrue();
 });

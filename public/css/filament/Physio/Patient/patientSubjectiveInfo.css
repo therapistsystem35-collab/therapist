@@ -86,49 +86,6 @@ html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card .si-overvie
     border-left-color: #4a8fb8;
 }
 
-.si-tab-empty {
-    margin-top: 8px;
-}
-
-.si-tab-empty__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 3.5rem 1.5rem;
-    border: 1px dashed var(--si-border);
-    border-radius: var(--si-radius);
-    background: var(--si-surface);
-}
-
-.si-tab-empty__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: var(--si-radius);
-    background: #f3f4f6;
-    color: var(--physio-muted);
-    margin-bottom: 1rem;
-}
-
-.si-tab-empty__title {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--physio-text, #111827);
-}
-
-.si-tab-empty__sub {
-    margin: 0.35rem 0 0;
-    max-width: 22rem;
-    font-size: 0.8125rem;
-    color: var(--si-muted);
-    line-height: 1.45;
-}
-
 /* Overview — single always-editable form */
 .si-overview-card .si-overview-form {
     margin-top: 0.25rem;
@@ -498,11 +455,11 @@ html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency, .s
     border-top-color: rgba(148, 163, 184, 0.14);
 }
 
-html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__head .pp-subsection-title, .si-clinical-block__title, .si-title, .si-tab-empty__title) {
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__head .pp-subsection-title, .si-clinical-block__title, .si-title) {
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__head .pp-subsection-desc, .si-clinical-block__desc, .si-tab-empty__sub, .si-overview-form__hint, .si-field-hint-inline) {
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__head .pp-subsection-desc, .si-clinical-block__desc, .si-overview-form__hint, .si-field-hint-inline) {
     color: var(--physio-muted);
 }
 

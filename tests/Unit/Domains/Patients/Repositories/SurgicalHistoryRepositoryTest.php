@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Interface\Repositories\ISurgicalHistoryRepository;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 
 it('counts and paginates surgical history records for a patient', function (): void {
     $patient = makePatient();
-    $repository = app(ISurgicalHistoryRepository::class);
+    $repository = app(SurgicalHistoryRepository::class);
 
     SurgicalHistory::factory()->count(4)->create(['user_id' => $patient->user_id]);
 

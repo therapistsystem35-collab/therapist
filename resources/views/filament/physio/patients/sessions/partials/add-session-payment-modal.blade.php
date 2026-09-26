@@ -1,26 +1,18 @@
+{{--
+    Nested under CaseSessionPanel — Alpine owns amount/date; save goes through
+    Livewire.dispatch (no wire:* on the form). Do not Alpine-teleport: nested
+    Livewire morph + body teleport flashes wire:id HTML. Page-scope overlay
+    comes from .pcd-session-panel-body overflow:visible (no transform containing block).
+--}}
 <x-form-modal
     title="Add Payment"
     subtitle="Log a session fee for this visit."
     alpine-show="paymentModalOpen"
-    alpine-close-method="addPaymentDraftAccidentalClose($wire)"
+    alpine-close-method="typeof addPaymentDraftAccidentalClose === 'function' ? addPaymentDraftAccidentalClose(null) : (paymentModalOpen = false)"
     lock-when="paymentSubmitting"
     dialog-id="session-add-payment"
-    teleport
 >
-    <form
-        x-on:submit.prevent="
-            if (paymentSubmitting) return;
-            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
-                window.theralinkSyncFormFieldsToWire($wire, $el, {
-                    '#session-payment-amount': 'paymentForm.amount',
-                    '#session-payment-date': 'paymentForm.transactionDate',
-                });
-            }
-            if (! $el.reportValidity()) return;
-            paymentSubmitting = true;
-            $wire.saveSessionPayment().finally(() => { paymentSubmitting = false; });
-        "
-    >
+    <form x-on:submit.prevent="submitPayment()">
         <x-modal-draft-restored prefix="addPayment" />
         @if ($errors->has('paymentForm.amount'))
             <p class="tm-error tm-error--banner" role="alert">{{ $errors->first('paymentForm.amount') }}</p>
@@ -29,11 +21,10 @@
             <p class="tm-error tm-error--banner" role="alert">{{ $errors->first('paymentForm.transactionDate') }}</p>
         @endif
         <fieldset
-            wire:ignore
             class="tm-form-body"
             x-bind:disabled="paymentSubmitting"
-            x-on:input.debounce.400ms="addPaymentDraftQueueSave($wire)"
-            x-on:change="addPaymentDraftQueueSave($wire)"
+            x-on:input.debounce.400ms="typeof addPaymentDraftQueueSave === 'function' && addPaymentDraftQueueSave(null)"
+            x-on:change="typeof addPaymentDraftQueueSave === 'function' && addPaymentDraftQueueSave(null)"
         >
             <div class="tm-section">
                 <p class="tm-section__title">Payment details</p>
@@ -49,9 +40,9 @@
                             step="{{ $this->paymentAmountInputStep() }}"
                             min="{{ $this->minimumPaymentDisplayAmount() }}"
                             required
-                            wire:model.blur="paymentForm.amount"
                             class="tm-input @error('paymentForm.amount') is-invalid @enderror"
                             placeholder="0.00"
+                            x-model="paymentAmount"
                         />
                     </div>
 
@@ -63,8 +54,8 @@
                             id="session-payment-date"
                             type="date"
                             required
-                            wire:model.blur="paymentForm.transactionDate"
                             class="tm-input @error('paymentForm.transactionDate') is-invalid @enderror"
+                            x-model="paymentDate"
                         />
                     </div>
 
@@ -81,14 +72,14 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="paymentSubmitting"
-                x-on:click="if (!paymentSubmitting) addPaymentDraftCancel($wire)"
+                x-on:click="if (!paymentSubmitting) { typeof addPaymentDraftCancel === 'function' ? addPaymentDraftCancel(null) : (paymentModalOpen = false); }"
             >Cancel</button>
             <button
                 type="submit"
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="paymentSubmitting"
             >
-                <x-loading.busy-button alpine-busy="paymentSubmitting" idle-label="Save Payment" busy-label="Saving…" />
+                <x-loading.busy-button alpine-busy="paymentSubmitting" idle-label="Save payment" busy-label="Saving…" />
             </button>
         </div>
     </form>

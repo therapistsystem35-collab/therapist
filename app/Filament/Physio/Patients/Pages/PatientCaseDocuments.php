@@ -7,10 +7,10 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
@@ -70,7 +70,7 @@ class PatientCaseDocuments extends Page
 
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)
+        $patient = app(PatientService::class)
             ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {
@@ -79,7 +79,7 @@ class PatientCaseDocuments extends Page
 
         $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
 
-        $case = app(IInjuryService::class)
+        $case = app(InjuryService::class)
             ->findForPatient($caseId, $patient->user_id);
 
         if (! $case) {
@@ -103,7 +103,7 @@ class PatientCaseDocuments extends Page
             return null;
         }
 
-        return app(IPatientService::class)
+        return app(PatientService::class)
             ->findForTherapist($this->patientId, $this->therapistUserId());
     }
 
@@ -118,7 +118,7 @@ class PatientCaseDocuments extends Page
             return null;
         }
 
-        $case = app(IInjuryService::class)
+        $case = app(InjuryService::class)
             ->findForPatient($this->caseId, (int) $patient->user_id);
 
         if ($case === null) {

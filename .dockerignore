@@ -3,9 +3,11 @@
 
 .env
 .env.production
+.env.staging
 .env.*
 !.env.example
 !.env.production.example
+!.env.staging.example
 
 node_modules
 vendor
@@ -17,8 +19,8 @@ storage/framework/views/*
 
 docker-compose.local.yml
 docker-compose.prod.yml
+docker-compose.staging.yml
 
-logbull-data
 
 .idea
 .vscode

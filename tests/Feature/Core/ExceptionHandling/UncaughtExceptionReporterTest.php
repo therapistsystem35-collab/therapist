@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\SystemError;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -12,114 +13,138 @@ use Psy\Exception\BreakException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-it('logs a generic uncaught exception to LogBull with message and stack trace', function () {
-    $logs = listenForLogBullEntries();
+it('records a generic uncaught exception to system_errors with message and stack trace', function () {
+    $logs = listenForLogEntries();
 
-    app(UncaughtExceptionReporter::class)->report(new \RuntimeException('boom inside service'));
+    app(UncaughtExceptionReporter::class)->report(new RuntimeException('boom inside service'));
 
-    assertLogBullLogged($logs, 'exception.uncaught', 'error', function (array $context): bool {
-        return ($context['exception_class'] ?? null) === \RuntimeException::class
+    assertLogged($logs, 'exception.uncaught', 'error', function (array $context): bool {
+        return ($context['exception_class'] ?? null) === RuntimeException::class
             && str_contains((string) ($context['message'] ?? ''), 'boom inside service')
             && str_contains((string) ($context['trace'] ?? ''), 'UncaughtExceptionReporterTest');
+    });
+
+    assertSystemErrorRecorded('exception.uncaught', function (string $trace): bool {
+        return str_contains($trace, 'boom inside service');
     });
 });
 
 it('captures the authenticated user_id when one is present', function () {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
 
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    app(UncaughtExceptionReporter::class)->report(new \LogicException('with user'));
+    app(UncaughtExceptionReporter::class)->report(new LogicException('with user'));
 
-    assertLogBullLogged($logs, 'exception.uncaught', 'error', function (array $context) use ($admin): bool {
+    assertLogged($logs, 'exception.uncaught', 'error', function (array $context) use ($admin): bool {
         return ($context['user_id'] ?? null) === (int) $admin->getKey();
     });
+
+    $error = assertSystemErrorRecorded('exception.uncaught');
+    expect($error->user_id)->toBe((int) $admin->getKey());
 });
 
 it('skips NotFoundHttpException (404)', function () {
-    $logs = listenForLogBullEntries();
+    $before = SystemError::query()->count();
+    $logs = listenForLogEntries();
 
-    app(UncaughtExceptionReporter::class)->report(new NotFoundHttpException());
+    app(UncaughtExceptionReporter::class)->report(new NotFoundHttpException);
 
-    expect($logs->entries)->toBeEmpty();
+    expect($logs->entries)->toBeEmpty()
+        ->and(SystemError::query()->count())->toBe($before);
 });
 
 it('skips AuthenticationException (401)', function () {
-    $logs = listenForLogBullEntries();
+    $before = SystemError::query()->count();
+    $logs = listenForLogEntries();
 
-    app(UncaughtExceptionReporter::class)->report(new AuthenticationException());
+    app(UncaughtExceptionReporter::class)->report(new AuthenticationException);
 
-    expect($logs->entries)->toBeEmpty();
+    expect($logs->entries)->toBeEmpty()
+        ->and(SystemError::query()->count())->toBe($before);
 });
 
 it('skips ValidationException (422)', function () {
-    $logs = listenForLogBullEntries();
+    $before = SystemError::query()->count();
+    $logs = listenForLogEntries();
 
     $validator = validator(['x' => null], ['x' => 'required']);
 
     app(UncaughtExceptionReporter::class)->report(new ValidationException($validator));
 
-    expect($logs->entries)->toBeEmpty();
+    expect($logs->entries)->toBeEmpty()
+        ->and(SystemError::query()->count())->toBe($before);
 });
 
 it('skips AuthorizationException (403)', function () {
-    $logs = listenForLogBullEntries();
+    $before = SystemError::query()->count();
+    $logs = listenForLogEntries();
 
     app(UncaughtExceptionReporter::class)->report(new AuthorizationException('nope'));
 
-    expect($logs->entries)->toBeEmpty();
+    expect($logs->entries)->toBeEmpty()
+        ->and(SystemError::query()->count())->toBe($before);
 });
 
 it('skips HttpException with status < 500 (e.g. 429)', function () {
-    $logs = listenForLogBullEntries();
+    $before = SystemError::query()->count();
+    $logs = listenForLogEntries();
 
     app(UncaughtExceptionReporter::class)->report(new HttpException(429, 'rate limited'));
 
-    expect($logs->entries)->toBeEmpty();
+    expect($logs->entries)->toBeEmpty()
+        ->and(SystemError::query()->count())->toBe($before);
 });
 
-it('skips BreakException from a normal Tinker exit', function () {
-    $logs = listenForLogBullEntries();
+it('skips Psy BreakException', function () {
+    $before = SystemError::query()->count();
+    $logs = listenForLogEntries();
 
-    app(UncaughtExceptionReporter::class)->report(new BreakException('Goodbye', 0));
+    app(UncaughtExceptionReporter::class)->report(new BreakException);
 
-    expect($logs->entries)->toBeEmpty();
+    expect($logs->entries)->toBeEmpty()
+        ->and(SystemError::query()->count())->toBe($before);
 });
 
-it('logs HttpException with status >= 500 (e.g. 503) to LogBull', function () {
-    $logs = listenForLogBullEntries();
+it('logs HttpException with status >= 500 (e.g. 503) to system_errors', function () {
+    $logs = listenForLogEntries();
 
     app(UncaughtExceptionReporter::class)->report(new HttpException(503, 'service down'));
 
-    assertLogBullLogged($logs, 'exception.uncaught', 'error', function (array $context): bool {
+    assertLogged($logs, 'exception.uncaught', 'error', function (array $context): bool {
         return str_contains((string) ($context['message'] ?? ''), 'service down');
     });
+
+    assertSystemErrorRecorded('exception.uncaught', fn (string $trace): bool => str_contains($trace, 'service down'));
 });
 
-it('never bubbles when LogBull logging itself throws', function () {
+it('never bubbles when system error recording itself throws', function () {
     Log::partialMock()
-        ->shouldReceive('channel')
-        ->with('logbull')
-        ->andThrow(new \RuntimeException('LogBull down'));
+        ->shouldReceive('error')
+        ->andThrow(new RuntimeException('file log down'));
 
-    expect(fn () => app(UncaughtExceptionReporter::class)->report(new \RuntimeException('original failure')))
-        ->not->toThrow(\Throwable::class);
+    expect(fn () => app(UncaughtExceptionReporter::class)->report(new RuntimeException('original failure')))
+        ->not->toThrow(Throwable::class);
 });
 
 it('records errors thrown from controller routes through the global exception handler', function () {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
 
-    \Illuminate\Support\Facades\Route::get('/__test_throw', function (): void {
-        throw new \RuntimeException('route blew up');
+    Illuminate\Support\Facades\Route::get('/__test_throw', function (): void {
+        throw new RuntimeException('route blew up');
     });
 
     $response = $this->get('/__test_throw');
 
     expect($response->status())->toBe(500);
 
-    assertLogBullLogged($logs, 'exception.uncaught', 'error', function (array $context): bool {
+    assertLogged($logs, 'exception.uncaught', 'error', function (array $context): bool {
         return str_contains((string) ($context['message'] ?? ''), 'route blew up')
             && str_contains((string) ($context['url'] ?? ''), '/__test_throw');
+    });
+
+    assertSystemErrorRecorded('exception.uncaught', function (string $trace): bool {
+        return str_contains($trace, 'route blew up');
     });
 });

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Storage\Support\UploadGuard;
-use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -157,7 +157,7 @@ it('exposes tryReserveBytes on the storage repository', function (): void {
         'storage_used_bytes' => 512 * 1024,
     ])->saveQuietly();
 
-    $repo = app(IStorageRepository::class);
+    $repo = app(StorageRepository::class);
 
     expect($repo->tryReserveBytes((int) $profile->id, 512 * 1024))->toBeTrue()
         ->and($repo->tryReserveBytes((int) $profile->id, 1))->toBeFalse()

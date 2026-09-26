@@ -40,11 +40,12 @@
             x-bind:disabled="discountToggling"
             x-on:click="confirmToggleDiscount()"
         >
-            <span x-show="! discountToggling">
-                <span x-show="pendingDiscount && ! pendingDiscount.is_active">Activate</span>
-                <span x-show="pendingDiscount && pendingDiscount.is_active" x-cloak>Deactivate</span>
-            </span>
-            <span x-show="discountToggling" x-cloak>Saving…</span>
+            <x-loading.busy-button
+                alpine-busy="discountToggling"
+                idle-label-alpine="pendingDiscount && pendingDiscount.is_active ? 'Deactivate' : 'Activate'"
+                idle-label="Activate"
+                busy-label="Saving…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

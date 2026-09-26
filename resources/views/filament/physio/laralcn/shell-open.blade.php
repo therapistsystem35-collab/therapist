@@ -8,17 +8,16 @@
     use App\Core\Filament\PanelNavigationSearchIndexBuilder;
     use App\Filament\Physio\Pages\Appointments;
     use App\Filament\Physio\Pages\Settings;
-    use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+    use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
     use App\Domains\Users\Models\User;
 
-    // Appointments is a calendar-focused, immersive page — no breadcrumb, page
-    // search, theme switcher, or avatar menu. Nav + sign-out stay reachable via
-    // the sidebar (always rendered, not gated by this header) regardless.
-    // Livewire::current() is null at this render-hook timing (LAYOUT_START
-    // fires before the full-page Livewire component starts rendering), so
-    // this keys off the route name instead, matching how Filament resolves
-    // this page's own URL (Appointments::getRouteName()).
-    $isImmersivePage = request()->routeIs('filament.physio.pages.appointments');
+    // Appointments: calendar-focused — hide shell header only (sidebar stays).
+    // Template builder: fullscreen designer — header skipped here; sidebar/mobile
+    // nav hidden via CSS :has(.template-builder-page) so @persist sidebar survives navigate.
+    $isImmersivePage = request()->routeIs(
+        'filament.physio.pages.appointments',
+        'filament.physio.pages.templates.create',
+    );
 
     $user = filament()->auth()->user();
     $userName = $user ? filament()->getUserName($user) : 'Therapist';
@@ -40,8 +39,18 @@
         );
 
     $livewire = \Livewire\Livewire::current();
+    $routeController = request()->route()?->getControllerClass();
+    // LAYOUT_START usually runs before the full-page component mounts (current() is
+    // null). Under Livewire Feature tests, current() can still be a leftover page
+    // from an earlier Livewire::test() — never call patient-resolving methods on it
+    // unless it matches this request's page class.
     $filamentCrumbs = [];
-    if (is_object($livewire) && method_exists($livewire, 'getBreadcrumbs')) {
+    if (
+        is_object($livewire)
+        && is_string($routeController)
+        && $livewire instanceof $routeController
+        && method_exists($livewire, 'getBreadcrumbs')
+    ) {
         $raw = $livewire->getBreadcrumbs();
         if (is_array($raw)) {
             $filamentCrumbs = $raw;
@@ -58,7 +67,12 @@
     }
     if ($breadcrumbItems === []) {
         $pageTitle = null;
-        if (is_object($livewire) && method_exists($livewire, 'getTitle')) {
+        if (
+            is_object($livewire)
+            && is_string($routeController)
+            && $livewire instanceof $routeController
+            && method_exists($livewire, 'getTitle')
+        ) {
             $pageTitle = $livewire->getTitle();
             if (is_object($pageTitle) && method_exists($pageTitle, 'toHtml')) {
                 $pageTitle = strip_tags($pageTitle->toHtml());
@@ -81,49 +95,59 @@
     $panelTheme = in_array($panelTheme, $allowedThemes, true) ? $panelTheme : 'colored';
 @endphp
 
-<div class="physio-laralcn-shell" data-physio-laralcn-shell @if(request()->is('physio-dashboard/patients', 'physio-dashboard/patients/*', 'physio-dashboard/patient-folder', 'physio-dashboard/patient-folder/*')) data-physio-patient-flow @endif data-theme="{{ $panelTheme }}">
+<div class="physio-laralcn-shell" data-physio-laralcn-shell data-theme="{{ $panelTheme }}">
     <div
-        class="physio-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
+        class="physio-laralcn-shell__provider group/sidebar-wrapper flex w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
-        x-data="{
-            @include('filament.shared.laralcn.sidebar-provider-data', [
-                'cookieName' => 'sidebar_state',
-                'sidebarOpen' => $sidebarOpen,
-                'tabletCollapseDefault' => true,
-            ])
-        }"
     >
-        <x-laralcn.sidebar side="left" collapsible="icon">
-            @include('filament.shared.laralcn.sidebar-header', [
-                'dashboardUrl' => $dashboardUrl,
-                'panelLabel' => 'Physio',
-                'logoAsset' => 'Images/white-logo-dashbaord.png',
-                'lightThemeLogoAsset' => 'Images/Logo-dashboards.webp',
-                'iconAsset' => 'Images/white icon.png',
-                'lightThemeIconAsset' => 'Images/black icon.png',
-            ])
+        {{-- Persist sidebar chrome across SPA navigations. Alpine state lives in
+             Alpine.store('physioSidebar') so remorphing the inset/header cannot
+             re-init open/collapsed and flash the rail. --}}
+        @persist('physio-laralcn-sidebar')
+            <div class="physio-laralcn-sidebar-scope" x-data="theralinkPhysioSidebarScope()">
+                <x-laralcn.sidebar side="left" collapsible="icon" :open="$sidebarOpen">
+                    @include('filament.shared.laralcn.sidebar-header', [
+                        'dashboardUrl' => $dashboardUrl,
+                        'panelLabel' => 'Physio',
+                        'logoAsset' => 'Images/white-logo-dashbaord.png',
+                        'lightThemeLogoAsset' => 'Images/Logo-dashboards.webp',
+                        'iconAsset' => 'Images/white icon.png',
+                        'lightThemeIconAsset' => 'Images/black icon.png',
+                    ])
 
-            <x-laralcn.sidebar.content>
-                @include('filament.shared.laralcn.sidebar-nav-groups', [
-                    'navGroups' => $navGroups,
-                    'panelId' => $panelId,
-                ])
-            </x-laralcn.sidebar.content>
+                    <x-laralcn.sidebar.content>
+                        @include('filament.shared.laralcn.sidebar-nav-groups', [
+                            'navGroups' => $navGroups,
+                            'panelId' => $panelId,
+                        ])
+                    </x-laralcn.sidebar.content>
 
-            @include('filament.shared.laralcn.sidebar-account-footer', [
-                'userName' => $userName,
-                'userEmail' => $userEmail,
-                'userAvatarUrl' => $userAvatarUrl,
-                'logoutUrl' => $logoutUrl,
-                'settingsUrl' => $canOpenSettings ? $settingsUrl : null,
-            ])
+                    <div class="physio-brief-usage-slot">
+                        @livewire(\App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter::class, key('physio-brief-usage-meter'))
+                    </div>
 
-            <x-laralcn.sidebar.rail />
-        </x-laralcn.sidebar>
+                    @include('filament.shared.laralcn.sidebar-account-footer', [
+                        'userName' => $userName,
+                        'userEmail' => $userEmail,
+                        'userAvatarUrl' => $userAvatarUrl,
+                        'logoutUrl' => $logoutUrl,
+                        'settingsUrl' => $canOpenSettings ? $settingsUrl : null,
+                    ])
 
-        @include('filament.physio.laralcn.mobile-nav')
+                    <x-laralcn.sidebar.rail />
+                </x-laralcn.sidebar>
 
-        <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
+                @include('filament.physio.laralcn.mobile-nav')
+            </div>
+        @endpersist
+
+        <div
+            class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0"
+            x-data="theralinkPhysioSidebarScope()"
+            @if (request()->is('physio-dashboard/patients', 'physio-dashboard/patients/*'))
+                data-physio-patient-flow
+            @endif
+        >
             @unless ($isImmersivePage)
             <header class="physio-laralcn-shell__header shrink-0 border-b border-border">
                 <div class="physio-laralcn-shell__header-start">
@@ -156,6 +180,16 @@
                 ])
 
                 <div class="physio-laralcn-shell__header-end">
+                    <button
+                        type="button"
+                        class="physio-daily-briefing-trigger"
+                        aria-label="Daily briefing"
+                        title="Daily briefing"
+                        x-on:click="window.Livewire && window.Livewire.dispatch('open-daily-briefing')"
+                    >
+                        <x-heroicon-o-sparkles class="size-4" />
+                    </button>
+
                     @livewire(\App\Livewire\PhysioThemeSelector::class, key('physio-theme-selector'))
 
                     <div class="physio-laralcn-shell__header-account">

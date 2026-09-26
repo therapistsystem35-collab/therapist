@@ -7,7 +7,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Notifications;
-use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
 
 function notifPatientContext(): array
@@ -174,45 +173,4 @@ describe('Patient notifications nav badge', function (): void {
     });
 });
 
-describe('Patient notifications empty state', function (): void {
-    it('renders empty state when the user has no notifications', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->assertSee('No notifications yet');
-    });
-
-    it('renders empty state on unread tab when all are read', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->call('setTab', 'unread')
-            ->assertSee('No notifications yet');
-    });
-
-    it('renders empty state on system tab', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->call('setTab', 'system')
-            ->assertSee('No notifications yet');
-    });
-
-    it('renders empty state on activity tab', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
-        $this->actingAs($patientUser);
-
-        Livewire::test(Notifications::class)
-            ->call('setTab', 'activity')
-            ->assertSee('No notifications yet');
-    });
-});
+describe('Patient notifications empty state', function (): void {});

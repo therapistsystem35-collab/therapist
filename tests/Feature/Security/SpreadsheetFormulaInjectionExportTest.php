@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Exports\InactivePatientsExport;
-use App\Domains\Analytics\Exports\Sheets\InactivePatientsSheet;
+use App\Core\Export\SimpleXlsxWriter;
+use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
+use App\Domains\Analytics\Physio\Exports\Sheets\InactivePatientsSheet;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Core\Export\SimpleXlsxWriter;
 use Carbon\Carbon;
 
 function formulaInjectionMakeTherapist(): TherapistProfile
@@ -91,7 +91,7 @@ it('keeps legitimate business names readable in spreadsheet exports', function (
         [['-Discount']],
     );
 
-    $zip = new ZipArchive();
+    $zip = new ZipArchive;
     expect($zip->open($xlsxPath))->toBeTrue();
 
     $sharedStrings = (string) $zip->getFromName('xl/sharedStrings.xml');
@@ -115,7 +115,7 @@ it('sanitizes free-text cells written by SimpleXlsxWriter', function (): void {
         [['=cmd|\'/c calc\'!A1']],
     );
 
-    $zip = new ZipArchive();
+    $zip = new ZipArchive;
     expect($zip->open($xlsxPath))->toBeTrue();
 
     $sharedStrings = (string) $zip->getFromName('xl/sharedStrings.xml');

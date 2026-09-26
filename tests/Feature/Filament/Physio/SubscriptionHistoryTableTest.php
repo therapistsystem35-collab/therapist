@@ -134,7 +134,7 @@ it('does not show another therapist subscriptions', function (): void {
 
     Livewire::test(SubscriptionHistoryTable::class)
         ->assertSuccessful()
-        ->assertSee('No subscription history yet.')
+        ->assertSee('No subscription history yet')
         ->assertDontSee('Other Therapist Secret Plan');
 });
 
@@ -220,7 +220,7 @@ it('shows empty state when filters match no rows', function (): void {
 
     Livewire::test(SubscriptionHistoryTable::class)
         ->set('subscriptionDateFilter', now()->subDays(10)->format('Y-m-d'))
-        ->assertSee('No records match the selected filters.');
+        ->assertSee('No records match');
 });
 
 it('clears subscription history filters back to defaults', function (): void {

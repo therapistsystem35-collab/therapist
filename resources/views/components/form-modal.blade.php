@@ -17,7 +17,7 @@
 ])
 
 @php
-    $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
+    $lockGuard = $lockWhen !== null ? "!({$lockWhen})" : 'true';
 
     if ($alpineCloseMethod !== null) {
         $closeCore = str_contains($alpineCloseMethod, '(')
@@ -52,12 +52,16 @@
     aria-labelledby="{{ $dialogId }}-title"
     @if ($alpineShow !== null)
         x-bind:class="{ 'is-open': {{ $alpineShow }}, 'tm-overlay--locked': {{ $lockWhen ?? 'false' }} }"
+        x-trap.noscroll="{{ $alpineShow }}"
         x-cloak
+    @else
+        x-trap.noscroll="true"
     @endif
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
 >
-    <div @class(array_filter(['tm-modal', $modalClass])) wire:click.stop x-on:click.stop>
+    {{-- Alpine stopPropagation only — empty Livewire wire:click with .stop evaluates to broken "$wire." --}}
+    <div @class(array_filter(['tm-modal', $modalClass])) x-on:click.stop>
         <div class="tm-modal__header">
             <div
                 @class(['tm-modal__heading', 'tm-modal__heading--with-help' => filled($titleHelp)])
@@ -99,28 +103,32 @@
                     >
                         <p class="tm-modal__help-text">{{ $titleHelp }}</p>
                     </div>
-                @elseif ($subtitle)
+                @elseif ($subtitle || $alpineSubtitle)
                     <p
                         class="tm-modal__subtitle"
                         @if ($alpineSubtitle)
                             x-text="{{ $alpineSubtitle }}"
+                            x-show="{{ $alpineSubtitle }}"
                         @endif
                     >{{ $subtitle }}</p>
                 @endif
             </div>
-            <button
-                type="button"
-                class="tm-modal__close"
-                x-on:click="{{ $closeAction }}"
-                @if ($lockWhen !== null)
-                    x-bind:disabled="{{ $lockWhen }}"
-                @endif
-                aria-label="Close"
-            >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-            </button>
+            <div class="tm-modal__header-trailing">
+                {{ $headerTrailing ?? '' }}
+                <button
+                    type="button"
+                    class="tm-modal__close"
+                    x-on:click.stop="{{ $closeAction }}"
+                    @if ($lockWhen !== null)
+                        x-bind:disabled="{{ $lockWhen }}"
+                    @endif
+                    aria-label="Close"
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <div class="tm-modal__body">

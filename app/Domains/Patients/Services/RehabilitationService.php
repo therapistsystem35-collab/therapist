@@ -7,35 +7,25 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
-use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
-use App\Domains\Patients\Interface\Services\IRehabilitationService;
 use App\Domains\Patients\Models\PreviousRehabilation;
-use Illuminate\Database\Eloquent\Collection;
+use App\Domains\Patients\Repositories\RehabilitationRepository;
+use App\Domains\Patients\Services\Concerns\ForwardsPatientOwnedCrud;
 
-class RehabilitationService implements IRehabilitationService
+/**
+ * @phpstan-use ForwardsPatientOwnedCrud<PreviousRehabilation, RehabilitationRepository>
+ */
+class RehabilitationService
 {
+    /** @use ForwardsPatientOwnedCrud<PreviousRehabilation, RehabilitationRepository> */
+    use ForwardsPatientOwnedCrud;
+
     public function __construct(
-        private readonly IRehabilitationRepository $rehabilitationRepository,
+        private readonly RehabilitationRepository $rehabilitationRepository,
     ) {}
 
-    public function listForPatient(int $patientUserId): Collection
+    protected function patientOwnedRepository(): RehabilitationRepository
     {
-        return $this->rehabilitationRepository->listForPatient($patientUserId);
-    }
-
-    public function countForPatient(int $patientUserId): int
-    {
-        return $this->rehabilitationRepository->countForPatient($patientUserId);
-    }
-
-    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
-    {
-        return $this->rehabilitationRepository->paginateForPatient($patientUserId, $page, $perPage);
-    }
-
-    public function findById(int $id): ?PreviousRehabilation
-    {
-        return $this->rehabilitationRepository->findById($id);
+        return $this->rehabilitationRepository;
     }
 
     public function create(CreateRehabilitationData $data): PreviousRehabilation
@@ -63,11 +53,6 @@ class RehabilitationService implements IRehabilitationService
             'clinic' => $data->clinic,
             'notes' => $data->notes,
         ]);
-    }
-
-    public function delete(PreviousRehabilation $rehab): void
-    {
-        $this->rehabilitationRepository->delete($rehab);
     }
 
     private function assertConditionPresent(string $condition): void

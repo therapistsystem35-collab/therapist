@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Users\Repositories;
 
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Interface\Repositories\IUserPresenceRepository;
 use App\Domains\Users\Models\User;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 
-final class UserPresenceRepository implements IUserPresenceRepository
+final class UserPresenceRepository
 {
     /**
      * @return array{total: int, therapists: int, patients: int, admins: int}

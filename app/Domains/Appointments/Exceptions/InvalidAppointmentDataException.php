@@ -6,6 +6,4 @@ namespace App\Domains\Appointments\Exceptions;
 
 use RuntimeException;
 
-class InvalidAppointmentDataException extends RuntimeException
-{
-}
+class InvalidAppointmentDataException extends RuntimeException {}

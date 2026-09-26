@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Repositories\StorageRepository;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +24,7 @@ it('reads used bytes from file_usage by therapist user id', function (): void {
         'storage_used_bytes' => 999999,
     ]);
 
-    expect(app(IStorageRepository::class)->getUsedBytes((int) $therapist->id))->toBe(1500);
+    expect(app(StorageRepository::class)->getUsedBytes((int) $therapist->id))->toBe(1500);
 });
 
 it('counts files from file_usage in getFileCount', function (): void {
@@ -52,7 +51,7 @@ it('counts files from file_usage in getFileCount', function (): void {
         'file_path' => 'cases/1/b.pdf',
     ]);
 
-    expect(app(IStorageRepository::class)->getFileCount((int) $therapist->id))->toBe(2);
+    expect(app(StorageRepository::class)->getFileCount((int) $therapist->id))->toBe(2);
 });
 
 it('calculates actual used bytes from file_usage independently of the recorded counter', function (): void {
@@ -97,7 +96,7 @@ it('reads recorded used bytes from therapist_profiles.storage_used_bytes', funct
         'storage_used_bytes' => 4242,
     ]);
 
-    expect(app(IStorageRepository::class)->getRecordedUsedBytes((int) $therapist->id))->toBe(4242);
+    expect(app(StorageRepository::class)->getRecordedUsedBytes((int) $therapist->id))->toBe(4242);
 });
 
 it('returns aggregate system stats from file_usage and therapist profile quotas', function (): void {
@@ -135,7 +134,7 @@ it('returns aggregate system stats from file_usage and therapist profile quotas'
         'file_path' => 'patients/1/b.pdf',
     ]);
 
-    $stats = app(IStorageRepository::class)->getSystemStats();
+    $stats = app(StorageRepository::class)->getSystemStats();
 
     expect($stats['total_therapists'])->toBeGreaterThanOrEqual(2)
         ->and($stats['total_used_bytes'])->toBeGreaterThanOrEqual(9 * 1024 * 1024 * 1024)
@@ -177,7 +176,7 @@ it('lists therapists ordered by file_usage used_percent descending', function ()
         'file_path' => 'patients/1/high.pdf',
     ]);
 
-    $rows = app(IStorageRepository::class)
+    $rows = app(StorageRepository::class)
         ->listWithUsage('')
         ->keyBy(fn ($row): int => (int) $row->id);
 

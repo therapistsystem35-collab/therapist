@@ -8,22 +8,22 @@ use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
-use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
-use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
-use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
+use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
+use App\Filament\Concerns\MapsExerciseDocumentRows;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -39,6 +39,7 @@ class ExerciseDetails extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
     use HandlesAdminExercisePayload;
+    use MapsExerciseDocumentRows;
     use WithFileUploads;
 
     protected static ?string $slug = 'exercise-details';
@@ -84,7 +85,7 @@ class ExerciseDetails extends Page
     public array $documents = [];
 
     public function mount(
-        ITherapistUserSelectRepository $therapistUserSelectRepository,
+        TherapistUserSelectRepository $therapistUserSelectRepository,
         ?int $exerciseId = null,
     ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -99,13 +100,7 @@ class ExerciseDetails extends Page
             abort(404);
         }
 
-        $exercise = Exercise::query()
-            ->withCount(['images', 'documents', 'sessionExercises'])
-            ->with([
-                'createrUser:id,first_name,middle_name,last_name,email',
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->find($exerciseId);
+        $exercise = app(ExerciseRepository::class)->findForAdminDetails($exerciseId);
 
         if ($exercise === null) {
             abort(404);
@@ -116,7 +111,7 @@ class ExerciseDetails extends Page
         $this->exerciseId = $exerciseId;
         $this->exerciseName = (string) $exercise->name;
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($exercise);
-        $this->documents = $this->mapDocuments($exercise->documents);
+        $this->documents = $this->mapExerciseDocuments($exercise->documents);
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
         $this->syncEditDataFromExercise();
     }
@@ -175,11 +170,20 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        if (! ExerciseRateLimiter::attemptLivewire('uploadExerciseDocument', 30, 60)) {
+            Notification::make()
+                ->title('Too many upload requests. Please wait a moment and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
         $this->validate([
-            'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
         ]);
 
         if (! $this->uploadDocument instanceof TemporaryUploadedFile) {
@@ -217,10 +221,19 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->findOrFail($this->exerciseId);
+        if (! ExerciseRateLimiter::attemptLivewire('deleteExerciseDocument', 30, 60)) {
+            Notification::make()
+                ->title('Too many delete requests. Please wait a moment and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->exerciseId);
         $this->authorize('update', $exercise);
 
-        $document = app(IExerciseDocumentService::class)->findById($documentId);
+        $document = app(ExerciseDocumentService::class)->findById($documentId);
         abort_unless($document !== null && (int) $document->exercise_id === $this->exerciseId, 404);
 
         app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
@@ -236,7 +249,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->find($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findById($this->exerciseId);
 
         if ($exercise === null) {
             Notification::make()
@@ -263,18 +276,10 @@ class ExerciseDetails extends Page
         $validated = $resolved['validated'];
         $createrUserId = $resolved['resolved_user_id'];
 
-        $dto = new UpdateExerciseData(
+        $dto = ExercisePayloadNormalizer::toUpdateData(
+            $validated,
             id: $this->exerciseId,
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
             userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
 
@@ -315,7 +320,7 @@ class ExerciseDetails extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $exercise = Exercise::query()->find($this->exerciseId);
+        $exercise = app(ExerciseRepository::class)->findById($this->exerciseId);
 
         if ($exercise === null) {
             Notification::make()
@@ -331,7 +336,7 @@ class ExerciseDetails extends Page
         $this->authorize('delete', $exercise);
 
         try {
-            app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: $this->exerciseId));
+            app(DeleteExerciseAction::class)->execute($this->exerciseId);
         } catch (ExerciseCannotBeDeleted $e) {
             Notification::make()
                 ->title($e->getMessage())
@@ -416,20 +421,14 @@ class ExerciseDetails extends Page
 
     private function refreshExerciseDetails(): void
     {
-        $fresh = Exercise::query()
-            ->withCount(['images', 'documents', 'sessionExercises'])
-            ->with([
-                'createrUser:id,first_name,middle_name,last_name,email',
-                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
-            ])
-            ->find($this->exerciseId);
+        $fresh = app(ExerciseRepository::class)->findForAdminDetails($this->exerciseId);
 
         if ($fresh === null) {
             return;
         }
 
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($fresh);
-        $this->documents = $this->mapDocuments($fresh->documents);
+        $this->documents = $this->mapExerciseDocuments($fresh->documents);
         $this->exerciseName = (string) $fresh->name;
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
         $this->syncEditDataFromExercise();
@@ -437,34 +436,9 @@ class ExerciseDetails extends Page
 
     private function refreshDocuments(): void
     {
-        $this->documents = $this->mapDocuments(
-            app(IExerciseDocumentService::class)->listForExercise($this->exerciseId),
+        $this->documents = $this->mapExerciseDocuments(
+            app(ExerciseDocumentService::class)->listForExercise($this->exerciseId),
         );
-    }
-
-    /**
-     * @param iterable<int, ExerciseDocument> $documents
-     * @return list<array<string, mixed>>
-     */
-    private function mapDocuments(iterable $documents): array
-    {
-        $rows = [];
-        foreach ($documents as $document) {
-            $resolvedCategory = $document->resolvedCategory();
-
-            $rows[] = [
-                'id' => (int) $document->id,
-                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
-                'file_name' => (string) ($document->file_name ?? 'Attachment'),
-                'file_type' => (string) $document->file_type,
-                'file_size' => (string) ($document->formatted_file_size ?? ''),
-                'category' => $resolvedCategory,
-                'is_image' => $resolvedCategory === 'image',
-                'is_pdf' => $resolvedCategory === 'pdf',
-            ];
-        }
-
-        return $rows;
     }
 
     public function getTitle(): string

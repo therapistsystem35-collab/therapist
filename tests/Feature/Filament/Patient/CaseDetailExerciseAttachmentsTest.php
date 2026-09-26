@@ -129,13 +129,15 @@ it('renders a view-exercises control for each session and shows that session exe
         ->assertSee('View exercises', false)
         ->assertSee('Bird Dog Only In Session A')
         ->assertSee('Clamshell Only In Session B')
-        ->assertSee('Hold each side')
-        ->assertSee('Watch video')
-        ->assertSee('bird-dog-guide.pdf')
         ->assertSeeHtml('openExercisesModal('.(int) $sessionA->id.')')
         ->assertSeeHtml('openExercisesModal('.(int) $sessionB->id.')')
-        ->assertSeeHtml('viewingSessionId === '.(int) $sessionA->id)
-        ->assertSeeHtml('viewingSessionId === '.(int) $sessionB->id);
+        ->assertDontSee('Hold each side')
+        ->assertDontSee('bird-dog-guide.pdf')
+        ->call('openSessionExercises', (int) $sessionA->id)
+        ->assertSet('viewingExercisesSessionId', (int) $sessionA->id)
+        ->assertSee('Hold each side')
+        ->assertSee('Watch video')
+        ->assertSee('bird-dog-guide.pdf');
 });
 
 it('renders an encrypted session report eye-icon link that resolves for the owner and is forbidden for another patient', function (): void {

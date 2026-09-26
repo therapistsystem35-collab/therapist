@@ -10,7 +10,6 @@
 
 <article
     class="plans-view-mode__card"
-    x-data="{ descOpen: false }"
     x-bind:class="{
         'plans-view-mode__card--unavailable': ! planPeriodById({{ $planId }})?.available,
     }"
@@ -25,7 +24,7 @@
                     <p
                         id="plan-desc-{{ $planId }}"
                         class="plans-view-mode__card-desc"
-                        x-show="descOpen"
+                        x-show="isPlanDescOpen({{ $planId }})"
                         x-cloak
                     >
                         {{ $planDesc }}
@@ -33,15 +32,15 @@
                     <button
                         type="button"
                         class="plans-view-mode__desc-toggle"
-                        x-on:click="descOpen = ! descOpen"
-                        x-bind:aria-expanded="descOpen"
+                        x-on:click="togglePlanDesc({{ $planId }})"
+                        x-bind:aria-expanded="isPlanDescOpen({{ $planId }})"
                         aria-controls="plan-desc-{{ $planId }}"
                     >
-                        <span x-show="! descOpen">Show description</span>
-                        <span x-show="descOpen" x-cloak>Hide description</span>
+                        <span x-show="! isPlanDescOpen({{ $planId }})">Show description</span>
+                        <span x-show="isPlanDescOpen({{ $planId }})" x-cloak>Hide description</span>
                         <span
                             class="plans-view-mode__desc-toggle-icon-wrap"
-                            x-bind:class="{ 'plans-view-mode__desc-toggle-icon-wrap--open': descOpen }"
+                            x-bind:class="{ 'plans-view-mode__desc-toggle-icon-wrap--open': isPlanDescOpen({{ $planId }}) }"
                             aria-hidden="true"
                         >
                             <x-heroicon-o-chevron-down class="plans-view-mode__desc-toggle-icon" />

@@ -6,13 +6,15 @@ use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Support\PhysioStyleRegistry;
+use App\Http\Controllers\Exports\PhysioExportController;
+use App\Http\Controllers\Exports\PhysioExportDownloadController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
-use App\Filament\Physio\Pages\Settings;
-use App\Filament\Physio\Support\PhysioStyleRegistry;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -22,7 +24,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -30,8 +31,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Http\Controllers\Exports\PhysioExportController;
-use App\Http\Controllers\Exports\PhysioExportDownloadController;
 
 class PhysioPanelProvider extends PanelProvider
 {
@@ -42,8 +41,8 @@ class PhysioPanelProvider extends PanelProvider
             ->path('physio-dashboard')
             ->login(false)
             ->brandName('TheraLink')
-            ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
+            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#1A6B9E',
@@ -89,10 +88,6 @@ class PhysioPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Physio/Pages'), for: 'App\Filament\Physio\Pages')
             ->discoverPages(in: app_path('Filament/Physio/Patients/Pages'), for: 'App\Filament\Physio\Patients\Pages')
             ->discoverPages(in: app_path('Filament/Physio/Templates'), for: 'App\Filament\Physio\Templates')
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -137,6 +132,7 @@ class PhysioPanelProvider extends PanelProvider
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.theme-bootstrap')->render())
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.sidebar-store-script')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
             ->renderHook(
@@ -159,6 +155,10 @@ class PhysioPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('filament.physio.expiry-notice-mount')->render(),
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.physio.daily-briefing-mount')->render(),
+            )
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.physio.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.physio.laralcn.shell-open')->render())
@@ -170,6 +170,7 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.physio.first-letter-capitalize-scripts')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.physio.panel-scripts')->render());
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.physio.panel-scripts')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.notification-inbox-echo')->render());
     }
 }

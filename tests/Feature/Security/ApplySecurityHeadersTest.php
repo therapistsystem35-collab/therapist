@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Middleware\ApplySecurityHeaders;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 
 it('sets baseline security headers on every response', function (): void {
-    $middleware = new ApplySecurityHeaders();
+    $middleware = new ApplySecurityHeaders;
     $request = Request::create('/en/home', 'GET');
 
     $response = $middleware->handle($request, static fn () => response('ok'));
@@ -23,7 +24,7 @@ it('sets HSTS only in production on secure requests', function (): void {
     app()['env'] = 'production';
 
     try {
-        $middleware = new ApplySecurityHeaders();
+        $middleware = new ApplySecurityHeaders;
         $request = Request::create('https://theralink.cloud/en/home', 'GET');
 
         $response = $middleware->handle($request, static fn () => response('ok'));
@@ -40,7 +41,7 @@ it('does not set HSTS in production on insecure requests', function (): void {
     app()['env'] = 'production';
 
     try {
-        $middleware = new ApplySecurityHeaders();
+        $middleware = new ApplySecurityHeaders;
         $request = Request::create('http://theralink.cloud/en/home', 'GET');
 
         $response = $middleware->handle($request, static fn () => response('ok'));
@@ -49,4 +50,18 @@ it('does not set HSTS in production on insecure requests', function (): void {
     } finally {
         app()['env'] = $previousEnv;
     }
+});
+
+it('allows same-origin geolocation only on the physio settings page', function (): void {
+    $middleware = new ApplySecurityHeaders;
+    $request = Request::create('/physio-dashboard/settings', 'GET');
+    $request->setRouteResolver(static function () use ($request) {
+        return (new Route('GET', 'physio-dashboard/settings', []))
+            ->name('filament.physio.pages.settings')
+            ->bind($request);
+    });
+
+    $response = $middleware->handle($request, static fn () => response('ok'));
+
+    expect($response->headers->get('Permissions-Policy'))->toBe('camera=(), microphone=(), geolocation=(self)');
 });

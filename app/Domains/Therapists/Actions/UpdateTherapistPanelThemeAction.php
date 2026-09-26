@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistPanelThemeData;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistPanelThemeAction
@@ -16,8 +16,8 @@ final class UpdateTherapistPanelThemeAction
     public const array ALLOWED_THEMES = ['colored', 'white', 'dark'];
 
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(UpdateTherapistPanelThemeData $data): TherapistProfile

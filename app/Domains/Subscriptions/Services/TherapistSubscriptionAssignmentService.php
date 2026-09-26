@@ -4,34 +4,33 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
-class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAssignmentService
+class TherapistSubscriptionAssignmentService
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly ISubscriptionRepository $subscriptionRepository,
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
-        private readonly IAddValidityDayRepository $addValidityDayRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly DiscountSubscriptionPlanRepository $discountRepository,
+        private readonly AddValidityDayRepository $addValidityDayRepository,
+        private readonly AuditLogService $auditLogService,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
     ) {}

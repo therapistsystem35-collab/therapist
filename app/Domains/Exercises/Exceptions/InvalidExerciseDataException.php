@@ -6,6 +6,4 @@ namespace App\Domains\Exercises\Exceptions;
 
 use RuntimeException;
 
-class InvalidExerciseDataException extends RuntimeException
-{
-}
+class InvalidExerciseDataException extends RuntimeException {}

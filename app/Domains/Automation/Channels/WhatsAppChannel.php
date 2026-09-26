@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Channels;
 
+use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Logging\LogRedactor;
-use Illuminate\Support\Facades\Log;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
 
@@ -16,8 +16,8 @@ final class WhatsAppChannel implements IMessageChannel
 {
     /**
      * @param  Client|object|null  $client  Pass a real Client in production.
-     *                                       An object with a `messages->create()` method
-     *                                       can be injected in tests.
+     *                                      An object with a `messages->create()` method
+     *                                      can be injected in tests.
      */
     public function __construct(private readonly mixed $client = null) {}
 
@@ -56,12 +56,12 @@ final class WhatsAppChannel implements IMessageChannel
             ]);
         } catch (TwilioException $e) {
             try {
-                Log::channel('logbull')->error('whatsapp.send_failed', [
+                SystemErrorReporter::report('whatsapp.send_failed', 'error', [
                     'exception_class' => $e::class,
                     'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
                     'url' => request()?->fullUrl(),
                     'user_id' => auth()->id(),
-                ]);
+                ], $e);
             } catch (\Throwable) {
                 // Logging must never mask the original delivery failure.
             }

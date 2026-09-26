@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService;
+use App\Domains\Patients\Services\MonthlyNeglectedCasesReportService;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -12,10 +12,10 @@ final class SendMonthlyNeglectedCasesReportCommand extends Command
 {
     protected $signature = 'theralink:send-monthly-neglected-cases-report';
 
-    protected $description = 'Email therapists their monthly workbook of overdue open cases.';
+    protected $description = 'Queue monthly overdue-case workbooks for eligible therapists.';
 
     public function __construct(
-        private readonly IMonthlyNeglectedCasesReportService $reportService,
+        private readonly MonthlyNeglectedCasesReportService $reportService,
     ) {
         parent::__construct();
     }
@@ -26,10 +26,7 @@ final class SendMonthlyNeglectedCasesReportCommand extends Command
             CarbonImmutable::today((string) config('app.timezone'))->startOfMonth(),
         );
 
-        $this->info(
-            "Sent {$result->sent}; no cases {$result->withoutCases}; no email {$result->withoutEmail}; "
-            ."duplicates {$result->duplicates}; failed {$result->failed}.",
-        );
+        $this->info("Dispatched {$result->dispatched} monthly neglected-cases report job(s).");
 
         return self::SUCCESS;
     }

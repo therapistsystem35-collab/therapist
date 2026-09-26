@@ -6,6 +6,4 @@ namespace App\Core\Auth\Exceptions;
 
 use RuntimeException;
 
-final class PasswordResetDeliveryException extends RuntimeException
-{
-}
+final class PasswordResetDeliveryException extends RuntimeException {}

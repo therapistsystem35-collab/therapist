@@ -1,8 +1,11 @@
 <div class="therapist-details__validity-table-block">
     @if (count($validityRows) === 0)
-        <p class="plan-details-page__empty">
-            No manual day extensions have been added for this therapist yet.
-        </p>
+        <x-ui.empty-state
+            title="No day extensions yet"
+            description="No manual day extensions have been added for this therapist yet."
+            icon="calendar-days"
+            size="compact"
+        />
     @else
         <div class="plan-details-page__table-wrap">
             <table class="plan-details-page__table therapist-details__validity-table">

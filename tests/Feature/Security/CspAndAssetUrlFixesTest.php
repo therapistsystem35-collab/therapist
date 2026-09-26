@@ -9,7 +9,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 
-it('returns 204 immediately and dispatches a queued LogBull write', function (): void {
+it('returns 204 immediately and dispatches a queued system error write', function (): void {
     Bus::fake();
 
     $response = $this->postJson('/csp-violation-report', [
@@ -29,7 +29,7 @@ it('returns 204 immediately and dispatches a queued LogBull write', function ():
     });
 });
 
-it('does not call LogBull synchronously in the report request cycle', function (): void {
+it('does not record system errors synchronously in the report request cycle', function (): void {
     Queue::fake();
 
     $this->postJson('/csp-violation-report', [

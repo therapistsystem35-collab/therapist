@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Auth\Models\Session as AuthSession;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Profile;
@@ -27,7 +26,8 @@ function guardianTransferCaptureMessage(): \stdClass
     $state->url = null;
     $state->count = 0;
 
-    test()->instance(IMessageChannel::class, new class ($state) implements IMessageChannel {
+    test()->instance(IMessageChannel::class, new class($state) implements IMessageChannel
+    {
         public function __construct(private \stdClass $state) {}
 
         public function send(MessageData $data): void
@@ -47,7 +47,7 @@ function guardianTransferManagedChild(): array
     $therapistUser = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
-    $patient = app(IPatientService::class)->createForTherapist(
+    $patient = app(PatientService::class)->createForTherapist(
         therapistCreatePatientData((int) $therapistUser->id, guardianPatientData((int) $therapistUser->id, [
             'phone' => null,
             'guardianFirstName' => 'Rana',
@@ -171,8 +171,8 @@ describe('Guardian portal access transfer — session revocation', function (): 
             'relationship' => 'mother',
         ]);
 
-        app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class)
-            ->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
+        app(\App\Domains\PatientPortal\Services\AccountActivationService::class)
+            ->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
                 patientId: (int) $patient->id,
                 phone: '+96171234567',
                 actorUserId: (int) $therapistUser->id,

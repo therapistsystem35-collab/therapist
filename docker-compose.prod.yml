@@ -22,6 +22,7 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -29,19 +30,17 @@ services:
 
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_DB: "0"
+      REDIS_CACHE_DB: "1"
 
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
-      LOGBULL_URL: http://logbull:4005
-
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      logbull:
         condition: service_healthy
 
     healthcheck:
@@ -126,6 +125,7 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -133,12 +133,12 @@ services:
 
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_DB: "0"
+      REDIS_CACHE_DB: "1"
 
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
-
-      LOGBULL_URL: http://logbull:4005
 
     command: bash docker/queue-workers.sh
 
@@ -146,8 +146,6 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      logbull:
         condition: service_healthy
       app:
         condition: service_started
@@ -169,6 +167,7 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -176,12 +175,12 @@ services:
 
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_DB: "0"
+      REDIS_CACHE_DB: "1"
 
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
-
-      LOGBULL_URL: http://logbull:4005
 
     command: php artisan schedule:work
 
@@ -190,8 +189,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
       app:
         condition: service_started
 
@@ -199,34 +196,38 @@ services:
       - therapist
 
 
-  logbull:
-    image: logbull/logbull:latest
 
-    # LogBull embeds OpenSearch + Postgres + Valkey. Upstream sizes OpenSearch
-    # heap from host RAM (~50%), which OOMs under a tight cgroup. The wrapper
-    # pins heap to 256MB and applies Postgres caps before start.
-    mem_limit: 1g
+  reverb:
+    image: therapist-system-app:latest
 
     restart: unless-stopped
 
-    volumes:
-      - logbull_data:/logbull-data
-      - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro
+    working_dir: /var/www/html
 
-    entrypoint: ["/app/start-wrapper.sh"]
+    env_file:
+      - .env.production
 
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "curl",
-          "-f",
-          "http://localhost:4005/api/v1/system/health"
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 36
-      start_period: 120s
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
+
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: "0"
+
+      BROADCAST_CONNECTION: reverb
+      REVERB_BROADCAST_HOST: reverb
+      REVERB_BROADCAST_PORT: 8080
+      REVERB_BROADCAST_SCHEME: http
+
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+
+    depends_on:
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
 
     networks:
       - therapist
@@ -240,4 +241,3 @@ networks:
 volumes:
   postgres_data:
   redis_data:
-  logbull_data:

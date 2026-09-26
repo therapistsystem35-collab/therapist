@@ -7,6 +7,7 @@ namespace App\Domains\Finance\DTO;
 readonly class RecordSessionPaymentData
 {
     public function __construct(
+        public int $patientId,
         public string $patientName,
         public string $sessionDate,
         public float $amount,

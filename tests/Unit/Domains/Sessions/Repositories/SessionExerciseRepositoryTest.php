@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Repositories\SessionExerciseRepository;
 
 it('does not list session exercises belonging to another session', function () {
     $session1 = WorkoutSession::factory()->create();
@@ -32,7 +32,7 @@ it('does not list session exercises belonging to another session', function () {
         'notes' => null,
     ]);
 
-    $results = app(ISessionExerciseRepository::class)->listForSession((int) $session2->id);
+    $results = app(SessionExerciseRepository::class)->listForSession((int) $session2->id);
 
     expect($results->pluck('id'))->not->toContain($row->id);
 });
@@ -61,12 +61,12 @@ it('returns session exercises for the correct session', function () {
         'notes' => null,
     ]);
 
-    $results = app(ISessionExerciseRepository::class)->listForSession((int) $session->id);
+    $results = app(SessionExerciseRepository::class)->listForSession((int) $session->id);
 
     expect($results->pluck('id'))->toContain($row->id)
         ->and($results->first()->eequipment)->toBe('Band');
 });
 
 it('returns null when session exercise id does not exist', function () {
-    expect(app(ISessionExerciseRepository::class)->findById(999999))->toBeNull();
+    expect(app(SessionExerciseRepository::class)->findById(999999))->toBeNull();
 });

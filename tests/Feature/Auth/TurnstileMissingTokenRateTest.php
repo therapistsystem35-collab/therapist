@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
@@ -20,13 +19,12 @@ use Illuminate\Support\Facades\RateLimiter;
  * Rejection behaviour is unchanged: missing token is always immediately rejected
  * with the generic message, regardless of whether the counter has fired.
  */
-
-$threshold  = VerifyTurnstileTokenAction::MISSING_TOKEN_THRESHOLD;
+$threshold = VerifyTurnstileTokenAction::MISSING_TOKEN_THRESHOLD;
 $windowSecs = VerifyTurnstileTokenAction::MISSING_TOKEN_WINDOW_SECONDS;
-$defaultIp  = '127.0.0.1';
-$rateLimiterKey = 'turnstile:missing-token:' . $defaultIp;
-$altIp  = '203.0.113.1';
-$altKey = 'turnstile:missing-token:' . $altIp;
+$defaultIp = '127.0.0.1';
+$rateLimiterKey = 'turnstile:missing-token:'.$defaultIp;
+$altIp = '203.0.113.1';
+$altKey = 'turnstile:missing-token:'.$altIp;
 
 beforeEach(function () use ($rateLimiterKey, $altKey): void {
     RateLimiter::clear($rateLimiterKey);
@@ -38,7 +36,7 @@ beforeEach(function () use ($rateLimiterKey, $altKey): void {
 function missingTokenLoginPost(array $server = []): void
 {
     test()->withServerVariables($server)->post(route('login.store'), [
-        'email'    => 'x@y.com',
+        'email' => 'x@y.com',
         'password' => 'p',
         // deliberately omitting 'cf-turnstile-response'
     ]);
@@ -52,7 +50,7 @@ function missingTokenForgotPost(array $server = []): void
 
 function activationTokenForUser(User $user): string
 {
-    $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+    $url = app(AccountActivationService::class)->issueActivationUrl($user);
 
     return (string) str($url)->afterLast('/activate/');
 }
@@ -71,7 +69,7 @@ function captureThresholdLogs(): array
 
 // ─── threshold and isolation tests ───────────────────────────────────────────
 
-describe('missing-token rate limiter', function () use ($threshold, $rateLimiterKey, $altIp, $altKey): void {
+describe('missing-token rate limiter', function () use ($threshold, $rateLimiterKey, $altIp): void {
 
     it('does not log before the threshold is crossed', function () use ($threshold): void {
         $captured = [];
@@ -214,7 +212,7 @@ describe('missing-token rate limiter', function () use ($threshold, $rateLimiter
     });
 
     it('fires on the activate form via the same shared action', function () use ($threshold): void {
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
+        $user = User::factory()->patient()->create(['account_claimed_at' => null]);
         $token = activationTokenForUser($user);
 
         $captured = [];
@@ -226,7 +224,7 @@ describe('missing-token rate limiter', function () use ($threshold, $rateLimiter
 
         for ($i = 0; $i < $threshold; $i++) {
             test()->post(route('activate.store', ['token' => $token]), [
-                'password'              => 'SecurePass1!',
+                'password' => 'SecurePass1!',
                 'password_confirmation' => 'SecurePass1!',
                 // deliberately no 'cf-turnstile-response'
             ]);

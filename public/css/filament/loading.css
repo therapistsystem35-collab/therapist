@@ -5,13 +5,32 @@
 }
 
 :root {
-    --tl-loading-primary: #3e6ab3;
+    /* Defaults = Admin; panel pages override via html:has (teleport-safe). */
+    --tl-loading-primary: var(--tm-brand, #3e6ab3);
     --tl-loading-primary-soft: #eaf0f8;
-    --tl-loading-accent: #185fa5;
+    --tl-loading-accent: var(--tm-brand-hover, #355a99);
     --tl-loading-dim: rgba(255, 255, 255, 0.6);
     --tl-loading-overlay: rgba(255, 255, 255, 0.82);
     --tl-loading-text: #374151;
     --tl-loading-muted: #667085;
+}
+
+html:has(.fi-panel-admin) {
+    --tl-loading-primary: #3e6ab3;
+    --tl-loading-primary-soft: #eaf0f8;
+    --tl-loading-accent: #355a99;
+}
+
+html:has(.fi-panel-physio) {
+    --tl-loading-primary: #1a6b9e;
+    --tl-loading-primary-soft: rgba(26, 107, 158, 0.12);
+    --tl-loading-accent: #155a7f;
+}
+
+html:has(.fi-panel-patient) {
+    --tl-loading-primary: #1a6b9e;
+    --tl-loading-primary-soft: #e8f2f8;
+    --tl-loading-accent: #155a7f;
 }
 
 .dark {
@@ -321,12 +340,13 @@ html[data-theme='dark'] .tl-stat-skeleton-card {
     background-size: 200% 100%;
 }
 
+/* Keep media at opacity 1 always — Chromium freezes animated WebP/GIF when
+   the bitmap first paints at opacity 0 (fade-in), until a later repaint/hover. */
 .tl-loading-img__media {
     display: block;
     width: 100%;
     height: 100%;
-    opacity: 0;
-    transition: opacity 0.2s ease;
+    opacity: 1;
 }
 
 .tl-loading-img__media.is-loaded {

@@ -6,7 +6,7 @@ namespace App\Domains\PatientPortal\Actions;
 
 use App\Core\Auth\Services\PasswordValidationRules;
 use App\Domains\PatientPortal\DTO\ActivateAccountData;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Validator;
 
@@ -15,7 +15,7 @@ final class ActivateAccountAction
     use PasswordValidationRules;
 
     public function __construct(
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
     ) {}
 
     public function execute(ActivateAccountData $data): User

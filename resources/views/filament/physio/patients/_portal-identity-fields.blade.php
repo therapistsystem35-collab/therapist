@@ -175,7 +175,7 @@
 
         {{-- Phone --}}
         @php $editable = $this->canTherapistEditIdentityField('phone'); @endphp
-        <div class="{{ $fieldCellClass($editable, (bool) $patient->phone) }}">
+        <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->phone) }}">
             <label class="pp-inp-label" for="pi-phone">Tel.</label>
             @if ($editable)
                 <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" />
@@ -185,7 +185,7 @@
                 @error('profileForm.phone')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
                 <div class="si-locked-input">
-                    <input id="pi-phone" type="text" class="pp-inp pp-inp--readonly" value="@phoneDisplay($patient->phone, '')" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <input id="pi-phone" type="text" class="pp-inp pp-inp--readonly" value="@phoneDisplay($portalUser?->phone, '')" placeholder="—" readonly tabindex="-1" aria-readonly="true">
                     <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
                         <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
                     </span>

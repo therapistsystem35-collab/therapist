@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 

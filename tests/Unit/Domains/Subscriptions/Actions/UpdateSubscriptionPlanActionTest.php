@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 
 it('updates a subscription plan through the action', function () {
     $existing = SubscriptionPlan::factory()->create([
@@ -23,7 +23,7 @@ it('updates a subscription plan through the action', function () {
         has12Month: true,
     );
 
-    $updated = app(UpdateSubscriptionPlanAction::class)->execute($existing->id, $dto);
+    $updated = app(SubscriptionPlanService::class)->updatePlan($existing->id, $dto);
 
     expect($updated->id)->toBe($existing->id)
         ->and($updated->name)->toBe('Starter Plus')

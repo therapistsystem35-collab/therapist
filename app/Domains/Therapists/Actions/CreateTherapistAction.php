@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\NameCasing;
 
 class CreateTherapistAction
 {
     public function __construct(
-        private readonly ITherapistService $therapistService,
+        private readonly CreateTherapistWithSubscriptionAction $createTherapistWithSubscriptionAction,
     ) {}
 
     public function execute(CreateTherapistDTO $dto): TherapistProfile
     {
-        return $this->therapistService->createTherapist(new CreateTherapistDTO(
+        return $this->createTherapistWithSubscriptionAction->execute(new CreateTherapistDTO(
             firstName: NameCasing::format($dto->firstName) ?? $dto->firstName,
             middleName: NameCasing::format($dto->middleName),
             lastName: NameCasing::format($dto->lastName) ?? $dto->lastName,

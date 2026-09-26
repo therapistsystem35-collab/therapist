@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +29,7 @@ it('creates a patient with correct fields', function () {
         ->and($patient->phone)->toBe('+96170000000');
 });
 
-it('rejects a non-lebanese phone before persistence', function (): void {
+it('rejects an invalid phone before persistence', function (): void {
     $therapist = makeTherapistProfile();
 
     $data = new CreatePatientData(
@@ -40,7 +39,7 @@ it('rejects a non-lebanese phone before persistence', function (): void {
         lastName: 'Phone',
         dateOfBirth: '1990-05-01',
         gender: 'male',
-        phone: '+22507000808',
+        phone: '+96112',
     );
 
     expect(fn () => app(CreatePatientAction::class)->execute($data))
@@ -119,7 +118,7 @@ it('rolls back patient creation when patient record insert fails', function () {
         ->once()
         ->andThrow(new RuntimeException('patient insert failed'));
 
-    app()->instance(IPatientRepository::class, $repository);
+    app()->instance(PatientRepository::class, $repository);
 
     expect(fn () => app(CreatePatientAction::class)->execute($data))
         ->toThrow(RuntimeException::class);

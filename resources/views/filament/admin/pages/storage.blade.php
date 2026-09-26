@@ -22,6 +22,11 @@
         .strg-badge.warning { background: #fffbeb; color: #d97706; }
         .strg-badge.full    { background: #fef2f2; color: #dc2626; }
 
+        .dark .strg-bar-track { background: rgba(148, 163, 184, 0.2); }
+        .dark .strg-badge.normal  { background: rgba(22, 163, 74, 0.15); color: #4ade80; }
+        .dark .strg-badge.warning { background: rgba(217, 119, 6, 0.15); color: #fbbf24; }
+        .dark .strg-badge.full    { background: rgba(220, 38, 38, 0.15); color: #f87171; }
+
         .strg-quota-input {
             width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
             border-radius: 8px; font-size: 14px; outline: none; box-sizing: border-box;
@@ -77,43 +82,38 @@
             subtitle="Monitor file storage usage across all therapists."
         />
 
-    <div class="strg-stat-grid"
-         style="display:grid; grid-template-columns:repeat(3,1fr);
-                gap:16px; margin-bottom:28px;">
+    <div class="strg-stat-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-7">
 
-        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
-            <p style="font-size:11px; font-weight:600; text-transform:uppercase;
-                      letter-spacing:0.06em; color:#9ca3af; margin:0 0 8px;">
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">
                 TOTAL USED
             </p>
-            <p style="font-size:24px; font-weight:700; color:#111827; margin:0 0 4px;">
+            <p class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1">
                 {{ $totalUsedLabel }}
             </p>
-            <p style="font-size:12px; color:#6b7280; margin:0;">
+            <p class="text-xs text-gray-500 dark:text-gray-400">
                 Across {{ $systemStats['total_therapists'] }} therapists
             </p>
         </div>
 
-        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
-            <p style="font-size:11px; font-weight:600; text-transform:uppercase;
-                      letter-spacing:0.06em; color:#9ca3af; margin:0 0 8px;">
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">
                 NEAR LIMIT
             </p>
-            <p style="font-size:24px; font-weight:700; color:#d97706; margin:0 0 4px;">
+            <p class="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-500 mb-1">
                 {{ $systemStats['near_limit_count'] }}
             </p>
-            <p style="font-size:12px; color:#6b7280; margin:0;">Utilization above 80%</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Utilization above 80%</p>
         </div>
 
-        <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px;">
-            <p style="font-size:11px; font-weight:600; text-transform:uppercase;
-                      letter-spacing:0.06em; color:#9ca3af; margin:0 0 8px;">
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">
                 AT LIMIT
             </p>
-            <p style="font-size:24px; font-weight:700; color:#dc2626; margin:0 0 4px;">
+            <p class="text-2xl font-bold tracking-tight text-red-600 dark:text-red-500 mb-1">
                 {{ $systemStats['at_limit_count'] }}
             </p>
-            <p style="font-size:12px; color:#6b7280; margin:0;">Utilization above 95%</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Utilization above 95%</p>
         </div>
     </div>
 
@@ -142,62 +142,45 @@
         </div>
     </div>
 
-    <div class="strg-table-wrap"
-         style="background:#fff; border:1px solid #e5e7eb; border-radius:12px;
-                overflow:hidden;">
+    <div class="strg-table-wrap rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900 overflow-hidden shadow-sm">
 
         @if($therapists->isEmpty())
-            <div style="padding:48px; text-align:center; color:#9ca3af;">
-                <p style="font-size:15px; font-weight:500; margin:0 0 6px;">
+            <div class="py-12 text-center text-gray-400 dark:text-gray-500">
+                <p class="text-sm font-medium text-gray-900 dark:text-white mb-1.5">
                     No therapists found.
                 </p>
-                <p style="font-size:13px; margin:0;">
+                <p class="text-xs text-gray-500 dark:text-gray-400">
                     Try adjusting your search.
                 </p>
             </div>
         @else
-            <table style="width:100%; border-collapse:collapse;">
+            <table class="w-full border-collapse">
                 <thead>
-                    <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
-                        <th style="padding:12px 16px; text-align:left; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280;">
+                    <tr class="bg-gray-50 dark:bg-white/5 border-b border-gray-200 dark:border-white/10">
+                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             THERAPIST
                         </th>
-                        <th style="padding:12px 16px; text-align:left; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280;">
+                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             FILES
                         </th>
-                        <th style="padding:12px 16px; text-align:left; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280;">
+                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             USED
                         </th>
-                        <th class="strg-col-quota"
-                            style="padding:12px 16px; text-align:left; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280;">
+                        <th class="strg-col-quota px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             QUOTA
                         </th>
-                        <th style="padding:12px 16px; text-align:left; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280; min-width:160px;">
+                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 min-w-[160px]">
                             USAGE
                         </th>
-                        <th style="padding:12px 16px; text-align:left; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280;">
+                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             STATUS
                         </th>
-                        <th style="padding:12px 16px; text-align:right; font-size:11px;
-                                   font-weight:600; text-transform:uppercase;
-                                   letter-spacing:0.06em; color:#6b7280;">
+                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             ACTIONS
                         </th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                     @foreach($therapists as $therapist)
                         @php
                             $usedPercent = (float) ($therapist->used_percent ?? 0);
@@ -212,54 +195,42 @@
                                 panel: 'admin',
                             );
                         @endphp
-                        <tr style="border-bottom:1px solid #f3f4f6;"
-                            x-on:mouseenter="$el.style.background='#f9fafb'"
-                            x-on:mouseleave="$el.style.background=''">
+                        <tr class="transition-colors hover:bg-gray-50/75 dark:hover:bg-white/[0.02]">
 
-                            <td style="padding:14px 16px;">
-                                <div style="display:flex; align-items:center; gap:10px;">
-                                    <div style="width:36px; height:36px; border-radius:50%;
-                                                background:#dbeafe; color:#1a7abf;
-                                                display:flex; align-items:center;
-                                                justify-content:center; font-size:13px;
-                                                font-weight:600; flex-shrink:0;">
+                            <td class="px-4 py-3.5">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="size-9 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center justify-center text-xs font-semibold shrink-0">
                                         {{ strtoupper(substr((string) $therapist->full_name, 0, 1)) }}
                                     </div>
                                     <div>
-                                        <p style="font-size:14px; font-weight:600;
-                                                   color:#111827; margin:0;">
+                                        <p class="text-sm font-semibold text-gray-900 dark:text-white">
                                             {{ $therapist->full_name }}
                                         </p>
-                                        <p style="font-size:12px; color:#6b7280; margin:0;">
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
                                             {{ $therapist->email ?? '—' }}
                                         </p>
                                     </div>
                                 </div>
                             </td>
 
-                            <td style="padding:14px 16px; font-size:14px; color:#374151;
-                                       font-weight:500;">
+                            <td class="px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">
                                 {{ number_format($fileCount) }}
                             </td>
 
-                            <td style="padding:14px 16px; font-size:14px;
-                                       color:#374151; font-weight:500;">
+                            <td class="px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">
                                 {{ $usedLabel }}
                             </td>
 
-                            <td class="strg-col-quota"
-                                style="padding:14px 16px; font-size:14px; color:#374151;">
+                            <td class="strg-col-quota px-4 py-3.5 text-sm text-gray-700 dark:text-gray-300">
                                 {{ $quotaLabel }}
                             </td>
 
-                            <td style="padding:14px 16px; min-width:160px;">
-                                <div style="display:flex; align-items:center;
-                                            justify-content:space-between; margin-bottom:2px;">
-                                    <span style="font-size:12px; font-weight:600;
-                                                 color:#111827;">
+                            <td class="px-4 py-3.5 min-w-[160px]">
+                                <div class="flex items-center justify-between mb-0.5">
+                                    <span class="text-xs font-semibold text-gray-900 dark:text-white">
                                         {{ $usedPercent }}%
                                     </span>
-                                    <span style="font-size:11px; color:#9ca3af;">
+                                    <span class="text-[11px] text-gray-400 dark:text-gray-500">
                                         Utilized
                                     </span>
                                 </div>
@@ -270,15 +241,14 @@
                                 </div>
                             </td>
 
-                            <td style="padding:14px 16px;">
+                            <td class="px-4 py-3.5">
                                 <span class="strg-badge {{ $status }}">
                                     {{ strtoupper($status) }}
                                 </span>
                             </td>
 
-                            <td style="padding:14px 16px; text-align:right;">
-                                <div style="display:flex; align-items:center;
-                                            justify-content:flex-end; gap:8px;">
+                            <td class="px-4 py-3.5 text-right">
+                                <div class="flex items-center justify-end gap-2">
                                     <button
                                         type="button"
                                         disabled
@@ -316,23 +286,17 @@
                     panel: 'admin',
                 );
             @endphp
-            <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px;
-                        padding:16px; margin-bottom:12px;">
-                <div style="display:flex; align-items:center;
-                            justify-content:space-between; margin-bottom:12px;">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <div style="width:36px; height:36px; border-radius:50%;
-                                    background:#dbeafe; color:#1a7abf; display:flex;
-                                    align-items:center; justify-content:center;
-                                    font-size:13px; font-weight:600;">
+            <div class="rounded-xl border border-gray-200 bg-white p-4 mb-3 shadow-sm dark:border-white/10 dark:bg-gray-900">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="size-9 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center justify-center text-xs font-semibold shrink-0">
                             {{ strtoupper(substr((string) $therapist->full_name, 0, 1)) }}
                         </div>
                         <div>
-                            <p style="font-size:14px; font-weight:600;
-                                       color:#111827; margin:0;">
+                            <p class="text-sm font-semibold text-gray-900 dark:text-white">
                                 {{ $therapist->full_name }}
                             </p>
-                            <p style="font-size:12px; color:#6b7280; margin:0;">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ $therapist->email ?? '—' }}
                             </p>
                         </div>
@@ -342,14 +306,12 @@
                     </span>
                 </div>
 
-                <div style="margin-bottom:12px;">
-                    <div style="display:flex; justify-content:space-between;
-                                margin-bottom:4px;">
-                        <span style="font-size:13px; color:#374151;">
+                <div class="mb-3">
+                    <div class="flex justify-between mb-1">
+                        <span class="text-xs text-gray-700 dark:text-gray-300">
                             {{ $usedLabel }} / {{ $quotaLabel }}
                         </span>
-                        <span style="font-size:13px; font-weight:600;
-                                     color:#111827;">
+                        <span class="text-xs font-semibold text-gray-900 dark:text-white">
                             {{ $usedPercent }}%
                         </span>
                     </div>
@@ -360,12 +322,11 @@
                     </div>
                 </div>
 
-                <div style="display:flex; align-items:center;
-                            justify-content:space-between;">
-                    <span style="font-size:12px; color:#6b7280;">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
                         {{ number_format($fileCount) }} files
                     </span>
-                    <div style="display:flex; gap:8px;">
+                    <div class="flex gap-2">
                         <button
                             type="button"
                             disabled
@@ -383,8 +344,8 @@
                 </div>
             </div>
         @empty
-            <div style="padding:48px; text-align:center; color:#9ca3af;">
-                <p style="font-size:15px; font-weight:500; margin:0;">
+            <div class="py-12 text-center text-gray-400 dark:text-gray-500">
+                <p class="text-sm font-medium text-gray-900 dark:text-white">
                     No therapists found.
                 </p>
             </div>

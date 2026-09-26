@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 function repoMakeTherapist(): array
 {
-    $user      = User::factory()->create();
+    $user = User::factory()->create();
     $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
 
     return [$therapist, $user];
@@ -29,13 +29,13 @@ function repoMakePatient(TherapistProfile $therapist): Patient
     $patientUser = User::factory()->create();
 
     return Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 }
 
 /**
- * @param array<string, mixed> $overrides
+ * @param  array<string, mixed>  $overrides
  */
 function repoMakeAppt(
     TherapistProfile $therapist,
@@ -44,17 +44,17 @@ function repoMakeAppt(
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-06-01',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => 'followup',
-        'status'       => 'scheduled',
+        'patient_id' => $patient->id,
+        'date' => '2026-06-01',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => 'followup',
+        'status' => 'scheduled',
     ], $overrides));
 }
 
 beforeEach(function () {
-    $this->repo = new AppointmentRepository();
+    $this->repo = new AppointmentRepository;
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -82,7 +82,7 @@ describe('getForMonth', function () {
 
     it('groups correctly by date and status', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '10:00:00', 'status' => 'scheduled']);
@@ -103,7 +103,7 @@ describe('getForMonth', function () {
 
     it('does not include other months', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-30']);
         repoMakeAppt($t, $p, ['date' => '2026-07-01', 'time' => '11:00:00']);
@@ -137,14 +137,34 @@ describe('getForRange', function () {
         expect($result->first()->therapist_id)->toBe($t1->user_id);
     });
 
+    it('rejects ranges longer than MAX_RANGE_DAYS', function () {
+        [$t] = repoMakeTherapist();
+
+        expect(fn () => $this->repo->getForRange(
+            $t->user_id,
+            '2026-01-01',
+            '2026-03-15',
+        ))->toThrow(InvalidArgumentException::class);
+    });
+
+    it('allows a full calendar month within MAX_RANGE_DAYS', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        repoMakeAppt($t, $p, ['date' => '2026-01-15']);
+
+        $result = $this->repo->getForRange($t->user_id, '2026-01-01', '2026-01-31');
+
+        expect($result)->toHaveCount(1);
+    });
+
     it('eager loads patient user name and injury title', function () {
         [$t, $therapistUser] = repoMakeTherapist();
         $p = repoMakePatient($t);
 
         $injury = Injury::factory()->create([
-            'user_id'      => $p->user_id,
+            'user_id' => $p->user_id,
             'therapist_id' => $therapistUser->id,
-            'title'        => 'Right knee ACL',
+            'title' => 'Right knee ACL',
         ]);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'injury_id' => $injury->id]);
@@ -162,7 +182,7 @@ describe('getForRange', function () {
 
     it('orders by date then time ascending', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-03', 'time' => '11:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '15:00:00']);
@@ -187,7 +207,7 @@ describe('getForDate', function () {
 
     it('returns only appointments on that specific date', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00']);
@@ -200,7 +220,7 @@ describe('getForDate', function () {
 
     it('orders by time ascending', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '15:00:00']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '08:00:00']);
@@ -223,7 +243,7 @@ describe('findForTherapist', function () {
     it('returns null for wrong therapist', function () {
         [$t1] = repoMakeTherapist();
         [$t2] = repoMakeTherapist();
-        $p    = repoMakePatient($t1);
+        $p = repoMakePatient($t1);
 
         $appt = repoMakeAppt($t1, $p);
 
@@ -238,7 +258,7 @@ describe('findForTherapist', function () {
 
     it('returns the model for correct therapist', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
         $found = $this->repo->findForTherapist($appt->id, $t->user_id);
@@ -256,16 +276,16 @@ describe('create', function () {
 
     it('always sets status to scheduled regardless of input', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         $appt = $this->repo->create([
             'therapist_id' => $t->user_id,
-            'patient_id'   => $p->id,
-            'date'         => '2026-06-01',
-            'time'         => '10:00:00',
-            'duration'     => 45,
-            'type'         => 'followup',
-            'status'       => 'cancelled', // intentionally dirty
+            'patient_id' => $p->id,
+            'date' => '2026-06-01',
+            'time' => '10:00:00',
+            'duration' => 45,
+            'type' => 'followup',
+            'status' => 'cancelled', // intentionally dirty
         ]);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
@@ -273,16 +293,16 @@ describe('create', function () {
 
     it('always sets workout_session_id to null regardless of input', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         $appt = $this->repo->create([
-            'therapist_id'        => $t->user_id,
-            'patient_id'          => $p->id,
-            'date'                => '2026-06-01',
-            'time'                => '10:00:00',
-            'duration'            => 45,
-            'type'                => 'followup',
-            'workout_session_id'  => 9999, // intentionally dirty
+            'therapist_id' => $t->user_id,
+            'patient_id' => $p->id,
+            'date' => '2026-06-01',
+            'time' => '10:00:00',
+            'duration' => 45,
+            'type' => 'followup',
+            'workout_session_id' => 9999, // intentionally dirty
         ]);
 
         expect($appt->fresh()->workout_session_id)->toBeNull();
@@ -290,16 +310,16 @@ describe('create', function () {
 
     it('persists every supplied non-protected field', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         $appt = $this->repo->create([
             'therapist_id' => $t->user_id,
-            'patient_id'   => $p->id,
-            'date'         => '2026-06-15',
-            'time'         => '14:30:00',
-            'duration'     => 60,
-            'type'         => 'initial',
-            'notes'        => 'Bring x-ray',
+            'patient_id' => $p->id,
+            'date' => '2026-06-15',
+            'time' => '14:30:00',
+            'duration' => 60,
+            'type' => 'initial',
+            'notes' => 'Bring x-ray',
         ]);
 
         $fresh = $appt->fresh();
@@ -311,15 +331,15 @@ describe('create', function () {
 
     it('defaults location_type to clinic when omitted', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         $appt = $this->repo->create([
             'therapist_id' => $t->user_id,
-            'patient_id'   => $p->id,
-            'date'         => '2026-06-15',
-            'time'         => '14:30:00',
-            'duration'     => 60,
-            'type'         => 'initial',
+            'patient_id' => $p->id,
+            'date' => '2026-06-15',
+            'time' => '14:30:00',
+            'duration' => 60,
+            'type' => 'initial',
         ]);
 
         expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Clinic);
@@ -327,15 +347,15 @@ describe('create', function () {
 
     it('persists an explicitly supplied location_type', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         $appt = $this->repo->create([
-            'therapist_id'  => $t->user_id,
-            'patient_id'    => $p->id,
-            'date'          => '2026-06-15',
-            'time'          => '14:30:00',
-            'duration'      => 60,
-            'type'          => 'initial',
+            'therapist_id' => $t->user_id,
+            'patient_id' => $p->id,
+            'date' => '2026-06-15',
+            'time' => '14:30:00',
+            'duration' => 60,
+            'type' => 'initial',
             'location_type' => 'private',
         ]);
 
@@ -351,27 +371,40 @@ describe('update', function () {
 
     it('does not change status', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p, ['status' => 'scheduled']);
 
         $this->repo->update($appt->id, [
-            'date'   => '2026-07-01',
+            'date' => '2026-07-01',
             'status' => 'cancelled', // must be ignored
         ]);
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
     });
 
+    it('does not change timezone even when the payload includes it', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['timezone' => 'America/Toronto']);
+
+        $this->repo->update($appt->id, [
+            'date' => '2026-07-01',
+            'timezone' => 'Europe/London',
+        ]);
+
+        expect($appt->fresh()->timezone)->toBe('America/Toronto');
+    });
+
     it('persists patient_id when provided', function () {
         [$t] = repoMakeTherapist();
-        $p1   = repoMakePatient($t);
-        $p2   = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p1);
 
         $this->repo->update($appt->id, [
             'patient_id' => $p2->id,
             'guest_patient_name' => null,
-            'duration'   => 60,
+            'duration' => 60,
         ]);
 
         $fresh = $appt->fresh();
@@ -382,12 +415,12 @@ describe('update', function () {
     it('does not change therapist_id', function () {
         [$t1] = repoMakeTherapist();
         [$t2] = repoMakeTherapist();
-        $p    = repoMakePatient($t1);
+        $p = repoMakePatient($t1);
         $appt = repoMakeAppt($t1, $p);
 
         $this->repo->update($appt->id, [
             'therapist_id' => $t2->user_id, // must be ignored
-            'duration'     => 90,
+            'duration' => 90,
         ]);
 
         $fresh = $appt->fresh();
@@ -397,12 +430,12 @@ describe('update', function () {
 
     it('does not change workout_session_id', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
         $this->repo->update($appt->id, [
             'workout_session_id' => 999, // must be ignored
-            'notes'              => 'Updated',
+            'notes' => 'Updated',
         ]);
 
         $fresh = $appt->fresh();
@@ -412,7 +445,7 @@ describe('update', function () {
 
     it('returns the fresh updated model', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p, ['duration' => 45]);
 
         $returned = $this->repo->update($appt->id, ['duration' => 90]);
@@ -423,7 +456,7 @@ describe('update', function () {
 
     it('persists a changed location_type', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p, ['location_type' => 'clinic']);
 
         $this->repo->update($appt->id, ['location_type' => 'private']);
@@ -440,12 +473,12 @@ describe('updateStatus', function () {
 
     it('only changes the status column', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p, [
-            'date'     => '2026-06-01',
-            'time'     => '10:00:00',
+            'date' => '2026-06-01',
+            'time' => '10:00:00',
             'duration' => 45,
-            'notes'    => 'Original notes',
+            'notes' => 'Original notes',
         ]);
 
         $this->repo->updateStatus($appt->id, AppointmentStatus::Completed);
@@ -460,7 +493,7 @@ describe('updateStatus', function () {
 
     it('stores the enum backed value as string', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
         $this->repo->updateStatus($appt->id, AppointmentStatus::Missed);
@@ -474,7 +507,7 @@ describe('updateStatus', function () {
 
     it('returns void', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
         $result = $this->repo->updateStatus($appt->id, AppointmentStatus::Cancelled);
@@ -491,7 +524,7 @@ describe('delete', function () {
 
     it('removes the row', function () {
         [$t] = repoMakeTherapist();
-        $p    = repoMakePatient($t);
+        $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
         $this->repo->delete($appt->id);
@@ -508,12 +541,12 @@ describe('countForWeek', function () {
 
     it('excludes cancelled and missed', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         foreach (['scheduled', 'completed', 'cancelled', 'missed'] as $i => $status) {
             repoMakeAppt($t, $p, [
-                'date'   => '2026-06-01',
-                'time'   => sprintf('%02d:00:00', 9 + $i),
+                'date' => '2026-06-01',
+                'time' => sprintf('%02d:00:00', 9 + $i),
                 'status' => $status,
             ]);
         }
@@ -543,7 +576,7 @@ describe('countByStatusForWeek', function () {
 
     it('counts only the matching status in the window', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'completed']);
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '10:00:00', 'status' => 'completed']);
@@ -569,8 +602,8 @@ describe('countUniquePatientsForWeek', function () {
 
     it('counts distinct patients not appointments', function () {
         [$t] = repoMakeTherapist();
-        $p1   = repoMakePatient($t);
-        $p2   = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
 
         // p1 has 3 appointments in the window
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
@@ -586,8 +619,8 @@ describe('countUniquePatientsForWeek', function () {
 
     it('excludes cancelled and missed when counting distinct patients', function () {
         [$t] = repoMakeTherapist();
-        $p1   = repoMakePatient($t);
-        $p2   = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
 
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'cancelled']);
@@ -604,7 +637,7 @@ describe('countForDate', function () {
 
     it('counts every appointment on today regardless of status', function (): void {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
@@ -617,8 +650,8 @@ describe('countForDate', function () {
     it('ignores other dates and other therapists', function () {
         [$t1] = repoMakeTherapist();
         [$t2] = repoMakeTherapist();
-        $p1   = repoMakePatient($t1);
-        $p2   = repoMakePatient($t2);
+        $p1 = repoMakePatient($t1);
+        $p2 = repoMakePatient($t2);
 
         repoMakeAppt($t1, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
         // Wrong date.
@@ -634,7 +667,7 @@ describe('countForRange', function () {
 
     it('counts every row in the inclusive range when status is null', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         // Inside the range — every status counted.
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
@@ -648,7 +681,7 @@ describe('countForRange', function () {
 
     it('narrows by status when one is supplied', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'scheduled']);
@@ -657,17 +690,17 @@ describe('countForRange', function () {
 
         expect($this->repo->countForRange(
             therapistId: $t->user_id,
-            start:       '2026-06-01',
-            end:         '2026-06-07',
-            status:      'scheduled',
+            start: '2026-06-01',
+            end: '2026-06-07',
+            status: 'scheduled',
         ))->toBe(2);
     });
 
     it('scopes to the therapist', function () {
         [$t1] = repoMakeTherapist();
         [$t2] = repoMakeTherapist();
-        $p1   = repoMakePatient($t1);
-        $p2   = repoMakePatient($t2);
+        $p1 = repoMakePatient($t1);
+        $p2 = repoMakePatient($t2);
 
         repoMakeAppt($t1, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
         repoMakeAppt($t2, $p2, ['date' => '2026-06-02', 'time' => '09:00:00']);
@@ -684,7 +717,7 @@ describe('getForDate with filters', function () {
 
     it('returns only the matching status when status filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
@@ -698,8 +731,8 @@ describe('getForDate with filters', function () {
 
     it('returns only the matching patient when patientId filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p1  = repoMakePatient($t);
-        $p2  = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
 
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-01', 'time' => '10:00:00']);
@@ -712,8 +745,8 @@ describe('getForDate with filters', function () {
 
     it('applies both status and patient filters simultaneously', function () {
         [$t] = repoMakeTherapist();
-        $p1  = repoMakePatient($t);
-        $p2  = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
 
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
@@ -728,7 +761,7 @@ describe('getForDate with filters', function () {
 
     it('returns all appointments when no filters are passed', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '10:00:00', 'status' => 'completed']);
@@ -748,7 +781,7 @@ describe('getForRange with filters', function () {
 
     it('returns only the matching status when status filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'completed']);
@@ -762,8 +795,8 @@ describe('getForRange with filters', function () {
 
     it('returns only the matching patient when patientId filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p1  = repoMakePatient($t);
-        $p2  = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
 
         repoMakeAppt($t, $p1, ['date' => '2026-06-01']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-02', 'time' => '11:00:00']);
@@ -776,7 +809,7 @@ describe('getForRange with filters', function () {
 
     it('returns only the matching location_type when locationType filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'location_type' => 'clinic']);
         repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'location_type' => 'private']);
@@ -789,24 +822,24 @@ describe('getForRange with filters', function () {
 
     it('applies status and locationType filters together', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, [
-            'date'          => '2026-06-01',
-            'time'          => '09:00:00',
-            'status'        => 'scheduled',
+            'date' => '2026-06-01',
+            'time' => '09:00:00',
+            'status' => 'scheduled',
             'location_type' => 'clinic',
         ]);
         repoMakeAppt($t, $p, [
-            'date'          => '2026-06-02',
-            'time'          => '09:00:00',
-            'status'        => 'scheduled',
+            'date' => '2026-06-02',
+            'time' => '09:00:00',
+            'status' => 'scheduled',
             'location_type' => 'private',
         ]);
         repoMakeAppt($t, $p, [
-            'date'          => '2026-06-03',
-            'time'          => '09:00:00',
-            'status'        => 'completed',
+            'date' => '2026-06-03',
+            'time' => '09:00:00',
+            'status' => 'completed',
             'location_type' => 'clinic',
         ]);
 
@@ -832,7 +865,7 @@ describe('getForMonth with filters', function () {
 
     it('returns only the matching status groups when status filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p   = repoMakePatient($t);
+        $p = repoMakePatient($t);
 
         repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '09:00:00', 'status' => 'scheduled']);
         repoMakeAppt($t, $p, ['date' => '2026-06-05', 'time' => '10:00:00', 'status' => 'completed']);
@@ -848,8 +881,8 @@ describe('getForMonth with filters', function () {
 
     it('returns only the matching patient when patientId filter is set', function () {
         [$t] = repoMakeTherapist();
-        $p1  = repoMakePatient($t);
-        $p2  = repoMakePatient($t);
+        $p1 = repoMakePatient($t);
+        $p2 = repoMakePatient($t);
 
         repoMakeAppt($t, $p1, ['date' => '2026-06-05', 'time' => '09:00:00']);
         repoMakeAppt($t, $p2, ['date' => '2026-06-05', 'time' => '10:00:00']);
@@ -867,9 +900,9 @@ describe('getForMonth with filters', function () {
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('two appointments at the same time slot are both returned (no unique constraint)', function () {
-    [$t]  = repoMakeTherapist();
-    $p1   = repoMakePatient($t);
-    $p2   = repoMakePatient($t);
+    [$t] = repoMakeTherapist();
+    $p1 = repoMakePatient($t);
+    $p2 = repoMakePatient($t);
 
     repoMakeAppt($t, $p1, ['date' => '2026-06-15', 'time' => '10:00:00']);
     repoMakeAppt($t, $p2, ['date' => '2026-06-15', 'time' => '10:00:00']);
@@ -877,4 +910,29 @@ it('two appointments at the same time slot are both returned (no unique constrai
     $result = $this->repo->getForDate($t->user_id, '2026-06-15');
 
     expect($result)->toHaveCount(2);
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// visitNumberFor
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('visitNumberFor', function () {
+
+    it('returns ordinal matching per-row count semantics', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+
+        $first = repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00']);
+        $cancelled = repoMakeAppt($t, $p, [
+            'date' => '2026-06-02',
+            'time' => '09:00:00',
+            'status' => AppointmentStatus::Cancelled->value,
+        ]);
+        $third = repoMakeAppt($t, $p, ['date' => '2026-06-03', 'time' => '09:00:00']);
+
+        expect($this->repo->visitNumberFor($t->user_id, (int) $first->id, (int) $p->id))->toBe(1);
+        expect($this->repo->visitNumberFor($t->user_id, (int) $cancelled->id, (int) $p->id))->toBe(1);
+        expect($this->repo->visitNumberFor($t->user_id, (int) $third->id, (int) $p->id))->toBe(2);
+        expect($this->repo->visitNumberFor($t->user_id, (int) $third->id, null))->toBe(0);
+    });
 });

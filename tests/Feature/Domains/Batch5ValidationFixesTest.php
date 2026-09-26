@@ -10,7 +10,7 @@ use App\Core\Auth\Services\PasswordRecoveryService;
 use App\Core\Auth\Services\ResetUserPassword;
 use App\Domains\PatientPortal\Actions\ActivateAccountAction;
 use App\Domains\PatientPortal\DTO\ActivateAccountData;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Support\Facades\Hash;
@@ -121,7 +121,7 @@ describe('Batch 5 — PasswordValidationRules max length', function (): void {
 
     it('rejects activation passwords longer than 255 characters', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112299']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = (string) str($url)->afterLast('/activate/');
         $longPassword = batch5LongString(256);
 
@@ -134,7 +134,7 @@ describe('Batch 5 — PasswordValidationRules max length', function (): void {
 
     it('rejects activation passwords shorter than eight characters', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112300']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = (string) str($url)->afterLast('/activate/');
 
         expect(fn () => app(ActivateAccountAction::class)->execute(new ActivateAccountData(

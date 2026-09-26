@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 final class TheraLinkUiAvatarsProvider implements AvatarProvider
 {
-    public function get(Model | Authenticatable $record): string
+    public function get(Model|Authenticatable $record): string
     {
         $name = str(Filament::getNameForDefaultAvatar($record))
             ->trim()

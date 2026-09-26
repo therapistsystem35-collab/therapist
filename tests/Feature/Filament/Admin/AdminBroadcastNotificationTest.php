@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Notifications as AdminNotifications;
 use App\Filament\Physio\Pages\Notifications as PhysioNotifications;
@@ -62,6 +64,47 @@ it('previews recipients via resolveBroadcastRecipientIds and queues a bulk send'
     });
 });
 
+it('previews and sends therapists-by-plan broadcasts', function (): void {
+    Queue::fake();
+
+    $admin = User::factory()->admin()->create();
+    $starterPlan = SubscriptionPlan::factory()->create(['name' => 'Starter']);
+    $basicPlan = SubscriptionPlan::factory()->create(['name' => 'Basic']);
+
+    $starterTherapist = User::factory()->therapist()->create(['is_active' => true]);
+    $basicTherapist = User::factory()->therapist()->create(['is_active' => true]);
+    User::factory()->therapist()->create(['is_active' => true]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $starterTherapist->id,
+        'plan_id' => $starterPlan->id,
+    ]);
+    Subscription::factory()->create([
+        'therapist_id' => $basicTherapist->id,
+        'plan_id' => $basicPlan->id,
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(AdminNotifications::class)
+        ->set('broadcastData.audience', 'therapists_by_plan')
+        ->assertSet('broadcastRecipientPreviewCount', 0)
+        ->set('broadcastData.plan_id', (string) $starterPlan->id)
+        ->assertSet('broadcastRecipientPreviewCount', 1)
+        ->assertSee('Therapists on plan')
+        ->assertSee('Starter')
+        ->set('broadcastData.title', 'Starter update')
+        ->set('broadcastData.message', 'Check your inbox.')
+        ->call('prepareBroadcast')
+        ->assertDispatched('open-broadcast-confirm')
+        ->call('confirmBroadcastSend')
+        ->assertDispatched('close-broadcast-modal');
+
+    Queue::assertPushed(BroadcastNotificationsJob::class, function (BroadcastNotificationsJob $job) use ($admin, $starterTherapist): bool {
+        return $job->fromUserId === (int) $admin->id
+            && $job->recipientUserIds === [(int) $starterTherapist->id];
+    });
+});
+
 it('supports multi-select specific users with chip remove and matching preview count', function (): void {
     Queue::fake();
 
@@ -112,7 +155,7 @@ it('excludes already-selected users from subsequent search results', function ()
         'phone' => '+96170999002',
     ]);
 
-    $results = app(INotificationService::class)
+    $results = app(NotificationService::class)
         ->searchBroadcastUsers('Shared', 8, [(int) $picked->id]);
 
     expect(collect($results)->pluck('id')->all())->toContain((int) $other->id)
@@ -133,7 +176,7 @@ it('searchBroadcastUsers excludes inactive users but includes admins', function 
         'phone' => '+96170111001',
     ]);
 
-    $results = app(INotificationService::class)
+    $results = app(NotificationService::class)
         ->searchBroadcastUsers('Ops', 8);
 
     expect(collect($results)->pluck('id')->all())->toContain((int) $admin->id)

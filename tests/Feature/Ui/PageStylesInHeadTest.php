@@ -8,7 +8,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Analysis;
-use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 
@@ -59,6 +58,25 @@ it('serves admin patients page stylesheets from head not body', function (): voi
     assertNoBodyStylesheets($html);
 });
 
+it('serves admin ai brief limits stylesheets from head not body', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard/ai-brief-limits')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'ai-brief-limits.css');
+    assertHeadContainsCss($html, 'form-modal.css');
+    assertNoBodyStylesheets($html);
+});
+
+it('serves admin ai usage stylesheets from head not body', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard/ai-usage')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'ai-usage.css');
+    assertNoBodyStylesheets($html);
+});
+
 it('serves physio appointments page stylesheets from head not body', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
@@ -69,6 +87,7 @@ it('serves physio appointments page stylesheets from head not body', function ()
     assertHeadContainsCss($html, 'theme-tokens.css');
     assertHeadContainsCss($html, 'form-modal.css');
     assertHeadContainsCss($html, 'physio-pcd-components.css');
+    assertHeadContainsCss($html, 'daily-briefing.css');
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');
     expect($html)->toContain('window.theralinkPhysioTheme')
@@ -102,33 +121,35 @@ it('serves patient profile and notifications stylesheets from head not body', fu
     assertNoBodyStylesheets($profile);
 });
 
-it('serves physio dashboard stylesheets scoped to dashboard bundle only', function (): void {
+it('serves physio dashboard stylesheets scoped to dashboard bundle plus global modal css', function (): void {
     $therapist = physioStyleTherapist();
 
     $html = $this->actingAs($therapist)->get(Dashboard::getUrl(panel: 'physio'))->assertOk()->getContent();
 
     assertHeadContainsCss($html, 'dashboard.css');
     assertHeadContainsCss($html, 'theme-tokens.css');
-    assertHeadDoesNotContainCss($html, 'form-modal.css');
+    assertHeadContainsCss($html, 'daily-briefing.css');
+    assertHeadCssLinkCount($html, 'form-modal.css', 1);
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'physio-pcd-components.css');
     assertNoBodyStylesheets($html);
 });
 
-it('serves physio analysis stylesheets with pcd bundle and without modals', function (): void {
+it('serves physio analysis stylesheets with pcd bundle plus global modal css', function (): void {
     $therapist = physioStyleTherapist();
 
     $html = $this->actingAs($therapist)->get(Analysis::getUrl(panel: 'physio'))->assertOk()->getContent();
 
     assertHeadContainsCss($html, 'physio-pcd-components.css');
     assertHeadContainsCss($html, 'analytics.css');
-    assertHeadDoesNotContainCss($html, 'form-modal.css');
+    assertHeadContainsCss($html, 'daily-briefing.css');
+    assertHeadCssLinkCount($html, 'form-modal.css', 1);
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');
     assertNoBodyStylesheets($html);
 });
 
-it('serves physio case detail with case bundle and a single form-modal link', function (): void {
+it('serves physio case detail with stable patient-flow stylesheets', function (): void {
     $therapist = physioStyleTherapist();
     $patient = makePatient((int) $therapist->id);
     $case = Injury::factory()->forPatient($patient)->create();
@@ -141,8 +162,8 @@ it('serves physio case detail with case bundle and a single form-modal link', fu
     $html = $this->actingAs($therapist)->get($url)->assertOk()->getContent();
 
     assertHeadContainsCss($html, 'patientCaseDetail.css');
+    assertHeadContainsCss($html, 'physio-pcd-components.css');
     assertHeadCssLinkCount($html, 'form-modal.css', 1);
-    assertHeadDoesNotContainCss($html, 'physio-pcd-components.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');
     assertNoBodyStylesheets($html);
 });

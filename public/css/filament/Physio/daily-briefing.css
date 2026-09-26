@@ -1,0 +1,470 @@
+/**
+ * Physio Daily Briefing — right sheet overlay (desktop ≥1024px).
+ * Always mounted; visibility via `.is-open` / `.is-closing` (enter + leave).
+ */
+
+.physio-daily-briefing {
+    --briefing-primary: #1a6b9e;
+    --briefing-surface: #ffffff;
+    --briefing-border: #e5e7eb;
+    --briefing-muted: #6b7280;
+    --briefing-text: #0f172a;
+    --briefing-radius: 0.875rem;
+    --briefing-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+}
+
+/* Avoid page jump when scroll lock removes the scrollbar during open. */
+html:has(.physio-daily-briefing) {
+    scrollbar-gutter: stable;
+}
+
+.physio-daily-briefing__backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    justify-content: flex-end;
+    align-items: stretch;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: rgba(15, 23, 42, 0.4);
+    pointer-events: none;
+}
+
+.physio-daily-briefing__backdrop.is-open,
+.physio-daily-briefing__backdrop.is-closing {
+    display: flex;
+}
+
+.physio-daily-briefing__backdrop.is-open {
+    pointer-events: auto;
+    animation: physio-briefing-backdrop-in 0.2s ease-out both;
+}
+
+.physio-daily-briefing__backdrop.is-closing {
+    pointer-events: none;
+    animation: physio-briefing-backdrop-out 0.2s ease-in both;
+}
+
+html:has(.physio-daily-briefing__backdrop.is-open),
+html:has(.physio-daily-briefing__backdrop.is-open) body,
+html:has(.physio-daily-briefing__backdrop.is-closing),
+html:has(.physio-daily-briefing__backdrop.is-closing) body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+@keyframes physio-briefing-backdrop-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes physio-briefing-backdrop-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+.physio-daily-briefing__panel {
+    display: flex;
+    flex-direction: column;
+    width: min(28rem, 100%);
+    max-width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--briefing-surface);
+    box-shadow: var(--briefing-shadow);
+    will-change: transform;
+}
+
+.physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel {
+    animation: physio-briefing-panel-in 0.28s ease-out both;
+}
+
+.physio-daily-briefing__backdrop.is-closing .physio-daily-briefing__panel {
+    animation: physio-briefing-panel-out 0.28s ease-in both;
+}
+
+@keyframes physio-briefing-panel-in {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+@keyframes physio-briefing-panel-out {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .physio-daily-briefing__backdrop.is-open,
+    .physio-daily-briefing__backdrop.is-closing,
+    .physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel,
+    .physio-daily-briefing__backdrop.is-closing .physio-daily-briefing__panel,
+    .physio-daily-briefing__section {
+        animation: none !important;
+    }
+}
+
+.physio-daily-briefing__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--briefing-border);
+    flex-shrink: 0;
+}
+
+.physio-daily-briefing__eyebrow {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--briefing-muted);
+}
+
+.physio-daily-briefing__title {
+    margin: 0.25rem 0 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--briefing-text);
+}
+
+.physio-daily-briefing__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    border: none;
+    background: transparent;
+    color: var(--briefing-muted);
+    cursor: pointer;
+}
+
+.physio-daily-briefing__close:hover {
+    background: #f3f4f6;
+    color: var(--briefing-text);
+}
+
+.physio-daily-briefing__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--briefing-primary) transparent;
+}
+
+.physio-daily-briefing__body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.physio-daily-briefing__body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.physio-daily-briefing__body::-webkit-scrollbar-thumb {
+    background: var(--briefing-primary);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.physio-daily-briefing__greeting {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--briefing-text);
+    min-height: 1.5em;
+}
+
+.physio-daily-briefing__backdrop.is-open .physio-daily-briefing__section {
+    animation: physio-briefing-section-in 0.35s ease-out both;
+    animation-delay: calc(0.12s + (var(--briefing-stagger, 0) * 50ms));
+}
+
+.physio-daily-briefing__section:nth-of-type(1) { --briefing-stagger: 1; }
+.physio-daily-briefing__section:nth-of-type(2) { --briefing-stagger: 2; }
+.physio-daily-briefing__section:nth-of-type(3) { --briefing-stagger: 3; }
+.physio-daily-briefing__section:nth-of-type(4) { --briefing-stagger: 4; }
+.physio-daily-briefing__section:nth-of-type(5) { --briefing-stagger: 5; }
+
+@keyframes physio-briefing-section-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.physio-daily-briefing__section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.physio-daily-briefing__section-title {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--briefing-muted);
+}
+
+.physio-daily-briefing__link {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--briefing-primary);
+    text-decoration: none;
+}
+
+.physio-daily-briefing__link:hover {
+    text-decoration: underline;
+}
+
+.physio-daily-briefing__section-meta {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: var(--briefing-text);
+}
+
+.physio-daily-briefing__more {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--briefing-muted);
+}
+
+.physio-daily-briefing__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.physio-daily-briefing__list-item {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--briefing-border);
+    border-radius: 0.75rem;
+    background: #fafafa;
+}
+
+.physio-daily-briefing__list-time {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--briefing-primary);
+    min-width: 2.75rem;
+}
+
+.physio-daily-briefing__list-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.physio-daily-briefing__list-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--briefing-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.physio-daily-briefing__list-sub {
+    font-size: 0.75rem;
+    color: var(--briefing-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.physio-daily-briefing__chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.625rem;
+}
+
+.physio-daily-briefing__chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem;
+    border: 1px solid var(--briefing-border);
+    border-radius: var(--briefing-radius);
+    background: #fff;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.physio-daily-briefing__chip:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.physio-daily-briefing__chip-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--briefing-text);
+}
+
+.physio-daily-briefing__chip-label {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--briefing-muted);
+    line-height: 1.3;
+}
+
+.physio-daily-briefing__insight {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--briefing-text);
+    min-height: 2.75em;
+}
+
+.physio-daily-briefing__finance {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--briefing-border);
+    border-radius: var(--briefing-radius);
+    background: #fafafa;
+}
+
+.physio-daily-briefing__finance-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--briefing-muted);
+}
+
+.physio-daily-briefing__finance-row strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--briefing-text);
+}
+
+.physio-daily-briefing__finance-row--net {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--briefing-border);
+    color: var(--briefing-text);
+}
+
+.physio-daily-briefing__footer {
+    flex-shrink: 0;
+    padding: 1rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--briefing-border);
+    background: var(--briefing-surface);
+}
+
+.physio-daily-briefing__got-it {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 0.625rem;
+    background: var(--briefing-primary);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.physio-daily-briefing__got-it:hover {
+    filter: brightness(0.95);
+}
+
+/* Header trigger — desktop only */
+.physio-daily-briefing-trigger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--briefing-muted, #6b7280);
+    cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+    .physio-daily-briefing-trigger {
+        display: inline-flex;
+    }
+}
+
+.physio-daily-briefing-trigger:hover {
+    background: rgba(26, 107, 158, 0.08);
+    color: var(--briefing-primary, #1a6b9e);
+    border-color: rgba(26, 107, 158, 0.15);
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-daily-briefing {
+    --briefing-surface: var(--physio-surface, #0f172a);
+    --briefing-border: var(--physio-border, rgba(148, 163, 184, 0.15));
+    --briefing-muted: var(--physio-muted, #94a3b8);
+    --briefing-text: var(--physio-text, #f8fafc);
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-daily-briefing__list-item,
+html[data-theme='dark'] .fi-panel-physio .physio-daily-briefing__finance,
+html[data-theme='dark'] .fi-panel-physio .physio-daily-briefing__chip {
+    background: rgba(15, 23, 42, 0.55);
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-daily-briefing__close:hover {
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--briefing-text);
+}

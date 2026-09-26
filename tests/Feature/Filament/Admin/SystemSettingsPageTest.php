@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Settings\Models\AdminSetting;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
 use Illuminate\Support\Facades\Hash;
@@ -193,11 +193,11 @@ it('forbids non-admin users from accessing the settings page', function () {
         ->assertForbidden();
 });
 
-it('binds the IAdminSettingService and IAdminSettingRepository interfaces', function () {
-    expect(app(\App\Domains\Settings\Interface\Repositories\IAdminSettingRepository::class))
+it('resolves AdminSettingRepository and AdminSettingService from the container', function () {
+    expect(app(\App\Domains\Settings\Repositories\AdminSettingRepository::class))
         ->toBeInstanceOf(\App\Domains\Settings\Repositories\AdminSettingRepository::class);
 
-    expect(app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class))
+    expect(app(\App\Domains\Settings\Services\AdminSettingService::class))
         ->toBeInstanceOf(\App\Domains\Settings\Services\AdminSettingService::class);
 });
 

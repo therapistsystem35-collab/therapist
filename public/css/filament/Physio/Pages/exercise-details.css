@@ -219,13 +219,14 @@
 }
 
 .exercise-details-overview {
-    --ed-primary: #1a6b9e;
-    --ed-primary-soft: rgba(26, 107, 158, 0.1);
+    --ed-primary: var(--physio-primary, #1a6b9e);
+    --ed-primary-soft: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
     --ed-surface: var(--physio-surface, #ffffff);
     --ed-border: var(--physio-border, #e5e7eb);
     --ed-muted: var(--physio-muted, #6b7280);
     --ed-text: var(--physio-text, #0f172a);
     --ed-radius: var(--physio-radius-card, 0.875rem);
+    --ed-head-bg: var(--ed-surface);
 
     display: flex;
     flex-direction: column;
@@ -244,7 +245,7 @@
     justify-content: space-between;
     gap: 0.75rem 1rem;
     padding: 1.1rem 1.25rem;
-    background: linear-gradient(180deg, var(--physio-table-head, #f8fafc) 0%, var(--ed-surface) 100%);
+    background: var(--ed-head-bg);
     border-bottom: 1px solid transparent;
     transition: border-color 0.2s ease;
 }
@@ -305,9 +306,9 @@
 
 .exercise-details-section__chevron--open {
     transform: rotate(180deg);
-    color: #1a6b9e;
-    border-color: color-mix(in srgb, var(--physio-primary, #1a6b9e) 35%, var(--physio-border, #c5dce6));
-    background: var(--physio-primary-soft, #eef5fa);
+    color: var(--physio-muted, #64748b);
+    border-color: var(--physio-border-strong, #cbd5e1);
+    background: var(--physio-surface-muted, #f8fafc);
 }
 
 .exercise-details-section__chevron:hover {
@@ -478,7 +479,7 @@
 .exercise-details-block--flow {
     padding: 1rem 1.05rem 1.1rem;
     border-radius: var(--physio-radius-md);
-    background: linear-gradient(180deg, var(--physio-primary-soft, #f0f7fb) 0%, var(--ed-surface) 55%);
+    background: var(--physio-surface-muted, #f8fafc);
     border: 1px solid var(--physio-border, #e8eef5);
 }
 
@@ -525,13 +526,14 @@
 }
 
 .exercise-details-gallery {
-    --ed-primary: #1a6b9e;
-    --ed-primary-soft: rgba(26, 107, 158, 0.1);
+    --ed-primary: var(--physio-primary, #1a6b9e);
+    --ed-primary-soft: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
     --ed-surface: var(--physio-surface, #ffffff);
     --ed-border: var(--physio-border, #e5e7eb);
     --ed-muted: var(--physio-muted, #6b7280);
     --ed-text: var(--physio-text, #0f172a);
     --ed-radius: var(--physio-radius-card, 0.875rem);
+    --ed-head-bg: var(--ed-surface);
 
     margin-top: 1.5rem;
     display: flex;
@@ -865,6 +867,10 @@ html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__file-kind {
     justify-content: center;
     min-height: 12rem;
     padding: 0.75rem 1rem 1rem;
+    background: #f8fafc;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__body {
     background: #0f172a;
 }
 
@@ -875,6 +881,29 @@ html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__file-kind {
     width: 100%;
     min-height: 12rem;
     height: auto;
+}
+
+.exercise-attachment-preview-modal__hover-hint {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 0.75rem;
+    margin: 0;
+    padding: 0.25rem 0.6rem;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 120ms ease;
+}
+
+.tm-animated-cover--contain.is-playing .exercise-attachment-preview-modal__hover-hint {
+    opacity: 0;
 }
 
 .exercise-attachment-preview-modal__image-wrap .tl-loading-img__skeleton {
@@ -1000,45 +1029,6 @@ html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__fil
 .exercise-details-gallery__dot:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.28);
-}
-
-.exercise-details-gallery__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 2.5rem 1rem;
-}
-
-.exercise-details-gallery__empty-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.1rem;
-    border-radius: 1rem;
-    background: #f2f4f7;
-    color: #98a2b3;
-}
-
-html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__empty-icon {
-    background: rgba(255, 255, 255, 0.05);
-    color: #94a3b8;
-}
-
-.exercise-details-gallery__empty-title {
-    margin: 1rem 0 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--ed-text);
-}
-
-.exercise-details-gallery__empty-text {
-    margin: 0.35rem 0 0;
-    max-width: 28ch;
-    font-size: var(--physio-font-base);
-    line-height: 1.5;
-    color: var(--ed-muted);
 }
 
 .exercise-details-session-usage {
@@ -1346,7 +1336,17 @@ html[data-theme='dark'] .fi-panel-physio .exercise-details-meta__item {
 }
 
 html[data-theme='dark'] .fi-panel-physio .exercise-details-block--flow {
-    background: linear-gradient(180deg, rgba(91, 164, 224, 0.12) 0%, var(--physio-surface, #0f172a) 58%);
+    background: var(--physio-surface-muted, #111c34);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercise-details-section__head {
+    background: var(--physio-surface, #0f172a);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercise-details-section__chevron--open {
+    color: var(--physio-muted, #94a3b8);
+    border-color: var(--physio-border-strong, rgba(148, 163, 184, 0.24));
+    background: var(--physio-surface-muted, #111c34);
 }
 
 html[data-theme='dark'] .fi-panel-physio .physio-exercise-details__table tbody tr {

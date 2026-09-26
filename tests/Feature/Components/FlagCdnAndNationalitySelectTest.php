@@ -163,22 +163,72 @@ it('renders work phone, insurance phone, and nationality selects on physio profi
         'therapist_id' => $user->id,
     ]);
 
-    $url = PatientSubjectiveInfo::getUrl(
-        ['patient_id' => EncryptedId::encode((int) $patient->id)],
-        panel: 'physio',
+    $encryptedPatientId = EncryptedId::encode((int) $patient->id);
+
+    $this->actingAs($user);
+
+    // Shell: overview mounts on first paint; clinical stays lazy until loadTab.
+    Livewire::withQueryParams(['patient_id' => $encryptedPatientId])
+        ->test(PatientSubjectiveInfo::class)
+        ->assertSet('loadedTabs.overview', true)
+        ->assertSet('loadedTabs.clinical', false)
+        ->call('loadTab', 'clinical')
+        ->assertSet('loadedTabs.clinical', true);
+
+    // Islands own the markup (parent html() does not reliably include nested Livewire bodies).
+    Livewire::test(\App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection::class, [
+        'encryptedPatientId' => $encryptedPatientId,
+    ])
+        ->assertSeeHtml('id="pi-nationality"')
+        ->assertSeeHtml('id="ins-phone"')
+        ->assertSeeHtml('nationalitySelect')
+        ->assertSeeHtml('flagcdn.com')
+        ->assertSeeHtml('x-on:error="onFlagError($event)"');
+
+    Livewire::test(\App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection::class, [
+        'encryptedPatientId' => $encryptedPatientId,
+    ])
+        ->assertSeeHtml('id="so-work-phone"')
+        ->assertSeeHtml('phoneCountryInput');
+
+    // Script tag is on the page shell / shared assets, not inside the island HTML.
+    $this->get(PatientSubjectiveInfo::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'))
+        ->assertOk()
+        ->assertSee('flag-searchable-select.js', false);
+});
+
+it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
+    $html = Blade::render(
+        '<x-phone-country-input id="phone" model="form.phone" value="+96181995013" />',
     );
 
-    $html = $this->actingAs($user)
-        ->get($url)
-        ->assertSuccessful()
-        ->getContent();
+    expect($html)->toContain(':maxlength="localDisplayMaxLength"');
 
-    expect($html)->toContain('id="so-work-phone"')
-        ->and($html)->toContain('id="ins-phone"')
-        ->and($html)->toContain('id="pi-nationality"')
-        ->and($html)->toContain('phoneCountryInput')
-        ->and($html)->toContain('nationalitySelect')
-        ->and($html)->toContain('flagcdn.com')
-        ->and($html)->toContain('x-on:error="onFlagError($event)"')
-        ->and($html)->toContain('flag-searchable-select.js');
+    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
+
+    expect($js)->toContain('get localDisplayMaxLength()')
+        ->and($js)->toContain('formatLocalGrouped(this.selectedIso, sample).length')
+        ->and($js)->toContain('window.theralinkFormatLocalGrouped = formatLocalGrouped');
+});
+
+it('allows blur-mode phone inputs to avoid per-keystroke Livewire sync and force-sync on submit', function (): void {
+    $html = Blade::render(
+        '<x-phone-country-input id="phone" model="phone" value="+96181995013" blur />',
+    );
+
+    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
+
+    expect($html)->toContain('data-wire-model-blur')
+        ->and($js)->toContain("this._form.addEventListener('submit', this._onFormSubmit, true)")
+        ->and($js)->toContain('if (force || !this.blurSync)')
+        ->and($js)->toContain("hidden.dispatchEvent(new Event('input', { bubbles: true }))");
+});
+
+it('allows static grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
+    $html = Blade::render(
+        '<x-phone-country-input-static id="phone" name="phone" value="+96181995013" />',
+    );
+
+    expect($html)->toContain('maxlength="10"')
+        ->and($html)->toContain('value="81995013"');
 });

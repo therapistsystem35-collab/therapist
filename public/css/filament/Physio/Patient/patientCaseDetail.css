@@ -749,7 +749,8 @@ svg.pcd-icon.pcd-icon--md {
     --pcd-pain-chart-before-soft: color-mix(in srgb, var(--pcd-pain-chart-before-color) 10%, transparent);
     --pcd-pain-chart-after-soft: color-mix(in srgb, var(--pcd-pain-chart-after-color) 10%, transparent);
 
-    margin: 0 1rem 0.875rem;
+    /* Match .pcd-session-carousel inset so the title isn’t flush to the shell */
+    margin: 0.875rem 1rem 0.875rem;
     padding: 0 0 0.125rem;
     border: 0;
     border-radius: 0;
@@ -759,7 +760,7 @@ svg.pcd-icon.pcd-icon--md {
 
 @media (min-width: 768px) {
     .pcd-pain-chart-card {
-        margin: 0 1.25rem 1rem;
+        margin: 1rem 1.25rem 1rem;
     }
 }
 
@@ -789,38 +790,6 @@ svg.pcd-icon.pcd-icon--md {
     height: 232px;
     padding-top: 0.25rem;
     padding-bottom: 0.375rem;
-}
-
-.pcd-pain-chart-card__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    min-height: 160px;
-    padding: 1.5rem 1rem;
-    text-align: center;
-    border: 1px dashed var(--tl-panel-border, #e5e7eb);
-    border-radius: 0.75rem;
-    background: var(--tl-panel-card-bg-muted, #f8fafc);
-}
-
-.pcd-pain-chart-card__empty-icon {
-    color: var(--tl-panel-text-soft, #94a3b8);
-}
-
-.pcd-pain-chart-card__empty-title {
-    margin: 0.25rem 0 0;
-    font-size: var(--physio-font-sm);
-    font-weight: 600;
-    color: var(--tl-panel-text, #374151);
-}
-
-.pcd-pain-chart-card__empty-sub {
-    margin: 0;
-    max-width: 20rem;
-    font-size: var(--physio-font-xs);
-    color: var(--tl-panel-text-muted, var(--physio-muted));
 }
 
 html[data-theme='dark'] .fi-panel-physio .pcd-pain-chart-card {
@@ -2200,15 +2169,6 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     color: #6b7280;
 }
 
-.pcd-docs-empty {
-    font-size: var(--physio-font-sm);
-    color: var(--physio-muted);
-    font-style: italic;
-    text-align: center;
-    padding: 20px 24px;
-    margin: 0;
-}
-
 @media (max-width: 768px) {
     .pcd-documents-upload__grid {
         grid-template-columns: 1fr;
@@ -2651,7 +2611,9 @@ html[data-theme='dark'] .fi-panel-physio .pcd-pain-slider__ticks span.is-active 
     padding: 1.25rem 0.75rem 0.85rem;
     background: var(--pcd-sessions-surface);
     border-radius: var(--physio-radius-md, 12px);
-    overflow: hidden;
+    /* visible: overflow:hidden + frame will-change clipped / re-contained
+       position:fixed Pattern A overlays to the session body only. */
+    overflow: visible;
     box-shadow: none;
 }
 
@@ -2660,10 +2622,6 @@ html[data-theme='dark'] .fi-panel-physio .pcd-pain-slider__ticks span.is-active 
         margin: 0.5rem 1.25rem 1.25rem;
         padding: 1.5rem 1rem 1rem;
     }
-}
-
-.pcd-session-panel-frame {
-    will-change: opacity, transform;
 }
 
 .pcd-session-card[disabled] {

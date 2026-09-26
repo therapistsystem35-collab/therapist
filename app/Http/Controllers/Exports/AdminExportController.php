@@ -4,69 +4,61 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Domains\AdminAnalytics\Actions\ExportAdminAnalyticsAction;
-use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
-use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
-use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
-use App\Domains\Contact\DTOs\ContactSubmissionExportData;
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
-use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Exports\AdminPatientsExport;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Exports\Actions\RequestAdminExportAction;
+use App\Domains\Exports\DTO\RequestAdminExportData;
+use App\Domains\Exports\Enums\AdminExportType;
+use App\Domains\Exports\Exceptions\AdminExportAlreadyInProgressException;
+use App\Domains\Exports\Models\AdminExportRequest;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use Filament\Notifications\Notification;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class AdminExportController extends Controller
 {
-    public function analytics(
-        Request $request,
-        ExportAdminAnalyticsAction $action,
-        IAdminAnalyticsService $adminAnalyticsService,
-    ): StreamedResponse {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+    use AuthorizesRequests;
 
-        $period = (string) $request->query('period', 'monthly');
-        $dateFrom = (string) $request->query('date_from', '');
-        $dateTo = (string) $request->query('date_to', '');
+    public function __construct(
+        private readonly RequestAdminExportAction $requestExportAction,
+    ) {}
 
-        $filter = $adminAnalyticsService->buildFilter($period, $dateFrom, $dateTo);
+    public function analytics(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'period' => ['nullable', 'string', 'max:32'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
 
-        return $action->execute(new AdminAnalyticsExportData(
-            adminUserId: (int) auth()->id(),
-            filter: $filter,
-            period: $period,
-            dateFrom: $dateFrom,
-            dateTo: $dateTo,
-        ));
+        return $this->queueExport(AdminExportType::AnalyticsCsv, [
+            'period' => (string) ($validated['period'] ?? 'monthly'),
+            'date_from' => (string) ($validated['date_from'] ?? ''),
+            'date_to' => (string) ($validated['date_to'] ?? ''),
+        ]);
     }
 
-    public function patients(
-        Request $request,
-        IAdminPatientRepository $repository,
-    ): BinaryFileResponse {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+    public function patients(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:254'],
+            'therapist_search' => ['nullable', 'string', 'max:254'],
+            'case_status' => ['nullable', Rule::in(['open', 'closed'])],
+            'account_status' => ['nullable', Rule::in(['active', 'disabled'])],
+        ]);
 
-        $filters = new AdminPatientFilterData(
-            search: $request->filled('search') ? (string) $request->query('search') : null,
-            therapistSearch: $request->filled('therapist_search') ? (string) $request->query('therapist_search') : null,
-            caseStatusFilter: $request->filled('case_status') ? (string) $request->query('case_status') : null,
-            accountStatusFilter: $request->filled('account_status') ? (string) $request->query('account_status') : null,
-        );
-
-        return (new AdminPatientsExport($filters, $repository))->download();
+        return $this->queueExport(AdminExportType::PatientsXlsx, [
+            'search' => (string) ($validated['search'] ?? ''),
+            'therapist_search' => (string) ($validated['therapist_search'] ?? ''),
+            'case_status' => (string) ($validated['case_status'] ?? ''),
+            'account_status' => (string) ($validated['account_status'] ?? ''),
+        ]);
     }
 
-    public function contactSubmissions(
-        Request $request,
-        ExportContactSubmissionsAction $action,
-        IContactSubmissionAdminService $contactSubmissionService,
-    ): StreamedResponse {
-        abort_unless(auth()->user()?->isAdmin(), 403);
-
+    public function contactSubmissions(Request $request): RedirectResponse
+    {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:254'],
             'date_preset' => ['nullable', Rule::in(['all', 'last_7', 'last_30', 'last_90', 'custom'])],
@@ -75,17 +67,51 @@ final class AdminExportController extends Controller
             'enquiry_type' => ['nullable', Rule::enum(ContactEnquiryType::class)],
         ]);
 
-        $filter = $contactSubmissionService->buildFilter(
-            search: (string) ($validated['search'] ?? ''),
-            datePreset: (string) ($validated['date_preset'] ?? 'all'),
-            dateFrom: (string) ($validated['date_from'] ?? ''),
-            dateTo: (string) ($validated['date_to'] ?? ''),
-            enquiryType: (string) ($validated['enquiry_type'] ?? ''),
-        );
+        return $this->queueExport(AdminExportType::ContactSubmissionsCsv, [
+            'search' => (string) ($validated['search'] ?? ''),
+            'date_preset' => (string) ($validated['date_preset'] ?? 'all'),
+            'date_from' => (string) ($validated['date_from'] ?? ''),
+            'date_to' => (string) ($validated['date_to'] ?? ''),
+            'enquiry_type' => isset($validated['enquiry_type'])
+                ? (string) (is_string($validated['enquiry_type'])
+                    ? $validated['enquiry_type']
+                    : $validated['enquiry_type']->value)
+                : '',
+        ]);
+    }
 
-        return $action->execute(new ContactSubmissionExportData(
-            adminUserId: (int) auth()->id(),
-            filter: $filter,
-        ));
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function queueExport(AdminExportType $type, array $payload): RedirectResponse
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $this->authorize('create', AdminExportRequest::class);
+
+        $adminId = (int) auth()->id();
+
+        try {
+            $this->requestExportAction->execute(new RequestAdminExportData(
+                exportType: $type,
+                adminId: $adminId,
+                requestedBy: $adminId,
+                payload: $payload,
+            ));
+
+            Notification::make()
+                ->title('Export queued')
+                ->body('We will notify you when your file is ready.')
+                ->info()
+                ->send();
+        } catch (AdminExportAlreadyInProgressException $exception) {
+            Notification::make()
+                ->title('Export already in progress')
+                ->body($exception->getMessage())
+                ->warning()
+                ->send();
+        }
+
+        return redirect()->back();
     }
 }

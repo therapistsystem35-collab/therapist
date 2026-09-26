@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Support\AppointmentReminderClaimToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-final class AppointmentReminderRepository implements IAppointmentReminderRepository
+class AppointmentReminderRepository
 {
     public function findForExecution(int $appointmentId): ?AppointmentSchedule
     {
@@ -57,6 +58,20 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
             ]);
     }
 
+    /**
+     * Clear the job id unless an in-flight send() holds a claim on the row.
+     * False when the row is claimed (or gone): leave it to that send.
+     */
+    public function clearJobIdUnlessClaimed(int $appointmentId): bool
+    {
+        return AppointmentSchedule::query()
+            ->whereKey($appointmentId)
+            ->where(static fn (Builder $query) => $query
+                ->whereNull('reminder_job_id')
+                ->orWhere('reminder_job_id', 'not like', AppointmentReminderClaimToken::PREFIX.'%'))
+            ->update(['reminder_job_id' => null]) === 1;
+    }
+
     public function claimForSend(int $appointmentId, string $jobId, string $claimToken): bool
     {
         return AppointmentSchedule::query()
@@ -79,50 +94,64 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
             ->update(['reminder_job_id' => $jobId]);
     }
 
-    public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection
+    /**
+     * Scheduled, unsent, linked appointments on or after a naive calendar date.
+     *
+     * `date` / `time` are wall clocks read in the practice zone, so this is a
+     * coarse candidate set. Callers filter by instant via IAppointmentClock.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findUnsentScheduledOnOrAfterDate(int $therapistUserId, string $fromDate): Collection
     {
-        $now = now(config('app.timezone'));
-        $today = $now->toDateString();
-        $clock = $now->format('H:i:s');
-
-        return AppointmentSchedule::query()
-            ->where('therapist_id', $therapistUserId)
-            ->where('status', AppointmentStatus::Scheduled)
-            ->whereNull('reminder_sent_at')
-            ->whereNotNull('patient_id')
-            ->where(function ($query) use ($today, $clock): void {
-                $query->where('date', '>', $today)
-                    ->orWhere(function ($sameDay) use ($today, $clock): void {
-                        $sameDay->where('date', '=', $today)
-                            ->where('time', '>', $clock);
-                    });
-            })
-            ->get();
-    }
-
-    public function findUnsentScheduledForFixedTimeBatch(
-        int $therapistUserId,
-        Carbon $now,
-    ): Collection {
-        $tz = (string) config('app.timezone');
-        $localNow = $now->copy()->timezone($tz);
-        $windowEnd = $localNow->copy()->addHours(24);
-
-        return AppointmentSchedule::query()
-            ->where('therapist_id', $therapistUserId)
-            ->whereRaw('(date + "time") > ? AND (date + "time") <= ?', [
-                $localNow->format('Y-m-d H:i:s'),
-                $windowEnd->format('Y-m-d H:i:s'),
-            ])
-            ->where('status', AppointmentStatus::Scheduled)
-            ->whereNull('reminder_sent_at')
-            ->whereNotNull('patient_id')
+        return $this->unsentScheduledQuery($therapistUserId)
+            ->where('date', '>=', $fromDate)
+            ->orderBy('date')
             ->orderBy('time')
             ->orderBy('id')
             ->get();
     }
 
-    public function markSentIfCurrent(int $appointmentId, string $jobId): bool
+    /**
+     * Scheduled, unsent, linked appointments inside an inclusive naive date
+     * range. Coarse candidate set for the fixed-time batch window; callers
+     * filter by instant via IAppointmentClock.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findUnsentScheduledBetweenDates(
+        int $therapistUserId,
+        string $fromDate,
+        string $toDate,
+    ): Collection {
+        return $this->unsentScheduledQuery($therapistUserId)
+            ->whereBetween('date', [$fromDate, $toDate])
+            ->orderBy('date')
+            ->orderBy('time')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Every Scheduled row (sent or not, linked or guest) on or after a naive
+     * calendar date. Coarse candidate set for a practice zone change; callers
+     * filter by instant via IAppointmentClock.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findScheduledOnOrAfterDate(int $therapistUserId, string $fromDate): Collection
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->where('date', '>=', $fromDate)
+            ->orderBy('date')
+            ->orderBy('time')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function markSentIfCurrent(int $appointmentId, string $jobId, CarbonInterface $sentAt): bool
     {
         return AppointmentSchedule::query()
             ->whereKey($appointmentId)
@@ -131,8 +160,20 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
             ->whereNull('reminder_sent_at')
             ->update([
                 'reminder_job_id' => null,
-                'reminder_sent_at' => now(),
+                'reminder_sent_at' => $sentAt,
             ]) === 1;
+    }
+
+    /**
+     * @return Builder<AppointmentSchedule>
+     */
+    private function unsentScheduledQuery(int $therapistUserId): Builder
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNull('reminder_sent_at')
+            ->whereNotNull('patient_id');
     }
 
     public function findPatientRelationship(int $patientId): ?Patient

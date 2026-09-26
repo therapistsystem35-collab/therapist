@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab;
 use Livewire\Livewire;
 
 it('renders storage section with stats from storage service', function () {
@@ -30,8 +30,7 @@ it('renders storage section with stats from storage service', function () {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->assertSuccessful()
         ->assertSee('Storage')
         ->assertSee('Adjust quota')
@@ -40,7 +39,7 @@ it('renders storage section with stats from storage service', function () {
 });
 
 it('does not open adjust quota modal when feature is locked', function () {
-    if (TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+    if (AdminTherapistQuotaLimitsTab::ADJUST_STORAGE_QUOTA_ENABLED) {
         test()->markTestSkipped('Adjust quota is enabled.');
     }
 
@@ -53,8 +52,7 @@ it('does not open adjust quota modal when feature is locked', function () {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->assertSee('Available in a later phase')
         ->call('openAdjustQuotaModal')
         ->assertSet('showAdjustQuotaModal', false)
@@ -66,7 +64,7 @@ it('does not open adjust quota modal when feature is locked', function () {
 });
 
 it('updates storage quota via adjust quota modal', function () {
-    if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+    if (! AdminTherapistQuotaLimitsTab::ADJUST_STORAGE_QUOTA_ENABLED) {
         test()->markTestSkipped('Adjust quota is locked until a later phase.');
     }
 
@@ -79,8 +77,7 @@ it('updates storage quota via adjust quota modal', function () {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->call('openAdjustQuotaModal')
         ->assertSet('showAdjustQuotaModal', true)
         ->assertSet('adjustQuotaInput', '5120')
@@ -96,7 +93,7 @@ it('updates storage quota via adjust quota modal', function () {
 });
 
 it('shows validation error for invalid storage quota', function () {
-    if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+    if (! AdminTherapistQuotaLimitsTab::ADJUST_STORAGE_QUOTA_ENABLED) {
         test()->markTestSkipped('Adjust quota is locked until a later phase.');
     }
 
@@ -108,8 +105,7 @@ it('shows validation error for invalid storage quota', function () {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->call('openAdjustQuotaModal')
         ->set('adjustQuotaInput', '500')
         ->call('saveStorageQuota')

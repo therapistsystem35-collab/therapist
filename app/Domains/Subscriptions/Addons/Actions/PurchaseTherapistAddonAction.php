@@ -7,10 +7,10 @@ namespace App\Domains\Subscriptions\Addons\Actions;
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\Addons\DTO\PurchaseTherapistAddonData;
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
+use App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository;
+use App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\DB;
 final class PurchaseTherapistAddonAction
 {
     public function __construct(
-        private readonly IAddonCatalogRepository $catalogRepository,
-        private readonly ITherapistAddonRepository $therapistAddonRepository,
-        private readonly IAddonPaymentRepository $paymentRepository,
+        private readonly AddonCatalogRepository $catalogRepository,
+        private readonly TherapistAddonRepository $therapistAddonRepository,
+        private readonly AddonPaymentRepository $paymentRepository,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}
 

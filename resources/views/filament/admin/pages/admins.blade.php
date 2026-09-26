@@ -168,27 +168,31 @@
                         </thead>
                         <tbody>
                             @forelse ($paginator as $admin)
+                                @php
+                                    $adminName = $admin?->fullName() ?? '';
+                                    $adminInitials = $admin?->initials() ?? '';
+                                @endphp
                                 <tr wire:key="admin-row-{{ $admin->id }}">
                                     <td class="admins-page__col-name">
                                         <div class="admins-page__name">
                                             <span class="admins-page__avatar" aria-hidden="true">
-                                                {{ strtoupper($admin->initials()) }}
+                                                {{ $adminInitials }}
                                             </span>
                                             <div class="admins-page__name-meta">
-                                                <p class="admins-page__name-title">{{ $admin->fullName() }}</p>
+                                                <p class="admins-page__name-title">{{ $adminName }}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td>{{ $admin->email }}</td>
-                                    <td><span class="admins-page__phone">{{ $admin->phone }}</span></td>
+                                    <td><span class="admins-page__phone">@phoneDisplay($admin->phone)</span></td>
                                     <td>{{ $admin->created_at?->toFormattedDateString() }}</td>
                                     <td class="admins-page__actions-col">
-                                        <div class="admins-page__row-actions" role="group" aria-label="Actions for {{ $admin->fullName() }}">
+                                        <div class="admins-page__row-actions" role="group" aria-label="Actions for {{ $adminName }}">
                                             <button
                                                 type="button"
                                                 class="pcd-icon-btn pcd-icon-btn--edit"
                                                 x-on:click="openEditById({{ (int) $admin->id }})"
-                                                aria-label="Edit {{ $admin->fullName() }}"
+                                                aria-label="Edit {{ $adminName }}"
                                             >
                                                 <x-heroicon-o-pencil class="pcd-icon size-4" aria-hidden="true" />
                                             </button>
@@ -198,7 +202,7 @@
                                                 disabled
                                                 aria-disabled="true"
                                                 title="Delete is not available yet"
-                                                aria-label="Delete {{ $admin->fullName() }} (not available yet)"
+                                                aria-label="Delete {{ $adminName }} (not available yet)"
                                             >
                                                 <x-heroicon-o-trash class="pcd-icon size-4" aria-hidden="true" />
                                             </button>
@@ -207,8 +211,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="admins-page__empty">
-                                        No admin accounts yet.
+                                    <td colspan="5">
+                                        <x-ui.empty-state
+                                            title="No admin accounts yet"
+                                            description="Admin accounts will appear here once created."
+                                            icon="users"
+                                            size="compact"
+                                        />
                                     </td>
                                 </tr>
                             @endforelse

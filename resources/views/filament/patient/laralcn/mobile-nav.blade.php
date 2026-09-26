@@ -8,13 +8,13 @@
                 $isHome = rtrim($url, '/') === rtrim($dashboardUrl, '/');
                 $isNotifications = str_ends_with(rtrim($url, '/'), '/notifications');
             @endphp
-            <a href="{{ $url }}" class="pt-mobile-nav__link" @if ($item->isActive()) aria-current="page" @endif>
+            <a href="{{ $url }}" wire:navigate class="pt-mobile-nav__link" @if ($item->isActive()) aria-current="page" @endif>
                 <span class="pt-mobile-nav__icon">
                     @if ($item->getIcon())
                         <x-filament::icon :icon="$item->getIcon()" />
                     @endif
                     @if ($isNotifications)
-                        @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'laralcn'], key('patient-mobile-notification-badge'))
+                        @livewire(\App\Livewire\NotificationBadge::class, key('patient-mobile-notification-badge'))
                     @endif
                 </span>
                 <span>{{ $isHome ? 'Treatment' : $item->getLabel() }}</span>

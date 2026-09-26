@@ -7,23 +7,22 @@ namespace App\Domains\Exports\Actions;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\EncryptedId;
-use App\Domains\Analytics\Actions\ExportPhysioAnalyticsExcelAction;
-use App\Domains\Analytics\Actions\ExportPhysioAnalyticsPdfAction;
-use App\Domains\Analytics\Actions\ExportPhysioInactivePatientsExcelAction;
-use App\Domains\Analytics\DTO\AnalyticsFilterData;
+use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsExcelAction;
+use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
+use App\Domains\Analytics\Physio\Actions\ExportPhysioInactivePatientsExcelAction;
+use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
 use App\Domains\Exports\Enums\PhysioExportType;
-use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
-use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
 use Barryvdh\DomPDF\PDF as DomPdf;
@@ -38,8 +37,6 @@ use RuntimeException;
  */
 final class GeneratePhysioExportAction
 {
-    private const int RETENTION_HOURS = 48;
-
     public function __construct(
         private readonly ExportPhysioAnalyticsPdfAction $analyticsPdfAction,
         private readonly ExportPhysioAnalyticsExcelAction $analyticsXlsxAction,
@@ -50,14 +47,13 @@ final class GeneratePhysioExportAction
         private readonly ExportAppointmentsDayPdfAction $appointmentsDayAction,
         private readonly ExportAppointmentsWeekPdfAction $appointmentsWeekAction,
         private readonly ExportAppointmentsMonthPdfAction $appointmentsMonthAction,
-        private readonly ITransactionService $transactionService,
+        private readonly TransactionService $transactionService,
+        private readonly SharedExportLifecycle $exportLifecycle,
     ) {}
 
     public function execute(PhysioExportRequest $request): void
     {
-        $request->forceFill([
-            'status' => TherapistExportStatus::Generating,
-        ])->save();
+        $this->exportLifecycle->markGenerating($request);
 
         $therapistId = (int) $request->therapist_id;
         $therapistName = User::query()->find($therapistId)?->fullName() ?? '';
@@ -85,16 +81,10 @@ final class GeneratePhysioExportAction
             $request->export_type->extension(),
         );
 
-        PatientDocumentStorage::disk()->put($r2Path, $result['contents'], 'private');
-
-        $request->forceFill([
-            'status' => TherapistExportStatus::Ready,
-            'generated_at' => now(),
-            'expires_at' => now()->addHours(self::RETENTION_HOURS),
-            'r2_path' => $r2Path,
+        $this->exportLifecycle->completeWithContents($request, $r2Path, $result['contents'], [
             'file_name' => $result['file_name'],
             'mime_type' => $result['mime_type'],
-        ])->save();
+        ]);
     }
 
     /**

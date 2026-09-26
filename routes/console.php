@@ -3,7 +3,6 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use Illuminate\Support\Facades\Storage;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -38,6 +37,12 @@ Schedule::command('theralink:clean-physio-exports')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Delete R2 objects and expire admin export requests past their expires_at.
+Schedule::command('theralink:clean-admin-exports')
+    ->dailyAt('04:20')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Fail therapist export requests stuck in pending/generating past the job timeout.
 Schedule::command('theralink:reconcile-stuck-therapist-exports')
     ->everyFifteenMinutes()
@@ -48,6 +53,12 @@ Schedule::command('theralink:reconcile-stuck-therapist-exports')
 Schedule::command('theralink:reconcile-stuck-physio-exports')
     ->everyFifteenMinutes()
     ->name('reconcile-stuck-physio-exports')
+    ->withoutOverlapping();
+
+// Fail admin export requests stuck in pending/generating past the job timeout.
+Schedule::command('theralink:reconcile-stuck-admin-exports')
+    ->everyFifteenMinutes()
+    ->name('reconcile-stuck-admin-exports')
     ->withoutOverlapping();
 
 // Grant 3-day subscription grace and renewal notice when expiry is today or tomorrow.
@@ -89,16 +100,14 @@ Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReports
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
 
-// Delete Livewire temporary upload files older than 24 hours.
-Schedule::call(function (): void {
-    $disk = (string) config('livewire.temporary_file_upload.disk', 'local');
-    $files = Storage::disk($disk)->allFiles('livewire-tmp');
+// Delete system_errors older than retention (default 30 days).
+Schedule::command('theralink:prune-system-errors')
+    ->dailyAt('03:30')
+    ->name('prune-system-errors')
+    ->withoutOverlapping()
+    ->onOneServer();
 
-    foreach ($files as $file) {
-        $lastModified = Storage::disk($disk)->lastModified($file);
-
-        if ($lastModified < now()->subHours(24)->timestamp) {
-            Storage::disk($disk)->delete($file);
-        }
-    }
+// Delete Livewire temporary upload files older than 24 hours (paged, one directory level).
+Schedule::call(static function (): void {
+    app(\App\Core\Storage\Actions\CleanLivewireTemporaryUploadsAction::class)->execute();
 })->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();

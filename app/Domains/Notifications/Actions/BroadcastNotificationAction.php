@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Actions;
 
-use App\Domains\Notifications\DTOs\BroadcastNotificationData;
+use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
@@ -19,9 +20,21 @@ final class BroadcastNotificationAction
 {
     private const int AUDIT_BODY_MAX_CHARS = 200;
 
+    /**
+     * Recipients per queued job. Sized for insert + sync Reverb fan-out
+     * within the job timeout under typical Reverb latency.
+     */
+    public const int RECIPIENT_CHUNK_SIZE = 100;
+
+    /** Hard cap so one admin action cannot enqueue unbounded worker load. */
+    public const int MAX_RECIPIENTS_PER_BROADCAST = 5_000;
+
+    /** Stagger consecutive chunk jobs to avoid a Reverb stampede. */
+    private const int CHUNK_DISPATCH_STAGGER_SECONDS = 2;
+
     public function __construct(
-        private readonly INotificationService $notificationService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly NotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**
@@ -53,13 +66,33 @@ final class BroadcastNotificationAction
             throw new InvalidArgumentException('At least one specific user is required for Specific User broadcasts.');
         }
 
+        if ($data->audience === BroadcastAudience::TherapistsByPlan
+            && ($data->subscriptionPlanId === null || $data->subscriptionPlanId <= 0)) {
+            throw new InvalidArgumentException('A subscription plan is required for Therapists by plan broadcasts.');
+        }
+
         $recipientIds = $this->notificationService->resolveBroadcastRecipientIds(
             $data->audience,
             $specificUserIds,
+            $data->subscriptionPlanId,
         );
 
         if ($data->audience === BroadcastAudience::SpecificUser && $recipientIds === []) {
             throw new InvalidArgumentException('The selected users could not be found.');
+        }
+
+        if (count($recipientIds) > self::MAX_RECIPIENTS_PER_BROADCAST) {
+            self::rejectOversizedAudience(count($recipientIds));
+        }
+
+        $planId = $data->audience === BroadcastAudience::TherapistsByPlan
+            ? $data->subscriptionPlanId
+            : null;
+        $planName = null;
+
+        if ($planId !== null && $planId > 0) {
+            $planName = SubscriptionPlan::query()->whereKey($planId)->value('name');
+            $planName = is_string($planName) && $planName !== '' ? $planName : null;
         }
 
         $this->auditLogService->log(
@@ -74,6 +107,8 @@ final class BroadcastNotificationAction
                 'specific_user_ids' => $data->audience === BroadcastAudience::SpecificUser
                     ? $specificUserIds
                     : [],
+                'plan_id' => $planId,
+                'plan_name' => $planName,
                 'body' => mb_substr($message, 0, self::AUDIT_BODY_MAX_CHARS),
             ],
             'admin_broadcast',
@@ -81,17 +116,29 @@ final class BroadcastNotificationAction
         );
 
         if ($recipientIds !== []) {
-            BroadcastNotificationsJob::dispatch(
-                $data->actorUserId,
-                $title,
-                $message,
-                $recipientIds,
-            );
+            foreach (array_values(array_chunk($recipientIds, self::RECIPIENT_CHUNK_SIZE)) as $index => $chunk) {
+                BroadcastNotificationsJob::dispatch(
+                    $data->actorUserId,
+                    $title,
+                    $message,
+                    $chunk,
+                )->delay(now()->addSeconds($index * self::CHUNK_DISPATCH_STAGGER_SECONDS));
+            }
         }
 
         return [
             'recipient_count' => count($recipientIds),
             'recipient_ids' => $recipientIds,
         ];
+    }
+
+    public static function rejectOversizedAudience(int $recipientCount): void
+    {
+        if ($recipientCount > self::MAX_RECIPIENTS_PER_BROADCAST) {
+            throw new InvalidArgumentException(sprintf(
+                'Broadcast audience exceeds the maximum of %d recipients. Narrow the audience and try again.',
+                self::MAX_RECIPIENTS_PER_BROADCAST,
+            ));
+        }
     }
 }

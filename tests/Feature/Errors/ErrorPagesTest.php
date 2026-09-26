@@ -11,7 +11,26 @@ it('renders the 419 error page with static errors css', function () {
         ->toContain('css/errors.css')
         ->toContain('419')
         ->toContain('Page Expired')
-        ->toContain('error-card');
+        ->toContain('error-card')
+        ->toContain('Refresh Page')
+        ->toContain('Go to Login')
+        ->not->toContain('Go to your dashboard');
+});
+
+it('renders the 419 error page with dashboard escape for authenticated users', function () {
+    $user = User::factory()->make([
+        'role' => \App\Domains\Users\Enums\UserRole::Admin,
+        'is_active' => true,
+    ]);
+    $this->actingAs($user);
+
+    $html = view('errors.419')->render();
+
+    expect($html)
+        ->toContain('Refresh Page')
+        ->toContain('Go to your dashboard')
+        ->toContain('href="'.url('/admin-dashboard').'"')
+        ->not->toContain('>Go to Login</a>');
 });
 
 it('renders all custom error pages with errors css', function (string $view) {

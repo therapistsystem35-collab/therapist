@@ -8,14 +8,15 @@ use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Http;
 
-function therapistLocationService(): ITherapistLocationService
+function therapistLocationService(): TherapistLocationService
 {
-    return app(ITherapistLocationService::class);
+    return app(TherapistLocationService::class);
 }
 
 function createLocation(
@@ -161,4 +162,190 @@ it('returns an empty collection and no default for a user without a therapist pr
     expect($locations)->toBeInstanceOf(Collection::class)
         ->and($locations)->toHaveCount(0)
         ->and($defaultLocation)->toBeNull();
+});
+
+it('fills coordinates from a pasted link when none were captured', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+
+    $location = therapistLocationService()->create(
+        (int) $profile->id,
+        new TherapistLocationData(
+            name: 'Hamra Clinic',
+            address: null,
+            phone: null,
+            isDefault: false,
+            mapsUrl: 'https://www.google.com/maps/@33.8959203,35.4784300,17z',
+        ),
+    );
+
+    expect($location->maps_url)->toBe('https://www.google.com/maps/@33.8959203,35.4784300,17z')
+        ->and((string) $location->latitude)->toBe('33.8959203')
+        ->and((string) $location->longitude)->toBe('35.4784300');
+});
+
+it('never lets a parsed link overwrite captured coordinates', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+
+    $location = therapistLocationService()->create(
+        (int) $profile->id,
+        new TherapistLocationData(
+            name: 'Hamra Clinic',
+            address: null,
+            phone: null,
+            isDefault: false,
+            mapsUrl: 'https://maps.google.com/?q=33.9000000,35.5000000',
+            latitude: '33.8959203',
+            longitude: '35.4784300',
+        ),
+    );
+
+    expect($location->maps_url)->toBe('https://maps.google.com/?q=33.9000000,35.5000000')
+        ->and((string) $location->latitude)->toBe('33.8959203')
+        ->and((string) $location->longitude)->toBe('35.4784300');
+});
+
+it('keeps an unparseable link and leaves coordinates empty', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+
+    $location = therapistLocationService()->create(
+        (int) $profile->id,
+        new TherapistLocationData(
+            name: 'Hamra Clinic',
+            address: null,
+            phone: null,
+            isDefault: false,
+            mapsUrl: 'https://maps.google.com/?q=Hamra+Street',
+        ),
+    );
+
+    expect($location->maps_url)->toBe('https://maps.google.com/?q=Hamra+Street')
+        ->and($location->latitude)->toBeNull()
+        ->and($location->longitude)->toBeNull();
+});
+
+it('resolves a short link on save and stores the parsed coordinates', function (): void {
+    Http::preventStrayRequests();
+    Http::fake([
+        'maps.app.goo.gl/*' => Http::response('', 302, [
+            'Location' => 'https://www.google.com/maps/place/Clinic/@33.8959203,35.4784300,17z',
+        ]),
+    ]);
+    $profile = makeTherapistProfile();
+
+    $location = therapistLocationService()->create(
+        (int) $profile->id,
+        new TherapistLocationData(
+            name: 'Hamra Clinic',
+            address: null,
+            phone: null,
+            isDefault: false,
+            mapsUrl: 'https://maps.app.goo.gl/HamraListing',
+        ),
+    );
+
+    // The raw short link is what is stored and sent; only the pin is derived.
+    expect($location->maps_url)->toBe('https://maps.app.goo.gl/HamraListing')
+        ->and((string) $location->latitude)->toBe('33.8959203')
+        ->and((string) $location->longitude)->toBe('35.4784300');
+});
+
+it('re-derives a link-derived pin when the link changes', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+    $location = createLocation((int) $profile->id, 'Hamra Clinic', true);
+    $location->forceFill([
+        'maps_url' => 'https://maps.google.com/?q=33.8959203,35.4784300',
+        'latitude' => '33.8959203',
+        'longitude' => '35.4784300',
+    ])->save();
+
+    // The draft round-trips the stored pin, exactly as the modal does.
+    $updated = therapistLocationService()->update($location->fresh(), new TherapistLocationData(
+        name: 'Hamra Clinic',
+        address: null,
+        phone: null,
+        isDefault: true,
+        mapsUrl: 'https://maps.google.com/?q=33.9100000,35.5100000',
+        latitude: '33.8959203',
+        longitude: '35.4784300',
+    ));
+
+    expect((string) $updated->latitude)->toBe('33.9100000')
+        ->and((string) $updated->longitude)->toBe('35.5100000');
+});
+
+it('clears a link-derived pin when the link is removed', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+    $location = createLocation((int) $profile->id, 'Hamra Clinic', true);
+    $location->forceFill([
+        'maps_url' => 'https://maps.google.com/?q=33.8959203,35.4784300',
+        'latitude' => '33.8959203',
+        'longitude' => '35.4784300',
+    ])->save();
+
+    $updated = therapistLocationService()->update($location->fresh(), new TherapistLocationData(
+        name: 'Hamra Clinic',
+        address: null,
+        phone: null,
+        isDefault: true,
+        mapsUrl: null,
+        latitude: '33.8959203',
+        longitude: '35.4784300',
+    ));
+
+    expect($updated->maps_url)->toBeNull()
+        ->and($updated->latitude)->toBeNull()
+        ->and($updated->longitude)->toBeNull();
+});
+
+it('keeps a captured pin when the link changes', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+    $location = createLocation((int) $profile->id, 'Hamra Clinic', true);
+    $location->forceFill([
+        'maps_url' => 'https://maps.google.com/?q=33.9000000,35.5000000',
+        'latitude' => '33.8959203',
+        'longitude' => '35.4784300',
+    ])->save();
+
+    $updated = therapistLocationService()->update($location->fresh(), new TherapistLocationData(
+        name: 'Hamra Clinic',
+        address: null,
+        phone: null,
+        isDefault: true,
+        mapsUrl: 'https://maps.google.com/?q=33.9100000,35.5100000',
+        latitude: '33.8959203',
+        longitude: '35.4784300',
+    ));
+
+    expect((string) $updated->latitude)->toBe('33.8959203')
+        ->and((string) $updated->longitude)->toBe('35.4784300');
+});
+
+it('keeps a pin captured in the same edit that changes the link', function (): void {
+    Http::preventStrayRequests();
+    $profile = makeTherapistProfile();
+    $location = createLocation((int) $profile->id, 'Hamra Clinic', true);
+    $location->forceFill([
+        'maps_url' => 'https://maps.google.com/?q=33.8959203,35.4784300',
+        'latitude' => '33.8959203',
+        'longitude' => '35.4784300',
+    ])->save();
+
+    $updated = therapistLocationService()->update($location->fresh(), new TherapistLocationData(
+        name: 'Hamra Clinic',
+        address: null,
+        phone: null,
+        isDefault: true,
+        mapsUrl: 'https://maps.google.com/?q=33.9100000,35.5100000',
+        latitude: '33.8800000',
+        longitude: '35.4700000',
+    ));
+
+    expect((string) $updated->latitude)->toBe('33.8800000')
+        ->and((string) $updated->longitude)->toBe('35.4700000');
 });

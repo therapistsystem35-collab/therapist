@@ -13,20 +13,20 @@
     <table class="patient-mobile-table mh-table">
       <thead>
         <tr>
-          <th style="width:40px;">#</th>
-          <th style="width:160px;">Chronic medication</th>
-          <th style="width:120px;">Start date</th>
-          <th style="width:120px;">End date</th>
-          <th style="width:160px;">Dose / freq.</th>
+          <th class="w-10">#</th>
+          <th class="w-[160px]">Chronic medication</th>
+          <th class="w-[120px]">Start date</th>
+          <th class="w-[120px]">End date</th>
+          <th class="w-[160px]">Dose / freq.</th>
           <th class="hidden md:table-cell">Comments</th>
-          <th style="width:190px;"></th>
+          <th class="w-[190px]"></th>
         </tr>
       </thead>
       <tbody>
         @forelse ($medicationRecords as $index => $medication)
           @if ($this->editingMedicationId === $medication->id)
-            <tr wire:key="medication-row-{{ $medication->id }}-edit" style="background:#f9fafb;">
-              <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
+            <tr wire:key="medication-row-{{ $medication->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
+              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
               <td data-label="Chronic medication">
                 <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Chronic medication name">
                 @error('medEditForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
@@ -61,9 +61,9 @@
               </td>
             </tr>
           @elseif ($this->deletingMedicationId === $medication->id)
-            <tr wire:key="medication-row-{{ $medication->id }}-delete" style="background:#fef2f2;">
+            <tr wire:key="medication-row-{{ $medication->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
               <td colspan="6" data-label="">
-                <p class="mh-field-error" style="margin:0;">
+                <p class="mh-field-error m-0 text-red-600 dark:text-red-400">
                   Delete <strong>{{ $medication->medicationm_name }}</strong>? This cannot be undone.
                 </p>
               </td>
@@ -82,10 +82,10 @@
             </tr>
           @else
             <tr wire:key="medication-row-{{ $medication->id }}">
-              <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
+              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
               <td data-label="Chronic medication">{{ $medication->medicationm_name }}</td>
               <td data-label="Start date">{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
-              <td style="color:{{ $medication->end_date ? '#374151' : 'var(--physio-muted)' }};" data-label="End date">
+              <td class="{{ $medication->end_date ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500' }}" data-label="End date">
                 {{ $medication->end_date?->format('M d, Y') ?? '—' }}
               </td>
               <td data-label="Dose / freq.">
@@ -94,11 +94,11 @@
                   · {{ $medication->frequency }}
                 @endif
               </td>
-              <td class="hidden md:table-cell" style="color:var(--physio-muted);" data-label="Comments">—</td>
+              <td class="hidden md:table-cell text-gray-400 dark:text-gray-500" data-label="Comments">—</td>
               <td data-label="Actions">
                 <div class="pcd-row-actions">
                   <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="editMedication({{ (int) $medication->id }})">Edit</button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" style="color:#dc2626;" wire:click="confirmDeleteMedication({{ (int) $medication->id }})">Delete</button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300" wire:click="confirmDeleteMedication({{ (int) $medication->id }})">Delete</button>
                 </div>
               </td>
             </tr>
@@ -107,15 +107,20 @@
           @if (! $this->showAddMedication)
             <tr>
               <td colspan="7" class="mh-empty-row" data-label="">
-                <p class="mh-empty-inline">No chronic medication records yet.</p>
+                <x-ui.empty-state
+                    title="No medications yet"
+                    description="Chronic medication records will appear here."
+                    icon="beaker"
+                    size="compact"
+                />
               </td>
             </tr>
           @endif
         @endforelse
 
         @if ($this->showAddMedication)
-          <tr wire:key="add-medication-row" style="background:#eef5fa;">
-            <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
+          <tr wire:key="add-medication-row" class="bg-sky-50/70 dark:bg-sky-950/20">
+            <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
             <td data-label="Chronic medication">
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Chronic medication name *">
               @error('medForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror

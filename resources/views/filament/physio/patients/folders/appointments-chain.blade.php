@@ -288,7 +288,7 @@
             <p class="pac-eyebrow">Patient</p>
             <h1 class="pac-title">Appointment chain</h1>
             <p class="pac-sub">
-                {{ $patient->fullName() }}
+                {{ $patient?->fullName() ?? '' }}
                 <span class="pac-sub__sep" aria-hidden="true">·</span>
                 {{ $appointments->count() }} {{ $appointments->count() === 1 ? 'visit' : 'visits' }}
             </p>
@@ -454,32 +454,36 @@
     </div>
 
     @if ($appointments->isEmpty())
-        <div class="pac-empty">
-            <div class="pac-empty__icon" aria-hidden="true">
-                <x-physio.icon name="calendar-event" class="pp-icon" />
-            </div>
-            <h2 class="pac-empty__title">No appointments yet</h2>
-            <p class="pac-empty__desc">Scheduled visits for this patient will appear here as a timeline.</p>
-            <button type="button" class="pp-btn-secondary pac-empty__cta" x-on:click="openBookingModal()">
-                <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" />
-                Schedule first visit
-            </button>
-        </div>
+        <x-ui.empty-state
+            title="No appointments yet"
+            description="Scheduled visits for this patient will appear here as a timeline."
+        >
+            <x-slot:icon>
+                <x-physio.icon name="calendar-event" class="tl-empty-state__icon" />
+            </x-slot:icon>
+            <x-slot:actions>
+                <button type="button" class="pp-btn-secondary" x-on:click="openBookingModal()">
+                    <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" />
+                    Schedule first visit
+                </button>
+            </x-slot:actions>
+        </x-ui.empty-state>
     @else
-        <div
-            class="pac-filter-empty"
+        <x-ui.empty-state
+            title="No visits on this day"
+            description="Try another date, or clear the filter to see the full chain."
             x-show="filterDate && filteredCount === 0"
             x-cloak
         >
-            <div class="pac-empty__icon" aria-hidden="true">
-                <x-physio.icon name="calendar-event" class="pp-icon" />
-            </div>
-            <h2 class="pac-empty__title">No visits on this day</h2>
-            <p class="pac-empty__desc">Try another date, or clear the filter to see the full chain.</p>
-            <button type="button" class="pp-btn-secondary" x-on:click="clearFilter()">
-                Clear filter
-            </button>
-        </div>
+            <x-slot:icon>
+                <x-physio.icon name="calendar-event" class="tl-empty-state__icon" />
+            </x-slot:icon>
+            <x-slot:actions>
+                <button type="button" class="pp-btn-secondary" x-on:click="clearFilter()">
+                    Clear filter
+                </button>
+            </x-slot:actions>
+        </x-ui.empty-state>
 
         <ol
             class="pac-chain"
@@ -501,7 +505,7 @@
                     $isToday = $dateKey === $today;
                     $isUpcoming = $dateKey > $today;
                     $timeLabel = $appointment->time
-                        ? \Illuminate\Support\Carbon::parse($appointment->time)->format('g:i A')
+                        ? \App\Domains\Appointments\Support\TherapistTimezone::formatTime($appointment)
                         : null;
                     $location = $appointment->location_type;
                 @endphp
@@ -595,8 +599,11 @@
         title="Delete appointment"
         subtitle="This action cannot be undone."
         alpine-show="deleteAppointmentModalOpen"
+        alpine-close-method="closeDeleteAppointmentModal"
         lock-when="appointmentDeleteSubmitting"
         dialog-id="patient-chain-appointment-delete"
+        teleport
+        overlay-class="tm-overlay--stacked"
     >
         <p class="tm-confirm-text">
             Are you sure you want to delete the appointment for

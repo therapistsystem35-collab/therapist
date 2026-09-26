@@ -2,14 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Filament\Physio\Pages\Analysis;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\Analysis;
 use Illuminate\Support\Facades\Vite;
 use Livewire\Livewire;
 
 it('computes matching sha384 integrity hashes for pinned CDN resources', function (): void {
-    foreach (config('cdn-resources') as $name => $asset) {
+    $resources = config('cdn-resources');
+
+    expect($resources)->toBeArray();
+
+    foreach ($resources as $name => $asset) {
         $bytes = file_get_contents($asset['url']);
 
         expect($bytes)->not->toBeFalse("Failed to fetch CDN resource [{$name}].");
@@ -74,34 +78,19 @@ it('applies nonce and self-hosted URL in the analytics dynamic Chart.js loader',
         ->not->toContain('script.crossOrigin = chartJs.crossorigin');
 });
 
-it('rejects a corrupted Tabler CSS payload when verifying integrity hashes', function (): void {
-    $tabler = config('cdn-resources.tabler_icons_webfont');
-    $bytes = file_get_contents($tabler['url']);
-
-    expect($bytes)->not->toBeFalse();
-
-    $bytes[0] = $bytes[0] === '/' ? 'x' : '/';
-    $corruptedDigest = 'sha384-'.base64_encode(hash('sha384', $bytes, true));
-
-    expect($corruptedDigest)->not->toBe($tabler['integrity']);
-});
-
-it('renders Tabler icons-webfont with integrity and crossorigin on the patients page', function (): void {
+it('does not load Tabler icons-webfont on the physio patients page', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    // Full HTTP response includes layout @stack('styles') where Tabler is @push'd (Task 14).
     $html = $this->actingAs($user)
         ->get('/physio-dashboard/patients')
         ->assertSuccessful()
         ->getContent();
 
-    $tabler = config('cdn-resources.tabler_icons_webfont');
-
     expect($html)
-        ->toContain($tabler['url'])
-        ->toContain('integrity="'.$tabler['integrity'].'"')
-        ->toContain('crossorigin="'.$tabler['crossorigin'].'"');
+        ->not->toContain('@tabler/icons-webfont')
+        ->not->toContain('tabler-icons.min.css')
+        ->and(config('cdn-resources'))->not->toHaveKey('tabler_icons_webfont');
 });
 
 it('assigns a per-request CSP nonce through the web middleware stack', function (): void {

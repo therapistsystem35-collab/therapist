@@ -8,17 +8,17 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
 use RuntimeException;
 
 final class SendTherapistActivationMessageAction
 {
     public function __construct(
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
         private readonly IMessageChannel $messageChannel,
-        private readonly IAdminSettingService $adminSettingService,
+        private readonly AdminSettingService $adminSettingService,
     ) {}
 
     /**

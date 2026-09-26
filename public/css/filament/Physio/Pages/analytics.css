@@ -240,30 +240,14 @@
     color: #a32d2d;
 }
 
-.analytics-chart-empty {
+.analytics-chart-empty-wrap {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
 }
 
-.analytics-chart-empty__icon {
-    width: 28px;
-    height: 28px;
-    color: #d1d5db;
-}
-
-.analytics-chart-empty__text {
-    font-size: var(--physio-font-sm);
-    color: var(--physio-muted);
-    margin: 0;
-}
-
-.analytics-chart-empty__hint {
-    font-size: var(--physio-font-xs);
-    color: var(--tl-panel-text-muted);
-    margin: 0;
+.analytics-chart-empty-wrap .tl-empty-state {
+    padding-block: 0;
 }
 
 .analytics-stat-label {
@@ -738,6 +722,12 @@
 
 .analytics-inactive-empty p {
     margin: 8px 0 0;
+    font-size: var(--physio-font-sm);
+    color: var(--physio-muted);
+}
+
+.analytics-inactive-truncated-note {
+    margin: 10px 0 0;
     font-size: var(--physio-font-sm);
     color: var(--physio-muted);
 }

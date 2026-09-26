@@ -2,17 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
-use App\Domains\Exercises\Events\ExerciseUpdated;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Event;
 
 it('updates exercise fields using typo column names', function () {
-    Event::fake([ExerciseUpdated::class]);
-
     $exercise = Exercise::query()->create([
         'name' => 'Old',
         'desc' => null,
@@ -48,9 +44,7 @@ it('updates exercise fields using typo column names', function () {
         ->and(AuditLog::query()->where('action', 'exercise.updated')->where('entity_id', $updated->id)->exists())->toBeTrue();
 });
 
-it('dispatches ExerciseUpdated after a successful update', function () {
-    Event::fake([ExerciseUpdated::class]);
-
+it('writes exercise.updated audit after a successful update', function () {
     $exercise = Exercise::query()->create([
         'name' => 'Event',
         'desc' => null,
@@ -77,14 +71,12 @@ it('dispatches ExerciseUpdated after a successful update', function () {
         isDefault: true,
     );
 
-    app(UpdateExerciseAction::class)->execute($data);
+    $updated = app(UpdateExerciseAction::class)->execute($data);
 
-    Event::assertDispatched(ExerciseUpdated::class);
+    expect(AuditLog::query()->where('action', 'exercise.updated')->where('entity_id', $updated->id)->exists())->toBeTrue();
 });
 
 it('throws when the exercise does not exist', function () {
-    Event::fake([ExerciseUpdated::class]);
-
     $data = new UpdateExerciseData(
         id: 999999,
         name: 'Missing',

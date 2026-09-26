@@ -7,7 +7,9 @@
         class="contact-submissions-page"
         x-data="{
             detailsModalOpen: @entangle('showDetailsModal'),
+            contactDeleteSubmitting: false,
             closeDetailsModal() {
+                if (this.contactDeleteSubmitting) return;
                 this.detailsModalOpen = false;
                 $wire.closeDetails();
             },
@@ -19,10 +21,18 @@
             subtitle="Review enquiries received through the public contact form."
         >
             <x-slot:actions>
-                <a href="{{ $this->exportUrl }}" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit">
-                    <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export CSV</span>
-                </a>
+                <x-physio.export-form
+                    route="filament.admin.exports.contact-submissions"
+                    :fields="array_filter([
+                        'search' => trim($this->search) !== '' ? trim($this->search) : null,
+                        'date_preset' => $this->datePreset !== 'all' ? $this->datePreset : null,
+                        'date_from' => $this->datePreset === 'custom' ? $this->appliedDateFrom : null,
+                        'date_to' => $this->datePreset === 'custom' ? $this->appliedDateTo : null,
+                        'enquiry_type' => \App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType::tryFrom($this->enquiryType)?->value,
+                    ])"
+                    icon-component="physio.icon"
+                    label="Export CSV"
+                />
             </x-slot:actions>
         </x-ui.admin-page-header>
 
@@ -105,13 +115,11 @@
             </p>
 
             @if ($submissions->isEmpty())
-                <div class="contact-submissions-page__empty">
-                    <x-filament::icon icon="heroicon-o-inbox" aria-hidden="true" />
-                    <p class="contact-submissions-page__empty-title">
-                        {{ $this->hasActiveFilters() ? 'No submissions match your filters.' : 'No contact submissions yet.' }}
-                    </p>
-                    <p>New public contact enquiries will appear here.</p>
-                </div>
+                <x-ui.empty-state
+                    :title="$this->hasActiveFilters() ? 'No submissions match your filters' : 'No contact submissions yet'"
+                    :description="$this->hasActiveFilters() ? 'Try adjusting your search or filters.' : 'New public contact enquiries will appear here.'"
+                    icon="inbox"
+                />
             @else
                 <div class="contact-submissions-page__table-wrap">
                     <table class="contact-submissions-page__table">

@@ -1,7 +1,7 @@
 @php
     use App\Filament\Admin\Pages\Billing;
-    use App\Filament\Admin\Navigation\LogsAccess;
     use App\Filament\Admin\Pages\SystemActivity;
+    use App\Filament\Admin\Pages\SystemErrors;
     use App\Filament\Admin\Pages\SystemSettings;
     use App\Filament\Admin\Pages\Therapist\Therapists;
 @endphp
@@ -34,7 +34,12 @@
                     <p class="admin-dashboard__stat-value">{{ number_format($therapistStats['total']) }}</p>
                     <p class="admin-dashboard__stat-meta">Across all clinics</p>
                     @if ((int) $therapistStats['total'] === 0)
-                        <p class="admin-dashboard__stat-empty">No therapists yet. Add your first from Therapist Management.</p>
+                        <x-ui.empty-state
+                            title="No therapists yet"
+                            description="Add your first from Therapist Management."
+                            icon="users"
+                            size="compact"
+                        />
                     @endif
                 </article>
 
@@ -48,7 +53,12 @@
                     <p class="admin-dashboard__stat-value">{{ number_format($patientStats['total']) }}</p>
                     <p class="admin-dashboard__stat-meta">{{ number_format($patientStats['active']) }} active · {{ number_format($patientStats['disabled']) }} disabled</p>
                     @if ((int) $patientStats['total'] === 0)
-                        <p class="admin-dashboard__stat-empty">No patients yet. They will appear here once therapists add them.</p>
+                        <x-ui.empty-state
+                            title="No patients yet"
+                            description="They will appear here once therapists add them."
+                            icon="heart"
+                            size="compact"
+                        />
                     @endif
                 </article>
 
@@ -79,7 +89,11 @@
                         </ul>
                     @endif
                     @if ((int) ($onlineStats['total'] ?? 0) === 0)
-                        <p class="admin-dashboard__stat-empty">No one active in the last 5 minutes.</p>
+                        <x-ui.empty-state
+                            title="No one active in the last 5 minutes"
+                            icon="signal"
+                            size="compact"
+                        />
                     @endif
                 </article>
 
@@ -196,10 +210,12 @@
                 </div>
                 <div class="admin-dashboard__panel-body">
                     @if ($recentActivity === [])
-                        <div class="admin-dashboard__activity-empty">
-                            <p class="admin-dashboard__activity-empty-title">No activity yet</p>
-                            <p class="admin-dashboard__activity-empty-copy">Audit events will appear here as admins and therapists use the platform.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No activity yet"
+                            description="Audit events will appear here as admins and therapists use the platform."
+                            icon="clipboard-document-list"
+                            size="compact"
+                        />
                     @else
                         <ul class="admin-dashboard__activity-list">
                             @foreach ($recentActivity as $activity)
@@ -243,17 +259,15 @@
                             <x-heroicon-o-chevron-right />
                         </span>
                     </a>
-                    @if (LogsAccess::isUiAvailable())
-                    <a href="{{ LogsAccess::getLogBullUiUrl() }}" target="_blank" rel="noopener noreferrer" class="admin-dashboard__quick-link">
+                    <a href="{{ SystemErrors::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
-                            <x-heroicon-o-clipboard-document-list />
+                            <x-heroicon-o-exclamation-triangle />
                         </span>
-                        Check logs
+                        System errors
                         <span class="admin-dashboard__quick-chevron" aria-hidden="true">
                             <x-heroicon-o-chevron-right />
                         </span>
                     </a>
-                    @endif
                     <a href="{{ SystemActivity::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
                             <x-heroicon-o-document-text />
@@ -314,7 +328,11 @@
                     </div>
                     <div class="admin-dashboard__online-sheet-body">
                         @if (count($onlineTherapistNames ?? []) === 0)
-                            <p class="admin-dashboard__online-sheet-empty">No therapists online in the last 5 minutes.</p>
+                            <x-ui.empty-state
+                                title="No therapists online in the last 5 minutes"
+                                icon="users"
+                                size="compact"
+                            />
                         @else
                             <table class="admin-dashboard__online-table">
                                 <thead>

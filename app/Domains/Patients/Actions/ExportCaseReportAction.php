@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions;
 
 use App\Core\Export\ExportLogoHelper;
+use App\Domains\Exports\Support\CaseReportExportLimits;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -30,9 +31,15 @@ class ExportCaseReportAction
         $patient->loadMissing('user');
 
         $case->load([
-            'workoutSessions',
-            'formEntries.template',
-            'formEntries.answers.templateField',
+            'workoutSessions' => static function ($query): void {
+                $query->orderBy('session_date')
+                    ->orderBy('id')
+                    ->limit(CaseReportExportLimits::MAX_SESSIONS);
+            },
+            'formEntries' => static function ($query): void {
+                $query->with(['template', 'answers.templateField'])
+                    ->limit(CaseReportExportLimits::MAX_FORM_ENTRIES);
+            },
             'therapist',
         ]);
 

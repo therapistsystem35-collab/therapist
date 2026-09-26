@@ -6,6 +6,7 @@ namespace App\Domains\Templates\Support;
 
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
+use Illuminate\Support\Str;
 
 final class TemplateAnswerValidator
 {
@@ -26,6 +27,7 @@ final class TemplateAnswerValidator
     public const SCALE_STEP_MIN = 1;
 
     public const SCALE_STEP_MAX = 100;
+
     /**
      * @param  array<string, mixed>|null  $optionJson
      */
@@ -88,17 +90,50 @@ final class TemplateAnswerValidator
             return [];
         }
 
+        $raw = $optionJson;
+
         if (isset($optionJson['options']) && is_array($optionJson['options'])) {
-            return array_values(array_filter(
-                array_map(static fn ($option): string => (string) $option, $optionJson['options']),
-                static fn (string $option): bool => $option !== '',
-            ));
+            $raw = $optionJson['options'];
+        } elseif (isset($optionJson['choices']) && is_array($optionJson['choices'])) {
+            $raw = $optionJson['choices'];
         }
 
-        return array_values(array_filter(
-            array_map(static fn ($option): string => (string) $option, $optionJson),
-            static fn (string $option): bool => $option !== '',
-        ));
+        $labels = [];
+
+        foreach ($raw as $option) {
+            $label = self::stringifySelectOption($option);
+
+            if ($label !== '') {
+                $labels[] = $label;
+            }
+        }
+
+        return array_values($labels);
+    }
+
+    private static function stringifySelectOption(mixed $option): string
+    {
+        if (is_string($option) || is_int($option) || is_float($option)) {
+            return trim((string) $option);
+        }
+
+        if (! is_array($option)) {
+            return '';
+        }
+
+        foreach (['label', 'text', 'value', 'name'] as $key) {
+            if (! isset($option[$key]) || (! is_string($option[$key]) && ! is_numeric($option[$key]))) {
+                continue;
+            }
+
+            $label = trim((string) $option[$key]);
+
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -149,13 +184,46 @@ final class TemplateAnswerValidator
                 return [];
             }
 
-            return array_values(array_map(
-                static fn ($entry): array => [
-                    'key' => (string) ($entry['key'] ?? ''),
-                    'label' => (string) ($entry['label'] ?? ''),
-                ],
-                $entries,
-            ));
+            $normalized = [];
+
+            foreach ($entries as $index => $entry) {
+                if (is_string($entry) || is_int($entry) || is_float($entry)) {
+                    $label = trim((string) $entry);
+
+                    if ($label === '') {
+                        continue;
+                    }
+
+                    $normalized[] = [
+                        'key' => Str::slug($label, '_') !== '' ? Str::slug($label, '_') : (string) $index,
+                        'label' => $label,
+                    ];
+
+                    continue;
+                }
+
+                if (! is_array($entry)) {
+                    continue;
+                }
+
+                $label = trim((string) ($entry['label'] ?? $entry['text'] ?? $entry['name'] ?? ''));
+                $key = trim((string) ($entry['key'] ?? $entry['value'] ?? ''));
+
+                if ($key === '' && $label !== '') {
+                    $key = Str::slug($label, '_') !== '' ? Str::slug($label, '_') : (string) $index;
+                }
+
+                if ($key === '' && $label === '') {
+                    continue;
+                }
+
+                $normalized[] = [
+                    'key' => $key,
+                    'label' => $label !== '' ? $label : $key,
+                ];
+            }
+
+            return $normalized;
         };
 
         $input = is_array($optionJson['input'] ?? null) ? $optionJson['input'] : [];

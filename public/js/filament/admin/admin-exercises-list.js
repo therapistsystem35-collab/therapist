@@ -1,211 +1,46 @@
 /**
- * Edit-modal open timing. Filter DevTools console by: [admin-exercise-edit]
- * Disable: ?edit_debug=0 or localStorage.setItem('adminExerciseEditDebug', '0')
- * Force on:  ?edit_debug=1 or window.ADMIN_EXERCISE_EDIT_DEBUG = true
+ * Admin exercises library (Pattern B1) — uses shared createExerciseLibraryList.
  */
-function adminExerciseEditDebugEnabled() {
-    try {
-        if (window.ADMIN_EXERCISE_EDIT_DEBUG === false) {
-            return false;
-        }
-        if (window.ADMIN_EXERCISE_EDIT_DEBUG === true) {
-            return true;
-        }
-        var params = new URLSearchParams(window.location.search);
-        if (params.get('edit_debug') === '0') {
-            return false;
-        }
-        if (params.get('edit_debug') === '1') {
-            return true;
-        }
-        if (window.localStorage.getItem('adminExerciseEditDebug') === '0') {
-            return false;
-        }
-        if (window.localStorage.getItem('adminExerciseEditDebug') === '1') {
-            return true;
-        }
-    } catch (e) {
-        return true;
-    }
-
-    return true;
-}
-
-function adminExerciseEditLog(step, message, trace, extra) {
-    if (!adminExerciseEditDebugEnabled()) {
-        return;
-    }
-
-    var elapsed =
-        trace && typeof trace.t0 === 'number' ? '+' + Math.round(performance.now() - trace.t0) + 'ms' : '';
-    var payload = { step: step, msg: message, elapsed: elapsed };
-    if (extra && typeof extra === 'object') {
-        Object.keys(extra).forEach(function (key) {
-            payload[key] = extra[key];
-        });
-    }
-    console.log('[admin-exercise-edit][' + step + ']', payload);
-}
-
-function adminExerciseEditStartTrace(exerciseId) {
-    var trace = {
-        id: 'edit-' + Date.now() + '-' + exerciseId,
-        exerciseId: exerciseId,
-        t0: performance.now(),
-    };
-    window.__adminExerciseEditTrace = trace;
-
-    return trace;
-}
-
-function adminExerciseEditClearTrace(trace) {
-    if (window.__adminExerciseEditTrace && trace && window.__adminExerciseEditTrace.id === trace.id) {
-        window.__adminExerciseEditTrace = null;
-    }
-}
-
-function adminExerciseEditInstallLivewireHook() {
-    if (!adminExerciseEditDebugEnabled() || window.__adminExerciseEditLivewireHooked) {
-        return;
-    }
-
-    window.__adminExerciseEditLivewireHooked = true;
-
-    document.addEventListener('livewire:init', function () {
-        if (typeof Livewire === 'undefined' || typeof Livewire.hook !== 'function') {
-            return;
-        }
-
-        Livewire.hook('commit', function (_ref) {
-            var succeed = _ref.succeed;
-            var commit = _ref.commit;
-
-            if (!window.__adminExerciseEditTrace || !commit || !Array.isArray(commit.calls)) {
-                return;
-            }
-
-            var isPrefill = commit.calls.some(function (call) {
-                return call && call.method === 'prefillEditExercise';
-            });
-
-            if (!isPrefill) {
-                return;
-            }
-
-            var trace = window.__adminExerciseEditTrace;
-
-            adminExerciseEditLog('4a', 'Livewire commit queued (prefillEditExercise)', trace);
-
-            succeed(function () {
-                adminExerciseEditLog('4b', 'Livewire succeed — server finished, DOM morph starting', trace);
-                requestAnimationFrame(function () {
-                    requestAnimationFrame(function () {
-                        adminExerciseEditLog(
-                            '4c',
-                            'after morph + paint (2× rAF)',
-                            trace,
-                        );
-                    });
-                });
-            });
-        });
-    });
-}
-
 window.adminExercisesPage = function (payload) {
     payload = payload || {};
     var notSpecified = 'Not specified';
-
-    function formatBodyAreaLabel(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-
-        var text = String(value).trim();
-        if (text === '') {
-            return '';
-        }
-
-        if (text === 'jaw_tmj') {
-            return 'Jaw / TMJ';
-        }
-
-        return text
-            .split('_')
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1);
-            })
-            .join(' ');
-    }
-
-    function formatTargetMuscleLabel(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-
-        var text = String(value).trim();
-        if (text === '') {
-            return '';
-        }
-
-        return text
-            .split('_')
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1);
-            })
-            .join(' ');
-    }
-
-    function formatDifficultyLabel(value) {
-        if (value === null || value === undefined) {
-            return '';
-        }
-
-        var text = String(value).trim();
-        if (text === '') {
-            return '';
-        }
-
-        return text
-            .split('_')
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1);
-            })
-            .join(' ');
-    }
-
-    function selectOrNotSpecified(value) {
-        var text = value === null || value === undefined ? '' : String(value).trim();
-        return text === '' ? notSpecified : text;
-    }
+    var Lib = window.TheraLinkExerciseLibrary || {};
+    var createList =
+        Lib.createExerciseLibraryList || window.createExerciseLibraryList || null;
 
     function toNullableTrimmedString(value) {
-        var text = value === null || value === undefined ? '' : String(value).trim();
-        return text;
+        if (value === null || value === undefined) {
+            return null;
+        }
+        var text = String(value).trim();
+
+        return text === '' ? null : text;
     }
 
     function toBoolean(value, fallback) {
-        if (typeof value === 'boolean') {
-            return value;
+        if (value === null || value === undefined || value === '') {
+            return fallback;
         }
-        if (value === 1 || value === '1' || value === 'true') {
-            return true;
-        }
-        if (value === 0 || value === '0' || value === 'false') {
-            return false;
-        }
-        return fallback;
+
+        return !!value;
+    }
+
+    function selectOrNotSpecified(value) {
+        var text = toNullableTrimmedString(value);
+
+        return text === null ? notSpecified : text;
     }
 
     function defaultEditDraft() {
         return {
-            name: '',
-            desc: '',
-            instructions: '',
+            name: null,
+            desc: null,
+            instructions: null,
+            video_url: null,
             target_munscle: notSpecified,
             body_area: notSpecified,
             difficulety_klevel: notSpecified,
-            equipment_needed: '',
+            equipment_needed: null,
             creater_type: 'me',
             creater_therapist_user_id: '',
             creater_other_label: '',
@@ -214,7 +49,81 @@ window.adminExercisesPage = function (payload) {
         };
     }
 
+    var listApi =
+        typeof createList === 'function'
+            ? createList({
+                  initialRows: payload.exercises || [],
+                  initialMeta: payload.meta || {
+                      current_page: 1,
+                      last_page: 1,
+                      per_page: 36,
+                      total: Array.isArray(payload.exercises) ? payload.exercises.length : 0,
+                      has_more: false,
+                  },
+                  libraryJsonUrl: payload.libraryJsonUrl || '',
+                  buildQueryUrl: function (self, page) {
+                      var url = new URL(self.libraryJsonUrl, window.location.origin);
+                      url.searchParams.set('page', String(page));
+                      url.searchParams.set('per_page', String(Number(self.meta.per_page) || 36));
+                      if (String(self.search || '').trim() !== '') {
+                          url.searchParams.set('q', String(self.search).trim());
+                      }
+                      if (String(self.bodyArea || '') !== '') {
+                          url.searchParams.set('body_area', String(self.bodyArea));
+                      }
+                      if (String(self.difficulty || '') !== '') {
+                          url.searchParams.set('difficulty', String(self.difficulty));
+                      }
+                      if (self.activeFilter && self.activeFilter !== 'all') {
+                          url.searchParams.set('active_status', self.activeFilter);
+                      }
+                      if (self.defaultFilter && self.defaultFilter !== 'all') {
+                          url.searchParams.set('default_filter', self.defaultFilter);
+                      }
+
+                      return url.toString();
+                  },
+                  applyStats: function (self, stats) {
+                      self.stats = {
+                          total: Number(stats.total) || 0,
+                          active: Number(stats.active) || 0,
+                          inactive: Number(stats.inactive) || 0,
+                          default_library: Number(stats.default_library) || 0,
+                          with_images: Number(stats.with_images) || 0,
+                          without_images: Number(stats.without_images) || 0,
+                      };
+                  },
+                  applyFilterOptions: function (self, filterOptions) {
+                      self.bodyAreas = filterOptions.body_areas || self.bodyAreas;
+                      self.difficulties = filterOptions.difficulties || self.difficulties;
+                      self.targetMuscles = filterOptions.target_muscles || self.targetMuscles;
+                  },
+              })
+            : {
+                  exercises: payload.exercises || [],
+                  meta: payload.meta || {},
+                  libraryJsonUrl: payload.libraryJsonUrl || '',
+                  libraryLoading: false,
+                  scheduleLibraryRefetch: function () {},
+                  refetchLibrary: function () {},
+                  sortExercisesByName: function () {},
+                  formatCount: function (n) {
+                      return String(Number(n) || 0);
+                  },
+                  formatBodyAreaLabel: function (v) {
+                      return v || '';
+                  },
+                  formatTargetMuscleLabel: function (v) {
+                      return v || '';
+                  },
+                  formatDifficultyLabel: function (v) {
+                      return v || '';
+                  },
+              };
+
+    // Object literal (not Object.assign): assign invokes source getters and breaks meta access.
     return {
+        ...listApi,
         createModalOpen: false,
         editModalOpen: false,
         exerciseCreateSubmitting: false,
@@ -224,7 +133,6 @@ window.adminExercisesPage = function (payload) {
         /** @type {number|null} */
         editingExerciseIdLocal: null,
         editDraft: defaultEditDraft(),
-        exercises: payload.exercises || [],
         currentUserId:
             payload.currentUserId === null || payload.currentUserId === undefined
                 ? null
@@ -240,22 +148,12 @@ window.adminExercisesPage = function (payload) {
             inactive: 0,
             default_library: 0,
             with_images: 0,
+            without_images: 0,
         },
         bodyAreas: (payload.filterOptions && payload.filterOptions.body_areas) || [],
         difficulties: (payload.filterOptions && payload.filterOptions.difficulties) || [],
         targetMuscles: (payload.filterOptions && payload.filterOptions.target_muscles) || [],
         exerciseDetailUrlSample: payload.exerciseDetailUrlSample || '',
-        libraryJsonUrl: payload.libraryJsonUrl || '',
-        meta: payload.meta || {
-            current_page: 1,
-            last_page: 1,
-            per_page: 36,
-            total: Array.isArray(payload.exercises) ? payload.exercises.length : 0,
-            has_more: false,
-        },
-        libraryLoading: false,
-        libraryFetchSeq: 0,
-        _filterTimer: null,
         search: '',
         bodyArea: '',
         difficulty: '',
@@ -263,7 +161,6 @@ window.adminExercisesPage = function (payload) {
         defaultFilter: 'all',
         init() {
             var self = this;
-            adminExerciseEditInstallLivewireHook();
             this.sortExercisesByName();
             var schedule = function () {
                 self.scheduleLibraryRefetch();
@@ -273,22 +170,6 @@ window.adminExercisesPage = function (payload) {
             this.$watch('difficulty', schedule);
             this.$watch('activeFilter', schedule);
             this.$watch('defaultFilter', schedule);
-            this.$watch('editModalOpen', function (open) {
-                if (!open || !adminExerciseEditDebugEnabled()) {
-                    return;
-                }
-                var trace = window.__adminExerciseEditTrace;
-                adminExerciseEditLog('7', 'Alpine $watch: editModalOpen became true', trace);
-            });
-        },
-        scheduleLibraryRefetch() {
-            var self = this;
-            if (this._filterTimer) {
-                clearTimeout(this._filterTimer);
-            }
-            this._filterTimer = setTimeout(function () {
-                self.refetchLibrary(false);
-            }, 250);
         },
         closeCreateModal() {
             if (this.exerciseCreateSubmitting) {
@@ -297,7 +178,6 @@ window.adminExercisesPage = function (payload) {
             this.createModalOpen = false;
             this.$wire.resetCreateForm();
         },
-        /** Server success event — always close (submitting flag may still be true until $wire.finally). */
         closeCreateModalFromServer() {
             this.exerciseCreateSubmitting = false;
             this.createModalOpen = false;
@@ -319,36 +199,37 @@ window.adminExercisesPage = function (payload) {
             this.editDraft = defaultEditDraft();
         },
         openEditExerciseModal(ex) {
-            var self = this;
             var id = ex && ex.id !== null && ex.id !== undefined ? Number(ex.id) : null;
             if (id === null || isNaN(id)) {
-                adminExerciseEditLog('2', 'openEditExerciseModal aborted — invalid id', null, { ex: ex });
                 return;
             }
 
-            var trace = adminExerciseEditStartTrace(id);
-
-            adminExerciseEditLog('2', 'openEditExerciseModal entered', trace, {
-                exerciseId: id,
-                exerciseName: ex && ex.name,
-            });
-
             this.editingExerciseIdLocal = id;
+            this.editingCardId = id;
             this.editDraft = this.mapCardRowToEditData(ex);
-            adminExerciseEditLog('3', 'Alpine editDraft prefilled (no Livewire call on open)', trace, {
-                cardExerciseId: id,
-            });
 
-            this.editModalOpen = true;
-            adminExerciseEditLog('4', 'editModalOpen set to true — form is Alpine-only until submit', trace);
-            adminExerciseEditLog('5', 'edit modal visible', trace);
+            var self = this;
+            this.$wire
+                .loadExerciseEditFields(id)
+                .then(function (fields) {
+                    if (self.editingCardId !== id) {
+                        return;
+                    }
 
-            this.$nextTick(function () {
-                adminExerciseEditLog('6', '$nextTick after editModalOpen (DOM should show modal)', trace, {
-                    overlayOpen: !!document.querySelector('#edit-admin-exercise-title')?.closest('.tm-overlay.is-open'),
+                    if (fields && typeof fields === 'object') {
+                        self.editDraft.desc = toNullableTrimmedString(fields.desc);
+                        self.editDraft.instructions = toNullableTrimmedString(fields.instructions);
+                        self.editDraft.video_url = toNullableTrimmedString(fields.video_url);
+                    }
+
+                    self.editModalOpen = true;
+                    self.editingCardId = null;
+                })
+                .catch(function () {
+                    if (self.editingCardId === id) {
+                        self.editingCardId = null;
+                    }
                 });
-                adminExerciseEditClearTrace(trace);
-            });
         },
         applyEditCreaterTypeSideEffects() {
             if (!this.editDraft || typeof this.editDraft !== 'object') {
@@ -429,6 +310,7 @@ window.adminExercisesPage = function (payload) {
                 name: toNullableTrimmedString(ex && ex.name),
                 desc: toNullableTrimmedString(ex && ex.desc),
                 instructions: toNullableTrimmedString(ex && ex.instructions),
+                video_url: toNullableTrimmedString(ex && ex.video_url),
                 target_munscle: selectOrNotSpecified(ex && ex.target_munscle),
                 body_area: selectOrNotSpecified(ex && ex.body_area),
                 difficulety_klevel: selectOrNotSpecified(ex && ex.difficulety_klevel),
@@ -449,116 +331,12 @@ window.adminExercisesPage = function (payload) {
                 this.defaultFilter !== 'all'
             );
         },
-        applyLibraryUpdate(detail) {
-            // After create/update: always re-fetch via JSON so Alpine filters stay intact.
+        applyLibraryUpdate() {
             this.refetchLibrary(false);
         },
-        buildLibraryQueryUrl(page) {
-            var url = new URL(this.libraryJsonUrl, window.location.origin);
-            url.searchParams.set('page', String(page));
-            url.searchParams.set('per_page', String(Number(this.meta.per_page) || 36));
-            if (String(this.search || '').trim() !== '') {
-                url.searchParams.set('q', String(this.search).trim());
-            }
-            if (String(this.bodyArea || '') !== '') {
-                url.searchParams.set('body_area', String(this.bodyArea));
-            }
-            if (String(this.difficulty || '') !== '') {
-                url.searchParams.set('difficulty', String(this.difficulty));
-            }
-            if (this.activeFilter && this.activeFilter !== 'all') {
-                url.searchParams.set('active_status', this.activeFilter);
-            }
-            if (this.defaultFilter && this.defaultFilter !== 'all') {
-                url.searchParams.set('default_filter', this.defaultFilter);
-            }
-
-            return url.toString();
-        },
-        applyFetchResult(result, append) {
-            if (!result || typeof result !== 'object') {
-                return;
-            }
-            var rows = Array.isArray(result.data)
-                ? result.data
-                : (Array.isArray(result.exercises) ? result.exercises : []);
-            if (append) {
-                this.exercises = this.exercises.concat(rows);
-            } else {
-                this.exercises = rows;
-            }
-            this.sortExercisesByName();
-            if (result.meta && typeof result.meta === 'object') {
-                this.meta = {
-                    current_page: Number(result.meta.current_page) || 1,
-                    last_page: Number(result.meta.last_page) || 1,
-                    per_page: Number(result.meta.per_page) || 36,
-                    total: Number(result.meta.total) || 0,
-                    has_more: !!result.meta.has_more,
-                };
-            }
-            if (result.stats && typeof result.stats === 'object') {
-                this.stats = {
-                    total: Number(result.stats.total) || 0,
-                    active: Number(result.stats.active) || 0,
-                    inactive: Number(result.stats.inactive) || 0,
-                    default_library: Number(result.stats.default_library) || 0,
-                    with_images: Number(result.stats.with_images) || 0,
-                };
-            }
-            if (result.filterOptions && typeof result.filterOptions === 'object') {
-                this.bodyAreas = result.filterOptions.body_areas || this.bodyAreas;
-                this.difficulties = result.filterOptions.difficulties || this.difficulties;
-                this.targetMuscles = result.filterOptions.target_muscles || this.targetMuscles;
-            }
-        },
-        async refetchLibrary(append) {
-            if (!this.libraryJsonUrl) {
-                return;
-            }
-            var seq = ++this.libraryFetchSeq;
-            var nextPage = append ? Number(this.meta.current_page || 1) + 1 : 1;
-            if (append && !this.meta.has_more) {
-                return;
-            }
-            this.libraryLoading = true;
-            try {
-                var csrf = document.querySelector('meta[name="csrf-token"]');
-                var headers = {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                };
-                if (csrf && csrf.getAttribute('content')) {
-                    headers['X-CSRF-TOKEN'] = csrf.getAttribute('content');
-                }
-                var res = await fetch(this.buildLibraryQueryUrl(nextPage), {
-                    credentials: 'same-origin',
-                    headers: headers,
-                });
-                if (seq !== this.libraryFetchSeq) {
-                    return;
-                }
-                if (!res.ok) {
-                    return;
-                }
-                var result = await res.json();
-                if (seq !== this.libraryFetchSeq) {
-                    return;
-                }
-                this.applyFetchResult(result, !!append);
-            } finally {
-                if (seq === this.libraryFetchSeq) {
-                    this.libraryLoading = false;
-                }
-            }
-        },
         loadMoreCards() {
-            if (this.libraryLoading || !this.meta.has_more) {
-                return;
-            }
-            this.refetchLibrary(true);
+            this.loadMoreLibraryCards();
         },
-        /** Server already filtered; alias kept for Blade bindings. */
         get filteredExercises() {
             return this.exercises;
         },
@@ -566,10 +344,10 @@ window.adminExercisesPage = function (payload) {
             return this.exercises;
         },
         get hasMoreFilteredCards() {
-            return !!this.meta.has_more;
+            return !!this.meta?.has_more;
         },
         get matchedTotal() {
-            return Number(this.meta.total) || 0;
+            return Number(this.meta?.total) || 0;
         },
         clearFilters() {
             if (this._filterTimer) {
@@ -583,18 +361,6 @@ window.adminExercisesPage = function (payload) {
             this.defaultFilter = 'all';
             this.refetchLibrary(false);
         },
-        sortExercisesByName() {
-            this.exercises = [...this.exercises].sort(function (a, b) {
-                return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
-            });
-        },
-        formatCount(n) {
-            try {
-                return new Intl.NumberFormat().format(Number(n) || 0);
-            } catch (e) {
-                return String(Number(n) || 0);
-            }
-        },
         exerciseDetailHref(id) {
             var sample = this.exerciseDetailUrlSample;
             if (!sample) {
@@ -605,8 +371,5 @@ window.adminExercisesPage = function (payload) {
 
             return url.toString();
         },
-        formatBodyAreaLabel: formatBodyAreaLabel,
-        formatTargetMuscleLabel: formatTargetMuscleLabel,
-        formatDifficultyLabel: formatDifficultyLabel,
     };
 };

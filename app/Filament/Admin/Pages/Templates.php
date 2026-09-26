@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Templates\Actions\CreateAdminTemplateAction;
-use App\Domains\Templates\Actions\UpdateAdminTemplateAction;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use BackedEnum;
@@ -109,23 +107,15 @@ class Templates extends Page
         return null;
     }
 
-    protected CreateAdminTemplateAction $createAction;
-
-    protected UpdateAdminTemplateAction $updateAction;
-
-    protected ITemplateService $templateService;
+    protected TemplateService $templateService;
 
     public function boot(
-        CreateAdminTemplateAction $createAction,
-        UpdateAdminTemplateAction $updateAction,
-        ITemplateService $templateService,
+        TemplateService $templateService,
     ): void {
-        $this->createAction = $createAction;
-        $this->updateAction = $updateAction;
         $this->templateService = $templateService;
     }
 
-    public function mount(ITherapistUserSelectRepository $therapistUserSelectRepository): void
+    public function mount(TherapistUserSelectRepository $therapistUserSelectRepository): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
@@ -228,7 +218,7 @@ class Templates extends Page
             $user = User::query()->find($includeUserId);
 
             if ($user !== null) {
-                $options[$includeUserId] = $user->fullName().' (may be inactive)';
+                $options[$includeUserId] = $user?->fullName() ?? ''.' (may be inactive)';
             }
         }
 
@@ -255,6 +245,7 @@ class Templates extends Page
     public function createTemplate(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+        $this->authorize('create', Template::class);
 
         $this->syncIsDefaultFromOwnerType();
 
@@ -294,7 +285,7 @@ class Templates extends Page
         }
 
         try {
-            $this->createAction->execute(new CreateAdminTemplateData(
+            $this->templateService->createAdminTemplate(new CreateAdminTemplateData(
                 userId: $userId,
                 name: trim($this->createData['name']),
                 description: trim($this->createData['desc']),
@@ -358,7 +349,7 @@ class Templates extends Page
             : (int) $this->editData['therapist_user_id'];
 
         try {
-            $this->updateAction->execute(new UpdateAdminTemplateData(
+            $this->templateService->updateAdminTemplate(new UpdateAdminTemplateData(
                 templateId: (int) $this->editingTemplateId,
                 userId: $userId,
                 name: trim((string) $this->editData['name']),

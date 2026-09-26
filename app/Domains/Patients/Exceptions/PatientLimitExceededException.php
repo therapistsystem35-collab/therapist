@@ -6,6 +6,4 @@ namespace App\Domains\Patients\Exceptions;
 
 use RuntimeException;
 
-final class PatientLimitExceededException extends RuntimeException
-{
-}
+final class PatientLimitExceededException extends RuntimeException {}

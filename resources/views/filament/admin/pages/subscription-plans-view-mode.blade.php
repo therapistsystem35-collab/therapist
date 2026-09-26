@@ -51,15 +51,11 @@
             </div>
 
             @if ($plans === [])
-                <div class="plans-view-mode__empty" role="status">
-                    <div class="plans-view-mode__empty-icon-wrap">
-                        <x-heroicon-o-rectangle-stack class="plans-view-mode__empty-icon" />
-                    </div>
-                    <h3 class="plans-view-mode__empty-title">No active plans to preview</h3>
-                    <p class="plans-view-mode__empty-copy">
-                        Activate a subscription plan in management mode to see it here.
-                    </p>
-                </div>
+                <x-ui.empty-state
+                    title="No active plans to preview"
+                    description="Activate a subscription plan in management mode to see it here."
+                    icon="rectangle-stack"
+                />
             @else
                 <div class="plans-view-mode__grid" aria-live="polite">
                     <template x-for="plan in plans" :key="plan.id">

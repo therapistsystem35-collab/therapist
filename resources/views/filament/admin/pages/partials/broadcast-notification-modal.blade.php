@@ -3,7 +3,12 @@
     $audience = (string) ($broadcastData['audience'] ?? 'all_users');
     $isSpecific = $audience === 'specific_user';
     $isAllPatients = $audience === 'all_patients';
+    $isTherapistsByPlan = $audience === 'therapists_by_plan';
     $previewCount = (int) $broadcastRecipientPreviewCount;
+    $selectedPlanId = trim((string) ($broadcastData['plan_id'] ?? ''));
+    $selectedPlanName = $isTherapistsByPlan && $selectedPlanId !== ''
+        ? $this->broadcastSubscriptionPlans->firstWhere('id', (int) $selectedPlanId)?->name
+        : null;
 @endphp
 
 <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}">
@@ -13,7 +18,7 @@
     subtitle="Send an in-app notification to the selected audience."
     alpine-show="$store.notifModals.broadcastModalOpen"
     wire-reset-method="resetBroadcastForm"
-    alpine-close-method="closeBroadcastModal"
+    alpine-close-method="($store.notifModals.broadcastConfirmOpen = false, $store.notifModals.broadcastModalOpen = false, $wire.resetBroadcastForm())"
     lock-when="$store.notifModals.broadcastSubmitting || $store.notifModals.broadcastConfirmOpen"
     dialog-id="admin-broadcast"
     overlay-class="notif-broadcast-overlay"
@@ -50,6 +55,15 @@
                         <input
                             type="radio"
                             wire:model.live="broadcastData.audience"
+                            value="therapists_by_plan"
+                            name="broadcast_audience"
+                        />
+                        <span class="notif-broadcast-audience__text">Therapists on plan</span>
+                    </label>
+                    <label class="notif-broadcast-audience__option">
+                        <input
+                            type="radio"
+                            wire:model.live="broadcastData.audience"
                             value="all_patients"
                             name="broadcast_audience"
                         />
@@ -68,6 +82,28 @@
                 @error('broadcastData.audience')
                     <span class="tm-error">{{ $message }}</span>
                 @enderror
+
+                @if ($isTherapistsByPlan)
+                    <div class="notif-broadcast-plan-picker">
+                        <label class="tm-label" for="broadcast-plan-id">Subscription plan</label>
+                        <select
+                            id="broadcast-plan-id"
+                            class="tm-input notif-broadcast-plan-picker__select @error('broadcastData.plan_id') is-invalid @enderror"
+                            wire:model.live="broadcastData.plan_id"
+                        >
+                            <option value="">Select a plan…</option>
+                            @foreach ($this->broadcastSubscriptionPlans as $plan)
+                                <option value="{{ (int) $plan->id }}">{{ $plan->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('broadcastData.plan_id')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                        <p class="tm-hint notif-broadcast-plan-picker__hint">
+                            Targets active therapists whose current subscription matches the selected plan.
+                        </p>
+                    </div>
+                @endif
 
                 @if ($isAllPatients)
                     <p class="tm-hint notif-broadcast-guardian-hint">
@@ -143,7 +179,7 @@
                                         <span class="notif-broadcast-suggestions__meta">
                                             {{ $suggestion['role'] }}
                                             @if (! empty($suggestion['phone']))
-                                                · {{ $suggestion['phone'] }}
+                                                · @phoneDisplay($suggestion['phone'] ?? null)
                                             @elseif (! empty($suggestion['email']))
                                                 · {{ $suggestion['email'] }}
                                             @endif
@@ -204,6 +240,8 @@
                 <span class="notif-broadcast-preview__count">
                     @if ($isSpecific && count($broadcastSelectedUsers) === 0)
                         Select at least one user to preview
+                    @elseif ($isTherapistsByPlan && $selectedPlanId === '')
+                        Select a plan to preview
                     @elseif ($previewCount === 1)
                         1 recipient
                     @else
@@ -217,7 +255,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-on:click="closeBroadcastModal()"
+                x-on:click="$store.notifModals.broadcastConfirmOpen = false; $store.notifModals.broadcastModalOpen = false; $wire.resetBroadcastForm();"
                 x-bind:disabled="$store.notifModals.broadcastSubmitting || $store.notifModals.broadcastConfirmOpen"
             >
                 Cancel
@@ -248,8 +286,15 @@
         Send
         <strong class="tm-confirm-name">{{ trim((string) ($broadcastData['title'] ?? '')) !== '' ? $broadcastData['title'] : 'this notification' }}</strong>
         to
-        <strong class="tm-confirm-name">{{ $previewCount }}</strong>
-        {{ $previewCount === 1 ? 'recipient' : 'recipients' }}?
+        @if ($isTherapistsByPlan && $selectedPlanName !== null)
+            <strong class="tm-confirm-name">{{ $previewCount }}</strong>
+            {{ $previewCount === 1 ? 'therapist' : 'therapists' }}
+            on the <strong class="tm-confirm-name">{{ $selectedPlanName }}</strong> plan
+        @else
+            <strong class="tm-confirm-name">{{ $previewCount }}</strong>
+            {{ $previewCount === 1 ? 'recipient' : 'recipients' }}
+        @endif
+        ?
     </p>
 
     <x-slot name="footer">

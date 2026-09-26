@@ -1,5 +1,17 @@
 /* LaralCN sidebar-01 full shell (Physio) — replaces Filament sidebar + topbar chrome. */
 
+/* Livewire @persist wraps a real div — keep provider flex children intact. */
+.physio-laralcn-shell__provider > [x-persist='physio-laralcn-sidebar'],
+.physio-laralcn-shell__provider .physio-laralcn-sidebar-scope {
+    display: contents;
+}
+
+/* Suppress width/transform transitions while SPA is swapping page content. */
+html.physio-nav-pending .physio-laralcn-shell .laralcn-sidebar-panel,
+html.physio-nav-pending .physio-laralcn-shell .group.peer > div {
+    transition: none !important;
+}
+
 .physio-laralcn-shell {
     --physio-shell-frame-from: var(--tl-panel-frame-from);
     --physio-shell-frame-to: var(--tl-panel-frame-to);
@@ -31,9 +43,14 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: row;
-    min-height: 100svh;
+    /* Cap to the dynamic viewport so 100dvh sidebar cannot grow the document
+       past the content card (empty frame gradient below). */
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
     min-width: 0;
     width: 100%;
+    overflow: hidden;
     background: var(--physio-shell-frame-gradient);
     background-attachment: fixed;
 }
@@ -43,9 +60,12 @@
     flex: 1 1 auto;
     flex-direction: row;
     align-items: stretch;
-    min-height: 100svh;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
     min-width: 0;
     width: 100%;
+    overflow: hidden;
     background: var(--physio-shell-frame-gradient);
     background-attachment: fixed;
 }
@@ -56,8 +76,22 @@
     flex: 1 1 auto;
     margin: var(--physio-shell-frame-gap);
     border-radius: var(--physio-shell-content-radius);
-    height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
-    max-height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
+    height: calc(100dvh - (2 * var(--physio-shell-frame-gap)));
+    max-height: calc(100dvh - (2 * var(--physio-shell-frame-gap)));
+    min-height: 0;
+    overflow: hidden;
+}
+
+@supports not (height: 100dvh) {
+    .physio-laralcn-shell {
+        height: 100svh;
+        max-height: 100svh;
+    }
+
+    .physio-laralcn-shell__inset {
+        height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
+        max-height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
+    }
 }
 
 .physio-laralcn-shell__header {
@@ -211,6 +245,19 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
 
 .physio-laralcn-shell .laralcn-sidebar-brand-button {
     justify-content: center !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-brand-button:hover,
+.physio-laralcn-shell .laralcn-sidebar-brand-button:active,
+.physio-laralcn-shell .laralcn-sidebar-brand-button[data-active='true'],
+.physio-laralcn-shell .laralcn-sidebar-brand-button[data-state='open'] {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: inherit !important;
+    box-shadow: none !important;
 }
 
 .physio-laralcn-shell .laralcn-sidebar-brand-mark {
@@ -401,17 +448,61 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
     background-attachment: fixed !important;
 }
 
+/* Template builder: kill the panel frame gradient on document chrome too */
+.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page),
+.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page) .fi-layout {
+    background-color: #f5f9fc !important;
+    background-image: none !important;
+    background-attachment: scroll !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page),
+html[data-theme='dark'] .fi-panel-physio.fi-body:has([data-physio-laralcn-shell]):has(.template-builder-page) .fi-layout {
+    background-color: #0f172a !important;
+    background-image: none !important;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main-ctn,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .physio-page-shell,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page-header-main-ctn,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page-content {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+/* Keep document scroll locked — page content scrolls inside .physio-laralcn-shell__body only. */
+html:has(.fi-body:has([data-physio-laralcn-shell])),
+html:has(.fi-body:has([data-physio-laralcn-shell])) body,
+.fi-body:has([data-physio-laralcn-shell]) {
+    height: 100%;
+    max-height: 100dvh;
+    overflow: hidden;
+}
+
+@supports not (height: 100dvh) {
+    html:has(.fi-body:has([data-physio-laralcn-shell])),
+    html:has(.fi-body:has([data-physio-laralcn-shell])) body,
+    .fi-body:has([data-physio-laralcn-shell]) {
+        max-height: 100svh;
+    }
+}
+
 .fi-body:has([data-physio-laralcn-shell]) .fi-layout {
     display: flex;
     flex: 1 1 auto;
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: stretch;
-    min-height: 100svh;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
     min-width: 0;
     margin: 0 !important;
     padding: 0 !important;
     width: 100%;
+    overflow: hidden;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-main-ctn,
@@ -957,6 +1048,145 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
     }
 }
 
+.physio-brief-usage-slot {
+    flex-shrink: 0;
+    margin-top: auto;
+}
+
+.physio-brief-usage {
+    padding: 0.75rem 0.75rem 0.35rem;
+}
+
+.physio-brief-usage__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.physio-brief-usage__label,
+.physio-brief-usage__count {
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    color: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+}
+
+.physio-brief-usage__count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.physio-brief-usage__track {
+    height: 0.25rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sidebar-foreground) 16%, transparent);
+    overflow: hidden;
+}
+
+.physio-brief-usage__fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tl-panel-brand-green, #4caf93);
+    transition: width 240ms ease;
+}
+
+/* Colored sidebar is brand blue. Use the light (white) meter so the bar stays visible. */
+html[data-theme='colored'] .physio-brief-usage,
+.physio-laralcn-shell[data-theme='colored'] .physio-brief-usage {
+    margin-inline: 0.5rem;
+    margin-bottom: 0.45rem;
+    padding: 0.65rem 0.7rem 0.55rem;
+    border-radius: 0.65rem;
+    background: #ffffff;
+}
+
+html[data-theme='colored'] .physio-brief-usage__label,
+.physio-laralcn-shell[data-theme='colored'] .physio-brief-usage__label {
+    color: #64748b;
+}
+
+html[data-theme='colored'] .physio-brief-usage__count,
+.physio-laralcn-shell[data-theme='colored'] .physio-brief-usage__count {
+    color: #0f172a;
+}
+
+html[data-theme='colored'] .physio-brief-usage__track,
+.physio-laralcn-shell[data-theme='colored'] .physio-brief-usage__track {
+    background: #e5e7eb;
+}
+
+html[data-theme='colored'] .physio-brief-usage__fill,
+.physio-laralcn-shell[data-theme='colored'] .physio-brief-usage__fill {
+    background: #4caf93;
+}
+
 @media print {
     .physio-mobile-navigation { display: none; }
+}
+
+/* ── Template builder fullscreen ─────────────────────────────────
+   Hide LaralCN chrome when EditTemplate (.template-builder-page) is mounted.
+   Sidebar stays in the DOM (@persist) but is not shown; navigate away restores it.
+   Kill the colored frame gap so the designer canvas covers the full viewport. */
+.physio-laralcn-shell:has(.template-builder-page) {
+    --physio-shell-frame-gap: 0px;
+    --physio-shell-content-radius: 0px;
+    --physio-mobile-nav-height: 0px;
+    background: #f5f9fc;
+    background-image: none;
+    background-attachment: scroll;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__provider {
+    background: #f5f9fc;
+    background-image: none;
+    background-attachment: scroll;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__provider > [x-persist='physio-laralcn-sidebar'],
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-sidebar-scope,
+.physio-laralcn-shell:has(.template-builder-page) .physio-mobile-navigation,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__header {
+    display: none !important;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__inset {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: #f5f9fc;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body {
+    border-radius: 0;
+    background: #f5f9fc;
+    padding: 0;
+    height: 100%;
+    max-height: 100%;
+}
+
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main-ctn,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-main,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page,
+.physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body .fi-page-content {
+    min-height: 100%;
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page),
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__provider,
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__inset,
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__body {
+    background: #0f172a;
+    background-image: none;
+}
+
+@supports not (height: 100dvh) {
+    .physio-laralcn-shell:has(.template-builder-page) .physio-laralcn-shell__inset {
+        height: 100svh;
+        max-height: 100svh;
+    }
 }

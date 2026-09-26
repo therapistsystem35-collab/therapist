@@ -29,7 +29,7 @@ trait BuildsPhysioPatientBreadcrumbs
     protected function patientProfileBreadcrumbItem(Patient $patient, string $encryptedPatientId): array
     {
         return [
-            'label' => $patient->fullName(),
+            'label' => $patient?->fullName() ?? '',
             'url' => PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'),
         ];
     }
@@ -56,7 +56,7 @@ trait BuildsPhysioPatientBreadcrumbs
         return [
             $this->patientsListBreadcrumbItem(),
             [
-                'label' => $patient->fullName(),
+                'label' => $patient?->fullName() ?? '',
                 'url' => null,
             ],
         ];

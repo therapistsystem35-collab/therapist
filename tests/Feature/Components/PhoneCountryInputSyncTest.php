@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
 
@@ -34,10 +34,10 @@ it('dispatches a DOM input event after syncing the computed E164 value', functio
     $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
 
     expect($js)->toContain("return selected && digits ? '+' + selected.dial + digits : '';")
-        ->and($js)->toContain("return 8;")
+        ->and($js)->toContain('return 8;')
         ->and($js)->toContain('function padLebanonLocalDisplay')
-        ->and($js)->toContain("hidden.value = value;")
-        ->and($js)->toContain("hidden.dataset.lebanonPhoneE164 = value;")
+        ->and($js)->toContain('hidden.value = value;')
+        ->and($js)->toContain('hidden.dataset.lebanonPhoneE164 = value;')
         ->and($js)->toContain("hidden.dispatchEvent(new Event('input', { bubbles: true }));");
 });
 
@@ -50,7 +50,7 @@ it('creates a therapist from an immediately submitted Lebanon phone value', func
 
     $this->actingAs($admin);
 
-    $component = Livewire::test(Therapists::class)
+    $component = Livewire::test(AdminTherapistCreateModal::class)
         ->set('createData.phone', '+96181995013')
         ->call('submitNewTherapist', [
             'email' => 'immediate-phone-sync@example.test',

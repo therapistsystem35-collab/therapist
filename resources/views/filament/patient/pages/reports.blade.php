@@ -201,10 +201,11 @@
 
                                     <div class="pt-therapist-card-actions">
                                         @if ($caseCount === 0)
-                                            <div class="pt-therapist-card-empty">
-                                                <p class="pt-therapist-card-empty-title">No records yet</p>
-                                                <p class="pt-therapist-card-empty-sub">Cases and shared reports will appear here once your therapist adds them.</p>
-                                            </div>
+                                            <x-ui.empty-state
+                                                title="No records yet"
+                                                description="Cases and shared reports will appear here once your therapist adds them."
+                                                size="compact"
+                                            />
                                         @elseif ($isCaseActive)
                                             <a
                                                 href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
@@ -280,24 +281,18 @@
             </section>
         @else
             <section class="pt-section">
-                <div class="pt-appt-empty">
-                    <div class="pt-appt-empty-rings">
-                        <div class="pt-appt-empty-icon-wrap">
-                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25M9 16.5v.75m3-3v3M15 12v5.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>
-                            </svg>
-                        </div>
-                    </div>
-                    <p class="pt-appt-empty-title">No reports yet</p>
-                    <p class="pt-appt-empty-sub">
-                        Your therapist hasn't shared any reports with you yet.
-                        Reports will appear here once they're available.
-                    </p>
-                    <span class="pt-badge pt-badge--amber">
-                        <span class="pt-badge-dot pt-badge-dot--amber"></span>
-                        Waiting for therapist
-                    </span>
-                </div>
+                <x-ui.empty-state
+                    title="No reports yet"
+                    description="Your therapist hasn't shared any reports with you yet. Reports will appear here once they're available."
+                    icon="document-text"
+                >
+                    <x-slot:actions>
+                        <span class="pt-badge pt-badge--amber">
+                            <span class="pt-badge-dot pt-badge-dot--amber"></span>
+                            Waiting for therapist
+                        </span>
+                    </x-slot:actions>
+                </x-ui.empty-state>
             </section>
         @endif
 

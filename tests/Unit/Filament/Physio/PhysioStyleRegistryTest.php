@@ -10,34 +10,43 @@ use App\Filament\Physio\Support\PhysioStyleRegistry;
 
 uses(Tests\TestCase::class);
 
-it('maps physio dashboard to dashboard bundle only', function (): void {
+it('maps physio dashboard to dashboard bundle plus global modal css', function (): void {
     expect(PhysioStyleRegistry::resolve(new Dashboard))->toBe([
+        'css/filament/Physio/daily-briefing.css',
         'css/filament/Physio/Pages/dashboard.css',
+        'css/filament/form-modal.css',
     ]);
 });
 
-it('maps physio analysis to pcd bundle only', function (): void {
+it('maps physio analysis to pcd bundle plus global modal css', function (): void {
     expect(PhysioStyleRegistry::resolve(new Analysis))->toBe([
+        'css/filament/Physio/daily-briefing.css',
         'css/filament/Physio/physio-pcd-components.css',
+        'css/filament/form-modal.css',
     ]);
 });
 
 it('maps physio appointments to pcd and modals bundles', function (): void {
     expect(PhysioStyleRegistry::resolve(new Appointments))->toBe([
+        'css/filament/Physio/daily-briefing.css',
         'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
     ]);
 });
 
-it('maps physio case detail to modals and full case stylesheet', function (): void {
+it('maps physio case detail to stable patient-flow stylesheets', function (): void {
     expect(PhysioStyleRegistry::resolve(new PatientCaseDetail))->toBe([
+        'css/filament/Physio/daily-briefing.css',
+        'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
         'css/filament/Physio/Patient/patientCaseDetail.css',
+        'css/filament/Physio/Patient/case-agent-brief.css',
     ]);
 });
 
 it('falls back to pcd and modals when livewire component is unknown', function (): void {
     expect(PhysioStyleRegistry::resolve(null))->toBe([
+        'css/filament/Physio/daily-briefing.css',
         'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
     ]);

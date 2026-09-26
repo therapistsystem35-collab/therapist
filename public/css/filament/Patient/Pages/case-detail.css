@@ -351,17 +351,6 @@
     border-top: 1px solid #F1F5F9;
 }
 
-.cd-sessions-empty {
-    margin: 0;
-    padding: 0.75rem 0.875rem;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--pt-text-muted, #94A3B8);
-    border: 1px dashed var(--pt-border, #E2E8F0);
-    border-radius: 10px;
-    background: var(--pt-surface, #fff);
-}
-
 /* ── Session exercises modal ───────────────────────────────── */
 .cd-exercises-modal .tm-modal__body {
     display: flex;
@@ -393,12 +382,6 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--pt-text-muted, #94A3B8);
-}
-
-.cd-session-exercises-empty {
-    margin: 0;
-    font-size: 0.875rem;
     color: var(--pt-text-muted, #94A3B8);
 }
 

@@ -7,6 +7,8 @@
 {{--
   Image with shimmer skeleton until decode completes (cached images included).
   Pass src / x-bind:src / class on the component — they forward to the <img>.
+  Media stays opacity:1 (see loading.css) so animated WebP is not frozen by fade-in.
+  For hover-to-play covers use <x-ui.animated-cover> instead.
 --}}
 <div
     @class(['tl-loading-img', $wrapperClass])

@@ -5,20 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\GuardianResolutionData;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IGuardianService;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Support\Str;
 
-class GuardianService implements IGuardianService
+class GuardianService
 {
     public function __construct(
-        private readonly IPatientSearchService $patientSearchService,
-        private readonly IPatientRepository $patientRepository,
+        private readonly PatientSearchService $patientSearchService,
+        private readonly PatientRepository $patientRepository,
         private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 
@@ -33,7 +30,7 @@ class GuardianService implements IGuardianService
             return new GuardianResolutionData(
                 userId: (int) $existing->id,
                 wasExisting: true,
-                existingFullName: $existing->fullName(),
+                existingFullName: $existing?->fullName() ?? '',
             );
         }
 

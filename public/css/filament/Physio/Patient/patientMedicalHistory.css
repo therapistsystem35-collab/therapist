@@ -43,12 +43,6 @@
 
 .mh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-md); padding: 20px 24px; margin-bottom: 12px; }
 .mh-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
-.mh-empty-inline {
-    margin: 0;
-    font-size: var(--physio-font-sm);
-    color: var(--physio-muted, #6b7280);
-    text-align: center;
-}
 .mh-table td.mh-empty-row {
     text-align: center;
     vertical-align: middle;
@@ -195,10 +189,6 @@
 .doc-edit-name { display: flex; align-items: center; gap: 4px; }
 .doc-edit-ext { font-size: var(--physio-font-sm); color: var(--physio-muted); user-select: none; }
 .doc-delete-msg { padding: 12px 24px; font-size: var(--physio-font-sm); color: #dc2626; margin: 0; }
-.doc-empty { padding: 48px 24px; text-align: center; }
-.doc-empty__icon { width: 40px; height: 40px; color: #d1d5db; display: block; margin: 0 auto 12px; }
-.doc-empty__title { font-size: var(--physio-font-base); font-weight: 500; color: #6b7280; margin: 0 0 4px; }
-.doc-empty__desc { font-size: var(--physio-font-xs); color: var(--physio-muted); max-width: 360px; margin: 0 auto; }
 .doc-mobile-card { padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .doc-mobile-card--delete { background: #fef2f2; }
 .doc-mobile-card--edit { background: #f9fafb; }
@@ -229,7 +219,7 @@ html[data-theme='dark'] .fi-panel-physio :is(.mh-tabs, .mh-card, .doc-upload-pan
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.mh-tab:hover, .mh-tab--active, .mh-table th, .mh-add-row, .doc-empty) {
+html[data-theme='dark'] .fi-panel-physio :is(.mh-tab:hover, .mh-tab--active, .mh-table th, .mh-add-row) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
 }
@@ -269,7 +259,7 @@ html[data-theme='dark'] .fi-panel-physio :is(.doc-file-name, .doc-upload-title, 
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.doc-field-label, .doc-empty__title, .doc-edit-ext) {
+html[data-theme='dark'] .fi-panel-physio :is(.doc-field-label, .doc-edit-ext) {
     color: var(--physio-muted);
 }
 

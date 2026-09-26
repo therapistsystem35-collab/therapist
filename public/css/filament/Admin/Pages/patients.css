@@ -685,67 +685,6 @@
 }
 
 /* Empty state */
-.patients-page__empty {
-    text-align: center;
-    padding: 2.5rem 1rem;
-    color: #6b7280;
-}
-
-.patients-page__empty-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 999px;
-    background: #f3f4f6;
-    color: #9ca3af;
-    margin: 0 auto 0.6rem;
-}
-
-.patients-page__empty-icon svg {
-    width: 1.4rem;
-    height: 1.4rem;
-}
-
-.patients-page__empty-title {
-    margin: 0 0 0.25rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: #111827;
-}
-
-.dark .patients-page__empty-title {
-    color: #f8fafc;
-}
-
-.patients-page__empty-text {
-    margin: 0;
-    font-size: 0.82rem;
-    color: #6b7280;
-}
-
-.patients-page__empty--standalone {
-    padding: 3rem 1rem;
-}
-
-.patients-page__empty--standalone .patients-page__empty-title {
-    font-size: 0.875rem;
-}
-
-.patients-page__empty--standalone .patients-page__empty-text {
-    font-size: 0.875rem;
-}
-
-.patients-page__empty-icon--lg {
-    width: 3.25rem;
-    height: 3.25rem;
-}
-
-.patients-page__empty-icon--lg svg {
-    width: 2rem;
-    height: 2rem;
-}
 
 .patients-page__pagination {
     border-top: 1px solid #e5e7eb;

@@ -5,19 +5,18 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
-use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Livewire\Livewire;
@@ -32,7 +31,7 @@ it('shows only the therapists next future scheduled visit on patient list cards'
         AppointmentSchedule::factory()->create(['patient_id' => $patient->id, 'therapist_id' => $owner, 'date' => '2026-09-10', 'time' => $time, 'status' => $status]);
     }
     $this->actingAs($therapist);
-    $row = app(IPatientRepository::class)->listForTherapist((int) $therapist->id)->first();
+    $row = app(PhysioPatientListRepository::class)->listForTherapist((int) $therapist->id)->first();
     expect(substr((string) $row->next_appointment_at, 0, 16))->toBe('2026-09-10 14:00');
 });
 
@@ -51,22 +50,20 @@ it('exposes mobile patient list markers on the patients page', function (): void
         ->assertSee('patient-mobile-card__cta', false);
 });
 
-it('exposes patient-flow shell and record nav on patient folder', function (): void {
+it('exposes patient-flow shell and record nav on patient profile', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
     $patient = makePatient((int) $therapist->id);
     $this->actingAs($therapist);
 
-    $url = PatientFolder::getUrl([
+    $url = PatientProfile::getUrl([
         'patient_id' => EncryptedId::encode((int) $patient->id),
     ], panel: 'physio');
 
     $this->get($url)
         ->assertOk()
         ->assertSee('data-physio-patient-flow', false)
-        ->assertSee('Patient record sections', false)
-        ->assertSee('patient-mobile-table', false)
-        ->assertSee('patient-folder-page', false);
+        ->assertSee('Patient record sections', false);
 });
 
 it('keeps patient context and navigation available throughout the record', function (): void {

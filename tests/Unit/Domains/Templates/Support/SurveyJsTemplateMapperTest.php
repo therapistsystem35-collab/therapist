@@ -177,6 +177,37 @@ it('maps builder rows with options and scale_min without option_json', function 
         ->and($elements[2]['displayMode'])->toBe('buttons');
 });
 
+it('maps builder grid rows without option_json into a matrixdropdown', function (): void {
+    $mapper = new SurveyJsTemplateMapper;
+    $survey = $mapper->fromBuilderRows([
+        [
+            'id' => null,
+            'label' => 'Range of Motion',
+            'type' => TemplateFieldType::Grid->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
+            'grid_rows' => [
+                ['key' => 'neck', 'label' => 'Neck'],
+            ],
+            'grid_columns' => [
+                ['key' => 'left', 'label' => 'Left'],
+                ['key' => 'right', 'label' => 'Right'],
+            ],
+            'grid_input' => ['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°'],
+        ],
+    ]);
+
+    $element = $survey['pages'][0]['elements'][0];
+
+    expect($element['type'])->toBe('matrixdropdown')
+        ->and($element['rows'])->toBe([['value' => 'neck', 'text' => 'Neck']])
+        ->and($element['columns'][0]['name'])->toBe('left')
+        ->and($element['columns'][1]['title'])->toBe('Right');
+});
+
 it('maps wide scales to dropdown display mode so values above twenty still appear', function (): void {
     $mapper = new SurveyJsTemplateMapper;
     $survey = $mapper->fromDraftFields([

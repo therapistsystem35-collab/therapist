@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Actions\AddQuotaLimitAction;
-use App\Domains\Therapists\Actions\RemoveQuotaLimitAction;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Domains\Users\Models\User;
 
 it('records patient quota limit and increments max_patients', function (): void {
     $profile = TherapistProfile::factory()->create(['max_patients' => 80]);
 
-    $record = app(AddQuotaLimitAction::class)->execute(new AddQuotaLimitData(
+    $record = app(TherapistQuotaLimitService::class)->addLimit(new AddQuotaLimitData(
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         type: QuotaLimitType::Patients,
@@ -35,7 +34,7 @@ it('records patient quota limit and increments max_patients', function (): void 
 it('records storage quota limit and increments max_storage', function (): void {
     $profile = TherapistProfile::factory()->create(['max_storage' => 5120]);
 
-    app(AddQuotaLimitAction::class)->execute(new AddQuotaLimitData(
+    app(TherapistQuotaLimitService::class)->addLimit(new AddQuotaLimitData(
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         type: QuotaLimitType::Storage,
@@ -59,7 +58,7 @@ it('removes patient quota and decrements max_patients when usage still fits', fu
         'therapist_id' => $profile->user_id,
     ]);
 
-    app(RemoveQuotaLimitAction::class)->execute(new RemoveQuotaLimitData(
+    app(TherapistQuotaLimitService::class)->removeLimit(new RemoveQuotaLimitData(
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,
@@ -82,7 +81,7 @@ it('rejects removing patient quota when current patients would exceed reduced li
         'therapist_id' => $profile->user_id,
     ]);
 
-    expect(fn () => app(RemoveQuotaLimitAction::class)->execute(new RemoveQuotaLimitData(
+    expect(fn () => app(TherapistQuotaLimitService::class)->removeLimit(new RemoveQuotaLimitData(
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,
@@ -102,7 +101,7 @@ it('rejects removing quota that belongs to another therapist', function (): void
         'number' => 25,
     ]);
 
-    expect(fn () => app(RemoveQuotaLimitAction::class)->execute(new RemoveQuotaLimitData(
+    expect(fn () => app(TherapistQuotaLimitService::class)->removeLimit(new RemoveQuotaLimitData(
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,
@@ -130,7 +129,7 @@ it('rejects removing storage quota when used storage would exceed reduced limit'
         'file_path' => 'patients/1/large.pdf',
     ]);
 
-    expect(fn () => app(RemoveQuotaLimitAction::class)->execute(new RemoveQuotaLimitData(
+    expect(fn () => app(TherapistQuotaLimitService::class)->removeLimit(new RemoveQuotaLimitData(
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,

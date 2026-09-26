@@ -389,7 +389,7 @@ html[data-theme='dark'] .fi-panel-patient {
 
 /* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).
    Exclude chart library SVGs that intentionally fill their container. */
-.fi-panel-patient svg:not(.apexcharts-svg):not(.fc-icon) {
+.fi-panel-patient svg:not(.fc-icon) {
     max-width: 2em;
     max-height: 2em;
 }

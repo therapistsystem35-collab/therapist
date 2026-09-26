@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Addons\Actions;
 
 use App\Domains\Subscriptions\Addons\DTO\CancelTherapistAddonData;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository;
 use DomainException;
 
 final class CancelTherapistAddonAction
 {
     public function __construct(
-        private readonly ITherapistAddonRepository $therapistAddonRepository,
+        private readonly TherapistAddonRepository $therapistAddonRepository,
     ) {}
 
     public function execute(CancelTherapistAddonData $data): TherapistAddon

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
-use App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository;
 use Illuminate\Support\Facades\DB;
 
-class TherapistDeletionGuardRepository implements ITherapistDeletionGuardRepository
+class TherapistDeletionGuardRepository
 {
     public function getBlockingReasons(int $therapistUserId): array
     {

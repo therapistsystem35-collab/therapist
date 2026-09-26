@@ -1,5 +1,5 @@
 @php
-    $patientName = $patient?->fullName() ?? 'This patient';
+    $patientName = ($patient?->fullName() ?? '') ?: 'This patient';
     $activationPhone = trim((string) ($this->portalActivationContext?->phone ?? ''));
     $recipientLabel = strtolower((string) ($this->portalActivationContext?->recipientLabel ?? 'patient'));
 @endphp
@@ -40,9 +40,12 @@
             x-bind:disabled="activationConfirmSubmitting"
             x-on:click="confirmSendActivationLink()"
         >
-            <span x-show="! activationConfirmSubmitting && ! activationConfirmIsResend">Send link</span>
-            <span x-show="! activationConfirmSubmitting && activationConfirmIsResend" x-cloak>Resend link</span>
-            <span x-show="activationConfirmSubmitting" x-cloak>Sending…</span>
+            <x-loading.busy-button
+                alpine-busy="activationConfirmSubmitting"
+                idle-label-alpine="activationConfirmIsResend ? 'Resend link' : 'Send link'"
+                idle-label="Send link"
+                busy-label="Sending…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

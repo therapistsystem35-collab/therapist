@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -29,7 +30,9 @@ class UserFactory extends Factory
             'middle_name' => fake()->boolean(40) ? fake()->firstName() : null,
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
-            'phone' => fake()->unique()->numerify('+961########'),
+            // Always 8-digit Lebanese mobile (70/71/…); avoid +9610… which
+            // strips to a 7-digit local and fails PhoneNumberRules ~10% of the time.
+            'phone' => fake()->unique()->numerify('+96171######'),
             'date_of_birth' => fake()->date(),
             'gender' => fake()->randomElement(['male', 'female']),
             'email_verified_at' => now(),
@@ -45,7 +48,7 @@ class UserFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $user->assignRole(UserRole::Therapist);
+            app(UserService::class)->assignRole($user, UserRole::Therapist);
         });
     }
 
@@ -68,7 +71,7 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $user->assignRole(UserRole::Admin);
+            app(UserService::class)->assignRole($user, UserRole::Admin);
         });
     }
 
@@ -82,7 +85,7 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email' => null,
         ])->afterCreating(function (User $user): void {
-            $user->assignRole(UserRole::Patient);
+            app(UserService::class)->assignRole($user, UserRole::Patient);
         });
     }
 }

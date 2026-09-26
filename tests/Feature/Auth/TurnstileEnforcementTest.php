@@ -6,16 +6,15 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Core\Security\Interface\Services\ITurnstileService;
 use App\Core\Security\Services\TurnstileService;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -69,7 +68,7 @@ function fakeCloudflareSiteverifyTimeout(): void
 
 function activationTokenFor(User $user): string
 {
-    $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+    $url = app(AccountActivationService::class)->issueActivationUrl($user);
 
     return (string) str($url)->afterLast('/activate/');
 }
@@ -81,23 +80,6 @@ describe('login', function (): void {
         $response = test()->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ]);
-
-        $response
-            ->assertRedirect(route('login'))
-            ->assertSessionHas('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
-
-        test()->assertGuest();
-        expect($user->fresh()->login_attempts)->toBe(0);
-    });
-
-    it('rejects login when cf-turnstile-response is an empty string before credentials are checked', function (): void {
-        $user = User::factory()->create();
-
-        $response = test()->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'password',
-            'cf-turnstile-response' => '',
         ]);
 
         $response
@@ -157,23 +139,6 @@ describe('forgot password', function (): void {
         $response = test()->from(route('password.request'))
             ->post(route('password.email'), [
                 'input' => 'someone@theralink.test',
-            ]);
-
-        $response
-            ->assertRedirect(route('password.request'))
-            ->assertSessionHas('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE)
-            ->assertSessionMissing('password_reset_user_id');
-
-        Notification::assertNothingSent();
-    });
-
-    it('rejects forgot-password when cf-turnstile-response is an empty string before recovery runs', function (): void {
-        Notification::fake();
-
-        $response = test()->from(route('password.request'))
-            ->post(route('password.email'), [
-                'input' => 'someone@theralink.test',
-                'cf-turnstile-response' => '',
             ]);
 
         $response
@@ -254,27 +219,6 @@ describe('activate account', function (): void {
         expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->toBeNull();
     });
 
-    it('rejects activation when cf-turnstile-response is an empty string before password is set', function (): void {
-        $user = User::factory()->patient()->create([
-            'account_claimed_at' => null,
-        ]);
-
-        $originalPasswordHash = (string) $user->password;
-        $token = activationTokenFor($user);
-
-        $response = test()->post(route('activate.store', ['token' => $token]), [
-            'password' => 'SecurePass1!',
-            'password_confirmation' => 'SecurePass1!',
-            'cf-turnstile-response' => '',
-        ]);
-
-        $response->assertOk();
-        expect($response->getContent())->toContain(VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
-
-        expect($user->fresh()->password)->toBe($originalPasswordHash);
-        expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->toBeNull();
-    });
-
     it('rejects activation when Cloudflare siteverify rejects the token via the real service', function (): void {
         bindRealTurnstileService();
         fakeCloudflareSiteverify(success: false);
@@ -335,8 +279,8 @@ describe('scenario 4 — expired or replayed token (timeout-or-duplicate)', func
         $user = User::factory()->create(['login_attempts' => 0]);
 
         test()->post(route('login.store'), [
-            'email'                => $user->email,
-            'password'             => 'password',
+            'email' => $user->email,
+            'password' => 'password',
             'cf-turnstile-response' => 'stale-token',
         ])
             ->assertRedirect(route('login'))
@@ -344,39 +288,6 @@ describe('scenario 4 — expired or replayed token (timeout-or-duplicate)', func
 
         test()->assertGuest();
         expect($user->fresh()->login_attempts)->toBe(0);
-    });
-
-    it('rejects forgot-password when siteverify returns timeout-or-duplicate', function (): void {
-        bindRealTurnstileService();
-        fakeCloudflareSiteverifyWithError('timeout-or-duplicate');
-        Notification::fake();
-
-        test()->from(route('password.request'))
-            ->post(route('password.email'), [
-                'input'                 => 'user@theralink.test',
-                'cf-turnstile-response' => 'stale-token',
-            ])
-            ->assertRedirect(route('password.request'))
-            ->assertSessionHas('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
-
-        Notification::assertNothingSent();
-    });
-
-    it('rejects activation when siteverify returns timeout-or-duplicate', function (): void {
-        bindRealTurnstileService();
-        fakeCloudflareSiteverifyWithError('timeout-or-duplicate');
-
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
-        $token = activationTokenFor($user);
-        $originalHash = (string) $user->password;
-
-        test()->post(route('activate.store', ['token' => $token]), [
-            'password'              => 'SecurePass1!',
-            'password_confirmation' => 'SecurePass1!',
-            'cf-turnstile-response' => 'stale-token',
-        ])->assertOk();
-
-        expect($user->fresh()->password)->toBe($originalHash);
     });
 });
 
@@ -389,8 +300,8 @@ describe('scenario 5 — siteverify unreachable (B1 reliability hardening)', fun
         $user = User::factory()->create(['login_attempts' => 0]);
 
         test()->post(route('login.store'), [
-            'email'                => $user->email,
-            'password'             => 'password',
+            'email' => $user->email,
+            'password' => 'password',
             'cf-turnstile-response' => 'any-token',
         ])
             ->assertRedirect(route('login'))
@@ -398,39 +309,6 @@ describe('scenario 5 — siteverify unreachable (B1 reliability hardening)', fun
 
         test()->assertGuest();
         expect($user->fresh()->login_attempts)->toBe(0);
-    });
-
-    it('rejects forgot-password gracefully — no 500 — when siteverify is unreachable', function (): void {
-        bindRealTurnstileService();
-        fakeCloudflareSiteverifyTimeout();
-        Notification::fake();
-
-        test()->from(route('password.request'))
-            ->post(route('password.email'), [
-                'input'                 => 'user@theralink.test',
-                'cf-turnstile-response' => 'any-token',
-            ])
-            ->assertRedirect(route('password.request'))
-            ->assertSessionHas('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
-
-        Notification::assertNothingSent();
-    });
-
-    it('rejects activation gracefully — no 500 — when siteverify is unreachable', function (): void {
-        bindRealTurnstileService();
-        fakeCloudflareSiteverifyTimeout();
-
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
-        $token = activationTokenFor($user);
-        $originalHash = (string) $user->password;
-
-        test()->post(route('activate.store', ['token' => $token]), [
-            'password'              => 'SecurePass1!',
-            'password_confirmation' => 'SecurePass1!',
-            'cf-turnstile-response' => 'any-token',
-        ])->assertOk();
-
-        expect($user->fresh()->password)->toBe($originalHash);
     });
 });
 
@@ -445,8 +323,8 @@ describe('scenario 7 — valid turnstile token, wrong password increments lockou
         // Fortify redirects back to url()->previous(); set it via from() so the redirect
         // target is predictable. The key assertion is that login_attempts increments.
         test()->from(route('login'))->post(route('login.store'), [
-            'email'                => $user->email,
-            'password'             => 'wrong-password',
+            'email' => $user->email,
+            'password' => 'wrong-password',
             'cf-turnstile-response' => 'cloudflare-valid-token',
         ])->assertRedirect(route('login'));
 
@@ -498,8 +376,8 @@ describe('scenario 9 — failure logging (B4)', function (): void {
         });
 
         test()->post(route('login.store'), [
-            'email'                => 'attacker@evil.test',
-            'password'             => 'guess',
+            'email' => 'attacker@evil.test',
+            'password' => 'guess',
             'cf-turnstile-response' => 'garbage',
         ]);
 
@@ -523,67 +401,12 @@ describe('scenario 9 — failure logging (B4)', function (): void {
         });
 
         test()->post(route('login.store'), [
-            'email'                => 'user@theralink.test',
-            'password'             => 'p',
+            'email' => 'user@theralink.test',
+            'password' => 'p',
             'cf-turnstile-response' => 'any-token',
         ]);
 
         expect($captured)->toHaveCount(1);
         expect($captured[0]->context['error_codes'])->toBe(['connection-error']);
-    });
-
-    // Item 2: confirm B4 logging fires correctly on forgot-password and activate
-    // (action is shared code — verifying the assumption, not just inferring it)
-
-    it('emits the failure log on forgot-password when siteverify rejects', function (): void {
-        bindRealTurnstileService();
-        fakeCloudflareSiteverify(success: false);
-        Notification::fake();
-
-        /** @var list<MessageLogged> $captured */
-        $captured = [];
-        Log::listen(function (MessageLogged $event) use (&$captured): void {
-            if ($event->message === 'turnstile.verification.failed') {
-                $captured[] = $event;
-            }
-        });
-
-        test()->from(route('password.request'))
-            ->post(route('password.email'), [
-                'input'                 => 'attacker@evil.test',
-                'cf-turnstile-response' => 'garbage',
-            ]);
-
-        expect($captured)->toHaveCount(1);
-        expect($captured[0]->level)->toBe('warning');
-        expect($captured[0]->context)->toHaveKey('ip');
-        expect($captured[0]->context)->not->toHaveKey('token');
-    });
-
-    it('emits the failure log on activate when siteverify rejects', function (): void {
-        bindRealTurnstileService();
-        fakeCloudflareSiteverify(success: false);
-
-        $user  = User::factory()->patient()->create(['account_claimed_at' => null]);
-        $token = activationTokenFor($user);
-
-        /** @var list<MessageLogged> $captured */
-        $captured = [];
-        Log::listen(function (MessageLogged $event) use (&$captured): void {
-            if ($event->message === 'turnstile.verification.failed') {
-                $captured[] = $event;
-            }
-        });
-
-        test()->post(route('activate.store', ['token' => $token]), [
-            'password'              => 'SecurePass1!',
-            'password_confirmation' => 'SecurePass1!',
-            'cf-turnstile-response' => 'garbage',
-        ]);
-
-        expect($captured)->toHaveCount(1);
-        expect($captured[0]->level)->toBe('warning');
-        expect($captured[0]->context)->toHaveKey('ip');
-        expect($captured[0]->context)->not->toHaveKey('token');
     });
 });

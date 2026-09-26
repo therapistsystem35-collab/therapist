@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\System_Loggings\Models\AuditLog;
+use Carbon\CarbonInterface;
 
 require_once __DIR__.'/../Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
 
@@ -69,10 +68,10 @@ it('force-clears the claim when retry fails without resending WhatsApp', functio
     $attemptsBefore = $channel->attempts;
 
     $realRepository = new AppointmentReminderRepository;
-    $repository = Mockery::mock(IAppointmentReminderRepository::class);
+    $repository = Mockery::mock(AppointmentReminderRepository::class);
     $repository->shouldReceive('markSentIfCurrent')
         ->once()
-        ->with($appointmentId, $claimToken)
+        ->with($appointmentId, $claimToken, Mockery::type(CarbonInterface::class))
         ->andReturn(false);
     $repository->shouldReceive('clearJobIdIfMatches')
         ->once()
@@ -80,7 +79,7 @@ it('force-clears the claim when retry fails without resending WhatsApp', functio
         ->andReturnUsing(static function (int $id, string $token) use ($realRepository): void {
             $realRepository->clearJobIdIfMatches($id, $token);
         });
-    $this->app->instance(IAppointmentReminderRepository::class, $repository);
+    $this->app->instance(AppointmentReminderRepository::class, $repository);
 
     $this->artisan('theralink:reconcile-stuck-reminder-claims')->assertExitCode(0);
 
@@ -125,6 +124,8 @@ it('does not touch appointments that are not in a stuck claimed state', function
 });
 
 it('resolves a row stuck by a real send after mark failure without a seeded audit', function (): void {
+    reminderBootstrapTestClock();
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $jobId = (string) Str::uuid();
@@ -133,12 +134,12 @@ it('resolves a row stuck by a real send after mark failure without a seeded audi
     reminderBindRecordingChannel();
 
     $this->app->instance(
-        IAppointmentReminderRepository::class,
+        AppointmentReminderRepository::class,
         reminderRepositoryWithMarkSentResults([false, false, false]),
     );
 
     try {
-        app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+        app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
     } catch (MessageDeliveryException) {
         // expected
     }
@@ -151,7 +152,7 @@ it('resolves a row stuck by a real send after mark failure without a seeded audi
         ->whereJsonContains('new_values->claim_token', $claimToken)
         ->exists())->toBeTrue();
 
-    $this->app->forgetInstance(IAppointmentReminderRepository::class);
+    $this->app->forgetInstance(AppointmentReminderRepository::class);
 
     $this->artisan('theralink:reconcile-stuck-reminder-claims')->assertExitCode(0);
 

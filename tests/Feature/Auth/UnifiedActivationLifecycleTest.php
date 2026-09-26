@@ -2,20 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -265,8 +264,7 @@ describe('Unified activation lifecycle', function (): void {
         $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
         Livewire::actingAs($admin)
-            ->withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+            ->test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.password', 'NewAdminPass123!')
             ->set('editData.password_confirmation', 'NewAdminPass123!')
             ->call('updateTherapistData')

@@ -9,7 +9,8 @@ use App\Domains\Users\Models\User;
 beforeEach(function (): void {
     $this->app->bind(
         \App\Core\Security\Interface\Services\ITurnstileService::class,
-        fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService {
+        fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService
+        {
             public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
             {
                 return new \App\Core\Security\DTO\TurnstileVerificationResult(

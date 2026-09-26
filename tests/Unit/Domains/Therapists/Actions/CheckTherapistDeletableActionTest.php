@@ -86,7 +86,7 @@ it('blocks deletion when appointment records exist with no patients', function (
 });
 
 it('blocks deletion when transaction records exist with no patients', function () {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 
     $profile = TherapistProfile::factory()->create();
 

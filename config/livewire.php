@@ -32,9 +32,10 @@ return [
     |---------------------------------------------------------------------------
     | Layout
     |---------------------------------------------------------------------------
-    | The view that will be used as the layout when rendering a single component
-    | as an entire page via `Route::get('/post/create', CreatePost::class);`.
-    | In this case, the view returned by CreatePost will render into $slot.
+    | Used only when a Livewire component is registered as a full-page route
+    | via Route::get(..., Component::class). Product panels use Filament Pages
+    | instead — this shell is a non-Flux fallback so the config does not point
+    | at a missing view (starter-kit leftover). Do not put Flux chrome here.
     |
     */
 
@@ -65,7 +66,7 @@ return [
 
     'temporary_file_upload' => [
         'disk' => 'local',
-        'rules' => ['required', 'file', 'max:25600'],
+        'rules' => ['required', 'file', 'max:20480'],
         'directory' => null,
         'middleware' => null,
         'preview_mimes' => [

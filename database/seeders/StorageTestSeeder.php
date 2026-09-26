@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Storage\Support\UploadGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -82,7 +82,7 @@ final class StorageTestSeeder extends Seeder
         $this->seedSampleLogs();
 
         $this->command?->newLine();
-        $this->command?->info('Done. Check /admin-dashboard/storage and LogBull (http://localhost:4005).');
+        $this->command?->info('Done. Check /admin-dashboard/storage and Admin → Errors.');
         $this->command?->warn('Note: therlink:reconcile-storage resets usage from document rows — avoid running it on this demo data.');
     }
 
@@ -95,8 +95,8 @@ final class StorageTestSeeder extends Seeder
             ->first();
 
         if ($warningProfile !== null) {
-            /** @var IStorageService $storageService */
-            $storageService = app(IStorageService::class);
+            /** @var StorageService $storageService */
+            $storageService = app(StorageService::class);
             $storageService->notifyAfterUpload($warningProfile->id, 'normal', 79.0);
         }
 

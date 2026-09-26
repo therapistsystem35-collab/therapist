@@ -8,7 +8,8 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
@@ -50,7 +51,7 @@ it('creates a therapist with only first name, last name, phone, plan, and durati
 
     $this->actingAs($admin);
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id))
         ->assertHasNoErrors();
 
@@ -82,12 +83,32 @@ it('rejects create without phone', function (): void {
 
     $before = TherapistProfile::query()->count();
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
             'phone' => '',
         ]));
 
     expect(TherapistProfile::query()->count())->toBe($before);
+});
+
+it('keeps the create modal open and announces phone errors after validation failure', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(AdminTherapistCreateModal::class)
+        ->assertSee('x-trap.noscroll', false)
+        ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
+            'phone' => '',
+        ]))
+        ->assertHasErrors(['createData.phone'])
+        ->assertNotDispatched('close-create-therapist-modal')
+        ->assertSee('aria-invalid="true"', false)
+        ->assertSee('id="createData-phone-error"', false);
 });
 
 it('rejects create without plan or duration', function (): void {
@@ -101,7 +122,7 @@ it('rejects create without plan or duration', function (): void {
 
     $before = TherapistProfile::query()->count();
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
             'plan_id' => '',
             'duration_months' => '',
@@ -124,7 +145,7 @@ it('still validates email format and uniqueness when email is provided', functio
 
     $before = TherapistProfile::query()->count();
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
             'email' => 'not-an-email',
             'phone' => '+96170111333',
@@ -132,7 +153,7 @@ it('still validates email format and uniqueness when email is provided', functio
 
     expect(TherapistProfile::query()->count())->toBe($before);
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
             'email' => 'taken.therapist@example.test',
             'phone' => '+96170111444',
@@ -152,7 +173,7 @@ it('still validates date of birth when provided', function (): void {
 
     $before = TherapistProfile::query()->count();
 
-    Livewire::test(Therapists::class)
+    Livewire::test(AdminTherapistCreateModal::class)
         ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
             'date_of_birth' => now()->addDay()->format('Y-m-d'),
             'phone' => '+96170111555',
@@ -176,8 +197,8 @@ it('allows editing a therapist that has null email and date of birth', function 
 
     $this->actingAs($admin);
 
-    Livewire::test(Therapists::class)
-        ->call('updateTherapist', (int) $profile->id, [
+    Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
+        ->call('updateTherapistData', [
             'first_name' => 'Edited',
             'middle_name' => '',
             'last_name' => 'Minimal',
@@ -189,7 +210,8 @@ it('allows editing a therapist that has null email and date of birth', function 
             'clinic_address' => '',
             'password' => '',
             'password_confirmation' => '',
-        ]);
+        ])
+        ->assertRedirect();
 
     $user->refresh();
 

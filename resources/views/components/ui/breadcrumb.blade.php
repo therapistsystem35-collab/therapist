@@ -23,7 +23,7 @@
                 @if ($isCurrent)
                     <span class="tl-breadcrumb__current" aria-current="page" title="{{ $label }}">{{ $label }}</span>
                 @else
-                    <a class="tl-breadcrumb__link" href="{{ $url }}">{{ $label }}</a>
+                    <a class="tl-breadcrumb__link" href="{{ $url }}" wire:navigate>{{ $label }}</a>
                 @endif
             </li>
         @endforeach

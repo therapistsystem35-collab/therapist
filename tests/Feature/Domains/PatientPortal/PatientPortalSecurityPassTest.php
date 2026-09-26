@@ -2,30 +2,29 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
+use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Patient\Pages\Profile;
 use App\Filament\Patient\Pages\Reports;
-use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Patient\Pages\TherapistDetail;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,12 +43,12 @@ function securityFutureAppointment(int $patientId, int $therapistUserId): Appoin
 {
     return AppointmentSchedule::create([
         'therapist_id' => $therapistUserId,
-        'patient_id'   => $patientId,
-        'date'         => now()->addDays(3)->toDateString(),
-        'time'         => '10:00:00',
-        'duration'     => 60,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Scheduled->value,
+        'patient_id' => $patientId,
+        'date' => now()->addDays(3)->toDateString(),
+        'time' => '10:00:00',
+        'duration' => 60,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
     ]);
 }
 
@@ -59,7 +58,8 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
 
     $activationUrl = null;
 
-    $mockChannel = new class ($activationUrl) implements IMessageChannel {
+    $mockChannel = new class($activationUrl) implements IMessageChannel
+    {
         public function __construct(private mixed &$capturedUrl) {}
 
         public function send(MessageData $data): void
@@ -80,12 +80,12 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
         $guardianOverrides,
     );
 
-    $patient = app(IPatientService::class)->createForTherapist($data, (int) $therapistUser->id);
+    $patient = app(PatientService::class)->createForTherapist($data, (int) $therapistUser->id);
 
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
 
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+    app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
         patientId: (int) $patient->id,
         phone: $guardianPhone,
         actorUserId: (int) $therapistUser->id,
@@ -242,7 +242,7 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
         Cache::flush();
 
         $this->actingAs($admin);
-        $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
+        $this->mock(\App\Domains\Automation\Services\NotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')
             ->once()
             ->andReturnTrue();
@@ -256,7 +256,7 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
 });
 
 describe('§2 GuardianService is not exposed via patient-portal HTTP', function (): void {
-    it('has no patient-portal page method that invokes IGuardianService', function (): void {
+    it('has no patient-portal page method that invokes GuardianService', function (): void {
         $patientPortalClasses = [
             Reports::class,
             TherapistDetail::class,
@@ -269,7 +269,7 @@ describe('§2 GuardianService is not exposed via patient-portal HTTP', function 
                 (new ReflectionClass($class))->getFileName(),
             );
 
-            expect($source)->not->toContain('IGuardianService')
+            expect($source)->not->toContain('GuardianService')
                 ->and($source)->not->toContain('GuardianService')
                 ->and($source)->not->toContain('linkGuardianToPatient')
                 ->and($source)->not->toContain('resolveOrCreateGuardian');
@@ -298,7 +298,7 @@ describe('§3 cross-guardian isolation', function (): void {
 
         $this->actingAs($guardianA);
 
-        expect(fn () => app(IPatientPortalService::class)->approveReportsAccess((int) $patientB->id, (int) $guardianA->id))
+        expect(fn () => app(PatientPortalService::class)->approveReportsAccess((int) $patientB->id, (int) $guardianA->id))
             ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 
         $patientB->refresh();
@@ -310,7 +310,7 @@ describe('§3 cross-guardian isolation', function (): void {
 
         $this->actingAs($guardianA);
 
-        expect(fn () => app(IPatientPortalService::class)->declineReportsAccess((int) $patientB->id, (int) $guardianA->id))
+        expect(fn () => app(PatientPortalService::class)->declineReportsAccess((int) $patientB->id, (int) $guardianA->id))
             ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 
         $patientB->refresh();
@@ -416,8 +416,8 @@ describe('§4 reports-access adversarial transitions', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§5 activation tokens are never persisted to logs', function (): void {
-    it('does not write the raw activation token to LogBull during WhatsApp dispatch', function (): void {
-        $logs = listenForLogBullEntries();
+    it('does not write the raw activation token to logs during WhatsApp dispatch', function (): void {
+        $logs = listenForLogEntries();
 
         $context = createGuardianLinkedChildViaService([
             'guardianPhone' => '+96176665555',
@@ -427,7 +427,7 @@ describe('§5 activation tokens are never persisted to logs', function (): void 
 
         $rawToken = (string) str($context['activationUrl'])->afterLast('/activate/');
 
-        $logPayload = json_encode(logBullContexts($logs));
+        $logPayload = json_encode(logContexts($logs));
 
         expect($logPayload)->not->toContain($rawToken)
             ->and($logPayload)->not->toContain('/activate/'.$rawToken);
@@ -470,7 +470,7 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         ]);
 
         $admin = User::factory()->admin()->create();
-        app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class)
+        app(\App\Domains\Settings\Services\AdminSettingService::class)
             ->getOrCreate()
             ->forceFill([
                 'activation_sends_per_therapist_per_hour' => 30,
@@ -479,18 +479,18 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
             ->save();
         Cache::flush();
 
-        $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
+        $this->mock(\App\Domains\Automation\Services\NotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')
             ->once()
             ->andReturnTrue();
 
-        $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
+        $action = app(\App\Domains\PatientPortal\Services\AccountActivationService::class);
         $phone = (string) $patientUser->phone;
 
-        $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
+        $action->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
         Cache::put('portal-activation:'.$patientUser->id.':'.(intdiv(now()->timestamp, 3600) * 3600), 1, 3600);
 
-        expect(fn () => $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
+        expect(fn () => $action->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
             ->toThrow(\App\Domains\Automation\Exceptions\ActivationRateLimitException::class);
     });
 });

@@ -23,10 +23,12 @@
     $emergencyContactRelation = filled($emergencyContactRelation ?? null) ? (string) $emergencyContactRelation : null;
     $familyTel = filled($familyTel ?? null) ? (string) $familyTel : null;
     $showExtendedDetails = ($showExtendedDetails ?? false) === true;
-    $phoneTel = filled($patient->phone) ? preg_replace('/\s+/', '', trim((string) $patient->phone)) : null;
+    $patientPhone = $patient->user?->phone;
+    $phoneTel = filled($patientPhone) ? preg_replace('/\s+/', '', trim((string) $patientPhone)) : null;
     $familyTelUri = filled($familyTel) ? preg_replace('/\s+/', '', trim($familyTel)) : null;
     $patientEmail = filled($patient->user?->email) ? (string) $patient->user->email : null;
-    $statusLabel = $patient->is_active ? 'Active patient' : 'Inactive patient';
+    $hasActiveCase = ((int) ($activeCasesCount ?? 0)) > 0;
+    $statusLabel = $hasActiveCase ? 'Active patient' : 'Inactive patient';
     $openSubtitle = $showExtendedDetails
         ? 'Demographics, contact, and clinical details'
         : 'Demographics and contact';
@@ -53,7 +55,7 @@
                 ></p>
             </div>
             <div class="pp-info-toggle__meta">
-                @if ($patient->is_active)
+                @if ($hasActiveCase)
                     <span class="pp-badge-active">
                         <span class="pp-badge-active__dot" aria-hidden="true"></span>
                         Active
@@ -108,9 +110,9 @@
                     <dl class="pp-info-dl">
                         <div class="pp-info-dl__row">
                             <dt>Phone</dt>
-                            <dd class="{{ $patient->phone ? '' : 'is-empty' }}">
+                            <dd class="{{ $patientPhone ? '' : 'is-empty' }}">
                                 @if ($phoneTel)
-                                    <a href="tel:{{ $phoneTel }}" class="pp-info-link">@phoneDisplay($patient->phone)</a>
+                                    <a href="tel:{{ $phoneTel }}" class="pp-info-link">@phoneDisplay($patientPhone)</a>
                                 @else
                                     —
                                 @endif
@@ -194,7 +196,7 @@
                         </button>
                         @if ($nextAppointment)
                             @if ($appointmentsChainUrl)
-                                <a href="{{ $appointmentsChainUrl }}" class="pp-info-chip pp-info-chip--action">
+                                <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-info-chip pp-info-chip--action">
                                     <span class="pp-info-chip__k">Next visit</span>
                                     <span class="pp-info-chip__v">
                                         {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
@@ -230,7 +232,7 @@
                         </a>
                         @if ($nextAppointment)
                             @if ($appointmentsChainUrl)
-                                <a href="{{ $appointmentsChainUrl }}" class="pp-info-chip pp-info-chip--action">
+                                <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-info-chip pp-info-chip--action">
                                     <span class="pp-info-chip__k">Next visit</span>
                                     <span class="pp-info-chip__v">
                                         {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}

@@ -7,7 +7,8 @@ namespace App\Domains\Exercises\Presenters;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Support\ExerciseImageStorage;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Exercises\Support\ExerciseVisibilityResolver;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use Throwable;
 
 /**
@@ -41,16 +42,25 @@ final class ExerciseLibraryRowPresenter
     {
         $row = self::toArray($exercise);
 
+        unset($row['desc'], $row['instructions']);
+
         $isDefault = (bool) $exercise->is_default;
-        $isActive = (bool) $exercise->is_active;
         $ownerUserId = $exercise->user_id !== null ? (int) $exercise->user_id : null;
         $isOwn = $ownerUserId !== null && $ownerUserId === $therapistUserId;
+
+        // Per-therapist effective state when the resolver column was selected;
+        // for default rows this is the therapist's visibility, never the platform flag.
+        $effective = $exercise->getAttribute(ExerciseVisibilityResolver::EFFECTIVE_ACTIVE_ALIAS);
+        $isActive = $effective !== null ? (bool) $effective : (bool) $exercise->is_active;
 
         $row['is_default'] = $isDefault;
         $row['is_active'] = $isActive;
         $row['user_id'] = $ownerUserId;
         $row['is_own'] = $isOwn;
+        $row['can_toggle_active'] = $isDefault || $isOwn;
         $row['can_edit'] = ! $isDefault && $isOwn;
+        $row['can_pin'] = ! $isDefault && $isOwn;
+        $row['is_pinned'] = (bool) ($exercise->is_pinned ?? false);
         $sessionExerciseCount = (int) ($exercise->session_exercises_count ?? 0);
         $row['session_exercise_count'] = $sessionExerciseCount;
         $row['can_delete'] = $row['can_edit'] && $sessionExerciseCount === 0;
@@ -87,11 +97,7 @@ final class ExerciseLibraryRowPresenter
         }
 
         try {
-            if (! PatientDocumentStorage::disk()->exists($path)) {
-                return null;
-            }
-
-            return ExerciseImageStorage::temporaryUrl($path);
+            return ExerciseImageStorage::cachedListCoverUrl($path);
         } catch (Throwable) {
             return null;
         }
@@ -104,10 +110,13 @@ final class ExerciseLibraryRowPresenter
     {
         $row = self::toArray($exercise);
 
+        unset($row['desc'], $row['instructions']);
+
         $row['is_active'] = (bool) $exercise->is_active;
         $row['is_default'] = (bool) $exercise->is_default;
         $row['images_count'] = (int) ($exercise->images_count ?? 0);
         $row['documents_count'] = (int) ($exercise->documents_count ?? 0);
+        $row['cover_url'] = self::resolveCoverUrl($exercise);
         $row['user_id'] = $exercise->user_id !== null ? (int) $exercise->user_id : null;
         $sessionExerciseCount = (int) ($exercise->session_exercises_count ?? 0);
         $row['session_exercise_count'] = $sessionExerciseCount;
@@ -116,7 +125,7 @@ final class ExerciseLibraryRowPresenter
         if ($row['user_id'] !== null) {
             $owner = $exercise->relationLoaded('createrUser') ? $exercise->createrUser : null;
             if ($owner !== null) {
-                $displayName = trim($owner->fullName());
+                $displayName = trim($owner?->fullName() ?? '');
                 $email = (string) ($owner->email ?? '');
                 $row['creater_owner_label'] = $displayName !== '' && $email !== ''
                     ? $displayName.' · '.$email
@@ -131,7 +140,7 @@ final class ExerciseLibraryRowPresenter
 
     /**
      * Detail-page shape for the admin Exercise details view. Includes everything
-     * {@see self::toAdminLibraryArray()} returns plus audit timestamps.
+     * {@see self::toAdminLibraryArray()} returns plus long text and audit timestamps.
      *
      * @return array<string, mixed>
      */
@@ -139,8 +148,27 @@ final class ExerciseLibraryRowPresenter
     {
         $row = self::toAdminLibraryArray($exercise);
 
+        $row['desc'] = (string) ($exercise->desc ?? '');
+        $row['instructions'] = (string) ($exercise->instructions ?? '');
+        $row['video_url'] = (string) ($exercise->video_url ?? '');
         $row['created_at'] = $exercise->created_at?->toIso8601String();
         $row['updated_at'] = $exercise->updated_at?->toIso8601String();
+
+        return $row;
+    }
+
+    /**
+     * Detail-page shape for the physio Exercise details view.
+     *
+     * @return array<string, mixed>
+     */
+    public static function toPhysioDetailsArray(Exercise $exercise, int $therapistUserId): array
+    {
+        $row = self::toPhysioLibraryArray($exercise, $therapistUserId);
+
+        $row['desc'] = (string) ($exercise->desc ?? '');
+        $row['instructions'] = (string) ($exercise->instructions ?? '');
+        $row['video_url'] = (string) ($exercise->video_url ?? '');
 
         return $row;
     }

@@ -5,42 +5,42 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Exceptions\InvalidExerciseDataException;
+use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Actions\CreateCaseAction;
-use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Requests\StoreCaseRequest;
-use App\Domains\Injuries\Requests\UpdateCaseRequest;
-use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
-use App\Domains\Sessions\Actions\CreateSessionAction;
+use App\Domains\Injuries\Requests\StoreCaseRules;
+use App\Domains\Injuries\Requests\UpdateCaseRules;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Sessions\Services\SessionExerciseService;
+use App\Domains\Sessions\Services\SessionService;
 use App\Filament\Admin\Pages\Exercises as AdminExercises;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
 describe('Batch 2 — Case validation', function (): void {
-    it('rejects a future injury date in StoreCaseRequest', function (): void {
+    it('rejects a future injury date in StoreCaseRules', function (): void {
         $validator = Validator::make([
             'caseForm' => [
                 'title' => 'Future case',
                 'body_area' => 'Knee',
                 'injury_date' => now()->addDay()->format('Y-m-d'),
             ],
-        ], StoreCaseRequest::rules());
+        ], StoreCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
             ->and($validator->errors()->has('caseForm.injury_date'))->toBeTrue();
     });
 
-    it('rejects end_date before injury_date in UpdateCaseRequest', function (): void {
+    it('rejects end_date before injury_date in UpdateCaseRules', function (): void {
         $validator = Validator::make([
             'caseForm' => [
                 'title' => 'Case',
@@ -49,7 +49,7 @@ describe('Batch 2 — Case validation', function (): void {
                 'status' => 'closed',
                 'end_date' => '2026-05-01',
             ],
-        ], UpdateCaseRequest::rules());
+        ], UpdateCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
             ->and($validator->errors()->has('caseForm.end_date'))->toBeTrue();
@@ -64,7 +64,7 @@ describe('Batch 2 — Case validation', function (): void {
                 'status' => 'closed',
                 'end_date' => null,
             ],
-        ], UpdateCaseRequest::rules());
+        ], UpdateCaseRules::rules());
 
         $activeWithEnd = Validator::make([
             'caseForm' => [
@@ -74,7 +74,7 @@ describe('Batch 2 — Case validation', function (): void {
                 'status' => 'active',
                 'end_date' => '2026-06-10',
             ],
-        ], UpdateCaseRequest::rules());
+        ], UpdateCaseRules::rules());
 
         expect($closedMissingEnd->fails())->toBeTrue()
             ->and($activeWithEnd->fails())->toBeTrue();
@@ -132,7 +132,7 @@ describe('Batch 2 — Case validation', function (): void {
 
         $generatedAt = $case->report_generated_at?->toISOString();
 
-        app(UpdateCaseAction::class)->execute($case, new UpdateCaseData(
+        app(InjuryService::class)->updateCase($case, new UpdateCaseData(
             title: $case->title,
             diagnose: $case->diagnose,
             injuryType: $case->injury_type,
@@ -153,14 +153,14 @@ describe('Batch 2 — Case validation', function (): void {
 });
 
 describe('Batch 2 — Session validation', function (): void {
-    it('rejects a session date before the case start date via CreateSessionAction', function (): void {
+    it('rejects a session date before the case start date via SessionService', function (): void {
         $case = Injury::factory()->create([
             'injury_date' => '2026-06-01',
             'end_date' => null,
             'status' => 'active',
         ]);
 
-        expect(fn () => app(CreateSessionAction::class)->execute(new CreateSessionData(
+        expect(fn () => app(SessionService::class)->createForCase(new CreateSessionData(
             injuryId: (int) $case->id,
             therapistId: (int) $case->therapist_id,
             sessionDate: '2026-05-01',
@@ -172,12 +172,12 @@ describe('Batch 2 — Session validation', function (): void {
         )))->toThrow(InvalidSessionStateException::class);
     });
 
-    it('rejects session creation on a closed case via CreateSessionAction', function (): void {
+    it('rejects session creation on a closed case via SessionService', function (): void {
         $case = Injury::factory()->closed()->create([
             'injury_date' => now()->subMonth(),
         ]);
 
-        expect(fn () => app(CreateSessionAction::class)->execute(new CreateSessionData(
+        expect(fn () => app(SessionService::class)->createForCase(new CreateSessionData(
             injuryId: (int) $case->id,
             therapistId: (int) $case->therapist_id,
             sessionDate: now()->format('Y-m-d'),
@@ -195,7 +195,7 @@ describe('Batch 2 — Session validation', function (): void {
             'status' => 'active',
         ]);
 
-        expect(fn () => app(CreateSessionAction::class)->execute(new CreateSessionData(
+        expect(fn () => app(SessionService::class)->createForCase(new CreateSessionData(
             injuryId: (int) $case->id,
             therapistId: (int) $case->therapist_id,
             sessionDate: now()->format('Y-m-d'),
@@ -223,7 +223,7 @@ describe('Batch 2 — Session exercise validation', function (): void {
             'is_default' => true,
         ]);
 
-        $row = app(AddExerciseToSessionAction::class)->execute(new AddExerciseToSessionData(
+        $row = app(SessionExerciseService::class)->add(new AddExerciseToSessionData(
             sessionId: (int) $session->id,
             exerciseId: (int) $exercise->id,
             sets: null,
@@ -261,7 +261,7 @@ describe('Batch 2 — Session exercise validation', function (): void {
             'reps' => 10,
         ]);
 
-        expect(fn () => app(AddExerciseToSessionAction::class)->execute(new AddExerciseToSessionData(
+        expect(fn () => app(SessionExerciseService::class)->add(new AddExerciseToSessionData(
             sessionId: (int) $session->id,
             exerciseId: (int) $exercise->id,
             sets: 2,

@@ -21,8 +21,7 @@ final class VerifyTurnstileTokenAction
 
     public function __construct(
         private readonly ITurnstileService $turnstileService,
-    ) {
-    }
+    ) {}
 
     public function execute(string $token, ?string $remoteIp = null): void
     {
@@ -32,12 +31,12 @@ final class VerifyTurnstileTokenAction
             // Count tokenless attempts per IP. Log once per window when an IP crosses the
             // threshold — signals a browser-less credential-stuffing script. Never logs
             // the token (there is none), credentials, or any identifying info beyond IP.
-            $key   = 'turnstile:missing-token:' . ($remoteIp ?? 'unknown');
+            $key = 'turnstile:missing-token:'.($remoteIp ?? 'unknown');
             $count = RateLimiter::hit($key, self::MISSING_TOKEN_WINDOW_SECONDS);
 
             if ($count === self::MISSING_TOKEN_THRESHOLD) {
                 Log::warning('turnstile.missing_token_threshold', [
-                    'ip'    => $remoteIp,
+                    'ip' => $remoteIp,
                     'count' => $count,
                 ]);
             }
@@ -50,10 +49,10 @@ final class VerifyTurnstileTokenAction
         $result = $this->turnstileService->verify($token, $remoteIp);
 
         if (! $result->success) {
-            // Structured audit log for observability (LogBull). Never log the token or credentials.
+            // Structured audit log for observability (system_errors). Never log the token or credentials.
             Log::warning('turnstile.verification.failed', [
                 'error_codes' => $result->errorCodes,
-                'ip'          => $remoteIp,
+                'ip' => $remoteIp,
             ]);
 
             throw ValidationException::withMessages([

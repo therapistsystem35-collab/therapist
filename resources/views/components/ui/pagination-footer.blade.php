@@ -15,8 +15,10 @@
     $from = $total === 0 ? 0 : (($currentPage - 1) * $perPage) + 1;
     $to = min($currentPage * $perPage, $total);
     $pages = $perPage > 0 && $total > 0 ? (int) ceil($total / $perPage) : 1;
+    $needsPagination = $pages > 1 || $hasMore || $hasPrev;
 @endphp
 
+@if ($needsPagination)
 <nav {{ $attributes->merge(['class' => 'tl-pagination']) }} aria-label="Pagination">
     @if ($hasPrev)
         <button
@@ -38,14 +40,10 @@
     @endif
 
     <p class="tl-pagination__summary">
-        @if ($total === 0)
-            No {{ $label }} found
-        @else
-            Showing <strong>{{ number_format($from) }}–{{ number_format($to) }}</strong>
-            of <strong>{{ number_format($total) }}</strong> {{ $label }}
-            <span aria-hidden="true"> · </span>
-            Page <strong>{{ $currentPage }}</strong> of <strong>{{ $pages }}</strong>
-        @endif
+        Showing <strong>{{ number_format($from) }}–{{ number_format($to) }}</strong>
+        of <strong>{{ number_format($total) }}</strong> {{ $label }}
+        <span aria-hidden="true"> · </span>
+        Page <strong>{{ $currentPage }}</strong> of <strong>{{ $pages }}</strong>
     </p>
 
     @if ($hasMore)
@@ -67,3 +65,4 @@
         </button>
     @endif
 </nav>
+@endif

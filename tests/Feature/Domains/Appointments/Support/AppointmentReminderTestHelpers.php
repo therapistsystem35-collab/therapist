@@ -6,7 +6,6 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
@@ -61,7 +60,10 @@ function reminderTherapist(string $firstName = 'Maya', string $lastName = 'Hadda
         'last_name' => $lastName,
     ]);
     assignTherapistBasicAutomationPlan($user);
-    $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $profile = TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'timezone' => reminderZone(),
+    ]);
 
     return [$user, $profile];
 }
@@ -111,6 +113,7 @@ function reminderAppointment(
         'patient_id' => $patient->id,
         'date' => '2026-08-01',
         'time' => '14:30:00',
+        'timezone' => reminderZone(),
         'status' => AppointmentStatus::Scheduled->value,
     ], $overrides));
 }
@@ -131,7 +134,35 @@ function reminderFixedTimeTherapist(string $reminderTime = '08:00:00'): array
 
 function reminderDefaultTestNow(): Carbon
 {
-    return Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut');
+    return Carbon::create(2026, 7, 22, 10, 0, 0, reminderZone());
+}
+
+/**
+ * Run the current test in a practice zone: therapists and appointments made
+ * by these helpers use it, and "now" becomes the given wall clock there.
+ * Stored in config so it resets with the app between tests.
+ */
+function reminderUseZone(
+    string $zone,
+    int $year = 2026,
+    int $month = 7,
+    int $day = 22,
+    int $hour = 10,
+    int $minute = 0,
+    int $second = 0,
+): void {
+    config(['testing.appointment_zone' => $zone]);
+    Carbon::setTestNow(Carbon::create($year, $month, $day, $hour, $minute, $second, $zone));
+}
+
+function reminderZone(): string
+{
+    return (string) config('testing.appointment_zone', 'Asia/Beirut');
+}
+
+function reminderNow(): Carbon
+{
+    return now(reminderZone());
 }
 
 function reminderBindRecordingChannel(): RecordingAppointmentReminderChannel
@@ -163,7 +194,7 @@ function assertSingleReminderJobDelayedAt(string $expectedDateTime): void
 
 function assertReminderJobDelayedImmediately(): void
 {
-    $now = now(config('app.timezone'))->format('Y-m-d H:i:s');
+    $now = reminderNow()->format('Y-m-d H:i:s');
 
     Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($now): bool {
         $delay = $job->delay?->format('Y-m-d H:i:s');
@@ -175,21 +206,23 @@ function assertReminderJobDelayedImmediately(): void
 /**
  * @param  list<bool>  $markSentResults
  */
-function reminderRepositoryWithMarkSentResults(array $markSentResults): IAppointmentReminderRepository
+function reminderRepositoryWithMarkSentResults(array $markSentResults): AppointmentReminderRepository
 {
     $real = app(AppointmentReminderRepository::class);
-    $mock = Mockery::mock(IAppointmentReminderRepository::class);
+    $mock = Mockery::mock(AppointmentReminderRepository::class);
 
     foreach ([
         'findForExecution',
         'setJobId',
         'clearJobId',
         'clearJobIdIfMatches',
+        'clearJobIdUnlessClaimed',
         'resetState',
         'claimForSend',
         'restoreClaimForRetry',
-        'findUpcomingUnsentScheduledForTherapist',
-        'findUnsentScheduledForFixedTimeBatch',
+        'findUnsentScheduledOnOrAfterDate',
+        'findUnsentScheduledBetweenDates',
+        'findScheduledOnOrAfterDate',
         'findPatientRelationship',
         'guardianLinksForPatient',
     ] as $method) {

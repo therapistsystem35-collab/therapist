@@ -22,9 +22,8 @@
 
     @if (is_array($whishFlash) && filled($whishFlash['message'] ?? null))
         <div
-            class="plans-view-mode__whish-flash plans-view-mode__whish-flash--{{ $whishFlash['type'] ?? 'info' }}"
+            class="plans-view-mode__whish-flash plans-view-mode__whish-flash--{{ $whishFlash['type'] ?? 'info' }} mb-4 px-4 py-3.5 text-sm"
             role="{{ ($whishFlash['type'] ?? '') === 'error' ? 'alert' : 'status' }}"
-            style="margin-bottom: 1rem; padding: 0.875rem 1rem; font-size: 0.875rem;"
         >
             {{ $whishFlash['message'] }}
         </div>
@@ -37,10 +36,21 @@
             periods: @js($periods),
             plans: @js($plansPurchaseEnabled ? $plans : []),
             hasActiveSubscription: @js($hasActiveSubscription),
-            subscribeLocked: @js($subscribeLocked),
+            subscribeLocked: @entangle('subscribeLocked').live,
             subscribeModalOpen: false,
             cancelModalOpen: false,
+            subscribeSubmitting: false,
+            cancelSubmitting: false,
+            subscribeThankYouOpen: @entangle('subscribeThankYouOpen').live,
+            subscribeThankYou: @entangle('subscribeThankYou').live,
             pendingPlan: null,
+            planDescOpen: {},
+            isPlanDescOpen(planId) {
+                return !!this.planDescOpen[planId];
+            },
+            togglePlanDesc(planId) {
+                this.planDescOpen[planId] = !this.planDescOpen[planId];
+            },
             periodLabel(months) {
                 return months === 1 ? '1 month' : months + ' months';
             },
@@ -52,7 +62,9 @@
                 return plan.periods[String(this.selectedMonths)] || null;
             },
             planById(id) {
-                return this.plans.find((plan) => plan.id === id) ?? null;
+                const needle = Number(id);
+
+                return this.plans.find((plan) => Number(plan.id) === needle) ?? null;
             },
             planPeriodById(id) {
                 return this.planPeriod(this.planById(id));
@@ -91,7 +103,7 @@
                 return months === 1 ? '1 mo' : months + ' mo';
             },
             openSubscribeModal(plan) {
-                if (this.subscribeLocked) {
+                if (this.subscribeLocked || ! plan) {
                     return;
                 }
 
@@ -101,6 +113,7 @@
             closeSubscribeModal(fromServer = false) {
                 this.subscribeModalOpen = false;
                 this.pendingPlan = null;
+                this.subscribeSubmitting = false;
                 if (! fromServer) {
                     this.$wire.resetSubscribeModal();
                 }
@@ -108,13 +121,20 @@
             openCancelModal() {
                 this.cancelModalOpen = true;
             },
-            closeCancelModal() {
+            closeCancelModal(fromServer = false) {
                 this.cancelModalOpen = false;
-                this.$wire.resetCancelSubscriptionModal();
+                this.cancelSubmitting = false;
+                if (! fromServer) {
+                    this.$wire.resetCancelSubscriptionModal();
+                }
+            },
+            closeSubscribeThankYouAlpine() {
+                this.subscribeThankYouOpen = false;
+                this.$wire.closeSubscribeThankYou();
             },
         }"
-        x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || $wire.subscribeThankYouOpen))"
-        x-on:close-cancel-subscription-modal.window="closeCancelModal()"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || subscribeThankYouOpen))"
+        x-on:close-cancel-subscription-modal.window="closeCancelModal(true)"
         x-on:close-subscribe-modal.window="closeSubscribeModal(true)"
     >
         <header class="plans-view-mode__header">
@@ -161,15 +181,11 @@
                 </div>
 
                 @if ($plans === [])
-                    <div class="plans-view-mode__empty" role="status">
-                        <div class="plans-view-mode__empty-icon-wrap">
-                            <x-heroicon-o-rectangle-stack class="plans-view-mode__empty-icon" />
-                        </div>
-                        <h3 class="plans-view-mode__empty-title">No plans available</h3>
-                        <p class="plans-view-mode__empty-copy">
-                            Paid subscription plans will appear here when they are available.
-                        </p>
-                    </div>
+                    <x-ui.empty-state
+                        title="No plans available"
+                        description="Paid subscription plans will appear here when they are available."
+                        icon="rectangle-stack"
+                    />
                 @else
                     <div class="plans-view-mode__grid" aria-live="polite">
                         @foreach ($plans as $plan)

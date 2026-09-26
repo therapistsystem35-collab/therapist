@@ -5,14 +5,14 @@ declare(strict_types=1);
 use App\Console\Commands\CheckSubscriptionExpiryCommand;
 use App\Console\Commands\GrantSubscriptionExpiryGraceCommand;
 use App\Console\Commands\SendSubscriptionExpiryWhatsAppCommand;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -257,7 +257,7 @@ it('marks the delivery skipped and does not send when whatsapp reminders are dis
         'subscription_ends_at' => now()->addHours(23)->addMinutes(30),
     ]);
 
-    app(IAdminSettingService::class)->getOrCreate()->forceFill([
+    app(AdminSettingService::class)->getOrCreate()->forceFill([
         'whatsapp_reminders_enabled' => false,
     ])->save();
 
@@ -345,7 +345,7 @@ it('skips a queued send when the live end date was extended after capture', func
 });
 
 it('logs and isolates a delivery failure while other therapists and in-app alerts continue', function (): void {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
     User::factory()->admin()->create();
 
     $failingUser = User::factory()->therapist()->create([
@@ -382,7 +382,7 @@ it('logs and isolates a delivery failure while other therapists and in-app alert
             ->where('therapist_profile_id', $successfulProfile->id)
             ->value('status'))->toBe(SubscriptionExpiryWhatsAppDelivery::STATUS_SENT);
 
-    assertLogBullLogged($logs, 'therapist.subscription_expiry_whatsapp_failed');
+    assertLogged($logs, 'therapist.subscription_expiry_whatsapp_failed');
 
     $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
 
@@ -397,7 +397,7 @@ it('logs and isolates a delivery failure while other therapists and in-app alert
 });
 
 it('records a send failure in failed_jobs and still logs the same detail', function (): void {
-    $logs = listenForLogBullEntries();
+    $logs = listenForLogEntries();
 
     $user = User::factory()->therapist()->create([
         'first_name' => 'Failing',
@@ -433,7 +433,7 @@ it('records a send failure in failed_jobs and still logs the same detail', funct
         ->and(DB::table('failed_jobs')->count())->toBe(1)
         ->and(DB::table('failed_jobs')->value('exception'))->toContain(MessageDeliveryException::class);
 
-    assertLogBullLogged(
+    assertLogged(
         $logs,
         'therapist.subscription_expiry_whatsapp_failed',
         'error',

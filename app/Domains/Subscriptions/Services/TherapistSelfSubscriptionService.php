@@ -4,42 +4,41 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\DTO\TherapistSubscribeResult;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
-use App\Domains\Subscriptions\Whish\DTOs\StartWhishCheckoutData;
+use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
-use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
+use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
-final class TherapistSelfSubscriptionService implements ITherapistSelfSubscriptionService
+final class TherapistSelfSubscriptionService
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly ISubscriptionRepository $subscriptionRepository,
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly DiscountSubscriptionPlanRepository $discountRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
         private readonly WhishPayClient $whishPayClient,
-        private readonly IWhishCheckoutService $whishCheckoutService,
+        private readonly WhishCheckoutService $whishCheckoutService,
     ) {}
 
     public function subscribe(SubscribeTherapistPlanData $data): TherapistSubscribeResult

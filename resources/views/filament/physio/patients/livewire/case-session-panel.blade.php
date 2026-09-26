@@ -1,77 +1,24 @@
 <div class="pcd-session-panel"
      x-data="window.physioCaseSessionPanelPage ? physioCaseSessionPanelPage() : {
-         createExerciseModalOpen: false,
-         createExerciseSubmitting: false,
-         newExerciseModalOpen: false,
-         newExerciseSubmitting: false,
-         paymentModalOpen: false,
-         paymentSubmitting: false,
          editSessionModalOpen: false,
          editSessionSubmitting: false,
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
-         assignTemplateModalOpen: false,
-         assignTemplateSubmitting: false,
-         removeAssignedTemplateModalOpen: false,
-         removeAssignedTemplateSubmitting: false,
          sessionInfoOpen: true,
-         sessionTreatmentOpen: true,
-         treatmentEditing: false,
-         treatmentSaving: false,
          sessionExercisesOpen: true,
+         layoutShowTreatment: true,
+         layoutShowExercises: true,
+         layoutShowTemplates: true,
          sessionTextPreviewOpen: false,
          sessionTextPreviewTitle: '',
          sessionTextPreviewBody: '',
-         openTreatmentEditor() {
-             this.treatmentSaving = false;
-             this.sessionTreatmentOpen = true;
-             this.$wire.startTreatmentEdit().then(() => {
-                 this.treatmentEditing = true;
-                 this.$nextTick(() => {
-                     document.getElementById('psd-session-treatment-draft')?.focus({ preventScroll: true });
-                 });
-             });
-         },
-         cancelTreatmentEditor() {
-             this.$wire.cancelTreatmentEdit();
-             this.treatmentEditing = false;
-         },
-         saveTreatmentEditor() {
-             if (this.treatmentSaving) {
-                 return;
-             }
-             this.treatmentSaving = true;
-             this.$wire.saveTreatment()
-                 .then(() => { this.treatmentEditing = false; })
-                 .finally(() => { this.treatmentSaving = false; });
-         },
-         openPaymentModal() {
-             this.paymentSubmitting = false;
-             this.paymentModalOpen = true;
-             if (typeof this.addPaymentDraftPrepareOpen === 'function') {
-                 this.addPaymentDraftPrepareOpen(this.$wire, async (hasDraft) => {
-                     if (! hasDraft) {
-                         await this.$wire.resetPaymentForm();
-                     }
-                 });
-             } else {
-                 this.$wire.resetPaymentForm();
-             }
-         },
+         openAddExerciseFromToolbar() {},
+         openCreateExerciseFromToolbar() {},
+         openPaymentFromToolbar() {},
+         openEditSessionModal() {},
      }"
-     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
-     x-on:close-session-create-exercise-modal.window="newExerciseModalOpen = false; typeof sessionCreateExerciseDraftHandleSaved === 'function' && sessionCreateExerciseDraftHandleSaved($wire)"
-     x-on:open-add-session-exercise-modal.window="openAddExerciseModal(true)"
-     x-on:open-session-payment-modal.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { openPaymentModal() }"
-     x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
      x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
-     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
-     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
-     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
-     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
-     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-     x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
-     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (createExerciseModalOpen || newExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))">
+     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal))">
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -80,14 +27,8 @@
     $exercises = $this->exercises;
     $paginatedExercises = $this->paginatedExercises;
     $exercisesTotal = $this->exercisesTotal;
-    $availableExercisesForCreate = $this->availableExercisesForCreate;
     $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
     $isCaseClosed = ($case?->status ?? '') === 'closed';
-@endphp
-
-@include('filament.physio.patients.partials.fill-template-modal-store')
-
-@php
     $sessionPanelSessionId = (int) ($session?->id ?? 0);
 @endphp
 
@@ -106,38 +47,34 @@
         'sessionEdit_feedback',
         'sessionEdit_treatment',
     ]);
-    const exerciseFormFields = @js([
-        'exerciseForm_exercise_id',
-        'exerciseForm_sets',
-        'exerciseForm_reps',
-        'exerciseForm_weight',
-        'exerciseForm_duration_seconds',
-        'exerciseForm_equipment',
-        'exerciseForm_notes',
-    ]);
 
     window.physioCaseSessionPanelPage = () => ({
-        createExerciseModalOpen: false,
-        createExerciseSubmitting: false,
-        newExerciseModalOpen: false,
-        newExerciseSubmitting: false,
-        newExerciseDraftHadAttachments: false,
-        paymentModalOpen: false,
-        paymentSubmitting: false,
         editSessionModalOpen: false,
         editSessionSubmitting: false,
         updateExerciseSubmitting: false,
         removeExerciseSubmitting: false,
-        assignTemplateModalOpen: false,
-        assignTemplateSubmitting: false,
-        removeAssignedTemplateModalOpen: false,
-        removeAssignedTemplateSubmitting: false,
         sessionInfoOpen: true,
         sessionExercisesOpen: true,
+        layoutShowTreatment: true,
+        layoutShowExercises: true,
+        layoutShowTemplates: true,
         sessionTextPreviewOpen: false,
         sessionTextPreviewTitle: '',
         sessionTextPreviewBody: '',
         init() {
+            // Drop orphaned Alpine body-teleports from older renders (morph leaves
+            // stale overlays that flash wire:id HTML into the session panel).
+            document.querySelectorAll('body > .tl-modal-overlay, body > .tm-overlay').forEach((overlay) => {
+                if (
+                    overlay.querySelector('[wire\\:model="assignPickerTemplateId"]')
+                    || overlay.querySelector('#add-session-exercise-title, #create-session-exercise-title, #session-add-payment-title, #session-edit-title')
+                    || overlay.classList.contains('exercise-create-overlay')
+                    || overlay.querySelector('#create-physio-exercise-title, #physio-edit-exercise-library-title')
+                ) {
+                    overlay.remove();
+                }
+            });
+
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'editSession',
                 key: `modal-edit-session:${sessionId}`,
@@ -146,66 +83,45 @@
                 wireResetMethod: 'resetEditSessionForm',
                 isSubmitting: (c) => c.editSessionSubmitting,
             }));
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'addExercise',
-                key: `modal-add-session-exercise:${sessionId}`,
-                fields: exerciseFormFields,
-                alpineShow: 'createExerciseModalOpen',
-                wireResetMethod: 'resetCreateExerciseForm',
-                isSubmitting: (c) => c.createExerciseSubmitting,
-            }));
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'sessionCreateExercise',
-                key: `modal-create-exercise:session:${sessionId}`,
-                fields: [
-                    'createData.name',
-                    'createData.desc',
-                    'createData.instructions',
-                    'createData.video_url',
-                    'createData.target_munscle',
-                    'createData.body_area',
-                    'createData.difficulety_klevel',
-                    'createData.equipment_needed',
-                    'createData.is_active',
-                ],
-                alpineShow: 'newExerciseModalOpen',
-                wireResetMethod: 'resetCreateForm',
-                isSubmitting: (c) => c.newExerciseSubmitting,
-                snapshotExtra: function (wire) {
-                    return {
-                        createDocumentsHadAttachments: Array.isArray(wire.createDocuments)
-                            && wire.createDocuments.length > 0,
-                    };
-                },
-                applyExtra: function (wire, draft, component) {
-                    component.newExerciseDraftHadAttachments = !!draft.createDocumentsHadAttachments;
-                },
-            }));
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'addPayment',
-                key: `modal-add-session-payment:${sessionId}`,
-                fields: ['paymentForm.amount', 'paymentForm.transactionDate'],
-                alpineShow: 'paymentModalOpen',
-                wireResetMethod: 'resetPaymentForm',
-                isSubmitting: (c) => c.paymentSubmitting,
-            }));
-            Object.assign(this, window.theralinkModalDraftMixin({
-                prefix: 'assignTemplate',
-                key: `modal-assign-template:session:${sessionId}`,
-                fields: ['assignPickerTemplateId'],
-                alpineShow: 'assignTemplateModalOpen',
-                wireResetMethod: 'resetAssignTemplateModal',
-                isSubmitting: (c) => c.assignTemplateSubmitting,
-            }));
 
             const prefs = window.theralinkPhysioUiPrefs;
-            if (! prefs) {
+            if (prefs) {
+                this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
+                this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
+                this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
+                this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
+                this.applyLayoutPrefs(
+                    typeof prefs.readCaseLayoutVisibility === 'function'
+                        ? prefs.readCaseLayoutVisibility()
+                        : null
+                );
+
+                const eventName = prefs.LAYOUT_CHANGED_EVENT || 'theralink-case-layout-changed';
+                this._onCaseLayoutChanged = (event) => {
+                    this.applyLayoutPrefs(event?.detail ?? null);
+                };
+                window.addEventListener(eventName, this._onCaseLayoutChanged);
+            }
+        },
+        applyLayoutPrefs(detail) {
+            const prefs = window.theralinkPhysioUiPrefs;
+            const layout = detail && typeof detail === 'object'
+                ? detail
+                : (typeof prefs?.readCaseLayoutVisibility === 'function'
+                    ? prefs.readCaseLayoutVisibility()
+                    : null);
+            if (! layout) {
                 return;
             }
-            this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
-            this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
-            this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
-            this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
+            if (typeof layout.showTreatment === 'boolean') {
+                this.layoutShowTreatment = layout.showTreatment;
+            }
+            if (typeof layout.showExercises === 'boolean') {
+                this.layoutShowExercises = layout.showExercises;
+            }
+            if (typeof layout.showTemplates === 'boolean') {
+                this.layoutShowTemplates = layout.showTemplates;
+            }
         },
         openSessionTextPreview(title, body, event) {
             this._sessionTextPreviewReturnFocus = event?.currentTarget ?? null;
@@ -226,17 +142,50 @@
         runWire(flag, callback) {
             return window.tlRunWire(this, flag, callback);
         },
-        @unless ($isCaseClosed)
-        openPaymentModal() {
-            this.paymentSubmitting = false;
-            this.paymentModalOpen = true;
-            this.addPaymentDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.resetPaymentForm();
-                }
-            });
+        findSessionChildWire(selector) {
+            if (typeof Livewire === 'undefined') {
+                return null;
+            }
+
+            const root = document.querySelector(selector);
+            const wireId = root?.getAttribute?.('wire:id');
+
+            return wireId ? window.Livewire.find(wireId) : null;
         },
-        @endunless
+        async waitForSessionChildWire(selector, maxAttempts = 40) {
+            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                const wire = this.findSessionChildWire(selector);
+                if (wire) {
+                    return wire;
+                }
+
+                await new Promise((resolve) => {
+                    window.requestAnimationFrame(() => resolve());
+                });
+            }
+
+            throw new Error(`Session child Livewire not found: ${selector}`);
+        },
+        async ensureExerciseLogReady() {
+            return this.waitForSessionChildWire(`[data-session-exercise-log-modal="${sessionId}"]`);
+        },
+        async ensurePaymentModalReady() {
+            return this.waitForSessionChildWire(`[data-tl-session-payment="${sessionId}"]`);
+        },
+        async openAddExerciseFromToolbar() {
+            this.sessionExercisesOpen = true;
+            const child = await this.ensureExerciseLogReady();
+            await child.call('prepareAddExerciseModal');
+        },
+        async openCreateExerciseFromToolbar() {
+            this.sessionExercisesOpen = true;
+            const child = await this.ensureExerciseLogReady();
+            await child.call('prepareCreateExerciseModal');
+        },
+        async openPaymentFromToolbar() {
+            const child = await this.ensurePaymentModalReady();
+            await child.call('preparePaymentModal', sessionId);
+        },
         openEditSessionModal() {
             this.editSessionSubmitting = false;
             const draftKey = `modal-edit-session:${sessionId}`;
@@ -248,67 +197,6 @@
                 }
             });
         },
-        openTreatmentEditor() {
-            this.treatmentSaving = false;
-            this.sessionTreatmentOpen = true;
-            $wire.startTreatmentEdit().then(() => {
-                this.treatmentEditing = true;
-                this.$nextTick(() => {
-                    document.getElementById('psd-session-treatment-draft')?.focus({ preventScroll: true });
-                });
-            });
-        },
-        cancelTreatmentEditor() {
-            $wire.cancelTreatmentEdit();
-            this.treatmentEditing = false;
-        },
-        saveTreatmentEditor() {
-            if (this.treatmentSaving) {
-                return;
-            }
-
-            this.treatmentSaving = true;
-            $wire.saveTreatment()
-                .then(() => {
-                    this.treatmentEditing = false;
-                })
-                .finally(() => {
-                    this.treatmentSaving = false;
-                });
-        },
-        openAddExerciseModal(skipReset = false) {
-            this.sessionExercisesOpen = true;
-            this.createExerciseSubmitting = false;
-            this.createExerciseModalOpen = true;
-            if (skipReset) {
-                return;
-            }
-            this.addExerciseDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.resetCreateExerciseForm();
-                }
-            });
-        },
-        openNewExerciseModal() {
-            this.sessionExercisesOpen = true;
-            this.newExerciseSubmitting = false;
-            this.newExerciseDraftHadAttachments = false;
-            this.newExerciseModalOpen = true;
-            this.sessionCreateExerciseDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.resetCreateForm();
-                }
-            });
-        },
-        openAssignTemplateModal() {
-            this.assignTemplateSubmitting = false;
-            this.assignTemplateModalOpen = true;
-            this.assignTemplateDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft) {
-                    await $wire.openAssignTemplateModal();
-                }
-            });
-        },
     });
 })();
 </script>
@@ -316,16 +204,17 @@
 @endif
 
   @if ($session === null)
-    <div class="pcd-empty-cell py-10 text-center">
-      <p class="pcd-empty-title">Session not found</p>
-      <p class="pcd-empty-sub">Select another session from the list above.</p>
-    </div>
+    <x-ui.empty-state
+        title="Session not found"
+        description="Select another session from the list above."
+        icon="calendar-days"
+        size="compact"
+    />
   @else
   @php
       $paymentSummary = $this->sessionPaymentSummary;
       $sessionNotesDisplay = filled($session->notes) ? $session->notes : 'No notes for this session.';
       $sessionFeedbackDisplay = filled($session->feedback) ? $session->feedback : 'No feedback recorded for this session.';
-      $sessionTreatmentDisplay = filled($session->treatment) ? $session->treatment : 'No treatment notes yet.';
   @endphp
 
   <header class="pcd-session-panel__toolbar">
@@ -333,7 +222,7 @@
       @unless ($isCaseClosed)
       <button
         type="button"
-        wire:click="preparePaymentModal"
+        x-on:click="openPaymentFromToolbar()"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -466,151 +355,26 @@
     </div>
   </section>
 
-  {{-- TREATMENT --}}
-  <section
-    class="pcd-card pcd-card--table pcd-section-card psd-session-treatment-card"
-    aria-labelledby="psd-session-treatment-heading"
+  <div
+    class="psd-layout-slot"
+    x-show="layoutShowTreatment"
+    x-cloak
+    x-bind:inert="!layoutShowTreatment"
   >
-    <div class="pcd-section__head pcd-section__toolbar-row">
-      <button
-        type="button"
-        class="pcd-section__toggle pcd-section__toggle--inline"
-        wire:click="$toggle('sessionTreatmentOpen')"
-        aria-expanded="{{ $sessionTreatmentOpen ? 'true' : 'false' }}"
-        aria-controls="psd-session-treatment-body"
-      >
-        <div class="pcd-section__titles">
-          <p id="psd-session-treatment-heading" class="pcd-section-label">Treatment</p>
-          <p class="pcd-section__sub">
-            @if ($treatmentEditing)
-              Save or cancel your changes below
-            @elseif ($sessionTreatmentOpen)
-              {{ filled($session->treatment) ? 'Treatment recorded for this session' : 'What was done in this session' }}
-            @else
-              Tap to expand
-            @endif
-          </p>
-        </div>
-      </button>
-      <div class="pcd-section__actions flex flex-wrap items-center gap-2">
-        @unless ($isCaseClosed)
-          @if (! $treatmentEditing)
-            <button
-              type="button"
-              wire:click="startTreatmentEdit"
-              class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-            >
-              <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-              <span class="pcd-btn__label">{{ filled($session->treatment) ? 'Edit' : 'Write treatment' }}</span>
-            </button>
-          @endif
-        @endunless
-      </div>
-      <button
-        type="button"
-        class="pcd-section__chevron @if ($sessionTreatmentOpen) pcd-section__chevron--open @endif"
-        wire:click="$toggle('sessionTreatmentOpen')"
-        aria-expanded="{{ $sessionTreatmentOpen ? 'true' : 'false' }}"
-        aria-controls="psd-session-treatment-body"
-        aria-label="Toggle Treatment"
-      >
-        <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
-      </button>
-    </div>
-
-    <div
-      id="psd-session-treatment-body"
-      class="pcd-section-collapse @if ($sessionTreatmentOpen) pcd-section-collapse--open @endif"
-      @if (! $sessionTreatmentOpen) inert @endif
-      role="region"
-      aria-labelledby="psd-session-treatment-heading"
-    >
-      <div class="pcd-section-collapse__inner">
-        <div class="pcd-section__body-pad psd-treatment-body">
-          @if ($treatmentEditing)
-            <div class="psd-treatment-editor">
-              <textarea
-                id="psd-session-treatment-draft-{{ $sessionId }}"
-                wire:model="sessionTreatmentDraft"
-                class="psd-treatment-editor__input @error('sessionTreatmentDraft') is-invalid @enderror"
-                rows="5"
-                maxlength="5000"
-                placeholder="e.g. Electrotherapy, dumbbell exercises, 5 sets, leg strengthening…"
-                wire:loading.attr="disabled"
-                wire:target="saveTreatment,cancelTreatmentEdit"
-              ></textarea>
-              @error('sessionTreatmentDraft')
-                <p class="pcd-field-error">{{ $message }}</p>
-              @enderror
-              <div class="psd-treatment-editor__footer">
-                <button
-                  type="button"
-                  wire:click="cancelTreatmentEdit"
-                  class="pcd-btn pcd-btn--secondary"
-                  wire:loading.attr="disabled"
-                  wire:target="saveTreatment,cancelTreatmentEdit"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  wire:click="saveTreatment"
-                  class="pcd-btn pcd-btn--primary"
-                  wire:loading.attr="disabled"
-                  wire:target="saveTreatment"
-                >
-                  <span wire:loading.remove wire:target="saveTreatment">Save treatment</span>
-                  <span wire:loading wire:target="saveTreatment">Saving…</span>
-                </button>
-              </div>
-            </div>
-          @elseif (filled($session->treatment))
-            <div class="psd-treatment-content">
-              <p class="psd-treatment-content__text">{{ $session->treatment }}</p>
-              @if (strlen($session->treatment) > 140)
-                <button
-                  type="button"
-                  class="psd-treatment-content__more"
-                  x-on:click="openSessionTextPreview('Treatment', {{ \Illuminate\Support\Js::from($session->treatment) }}, $event)"
-                >
-                  View full
-                </button>
-              @endif
-            </div>
-          @else
-            <div class="psd-treatment-empty">
-              <div class="psd-treatment-empty__icon" aria-hidden="true">
-                <x-physio.icon name="document" class="pcd-icon pcd-icon--md" />
-              </div>
-              <p class="psd-treatment-empty__title">No treatment recorded</p>
-              <p class="psd-treatment-empty__sub">
-                @if ($isCaseClosed)
-                  Nothing was documented for this session.
-                @else
-                  Document techniques, equipment, and interventions for this session.
-                @endif
-              </p>
-              @unless ($isCaseClosed)
-                <button
-                  type="button"
-                  wire:click="startTreatmentEdit"
-                  class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
-                >
-                  <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                  <span class="pcd-btn__label">Write treatment</span>
-                </button>
-              @endunless
-            </div>
-          @endif
-        </div>
-      </div>
-    </div>
-  </section>
+  @livewire(\App\Filament\Physio\Patients\Livewire\SessionTreatmentSection::class, [
+      'patientId' => $this->patientId,
+      'caseId' => $this->caseId,
+      'sessionId' => $this->sessionId,
+  ], key('session-treatment-section-'.$this->sessionId))
+  </div>
 
   {{-- EXERCISES CARD --}}
   <section
     class="pcd-card pcd-card--table pcd-section-card psd-exercises-card"
     aria-labelledby="psd-exercises-heading"
+    x-show="layoutShowExercises"
+    x-cloak
+    x-bind:inert="!layoutShowExercises"
   >
     <div class="pcd-section__head pcd-section__toolbar-row">
       <button
@@ -629,7 +393,7 @@
         @unless ($isCaseClosed)
           <button
             type="button"
-            x-on:click="openNewExerciseModal()"
+            x-on:click="openCreateExerciseFromToolbar()"
             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -637,7 +401,7 @@
           </button>
           <button
             type="button"
-            x-on:click="openAddExerciseModal()"
+            x-on:click="openAddExerciseFromToolbar()"
             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -682,7 +446,6 @@
         </select>
       </label>
     </div>
-    @endif
 
     <table class="patient-mobile-table pcd-table psd-exercises-table">
       <thead>
@@ -699,7 +462,7 @@
       </thead>
       <tbody>
 
-        @forelse($paginatedExercises as $index => $ex)
+        @foreach($paginatedExercises as $index => $ex)
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
@@ -708,6 +471,13 @@
               {{ $rowOffset + $index + 1 }}
             </td>
             <td class="psd-exercises-table__cell" data-label="Exercise">
+              <input
+                type="search"
+                wire:model.live.debounce.300ms="exercisePickerSearch"
+                class="psd-exercises-table__field psd-exercises-table__field--full mb-1"
+                placeholder="Search exercises…"
+                autocomplete="off"
+              />
               <select wire:model="exerciseEditForm_exercise_id"
                 class="psd-exercises-table__field psd-exercises-table__field--full">
                 <option value="">Select exercise</option>
@@ -792,32 +562,31 @@
 
           @else
           {{-- READ ROW --}}
-          <tr wire:key="session-exercise-row-{{ $ex->id }}" class="psd-exercises-table__row" style="border-bottom:1px solid #f9fafb;">
-            <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);" data-label="#">
+          <tr wire:key="session-exercise-row-{{ $ex->id }}" class="psd-exercises-table__row border-b border-gray-100 dark:border-white/5">
+            <td class="py-3 px-6 text-xs text-gray-500 dark:text-gray-400" data-label="#">
               {{ $rowOffset + $index + 1 }}
             </td>
-            <td style="padding:12px; font-size:13px;
-                       font-weight:500; color:var(--physio-text);" data-label="Exercise">
+            <td class="p-3 text-[13px] font-medium text-gray-900 dark:text-white" data-label="Exercise">
               {{ $ex->exercise?->name ?? '—' }}
               @if($ex->exercise?->body_area)
-                <span style="font-size:11px; color:var(--physio-muted); margin-left:6px;">
+                <span class="text-[11px] text-gray-500 dark:text-gray-400 ml-1.5">
                   {{ $ex->exercise->body_area }}
                 </span>
               @endif
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Sets">
+            <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Sets">
               {{ $ex->sets ?? '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Reps">
+            <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Reps">
               {{ $ex->reps ?? '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Weight">
+            <td class="hidden xl:table-cell p-3 text-[13px] text-gray-900 dark:text-white" data-label="Weight">
               {{ $ex->weight ? $ex->weight . ' kg' : '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Duration">
+            <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Duration">
               {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Notes">
+            <td class="hidden xl:table-cell p-3 text-[13px] text-gray-900 dark:text-white" data-label="Notes">
               {{ $ex->notes
                  ? \Illuminate\Support\Str::limit($ex->notes, 30)
                  : '—' }}
@@ -845,20 +614,11 @@
           </tr>
           @endif
 
-        @empty
-          <tr>
-            <td colspan="8"
-              style="padding:32px 24px; text-align:center;
-                     font-size:12px; color:var(--physio-muted);" data-label="">
-              No exercises added yet.
-            </td>
-          </tr>
-        @endforelse
+        @endforeach
 
       </tbody>
     </table>
 
-    @if($exercisesTotal > 0)
     <div class="psd-exercises-pagination">
       <x-ui.pagination-numbered
         :total="$exercisesTotal"
@@ -869,119 +629,115 @@
         label="exercises"
       />
     </div>
+    @else
+    <div class="psd-exercises-empty">
+      <x-ui.empty-state
+        title="No exercises yet"
+        description="Add an exercise to this session to track sets, reps, and notes."
+        icon="queue-list"
+        size="compact"
+      />
+    </div>
     @endif
       </div>
     </div>
   </section>
 
-  @include('filament.physio.patients.partials.assigned-templates-section', [
-      'sectionThemeClass' => 'psd-templates-card',
-      'anchorId' => 'session-assigned-templates',
-      'scrollEvent' => 'scroll-to-session-templates',
-  ])
+  <div
+    class="psd-layout-slot"
+    x-show="layoutShowTemplates"
+    x-cloak
+    x-bind:inert="!layoutShowTemplates"
+  >
+  @livewire(\App\Filament\Physio\Patients\Livewire\SessionAssignedTemplates::class, [
+      'patientId' => $this->patientId,
+      'caseId' => $this->caseId,
+      'sessionId' => $this->sessionId,
+  ], key('session-assigned-templates-'.$this->sessionId))
+  </div>
 
-  @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
   @unless ($isCaseClosed)
-  @include('filament.physio.pages.partials.create-exercise-modal', [
-      'createExerciseModalShow' => 'newExerciseModalOpen',
-      'createExerciseModalSubmitting' => 'newExerciseSubmitting',
-      'createExerciseDraftPrefix' => 'sessionCreateExercise',
-      'createExerciseDialogId' => 'create-session-exercise',
-      'createExerciseFieldIdPrefix' => 'session-physio-exercise',
-      'createExerciseDraftRestoredVar' => 'sessionCreateExerciseDraftRestored',
-      'createExerciseDraftHadAttachmentsVar' => 'newExerciseDraftHadAttachments',
-      'createExerciseTeleport' => true,
-  ])
-  @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
+  {{-- Always mount with the panel. Deferred first-open mount remorphs nested
+       wire:id placeholders into visible text and drops sibling sections. --}}
+  <div wire:key="session-exercise-log-modal-host-{{ $this->sessionId }}">
+  @livewire(\App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class, [
+      'patientId' => $this->patientId,
+      'caseId' => $this->caseId,
+      'sessionId' => $this->sessionId,
+  ], key('session-exercise-log-modal-'.$this->sessionId))
+  </div>
+  <div wire:key="session-payment-modal-host-{{ $this->sessionId }}">
+  @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
+      'patientId' => $this->patientId,
+      'caseId' => $this->caseId,
+      'sessionId' => $this->sessionId,
+  ], key('session-payment-modal-'.$this->sessionId))
+  </div>
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
   @endunless
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')
 
   @unless ($isCaseClosed)
-  {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
-  {{-- Server-side guard in deleteSession() still validates as defence- --}}
-  {{-- in-depth; the per-keystroke wire trip is gone.                   --}}
-  {{--                                                                  --}}
-  {{-- Centering uses .tl-modal-overlay class (display:flex !important  --}}
-  {{-- when .is-open) instead of inline style + x-show, because         --}}
-  {{-- Livewire morphdom can strip inline display:flex during           --}}
-  {{-- re-renders and collapse the flex centering. Toggling a class via --}}
-  {{-- x-bind:class never touches inline style and survives morphs.     --}}
-  {{--                                                                  --}}
-  {{-- Teleported to body so position:fixed escapes any Filament parent --}}
-  {{-- with `transform` / `filter` (those break fixed positioning).     --}}
-  <template x-teleport="body">
-    <div
-      class="tl-modal-overlay"
-      x-data="{
-          confirmText: '',
-          deleteSessionSubmitting: false,
-          runWire(flag, callback) {
-              return window.tlRunWire(this, flag, callback);
-          },
-      }"
-      x-bind:class="{ 'is-open': $wire.showDeleteSessionModal }"
-      x-cloak
-      x-on:close-delete-session-modal.window="confirmText = ''"
-      x-effect="if (! $wire.showDeleteSessionModal) confirmText = ''"
-      wire:click.self="closeDeleteSessionModal"
+  <div
+    x-data="{
+      confirmText: '',
+      deleteSessionSubmitting: false,
+      runWire(flag, callback) {
+        return window.tlRunWire(this, flag, callback);
+      },
+    }"
+    x-on:close-delete-session-modal.window="confirmText = ''"
+    x-effect="if (! $wire.showDeleteSessionModal) confirmText = ''"
+  >
+    <x-confirm-modal
+      title="Delete Session"
+      subtitle="This action cannot be undone"
+      alpine-show="$wire.showDeleteSessionModal"
+      alpine-close-method="$wire.closeDeleteSessionModal()"
+      lock-when="deleteSessionSubmitting"
+      dialog-id="delete-session"
+      variant="alert"
     >
-      <div
-        class="mx-4 md:mx-0"
-        style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
-        wire:click.stop
-      >
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-          <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
-            <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-            </svg>
-          </div>
-          <div>
-            <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Session</div>
-            <div style="font-size:13px; color:var(--physio-muted);">This action cannot be undone</div>
-          </div>
-        </div>
+      <p class="tm-confirm-text">
+        This will permanently delete the session and all its exercises.
+        Type <strong class="tm-required">DELETE</strong> to confirm.
+      </p>
 
-        <p style="font-size:13px;margin-bottom:20px;line-height:1.6;color:var(--physio-text);">
-          This will permanently delete the session and all its exercises.
-          Type <strong style="color:var(--physio-danger);">DELETE</strong> to confirm.
-        </p>
-
+      <div class="tm-field mt-3">
+        <label for="delete-session-confirm-input" class="tm-label">Confirmation</label>
         <input
+          id="delete-session-confirm-input"
           type="text"
           x-model="confirmText"
           wire:model="deleteSessionConfirmText"
+          class="tm-input font-mono tracking-wider"
           placeholder="Type DELETE here"
-          style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
+          autocomplete="off"
+          x-bind:disabled="deleteSessionSubmitting"
         >
-
-        <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">
-          <button
-            type="button"
-            wire:click="closeDeleteSessionModal"
-            class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            x-bind:disabled="confirmText !== 'DELETE' || deleteSessionSubmitting"
-            x-on:click="runWire('deleteSessionSubmitting', () => $wire.deleteSession())"
-            class="pcd-btn pcd-btn--danger-solid w-full! md:w-auto! min-h-[44px] md:min-h-0"
-            x-bind:class="{ 'opacity-50 cursor-not-allowed': confirmText !== 'DELETE' }"
-          >
-            <x-loading.busy-button alpine-busy="deleteSessionSubmitting" idle-label="Delete Session" busy-label="Deleting…" />
-          </button>
-        </div>
       </div>
-    </div>
-  </template>
-  @endunless
 
-  @if ($fillingEntryId)
-    @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
-  @endif
+      <x-slot:footer>
+        <button
+          type="button"
+          class="tm-btn tm-btn--cancel"
+          wire:click="closeDeleteSessionModal"
+          x-bind:disabled="deleteSessionSubmitting"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="tm-btn tm-btn--danger"
+          x-bind:disabled="confirmText !== 'DELETE' || deleteSessionSubmitting"
+          x-on:click="runWire('deleteSessionSubmitting', () => $wire.deleteSession())"
+        >
+          <x-loading.busy-button alpine-busy="deleteSessionSubmitting" idle-label="Delete Session" busy-label="Deleting…" />
+        </button>
+      </x-slot:footer>
+    </x-confirm-modal>
+  </div>
+  @endunless
 
   @endif {{-- $session !== null --}}
 

@@ -33,8 +33,11 @@
             x-bind:disabled="deleteConfirming"
             x-on:click="confirmDeletePlan()"
         >
-            <span x-show="!deleteConfirming">Delete plan</span>
-            <span x-show="deleteConfirming" x-cloak>Deleting…</span>
+            <x-loading.busy-button
+                alpine-busy="deleteConfirming"
+                idle-label="Delete plan"
+                busy-label="Deleting…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

@@ -227,18 +227,6 @@
     color: #94a3b8;
 }
 
-.billing-page__empty {
-    margin: 0;
-    padding: 2.5rem 1rem;
-    text-align: center;
-    color: #6b7280;
-    font-size: 0.93rem;
-}
-
-.dark .billing-page__empty {
-    color: #94a3b8;
-}
-
 .billing-page__pagination {
     margin-top: 1rem;
 }

@@ -6,6 +6,4 @@ namespace App\Domains\Storage\Exceptions;
 
 use RuntimeException;
 
-class QuotaBelowCurrentUsageException extends RuntimeException
-{
-}
+class QuotaBelowCurrentUsageException extends RuntimeException {}

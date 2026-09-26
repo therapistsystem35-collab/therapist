@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
+use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
-use Filament\Panel;
 use Filament\Pages\Page;
+use Filament\Panel;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
@@ -52,10 +53,10 @@ class Dashboard extends Page
         $therapistUserId = (int) (auth()->id() ?? 0);
 
         if ($therapistUserId === 0) {
-            return new Collection();
+            return new Collection;
         }
 
-        return app(IPatientRepository::class)
+        return app(PhysioPatientListRepository::class)
             ->recentForTherapist($therapistUserId, 5);
     }
 
@@ -71,7 +72,7 @@ class Dashboard extends Page
             return collect();
         }
 
-        return app(IPatientRepository::class)
+        return app(PatientCaseMetricsRepository::class)
             ->findPendingFollowUpsForTherapist($therapistUserId, 6);
     }
 
@@ -91,7 +92,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        return app(IPhysioPatientListService::class)->countOpenCasesForTherapist($therapistUserId);
+        return app(PhysioPatientListService::class)->countOpenCasesForTherapist($therapistUserId);
     }
 
     /**
@@ -106,12 +107,12 @@ class Dashboard extends Page
             return 0;
         }
 
-        $today   = Carbon::now()->format('Y-m-d');
+        $today = Carbon::now()->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_today_count",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countForDate($therapistUserId, $today),
+            fn (): int => app(AppointmentRepository::class)->countForDate($therapistUserId, $today),
         );
     }
 
@@ -132,11 +133,11 @@ class Dashboard extends Page
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_remaining_week",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countForRange(
+            fn (): int => app(AppointmentRepository::class)->countForRange(
                 therapistId: $therapistUserId,
-                start:       $today,
-                end:         $weekEnd,
-                status:      AppointmentStatus::Scheduled->value,
+                start: $today,
+                end: $weekEnd,
+                status: AppointmentStatus::Scheduled->value,
             ),
         );
     }
@@ -153,16 +154,16 @@ class Dashboard extends Page
         }
 
         $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
-        $weekEnd   = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_missed_week",
             Carbon::now()->addSeconds(30),
-            fn (): int => app(IAppointmentRepository::class)->countByStatusForWeek(
+            fn (): int => app(AppointmentRepository::class)->countByStatusForWeek(
                 therapistId: $therapistUserId,
-                status:      AppointmentStatus::Missed,
-                start:       $weekStart,
-                end:         $weekEnd,
+                status: AppointmentStatus::Missed,
+                start: $weekStart,
+                end: $weekEnd,
             ),
         );
     }
@@ -178,12 +179,12 @@ class Dashboard extends Page
         $therapistUserId = (int) (auth()->id() ?? 0);
 
         if ($therapistUserId === 0) {
-            return new Collection();
+            return new Collection;
         }
 
-        return app(IAppointmentRepository::class)->getForDate(
+        return app(AppointmentRepository::class)->getForDate(
             therapistId: $therapistUserId,
-            date:        Carbon::now()->format('Y-m-d'),
+            date: Carbon::now()->format('Y-m-d'),
         );
     }
 
@@ -225,7 +226,7 @@ class Dashboard extends Page
             return "Welcome back, Dr. {$lastName}";
         }
 
-        $fullName = trim((string) (auth()->user()?->fullName() ?? ''));
+        $fullName = trim(auth()->user()?->fullName() ?? '');
 
         if ($fullName !== '') {
             return "Welcome back, {$fullName}";

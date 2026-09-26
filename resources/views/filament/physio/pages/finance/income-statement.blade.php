@@ -28,11 +28,6 @@
 
     <script
         type="application/json"
-        id="finance-transactions-rows-payload"
-        wire:key="finance-tx-rows-{{ collect($transactionsById)->keys()->join('-') }}-{{ count($transactionsById) }}-{{ $displayCurrency }}"
-    >@json($transactionsById)</script>
-    <script
-        type="application/json"
         id="finance-categories-by-type-payload"
         wire:key="finance-cats-{{ md5(json_encode($allCategoriesByType)) }}"
     >@json($allCategoriesByType)</script>
@@ -42,21 +37,20 @@
         x-on:is-charts-mounted.window="chartsBooting = false"
         x-data="{
             chartsBooting: true,
-            editModalOpen: false,
-            deleteModalOpen: false,
             categoryFormModalOpen: false,
             categoryDeleteModalOpen: false,
-            transactionCreateSubmitting: false,
-            transactionEditSubmitting: false,
-            transactionDeleteSubmitting: false,
             categoryFormSubmitting: false,
             categoryDeleteSubmitting: false,
             showAllLockedCategories: { income: false, expense: false },
             activeView: 'analytics',
-            createTransactionModalOpen: false,
+            displayCurrency: @js($displayCurrency),
+            allCategoriesByType: { income: [], expense: [] },
 
             setIncomeView(view) {
                 this.activeView = view;
+                if (view === 'transactions' || view === 'manage') {
+                    window.dispatchEvent(new CustomEvent('income-view-changed', { detail: { view: view } }));
+                }
                 if (view === 'analytics') {
                     this.$nextTick(function () {
                         setTimeout(function () {
@@ -65,19 +59,6 @@
                     });
                 }
             },
-
-            editingIdLocal: null,
-            editDraft: {
-                type: 'income',
-                transactionCategoryId: '',
-                description: '',
-                amount: '',
-                transactionDate: '',
-            },
-            deletingName: '',
-            displayCurrency: @js($displayCurrency),
-            rowsById: {},
-            allCategoriesByType: { income: [], expense: [] },
 
             parseJsonPayload(elId) {
                 var el = document.getElementById(elId);
@@ -88,110 +69,11 @@
                     return null;
                 }
             },
-            syncTransactionsById() {
-                var payload = this.parseJsonPayload('finance-transactions-rows-payload');
-                if (!payload) return;
-                this.rowsById = payload;
-                window.financeTransactionPayload = payload;
-            },
             syncCategoriesByType() {
                 var payload = this.parseJsonPayload('finance-categories-by-type-payload');
                 if (!payload) return;
                 this.allCategoriesByType = payload;
                 window.financeAllCategoriesByType = payload;
-            },
-            syncFinanceClientPayloads() {
-                this.syncTransactionsById();
-                this.syncCategoriesByType();
-            },
-
-            stripAmountInput(val) {
-                val = String(val || '').replace(/,/g, '');
-                var match = val.match(/^\d*\.?\d{0,2}/);
-                return match ? match[0] : '';
-            },
-            formatAmountDisplay(val) {
-                val = this.stripAmountInput(val);
-                if (!val) return '';
-                var parts = val.split('.');
-                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-                return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
-            },
-            onCreateAmountInput(ev) {
-                var raw = this.stripAmountInput(ev.target.value);
-                ev.target.value = this.formatAmountDisplay(raw);
-                $wire.set('createData.amount', raw);
-            },
-            onCreateAmountBlur(ev) {
-                var raw = this.stripAmountInput(ev.target.value);
-                ev.target.value = this.formatAmountDisplay(raw);
-                $wire.set('createData.amount', raw);
-            },
-
-            openEditModal(row) {
-                if (!row || !row.id) return;
-                this.syncCategoriesByType();
-                this.editingIdLocal = Number(row.id);
-                this.editDraft = {
-                    type: row.type || 'income',
-                    transactionCategoryId: String(row.transactionCategoryId || ''),
-                    description: row.description || '',
-                    amount: this.formatAmountDisplay(String(row.amount || '')),
-                    transactionDate: row.transactionDate || '',
-                };
-                this.editModalOpen = true;
-            },
-            openEditById(id) {
-                this.syncTransactionsById();
-                var rows = this.rowsById || {};
-                var key = String(id);
-                var row = rows[key] || rows[id];
-                if (!row) return;
-                this.openEditModal(row);
-            },
-            closeEditModal() {
-                if (this.transactionEditSubmitting) return;
-                this.editModalOpen = false;
-                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
-                $wire.resetEditForm();
-            },
-            closeEditModalFromServer() {
-                this.editModalOpen = false;
-                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
-            },
-            submitEditTransaction(formEl) {
-                if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
-                this.transactionEditSubmitting = true;
-                var self = this;
-                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), Object.assign({}, this.editDraft, {
-                    amount: this.stripAmountInput(this.editDraft.amount),
-                }))
-                    .finally(function () { self.transactionEditSubmitting = false; });
-            },
-
-            openDeleteModal(id, name) {
-                this.deletingName = name;
-                this.deleteModalOpen = true;
-                $wire.openDeleteModal(id);
-            },
-            closeDeleteModal() {
-                if (this.transactionDeleteSubmitting) return;
-                this.deleteModalOpen = false;
-                this.deletingName = '';
-            },
-            closeDeleteModalFromServer() {
-                this.deleteModalOpen = false;
-                this.deletingName = '';
-            },
-            confirmDelete() {
-                if (this.transactionDeleteSubmitting) return;
-                this.transactionDeleteSubmitting = true;
-                var self = this;
-                $wire.deleteTransaction().finally(function () { self.transactionDeleteSubmitting = false; });
-            },
-
-            editCategoriesForType() {
-                return this.allCategoriesByType[this.editDraft.type] || [];
             },
             onFinanceCategoryAdded(ev) {
                 if (ev && ev.type && ev.id && ev.name) {
@@ -213,33 +95,10 @@
                         catsEl.textContent = JSON.stringify(ev.allCategoriesByType);
                     }
                 }
-                if (ev && ev.deletedCategoryId) {
-                    var deletedId = String(ev.deletedCategoryId);
-                    if (String(this.editDraft.transactionCategoryId) === deletedId) {
-                        this.editDraft.transactionCategoryId = '';
-                    }
-                }
-            },
-            syncFinanceTransactionPayload(transactionsById) {
-                if (!transactionsById) return;
-                window.financeTransactionPayload = transactionsById;
-                this.rowsById = transactionsById;
-                var rowsEl = document.getElementById('finance-transactions-rows-payload');
-                if (rowsEl) {
-                    rowsEl.textContent = JSON.stringify(transactionsById);
-                }
-            },
-            onFinanceDisplayCurrencyChanged(ev) {
-                if (ev && ev.transactionsById) {
-                    this.syncFinanceTransactionPayload(ev.transactionsById);
-                }
             },
             onDisplayCurrencyReverted(ev) {
                 if (ev && ev.currency) {
                     this.displayCurrency = ev.currency;
-                }
-                if (ev && ev.transactionsById) {
-                    this.syncFinanceTransactionPayload(ev.transactionsById);
                 }
             },
             async toggleDisplayCurrency(currency) {
@@ -300,46 +159,19 @@
                     self.categoryDeleteSubmitting = false;
                 });
             },
-
-            submitCreateTransaction(formEl) {
-                if (this.transactionCreateSubmitting) return;
-                if (!formEl || !formEl.reportValidity()) return;
-                var amountEl = formEl.querySelector('[data-is-create-amount]');
-                if (amountEl) {
-                    $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
-                }
-                this.transactionCreateSubmitting = true;
-                var self = this;
-                $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
-            },
-            openCreateTransactionModal() {
-                this.createTransactionModalOpen = true;
-            },
-            closeCreateTransactionModal() {
-                if (this.transactionCreateSubmitting) return;
-                this.createTransactionModalOpen = false;
-                $wire.resetCreateForm();
-            },
-            closeCreateTransactionModalFromServer() {
-                this.createTransactionModalOpen = false;
-            },
         }"
         x-init="
-            syncFinanceClientPayloads();
-            const onFinancePayloadUpdated = () => syncFinanceClientPayloads();
+            syncCategoriesByType();
+            const onFinancePayloadUpdated = () => syncCategoriesByType();
             document.addEventListener('livewire:morph.updated', onFinancePayloadUpdated);
             document.addEventListener('livewire:navigated', onFinancePayloadUpdated);
         "
-        x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
-        x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
-        x-on:close-transaction-modal.window="closeCreateTransactionModalFromServer()"
         x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
         x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
-        x-on:finance-display-currency-changed.window="onFinanceDisplayCurrencyChanged($event.detail)"
         x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
         x-on:close-category-form-modal.window="closeCategoryFormModalFromServer()"
         x-on:close-category-delete-modal.window="closeCategoryDeleteModalFromServer()"
-        x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement', (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen || createTransactionModalOpen))"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement', (categoryFormModalOpen || categoryDeleteModalOpen))"
         x-effect="displayCurrency = $wire.displayCurrency"
     >
         <header class="is-page__header">
@@ -368,7 +200,7 @@
                 ? 'Custom range'
                 : match ($period) {
                     'weekly' => 'Weekly',
-                    'yearly' => 'Yearly',
+                    'yearly' => 'This year',
                     default => 'Monthly',
                 };
         @endphp
@@ -376,12 +208,12 @@
         <div
             class="is-stat-grid tl-stat-skeleton-anchor"
             wire:loading.class="is-stat-grid--loading"
-            wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
+            wire:target="setPeriod, applyFilters, clearDateRange, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
         >
             <x-loading.stat-grid-skeleton
                 class="tl-stat-skeleton-overlay tl-stat-skeleton-grid--3"
                 wire:loading
-                wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setDisplayCurrency"
+                wire:target="setPeriod, applyFilters, clearDateRange, setDisplayCurrency"
                 :count="3"
             />
             <div class="is-stat-card is-stat-card--revenue">
@@ -466,8 +298,8 @@
                         <button
                             type="button"
                             @class(['is-filter-btn', 'is-filter-btn--active' => $hasCustomDateRange])
-                            title="Period and date range"
-                            aria-label="Period and date range"
+                            title="Period, date range, and currency"
+                            aria-label="Period, date range, and currency"
                         >
                             <x-heroicon-o-funnel class="is-filter-btn__icon" aria-hidden="true" />
                             <span class="is-filter-btn__label">{{ $periodSummary }}</span>
@@ -484,7 +316,7 @@
                         >
                             <option value="weekly" @selected($period === 'weekly' && ! $hasCustomDateRange)>Weekly</option>
                             <option value="monthly" @selected($period === 'monthly' && ! $hasCustomDateRange)>Monthly</option>
-                            <option value="yearly" @selected($period === 'yearly' && ! $hasCustomDateRange)>Yearly</option>
+                            <option value="yearly" @selected($period === 'yearly' && ! $hasCustomDateRange)>This year</option>
                         </select>
 
                         <label class="is-filters-popover__label" for="is-date-from">Date range</label>
@@ -492,6 +324,26 @@
                             <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
                             <span class="is-filters-popover__sep">to</span>
                             <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
+                        </div>
+
+                        <span class="is-filters-popover__label" id="is-currency-label">Currency</span>
+                        <div
+                            class="is-currency-pills is-currency-pills--popover"
+                            role="group"
+                            aria-labelledby="is-currency-label"
+                        >
+                            <button
+                                type="button"
+                                class="{{ $displayCurrency === 'USD' ? 'is-active' : '' }}"
+                                x-bind:class="{ 'is-active': displayCurrency === 'USD' }"
+                                x-on:click="toggleDisplayCurrency('USD')"
+                            >USD ($)</button>
+                            <button
+                                type="button"
+                                class="{{ $displayCurrency === 'LBP' ? 'is-active' : '' }}"
+                                x-bind:class="{ 'is-active': displayCurrency === 'LBP' }"
+                                x-on:click="toggleDisplayCurrency('LBP')"
+                            >LBP (L.L.)</button>
                         </div>
 
                         <div class="is-filters-popover__actions">
@@ -504,8 +356,7 @@
                                 wire:loading.attr="disabled"
                                 wire:target="applyFilters"
                             >
-                                <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
-                                <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
+                                <x-loading.busy-button wire-target="applyFilters" idle-label="Apply" busy-label="Applying…" />
                             </button>
                             @if ($hasCustomDateRange)
                                 <button
@@ -521,21 +372,6 @@
                         </div>
                     </div>
                 </x-laralcn.dropdown-menu>
-                </div>
-
-                <div class="is-currency-pills is-currency-pills--compact" role="group" aria-label="Display currency">
-                    <button
-                        type="button"
-                        class="{{ $displayCurrency === 'USD' ? 'is-active' : '' }}"
-                        x-bind:class="{ 'is-active': displayCurrency === 'USD' }"
-                        x-on:click="toggleDisplayCurrency('USD')"
-                    >USD ($)</button>
-                    <button
-                        type="button"
-                        class="{{ $displayCurrency === 'LBP' ? 'is-active' : '' }}"
-                        x-bind:class="{ 'is-active': displayCurrency === 'LBP' }"
-                        x-on:click="toggleDisplayCurrency('LBP')"
-                    >LBP (L.L.)</button>
                 </div>
             </div>
         </div>
@@ -565,16 +401,16 @@
                         variant="skeleton"
                         class="tl-chart-skeleton-overlay"
                         wire:loading
-                        wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setDisplayCurrency"
+                        wire:target="setPeriod, applyFilters, clearDateRange, setDisplayCurrency"
                     />
                     {{-- Revenue vs Expenses line chart --}}
                     <div class="is-card">
                         <span class="is-card-eyebrow">Trend</span>
                         <h2 class="is-card-title">Revenue vs Expenses</h2>
                         <div class="is-legend">
-                            <span class="is-legend-swatch" style="background:#155a7f;"></span> Revenue
+                            <span class="is-legend-swatch bg-[#155a7f]"></span> Revenue
                             &nbsp;·&nbsp;
-                            <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
+                            <span class="is-legend-swatch bg-[#e07b54]"></span> Expenses
                         </div>
                         @if ($hasSeriesData)
                             <div
@@ -585,11 +421,15 @@
                             </div>
                         @else
                             <div class="is-chart-empty is-chart-series-wrap">
-                                <div class="is-empty-state">
-                                    <x-ui.icon name="chart-line-off" class="is-empty-state__icon" aria-hidden="true" />
-                                    <p>No transactions in this period</p>
-                                    <p class="sub">Add income or expense entries to see the trend.</p>
-                                </div>
+                                <x-ui.empty-state
+                                    title="No transactions in this period"
+                                    description="Add income or expense entries to see the trend."
+                                    size="compact"
+                                >
+                                    <x-slot:icon>
+                                        <x-ui.icon name="chart-line-off" class="tl-empty-state__icon" aria-hidden="true" />
+                                    </x-slot:icon>
+                                </x-ui.empty-state>
                             </div>
                         @endif
                     </div>
@@ -621,23 +461,30 @@
                                 @endforeach
                             </div>
                         @else
-                            <div class="is-empty-state is-chart-donut-empty">
-                                <x-ui.icon name="chart-donut-off" class="is-empty-state__icon" aria-hidden="true" />
-                                <p>No expense data yet.</p>
-                                <p class="sub">Add expense transactions to see the breakdown.</p>
+                            <div class="is-chart-donut-empty">
+                                <x-ui.empty-state
+                                    title="No expense data yet"
+                                    description="Add expense transactions to see the breakdown."
+                                    size="compact"
+                                >
+                                    <x-slot:icon>
+                                        <x-ui.icon name="chart-donut-off" class="tl-empty-state__icon" aria-hidden="true" />
+                                    </x-slot:icon>
+                                </x-ui.empty-state>
                             </div>
                         @endif
                     </div>
                 </div>
             </section>
 
-            {{-- ── Transactions table ─────────────────────────────────────────── --}}
-            <section
+            {{-- ── Transactions + Manage (island owns Quick Entry + table) ──── --}}
+            <div
                 class="is-view-panel"
-                role="tabpanel"
-                aria-label="Transactions"
                 x-cloak
-                x-show="activeView === 'transactions'"
+                x-show="activeView === 'transactions' || activeView === 'manage'"
+                x-bind:class="{ 'is-manage-stack': activeView === 'manage' }"
+                role="tabpanel"
+                x-bind:aria-label="activeView === 'manage' ? 'Manage' : 'Transactions'"
                 x-transition:enter="is-view-panel-enter"
                 x-transition:enter-start="is-view-panel-enter-start"
                 x-transition:enter-end="is-view-panel-enter-end"
@@ -645,377 +492,21 @@
                 x-transition:leave-start="is-view-panel-leave-start"
                 x-transition:leave-end="is-view-panel-leave-end"
             >
-                @php
-                    $txHasCustomRange = $transactionsFilter === 'custom'
-                        && ! blank($transactionsFilterFrom)
-                        && ! blank($transactionsFilterTo);
-                    $txFilterSummary = match ($transactionsFilter) {
-                        'daily' => 'Daily',
-                        'weekly' => 'Weekly',
-                        'monthly' => 'Monthly',
-                        'custom' => 'Custom range',
-                        default => 'All',
-                    };
-                @endphp
-                <div class="is-card is-table-card">
-                    <div class="is-table-header">
-                        <div>
-                            <h2 class="is-card-title">Transactions</h2>
-                            <p class="sub" style="margin-top:4px;">{{ $transactionsFilterRangeLabel }}</p>
-                        </div>
+                @livewire(\App\Filament\Physio\Livewire\IncomeStatementTransactionsTable::class, [
+                    'statementPeriod' => $period,
+                    'statementDateFrom' => $dateFrom !== '' ? $dateFrom : null,
+                    'statementDateTo' => $dateTo !== '' ? $dateTo : null,
+                ], key('income-statement-transactions'))
 
-                        <div class="is-table-header__filters">
-                            <div class="is-filter-dropdown">
-                            <x-laralcn.dropdown-menu align="end" class="is-filter-menu">
-                                <x-slot:trigger>
-                                    <button
-                                        type="button"
-                                        @class(['is-filter-btn', 'is-filter-btn--active' => $txHasCustomRange])
-                                        title="Table period and date range"
-                                        aria-label="Table period and date range"
-                                    >
-                                        <x-heroicon-o-funnel class="is-filter-btn__icon" aria-hidden="true" />
-                                        <span class="is-filter-btn__label">{{ $txFilterSummary }}</span>
-                                    </button>
-                                </x-slot:trigger>
-
-                                <div class="is-filters-popover">
-                                    <label class="is-filters-popover__label" for="is-tx-period-filter">Table period</label>
-                                    <select
-                                        id="is-tx-period-filter"
-                                        class="is-filters-popover__select"
-                                        wire:change="setTransactionsFilter($event.target.value)"
-                                        aria-label="Filter table by period"
-                                    >
-                                        <option value="daily" @selected($transactionsFilter === 'daily')>Daily</option>
-                                        <option value="weekly" @selected($transactionsFilter === 'weekly')>Weekly</option>
-                                        <option value="monthly" @selected($transactionsFilter === 'monthly')>Monthly</option>
-                                        <option value="all" @selected($transactionsFilter === 'all')>All</option>
-                                    </select>
-
-                                    <label class="is-filters-popover__label" for="is-tx-date-from">Date range</label>
-                                    <div class="is-filters-popover__dates">
-                                        <input
-                                            type="date"
-                                            id="is-tx-date-from"
-                                            wire:model.live="transactionsFilterFrom"
-                                            aria-label="Transactions from date"
-                                        >
-                                        <span class="is-filters-popover__sep">to</span>
-                                        <input
-                                            type="date"
-                                            id="is-tx-date-to"
-                                            wire:model.live="transactionsFilterTo"
-                                            aria-label="Transactions to date"
-                                        >
-                                    </div>
-
-                                    <div class="is-filters-popover__actions">
-                                        <button
-                                            type="button"
-                                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
-                                            wire:click="applyTransactionsCustomRange"
-                                            x-on:click="open = false"
-                                            @disabled(! $this->canApplyTransactionsCustomRange())
-                                            wire:loading.attr="disabled"
-                                            wire:target="applyTransactionsCustomRange"
-                                        >
-                                            <span class="pcd-btn__label" wire:loading.remove wire:target="applyTransactionsCustomRange">Apply</span>
-                                            <span class="pcd-btn__label" wire:loading wire:target="applyTransactionsCustomRange">Applying…</span>
-                                        </button>
-                                        @if ($txHasCustomRange)
-                                            <button
-                                                type="button"
-                                                class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact"
-                                                wire:click="clearTransactionsCustomRange"
-                                                x-on:click="open = false"
-                                                aria-label="Clear transactions date range"
-                                            >
-                                                <span class="pcd-btn__label">Clear</span>
-                                            </button>
-                                        @endif
-                                    </div>
-                                </div>
-                            </x-laralcn.dropdown-menu>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tl-loading-table-anchor">
-                        <x-loading.table-overlay
-                            wire:target="nextPage, prevPage, setTransactionsFilter, applyTransactionsCustomRange, clearTransactionsCustomRange"
-                        />
-
-                    @if ($transactions->isEmpty())
-                        <div class="is-empty-state">
-                            <x-ui.icon name="receipt-off" class="is-empty-state__icon" aria-hidden="true" />
-                            <p>No transactions in this period.</p>
-                            <p class="sub">Add a transaction from the Manage tab or change the table filter.</p>
-                        </div>
-                    @else
-                        <p class="is-table-scroll-hint">Swipe horizontally to see all columns</p>
-                        <div class="is-table-scroll">
-                        <table class="is-table" aria-label="Transactions">
-                            <thead>
-                                <tr>
-                                    <th>Date</th>
-                                    <th>Description</th>
-                                    <th>Credit (Income)</th>
-                                    <th>Debit (Expense)</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($transactions as $tx)
-                                    @php
-                                        $txType = $tx->type instanceof \App\Domains\Finance\Enums\TransactionType
-                                            ? $tx->type->value
-                                            : (string) $tx->type;
-                                        $txDesc = $tx->description ?? $tx->category?->name ?? '—';
-                                        $txDate = $tx->transaction_date instanceof \Carbon\Carbon
-                                            ? $tx->transaction_date->format('M d, Y')
-                                            : \Carbon\Carbon::parse($tx->transaction_date)->format('M d, Y');
-                                        $txAmount = (float) $tx->amount;
-                                    @endphp
-                                    <tr>
-                                        <td data-label="Date">{{ $txDate }}</td>
-                                        <td data-label="Description">
-                                            <span>{{ $txDesc }}</span>
-                                            @if ($tx->description && $tx->category)
-                                                <br><span class="is-table-category-sub">{{ $tx->category->name }}</span>
-                                            @endif
-                                        </td>
-                                        <td data-label="Credit">
-                                            @if ($txType === 'income')
-                                                <span class="is-amount-credit">+{{ $formatter::format($txAmount, $displayCurrency, $lbpRate) }}</span>
-                                            @else
-                                                <span class="is-amount-null">—</span>
-                                            @endif
-                                        </td>
-                                        <td data-label="Debit">
-                                            @if ($txType === 'expense')
-                                                <span class="is-amount-debit">-{{ $formatter::format($txAmount, $displayCurrency, $lbpRate) }}</span>
-                                            @else
-                                                <span class="is-amount-null">—</span>
-                                            @endif
-                                        </td>
-                                        <td data-label="Actions">
-                                            <div class="is-table-actions">
-                                                <button
-                                                    type="button"
-                                                    class="pcd-icon-btn pcd-icon-btn--edit"
-                                                    title="Edit"
-                                                    x-on:click.stop="openEditById({{ (int) $tx->id }})"
-                                                    aria-label="Edit transaction"
-                                                >
-                                                    <x-ui.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    class="pcd-icon-btn pcd-icon-btn--danger"
-                                                    title="Delete"
-                                                    x-on:click.stop="openDeleteModal({{ (int) $tx->id }}, @js($txDesc))"
-                                                    aria-label="Delete transaction"
-                                                >
-                                                    <x-ui.icon name="trash" class="pcd-icon" aria-hidden="true" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                        </div>
-
-                        <div class="is-pagination-wrap">
-                        <x-ui.pagination-footer
-                            :total="$this->transactionCount"
-                            :per-page="20"
-                            :current-page="$this->currentPage"
-                            :has-more="$transactions->hasMorePages()"
-                            :has-prev="$transactions->previousCursor() !== null"
-                            :next-cursor="$transactions->nextCursor()?->encode() ?? ''"
-                            :prev-cursor="$transactions->previousCursor()?->encode() ?? ''"
-                            on-next="nextPage"
-                            on-prev="prevPage"
-                            label="transactions"
-                        />
-                        </div>
-                    @endif
-                    </div>{{-- /tl-loading-table-anchor --}}
-                </div>
-            </section>
-
-            {{-- ── Manage: quick entry + categories ─────────────────────────── --}}
-            <section
-                class="is-view-panel"
-                role="tabpanel"
-                aria-label="Manage"
-                x-cloak
-                x-show="activeView === 'manage'"
-                x-transition:enter="is-view-panel-enter"
-                x-transition:enter-start="is-view-panel-enter-start"
-                x-transition:enter-end="is-view-panel-enter-end"
-                x-transition:leave="is-view-panel-leave"
-                x-transition:leave-start="is-view-panel-leave-start"
-                x-transition:leave-end="is-view-panel-leave-end"
-            >
-                <div class="is-manage-stack">
-                    <div class="is-card is-entry-card">
-                        <div class="is-entry-card__header">
-                            <h2 class="is-card-title is-entry-card__title">Quick Entry</h2>
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit is-entry-card__mobile-cta"
-                                x-on:click="openCreateTransactionModal()"
-                            >
-                                <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Add transaction</span>
-                            </button>
-                        </div>
-
-                        <form class="is-entry-card__form" x-on:submit.prevent="submitCreateTransaction($el)">
-                            <fieldset class="is-form-grid" x-bind:disabled="transactionCreateSubmitting">
-                                {{-- Type --}}
-                                <div class="is-field is-field--type">
-                                    <label for="is-create-type">Type <span class="is-required">*</span></label>
-                                    <select
-                                        id="is-create-type"
-                                        class="is-input @error('createData.type') is-invalid @enderror"
-                                        required
-                                        wire:model.live="createData.type"
-                                    >
-                                        <option value="income">Income</option>
-                                        <option value="expense">Expense</option>
-                                    </select>
-                                    @error('createData.type')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Category --}}
-                                <div class="is-field is-field--category">
-                                    <label for="is-create-cat">Category <span class="is-required">*</span></label>
-                                    <select
-                                        id="is-create-cat"
-                                        class="is-input @error('createData.transactionCategoryId') is-invalid @enderror"
-                                        required
-                                        wire:model.live="createData.transactionCategoryId"
-                                    >
-                                        <option value="">Select…</option>
-                                        @foreach ($createCategories as $cat)
-                                            <option value="{{ $cat['id'] }}">{{ $cat['name'] }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('createData.transactionCategoryId')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Description --}}
-                                <div class="is-field is-field--desc">
-                                    <label for="is-create-desc">Description</label>
-                                    <input
-                                        id="is-create-desc"
-                                        type="text"
-                                        class="is-input @error('createData.description') is-invalid @enderror"
-                                        maxlength="255"
-                                        placeholder="e.g. Session payment / Rent"
-                                        wire:model.blur="createData.description"
-                                    >
-                                    @error('createData.description')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Amount --}}
-                                <div class="is-field is-field--amount">
-                                    <label for="is-create-amount">
-                                        Amount
-                                        @if ($displayCurrency === 'LBP')
-                                            <span class="is-field-hint">(L.L)</span>
-                                        @else
-                                            <span class="is-field-hint">($)</span>
-                                        @endif
-                                        <span class="is-required">*</span>
-                                    </label>
-                                    <input
-                                        id="is-create-amount"
-                                        data-is-create-amount
-                                        type="text"
-                                        inputmode="decimal"
-                                        class="is-input @error('createData.amount') is-invalid @enderror"
-                                        required
-                                        placeholder="{{ $displayCurrency === 'LBP' ? 'e.g. 100,000 L.L' : 'e.g. 100$' }}"
-                                        x-on:input="onCreateAmountInput($event)"
-                                        x-on:blur="onCreateAmountBlur($event)"
-                                        x-on:finance-create-amount-reset.window="$el.value = ''"
-                                    >
-                                    @error('createData.amount')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Date --}}
-                                <div class="is-field is-field--date">
-                                    <label for="is-create-date">Date <span class="is-required">*</span></label>
-                                    <input
-                                        id="is-create-date"
-                                        type="date"
-                                        class="is-input @error('createData.transactionDate') is-invalid @enderror"
-                                        required
-                                        wire:model.blur="createData.transactionDate"
-                                    >
-                                    @error('createData.transactionDate')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Submit --}}
-                                <div class="is-field is-field--submit">
-                                    <button type="submit" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" x-bind:disabled="transactionCreateSubmitting">
-                                        <x-loading.busy-button alpine-busy="transactionCreateSubmitting" idle-label="Save" busy-label="Saving…" />
-                                    </button>
-                                </div>
-                            </fieldset>
-                        </form>
-                    </div>
-
+                <div x-cloak x-show="activeView === 'manage'">
                     @include('filament.physio.pages.finance.partials.categories-section')
                 </div>
-            </section>
+            </div>
         </div>
 
-        {{-- Modals (shared across tabs) ─────────────────────────────────────── --}}
-        @include('filament.physio.pages.finance.partials.create-transaction-modal')
-
-        <div wire:ignore>
-            @include('filament.physio.pages.finance.partials.edit-transaction-modal')
-        </div>
-
+        {{-- Category modals (page-owned) ───────────────────────────────────── --}}
         @include('filament.physio.pages.finance.partials.category-form-modal')
         @include('filament.physio.pages.finance.partials.category-delete-modal')
-
-        {{-- ── Delete Transaction Confirm Modal ──────────────────────────── --}}
-        <x-confirm-modal
-            title="Delete Transaction"
-            alpine-show="deleteModalOpen"
-            lock-when="transactionDeleteSubmitting"
-            alpine-close-method="closeDeleteModal"
-        >
-            <p style="font-size:14px; color:var(--physio-text);">
-                Are you sure you want to delete
-                <strong x-text="deletingName"></strong>?
-                This action cannot be undone.
-            </p>
-            <div class="tm-footer">
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--cancel"
-                    x-bind:disabled="transactionDeleteSubmitting"
-                    x-on:click="closeDeleteModal()"
-                >Cancel</button>
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--primary"
-                    style="background:#dc2626;"
-                    x-bind:disabled="transactionDeleteSubmitting"
-                    x-on:click="confirmDelete()"
-                >
-                    <x-loading.busy-button alpine-busy="transactionDeleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                </button>
-            </div>
-        </x-confirm-modal>
 
         {{-- ── Chart payload ───────────────────────────────────────────────── --}}
         <script

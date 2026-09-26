@@ -18,7 +18,7 @@
         $globalUnreadCount = $this->globalUnreadCount;
         $totalFilteredCount = $this->totalFilteredCount;
         $pinnedSecurityAlerts = $notifications
-            ->filter(static fn ($notification): bool => $notification->type === 'security' && $notification->isUnread())
+            ->filter(static fn ($notification): bool => $notification->type === 'security' && \App\Domains\Notifications\Presenters\NotificationPresenter::isUnread($notification))
             ->values();
         $pinnedSecurityIds = $pinnedSecurityAlerts->pluck('id')->all();
         $grouped = $this->groupNotificationsByDate(
@@ -68,14 +68,6 @@
                 $store.notifModals.detailModalOpen = false;
                 $wire.closeNotificationDetail();
             },
-            @if ($isAdminPanel)
-            closeBroadcastModal() {
-                if ($store.notifModals.broadcastSubmitting) return;
-                $store.notifModals.broadcastConfirmOpen = false;
-                $store.notifModals.broadcastModalOpen = false;
-                $wire.resetBroadcastForm();
-            },
-            @endif
         }"
         x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
         @if ($isAdminPanel)
@@ -84,6 +76,7 @@
             $store.notifModals.broadcastConfirmOpen = false;
             $store.notifModals.broadcastModalOpen = false;
             $store.notifModals.broadcastSubmitting = false;
+            $wire.resetBroadcastForm();
         "
         @endif
         x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen || ($store.notifModals.broadcastModalOpen || false) || ($store.notifModals.broadcastConfirmOpen || false)) ? 'hidden' : ''"
@@ -146,7 +139,7 @@
                     <div class="notif-list notif-card">
                         @if ($loop->first && $notifications->isNotEmpty())
                             <div class="notif-select-all-row" wire:click="$toggle('selectAll')">
-                                <label class="notif-checkbox notif-checkbox--select-all" wire:click.stop>
+                                <label class="notif-checkbox notif-checkbox--select-all" x-on:click.stop>
                                     <input
                                         type="checkbox"
                                         wire:model.live="selectAll"
@@ -175,13 +168,14 @@
                 </div>
             @empty
                 @if ($pinnedSecurityAlerts->isEmpty())
-                <div class="notif-empty notif-card">
-                    <div class="notif-empty__icon-wrap" aria-hidden="true">
-                        <x-ui.icon name="bell" class="notif-empty__icon" />
-                    </div>
-                    <p class="notif-empty__title">No notifications yet</p>
-                    <p class="notif-empty__subtitle">Notifications will appear here when there is activity on your account.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No notifications yet"
+                    description="Notifications will appear here when there is activity on your account."
+                >
+                    <x-slot:icon>
+                        <x-ui.icon name="bell" class="tl-empty-state__icon" />
+                    </x-slot:icon>
+                </x-ui.empty-state>
                 @endif
             @endforelse
             </section>

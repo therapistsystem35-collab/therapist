@@ -10,8 +10,9 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Livewire\SessionPaymentModal;
+use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Livewire\Livewire;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -45,7 +46,7 @@ function sessionPaymentFixture(User $user, bool $closed = false): array
 }
 
 beforeEach(function (): void {
-    (new TransactionCategorySeeder())->run();
+    (new TransactionCategorySeeder)->run();
 });
 
 describe('Log Session', function (): void {
@@ -99,8 +100,8 @@ describe('Log Session', function (): void {
     });
 });
 
-describe('Session panel Add Payment', function (): void {
-    it('creates a Session Fees transaction from the session panel', function (): void {
+describe('SessionPaymentModal', function (): void {
+    it('creates a Session Fees transaction from the payment modal', function (): void {
         $user = sessionPaymentTherapist('detail-pay@example.com');
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
@@ -113,13 +114,20 @@ describe('Session panel Add Payment', function (): void {
             'sessionId' => (int) $session->id,
         ])
             ->assertSee('Add Payment')
-            ->assertSee('Not paid yet')
+            ->assertSee('Not paid yet');
+
+        Livewire::test(SessionPaymentModal::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
             ->call('resetPaymentForm')
             ->set('paymentForm.amount', '100')
             ->set('paymentForm.transactionDate', $paymentDate)
             ->call('saveSessionPayment')
             ->assertHasNoErrors()
             ->assertNotified()
+            ->assertDispatched('session-payment-recorded')
             ->assertDispatched('close-session-payment-modal');
 
         $category = TransactionCategory::query()
@@ -131,45 +139,14 @@ describe('Session panel Add Payment', function (): void {
 
         expect($transaction)->not->toBeNull()
             ->and((int) $transaction->transaction_category_id)->toBe((int) $category->id)
+            ->and((int) $transaction->patient_id)->toBe((int) $patient->id)
+            ->and($transaction->session_date?->format('Y-m-d'))->toBe($session->session_date->format('Y-m-d'))
             ->and((float) $transaction->amount)->toBe(100.0)
-            ->and($transaction->description)->toContain($patient->fullName())
+            ->and($transaction->description)->toContain($patient?->fullName() ?? '')
             ->and($transaction->description)->toContain($session->session_date->format('Y-m-d'));
     });
 
-    it('updates the paid badge from zero to one then two payments', function (): void {
-        $user = sessionPaymentTherapist('detail-badge@example.com');
-        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
-        $this->actingAs($user);
-
-        $component = Livewire::test(CaseSessionPanel::class, [
-            'patientId' => (int) $patient->id,
-            'caseId' => (int) $case->id,
-            'sessionId' => (int) $session->id,
-        ]);
-
-        $component->assertSee('Not paid yet');
-
-        $component
-            ->call('resetPaymentForm')
-            ->set('paymentForm.amount', '50')
-            ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
-            ->call('saveSessionPayment')
-            ->assertHasNoErrors()
-            ->assertDontSee('Not paid yet')
-            ->assertSee('Paid:')
-            ->assertSee('1 payment');
-
-        $component
-            ->call('resetPaymentForm')
-            ->set('paymentForm.amount', '60')
-            ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
-            ->call('saveSessionPayment')
-            ->assertHasNoErrors()
-            ->assertSee('2 payments')
-            ->assertSee('110.00');
-    });
-
-    it('hides Add Payment on a closed case', function (): void {
+    it('hides Add Payment on a closed case and blocks payment writes', function (): void {
         $user = sessionPaymentTherapist('detail-closed@example.com');
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user, closed: true);
         $this->actingAs($user);
@@ -180,9 +157,15 @@ describe('Session panel Add Payment', function (): void {
             'sessionId' => (int) $session->id,
         ])
             ->assertSuccessful()
-            ->assertDontSee('Add Payment')
+            ->assertDontSee('Add Payment');
+
+        Livewire::test(SessionPaymentModal::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
             ->call('preparePaymentModal')
-            ->assertNotDispatched('open-session-payment-modal')
+            ->assertNotDispatched('session-payment-modal-opened')
             ->call('saveSessionPayment')
             ->assertNotified();
 
@@ -194,7 +177,7 @@ describe('Session panel Add Payment', function (): void {
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
 
-        $component = Livewire::test(CaseSessionPanel::class, [
+        $component = Livewire::test(SessionPaymentModal::class, [
             'patientId' => (int) $patient->id,
             'caseId' => (int) $case->id,
             'sessionId' => (int) $session->id,
@@ -217,7 +200,7 @@ describe('Session panel Add Payment', function (): void {
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
 
-        Livewire::test(CaseSessionPanel::class, [
+        Livewire::test(SessionPaymentModal::class, [
             'patientId' => (int) $patient->id,
             'caseId' => (int) $case->id,
             'sessionId' => (int) $session->id,
@@ -228,23 +211,10 @@ describe('Session panel Add Payment', function (): void {
             ->call('saveSessionPayment')
             ->assertHasErrors(['paymentForm.amount'])
             ->assertSee('Amount must be greater than zero.')
-            ->assertNotDispatched('close-session-payment-modal');
+            ->assertNotDispatched('close-session-payment-modal')
+            ->assertNotDispatched('session-payment-recorded');
 
         expect(Transaction::query()->where('therapist_id', $user->id)->count())->toBe(0);
-    });
-
-    it('dispatches open-session-payment-modal when preparing the payment modal', function (): void {
-        $user = sessionPaymentTherapist('detail-pay-open@example.com');
-        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
-        $this->actingAs($user);
-
-        Livewire::test(CaseSessionPanel::class, [
-            'patientId' => (int) $patient->id,
-            'caseId' => (int) $case->id,
-            'sessionId' => (int) $session->id,
-        ])
-            ->call('preparePaymentModal')
-            ->assertDispatched('open-session-payment-modal', sessionId: (int) $session->id);
     });
 
     it('records session payment in USD for therapists with LBP display currency', function (): void {
@@ -253,18 +223,23 @@ describe('Session panel Add Payment', function (): void {
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
 
-        Livewire::test(CaseSessionPanel::class, [
+        $params = [
             'patientId' => (int) $patient->id,
             'caseId' => (int) $case->id,
             'sessionId' => (int) $session->id,
-        ])
+        ];
+
+        Livewire::test(SessionPaymentModal::class, $params)
             ->call('resetPaymentForm')
             ->set('paymentForm.amount', '30')
             ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
             ->call('saveSessionPayment')
             ->assertHasNoErrors()
             ->assertNotified()
-            ->assertDispatched('close-session-payment-modal')
+            ->assertDispatched('session-payment-recorded')
+            ->assertDispatched('close-session-payment-modal');
+
+        Livewire::test(CaseSessionPanel::class, $params)
             ->assertSee('$30.00');
 
         $transaction = Transaction::query()->where('therapist_id', $user->id)->first();

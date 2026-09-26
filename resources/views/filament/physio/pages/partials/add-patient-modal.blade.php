@@ -3,10 +3,10 @@
 
     Visibility is owned by Alpine via the parent page's
     `createModalOpen` state. The wire-reset-method is the public
-    `resetAddModal()` on the PatientsList Livewire component, which
-    clears every addForm_* field, resets searchState back to 'idle',
-    and wipes the error bag. The shared CSS (`form-modal.css`) is
-    linked from the parent page.
+    `resetAddModal()` on the nested PhysioPatientModal Livewire
+    component, which clears every addForm_* field, resets
+    searchState back to 'idle', and wipes the error bag. The shared
+    CSS (`form-modal.css`) is linked from the parent page.
 
     The modal carries three terminal search states beyond 'idle':
     'results', 'toomany', 'notfound'. Each state branch renders
@@ -18,7 +18,7 @@
     title="Add patient"
     title-help="Search needs a phone or any 2 fields. To create, enter first name, last name, and phone — or a complete guardian set when guardian is enabled."
     alpine-show="createModalOpen"
-    alpine-close-method="addPatientDraftAccidentalClose($wire)"
+    alpine-close-method="addPatientDraftAccidentalClose(addPatientWire())"
     lock-when="(patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting)"
     dialog-id="ap"
 >
@@ -30,8 +30,8 @@
         wire:ignore
         class="tm-form-body"
         x-bind:disabled="patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting"
-        x-on:input.debounce.400ms="addPatientDraftQueueSave($wire)"
-        x-on:change="addPatientDraftQueueSave($wire)"
+        x-on:input.debounce.400ms="addPatientDraftQueueSave(addPatientWire())"
+        x-on:change="addPatientDraftQueueSave(addPatientWire())"
     >
     <div x-data="{ hasGuardian: @entangle('addForm_hasGuardian').live }">
     <div class="tm-section">
@@ -318,35 +318,25 @@
                 found — select the correct one
             </p>
 
-            <div style="max-height:320px; overflow-y:auto; display:flex;
-                        flex-direction:column; gap:8px; padding-right:4px;">
+            <div class="max-h-80 overflow-y-auto flex flex-col gap-2 pr-1">
                 @foreach ($searchResults as $result)
                     @if ($result['already_mine'])
                         <a
                             href="{{ $result['profile_url'] }}"
                             wire:key="add-patient-result-{{ $result['encrypted_user_id'] }}"
-                            style="border:1px solid #bbf7d0;
-                                   border-radius:8px; padding:10px 12px;
-                                   background:#f0fdf4;
-                                   display:flex; align-items:center;
-                                   justify-content:space-between; gap:12px;
-                                   color:inherit; text-decoration:none;"
+                            class="rounded-lg border border-emerald-200 bg-emerald-50/70 py-2.5 px-3 flex items-center justify-between gap-3 text-inherit no-underline transition hover:bg-emerald-100/60 dark:border-emerald-800/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/30"
                         >
-                            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                                <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
-                                            background:#dcfce7; color:#166534;
-                                            font-size:11px; font-weight:600;
-                                            display:flex; align-items:center; justify-content:center;">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="size-[34px] rounded-full shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 text-[11px] font-semibold flex items-center justify-center">
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                                 </div>
-                                <div style="min-width:0;">
-                                    <div style="font-size:13px; font-weight:500; color:var(--physio-text);
-                                                white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                <div class="min-w-0">
+                                    <div class="text-xs sm:text-[13px] font-medium text-gray-900 dark:text-white truncate">
                                         {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                     </div>
-                                    <div style="font-size:11px; margin-top:1px; color:var(--physio-muted);">
+                                    <div class="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400">
                                         @if (! empty($result['phone']))
-                                            {{ $result['phone'] }}
+                                            @phoneDisplay($result['phone_display'] ?? $result['phone'] ?? null)
                                         @endif
                                         @if (! empty($result['dob']))
                                             @if (! empty($result['phone'])) · @endif
@@ -360,35 +350,26 @@
                                 </div>
                             </div>
 
-                            <span style="font-size:11px; font-weight:500; color:#16a34a;
-                                         white-space:nowrap; flex-shrink:0;">
+                            <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0">
                                 ✓ Your patient
                             </span>
                         </a>
                     @else
                         <div
                             wire:key="add-patient-result-{{ $result['encrypted_user_id'] }}"
-                            style="border:1px solid #e5e7eb;
-                                   border-radius:8px; padding:10px 12px;
-                                   background:#ffffff;
-                                   display:flex; align-items:center;
-                                   justify-content:space-between; gap:12px;"
+                            class="rounded-lg border border-gray-200 bg-white py-2.5 px-3 flex items-center justify-between gap-3 shadow-xs dark:border-white/10 dark:bg-gray-800/80"
                         >
-                            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                                <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
-                                            background:#d6e8f2; color:#155a7f;
-                                            font-size:11px; font-weight:600;
-                                            display:flex; align-items:center; justify-content:center;">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="size-[34px] rounded-full shrink-0 bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 text-[11px] font-semibold flex items-center justify-center">
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                                 </div>
-                                <div style="min-width:0;">
-                                    <div style="font-size:13px; font-weight:500; color:var(--physio-text);
-                                                white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                <div class="min-w-0">
+                                    <div class="text-xs sm:text-[13px] font-medium text-gray-900 dark:text-white truncate">
                                         {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                     </div>
-                                    <div style="font-size:11px; margin-top:1px; color:var(--physio-muted);">
+                                    <div class="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400">
                                         @if (! empty($result['phone']))
-                                            {{ $result['phone'] }}
+                                            @phoneDisplay($result['phone_display'] ?? $result['phone'] ?? null)
                                         @endif
                                         @if (! empty($result['dob']))
                                             @if (! empty($result['phone'])) · @endif
@@ -406,7 +387,7 @@
                                 type="button"
                                 class="physio-add-patient-result__add-btn"
                                 x-bind:disabled="addExistingPatientSubmitting"
-                                x-on:click="runWire('addExistingPatientSubmitting', () => $wire.addExistingPatient('{{ $result['encrypted_user_id'] }}'))"
+                                x-on:click="runWire('addExistingPatientSubmitting', () => addPatientWire().addExistingPatient('{{ $result['encrypted_user_id'] }}'))"
                             >
                                 <x-loading.busy-button alpine-busy="addExistingPatientSubmitting" idle-label="Add" busy-label="Adding…" />
                             </button>
@@ -424,14 +405,8 @@
                 <button
                     type="button"
                     x-bind:disabled="forceCreateStateSubmitting"
-                    x-on:click="runWire('forceCreateStateSubmitting', () => $wire.forceCreateState())"
-                    style="width:100%; padding:10px 12px;
-                           font-size:12px; font-weight:500;
-                           border:1px dashed #a8cce0;
-                           border-radius:8px; background:#ffffff;
-                           color:#1a6b9e; cursor:pointer;
-                           display:flex; align-items:center;
-                           justify-content:center; gap:6px;"
+                    x-on:click="runWire('forceCreateStateSubmitting', () => addPatientWire().forceCreateState())"
+                    class="w-full py-2.5 px-3 text-xs font-medium border border-dashed border-sky-300 dark:border-sky-500/40 rounded-lg bg-white dark:bg-gray-800/60 text-sky-700 dark:text-sky-400 cursor-pointer flex items-center justify-center gap-1.5 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" x-show="!forceCreateStateSubmitting" />
                     <x-loading.busy-button alpine-busy="forceCreateStateSubmitting" idle-label="None of these — create new patient" busy-label="Switching…" />
@@ -449,12 +424,11 @@
     @if ($searchState === 'toomany')
         <div class="tm-divider"></div>
         <div class="tm-section">
-            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px;
-                        padding:12px 14px; text-align:center;">
-                <p style="font-size:13px; color:#92400e; font-weight:500; margin:0 0 4px;">
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 sm:px-3.5 text-center dark:border-amber-500/30 dark:bg-amber-950/20">
+                <p class="text-xs sm:text-[13px] font-medium text-amber-800 dark:text-amber-300 mb-1">
                     Too many results
                 </p>
-                <p style="font-size:12px; color:#b45309; margin:0;">
+                <p class="text-xs text-amber-700 dark:text-amber-400">
                     More than 20 patients match. Add a date of birth, email,
                     or more of the name to narrow the search.
                 </p>
@@ -489,43 +463,42 @@
 
         <div class="tm-divider"></div>
         <div class="tm-section">
-            <p style="font-size:13px; color:var(--physio-muted); margin:0 0 12px; text-align:center;">
+            <p class="text-xs sm:text-[13px] text-gray-500 dark:text-gray-400 mb-3 text-center">
                 No patient found with this information.
             </p>
 
             <p class="tm-section__title">
                 Patient will be created with this information
             </p>
-            <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px;
-                        padding:10px 12px; font-size:12px; color:var(--physio-text);">
+            <div class="rounded-lg border border-gray-200 bg-gray-50/70 p-2.5 sm:px-3 text-xs text-gray-900 dark:border-white/10 dark:bg-gray-800/50 dark:text-white space-y-1">
                 @if ($summaryName !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="min-width:90px; color:var(--physio-muted);">Name:</span>
-                        <span style="color:var(--physio-text);">{{ $summaryName }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Name:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ $summaryName }}</span>
                     </div>
                 @endif
                 @if ($summaryPhone !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="min-width:90px; color:var(--physio-muted);">Phone:</span>
-                        <span style="color:var(--physio-text);">{{ $summaryPhone }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Phone:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">@phoneDisplay($summaryPhone !== '' ? $summaryPhone : null)</span>
                     </div>
                 @endif
                 @if ($summaryDob !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="min-width:90px; color:var(--physio-muted);">Date of birth:</span>
-                        <span style="color:var(--physio-text);">{{ $summaryDob }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Date of birth:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ $summaryDob }}</span>
                     </div>
                 @endif
                 @if ($summaryGender !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="min-width:90px; color:var(--physio-muted);">Gender:</span>
-                        <span style="color:var(--physio-text);">{{ ucfirst($summaryGender) }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Gender:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ ucfirst($summaryGender) }}</span>
                     </div>
                 @endif
                 @if ($summaryEmail !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="min-width:90px; color:var(--physio-muted);">Email:</span>
-                        <span style="color:var(--physio-text);">{{ $summaryEmail }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Email:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ $summaryEmail }}</span>
                     </div>
                 @endif
             </div>
@@ -545,16 +518,15 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="patientSearchSubmitting || createPatientDirectlySubmitting"
-                x-on:click="if (!patientSearchSubmitting && !createPatientDirectlySubmitting) addPatientDraftCancel($wire)"
+                x-on:click="if (!patientSearchSubmitting && !createPatientDirectlySubmitting) addPatientDraftCancel(addPatientWire())"
             >
                 Cancel
             </button>
             <button
                 type="button"
-                class="tm-btn"
+                class="tm-btn tm-btn--secondary px-5"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
                 x-on:click="submitCreatePatientDirectly()"
-                style="background:#ffffff;color:#1a6b9e;border:1px solid #1a6b9e;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />
             </button>

@@ -222,6 +222,16 @@ final class SurveyJsTemplateMapper
             ];
         }
 
+        if ($optionJson === null && $type?->bearsGridConfig()) {
+            $optionJson = [
+                'rows' => is_array($row['grid_rows'] ?? null) ? $row['grid_rows'] : [],
+                'columns' => is_array($row['grid_columns'] ?? null) ? $row['grid_columns'] : [],
+                'input' => is_array($row['grid_input'] ?? null)
+                    ? $row['grid_input']
+                    : ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
+            ];
+        }
+
         if ($label === '') {
             $label = $type === TemplateFieldType::Section ? 'Untitled section' : 'Untitled question';
         }

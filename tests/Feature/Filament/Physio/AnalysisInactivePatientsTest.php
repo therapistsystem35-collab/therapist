@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Exports\InactivePatientsExport;
-use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
+use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
+use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
@@ -87,12 +87,13 @@ function analysisInactiveSeedPatient(
     return $patient;
 }
 
-it('renders as many inactive patient rows as the flagged count without truncation', function (): void {
+it('caps the Analysis inactive table while preserving the flagged count', function (): void {
     Carbon::setTestNow('2026-06-16');
 
     [$therapist, $user] = analysisInactiveMakeTherapist();
+    $limit = AnalyticsRepository::UI_INACTIVE_LIST_LIMIT;
 
-    for ($i = 0; $i < 12; $i++) {
+    for ($i = 0; $i < $limit + 3; $i++) {
         analysisInactiveSeedPatient($therapist, 45);
     }
 
@@ -102,8 +103,9 @@ it('renders as many inactive patient rows as the flagged count without truncatio
         ->assertSuccessful()
         ->get('inactivePatients');
 
-    expect($inactive['flagged_count'])->toBe(12)
-        ->and($inactive['patients'])->toHaveCount(12);
+    expect($inactive['flagged_count'])->toBe($limit + 3)
+        ->and($inactive['patients'])->toHaveCount($limit)
+        ->and($inactive['truncated'])->toBeTrue();
 
     Carbon::setTestNow();
 });
@@ -141,14 +143,15 @@ it('exports inactive patients from live data independent of the widget cache', f
     Carbon::setTestNow('2026-06-16');
 
     [$therapist, $user] = analysisInactiveMakeTherapist();
-    $patient = analysisInactiveSeedPatient($therapist, 45);
+    analysisInactiveSeedPatient($therapist, 45);
 
-    app(IAnalyticsRepository::class)->getInactivePatients($therapist->user_id);
-
-    analysisInactiveMakeAppointment($therapist, $patient, [
-        'date' => Carbon::today()->subDays(5)->toDateString(),
-        'status' => AppointmentStatus::Completed->value,
-    ]);
+    // Poison the UI cache. Appointment/session observers bust this key on real
+    // writes; here we prove export never reads the cached UI payload.
+    \Illuminate\Support\Facades\Cache::put(
+        AnalyticsRepository::inactivePatientsCacheKey($therapist->user_id),
+        ['patients' => [], 'flagged_count' => 99],
+        3600,
+    );
 
     $this->actingAs($user);
 
@@ -156,12 +159,12 @@ it('exports inactive patients from live data independent of the widget cache', f
         ->assertSuccessful()
         ->get('inactivePatients');
 
-    expect($cachedInactive['flagged_count'])->toBe(1)
-        ->and($cachedInactive['patients'])->toHaveCount(1);
+    expect($cachedInactive['flagged_count'])->toBe(99)
+        ->and($cachedInactive['patients'])->toHaveCount(0);
 
     $export = new InactivePatientsExport($therapist->user_id);
 
-    expect($export->collection())->toHaveCount(0);
+    expect($export->collection())->toHaveCount(1);
 
     Carbon::setTestNow();
 });

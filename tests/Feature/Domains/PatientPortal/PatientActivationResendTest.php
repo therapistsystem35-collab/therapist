@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
@@ -90,7 +90,7 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeResendTherapistPatient();
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -117,7 +117,7 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
         ]);
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -136,7 +136,7 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
         $patientUser->forceFill(['account_claimed_at' => now()])->save();
         $this->actingAs($therapistUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -150,16 +150,16 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
 
         Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
+        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
-        $action = app(SendPatientActivationAction::class);
+        $action = app(AccountActivationService::class);
         $data = new SendPatientActivationData(
             patientId: (int) $patient->id,
             phone: (string) $patientUser->phone,
             actorUserId: (int) $therapistUser->id,
         );
 
-        $action->execute($data);
+        $action->sendPatientActivationData($data);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
@@ -190,7 +190,7 @@ describe('Admin profile section — claimed-account guard', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientDetail::class)

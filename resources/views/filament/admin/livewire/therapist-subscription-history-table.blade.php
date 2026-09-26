@@ -31,13 +31,12 @@
     </div>
 
     @if (count($subscriptionRows) === 0)
-        <p class="plan-details-page__empty">
-            @if ($subscriptionTotalForTherapist === 0)
-                No subscriptions recorded for this therapist yet.
-            @else
-                No subscriptions match the current filters.
-            @endif
-        </p>
+        <x-ui.empty-state
+            :title="$subscriptionTotalForTherapist === 0 ? 'No subscriptions yet' : 'No subscriptions match the current filters'"
+            :description="$subscriptionTotalForTherapist === 0 ? 'No subscriptions recorded for this therapist yet.' : 'Try adjusting or clearing your filters.'"
+            icon="clipboard-document-list"
+            size="compact"
+        />
     @else
         <div class="plan-details-page__table-wrap">
             <table class="plan-details-page__table therapist-details__subscriptions-table">

@@ -8,24 +8,24 @@ enum AppointmentStatus: string
     // the slot but the session has not yet happened. "Confirmed" implied
     // patient-side confirmation, which is Phase 2 online-booking language
     // and was confusing for the therapist-driven Phase 1 flow.
-    case Scheduled  = 'scheduled';
-    case Completed  = 'completed';
-    case Cancelled  = 'cancelled';
+    case Scheduled = 'scheduled';
+    case Completed = 'completed';
+    case Cancelled = 'cancelled';
     // "Missed" replaces "NoShow"/"no-show" — the therapist UI is the only
     // consumer and the shorter word reads more naturally inside a status pill.
     // The DB stores the lowercase value 'missed'; legacy 'noshow' rows are
     // rewritten by 2026_05_28_000001_rename_appointment_statuses.
-    case Missed     = 'missed';
+    case Missed = 'missed';
 
     // ─── Human-readable label ─────────────────────────────────────────────
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Scheduled => 'Scheduled',
             self::Completed => 'Completed',
             self::Cancelled => 'Cancelled',
-            self::Missed    => 'Missed',
+            self::Missed => 'Missed',
         };
     }
 
@@ -51,7 +51,7 @@ enum AppointmentStatus: string
 
     public function allowedTransitions(): array
     {
-        return match($this) {
+        return match ($this) {
             // Scheduled can move to any closed state.
             self::Scheduled => [
                 self::Completed,
@@ -73,7 +73,7 @@ enum AppointmentStatus: string
                 self::Completed,
                 self::Missed,
             ],
-            self::Missed    => [
+            self::Missed => [
                 self::Scheduled,
                 self::Completed,
                 self::Cancelled,

@@ -33,8 +33,8 @@ class ExportIncomeStatementAction
         $expenseBreakdown = array_map(
             fn (array $row): array => [
                 'category' => $row['category'],
-                'total'    => $row['total'],
-                'pct'      => $totalExpenses > 0
+                'total' => $row['total'],
+                'pct' => $totalExpenses > 0
                     ? round(($row['total'] / $totalExpenses) * 100, 1)
                     : 0.0,
             ],
@@ -42,15 +42,15 @@ class ExportIncomeStatementAction
         );
 
         return Pdf::loadView('exports.income-statement-report', [
-            'statement'        => $statement,
-            'from'             => $from,
-            'to'               => $to,
-            'therapistName'    => $therapistName,
-            'generatedAt'      => Carbon::now()->format('M d, Y'),
-            'logoDataUri'      => $logoDataUri,
-            'currency'         => $currency,
-            'lbpRate'          => $lbpRate,
-            'formatter'        => CurrencyFormatter::class,
+            'statement' => $statement,
+            'from' => $from,
+            'to' => $to,
+            'therapistName' => $therapistName,
+            'generatedAt' => Carbon::now()->format('M d, Y'),
+            'logoDataUri' => $logoDataUri,
+            'currency' => $currency,
+            'lbpRate' => $lbpRate,
+            'formatter' => CurrencyFormatter::class,
             'expenseBreakdown' => $expenseBreakdown,
         ])->setPaper('A4', 'portrait');
     }

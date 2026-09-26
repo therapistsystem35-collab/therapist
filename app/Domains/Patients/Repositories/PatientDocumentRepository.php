@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Models\PatientDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class PatientDocumentRepository implements IPatientDocumentRepository
+class PatientDocumentRepository
 {
     public function listForPatient(int $patientUserId): Collection
     {
@@ -20,6 +19,20 @@ class PatientDocumentRepository implements IPatientDocumentRepository
     {
         return PatientDocument::query()
             ->where('user_id', $patientUserId)
+            ->count();
+    }
+
+    /**
+     * @param  list<int>  $userIds
+     */
+    public function countForUserIds(array $userIds): int
+    {
+        if ($userIds === []) {
+            return 0;
+        }
+
+        return PatientDocument::query()
+            ->whereIn('user_id', $userIds)
             ->count();
     }
 

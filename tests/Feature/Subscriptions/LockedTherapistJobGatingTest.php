@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -42,7 +42,7 @@ it('skips appointment reminder arming for locked therapists', function (): void 
         'status' => AppointmentStatus::Scheduled->value,
     ]);
 
-    app(\App\Domains\Appointments\Interface\Services\IAppointmentReminderService::class)
+    app(\App\Domains\Appointments\Services\AppointmentReminderService::class)
         ->arm($appointment, 'test');
 
     expect($appointment->fresh()->reminder_job_id)->toBeNull();
@@ -55,10 +55,10 @@ it('skips monthly neglected cases report for locked therapists', function (): vo
     $therapist = lockedJobGatingTherapist();
     assignTherapistBasicAutomationPlan($therapist);
 
-    $result = app(\App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService::class)
+    $result = app(\App\Domains\Patients\Services\MonthlyNeglectedCasesReportService::class)
         ->send(Carbon::now()->startOfMonth()->toImmutable());
 
-    expect($result->sent)->toBe(0);
+    expect($result->dispatched)->toBe(0);
 
     Carbon::setTestNow();
 });

@@ -87,7 +87,11 @@
                     var profileUrl = row.dataset.profileUrl;
 
                     if (profileUrl) {
-                        window.location = profileUrl;
+                        if (window.Livewire && typeof window.Livewire.navigate === 'function') {
+                            window.Livewire.navigate(profileUrl);
+                        } else {
+                            window.location = profileUrl;
+                        }
                     }
                 }
             },
@@ -116,7 +120,11 @@
             var profileUrl = row.dataset.profileUrl;
 
             if (profileUrl) {
-                window.location = profileUrl;
+                if (window.Livewire && typeof window.Livewire.navigate === 'function') {
+                    window.Livewire.navigate(profileUrl);
+                } else {
+                    window.location = profileUrl;
+                }
             }
         });
     }

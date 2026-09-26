@@ -33,6 +33,25 @@ enum TemplateFieldType: string
         };
     }
 
+    /**
+     * Friendlier labels for the Forms-style builder type menu (storage values unchanged).
+     */
+    public function builderMenuLabel(): string
+    {
+        return match ($this) {
+            self::Text => 'Short answer',
+            self::Number => 'Number',
+            self::Textarea => 'Paragraph',
+            self::Select => 'Dropdown',
+            self::Boolean => 'Yes / No',
+            self::Date => 'Date',
+            self::Multiselect => 'Checkboxes',
+            self::Scale => 'Linear scale',
+            self::Section => 'Section',
+            self::Grid => 'Grid',
+        };
+    }
+
     public function isAnswerable(): bool
     {
         return $this !== self::Section;

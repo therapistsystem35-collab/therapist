@@ -16,20 +16,31 @@
         $sessions = $injury->workoutSessions->sortBy([['session_date', 'desc'], ['id', 'desc']])->values();
         $latestSession = $sessions->first();
         $sessionPaymentPaidByDate = $this->sessionPaymentPaidByDate;
+        $totalSessionCount = (int) ($injury->workout_sessions_count ?? $sessions->count());
+        $sessionsCapped = $totalSessionCount > \App\Domains\PatientPortal\Support\PortalCaseDetailLimits::MAX_SESSIONS;
     @endphp
 
     <div
         class="cd-page"
         x-data="{
             exercisesModalOpen: false,
-            viewingSessionId: null,
+            exercisesModalSubmitting: false,
             openExercisesModal(sessionId) {
-                this.viewingSessionId = Number(sessionId);
-                this.exercisesModalOpen = true;
+                if (this.exercisesModalSubmitting) {
+                    return;
+                }
+                this.exercisesModalSubmitting = true;
+                $wire.openSessionExercises(Number(sessionId))
+                    .then(() => {
+                        this.exercisesModalOpen = true;
+                    })
+                    .finally(() => {
+                        this.exercisesModalSubmitting = false;
+                    });
             },
             closeExercisesModal() {
                 this.exercisesModalOpen = false;
-                this.viewingSessionId = null;
+                $wire.closeSessionExercises();
             },
             openSignedDocument(documentId, download) {
                 $wire.exerciseDocumentUrl(Number(documentId), Boolean(download)).then((url) => {
@@ -68,8 +79,8 @@
 
         <section class="pt-treatment-summary" aria-label="Treatment activity">
             <div>
-                <span class="pt-treatment-summary__value">{{ $sessions->count() }}</span>
-                <span class="pt-treatment-summary__label">{{ \Illuminate\Support\Str::plural('Session', $sessions->count()) }} recorded</span>
+                <span class="pt-treatment-summary__value">{{ $totalSessionCount }}</span>
+                <span class="pt-treatment-summary__label">{{ \Illuminate\Support\Str::plural('Session', $totalSessionCount) }} recorded</span>
             </div>
             <div>
                 <span class="pt-treatment-summary__value pt-treatment-summary__value--date">{{ $latestSession?->session_date?->format('M j, Y') ?? 'No sessions yet' }}</span>
@@ -149,7 +160,13 @@
                 </svg>
                 Session history
                 </h2>
-                <span class="pt-section-hint">Newest first</span>
+                <span class="pt-section-hint">
+                    @if ($sessionsCapped)
+                        Newest {{ $sessions->count() }} of {{ $totalSessionCount }}
+                    @else
+                        Newest first
+                    @endif
+                </span>
             </div>
 
             @if ($sessions->isNotEmpty())
@@ -182,7 +199,7 @@
                                     };
                                 @endphp
                                 <tr wire:key="session-row-{{ $session->id }}">
-                                    <td><span aria-hidden="true" class="cd-session-dot {{ $dotClass }}"></span><span class="cd-session-number">Session {{ $sessions->count() - $loop->index }}</span>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
+                                    <td><span aria-hidden="true" class="cd-session-dot {{ $dotClass }}"></span><span class="cd-session-number">Session {{ (int) ($session->case_ordinal ?? ($totalSessionCount - $loop->index)) }}</span>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                                     <td>{{ $session->duration_minutes !== null ? $session->duration_minutes . ' min' : '—' }}</td>
                                     <td class="cd-cell-exercises">{{ $exerciseNames !== '' ? $exerciseNames : '—' }}</td>
                                     <td class="cd-cell-payment">
@@ -258,7 +275,7 @@
                         <article class="cd-session-card" wire:key="session-card-{{ $session->id }}">
                             <div class="cd-session-card__head">
                                 <div>
-                                    <span class="cd-session-card__label"><span aria-hidden="true" class="cd-session-dot {{ $dotClass }}"></span>Session {{ $sessions->count() - $loop->index }}{{ $loop->first ? ' · Latest' : '' }}</span>
+                                    <span class="cd-session-card__label"><span aria-hidden="true" class="cd-session-dot {{ $dotClass }}"></span>Session {{ (int) ($session->case_ordinal ?? ($totalSessionCount - $loop->index)) }}{{ $loop->first ? ' · Latest' : '' }}</span>
                                     <p class="cd-session-card__title">{{ $session->session_date?->format('M d, Y') ?? '—' }}</p>
                                 </div>
                                 <span @class([
@@ -324,7 +341,11 @@
                     @endforeach
                 </div>
             @else
-                <p class="cd-sessions-empty">No sessions recorded yet.</p>
+                <x-ui.empty-state
+                    title="No sessions yet"
+                    description="Sessions for this case will appear here once your therapist logs them."
+                    icon="calendar-days"
+                />
             @endif
         </section>
 
@@ -338,11 +359,19 @@
             modal-class="cd-exercises-modal"
         >
             <div class="cd-exercises-modal-body">
-                @forelse ($sessions as $session)
+                @php
+                    $session = $this->viewingExercisesSession;
+                @endphp
+                @if ($session === null)
+                    <x-ui.empty-state
+                        title="Select a session"
+                        description="Choose Exercises on a session row to load details."
+                        icon="calendar-days"
+                        size="compact"
+                    />
+                @else
                     <div
                         wire:key="session-exercises-panel-{{ $session->id }}"
-                        x-show="viewingSessionId === {{ (int) $session->id }}"
-                        x-cloak
                         class="cd-session-exercises-panel"
                     >
                         <p class="cd-session-exercises-date">
@@ -515,12 +544,15 @@
                                 @endif
                             </article>
                         @empty
-                            <p class="cd-session-exercises-empty">No exercises recorded for this session.</p>
+                            <x-ui.empty-state
+                                title="No exercises yet"
+                                description="No exercises recorded for this session."
+                                icon="heart"
+                                size="compact"
+                            />
                         @endforelse
                     </div>
-                @empty
-                    <p class="cd-session-exercises-empty">No sessions recorded yet.</p>
-                @endforelse
+                @endif
             </div>
 
             <div class="tm-footer">

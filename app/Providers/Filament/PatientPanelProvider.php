@@ -9,7 +9,7 @@ use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Core\Support\EncryptedId;
-use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
+use App\Domains\PatientPortal\Services\PatientReportViewService;
 use App\Http\Controllers\Exports\PatientExportController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
@@ -37,8 +37,8 @@ class PatientPanelProvider extends PanelProvider
             ->path('patient-dashboard')
             ->login(null)
             ->brandName('TheraLink · Patient Portal')
-            ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
+            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('50px')
             ->colors([
                 'primary' => '#1A6B9E',
@@ -75,7 +75,7 @@ class PatientPanelProvider extends PanelProvider
                 Route::get('/view/case/{injuryId}', function (string $injuryId) {
                     $decodedInjuryId = EncryptedId::decode($injuryId);
 
-                    $result = app(IPatientReportViewService::class)
+                    $result = app(PatientReportViewService::class)
                         ->getCaseReportForViewing($decodedInjuryId, (int) auth()->id());
 
                     return response($result['pdf']->output(), 200, [
@@ -87,7 +87,7 @@ class PatientPanelProvider extends PanelProvider
                 Route::get('/view/session/{sessionId}', function (string $sessionId) {
                     $decodedSessionId = EncryptedId::decode($sessionId);
 
-                    $result = app(IPatientReportViewService::class)
+                    $result = app(PatientReportViewService::class)
                         ->getSessionReportForViewing($decodedSessionId, (int) auth()->id());
 
                     return response($result['pdf']->output(), 200, [
@@ -146,6 +146,10 @@ class PatientPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => view('filament.shared.flag-searchable-select-scripts')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.notification-inbox-echo')->render(),
             );
     }
 }

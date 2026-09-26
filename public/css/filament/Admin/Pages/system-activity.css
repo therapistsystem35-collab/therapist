@@ -729,34 +729,6 @@
     border-bottom: 0;
 }
 
-.system-activity-page__empty {
-    display: grid;
-    justify-items: center;
-    gap: 0.75rem;
-    padding: 4rem 1.5rem;
-    color: var(--sa-ink-muted);
-    font-size: 0.875rem;
-    text-align: center;
-}
-
-.system-activity-page__empty p {
-    margin: 0;
-    max-width: 28rem;
-}
-
-.system-activity-page__empty > svg {
-    width: 3rem;
-    height: 3rem;
-    margin-bottom: 0.5rem;
-    color: var(--sa-blue);
-}
-
-.system-activity-page__empty-title {
-    color: var(--sa-ink);
-    font-size: 1rem;
-    font-weight: 600;
-}
-
 .system-activity-page__pagination {
     padding: 1rem 1.5rem;
     border-top: 1px solid var(--sa-border);

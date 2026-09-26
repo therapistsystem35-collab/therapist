@@ -17,11 +17,17 @@
     );
 
     $tag = $href ? 'a' : 'button';
+    $isExternal = $attributes->get('target') === '_blank';
 @endphp
 
 <{{ $tag }} data-sidebar="menu-sub-button" data-size="{{ $size }}"
     data-active="{{ $isActive ? 'true' : 'false' }}"
-    @if ($href) href="{{ $href }}" @else type="button" @endif
+    @if ($href)
+        href="{{ $href }}"
+        @if (! $isExternal && ! $attributes->has('wire:navigate')) wire:navigate @endif
+    @else
+        type="button"
+    @endif
     {{ $attributes->except('class')->merge(['class' => $classes]) }}>
     {{ $slot }}
 </{{ $tag }}>

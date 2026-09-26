@@ -179,12 +179,24 @@
                 @break
 
             @case(TemplateFieldType::Scale)
+                @php
+                    $scaleMin = (int) ($scaleConfig['min'] ?? 0);
+                    $scaleMax = (int) ($scaleConfig['max'] ?? 10);
+                    $scaleStep = max(1, (int) ($scaleConfig['step'] ?? 1));
+                    if ($scaleMax < $scaleMin) {
+                        $scaleMax = $scaleMin;
+                    }
+                    $scaleLevels = [];
+                    for ($level = $scaleMin; $level <= $scaleMax && count($scaleLevels) < 24; $level += $scaleStep) {
+                        $scaleLevels[] = $level;
+                    }
+                @endphp
                 <div class="tpl-fillout-scale-labels">
-                    <span>{{ $scaleConfig['min'] ?? 0 }}</span>
-                    <span>{{ $scaleConfig['max'] ?? 10 }}</span>
+                    <span>{{ $scaleMin }}</span>
+                    <span>{{ $scaleMax }}</span>
                 </div>
                 <div class="tpl-fillout-scale-grid">
-                    @for ($level = ($scaleConfig['min'] ?? 0); $level <= ($scaleConfig['max'] ?? 10); $level += ($scaleConfig['step'] ?? 1))
+                    @foreach ($scaleLevels as $level)
                         @if ($isFillMode)
                             <button
                                 type="button"
@@ -195,7 +207,7 @@
                         @else
                             <button type="button" class="tpl-fillout-scale-btn @if((string) ($selectedScale ?? '') === (string) $level) is-selected @endif" disabled>{{ $level }}</button>
                         @endif
-                    @endfor
+                    @endforeach
                 </div>
                 @if ($isPreviewMode && $stringValue === '')
                     <div class="tpl-fillout-preview tpl-fillout-preview--subtle">No answer yet</div>

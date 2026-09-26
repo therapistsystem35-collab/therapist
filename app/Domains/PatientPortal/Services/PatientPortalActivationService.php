@@ -6,16 +6,17 @@ namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
 
 final class PatientPortalActivationService
 {
     public function __construct(
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
+        private readonly UserAccountStatusService $userAccountStatus,
     ) {}
 
     public function buildContext(Patient $patient): PatientPortalActivationContextData
@@ -38,7 +39,7 @@ final class PatientPortalActivationService
 
         $activationTarget = $this->activationService->resolveActivationTargetUser($patientUser);
 
-        if ($activationTarget->wasProvisionedWithAdminPassword()) {
+        if ($this->userAccountStatus->wasProvisionedWithAdminPassword($activationTarget)) {
             return new PatientPortalActivationContextData(
                 showSection: false,
                 patientDisplayName: $displayName !== '' ? $displayName : 'Patient',
@@ -60,7 +61,7 @@ final class PatientPortalActivationService
                 recipientLabel: 'Patient',
                 usesGuardianPhone: false,
                 lastSentAtIso: $lastSent?->toIso8601String(),
-                hasPriorSend: $patientUser->hasPendingActivationToken() || $lastSent !== null,
+                hasPriorSend: $this->userAccountStatus->hasPendingActivationToken($patientUser) || $lastSent !== null,
             );
         }
 
@@ -76,7 +77,7 @@ final class PatientPortalActivationService
             ->first();
         $guardianUser = $guardianLink?->guardianUser;
         $guardianName = $guardianUser !== null
-            ? trim($guardianUser->fullName())
+            ? trim($guardianUser?->fullName() ?? '')
             : '';
 
         return new PatientPortalActivationContextData(
@@ -86,7 +87,7 @@ final class PatientPortalActivationService
             recipientLabel: $usesGuardianPhone ? 'Guardian' : 'Patient',
             usesGuardianPhone: $usesGuardianPhone,
             lastSentAtIso: $lastSent?->toIso8601String(),
-            hasPriorSend: $activationTarget->hasPendingActivationToken() || $lastSent !== null,
+            hasPriorSend: $this->userAccountStatus->hasPendingActivationToken($activationTarget) || $lastSent !== null,
             guardianName: $guardianName !== '' ? $guardianName : null,
             guardianRelationship: $guardianLink?->relationship,
             guardianPhone: $guardianUser?->phone,
@@ -95,16 +96,7 @@ final class PatientPortalActivationService
 
     public function hasCompletedActivation(User $patientUser): bool
     {
-        $targetUser = $this->activationService->resolveActivationTargetUser($patientUser);
-
-        if ($targetUser->hasClaimedAccount()) {
-            return true;
-        }
-
-        return AccountActivationToken::query()
-            ->where('user_id', $targetUser->id)
-            ->whereNotNull('consumed_at')
-            ->exists();
+        return $this->activationService->hasCompletedActivation($patientUser);
     }
 
     /**
@@ -116,7 +108,7 @@ final class PatientPortalActivationService
             return PortalAccessBadge::Active;
         }
 
-        if ($patientUser->wasProvisionedWithAdminPassword()) {
+        if ($this->userAccountStatus->wasProvisionedWithAdminPassword($patientUser)) {
             return PortalAccessBadge::AwaitingFirstLogin;
         }
 
@@ -129,7 +121,7 @@ final class PatientPortalActivationService
 
         $lastSent = $this->activationService->lastActivationSentAt($patientUser);
 
-        if ($patientUser->hasPendingActivationToken() || $lastSent !== null) {
+        if ($this->userAccountStatus->hasPendingActivationToken($patientUser) || $lastSent !== null) {
             return PortalAccessBadge::ActivationPending;
         }
 

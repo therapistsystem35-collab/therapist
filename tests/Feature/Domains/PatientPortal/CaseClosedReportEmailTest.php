@@ -2,20 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Injuries\Actions\CloseCaseAction;
-use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\PatientPortal\Jobs\SendPatientCaseReportEmailJob;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailables\Attachment;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -56,7 +58,7 @@ function caseReportEmailFixture(
 
 function updateCaseReportEmailStatus(Injury $injury, string $status, ?string $endDate): Injury
 {
-    return app(UpdateCaseAction::class)->execute($injury, new UpdateCaseData(
+    return app(InjuryService::class)->updateCase($injury, new UpdateCaseData(
         title: $injury->title,
         diagnose: $injury->diagnose,
         injuryType: $injury->injury_type,
@@ -160,11 +162,24 @@ it('defers an unapproved close and sends automatically after approval', function
             ->where('new_values->reason', 'not_approved')
             ->exists())->toBeTrue();
 
-    app(IPatientPortalService::class)->approveReportsAccess(
+    app(PatientPortalService::class)->approveReportsAccess(
         (int) $fixture['patient']->id,
         (int) $fixture['patient_user']->id,
     );
 
     Mail::assertSentCount(1);
     expect($fixture['injury']->fresh()->report_emailed_at)->not->toBeNull();
+});
+
+it('dispatches CaseClosedWithReport on first close with a report', function (): void {
+    Event::fake([CaseClosedWithReport::class]);
+
+    $fixture = caseReportEmailFixture(PatientReportsAccessStatus::Approved, 'patient@example.test');
+
+    app(CloseCaseAction::class)->execute($fixture['injury']);
+
+    Event::assertDispatched(CaseClosedWithReport::class, function (CaseClosedWithReport $event) use ($fixture): bool {
+        return $event->injuryId === (int) $fixture['injury']->id
+            && $event->trigger === 'first_close';
+    });
 });

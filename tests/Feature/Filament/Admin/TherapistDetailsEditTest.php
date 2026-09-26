@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
@@ -23,8 +24,7 @@ it('preloads the edit form data from the user and profile', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
         ->assertSet('editData.first_name', 'Carrie')
         ->assertSet('editData.last_name', 'Wisoky')
         ->assertSet('editData.email', 'carrie@example.test')
@@ -55,8 +55,7 @@ it('routes edited attributes to the users and therapist_profiles tables', functi
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
         ->set('editData.first_name', 'New')
         ->set('editData.middle_name', '')
         ->set('editData.last_name', 'Therapist')
@@ -78,10 +77,12 @@ it('routes edited attributes to the users and therapist_profiles tables', functi
         ->test(TherapistDetails::class)
         ->assertSet('therapistName', 'New Therapist')
         ->assertSet('therapistEmail', 'new@example.test')
-        ->assertSet('phone', '+19998887777')
         ->assertSet('therapistAvatarInitials', 'NT')
         ->assertSee('New Therapist')
-        ->assertSee('new@example.test')
+        ->assertSee('new@example.test');
+
+    Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
+        ->assertSet('phone', '+19998887777')
         ->assertSee('+19998887777');
 
     // users table
@@ -113,8 +114,7 @@ it('persists changes pushed straight from the form payload', function (): void {
 
     // Simulate the browser: editData still holds the loaded values, the new values
     // arrive only through the explicit payload (as the form sends them).
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
         ->call('updateTherapistData', [
             'therapist_id' => (string) $profile->id,
             'first_name' => 'After',

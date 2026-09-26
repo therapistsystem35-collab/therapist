@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Contact\Actions\SubmitContactFormAction;
-use App\Domains\Contact\DTOs\ContactSubmissionData;
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Support\ContactPageData;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionService;
+use App\Domains\PublicIntake\Submissions\Support\ContactPageData;
 use App\Http\Requests\PublicSite\ContactSubmissionRequest;
 use App\Support\Localization\PublicLocale;
 use App\Support\Localization\PublicTranslator;
@@ -41,14 +41,14 @@ final class ContactController extends Controller
 
     public function store(
         ContactSubmissionRequest $request,
-        SubmitContactFormAction $submitContactForm,
+        ContactSubmissionService $contactSubmissionService,
     ): RedirectResponse {
         $validated = $request->validated();
         $userAgent = $request->userAgent();
         $locale = PublicLocale::normalize((string) $request->route('locale'));
 
         try {
-            $submitContactForm->execute(new ContactSubmissionData(
+            $contactSubmissionService->submit(new ContactSubmissionData(
                 name: $validated['name'],
                 email: $validated['email'],
                 phone: $validated['phone'] ?? null,

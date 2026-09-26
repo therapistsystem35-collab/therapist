@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -50,7 +50,7 @@ it('groups transaction series by day bucket using allow-listed expressions', fun
         'transaction_date' => '2026-06-11',
     ]);
 
-    $series = app(ITransactionRepository::class)->seriesForRange(
+    $series = app(TransactionRepository::class)->seriesForRange(
         $user->id,
         Carbon::parse('2026-06-10'),
         Carbon::parse('2026-06-11'),
@@ -91,7 +91,7 @@ it('groups transaction series by month bucket using allow-listed expressions', f
         'transaction_date' => '2026-02-10',
     ]);
 
-    $series = app(ITransactionRepository::class)->seriesForRange(
+    $series = app(TransactionRepository::class)->seriesForRange(
         $user->id,
         Carbon::parse('2026-01-01'),
         Carbon::parse('2026-02-28'),

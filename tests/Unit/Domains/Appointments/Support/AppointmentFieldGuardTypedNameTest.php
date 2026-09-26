@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
@@ -25,7 +25,7 @@ it('resolves a typed guest name to the single owned patient with that full name'
     $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
         $therapistUser->id,
         'hsen najdi',
-        app(IPatientRepository::class),
+        app(PhysioPatientListRepository::class),
     );
 
     expect($resolution->isGuest)->toBeFalse()
@@ -52,7 +52,7 @@ it('marks a typed guest name ambiguous when two owned patients share it', functi
     $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
         $therapistUser->id,
         'Sam Lee',
-        app(IPatientRepository::class),
+        app(PhysioPatientListRepository::class),
     );
 
     expect($resolution->isAmbiguous)->toBeTrue()
@@ -67,7 +67,7 @@ it('keeps a typed guest name as walk-in when no owned patient matches', function
     $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
         $therapistUser->id,
         'Walk-In Sam',
-        app(IPatientRepository::class),
+        app(PhysioPatientListRepository::class),
     );
 
     expect($resolution->isGuest)->toBeTrue()

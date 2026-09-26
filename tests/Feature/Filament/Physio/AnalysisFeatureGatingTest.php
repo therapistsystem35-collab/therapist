@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
+use App\Domains\Exports\Enums\TherapistExportStatus;
+use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
+use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Filament\Physio\Pages\Analysis;
-use App\Domains\Exports\Enums\TherapistExportStatus;
-use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
-use App\Domains\Exports\Models\PhysioExportRequest;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -75,22 +75,30 @@ it('does not serialize locked analytics datasets for Starter therapists, even af
     $this->actingAs($user);
 
     $component = Livewire::test(Analysis::class)
-        ->assertSet('peakHours', null)
-        ->assertSet('busiestDays', null)
-        ->assertSet('casesOpenedVsClosed', null)
+        ->assertSet('metricAccess.session_peak_hours', false)
+        ->assertSet('metricAccess.session_busiest_days', false)
+        ->assertSet('metricAccess.case_opened_closed', false)
+        ->assertSet('metricAccess.inactive_patients_list', false)
         ->assertSet('inactivePatients', null);
 
+    $payload = $component->get('chartPayload');
+
     expect($component->get('statCards'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('appointmentStatus'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('bodyAreas'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('caseSeverity'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty();
+        ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty()
+        ->and($payload['locked']['peakHours'] ?? null)->toBeTrue()
+        ->and($payload['locked']['busiestDays'] ?? null)->toBeTrue()
+        ->and($payload['locked']['casesOpenedVsClosed'] ?? null)->toBeTrue()
+        ->and($payload['locked']['appointmentStatus'] ?? null)->toBeFalse()
+        ->and($payload['locked']['bodyAreas'] ?? null)->toBeFalse()
+        ->and($payload['locked']['caseSeverity'] ?? null)->toBeFalse()
+        ->and($payload['appointmentStatus']['has_data'] ?? null)->not->toBeNull()
+        ->and($payload['bodyAreas']['has_data'] ?? null)->not->toBeNull()
+        ->and($payload['caseSeverity']['has_data'] ?? null)->not->toBeNull();
 
     $component
         ->call('loadAnalytics')
-        ->assertSet('peakHours', null)
-        ->assertSet('busiestDays', null)
-        ->assertSet('casesOpenedVsClosed', null)
+        ->assertSet('metricAccess.session_peak_hours', false)
+        ->assertSet('metricAccess.case_opened_closed', false)
         ->assertSet('inactivePatients', null);
 });
 
@@ -115,14 +123,14 @@ it('renders all nine analytics widgets without locked states on the basic plan',
         ->and($html)->not->toContain('No-show rate');
 });
 
-it('populates all nine analytics properties for Basic therapists and warms newly available metric caches', function (): void {
+it('populates summary props and the deferred chart pack for Basic therapists and warms newly available metric caches', function (): void {
     Carbon::setTestNow('2026-06-16 12:00:00');
 
     [$user, $plan] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::starterFeatures());
     $this->actingAs($user);
 
     Livewire::test(Analysis::class)
-        ->assertSet('peakHours', null);
+        ->assertSet('metricAccess.session_peak_hours', false);
 
     expect(Cache::has(analysisFeatureGatingMetricCacheKey($user, 'peak-hours')))->toBeFalse();
 
@@ -137,23 +145,45 @@ it('populates all nine analytics properties for Basic therapists and warms newly
 
     $component = Livewire::test(Analysis::class);
 
+    expect($component->get('statCards'))->toBeArray()->not->toBeEmpty()
+        ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty()
+        ->and($component->get('inactivePatients'))->toBeArray()->not->toBeEmpty()
+        ->and($component->get('chartsLoaded'))->toBeTrue();
+
+    $payload = $component->get('chartPayload');
     foreach ([
-        'statCards',
         'appointmentStatus',
         'casesOpenedVsClosed',
         'peakHours',
         'bodyAreas',
         'caseSeverity',
-        'caseCompletionRate',
         'busiestDays',
-        'inactivePatients',
-    ] as $property) {
-        expect($component->get($property))->toBeArray()->not->toBeEmpty();
+        'bookedVsCompleted',
+    ] as $key) {
+        expect($payload[$key] ?? null)->toBeArray()->not->toBeEmpty();
+        expect($payload['locked'][$key] ?? false)->toBeFalse();
     }
 
     expect(Cache::has(analysisFeatureGatingMetricCacheKey($user, 'peak-hours')))->toBeTrue();
 
     Carbon::setTestNow();
+});
+
+it('keeps chart series in a single chartPayload bag instead of per-chart Livewire props', function (): void {
+    [$user] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(Analysis::class)
+        ->assertSuccessful()
+        ->assertSet('chartsLoaded', true);
+
+    expect($component->get('chartPayload'))->toBeArray()
+        ->and($component->get('chartPayload')['bookedVsCompleted'] ?? null)->toBeArray()
+        ->and(property_exists($component->instance(), 'peakHours'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'busiestDays'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'appointmentStatus'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'bookedVsCompleted'))->toBeFalse();
 });
 
 it('disables analytics export buttons in the header for starter-plan therapists', function (): void {

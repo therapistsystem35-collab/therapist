@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Models\User;
 
 /**
@@ -45,7 +45,7 @@ it('does not overwrite users.email when an email is already set', function (): v
 
     $patient = Patient::factory()->create(['user_id' => $user->id]);
 
-    app(IPatientService::class)->updateProfileDetails(
+    app(PatientService::class)->updateProfileDetails(
         $patient,
         buildEmailDto($patient, 'attacker@example.com'),
     );
@@ -59,7 +59,7 @@ it('writes the email when users.email is currently null', function (): void {
 
     expect($user->fresh()->email)->toBeNull();
 
-    app(IPatientService::class)->updateProfileDetails(
+    app(PatientService::class)->updateProfileDetails(
         $patient,
         buildEmailDto($patient, 'new@example.com'),
     );
@@ -71,14 +71,14 @@ it('leaves users.email null when a blank email is passed and email was null', fu
     $user = User::factory()->patient()->create();
     $patient = Patient::factory()->create(['user_id' => $user->id]);
 
-    app(IPatientService::class)->updateProfileDetails(
+    app(PatientService::class)->updateProfileDetails(
         $patient,
         buildEmailDto($patient, null),
     );
 
     expect($user->fresh()->email)->toBeNull();
 
-    app(IPatientService::class)->updateProfileDetails(
+    app(PatientService::class)->updateProfileDetails(
         $patient,
         buildEmailDto($patient, '   '),
     );
@@ -93,7 +93,7 @@ it('silently skips the write when the candidate email is already used by another
     $user = User::factory()->patient()->create();
     $patient = Patient::factory()->create(['user_id' => $user->id]);
 
-    app(IPatientService::class)->updateProfileDetails(
+    app(PatientService::class)->updateProfileDetails(
         $patient,
         buildEmailDto($patient, 'taken@example.com'),
     );
@@ -108,7 +108,7 @@ it('updateProfileDetails does not regress identity fields when handling email', 
 
     $originalFirstName = $user->first_name;
 
-    app(IPatientService::class)->updateProfileDetails(
+    app(PatientService::class)->updateProfileDetails(
         $patient,
         buildEmailDto($patient, 'new@example.com'),
     );

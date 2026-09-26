@@ -9,10 +9,9 @@ declare(strict_types=1);
  *   php scripts/regenerate-favicons.php              # derivatives only (default)
  *   php scripts/regenerate-favicons.php --full       # also rewrite a lean favicon.ico (legacy)
  */
-
 $root = dirname(__DIR__);
-$canonicalIco = $root . '/public/favicon.ico';
-$outputDir = $root . '/public';
+$canonicalIco = $root.'/public/favicon.ico';
+$outputDir = $root.'/public';
 $derivativesOnly = ! in_array('--full', $argv ?? [], true);
 
 if (! extension_loaded('gd')) {
@@ -221,7 +220,7 @@ function buildIco(array $pngBySize): string
         $offset += $bytes;
     }
 
-    return $header . $entries . $data;
+    return $header.$entries.$data;
 }
 
 function writeFile(string $path, string $contents): void
@@ -237,11 +236,11 @@ try {
     }
 
     $frames = inspectIco($canonicalIco);
-    echo 'Canonical ICO frames: ' . implode(', ', array_map(
+    echo 'Canonical ICO frames: '.implode(', ', array_map(
         fn (int $i, int $s): string => "{$s}px",
         array_keys($frames),
         array_values($frames),
-    )) . PHP_EOL;
+    )).PHP_EOL;
 
     $source = loadSquareSourceFromIco($canonicalIco);
     $derivativeSizes = [32, 180];
@@ -254,15 +253,15 @@ try {
     }
     imagedestroy($source);
 
-    writeFile($outputDir . '/favicon-32x32.png', $pngBySize[32]);
-    writeFile($outputDir . '/apple-touch-icon.png', $pngBySize[180]);
+    writeFile($outputDir.'/favicon-32x32.png', $pngBySize[32]);
+    writeFile($outputDir.'/apple-touch-icon.png', $pngBySize[180]);
 
     echo "Wrote derivatives:\n";
     foreach (['favicon-32x32.png', 'apple-touch-icon.png'] as $file) {
-        $path = $outputDir . '/' . $file;
+        $path = $outputDir.'/'.$file;
         $info = getimagesize($path);
         $dims = is_array($info) ? "{$info[0]}x{$info[1]}" : 'unknown';
-        echo "  {$file}: {$dims}, " . filesize($path) . " bytes, md5=" . md5_file($path) . PHP_EOL;
+        echo "  {$file}: {$dims}, ".filesize($path).' bytes, md5='.md5_file($path).PHP_EOL;
     }
 
     if (! $derivativesOnly) {
@@ -277,17 +276,17 @@ try {
         }
         imagedestroy($source);
 
-        writeFile($outputDir . '/favicon.ico', buildIco($icoPngBySize));
-        echo "Rewrote lean favicon.ico (" . filesize($outputDir . '/favicon.ico') . " bytes).\n";
+        writeFile($outputDir.'/favicon.ico', buildIco($icoPngBySize));
+        echo 'Rewrote lean favicon.ico ('.filesize($outputDir.'/favicon.ico')." bytes).\n";
     } else {
         echo "Skipped favicon.ico rewrite (derivatives-only mode).\n";
     }
 
-    if (is_file($outputDir . '/favicon.svg')) {
-        unlink($outputDir . '/favicon.svg');
+    if (is_file($outputDir.'/favicon.svg')) {
+        unlink($outputDir.'/favicon.svg');
         echo "Removed stale public/favicon.svg (no clean vector source).\n";
     }
 } catch (Throwable $e) {
-    fwrite(STDERR, $e->getMessage() . PHP_EOL);
+    fwrite(STDERR, $e->getMessage().PHP_EOL);
     exit(1);
 }

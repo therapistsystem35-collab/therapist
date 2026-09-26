@@ -2,32 +2,26 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\DeleteSubscriptionPlanAction;
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\DTO\DeleteSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('binds the repository interface to the eloquent implementation', function () {
-    expect(app(ISubscriptionPlanRepository::class))
+    expect(app(SubscriptionPlanRepository::class))
         ->toBeInstanceOf(SubscriptionPlanRepository::class);
 });
 
 it('binds the service interface to the concrete service', function () {
-    expect(app(ISubscriptionPlanService::class))
+    expect(app(SubscriptionPlanService::class))
         ->toBeInstanceOf(SubscriptionPlanService::class);
 });
 
@@ -43,7 +37,7 @@ it('creates a plan with all attributes through the action pipeline', function ()
         has12Month: true,
     );
 
-    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+    $plan = app(SubscriptionPlanService::class)->createPlan($dto);
 
     expect($plan)
         ->toBeInstanceOf(SubscriptionPlan::class)
@@ -72,7 +66,7 @@ it('writes an audit log row when a subscription plan is created', function () {
         durationDays: 3,
     );
 
-    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+    $plan = app(SubscriptionPlanService::class)->createPlan($dto);
 
     $log = AuditLog::query()
         ->where('entity_type', SubscriptionPlan::class)
@@ -106,7 +100,7 @@ it('updates an existing plan in place', function () {
         has12Month: true,
     );
 
-    $updated = app(UpdateSubscriptionPlanAction::class)->execute($existing->id, $dto);
+    $updated = app(SubscriptionPlanService::class)->updatePlan($existing->id, $dto);
 
     expect($updated->id)->toBe($existing->id)
         ->and($updated->name)->toBe('Starter Plus')
@@ -133,7 +127,7 @@ it('writes an audit log row when a subscription plan is updated', function () {
         'is_free_trial' => true,
     ]);
 
-    app(UpdateSubscriptionPlanAction::class)->execute($existing->id, new UpdateSubscriptionPlanDTO(
+    app(SubscriptionPlanService::class)->updatePlan($existing->id, new UpdateSubscriptionPlanDTO(
         name: 'Audit After',
         price: 11.0,
         maxPatients: 15,
@@ -176,7 +170,7 @@ it('throws when updating a non-existent plan', function () {
         has12Month: false,
     );
 
-    app(UpdateSubscriptionPlanAction::class)->execute(99_999, $dto);
+    app(SubscriptionPlanService::class)->updatePlan(99_999, $dto);
 })->throws(ModelNotFoundException::class);
 
 it('lists all plans ordered by name then id', function () {
@@ -184,7 +178,7 @@ it('lists all plans ordered by name then id', function () {
     $alpha = SubscriptionPlan::factory()->create(['name' => 'Alpha']);
     $gamma = SubscriptionPlan::factory()->create(['name' => 'Gamma']);
 
-    $listed = app(ISubscriptionPlanRepository::class)->listAll(null);
+    $listed = app(SubscriptionPlanRepository::class)->listAll(null);
 
     expect($listed)->toHaveCount(3)
         ->and($listed->pluck('id')->all())->toBe([
@@ -198,9 +192,9 @@ it('filters listAll by is_active when given a boolean', function () {
     SubscriptionPlan::factory()->create(['is_active' => true]);
     SubscriptionPlan::factory()->inactive()->create();
 
-    expect(app(ISubscriptionPlanRepository::class)->listAll(true))->toHaveCount(1)
-        ->and(app(ISubscriptionPlanRepository::class)->listAll(false))->toHaveCount(1)
-        ->and(app(ISubscriptionPlanRepository::class)->listAll(null))->toHaveCount(2);
+    expect(app(SubscriptionPlanRepository::class)->listAll(true))->toHaveCount(1)
+        ->and(app(SubscriptionPlanRepository::class)->listAll(false))->toHaveCount(1)
+        ->and(app(SubscriptionPlanRepository::class)->listAll(null))->toHaveCount(2);
 });
 
 it('filters listFiltered by billing period at the query level', function () {
@@ -215,7 +209,7 @@ it('filters listFiltered by billing period at the query level', function () {
         'has_12_month' => true,
     ]);
 
-    $repository = app(ISubscriptionPlanRepository::class);
+    $repository = app(SubscriptionPlanRepository::class);
 
     expect($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1)))
         ->toHaveCount(1)
@@ -226,7 +220,7 @@ it('filters listFiltered by billing period at the query level', function () {
 it('reports existsByName accurately', function () {
     SubscriptionPlan::factory()->create(['name' => 'Pro']);
 
-    $repo = app(ISubscriptionPlanRepository::class);
+    $repo = app(SubscriptionPlanRepository::class);
 
     expect($repo->existsByName('Pro'))->toBeTrue()
         ->and($repo->existsByName('does-not-exist'))->toBeFalse();
@@ -235,7 +229,7 @@ it('reports existsByName accurately', function () {
 it('deletes a plan when no subscriptions reference it', function () {
     $plan = SubscriptionPlan::factory()->create(['name' => 'Audit Delete Target']);
 
-    app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
+    app(SubscriptionPlanService::class)->deletePlan((int) $plan->id);
 
     $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
 
@@ -269,7 +263,7 @@ it('deletes all related discounts before removing the plan', function () {
         'is_active' => false,
     ]);
 
-    app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));
+    app(SubscriptionPlanService::class)->deletePlan((int) $plan->id);
 
     $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
     expect(DiscountSubscriptionPlan::query()->where('subscription_plan_id', $plan->id)->count())->toBe(0);
@@ -286,7 +280,7 @@ it('refuses to delete a plan that still has subscriptions and writes no delete a
 
     $before = AuditLog::query()->count();
 
-    expect(fn () => app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id)))
+    expect(fn () => app(SubscriptionPlanService::class)->deletePlan((int) $plan->id))
         ->toThrow(SubscriptionPlanCannotBeDeleted::class);
 
     expect(AuditLog::query()->count())->toBe($before);

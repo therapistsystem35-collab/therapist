@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
-use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Appointments;
+use App\Filament\Physio\Livewire\AppointmentBookingModal;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Carbon\Carbon;
 use Livewire\Livewire;
@@ -150,7 +150,7 @@ describe('Batch 4 - AppointmentFieldGuard domain guards', function (): void {
             ->toThrow(InvalidAppointmentDataException::class, '150 characters');
     });
 
-    it('rejects duration 999 via RescheduleAppointmentAction', function (): void {
+    it('rejects duration 999 via AppointmentService::update', function (): void {
         [, $therapist] = batch4MakeTherapist();
         $patient = batch4MakePatient($therapist);
 
@@ -175,7 +175,7 @@ describe('Batch 4 - AppointmentFieldGuard domain guards', function (): void {
             locationType: AppointmentLocationType::Clinic,
         );
 
-        expect(fn () => app(RescheduleAppointmentAction::class)->execute($dto, $therapist->user_id))
+        expect(fn () => app(AppointmentService::class)->update($dto, $therapist->user_id))
             ->toThrow(InvalidAppointmentDataException::class, 'Duration must be between');
     });
 });
@@ -193,7 +193,7 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
         [$user] = batch4MakeTherapist();
         $this->actingAs($user);
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideover')
             ->set('newPatient', '  ')
             ->set('newDate', '2026-06-10')
@@ -205,7 +205,7 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
         [$user] = batch4MakeTherapist();
         $this->actingAs($user);
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideover')
             ->set('newPatient', str_repeat('A', 151))
             ->set('newDate', '2026-06-10')
@@ -239,7 +239,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
             },
         );
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideover')
             ->set('selectedPatientId', $patient->id)
             ->set('newDate', '2026-05-20')
@@ -255,7 +255,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
 
         $this->mock(
             CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($therapist, $patient): void {
+            function (MockInterface $mock) use ($patient): void {
                 $mock->shouldReceive('execute')
                     ->once()
                     ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id
@@ -263,7 +263,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
             },
         );
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openSlideoverForDate', '2026-05-20')
             ->set('selectedPatientId', $patient->id)
             ->call('saveAppointment')
@@ -287,7 +287,7 @@ describe('Batch 4 - create with past dates allowed', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(Appointments::class)
+        Livewire::test(AppointmentBookingModal::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
             ->set('newDate', '2026-05-20')
             ->call('saveAppointment')
@@ -345,7 +345,7 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
 
         $this->mock(
             CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($user, $patient): void {
+            function (MockInterface $mock) use ($patient): void {
                 $mock->shouldReceive('execute')
                     ->once()
                     ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id

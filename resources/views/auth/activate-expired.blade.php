@@ -23,11 +23,11 @@
                 <p class="login-card__tagline">Activation link expired</p>
             </header>
 
-            <p class="login-card__context" style="text-align: center; margin-bottom: 1.5rem;">
+            <p class="login-card__context text-center mb-6">
                 This link has expired. Ask your therapist or administrator to resend a new activation link.
             </p>
 
-            <a href="{{ url('/login') }}" class="login-btn" style="display: block; text-align: center; text-decoration: none;">
+            <a href="{{ url('/login') }}" class="login-btn block text-center no-underline">
                 Back to login
             </a>
         </div>

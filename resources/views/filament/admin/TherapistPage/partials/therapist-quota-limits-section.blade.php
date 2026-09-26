@@ -24,14 +24,13 @@
     </div>
 
     <div
-        class="therapist-details__quota-summary"
-        style="display:flex; gap:32px; margin-bottom:20px; padding:16px 0; border-bottom:1px solid #f3f4f6;"
+        class="therapist-details__quota-summary flex flex-wrap gap-8 mb-5 py-4 border-b border-gray-100 dark:border-white/10"
     >
         <div>
             <p class="tsd-stat-label">Patient limit</p>
             <p class="tsd-stat-value">{{ $patientLimitBreakdown }}</p>
             @if ($extraPatients > 0 && ! $planMaxPatientsUnlimited && $planMaxPatients !== null)
-                <p class="therapist-details__subscription-actions-hint" style="margin-top:4px;">
+                <p class="therapist-details__subscription-actions-hint mt-1">
                     Plan {{ number_format($planMaxPatients) }} + extra {{ number_format($extraPatients) }}
                     @if ($maxPatients !== null)
                         = {{ number_format($maxPatients) }} total

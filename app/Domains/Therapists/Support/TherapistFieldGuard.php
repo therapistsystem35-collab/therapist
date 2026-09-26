@@ -8,7 +8,7 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\CarbonImmutable;
 

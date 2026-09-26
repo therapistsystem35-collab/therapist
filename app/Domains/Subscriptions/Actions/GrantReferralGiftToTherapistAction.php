@@ -4,26 +4,27 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Actions;
 
-use App\Domains\Notifications\DTOs\CreateNotificationData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Support\ReferralGiftSupport;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 
 final class GrantReferralGiftToTherapistAction
 {
     public function __construct(
-        private readonly AssignManualDaysToTherapistAction $assignManualDaysAction,
-        private readonly INotificationRepository $notificationRepository,
-        private readonly ITherapistRepository $therapistRepository,
+        private readonly TherapistSubscriptionAssignmentService $assignManualDaysAction,
+        private readonly NotificationService $notificationService,
+        private readonly TherapistRepository $therapistRepository,
     ) {}
 
     public function execute(GrantReferralGiftData $data): Subscription
     {
-        $subscription = $this->assignManualDaysAction->execute(new AssignManualDaysSubscriptionData(
+        $subscription = $this->assignManualDaysAction->assignManualDays(new AssignManualDaysSubscriptionData(
             therapistProfileId: $data->therapistProfileId,
             therapistUserId: $data->therapistUserId,
             days: ReferralGiftSupport::giftDays(),
@@ -37,7 +38,7 @@ final class GrantReferralGiftToTherapistAction
             'referral_gift_popup_acknowledged_at' => null,
         ]);
 
-        $this->notificationRepository->create(new CreateNotificationData(
+        $this->notificationService->create(new CreateNotificationData(
             type: SystemNotificationType::REFERRAL_GIFT_GRANTED,
             toUserId: $data->therapistUserId,
             fromUserId: $data->adminUserId,

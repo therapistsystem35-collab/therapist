@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Models\ExerciseImage;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Psr\Log\LoggerInterface;
 
 it('deletes an unreferenced exercise document object', function (): void {
     Storage::fake('r2');
@@ -53,6 +52,14 @@ it('deletes an unreferenced exercise document object', function (): void {
     Cache::put("therapist:{$therapist->id}:storage_used_bytes", 17, 60);
     Cache::put('admin:storage:stats', ['total_used_bytes' => 17], 60);
     Cache::put('admin:storage:therapists_usage', collect([]), 60);
+    Cache::put(AdminExerciseLibraryStatsCache::KEY, [
+        'total' => 1,
+        'active' => 1,
+        'inactive' => 0,
+        'default_library' => 0,
+        'with_images' => 0,
+        'without_images' => 1,
+    ], 60);
 
     app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
         documentId: (int) $document->id,
@@ -64,7 +71,8 @@ it('deletes an unreferenced exercise document object', function (): void {
         ->and((int) DB::table('therapist_profiles')->where('id', $therapist->id)->value('storage_used_bytes'))->toBe(0)
         ->and(Cache::has("therapist:{$therapist->id}:storage_used_bytes"))->toBeFalse()
         ->and(Cache::has('admin:storage:stats'))->toBeFalse()
-        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse();
+        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse()
+        ->and(Cache::has(AdminExerciseLibraryStatsCache::KEY))->toBeFalse();
     Storage::disk('r2')->assertMissing($path);
 });
 
@@ -166,14 +174,15 @@ it('finalizes storage accounting when R2 deletion fails', function (): void {
     $disk->shouldReceive('delete')->once()->with($path)->andThrow(new RuntimeException('R2 delete failed'));
     Storage::shouldReceive('disk')->once()->with('r2')->andReturn($disk);
 
-    $logger = Mockery::mock(LoggerInterface::class);
-    $logger->shouldReceive('error')->once()->with('storage.r2_delete_failed', Mockery::type('array'));
-    Log::shouldReceive('channel')->once()->with('logbull')->andReturn($logger);
+    $logs = listenForLogEntries();
 
     app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
         documentId: (int) $document->id,
         deletedBy: (int) $therapist->user_id,
     ));
+
+    assertLogged($logs, 'storage.r2_delete_failed', 'error');
+    assertSystemErrorRecorded('storage.r2_delete_failed');
 
     expect(ExerciseDocument::query()->find($document->id))->toBeNull()
         ->and(FileUsage::query()->where('source_type', 'exercise_document')->where('source_id', $document->id)->exists())->toBeFalse()

@@ -3,9 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
-use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -25,7 +24,7 @@ it('caches file_usage totals for 60 seconds', function (): void {
         'file_path' => 'patients/1/a.pdf',
     ]);
 
-    $service = app(IStorageService::class);
+    $service = app(StorageService::class);
     $cacheKey = "therapist:{$therapist->id}:storage_used_bytes";
 
     expect(Cache::has($cacheKey))->toBeFalse();
@@ -64,7 +63,7 @@ it('returns fresh file_usage total after cache is invalidated', function (): voi
         'file_path' => 'patients/1/a.pdf',
     ]);
 
-    $service = app(IStorageService::class);
+    $service = app(StorageService::class);
     $cacheKey = "therapist:{$therapist->id}:storage_used_bytes";
 
     expect($service->getStats((int) $therapist->id)['used_bytes'])->toBe(2048);
@@ -104,7 +103,7 @@ it('caches admin system stats for 60 seconds', function (): void {
         ->where('id', $therapist->id)
         ->update(['storage_used_bytes' => 999999]);
 
-    $service = app(IStorageService::class);
+    $service = app(StorageService::class);
     $cacheKey = 'admin:storage:stats';
 
     expect(Cache::has($cacheKey))->toBeFalse();
@@ -131,7 +130,7 @@ it('invalidates admin system stats cache when quota is updated', function (): vo
     Cache::flush();
 
     $therapist = makeTherapistProfile();
-    $service = app(IStorageService::class);
+    $service = app(StorageService::class);
 
     $service->getSystemStats();
     expect(Cache::has('admin:storage:stats'))->toBeTrue();

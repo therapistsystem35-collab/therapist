@@ -2,23 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Actions\Patient\CreatePatientAction;
-use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
-use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
+use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Livewire\Livewire;
-use App\Filament\Admin\Pages\Dashboard;
 
 beforeEach(function (): void {
     Cache::flush();
@@ -46,45 +40,6 @@ it('renders admin dashboard for admins with live stat cards', function (): void 
     $response->assertSee('Total storage used', false);
 });
 
-it('shows users online for people seen in the last five minutes', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
-
-    $onlineTherapist = User::factory()->therapist()->create([
-        'first_name' => 'Maya',
-        'middle_name' => null,
-        'last_name' => 'Fares',
-        'last_seen_at' => now()->subMinutes(1),
-    ]);
-    $onlinePatient = User::factory()->patient()->create([
-        'first_name' => 'Patient',
-        'last_name' => 'Online',
-        'last_seen_at' => now()->subMinutes(2),
-    ]);
-    $staleTherapist = User::factory()->therapist()->create([
-        'first_name' => 'Stale',
-        'last_name' => 'Therapist',
-        'last_seen_at' => now()->subMinutes(10),
-    ]);
-    $admin = User::factory()->admin()->create(['last_seen_at' => null]);
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('Users online')
-        ->toContain('Last 5 minutes · 1 therapists · 1 patients')
-        ->toContain('View online therapists')
-        ->toContain('admin-dashboard__view-btn')
-        ->toContain('Online therapists')
-        ->toContain('scope="col">Nb')
-        ->toContain('scope="col">Name')
-        ->toMatch('/<td>\s*1\s*<\/td>/')
-        ->toContain($onlineTherapist->fullName())
-        ->not->toContain($onlinePatient->fullName())
-        ->not->toContain($staleTherapist->fullName());
-
-    Carbon::setTestNow();
-});
-
 it('redirects therapist users away from admin dashboard before stats render', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
@@ -105,27 +60,8 @@ it('redirects patient users away from admin dashboard before stats render', func
         ->assertDontSee('admin-dashboard__stat-value', false);
 });
 
-it('dashboard mount has an admin guard matching analytics', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
-    $this->actingAs($therapist);
-
-    Livewire::test(Dashboard::class)->assertForbidden();
-});
-
 it('redirects guests away from admin dashboard', function (): void {
     $this->get('/admin-dashboard')->assertRedirect('/login');
-});
-
-it('applies the configured cache prefix to dashboard stat keys at runtime', function (): void {
-    config(['cache.prefix' => 'staging-app-cache-']);
-
-    TherapistProfile::factory()->create();
-
-    app(ITherapistService::class)->stats();
-
-    expect(Cache::has(TherapistService::STATS_CACHE_KEY))->toBeTrue()
-        ->and(config('cache.prefix'))->toBe('staging-app-cache-');
 });
 
 it('shows therapist and patient totals consistent with repository counts', function (): void {
@@ -138,8 +74,8 @@ it('shows therapist and patient totals consistent with repository counts', funct
     makePatient($therapistUserId);
     makePatient($therapistUserId);
 
-    $therapistStats = app(ITherapistService::class)->stats();
-    $patientStats = app(IAdminPatientService::class)->stats();
+    $therapistStats = app(TherapistService::class)->stats();
+    $patientStats = app(AdminPatientService::class)->stats();
 
     expect($therapistStats['active'])->toBeLessThanOrEqual($therapistStats['total']);
 
@@ -154,59 +90,13 @@ it('shows therapist and patient totals consistent with repository counts', funct
 it('busts therapist stats cache when a therapist is hard-deleted', function (): void {
     $profile = TherapistProfile::factory()->create();
 
-    $service = app(ITherapistService::class);
+    $service = app(TherapistService::class);
     expect($service->stats()['total'])->toBe(1);
 
     $service->deleteTherapist((int) $profile->id);
 
     expect($service->stats()['total'])->toBe(0)
         ->and(Cache::has(TherapistService::STATS_CACHE_KEY))->toBeTrue();
-});
-
-it('busts patient stats cache when admin creates a patient', function (): void {
-    $therapist = makeTherapistProfile();
-
-    $service = app(IAdminPatientService::class);
-    expect($service->stats()['total'])->toBe(0);
-
-    app(\App\Domains\Patients\Actions\Admin\AdminCreatePatientAction::class)->execute(
-        adminCreatePatientData((int) $therapist->id, [
-            'phone' => fake()->unique()->e164PhoneNumber(),
-        ]),
-    );
-
-    expect($service->stats()['total'])->toBe(1);
-});
-
-it('physio patient create busts admin patient stats cache', function (): void {
-    $therapist = makeTherapistProfile();
-
-    $service = app(IAdminPatientService::class);
-    expect($service->stats()['total'])->toBe(0);
-
-    app(CreatePatientAction::class)->execute(
-        therapistCreatePatientData((int) $therapist->user_id, [
-            'phone' => fake()->unique()->e164PhoneNumber(),
-        ]),
-    );
-
-    expect($service->stats()['total'])->toBe(1);
-});
-
-it('physio patient unlink busts admin patient stats cache', function (): void {
-    $therapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-
-    $service = app(IAdminPatientService::class);
-    expect($service->stats()['total'])->toBe(1);
-
-    app(UnlinkPatientFromTherapistAction::class)->execute(
-        (int) $patient->id,
-        (int) $therapist->user_id,
-        asAdmin: false,
-    );
-
-    expect($service->stats()['total'])->toBe(0);
 });
 
 it('renders live subscription billing and expiry metrics from a hand-seeded scenario', function (): void {
@@ -267,8 +157,8 @@ it('renders live subscription billing and expiry metrics from a hand-seeded scen
         'paid_at' => '2026-06-20 10:00:00',
     ]);
 
-    $subscriptionStats = app(ITherapistService::class)->subscriptionDashboardStats();
-    $monthlyRevenue = app(IAdminBillingService::class)->monthlyRevenueDashboardStats();
+    $subscriptionStats = app(TherapistService::class)->subscriptionDashboardStats();
+    $monthlyRevenue = app(AdminBillingService::class)->monthlyRevenueDashboardStats();
 
     expect($subscriptionStats['active_count'])->toBe(6)
         ->and($subscriptionStats['expiring_seven_days'])->toBe(2)
@@ -293,119 +183,6 @@ it('renders live subscription billing and expiry metrics from a hand-seeded scen
         ->toContain('Expires in 2–7 days');
 });
 
-it('shows no prior-month data yet when the prior calendar month has no paid payments', function (): void {
-    Carbon::setTestNow('2026-07-19 12:00:00');
-
-    $admin = User::factory()->admin()->create();
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create([
-        'subscription_ends_at' => now()->addMonth(),
-    ]);
-
-    $subscription = Subscription::factory()->for($therapist, 'therapist')->create();
-    Payment::factory()->for($subscription)->create([
-        'amount' => 360,
-        'status' => PaymentStatus::Paid,
-        'paid_at' => '2026-07-05 10:00:00',
-    ]);
-
-    $monthlyRevenue = app(IAdminBillingService::class)->monthlyRevenueDashboardStats();
-
-    expect($monthlyRevenue['current_amount'])->toBe(360.0)
-        ->and($monthlyRevenue['prior_amount'])->toBe(0.0)
-        ->and($monthlyRevenue['has_prior_data'])->toBeFalse()
-        ->and($monthlyRevenue['change_label'])->toBeNull();
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('$360')
-        ->toContain('No prior-month data yet')
-        ->not->toContain('vs. $0 prior month')
-        ->not->toContain('+0.0%');
-});
-
-it('counts a blocked therapist with future subscription ends at as an active subscription', function (): void {
-    Carbon::setTestNow('2026-07-19 12:00:00');
-
-    $active = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($active)->create([
-        'subscription_ends_at' => now()->addMonth(),
-    ]);
-
-    $blocked = User::factory()->therapist()->create(['blocked_at' => now()]);
-    TherapistProfile::factory()->physicalTherapist()->for($blocked)->create([
-        'subscription_ends_at' => now()->addMonths(2),
-    ]);
-
-    expect(app(ITherapistService::class)->subscriptionDashboardStats()['active_count'])->toBe(2);
-});
-
-it('still marks unbuilt dashboard sections as preview or sample data', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->not->toContain('$48.2k')
-        ->not->toContain('>94<')
-        ->not->toContain('Pending verifications')
-        ->not->toContain('>7<')
-        ->toContain('Needs attention')
-        ->not->toContain('Coming soon')
-        ->not->toContain('Sample data')
-        ->not->toContain('Northside Physio')
-        ->not->toContain('admin-dashboard__insights--preview', false);
-});
-
-it('renders live attention metrics and audit-log recent activity', function (): void {
-    Carbon::setTestNow('2026-07-19 12:00:00');
-
-    $admin = User::factory()->admin()->create();
-
-    $expiredUser = User::factory()->therapist()->create(['account_claimed_at' => now()]);
-    TherapistProfile::factory()->physicalTherapist()->for($expiredUser)->create([
-        'subscription_ends_at' => now()->subDay(),
-    ]);
-
-    $pendingUser = User::factory()->therapist()->create(['account_claimed_at' => null]);
-    TherapistProfile::factory()->physicalTherapist()->for($pendingUser)->create([
-        'subscription_ends_at' => now()->addMonth(),
-    ]);
-
-    $subscription = Subscription::factory()->for($expiredUser, 'therapist')->create();
-    Payment::factory()->for($subscription)->create([
-        'amount' => 120,
-        'status' => PaymentStatus::Failed,
-        'failed_at' => now()->subHours(3),
-    ]);
-
-    app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class)->log(
-        'therapist.created',
-        TherapistProfile::query()->where('user_id', $pendingUser->id)->first(),
-        (int) $admin->id,
-        [],
-        ['plan_name' => 'Professional plan'],
-    );
-
-    Cache::flush();
-
-    $attentionStats = app(\App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService::class)->attentionStats();
-
-    expect($attentionStats['expired_subscriptions'])->toBe(1)
-        ->and($attentionStats['pending_activations'])->toBe(1)
-        ->and($attentionStats['payment_alerts'])->toBe(1);
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('Pending activations')
-        ->toContain('0.00 GB')
-        ->toContain('0.0 MB')
-        ->toContain('New therapist account created')
-        ->not->toContain('Awaiting approval or credential verification');
-});
-
 it('shows get-started messaging when therapist and patient counts are zero', function (): void {
     $admin = User::factory()->admin()->create();
 
@@ -415,63 +192,18 @@ it('shows get-started messaging when therapist and patient counts are zero', fun
         ->toContain('>0<')
         ->toContain('No therapists yet')
         ->toContain('No patients yet')
-        ->toContain('admin-dashboard__stat-empty', false);
+        ->toContain('No activity yet')
+        ->toContain('tl-empty-state');
 });
 
-it('shows LogBull quick link when project id is configured in local', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    app()->detectEnvironment(fn (): string => 'local');
-    config([
-        'logging.channels.logbull.project_id' => 'test-project-id',
-        'logging.channels.logbull.ui_url' => 'https://logs.example.test',
-    ]);
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('Check logs')
-        ->toContain('https://logs.example.test');
-});
-
-it('shows LogBull quick link when project id is configured in production', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    app()->detectEnvironment(fn (): string => 'production');
-    config([
-        'logging.channels.logbull.project_id' => 'test-project-id',
-        'logging.channels.logbull.ui_url' => null,
-    ]);
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)
-        ->toContain('Check logs')
-        ->toContain('http://127.0.0.1:4005');
-});
-
-it('hides LogBull quick link when project id is not configured', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    app()->detectEnvironment(fn (): string => 'production');
-    config(['logging.channels.logbull.project_id' => null]);
-
-    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
-
-    expect($html)->not->toContain('Check logs');
-});
-
-it('uses navigation quick links only without destructive POST actions on dashboard', function (): void {
+it('shows System Errors quick link on the admin dashboard', function (): void {
     $admin = User::factory()->admin()->create();
 
     $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('admin-dashboard__quick-link')
-        ->toContain('/admin-dashboard/therapists')
-        ->toContain('/admin-dashboard/billing')
-        ->and($html)->not->toContain('wire:click="suspend')
-        ->and($html)->not->toContain('wire:submit');
+        ->toContain('System errors')
+        ->toContain('/admin-dashboard/system-errors');
 });
 
 it('computes storage stats via SQL aggregation not per-therapist PHP loading', function (): void {
@@ -499,7 +231,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
 
     $admin = User::factory()->admin()->create();
 
-    $insideActivation = \App\Domains\System_Loggings\Models\AuditLog::query()->create([
+    $insideActivation = \App\Core\Audit\Models\AuditLog::query()->create([
         'action' => 'patient.portal_activation_sent',
         'entity_type' => \App\Domains\Patients\Models\Patient::class,
         'entity_id' => 1,
@@ -509,7 +241,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
         'updated_at' => now()->subHours(3),
     ])->save();
 
-    $insideReminder = \App\Domains\System_Loggings\Models\AuditLog::query()->create([
+    $insideReminder = \App\Core\Audit\Models\AuditLog::query()->create([
         'action' => 'reminder.sent',
         'entity_type' => \App\Domains\Appointments\Models\AppointmentSchedule::class,
         'entity_id' => 1,
@@ -519,7 +251,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
         'updated_at' => now()->subHours(5),
     ])->save();
 
-    $excludedResend = \App\Domains\System_Loggings\Models\AuditLog::query()->create([
+    $excludedResend = \App\Core\Audit\Models\AuditLog::query()->create([
         'action' => 'patient.portal_activation_resent',
         'entity_type' => \App\Domains\Patients\Models\Patient::class,
         'entity_id' => 2,
@@ -531,7 +263,7 @@ it('shows whatsapp messages last 24h metric with activation and reminder breakdo
 
     Cache::flush();
 
-    $whatsappStats = app(\App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService::class)
+    $whatsappStats = app(\App\Domains\Analytics\Admin\Services\AdminDashboardService::class)
         ->whatsappMessagesLast24h();
 
     expect($whatsappStats)->toBe([

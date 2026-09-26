@@ -37,6 +37,10 @@
     display: flex !important;
 }
 
+.tl-modal-overlay.tm-overlay--stacked {
+    z-index: 10050;
+}
+
 .tl-modal-overlay[x-cloak] {
     display: none !important;
 }

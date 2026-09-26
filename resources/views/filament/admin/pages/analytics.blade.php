@@ -90,16 +90,16 @@
         </div>
 
         <div class="admin-analytics__toolbar-actions">
-            <a
-                href="{{ route('filament.admin.exports.analytics', array_filter([
+            <x-physio.export-form
+                route="filament.admin.exports.analytics"
+                :fields="array_filter([
                     'period' => $period,
                     'date_from' => $dateFrom !== '' ? $dateFrom : null,
                     'date_to' => $dateTo !== '' ? $dateTo : null,
-                ])) }}"
-                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-            >
-                <span class="pcd-btn__label">Export CSV</span>
-            </a>
+                ])"
+                button-class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                label="Export CSV"
+            />
         </div>
     </section>
 
@@ -152,17 +152,28 @@
 
     <section aria-labelledby="admin-analytics-growth-heading">
         <h2 id="admin-analytics-growth-heading" class="admin-analytics__section-title">Growth trends</h2>
+        @php
+            $payload = is_array($chartPayload) ? $chartPayload : [];
+            $therapistGrowth = $payload['therapistGrowth'] ?? ['has_data' => false];
+            $patientGrowth = $payload['patientGrowth'] ?? ['has_data' => false];
+            $subscriptionBreakdown = $payload['subscriptionBreakdown'] ?? ['has_data' => false];
+            $chartsReady = $chartsLoaded === true;
+        @endphp
         <div class="admin-analytics__charts">
             <article class="admin-analytics__card admin-analytics__chart-card" aria-label="Therapist sign-ups over selected period">
                 <h3 class="admin-analytics__chart-title">Therapist sign-ups</h3>
                 <div class="admin-analytics__chart-canvas-wrap">
-                    @if ($therapistGrowth['has_data'] ?? false)
+                    @if (! $chartsReady)
+                        <p class="admin-analytics__stat-trend">Loading chart…</p>
+                    @elseif ($therapistGrowth['has_data'] ?? false)
                         <canvas id="admin-chart-therapist-growth" wire:ignore role="img" aria-label="Line chart of therapist sign-ups"></canvas>
                     @else
-                        <div class="admin-analytics__empty">
-                            <p class="admin-analytics__empty-title">No therapist sign-ups in this period</p>
-                            <p class="admin-analytics__empty-text">Try a wider date range to see platform growth.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No therapist sign-ups in this period"
+                            description="Try a wider date range to see platform growth."
+                            icon="chart-bar"
+                            size="compact"
+                        />
                     @endif
                 </div>
             </article>
@@ -170,13 +181,17 @@
             <article class="admin-analytics__card admin-analytics__chart-card" aria-label="New patient accounts over selected period">
                 <h3 class="admin-analytics__chart-title">Patient account growth</h3>
                 <div class="admin-analytics__chart-canvas-wrap">
-                    @if ($patientGrowth['has_data'] ?? false)
+                    @if (! $chartsReady)
+                        <p class="admin-analytics__stat-trend">Loading chart…</p>
+                    @elseif ($patientGrowth['has_data'] ?? false)
                         <canvas id="admin-chart-patient-growth" wire:ignore role="img" aria-label="Line chart of new patient accounts"></canvas>
                     @else
-                        <div class="admin-analytics__empty">
-                            <p class="admin-analytics__empty-title">No new patient accounts in this period</p>
-                            <p class="admin-analytics__empty-text">Patient counts use account creation dates only — no clinical data.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No new patient accounts in this period"
+                            description="Patient counts use account creation dates only — no clinical data."
+                            icon="chart-bar"
+                            size="compact"
+                        />
                     @endif
                 </div>
             </article>
@@ -192,28 +207,38 @@
                     <span class="admin-analytics__chart-title-meta">All time</span>
                 </h3>
                 <div class="admin-analytics__chart-canvas-wrap admin-analytics__chart-canvas-wrap--donut">
-                    @if ($subscriptionBreakdown['has_data'] ?? false)
+                    @if (! $chartsReady)
+                        <p class="admin-analytics__stat-trend">Loading chart…</p>
+                    @elseif ($subscriptionBreakdown['has_data'] ?? false)
                         <canvas id="admin-chart-subscription-status" wire:ignore role="img" aria-label="Donut chart of subscription statuses (all time)"></canvas>
                     @else
-                        <div class="admin-analytics__empty">
-                            <p class="admin-analytics__empty-title">No subscriptions yet</p>
-                            <p class="admin-analytics__empty-text">Subscription records will appear once therapists are assigned plans.</p>
-                        </div>
+                        <x-ui.empty-state
+                            title="No subscriptions yet"
+                            description="Subscription records will appear once therapists are assigned plans."
+                            icon="chart-pie"
+                            size="compact"
+                        />
                     @endif
                 </div>
             </article>
 
             <article class="admin-analytics__card admin-analytics__placeholder-card" aria-label="Revenue analytics availability">
                 <h3 class="admin-analytics__chart-title">Revenue analytics</h3>
-                <div class="admin-analytics__empty">
-                    @if ($revenueAvailability['has_sufficient_data'] ?? false)
-                        <p class="admin-analytics__empty-title">Revenue charts coming soon</p>
-                        <p class="admin-analytics__empty-text">Sufficient payment history detected. MRR and revenue-by-plan charts will ship with the Billing module.</p>
-                    @else
-                        <p class="admin-analytics__empty-title">Insufficient payment data</p>
-                        <p class="admin-analytics__empty-text">{{ $revenueAvailability['message'] ?? 'Revenue analytics will populate once the Billing module is live.' }}</p>
-                    @endif
-                </div>
+                @if ($revenueAvailability['has_sufficient_data'] ?? false)
+                    <x-ui.empty-state
+                        title="Revenue charts coming soon"
+                        description="Sufficient payment history detected. MRR and revenue-by-plan charts will ship with the Billing module."
+                        icon="banknotes"
+                        size="compact"
+                    />
+                @else
+                    <x-ui.empty-state
+                        title="Insufficient payment data"
+                        description="{{ $revenueAvailability['message'] ?? 'Revenue analytics will populate once the Billing module is live.' }}"
+                        icon="banknotes"
+                        size="compact"
+                    />
+                @endif
             </article>
         </div>
     </section>
@@ -249,23 +274,25 @@
                     </table>
                 </div>
             @else
-                <div class="admin-analytics__empty">
-                    <p class="admin-analytics__empty-title">No therapists nearing limits</p>
-                    <p class="admin-analytics__empty-text">Therapists within 80% storage usage or expiring within 30 days will appear here.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No therapists nearing limits"
+                    description="Therapists within 80% storage usage or expiring within 30 days will appear here."
+                    icon="exclamation-triangle"
+                    size="compact"
+                />
             @endif
         </div>
     </section>
 </div>
 
 @php
-    $chartPayload = $this->chartPayload;
+    $chartPayload = is_array($chartPayload) ? $chartPayload : [];
 @endphp
 
 <script
     type="application/json"
     id="admin-analytics-chart-payload"
-    wire:key="admin-analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($chartPayload)) }}"
+    wire:key="admin-analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $chartsRevision }}-{{ md5(json_encode($chartPayload)) }}"
 >
     @json($chartPayload)
 </script>

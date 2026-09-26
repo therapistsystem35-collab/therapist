@@ -1323,52 +1323,6 @@
     }
 }
 
-.notif-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.65rem;
-    padding: 4rem 1.5rem;
-    text-align: center;
-}
-
-.notif-empty__icon-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 1rem;
-    background: #f3f4f6;
-}
-
-.dark .notif-empty__icon-wrap {
-    background: rgba(148, 163, 184, 0.12);
-}
-
-.notif-empty__icon {
-    width: 1.75rem;
-    height: 1.75rem;
-    color: #9ca3af;
-    flex-shrink: 0;
-}
-
-.notif-empty__title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--notif-text);
-    margin: 0;
-}
-
-.notif-empty__subtitle {
-    font-size: 0.875rem;
-    color: var(--notif-muted);
-    margin: 0;
-    max-width: 22rem;
-    line-height: 1.5;
-}
-
 .notif-pagination-wrap {
     display: flex;
     justify-content: stretch;
@@ -1656,6 +1610,25 @@
     margin-top: 0.65rem;
 }
 
+.notif-broadcast-plan-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-surface, #fafafa);
+}
+
+.notif-broadcast-plan-picker__select {
+    width: 100%;
+}
+
+.notif-broadcast-plan-picker__hint {
+    margin: 0;
+}
+
 .notif-broadcast-chips {
     display: flex;
     flex-wrap: wrap;
@@ -1787,6 +1760,11 @@
 .dark .notif-broadcast-audience__option:has(input:checked) {
     border-color: #3e6ab3;
     background: rgba(62, 106, 179, 0.18);
+}
+
+.dark .notif-broadcast-plan-picker {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(148, 163, 184, 0.15);
 }
 
 .dark .notif-broadcast-audience__text,
@@ -1947,10 +1925,6 @@ html[data-theme='dark'] .fi-panel-physio .notif-checkbox__box {
     box-shadow: inset 0 0 0 2px var(--notif-surface-elevated);
 }
 
-html[data-theme='dark'] .fi-panel-physio .notif-empty__icon-wrap {
-    background: rgba(148, 163, 184, 0.12);
-}
-
 html[data-theme='dark'] .fi-panel-physio :is(.notif-broadcast-audience__option, .notif-broadcast-suggestions, .notif-broadcast-preview) {
     background: rgba(15, 23, 42, 0.55);
     border-color: rgba(148, 163, 184, 0.2);
@@ -2009,8 +1983,7 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .notif-toolbar,
     .notif-period-pills,
     .notif-filter-select,
-    .notif-custom-dates input[type="date"],
-    .notif-empty
+    .notif-custom-dates input[type="date"]
 ) {
     background: #111c34 !important;
     border-color: rgba(255, 255, 255, 0.28) !important;
@@ -2064,8 +2037,6 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .notif-filter-tab,
     .notif-date-btn,
     .notif-date-clear,
-    .notif-empty__title,
-    .notif-empty__sub,
     .tl-pagination__summary
 ) {
     color: #ffffff !important;
@@ -2110,7 +2081,7 @@ html[data-theme='dark'] .fi-panel-patient :is(
     border-color: rgba(255, 255, 255, 0.32) !important;
 }
 
-html[data-theme='dark'] .fi-panel-patient :is(.notif-empty__icon-wrap, .notif-stat__icon) {
+html[data-theme='dark'] .fi-panel-patient .notif-stat__icon {
     background: #1f3354 !important;
     color: #ffffff !important;
 }

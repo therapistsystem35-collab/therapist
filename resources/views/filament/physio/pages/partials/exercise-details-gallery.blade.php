@@ -63,6 +63,9 @@
                                     }
                                     $isImage = $resolvedCategory === 'image';
                                     $isPdf = $resolvedCategory === 'pdf';
+                                    $exerciseName = (string) ($this->exercise['name'] ?? 'Exercise');
+                                    $displayName = $isImage ? $exerciseName : $fileName;
+                                    $imageAlt = $exerciseName.' demonstration image';
                                 @endphp
                                 <article
                                     class="exercise-details-gallery__frame"
@@ -73,16 +76,29 @@
                                     ])
                                     wire:key="exercise-document-{{ $document['id'] }}"
                                 >
-                                    <button
-                                        type="button"
+                                    <div
+                                        role="button"
+                                        tabindex="0"
                                         class="exercise-details-gallery__hit"
                                         x-on:click="openAttachmentPreview({
                                             url: @js($document['url']),
-                                            name: @js($fileName),
+                                            name: @js($displayName),
                                             meta: @js($metaLine),
                                             isImage: @js($isImage),
                                         })"
-                                        aria-label="Preview {{ $fileName }}"
+                                        x-on:keydown.enter.prevent="openAttachmentPreview({
+                                            url: @js($document['url']),
+                                            name: @js($displayName),
+                                            meta: @js($metaLine),
+                                            isImage: @js($isImage),
+                                        })"
+                                        x-on:keydown.space.prevent="openAttachmentPreview({
+                                            url: @js($document['url']),
+                                            name: @js($displayName),
+                                            meta: @js($metaLine),
+                                            isImage: @js($isImage),
+                                        })"
+                                        aria-label="Preview {{ $displayName }}"
                                     >
                                         <div
                                             class="exercise-details-gallery__stage"
@@ -93,12 +109,10 @@
                                             ])
                                         >
                                             @if ($isImage)
-                                                <x-loading.image
-                                                    wrapper-class="exercise-details-gallery__image-wrap"
-                                                    class="exercise-details-gallery__image"
+                                                <x-ui.animated-cover
+                                                    class="exercise-details-gallery__image-wrap"
                                                     :src="$document['url']"
-                                                    :alt="$fileName"
-                                                    loading="lazy"
+                                                    :alt-expr="\Illuminate\Support\Js::from($imageAlt)"
                                                 />
                                             @else
                                                 <div class="exercise-details-gallery__file-panel" aria-hidden="true">
@@ -117,12 +131,12 @@
                                             @endif
                                         </div>
                                         <div class="exercise-details-gallery__overlay">
-                                            <span class="exercise-details-gallery__filename" title="{{ $fileName }}">{{ $fileName }}</span>
+                                            <span class="exercise-details-gallery__filename" title="{{ $displayName }}">{{ $displayName }}</span>
                                             @if ($metaLine !== '')
                                                 <span class="exercise-details-gallery__meta-line">{{ $metaLine }}</span>
                                             @endif
                                         </div>
-                                    </button>
+                                    </div>
                                     @if ($canEdit)
                                         <button
                                             type="button"
@@ -138,19 +152,14 @@
                             @endforeach
                         </div>
                     @else
-                    <div class="exercise-details-gallery__empty">
-                        <div class="exercise-details-gallery__empty-icon" aria-hidden="true">
-                            <x-heroicon-o-photo class="size-8" />
-                        </div>
-                        <h3 class="exercise-details-gallery__empty-title">No attachments yet</h3>
-                        <p class="exercise-details-gallery__empty-text">
-                            @if ($canEdit)
-                                Upload an image, PDF, or supporting document.
-                            @else
-                                Attachments will appear here when available.
-                            @endif
-                        </p>
-                    </div>
+                    <x-ui.empty-state
+                        title="No attachments yet"
+                        :description="$canEdit
+                            ? 'Upload an image, PDF, or supporting document.'
+                            : 'Attachments will appear here when available.'"
+                        icon="photo"
+                        size="compact"
+                    />
                     @endif
                 </div>
             </div>

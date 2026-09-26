@@ -8,8 +8,8 @@ use App\Domains\Users\DTO\UpdateAdminUserData;
 use App\Domains\Users\Events\AdminUserUpdated;
 use App\Domains\Users\Exceptions\AdminUserNotFoundException;
 use App\Domains\Users\Exceptions\InvalidAdminUserDataException;
-use App\Domains\Users\Interface\Repositories\IAdminUserRepository;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Repositories\AdminUserRepository;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\DuplicateUserCredentialMapper;
 use App\Domains\Users\Support\NameCasing;
@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 final class UpdateAdminUserAction
 {
     public function __construct(
-        private readonly IAdminUserRepository $adminUserRepository,
+        private readonly AdminUserRepository $adminUserRepository,
         private readonly AdminUserFieldGuard $fieldGuard,
     ) {}
 

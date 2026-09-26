@@ -16,12 +16,14 @@ $testEnv = [
     'DB_CONNECTION' => 'pgsql',
     'DB_PORT' => '5432',
     'QUEUE_CONNECTION' => 'sync',
+    'EXPORTS_QUEUE_DRIVER' => 'sync',
     'CACHE_STORE' => 'array',
     'SESSION_DRIVER' => 'array',
     'MAIL_MAILER' => 'array',
+    'BROADCAST_CONNECTION' => 'null',
     'LOG_CHANNEL' => 'single',
     'LOG_LEVEL' => 'debug',
-    'LOGBULL_PROJECT_ID' => '',
+    'OPENAI_LOG_ENABLED' => 'false',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
@@ -31,11 +33,13 @@ $testEnv = [
 // Local Docker Compose: force host, database, and credentials that match the
 // compose network and therapist_testing DB. On CI (GITHUB_ACTIONS), skip these
 // so phpunit.xml and the workflow env block supply theralink_test / theralink.
+// Optional PEST_DB_* overrides let Browser runs use therapist_testing_iso while
+// Feature pest holds therapist_testing.
 if (! getenv('GITHUB_ACTIONS')) {
-    $testEnv['DB_HOST'] = 'postgres';
-    $testEnv['DB_DATABASE'] = 'therapist_testing';
-    $testEnv['DB_USERNAME'] = 'therapist';
-    $testEnv['DB_PASSWORD'] = 'secret';
+    $testEnv['DB_HOST'] = getenv('PEST_DB_HOST') ?: 'postgres';
+    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: 'therapist_testing';
+    $testEnv['DB_USERNAME'] = getenv('PEST_DB_USERNAME') ?: 'therapist';
+    $testEnv['DB_PASSWORD'] = getenv('PEST_DB_PASSWORD') ?: 'secret';
 }
 
 foreach ($testEnv as $key => $value) {
@@ -67,8 +71,20 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
+// RefreshDatabase is used on PestBrowserTestCase itself (committed migrate:fresh).
+// Do not ->use(RefreshDatabase) here — a child trait would override and wrap tests
+// in beginDatabaseTransaction(), which Playwright HTTP cannot see.
+pest()->extend(Tests\Browser\PestBrowserTestCase::class)
+    ->beforeEach(function (): void {
+        // Feature/Unit keep SESSION_DRIVER=array from $testEnv above.
+        // Real browsers need a cookie-capable driver for session continuity.
+        config(['session.driver' => 'file']);
+    })
+    ->in('Browser');
+
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
+require_once __DIR__.'/Unit/Core/AgenticAi/Support/case-agent-brief-http.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -158,13 +174,14 @@ function seedLiveSessionStore(string $sessionId): void
     app('session')->getHandler()->write($sessionId, 'test-live-session');
 }
 
+use App\Core\Audit\Models\SystemError;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 
 /**
  * @return object{entries: list<MessageLogged>}
  */
-function listenForLogBullEntries(): object
+function listenForLogEntries(): object
 {
     $bag = (object) ['entries' => []];
 
@@ -179,7 +196,7 @@ function listenForLogBullEntries(): object
  * @param  object{entries: list<MessageLogged>}  $bag
  * @param  callable(array<string, mixed>): bool|null  $contextMatcher
  */
-function assertLogBullLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
+function assertLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
 {
     $matching = array_values(array_filter(
         $bag->entries,
@@ -199,10 +216,29 @@ function assertLogBullLogged(object $bag, string $message, string $level = 'erro
  * @param  object{entries: list<MessageLogged>}  $bag
  * @return list<array<string, mixed>>
  */
-function logBullContexts(object $bag): array
+function logContexts(object $bag): array
 {
     return array_map(
         static fn (MessageLogged $event): array => $event->context,
         $bag->entries,
     );
+}
+
+function assertSystemErrorRecorded(string $eventSubstring, ?callable $traceMatcher = null): SystemError
+{
+    $error = SystemError::query()
+        ->where(function ($query) use ($eventSubstring): void {
+            $query->where('message_stack_trace', 'like', '%['.$eventSubstring.']%')
+                ->orWhere('message_stack_trace', 'like', '%'.$eventSubstring.'%');
+        })
+        ->orderByDesc('id')
+        ->first();
+
+    expect($error)->not->toBeNull();
+
+    if ($traceMatcher !== null) {
+        expect($traceMatcher((string) $error->message_stack_trace))->toBeTrue();
+    }
+
+    return $error;
 }

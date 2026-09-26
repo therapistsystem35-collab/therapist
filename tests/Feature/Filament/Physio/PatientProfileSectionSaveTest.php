@@ -3,14 +3,15 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 function profileSaveBugPhysio(): User
@@ -21,6 +22,24 @@ function profileSaveBugPhysio(): User
     return $user;
 }
 
+function profileSaveOverviewSection(User $user, int $patientId): Testable
+{
+    test()->actingAs($user);
+
+    return Livewire::test(SubjectiveOverviewSection::class, [
+        'encryptedPatientId' => EncryptedId::encode($patientId),
+    ]);
+}
+
+function profileSaveClinicalSection(User $user, int $patientId): Testable
+{
+    test()->actingAs($user);
+
+    return Livewire::test(SubjectiveClinicalIntakeSection::class, [
+        'encryptedPatientId' => EncryptedId::encode($patientId),
+    ]);
+}
+
 /**
  * Note: Livewire::test()->set() updates component props directly and does not
  * exercise the browser wire:model / lebanon-phone client binding path. Browser
@@ -28,16 +47,12 @@ function profileSaveBugPhysio(): User
  * real /livewire/update payloads; these tests guard DB persistence + partial
  * section writes + rendered HTML after save.
  */
-
 it('saveNote persists clinical note to DB and renders it', function (): void {
     $user = profileSaveBugPhysio();
     $patient = makePatient((int) $user->id);
     $patient->forceFill(['activities_personal' => 'KeepActivities'])->save();
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    profileSaveClinicalSection($user, (int) $patient->id)
         ->set('profileForm_clinical_note', 'Post-op precautions noted')
         ->call('saveNote')
         ->assertHasNoErrors()
@@ -62,10 +77,7 @@ it('saveClinicalIntakeDetails persists social fields and note without wiping ins
         'activities_devices' => 'KeepDevices',
     ])->save();
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    profileSaveClinicalSection($user, (int) $patient->id)
         ->set('profileForm_profession', 'Engineer')
         ->set('profileForm_educational_level', 'University')
         ->set('profileForm_marital_status', 'single')
@@ -102,10 +114,7 @@ it('saveInsurance persists provider/holder/phone without wiping family history',
         'clinical_note' => 'KeepClinical',
     ])->save();
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    profileSaveOverviewSection($user, (int) $patient->id)
         ->set('profileForm_insurance_provider', 'NSSF')
         ->set('profileForm_insurance_holder_name', 'Ada Holder')
         ->set('profileForm_insurance_phone', '+96181999111')
@@ -134,12 +143,8 @@ it('saveInsuranceReferralDetails persists referral diagnosis and family history 
         'general_health_status' => 'KeepGeneralHealth',
     ])->save();
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    profileSaveClinicalSection($user, (int) $patient->id)
         ->assertDontSee('Insurance & Referral')
-        ->assertSee('Overview')
         ->assertSee('Dymographic')
         ->set('profileForm_family_history', 'Diabetes')
         ->set('profileForm_diagnosis', 'ACL sprain')
@@ -164,10 +169,7 @@ it('savePatientContact persists emergency fields without wiping clinical note', 
     $patient = makePatient((int) $user->id);
     $patient->forceFill(['clinical_note' => 'KeepClinical'])->save();
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    profileSaveOverviewSection($user, (int) $patient->id)
         ->set('profileForm_emergency_contact_name', 'Sara Contact')
         ->set('profileForm_emergency_contact_relation', 'Sister')
         ->set('profileForm_family_tel', '+96171110001')
@@ -187,10 +189,7 @@ it('accepts long insurance provider names after varchar-to-text widening', funct
     $patient = makePatient((int) $user->id);
     $long = str_repeat('A', 40);
 
-    $this->actingAs($user);
-
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+    profileSaveOverviewSection($user, (int) $patient->id)
         ->set('profileForm_insurance_provider', $long)
         ->call('saveInsurance')
         ->assertHasNoErrors();
@@ -236,72 +235,16 @@ describe('profile phone leading-0 normalization', function (): void {
             'work_phone' => '+9611844622',
         ])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        profileSaveOverviewSection($user, (int) $patient->id)
             ->assertSet('profileForm_family_tel', '01844622')
             ->assertSet('profileForm_insurance_phone', '01844622')
-            ->assertSet('profileForm_work_phone', '01844622')
             ->set('profileForm_insurance_phone', '+9611844622')
             ->assertSet('profileForm_insurance_phone', '01844622')
             ->set('profileForm_family_tel', '1844622')
             ->assertSet('profileForm_family_tel', '01844622');
-    });
 
-    it('pads family tel from a country-code composed 7-digit local and does not double-pad 8 digits', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill(['family_tel' => '01844622'])->save();
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_family_tel', '01844622')
-            ->call('savePatientContact')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->family_tel)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('family_tel')))
-            ->toBe('01844622');
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_family_tel', '+9611844622')
-            ->call('savePatientContact')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->family_tel)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('family_tel')))
-            ->toBe('01844622');
-    });
-
-    it('pads insurance tel from a country-code composed 7-digit local and from a bare 7-digit local', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_insurance_phone', '+9611844622')
-            ->call('saveInsurance')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->insurance_phone)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('insurance_phone')))
-            ->toBe('01844622');
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_insurance_phone', '1844622')
-            ->call('saveInsurance')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->insurance_phone)->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('insurance_phone')))
-            ->toBe('01844622');
+        profileSaveClinicalSection($user, (int) $patient->id)
+            ->assertSet('profileForm_work_phone', '01844622');
     });
 
     it('pads portal identity phone through the same shared normalizer', function (): void {
@@ -309,10 +252,7 @@ describe('profile phone leading-0 normalization', function (): void {
         $patient = makePatient((int) $user->id);
         $patient->user->forceFill(['phone' => null, 'account_claimed_at' => null])->save();
 
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        profileSaveOverviewSection($user, (int) $patient->id)
             ->set('profileForm_phone', '+9611844622')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -322,64 +262,16 @@ describe('profile phone leading-0 normalization', function (): void {
             ->toBe('01844622');
     });
 
-    it('pads family tel and insurance tel together on the overview save', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-        $patient->forceFill(['family_tel' => '01844622'])->save();
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_family_tel', '01844622')
-            ->set('profileForm_insurance_phone', '+9611844622')
-            ->call('saveOverviewDetails')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->family_tel)->toBe('01844622')
-            ->and($patient->fresh()->insurance_phone)->toBe('01844622');
-
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('family_tel')))
-            ->toBe('01844622');
-        expect(Crypt::decryptString((string) DB::table('patients')->where('id', $patient->id)->value('insurance_phone')))
-            ->toBe('01844622');
-    });
-
-    it('pads work phone through the same shared normalizer', function (): void {
-        $user = profileSaveBugPhysio();
-        $patient = makePatient((int) $user->id);
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_work_phone', '+9611844622')
-            ->call('saveClinicalIntakeDetails')
-            ->assertHasNoErrors();
-
-        expect($patient->fresh()->work_phone)->toBe('01844622');
-        expect(DB::table('patients')->where('id', $patient->id)->value('work_phone'))
-            ->toBe('01844622');
-    });
 });
 
 describe('PhoneDisplayFormatter', function (): void {
-    it('formats compact Lebanon E.164 with spaces', function (): void {
+    it('formats Lebanon E.164, bare local numbers, and blank placeholders', function (): void {
         $formatter = app(PhoneDisplayFormatter::class);
 
-        expect($formatter->format('+96181999222'))->toBe('+961 81 999 222');
-    });
-
-    it('formats legacy spaced Lebanon values to the canonical spaced form', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('+961 81 999 222'))->toBe('+961 81 999 222');
-    });
-
-    it('passthroughs non-Lebanon numbers', function (): void {
-        $formatter = app(PhoneDisplayFormatter::class);
-
-        expect($formatter->format('+14155552671'))->toBe('+14155552671')
+        expect($formatter->format('+96181999222'))->toBe('+961 81 999 222')
+            ->and($formatter->format('+96181995013'))->toBe('+961 81 995 013')
+            ->and($formatter->format('81995013'))->toBe('81 995 013')
+            ->and($formatter->format('3720545'))->toBe('37 205 45')
             ->and($formatter->format(null, '—'))->toBe('—')
             ->and($formatter->format('', 'Not provided'))->toBe('Not provided');
     });

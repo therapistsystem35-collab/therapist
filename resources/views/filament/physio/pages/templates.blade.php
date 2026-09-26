@@ -21,6 +21,7 @@
         x-data="{
             search: '',
             catalog: @js($searchCatalog),
+            templateActionSubmitting: false,
             matches(name, description) {
                 const query = this.search.trim().toLowerCase();
                 if (query === '') {
@@ -32,6 +33,15 @@
             },
             get visibleCount() {
                 return this.catalog.filter((template) => this.matches(template.name, template.description)).length;
+            },
+            closeTemplateActionModal() {
+                if (this.templateActionSubmitting) return;
+                $wire.closeActionModal();
+            },
+            submitTemplateAction() {
+                if (this.templateActionSubmitting) return;
+                this.templateActionSubmitting = true;
+                $wire.performTemplateAction().finally(() => { this.templateActionSubmitting = false; });
             },
         }"
     >
@@ -76,8 +86,10 @@
                     x-cloak
                 >
                     @php
-                        $questionCount = $this->templateQuestionCount($template);
+                        $isSystem = $template->type === \App\Domains\Templates\Enums\TemplateType::System
+                            || (bool) $template->is_default;
                     @endphp
+                    <div class="template-library-card__accent" aria-hidden="true"></div>
                     <button
                         type="button"
                         @class([
@@ -102,45 +114,30 @@
                             <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">
+                            <div class="template-card-badges" aria-label="Template type and status">
+                                <span @class([
+                                    'template-badge',
+                                    'template-badge--system' => $isSystem,
+                                    'template-badge--custom' => ! $isSystem,
+                                ])>
+                                    {{ $isSystem ? 'System' : 'Custom' }}
+                                </span>
+                                <span @class([
+                                    'template-badge',
+                                    'template-badge--active' => $isActive,
+                                    'template-badge--inactive' => ! $isActive,
+                                ])>
+                                    {{ $isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
                             <h2 class="template-title" title="{{ $template->name }}">{{ $template->name }}</h2>
                             <p class="template-description" title="{{ $template->desc ?? 'No description provided.' }}">{{ $template->desc ?? 'No description provided.' }}</p>
-                            <div class="template-stats-row" aria-label="Template stats">
-                                <span class="template-stat {{ $questionCount === 0 ? 'template-stat--empty' : '' }}">
-                                    @if ($questionCount === 0)
-                                        <x-heroicon-o-exclamation-triangle class="template-stat__icon" aria-hidden="true" />
-                                        No questions added yet
-                                    @else
-                                        {{ $questionCount }} questions
-                                    @endif
-                                </span>
-                                <span class="template-stat">Updated {{ optional($template->updated_at)->format('M j, Y') ?? '—' }}</span>
-                            </div>
                         </div>
                     </div>
                     <div class="template-card-actions template-library-actions">
-                        @if ($this->canEditTemplate($template))
-                            <a
-                                href="{{ $this->editUrlFor($template) }}"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                                wire:navigate="false"
-                            >
-                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Edit</span>
-                            </a>
-                        @else
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                                disabled
-                                title="{{ $this->editDisabledReason($template) }}"
-                            >
-                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Edit</span>
-                            </button>
-                        @endif
                         <a
-                            href="{{ $this->detailsUrlFor($template) }}"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            href="{{ $this->editUrlFor($template) }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact template-library-view-btn"
                             wire:navigate="false"
                         >
                             <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -178,71 +175,63 @@
                     </div>
                 </article>
             @empty
-                <div class="templates-empty">
-                    <div class="templates-empty__icon" aria-hidden="true">
-                        <x-heroicon-o-document-text class="size-8" />
-                    </div>
-                    <h3 class="templates-empty__title">No templates yet</h3>
-                    <p class="templates-empty__subtitle">Create a reusable intake or assessment form to get started.</p>
-                </div>
+                <x-ui.empty-state
+                    title="No templates yet"
+                    description="Create a reusable intake or assessment form to get started."
+                    icon="document-text"
+                />
             @endforelse
 
             @if ($templates->isNotEmpty())
-                <div
-                    class="templates-empty"
+                <x-ui.empty-state
+                    title="No templates match your search"
+                    description="Try a different name or clear the search field."
+                    icon="magnifying-glass"
                     x-show="search.trim() !== '' && visibleCount === 0"
                     x-cloak
-                >
-                    <div class="templates-empty__icon" aria-hidden="true">
-                        <x-heroicon-o-magnifying-glass class="size-8" />
-                    </div>
-                    <h3 class="templates-empty__title">No templates match your search</h3>
-                    <p class="templates-empty__subtitle">Try a different name or clear the search field.</p>
-                </div>
+                />
             @endif
         </div>
 
-        @if ($showActionModal)
-            <template x-teleport="body">
-                <div
-                    class="template-action-modal-backdrop"
-                    wire:click.self="closeActionModal"
+        <x-confirm-modal
+            :title="$this->contextualActionHeading()"
+            alpine-show="$wire.showActionModal"
+            alpine-close-method="closeTemplateActionModal()"
+            lock-when="templateActionSubmitting"
+            dialog-id="template-action"
+            :variant="$this->contextualActionIsDelete() ? 'alert' : 'confirm'"
+        >
+            @if ($this->contextualActionSubjectName() !== null)
+                <p class="tm-confirm-text mb-2 font-semibold" title="{{ $this->contextualActionSubjectName() }}">
+                    {{ $this->contextualActionSubjectName() }}
+                </p>
+            @endif
+            <p class="tm-confirm-text">{{ $this->contextualActionBody() }}</p>
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="templateActionSubmitting"
+                    x-on:click="closeTemplateActionModal()"
                 >
-                    <div @class([
-                        'template-action-modal',
-                        'template-action-modal--danger' => $this->contextualActionIsDelete(),
-                    ])>
-                        <h2 class="template-action-modal__title">{{ $this->contextualActionHeading() }}</h2>
-                        @if ($this->contextualActionSubjectName() !== null)
-                            <p
-                                class="template-action-modal__name"
-                                title="{{ $this->contextualActionSubjectName() }}"
-                            >{{ $this->contextualActionSubjectName() }}</p>
-                        @endif
-                        <p class="template-action-modal__body">{{ $this->contextualActionBody() }}</p>
-                        <div class="template-action-modal__actions">
-                            <button
-                                type="button"
-                                wire:click="closeActionModal"
-                                class="template-action-modal__btn template-action-modal__btn--cancel"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="performTemplateAction"
-                                @class([
-                                    'template-action-modal__btn',
-                                    'template-action-modal__btn--confirm',
-                                    'template-action-modal__btn--danger' => $this->contextualActionIsDelete(),
-                                ])
-                            >
-                                {{ $this->contextualActionConfirmLabel() }}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        @endif
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    x-bind:disabled="templateActionSubmitting"
+                    x-on:click="submitTemplateAction()"
+                    @class([
+                        'tm-btn',
+                        $this->contextualActionIsDelete() ? 'tm-btn--danger' : 'tm-btn--primary',
+                    ])
+                >
+                    <x-loading.busy-button
+                        alpine-busy="templateActionSubmitting"
+                        :idle-label="$this->contextualActionConfirmLabel()"
+                        busy-label="Processing…"
+                    />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
     </div>
 </x-filament::page>

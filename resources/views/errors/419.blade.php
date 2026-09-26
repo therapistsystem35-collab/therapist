@@ -11,9 +11,18 @@
 
 @section('code', '419')
 @section('heading', 'Page Expired')
-@section('message', 'Your session has expired. Please refresh the page and try again.')
+@section('message', 'This page’s security token expired. Refresh to continue — you are usually still signed in.')
 
 @section('actions')
     <a href="{{ url()->current() }}" class="error-btn error-btn--primary">Refresh Page</a>
-    <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Go to Login</a>
+
+    @auth
+        @php($homePath = \App\Core\Auth\Responses\LoginResponse::redirectPathForUser(auth()->user()))
+
+        @if ($homePath)
+            <a href="{{ url($homePath) }}" class="error-btn error-btn--secondary">Go to your dashboard</a>
+        @endif
+    @else
+        <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Go to Login</a>
+    @endauth
 @endsection

@@ -6,12 +6,16 @@
     'class' => '',
     'placeholder' => '81 234 567',
     'blur' => false,
+    'errorWireKey' => null,
 ])
 
 @php
     $split = \App\Domains\Patients\Support\PhoneCountryHelper::split($value);
     $options = \App\Domains\Patients\Support\PhoneCountryHelper::options();
     $inputName = $name ?? \Illuminate\Support\Str::afterLast($model, '.');
+    $a11yHtml = $errorWireKey
+        ? \App\Core\Support\FormFieldA11y::toHtml($errorWireKey, $errors ?? null)
+        : '';
 @endphp
 
 <div
@@ -36,9 +40,10 @@
             inputmode="numeric"
             autocomplete="tel-national"
             x-model="local"
-            :maxlength="localMaxLength"
+            :maxlength="localDisplayMaxLength"
             @input="onLocalInput()"
             @blur="onLocalBlur()"
+            {!! $a11yHtml !!}
         >
         <p class="phone-country-input__error" x-show="localError" x-text="localError" x-cloak></p>
     </div>

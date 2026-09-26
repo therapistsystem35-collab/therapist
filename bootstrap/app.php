@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         then: function (): void {
             if (realpath(__DIR__.'/../routes/physio.php') !== false) {
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Authenticated users visiting /login (guest route) redirect to their dashboard by role.
         $middleware->redirectUsersTo(function (Request $request): string {
             $path = LoginResponse::redirectPathForUser($request->user());
+
             return $path ?? '/login';
         });
 
@@ -56,7 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Log every uncaught exception to LogBull. Filtering and try/catch safety live
+        // Log every uncaught exception to system_errors. Filtering and try/catch safety live
         // inside the reporter; this callback MUST not throw or alter Laravel's rendering.
         $exceptions->report(function (\Throwable $e): void {
             try {

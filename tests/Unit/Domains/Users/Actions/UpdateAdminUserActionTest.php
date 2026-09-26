@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Actions\UpdateAdminUserAction;
 use App\Domains\Users\DTO\UpdateAdminUserData;
 use App\Domains\Users\Exceptions\AdminUserNotFoundException;

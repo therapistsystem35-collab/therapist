@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Repositories\PatientFileNoRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +23,7 @@ function registerFileNoLockProbeConnection(string $name): void
 }
 
 it('holds the file_no advisory lock so a second session cannot acquire it', function () {
-    expect(PatientRepository::FILE_NO_GENERATION_LOCK_KEY)->toBe('patients_file_no_generation');
+    expect(PatientFileNoRepository::FILE_NO_GENERATION_LOCK_KEY)->toBe('patients_file_no_generation');
 
     registerFileNoLockProbeConnection('pgsql_lock_holder');
     registerFileNoLockProbeConnection('pgsql_lock_probe');
@@ -34,7 +34,7 @@ it('holds the file_no advisory lock so a second session cannot acquire it', func
     $tryLockSql = "SELECT pg_try_advisory_xact_lock(hashtext('patients_file_no_generation')) AS acquired";
 
     $holder->beginTransaction();
-    // Same statement PatientRepository::acquireFileNoGenerationLock() runs on pgsql.
+    // Same statement PatientFileNoRepository::acquireFileNoGenerationLock() runs on pgsql.
     $holder->statement("SELECT pg_advisory_xact_lock(hashtext('patients_file_no_generation'))");
 
     $probe->beginTransaction();
@@ -54,14 +54,15 @@ it('holds the file_no advisory lock so a second session cannot acquire it', func
 });
 
 it('generates monotonically increasing zero-padded P-XXXX file numbers', function () {
-    $repo = app(IPatientRepository::class);
+    $fileNoRepo = app(PatientFileNoRepository::class);
+    $patientRepo = app(PatientRepository::class);
     $therapistUserId = (int) makeTherapistProfile()->user_id;
 
     expect(DB::table('patients')->where('file_no', 'like', 'P-%')->count())->toBe(0);
-    expect($repo->generateFileNo())->toBe('P-0001');
+    expect($fileNoRepo->generateFileNo())->toBe('P-0001');
 
-    $first = $repo->generateFileNo();
-    $repo->createPatientRecord([
+    $first = $fileNoRepo->generateFileNo();
+    $patientRepo->createPatientRecord([
         'user_id' => User::factory()->patient()->create()->id,
         'therapist_id' => $therapistUserId,
         'file_no' => $first,
@@ -75,12 +76,12 @@ it('generates monotonically increasing zero-padded P-XXXX file numbers', functio
         'note' => null,
     ]);
 
-    $second = $repo->generateFileNo();
+    $second = $fileNoRepo->generateFileNo();
     expect($first)->toBe('P-0001')
         ->and($second)->toBe('P-0002')
         ->and($second)->not->toBe($first);
 
-    $repo->createPatientRecord([
+    $patientRepo->createPatientRecord([
         'user_id' => User::factory()->patient()->create()->id,
         'therapist_id' => $therapistUserId,
         'file_no' => $second,
@@ -94,5 +95,5 @@ it('generates monotonically increasing zero-padded P-XXXX file numbers', functio
         'note' => null,
     ]);
 
-    expect($repo->generateFileNo())->toBe('P-0003');
+    expect($fileNoRepo->generateFileNo())->toBe('P-0003');
 });

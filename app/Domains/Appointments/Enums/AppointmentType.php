@@ -4,20 +4,20 @@ namespace App\Domains\Appointments\Enums;
 
 enum AppointmentType: string
 {
-    case Initial       = 'initial';
-    case FollowUp      = 'followup';
-    case ReAssessment  = 'reassessment';
-    case Discharge     = 'discharge';
+    case Initial = 'initial';
+    case FollowUp = 'followup';
+    case ReAssessment = 'reassessment';
+    case Discharge = 'discharge';
 
     // ─── Human-readable label ─────────────────────────────────────────────
 
     public function label(): string
     {
-        return match($this) {
-            self::Initial      => 'Initial',
-            self::FollowUp     => 'Follow-up',
+        return match ($this) {
+            self::Initial => 'Initial',
+            self::FollowUp => 'Follow-up',
             self::ReAssessment => 'Re-assessment',
-            self::Discharge    => 'Discharge',
+            self::Discharge => 'Discharge',
         };
     }
 
@@ -36,6 +36,7 @@ enum AppointmentType: string
         foreach (self::cases() as $case) {
             $options[$case->value] = $case->label();
         }
+
         return $options;
     }
 }

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Users\Repositories;
 
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Interface\Repositories\IAdminUserRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-final class AdminUserRepository implements IAdminUserRepository
+final class AdminUserRepository
 {
     private const int PER_PAGE = 10;
 

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "api": "theralink.backend",
+  "usage": "Backend-only. Do not pass this function to REQUEST 1 document routing. Call LoadCaseAgentContextAction before REQUEST 1 and REQUEST 2. Agent-facing arguments are patient_id and case_id only. The PHP Action also receives actingTherapistId from the authorized caller. Documents are never included.",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_case_agent_context",
+        "description": "Load the full clinical payload for one patient case: patient main info, subjective page fields, health-profile entities, case details (lifestyle, psychological, pain points), filled case assessments/templates, and every session with exercises, notes, treatment, and filled session templates. Skips patient, case, and session documents.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "patient_id": {
+              "type": "integer",
+              "description": "patients.id for the treating therapist."
+            },
+            "case_id": {
+              "type": "integer",
+              "description": "injuries.id that belongs to this patient and therapist."
+            }
+          },
+          "required": ["patient_id", "case_id"],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

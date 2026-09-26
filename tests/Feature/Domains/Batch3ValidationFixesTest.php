@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
-use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
+use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Exceptions\InvalidSubscriptionPlanDataException;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
@@ -20,9 +19,11 @@ use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
+use App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab;
 use App\Filament\Admin\Pages\SubscriptionPlans;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
-use App\Filament\Admin\Pages\Therapist\Therapists;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
@@ -79,8 +80,7 @@ describe('Batch 3 - therapist edit phone uniqueness', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.phone', '+96171110001')
             ->call('updateTherapistData')
             ->assertHasErrors(['editData.phone']);
@@ -99,7 +99,7 @@ describe('Batch 3 - therapist phone normalization', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', validTherapistCreatePayload((int) $plan->id, [
                 'email' => 'spaced-phone@example.test',
                 'phone' => '+961 71 110 001',
@@ -124,8 +124,7 @@ describe('Batch 3 - therapist phone normalization', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.phone', '96171110055')
             ->call('updateTherapistData')
             ->assertHasNoErrors();
@@ -218,16 +217,16 @@ describe('Batch 3 - storage quota', function (): void {
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
         $usedBytes = 3 * 1024 * 1024 * 1024;
-        expect(app(IStorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
+        expect(app(StorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
 
-        expect(fn () => app(IStorageService::class)->updateQuota(new UpdateStorageQuotaData(
+        expect(fn () => app(StorageService::class)->updateQuota(new UpdateStorageQuotaData(
             therapistProfileId: (int) $profile->id,
             quotaMb: 1024,
         )))->toThrow(QuotaBelowCurrentUsageException::class, 'below current usage');
     });
 
     it('surfaces quota-below-usage error on therapist details save', function (): void {
-        if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+        if (! AdminTherapistQuotaLimitsTab::ADJUST_STORAGE_QUOTA_ENABLED) {
             test()->markTestSkipped('Adjust quota is locked until a later phase.');
         }
 
@@ -242,12 +241,11 @@ describe('Batch 3 - storage quota', function (): void {
         cache()->forget('therapist:'.$profile->id.':storage_used_bytes');
 
         $usedBytes = 3 * 1024 * 1024 * 1024;
-        expect(app(IStorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
+        expect(app(StorageService::class)->getStats((int) $profile->id)['used_bytes'])->toBe($usedBytes);
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
             ->call('openAdjustQuotaModal')
             ->set('adjustQuotaInput', '2048')
             ->call('saveStorageQuota')
@@ -263,7 +261,7 @@ describe('Batch 3 - therapist create plan guard', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', validTherapistCreatePayload((int) $plan->id, [
                 'email' => 'inactive-plan@example.test',
             ]));
@@ -290,7 +288,7 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 
     it('rejects create when all billing period flags are false via domain guard', function (): void {
-        expect(fn () => app(CreateSubscriptionPlanAction::class)->execute(new CreateSubscriptionPlanDTO(
+        expect(fn () => app(SubscriptionPlanService::class)->createPlan(new CreateSubscriptionPlanDTO(
             name: 'Guard Plan',
             price: 10.0,
             maxPatients: 50,
@@ -303,7 +301,7 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 
     it('allows create via domain guard when extra days are set without billing months', function (): void {
-        $plan = app(CreateSubscriptionPlanAction::class)->execute(CreateSubscriptionPlanDTO::fromArray([
+        $plan = app(SubscriptionPlanService::class)->createPlan(CreateSubscriptionPlanDTO::fromArray([
             'name' => 'Days Guard Plan',
             'price' => 10.0,
             'max_patients' => 50,
@@ -320,7 +318,7 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
     });
 });
 
-describe('Batch 3 - Therapists list updateTherapist validation', function (): void {
+describe('Batch 3 - Admin therapist profile updateTherapistData validation', function (): void {
     it('rejects invalid phone the same way therapist details edit does', function (): void {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->therapist()->create([
@@ -334,8 +332,8 @@ describe('Batch 3 - Therapists list updateTherapist validation', function (): vo
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
-            ->call('updateTherapist', (int) $profile->id, [
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
+            ->call('updateTherapistData', [
                 'first_name' => 'List',
                 'middle_name' => '',
                 'last_name' => 'Edit',
@@ -345,7 +343,8 @@ describe('Batch 3 - Therapists list updateTherapist validation', function (): vo
                 'type' => TherapistType::PhysicalTherapist->value,
                 'license_nb' => '',
                 'clinic_address' => '',
-            ]);
+            ])
+            ->assertHasErrors(['editData.phone']);
 
         expect($user->fresh()->phone)->toBe('+96171110088');
     });
@@ -358,7 +357,7 @@ describe('Batch 3 - license and name server-side patterns', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::test(Therapists::class)
+        Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', validTherapistCreatePayload((int) $plan->id, [
                 'email' => 'bad-license@example.test',
                 'license_nb' => 'LIC@123',
@@ -380,8 +379,7 @@ describe('Batch 3 - license and name server-side patterns', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.first_name', 'Bad<script>')
             ->call('updateTherapistData')
             ->assertHasErrors(['editData.first_name']);

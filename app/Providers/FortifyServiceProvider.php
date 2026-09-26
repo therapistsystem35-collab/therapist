@@ -4,8 +4,8 @@ namespace App\Providers;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Responses\TwoFactorLoginResponse;
-use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\CreateNewUser;
+use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
 use App\Domains\Users\Models\User;
@@ -97,11 +97,11 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn () => view('auth.login'));
-        Fortify::verifyEmailView(fn () => view('livewire.auth.verify-email'));
-        Fortify::twoFactorChallengeView(fn () => view('livewire.auth.two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => view('livewire.auth.confirm-password'));
+        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
+        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
+        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
         // Register view removed: registration is disabled (auth-first, admins create users).
-        Fortify::resetPasswordView(fn () => view('livewire.auth.reset-password'));
+        Fortify::resetPasswordView(fn () => view('auth.reset-password'));
         Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
     }
 

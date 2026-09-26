@@ -5,37 +5,65 @@
     'alpineShow' => 'confirmModalOpen',
     'lockWhen' => null,
     'variant' => 'confirm',
+    'alpineCloseMethod' => null,
+    'overlayClass' => '',
+    /** Teleport to body + tl-modal-overlay for viewport-centered fixed positioning. */
+    'teleport' => false,
 ])
 
 @php
-    $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
+    $lockGuard = $lockWhen !== null ? "!({$lockWhen})" : 'true';
     // Alpine attributes must be single expressions (no `if` / block statements).
-    $closeAction = "{$lockGuard} && ({$alpineShow} = false)";
-    $escapeAction = "{$alpineShow} && {$closeAction}";
+    if ($alpineCloseMethod !== null) {
+        $closeCore = str_contains($alpineCloseMethod, '(')
+            ? "{$lockGuard} && ({$alpineCloseMethod})"
+            : "{$lockGuard} && {$alpineCloseMethod}()";
+    } elseif ($alpineShow !== null) {
+        $closeCore = "{$lockGuard} && ({$alpineShow} = false)";
+    } else {
+        $closeCore = $lockGuard;
+    }
+
+    $closeAction = $closeCore;
+    $escapeAction = $alpineShow !== null
+        ? "{$alpineShow} && {$closeCore}"
+        : $closeCore;
     $isAlert = $variant === 'alert';
     $isCelebration = $variant === 'celebration';
     $hasHeaderIcon = $isAlert || $isCelebration;
 @endphp
 
+@if ($teleport)
+<template x-teleport="body">
+@endif
+
 <div
-    @class(['tm-overlay', 'is-open' => $alpineShow === null])
+    @class(array_filter([
+        'tm-overlay',
+        $teleport ? 'tl-modal-overlay' : null,
+        'is-open' => $alpineShow === null,
+        $overlayClass,
+    ]))
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
     @if ($alpineShow !== null)
         x-bind:class="{ 'is-open': {{ $alpineShow }} }"
+        x-trap.noscroll="{{ $alpineShow }}"
         x-cloak
+    @else
+        x-trap.noscroll="true"
     @endif
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
 >
     <div
+        {{-- Alpine stopPropagation only — empty Livewire wire:click with .stop evaluates to broken "$wire." --}}
         @class([
             'tm-modal tm-modal--confirm',
             'tm-modal--alert' => $isAlert,
             'tm-modal--celebration' => $isCelebration,
         ])
-        wire:click.stop
         x-on:click.stop
     >
         <div class="tm-modal__header">
@@ -57,7 +85,7 @@
             <button
                 type="button"
                 class="tm-modal__close"
-                x-on:click="{{ $closeAction }}"
+                x-on:click.stop="{{ $closeAction }}"
                 @if ($lockWhen !== null)
                     x-bind:disabled="{{ $lockWhen }}"
                 @endif
@@ -82,3 +110,7 @@
         @endisset
     </div>
 </div>
+
+@if ($teleport)
+</template>
+@endif

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Core\Audit\Models\AuditLog;
+use App\Domains\Automation\Services\NotificationDispatcher;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -54,10 +54,10 @@ function makeNewAdminPatientDto(int $therapistProfileId, ?int $existingUserId = 
 describe('PatientService::createForTherapist — manual-only activation invitation', function (): void {
     it('leaves an unusable password on new patient user', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         $user = $patient->user;
         $user->refresh();
@@ -69,10 +69,10 @@ describe('PatientService::createForTherapist — manual-only activation invitati
     it('does not send activation WhatsApp or create a token at creation time', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         expect(AccountActivationToken::query()->where('user_id', $patient->user_id)->count())->toBe(0)
             ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeFalse();
@@ -82,7 +82,7 @@ describe('PatientService::createForTherapist — manual-only activation invitati
         ['user' => $therapistUser, 'profile' => $profile] = makeActivationTherapist();
         $guardianPhone = '+96178112233';
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = therapistCreatePatientData(
             (int) $therapistUser->id,
@@ -92,7 +92,7 @@ describe('PatientService::createForTherapist — manual-only activation invitati
             ]),
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
         $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
 
@@ -108,10 +108,10 @@ describe('PatientService::createForTherapist — manual-only activation invitati
         ]);
         $originalPassword = $existingUser->password;
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewPatientDto((int) $therapistUser->id);
-        app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id, (int) $existingUser->id);
+        app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id, (int) $existingUser->id);
 
         $existingUser->refresh();
         expect($existingUser->password)->toBe($originalPassword);
@@ -121,7 +121,7 @@ describe('PatientService::createForTherapist — manual-only activation invitati
 describe('AdminCreatePatientAction — manual-only activation invitation', function (): void {
     it('leaves an unusable password for a new admin-created patient', function (): void {
         ['profile' => $profile] = makeActivationTherapist();
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewAdminPatientDto((int) $profile->id);
         $patientUser = app(AdminCreatePatientAction::class)->execute($dto);
@@ -133,7 +133,7 @@ describe('AdminCreatePatientAction — manual-only activation invitation', funct
     it('does not send activation WhatsApp or create a token at creation time', function (): void {
         ['profile' => $profile] = makeActivationTherapist();
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewAdminPatientDto((int) $profile->id);
         app(AdminCreatePatientAction::class)->execute($dto);
@@ -150,7 +150,7 @@ describe('AdminCreatePatientAction — manual-only activation invitation', funct
         ]);
         $originalPassword = $existingUser->password;
 
-        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
+        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = makeNewAdminPatientDto((int) $profile->id, (int) $existingUser->id);
         app(AdminCreatePatientAction::class)->execute($dto);

@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    'maps' => [
+        // Short link expansion is the application's only outbound call on a
+        // location save, so it is kept tight and configurable.
+        'short_link_timeout' => (int) env('MAPS_SHORT_LINK_TIMEOUT', 3),
+        'short_link_redirects' => (int) env('MAPS_SHORT_LINK_REDIRECTS', 3),
+    ],
+
     'twilio' => [
         'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
@@ -75,6 +82,30 @@ return [
             'WHISH_USER_AGENT',
             'TheraLink/1.0 (https://theralink.cloud; info@theralink.cloud)',
         ),
+    ],
+
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-5.4-mini'),
+        'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+        'log_enabled' => (bool) env('OPENAI_LOG_ENABLED', false),
+        'brief_request_limit' => max(1, (int) env('OPENAI_BRIEF_REQUEST_LIMIT', 40)),
+    ],
+
+    'google' => [
+        'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    ],
+
+    'bing' => [
+        'site_verification' => env('BING_SITE_VERIFICATION'),
+    ],
+
+    'theralink' => [
+        'social_links' => array_values(array_filter([
+            env('THERALINK_LINKEDIN_URL'),
+            env('THERALINK_FACEBOOK_URL'),
+            env('THERALINK_INSTAGRAM_URL'),
+        ], static fn (?string $url): bool => filled($url))),
     ],
 
 ];

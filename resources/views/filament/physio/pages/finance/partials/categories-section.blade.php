@@ -123,8 +123,13 @@
 
                 @unless ($hasRows)
                     <tr class="is-categories-table__empty-row">
-                        <td colspan="5" class="is-categories-table__empty">
-                            No categories found for this type.
+                        <td colspan="5">
+                            <x-ui.empty-state
+                                title="No categories found"
+                                description="No categories for this type yet."
+                                icon="tag"
+                                size="compact"
+                            />
                         </td>
                     </tr>
                 @endunless

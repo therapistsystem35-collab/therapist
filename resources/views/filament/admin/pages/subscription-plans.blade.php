@@ -5,7 +5,7 @@
 
     @php
         $planRowPayload = static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): array => (
-            \App\Filament\Admin\Pages\SubscriptionPlans::planToRowPayload($plan)
+            \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::planToRowPayload($plan)
         );
 
         $subscriptionPlanRowsById = $this->plans
@@ -310,31 +310,19 @@
                 @endif
 
                 @if (! $hasAnyPlans)
-                    <div
-                        style="
-                            border:1px dashed #d1d5db;
-                            border-radius:1rem;
-                            padding:2.25rem 1.25rem;
-                            text-align:center;
-                            color:#6b7280;
-                            background:#fafbfc;
-                        "
+                    <x-ui.empty-state
+                        title="No subscription plans yet"
+                        description="Click Add plan to create the first tier."
+                        icon="rectangle-stack"
                         aria-label="No subscription plans"
-                    >
-                        <p style="margin:0;font-weight:600;color:#374151;">No subscription plans yet</p>
-                        <p style="margin:0.35rem 0 0;font-size:0.9rem;">
-                            Click <strong>Add plan</strong> to create the first tier.
-                        </p>
-                    </div>
+                    />
                 @elseif (! $hasFilteredPlans)
-                    <div
-                        class="subscription-plans-page__filter-empty"
-                        role="status"
+                    <x-ui.empty-state
+                        title="No plans match this filter"
+                        description="Adjust the filters to see matching plans."
+                        icon="funnel"
                         aria-live="polite"
-                    >
-                        <p class="subscription-plans-page__filter-empty-title">No plans match this filter</p>
-                        <p class="subscription-plans-page__filter-empty-sub">Adjust the filters to see matching plans.</p>
-                    </div>
+                    />
                 @else
                     <div class="subscription-plans-page__grid" id="subscription-plans-cards-grid">
                         @foreach ($this->plans as $plan)
@@ -522,7 +510,7 @@
                         </div>
                     </div>
 
-                    <x-blatui.comparison-table
+                    <x-ui.comparison-table
                         class="subscription-plans-page__comparison-table max-w-full"
                         :highlight="$comparisonHighlight"
                         :tiers="$comparisonTiers"

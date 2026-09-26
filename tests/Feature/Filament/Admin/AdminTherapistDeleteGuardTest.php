@@ -131,7 +131,7 @@ describe('admin therapist delete guard — tightened blocking rules', function (
     });
 
     it('blocks confirmDeleteTherapist when transaction records exist with no patients', function (): void {
-        (new TransactionCategorySeeder())->run();
+        (new TransactionCategorySeeder)->run();
 
         $admin = User::factory()->admin()->create();
         $profile = TherapistProfile::factory()->create();

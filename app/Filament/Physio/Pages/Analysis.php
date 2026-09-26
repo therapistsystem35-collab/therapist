@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Core\Support\PhysioUiPrefs;
+use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
+use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -45,47 +47,50 @@ class Analysis extends Page
 
     public string $dateTo = '';
 
-    /** @var array<string, mixed> */
+    /**
+     * Feature-gate flags for Analysis widgets (no series payloads).
+     *
+     * @var array<string, bool>
+     */
+    public array $metricAccess = [];
+
+    /** @var array<string, mixed>|null */
     public ?array $statCards = null;
 
-    /** @var array<string, mixed> */
-    public array $bookedVsCompleted = [];
-
-    /** @var array<string, mixed> */
-    public ?array $appointmentStatus = null;
-
-    /** @var array<string, mixed> */
-    public ?array $casesOpenedVsClosed = null;
-
-    /** @var array<string, mixed> */
-    public ?array $peakHours = null;
-
-    /** @var array<string, mixed> */
-    public ?array $bodyAreas = null;
-
-    /** @var array<string, mixed> */
-    public ?array $caseSeverity = null;
-
-    /** @var array<string, mixed> */
+    /** @var array<string, mixed>|null */
     public ?array $caseCompletionRate = null;
 
-    /** @var array<string, mixed> */
-    public ?array $busiestDays = null;
-
-    /** @var array<string, mixed> */
+    /** @var array<string, mixed>|null */
     public ?array $inactivePatients = null;
 
     /** @var array<string, mixed> */
     public array $keyInsight = [];
 
-    private IAnalyticsService $analyticsService;
+    /**
+     * Single deferred Chart.js + legend bag. Null until {@see loadChartSeries()} runs.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $chartPayload = null;
 
-    private IFeatureAccessService $featureAccessService;
+    public bool $chartsLoaded = false;
 
-    public function boot(IAnalyticsService $analyticsService, IFeatureAccessService $featureAccessService): void
-    {
+    public int $chartsRevision = 0;
+
+    private AnalyticsService $analyticsService;
+
+    private FeatureAccessService $featureAccessService;
+
+    private PhysioAnalyticsMetricGate $metricGate;
+
+    public function boot(
+        AnalyticsService $analyticsService,
+        FeatureAccessService $featureAccessService,
+        PhysioAnalyticsMetricGate $metricGate,
+    ): void {
         $this->analyticsService = $analyticsService;
         $this->featureAccessService = $featureAccessService;
+        $this->metricGate = $metricGate;
     }
 
     public function analyticsExportsEnabled(): bool
@@ -150,6 +155,8 @@ class Analysis extends Page
     public function exportInactivePatients(
         RequestPhysioExportAction $requestExportAction,
     ): void {
+        $this->authorize('create', PhysioExportRequest::class);
+
         $therapistId = $this->resolveTherapistId();
 
         try {
@@ -175,42 +182,8 @@ class Analysis extends Page
     }
 
     /**
-     * @return array{
-     *     from: Carbon,
-     *     to: Carbon,
-     *     statCards: array<string, mixed>,
-     *     bookedVsCompleted: array<string, mixed>,
-     *     appointmentStatus: array<string, mixed>,
-     *     casesOpenedVsClosed: array<string, mixed>,
-     *     bodyAreas: array<string, mixed>,
-     *     caseSeverity: array<string, mixed>,
-     *     caseCompletionRate: array<string, mixed>,
-     *     busiestDays: array<string, mixed>,
-     *     peakHours: array<string, mixed>,
-     *     inactivePatients: array<string, mixed>,
-     * }
+     * First paint: summaries + feature flags only. Chart series load via {@see loadChartSeries()}.
      */
-    private function buildExportData(): array
-    {
-        [$from, $to] = $this->resolveDateRange();
-        $filter = new AnalyticsFilterData($this->resolveTherapistId(), $from, $to);
-
-        return [
-            'from' => $from,
-            'to' => $to,
-            'statCards' => $this->analyticsService->getStatCards($filter),
-            'bookedVsCompleted' => $this->analyticsService->getBookedVsCompleted($filter),
-            'appointmentStatus' => $this->analyticsService->getAppointmentStatusBreakdown($filter),
-            'casesOpenedVsClosed' => $this->analyticsService->getCasesOpenedVsClosed($filter),
-            'bodyAreas' => $this->analyticsService->getBodyAreas($filter),
-            'caseSeverity' => $this->analyticsService->getCaseSeverity($filter),
-            'caseCompletionRate' => $this->analyticsService->getCaseCompletionRate($filter),
-            'busiestDays' => $this->analyticsService->getBusiestDays($filter),
-            'peakHours' => $this->analyticsService->getPeakHours($filter),
-            'inactivePatients' => $this->analyticsService->getInactivePatients($filter),
-        ];
-    }
-
     public function loadAnalytics(): void
     {
         $this->authorize('viewAny', Patient::class);
@@ -226,40 +199,121 @@ class Analysis extends Page
         [$from, $to] = $this->resolveDateRange();
         $filter = new AnalyticsFilterData($therapistId, $from, $to);
 
-        $this->statCards = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'stat_cards')
+        $this->metricAccess = $this->resolveMetricAccess($therapistId);
+
+        $this->statCards = ($this->metricAccess['stat_cards'] ?? false)
             ? $this->analyticsService->getStatCards($filter)
             : null;
-        $this->bookedVsCompleted = $this->analyticsService->getBookedVsCompleted($filter);
-        $this->appointmentStatus = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_status_breakdown')
-            ? $this->analyticsService->getAppointmentStatusBreakdown($filter)
-            : null;
-        $this->casesOpenedVsClosed = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_opened_closed')
-            ? $this->analyticsService->getCasesOpenedVsClosed($filter)
-            : null;
-        $this->peakHours = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_peak_hours')
-            ? $this->analyticsService->getPeakHours($filter)
-            : null;
-        $this->bodyAreas = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_body_areas')
-            ? $this->analyticsService->getBodyAreas($filter)
-            : null;
-        $this->caseSeverity = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_severity')
-            ? $this->analyticsService->getCaseSeverity($filter)
-            : null;
-        $this->caseCompletionRate = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_completion_rate')
+
+        $this->caseCompletionRate = ($this->metricAccess['case_completion_rate'] ?? false)
             ? $this->analyticsService->getCaseCompletionRate($filter)
             : null;
-        $this->busiestDays = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_busiest_days')
-            ? $this->analyticsService->getBusiestDays($filter)
-            : null;
-        $this->inactivePatients = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'inactive_patients_list')
+
+        $this->inactivePatients = ($this->metricAccess['inactive_patients_list'] ?? false)
             ? $this->analyticsService->getInactivePatients($filter)
             : null;
-        $this->keyInsight = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_busiest_days')
-            && $this->featureAccessService->hasAnalyticsMetric($therapistId, 'inactive_patients_list')
+
+        $this->keyInsight = $this->metricGate->allowsKeyInsight($therapistId, $this->metricAccess)
             ? $this->analyticsService->getKeyInsight($filter)
             : [];
 
+        $this->chartPayload = null;
+        $this->chartsLoaded = false;
+
+        // Feature / unit tests assert the pack on the same request; browsers defer
+        // so first paint HTML skips the chart-series fan-out.
+        if ($this->shouldLoadChartsSynchronously()) {
+            $this->loadChartSeries();
+        } else {
+            $this->js('queueMicrotask(function () { $wire.loadChartSeries(); })');
+        }
+    }
+
+    /**
+     * Deferred Chart.js pack: one public bag instead of per-chart Livewire props.
+     */
+    public function loadChartSeries(): void
+    {
+        $this->authorize('viewAny', Patient::class);
+
+        $therapistId = $this->resolveTherapistId();
+
+        if ($therapistId === 0) {
+            $this->chartPayload = $this->emptyChartPayload();
+            $this->chartsLoaded = true;
+            $this->chartsRevision++;
+            $this->dispatchChartsReady();
+
+            return;
+        }
+
+        if ($this->metricAccess === []) {
+            $this->metricAccess = $this->resolveMetricAccess($therapistId);
+        }
+
+        [$from, $to] = $this->resolveDateRange();
+        $filter = new AnalyticsFilterData($therapistId, $from, $to);
+        $access = $this->metricAccess;
+
+        // Booked vs completed is always available (no plan gate).
+        $bookedVsCompleted = $this->analyticsService->getBookedVsCompleted($filter);
+
+        $appointmentStatus = ($access['session_status_breakdown'] ?? false)
+            ? $this->analyticsService->getAppointmentStatusBreakdown($filter)
+            : null;
+        $casesOpenedVsClosed = ($access['case_opened_closed'] ?? false)
+            ? $this->analyticsService->getCasesOpenedVsClosed($filter)
+            : null;
+        $peakHours = ($access['session_peak_hours'] ?? false)
+            ? $this->analyticsService->getPeakHours($filter)
+            : null;
+        $bodyAreas = ($access['case_body_areas'] ?? false)
+            ? $this->analyticsService->getBodyAreas($filter)
+            : null;
+        $caseSeverity = ($access['case_severity'] ?? false)
+            ? $this->analyticsService->getCaseSeverity($filter)
+            : null;
+        $busiestDays = ($access['session_busiest_days'] ?? false)
+            ? $this->analyticsService->getBusiestDays($filter)
+            : null;
+
+        $this->chartPayload = [
+            'period' => $this->period,
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+            'bookedVsCompleted' => $bookedVsCompleted,
+            'appointmentStatus' => $appointmentStatus ?? ['has_data' => false],
+            'casesOpenedVsClosed' => $casesOpenedVsClosed ?? ['has_data' => false],
+            'peakHours' => $peakHours ?? ['has_data' => false],
+            'bodyAreas' => $bodyAreas ?? ['has_data' => false],
+            'caseSeverity' => $caseSeverity ?? ['has_data' => false],
+            'busiestDays' => $busiestDays ?? ['has_data' => false],
+            'locked' => [
+                'appointmentStatus' => $appointmentStatus === null,
+                'casesOpenedVsClosed' => $casesOpenedVsClosed === null,
+                'peakHours' => $peakHours === null,
+                'bodyAreas' => $bodyAreas === null,
+                'caseSeverity' => $caseSeverity === null,
+                'busiestDays' => $busiestDays === null,
+            ],
+        ];
+
+        $this->chartsLoaded = true;
+        $this->chartsRevision++;
         $this->dispatchChartsReady();
+    }
+
+    private function shouldLoadChartsSynchronously(): bool
+    {
+        return app()->runningUnitTests() || app()->runningInConsole();
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function resolveMetricAccess(int $therapistId): array
+    {
+        return $this->metricGate->access($therapistId);
     }
 
     private function dispatchChartsReady(): void
@@ -298,34 +352,49 @@ class Analysis extends Page
         };
     }
 
-    private function exportFilename(string $extension): string
-    {
-        $dateStamp = Carbon::now()->format('Y-m-d');
-
-        if (! blank($this->dateFrom) && ! blank($this->dateTo)) {
-            return "theralink-analytics-{$this->dateFrom}-to-{$this->dateTo}.{$extension}";
-        }
-
-        return "theralink-analytics-{$this->period}-{$dateStamp}.{$extension}";
-    }
-
     private function resolveTherapistId(): int
     {
         return (int) (auth()->id() ?? 0);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function emptyChartPayload(): array
+    {
+        $empty = ['has_data' => false];
+
+        return [
+            'period' => $this->period,
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+            'bookedVsCompleted' => ['has_data' => false, 'labels' => [], 'booked' => [], 'completed' => [], 'sparse' => true],
+            'appointmentStatus' => $empty,
+            'casesOpenedVsClosed' => $empty,
+            'peakHours' => $empty,
+            'bodyAreas' => $empty,
+            'caseSeverity' => $empty,
+            'busiestDays' => $empty,
+            'locked' => [
+                'appointmentStatus' => true,
+                'casesOpenedVsClosed' => true,
+                'peakHours' => true,
+                'bodyAreas' => true,
+                'caseSeverity' => true,
+                'busiestDays' => true,
+            ],
+        ];
+    }
+
     private function resetAnalyticsData(): void
     {
+        $this->metricAccess = [];
         $this->statCards = null;
-        $this->bookedVsCompleted = ['has_data' => false, 'labels' => [], 'booked' => [], 'completed' => [], 'sparse' => true];
-        $this->appointmentStatus = null;
-        $this->casesOpenedVsClosed = null;
-        $this->peakHours = null;
-        $this->bodyAreas = null;
-        $this->caseSeverity = null;
         $this->caseCompletionRate = null;
-        $this->busiestDays = null;
         $this->inactivePatients = null;
         $this->keyInsight = ['message' => ''];
+        $this->chartPayload = $this->emptyChartPayload();
+        $this->chartsLoaded = true;
+        $this->chartsRevision++;
     }
 }

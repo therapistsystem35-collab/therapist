@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Exports;
 
-use App\Core\Export\SpreadsheetFormulaGuard;
-use App\Core\Export\SimpleXlsxWriter;
 use App\Core\Export\ExportBinary;
+use App\Core\Export\SimpleXlsxWriter;
+use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminPatientsExport
 {
     public function __construct(
         private readonly AdminPatientFilterData $filters,
-        private readonly IAdminPatientRepository $repository,
+        private readonly AdminPatientRepository $repository,
+        private readonly ?int $rowLimit = null,
     ) {}
 
     public function generate(): ExportBinary
@@ -47,30 +48,6 @@ class AdminPatientsExport
         );
     }
 
-    public function download(): BinaryFileResponse
-    {
-        $binary = $this->generate();
-        $tempPath = tempnam(sys_get_temp_dir(), 'theralink-xlsx-');
-
-        if ($tempPath === false) {
-            throw new RuntimeException('Unable to create temporary export file.');
-        }
-
-        $xlsxPath = $tempPath.'.xlsx';
-
-        if (! rename($tempPath, $xlsxPath)) {
-            throw new RuntimeException('Unable to prepare temporary export file.');
-        }
-
-        file_put_contents($xlsxPath, $binary->contents);
-
-        return response()->download(
-            $xlsxPath,
-            $binary->fileName,
-            ['Content-Type' => $binary->mimeType],
-        )->deleteFileAfterSend(true);
-    }
-
     /**
      * @return list<string>
      */
@@ -97,7 +74,7 @@ class AdminPatientsExport
      */
     private function rows(): array
     {
-        return $this->repository->listAllWithFilters($this->filters)
+        return $this->repository->listAllWithFilters($this->filters, $this->rowLimit)
             ->map(function (User $user): array {
                 $dob = $user->date_of_birth;
                 $firstPatient = $user->patients->first();
@@ -128,7 +105,9 @@ class AdminPatientsExport
                     ])))),
                     SpreadsheetFormulaGuard::sanitize($firstPatient?->file_no ?? '—'),
                     SpreadsheetFormulaGuard::sanitize($user->email ?? '—'),
-                    SpreadsheetFormulaGuard::sanitize($user->phone ?? '—'),
+                    SpreadsheetFormulaGuard::sanitize(
+                        app(PhoneDisplayFormatter::class)->format($user->phone, '—'),
+                    ),
                     $dob !== null ? Carbon::parse($dob)->format('M d, Y') : '—',
                     $dob !== null ? Carbon::parse($dob)->age : '—',
                     SpreadsheetFormulaGuard::sanitize($user->gender ?? '—'),

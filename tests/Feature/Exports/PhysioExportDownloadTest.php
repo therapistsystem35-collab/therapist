@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Storage;
@@ -98,5 +98,5 @@ it('forbids another therapist from downloading a physio export', function (): vo
 
     $this->actingAs($intruder)
         ->get(route('filament.physio.exports.download', $request))
-        ->assertStatus(409);
+        ->assertForbidden();
 });

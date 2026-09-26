@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;

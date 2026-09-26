@@ -8,11 +8,10 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/css/app.css',
                 'resources/css/filament-panel.css',
-                'resources/js/app.js',
                 'resources/js/filament/appointments-calendar.js',
                 'resources/js/filament/physio/template-survey-preview.js',
+                'resources/js/filament/notification-inbox.js',
             ],
             refresh: true,
         }),

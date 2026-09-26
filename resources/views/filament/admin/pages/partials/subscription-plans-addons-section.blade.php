@@ -12,19 +12,17 @@
     </div>
 
     @if ($this->addons->isEmpty())
-        <div
-            class="subscription-plans-page__filter-empty"
-            role="status"
+        <x-ui.empty-state
+            title="No add-ons configured"
+            description="Seed the add-on catalog to manage pricing here."
+            icon="sparkles"
             aria-live="polite"
-        >
-            <p class="subscription-plans-page__filter-empty-title">No add-ons configured</p>
-            <p class="subscription-plans-page__filter-empty-sub">Seed the add-on catalog to manage pricing here.</p>
-        </div>
+        />
     @else
         <div class="subscription-plans-page__grid subscription-plans-page__addons-grid">
             @foreach ($this->addons as $addon)
                 @php
-                    $addonRow = \App\Filament\Admin\Pages\SubscriptionPlans::addonToRowPayload($addon);
+                    $addonRow = \App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper::addonToRowPayload($addon);
                     $isActive = (bool) $addon->is_active;
                     $stateBadge = $isActive ? 'success' : 'neutral';
                     $stateLabel = $isActive ? 'Active' : 'Inactive';

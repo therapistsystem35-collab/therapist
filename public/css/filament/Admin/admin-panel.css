@@ -6,6 +6,9 @@
     --admin-primary-soft-solid: #eef2f9;
     --admin-primary-soft-hover: #dce6f4;
     --color-primary: var(--admin-primary);
+    --tl-loading-primary: var(--admin-primary);
+    --tl-loading-primary-soft: #eaf0f8;
+    --tl-loading-accent: var(--admin-primary-hover);
     --admin-success: #4caf93;
     --admin-success-soft: rgba(76, 175, 147, 0.12);
     --admin-danger: #dc2626;
@@ -550,7 +553,7 @@
 
 /* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).
    Exclude chart library SVGs that intentionally fill their container. */
-.fi-panel-admin svg:not(.apexcharts-svg):not(.fc-icon) {
+.fi-panel-admin svg:not(.fc-icon) {
     max-width: 2em;
     max-height: 2em;
 }

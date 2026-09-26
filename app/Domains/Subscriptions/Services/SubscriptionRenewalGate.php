@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
 /**
@@ -18,7 +18,7 @@ use App\Domains\Users\Models\User;
 final class SubscriptionRenewalGate
 {
     public function __construct(
-        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
     ) {}
 
     public function isLocked(User $user): bool

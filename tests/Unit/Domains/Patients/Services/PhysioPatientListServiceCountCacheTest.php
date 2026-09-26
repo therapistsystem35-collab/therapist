@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
-use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use Illuminate\Support\Facades\DB;
 
@@ -12,8 +12,8 @@ it('caches countForTherapist results for the same therapist and filters', functi
     $therapist = makeTherapistProfile();
     Patient::factory()->count(5)->create(['therapist_id' => $therapist->user_id]);
 
-    $service = app(IPhysioPatientListService::class);
-    $filters = new PhysioPatientListFilterData();
+    $service = app(PhysioPatientListService::class);
+    $filters = new PhysioPatientListFilterData;
     $therapistUserId = (int) $therapist->user_id;
 
     $service->countForTherapist($therapistUserId, $filters);
@@ -30,8 +30,8 @@ it('re-queries after physio patient list cache invalidation', function (): void 
     $therapist = makeTherapistProfile();
     Patient::factory()->count(3)->create(['therapist_id' => $therapist->user_id]);
 
-    $service = app(IPhysioPatientListService::class);
-    $filters = new PhysioPatientListFilterData();
+    $service = app(PhysioPatientListService::class);
+    $filters = new PhysioPatientListFilterData;
     $therapistUserId = (int) $therapist->user_id;
 
     $service->countForTherapist($therapistUserId, $filters);
@@ -49,10 +49,10 @@ it('shares cache between countCaseloadForTherapist and empty-filter countForTher
     $therapist = makeTherapistProfile();
     Patient::factory()->count(4)->create(['therapist_id' => $therapist->user_id]);
 
-    $service = app(IPhysioPatientListService::class);
+    $service = app(PhysioPatientListService::class);
     $therapistUserId = (int) $therapist->user_id;
 
-    $service->countForTherapist($therapistUserId, new PhysioPatientListFilterData());
+    $service->countForTherapist($therapistUserId, new PhysioPatientListFilterData);
 
     DB::flushQueryLog();
     DB::enableQueryLog();
@@ -63,7 +63,7 @@ it('shares cache between countCaseloadForTherapist and empty-filter countForTher
 });
 
 it('produces stable fingerprints for equivalent filters', function (): void {
-    $empty = new PhysioPatientListFilterData();
+    $empty = new PhysioPatientListFilterData;
     $normalized = new PhysioPatientListFilterData(
         search: '',
         caseStatusFilter: '',
@@ -75,7 +75,7 @@ it('produces stable fingerprints for equivalent filters', function (): void {
 });
 
 it('produces different fingerprints when search or case status changes', function (): void {
-    $base = new PhysioPatientListFilterData();
+    $base = new PhysioPatientListFilterData;
     $withSearch = new PhysioPatientListFilterData(search: 'ana');
     $withCase = new PhysioPatientListFilterData(caseStatusFilter: 'open');
 

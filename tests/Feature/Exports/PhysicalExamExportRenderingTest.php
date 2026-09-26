@@ -2,18 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exports\Actions\RenderTherapistExportCaseReportAction;
 use App\Core\Export\ArabicTextShaper;
+use App\Domains\Exports\Actions\RenderTherapistExportCaseReportAction;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
-use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use Database\Seeders\PhysicalExamTemplateSeeder;
 
@@ -23,46 +22,46 @@ function fillSeededPhysicalExamTemplatesForCase(Injury $case, int $therapistUser
     $painTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME)->firstOrFail();
     $inspectionTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME)->firstOrFail();
 
-    $romEntry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $romEntry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $romTemplate->id,
         injuryId: (int) $case->id,
         therapistUserId: $therapistUserId,
     ));
     $romField = TemplateField::query()->where('template_id', $romTemplate->id)->where('field_key', 'range_of_motion')->firstOrFail();
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $romEntry->id,
         templateFieldId: (int) $romField->id,
         value: json_encode(['neck' => ['left' => '90', 'right' => '85']], JSON_THROW_ON_ERROR),
         therapistUserId: $therapistUserId,
     ));
 
-    $painEntry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $painEntry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $painTemplate->id,
         injuryId: (int) $case->id,
         therapistUserId: $therapistUserId,
     ));
     $painLevelField = TemplateField::query()->where('template_id', $painTemplate->id)->where('field_key', 'pain_level')->firstOrFail();
     $medicationsField = TemplateField::query()->where('template_id', $painTemplate->id)->where('field_key', 'medications_for_problem')->firstOrFail();
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $painEntry->id,
         templateFieldId: (int) $painLevelField->id,
         value: '6',
         therapistUserId: $therapistUserId,
     ));
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $painEntry->id,
         templateFieldId: (int) $medicationsField->id,
         value: 'Ibuprofen PRN',
         therapistUserId: $therapistUserId,
     ));
 
-    $inspectionEntry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+    $inspectionEntry = app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
         templateId: (int) $inspectionTemplate->id,
         injuryId: (int) $case->id,
         therapistUserId: $therapistUserId,
     ));
     $inspectionField = TemplateField::query()->where('template_id', $inspectionTemplate->id)->where('field_key', 'inspection')->firstOrFail();
-    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $inspectionEntry->id,
         templateFieldId: (int) $inspectionField->id,
         value: 'Visible swelling over lateral malleolus',
@@ -198,18 +197,8 @@ it('renders seeded physical exam template data in the patient record export', fu
 
     app(ExportPatientRecordAction::class)->execute($patient, ['cases'], 'Demo Therapist');
 
-    $html = view('exports.patient-record', [
-        'patient' => $patient,
-        'sections' => ['cases'],
-        'medications' => collect(),
-        'medicalHistory' => collect(),
-        'surgicalHistory' => collect(),
-        'rehabilitation' => collect(),
-        'cases' => $patient->injuries,
-        'formEntries' => collect(),
-        'logoDataUri' => null,
-        'generatedBy' => 'Demo Therapist',
-    ])->render();
+    $viewData = app(ExportPatientRecordAction::class)->buildViewData($patient, ['cases'], 'Demo Therapist');
+    $html = view('exports.patient-record', $viewData)->render();
 
     expect($html)->toContain('Visible swelling over lateral malleolus')
         ->and($html)->toContain('Ibuprofen PRN')

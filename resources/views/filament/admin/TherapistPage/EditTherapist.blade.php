@@ -6,6 +6,7 @@
     alpine-close-method="closeEditTherapistModal"
     lock-when="editSubmitting"
     dialog-id="edit-therapist-modal"
+    :teleport="true"
 >
         <form id="et-form" x-on:submit.prevent="submitEditTherapist($el)">
             <fieldset class="tm-form-body" x-bind:disabled="editSubmitting">
@@ -62,7 +63,7 @@
 
                     <div class="tm-field tm-field--full">
                         <label for="et-middle-name" class="tm-label">
-                            Middle name <span style="font-weight:400;color:#9ca3af;">(optional)</span>
+                            Middle name <span class="font-normal text-gray-400 dark:text-gray-500">(optional)</span>
                         </label>
                         <input
                             id="et-middle-name"

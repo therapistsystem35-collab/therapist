@@ -28,20 +28,28 @@
 
                     <div class="physio-dashboard__panel-body">
                         @if ($nextAppointment = $this->nextTodayAppointment)
+                            @php
+                                $nextPatientName = $nextAppointment->patient?->fullName() ?? '';
+                                $nextDisplayName = $nextPatientName !== '' ? $nextPatientName : ($nextAppointment->guest_patient_name ?? 'Guest patient');
+                            @endphp
                             <div class="physio-dashboard__next">
                                 <span class="physio-dashboard__next-label">Next appointment today</span>
-                                <strong>{{ substr((string) $nextAppointment->time, 0, 5) }} · {{ $nextAppointment->patient?->fullName() ?? $nextAppointment->guest_patient_name ?? 'Guest patient' }}</strong>
+                                <strong>{{ \App\Domains\Appointments\Support\TherapistTimezone::formatClock24($nextAppointment) }} · {{ $nextDisplayName }}</strong>
                             </div>
                         @elseif ($this->todaySchedule->isNotEmpty())
                             <p class="physio-dashboard__next-note">No upcoming appointments left today.</p>
                         @endif
 
                         @forelse ($this->todaySchedulePreview as $appointment)
+                            @php
+                                $aptPatientName = $appointment->patient?->fullName() ?? '';
+                                $aptDisplayName = $aptPatientName !== '' ? $aptPatientName : '—';
+                            @endphp
                             <div class="physio-dashboard__schedule-item" wire:key="dashboard-schedule-{{ $appointment->id }}">
-                                <span class="physio-dashboard__schedule-time">{{ substr((string) $appointment->time, 0, 5) }}</span>
+                                <span class="physio-dashboard__schedule-time">{{ \App\Domains\Appointments\Support\TherapistTimezone::formatClock24($appointment) }}</span>
                                 <div class="physio-dashboard__schedule-body">
-                                    <span class="physio-dashboard__schedule-patient" title="{{ $appointment->patient?->fullName() ?? '—' }}">
-                                        {{ $appointment->patient?->fullName() ?? '—' }}
+                                    <span class="physio-dashboard__schedule-patient" title="{{ $aptDisplayName }}">
+                                        {{ $aptDisplayName }}
                                     </span>
                                     <span class="physio-dashboard__badge physio-dashboard__badge--{{ $appointment->status->value }}">
                                         {{ $appointment->type->label() }} · {{ $appointment->status->label() }}
@@ -49,13 +57,15 @@
                                 </div>
                             </div>
                         @empty
-                            <div class="physio-dashboard__empty">
-                                <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                                    <x-ui.icon name="calendar-days" class="size-8" />
-                                </span>
-                                <p class="physio-dashboard__empty-title">No appointments today</p>
-                                <p class="physio-dashboard__empty-copy">Your schedule is clear for today.</p>
-                            </div>
+                            <x-ui.empty-state
+                                title="No appointments today"
+                                description="Your schedule is clear for today."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-ui.icon name="calendar-days" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                            </x-ui.empty-state>
                         @endforelse
                     </div>
                 </section>
@@ -103,13 +113,15 @@
                                 >View case</a>
                             </article>
                         @empty
-                            <div class="physio-dashboard__empty">
-                                <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                                    <x-ui.icon name="check-circle" class="size-8" />
-                                </span>
-                                <p class="physio-dashboard__empty-title">No pending follow-ups</p>
-                                <p class="physio-dashboard__empty-copy">Every open case has a recent session.</p>
-                            </div>
+                            <x-ui.empty-state
+                                title="No pending follow-ups"
+                                description="Every open case has a recent session."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-ui.icon name="check-circle" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                            </x-ui.empty-state>
                         @endforelse
                     </div>
                 </section>
@@ -220,25 +232,31 @@
 
                     <div class="physio-dashboard__panel-body">
                         @forelse ($this->recentPatients as $patient)
+                            @php
+                                $recentPatientName = $patient?->fullName() ?? '';
+                                $recentPatientInitials = $patient?->user?->initials() ?? '';
+                            @endphp
                             <div class="physio-dashboard__patient-item" wire:key="dashboard-recent-patient-{{ $patient->id }}">
-                                <span class="physio-dashboard__patient-avatar" aria-hidden="true">{{ strtoupper($patient->initials()) }}</span>
-                                <span class="physio-dashboard__patient-name" title="{{ $patient->fullName() }}">{{ $patient->fullName() }}</span>
+                                <span class="physio-dashboard__patient-avatar" aria-hidden="true">{{ $recentPatientInitials }}</span>
+                                <span class="physio-dashboard__patient-name" title="{{ $recentPatientName }}">{{ $recentPatientName }}</span>
                                 <a
                                     href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio') }}"
                                     class="physio-dashboard__patient-link"
                                 >View</a>
                             </div>
                         @empty
-                            <div class="physio-dashboard__empty">
-                                <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                                    <x-ui.icon name="users" class="size-8" />
-                                </span>
-                                <p class="physio-dashboard__empty-title">No patients yet</p>
-                                <p class="physio-dashboard__empty-copy">
+                            <x-ui.empty-state
+                                title="No patients yet"
+                                description="Add your first patient to get started."
+                                size="compact"
+                            >
+                                <x-slot:icon>
+                                    <x-ui.icon name="users" class="tl-empty-state__icon" />
+                                </x-slot:icon>
+                                <x-slot:actions>
                                     <a href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}">Add your first patient</a>
-                                    to get started.
-                                </p>
-                            </div>
+                                </x-slot:actions>
+                            </x-ui.empty-state>
                         @endforelse
                     </div>
                 </section>

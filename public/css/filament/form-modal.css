@@ -2,13 +2,70 @@
     display: none !important;
 }
 
+/**
+ * Pattern A brand tokens on html so body-teleported modals inherit the
+ * active Filament panel primary (Admin / Physio / Patient).
+ * Keep class names tm-*; only token values change per panel.
+ */
+:root {
+    --tm-brand: #3e6ab3;
+    --tm-brand-hover: #355a99;
+    --tm-brand-soft-border: rgba(62, 106, 179, 0.22);
+    --tm-brand-soft-bg: rgba(62, 106, 179, 0.08);
+    --tm-brand-soft-text: #1e3a66;
+    --color-primary: var(--tm-brand);
+}
+
+html:has(.fi-panel-admin) {
+    --tm-brand: #3e6ab3;
+    --tm-brand-hover: #355a99;
+    --tm-brand-soft-border: rgba(62, 106, 179, 0.22);
+    --tm-brand-soft-bg: rgba(62, 106, 179, 0.08);
+    --tm-brand-soft-text: #1e3a66;
+    --color-primary: var(--tm-brand);
+    --physio-primary: var(--tm-brand);
+    --physio-primary-hover: var(--tm-brand-hover);
+    --tl-loading-primary: var(--tm-brand);
+    --tl-loading-primary-soft: #eaf0f8;
+    --tl-loading-accent: var(--tm-brand-hover);
+}
+
+html:has(.fi-panel-physio) {
+    --tm-brand: #1a6b9e;
+    --tm-brand-hover: #155a7f;
+    --tm-brand-soft-border: rgba(26, 107, 158, 0.22);
+    --tm-brand-soft-bg: rgba(26, 107, 158, 0.08);
+    --tm-brand-soft-text: #0f3d5c;
+    --color-primary: var(--tm-brand);
+    --physio-primary: var(--tm-brand);
+    --physio-primary-hover: var(--tm-brand-hover);
+    --tl-loading-primary: var(--tm-brand);
+    --tl-loading-primary-soft: rgba(26, 107, 158, 0.12);
+    --tl-loading-accent: var(--tm-brand-hover);
+}
+
+html:has(.fi-panel-patient) {
+    --tm-brand: #1a6b9e;
+    --tm-brand-hover: #155a7f;
+    --tm-brand-soft-border: rgba(26, 107, 158, 0.22);
+    --tm-brand-soft-bg: rgba(26, 107, 158, 0.08);
+    --tm-brand-soft-text: #0f3d5c;
+    --color-primary: var(--tm-brand);
+    --physio-primary: var(--tm-brand);
+    --physio-primary-hover: var(--tm-brand-hover);
+    --tl-loading-primary: var(--tm-brand);
+    --tl-loading-primary-soft: #e8f2f8;
+    --tl-loading-accent: var(--tm-brand-hover);
+}
+
 .tm-modal-draft-restored {
-    margin: 0 0 1rem;
+    /* Match .tm-section / .tm-error--banner horizontal inset — body has no padding */
+    margin: 1rem 1.5rem 0;
     padding: 0.625rem 0.875rem;
     border-radius: 0.625rem;
-    border: 1px solid rgba(62, 106, 179, 0.22);
-    background: rgba(62, 106, 179, 0.08);
-    color: #1e3a66;
+    border: 1px solid var(--tm-brand-soft-border);
+    background: var(--tm-brand-soft-bg);
+    color: var(--tm-brand-soft-text);
     font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1.45;
@@ -120,6 +177,13 @@ html:has(.tm-overlay.is-open) body {
     padding: 1.25rem 1.5rem 1rem;
     border-bottom: 1px solid #f1f5f9;
     background: #f8fafc;
+}
+
+.tm-modal__header-trailing {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
 }
 
 .tm-modal__heading {
@@ -965,6 +1029,12 @@ form:has(.tm-form-footer) .tm-section {
         padding-right: 1rem;
     }
 
+    .tm-modal-draft-restored,
+    .tm-error--banner {
+        margin-left: 1rem;
+        margin-right: 1rem;
+    }
+
     .tm-grid,
     .tm-export-scope-grid {
         grid-template-columns: 1fr;
@@ -1459,6 +1529,108 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
     padding: 1.25rem;
 }
 
+.tm-exercise-import-queue-progress {
+    position: sticky;
+    top: 0.75rem;
+    z-index: 20;
+    margin: 0 0 1rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid #dbe4f0;
+    background: #f8fbff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .tm-exercise-import-queue-progress {
+    border-color: rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.92);
+    box-shadow: none;
+}
+
+.tm-exercise-import-queue-progress__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.45rem;
+}
+
+.tm-exercise-import-queue-progress__label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.dark .tm-exercise-import-queue-progress__label {
+    color: #e5e7eb;
+}
+
+.tm-exercise-import-queue-progress__stats {
+    font-size: 0.75rem;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.dark .tm-exercise-import-queue-progress__stats {
+    color: #94a3b8;
+}
+
+.tm-exercise-import-queue-progress__percent {
+    font-weight: 700;
+    color: #111827;
+}
+
+.dark .tm-exercise-import-queue-progress__percent {
+    color: #f8fafc;
+}
+
+.tm-exercise-import-queue-progress__track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #e5e7eb;
+    box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.06);
+}
+
+.dark .tm-exercise-import-queue-progress__track {
+    background: rgba(148, 163, 184, 0.25);
+}
+
+.tm-exercise-import-queue-progress__fill {
+    height: 100%;
+    border-radius: 99px;
+    background: #3E6AB3;
+    transition: width 0.3s ease;
+}
+
+.tm-exercise-import-queue-progress__fill--active {
+    background-image: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.28) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.28) 75%,
+        transparent 75%,
+        transparent
+    );
+    background-size: 0.85rem 0.85rem;
+    animation: tm-settings-queue-stripes 1s linear infinite;
+}
+
+@keyframes tm-settings-queue-stripes {
+    from { background-position: 0.85rem 0; }
+    to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tm-exercise-import-queue-progress__fill--active {
+        animation: none;
+    }
+}
+
 .tm-settings-grid {
     display: flex;
     flex-direction: column;
@@ -1556,6 +1728,8 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
 .tm-settings-card__actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
 .tm-settings-tabs {
@@ -1704,6 +1878,54 @@ html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__t
 .tm-toggle input:focus-visible + .tm-toggle__track {
     outline: 2px solid color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
     outline-offset: 2px;
+}
+
+.tm-layout-prefs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.tm-layout-prefs__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+}
+
+.tm-layout-prefs__copy {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.tm-layout-prefs__label {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.tm-layout-prefs__row .tm-hint {
+    margin: 0.2rem 0 0;
+}
+
+.tm-layout-prefs__row .tm-toggle {
+    flex-shrink: 0;
+}
+
+html[data-theme='dark'] .tm-layout-prefs__row,
+.dark .tm-layout-prefs__row {
+    background: color-mix(in srgb, var(--physio-surface, #1e293b) 92%, transparent);
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+html[data-theme='dark'] .tm-layout-prefs__label,
+.dark .tm-layout-prefs__label {
+    color: var(--physio-text, #e2e8f0);
 }
 
 .tm-guardian-toggle {
@@ -2296,4 +2518,68 @@ html[data-theme='dark'] .tm-prefill-card__meta,
         max-height: calc(100dvh - 1.5rem);
         min-height: 0;
     }
+}
+
+/* Pattern A — compact dialog + chip rows (storage quota, etc.) */
+.tm-modal--narrow {
+    max-width: 440px;
+}
+
+.tm-modal--wide {
+    max-width: 40rem;
+}
+
+.tm-footer--split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.tm-footer__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.tm-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.tm-chip {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--tm-brand-soft-border, #e5e7eb);
+    background: #f9fafb;
+    color: #374151;
+    cursor: pointer;
+}
+
+.tm-chip:hover:not(:disabled) {
+    border-color: var(--tm-brand, #3e6ab3);
+    color: var(--tm-brand, #3e6ab3);
+}
+
+.tm-chip--active {
+    border-color: var(--tm-brand, #3e6ab3);
+    background: color-mix(in srgb, var(--tm-brand, #3e6ab3) 10%, #ffffff);
+    color: var(--tm-brand, #3e6ab3);
+}
+
+.tm-chip--success {
+    border-color: #d1fae5;
+    background: #f0fdf4;
+    color: #16a34a;
+}
+
+.tm-chip--success:hover:not(:disabled) {
+    border-color: #86efac;
+    color: #15803d;
 }

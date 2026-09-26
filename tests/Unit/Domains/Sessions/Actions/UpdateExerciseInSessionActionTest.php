@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Sessions\Actions\UpdateExerciseInSessionAction;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionExerciseService;
 
 it('updates session exercise fields including eequipment', function () {
     $session = WorkoutSession::factory()->create();
@@ -43,7 +43,7 @@ it('updates session exercise fields including eequipment', function () {
         notes: 'Updated row',
     );
 
-    $updated = app(UpdateExerciseInSessionAction::class)->execute($row, $data);
+    $updated = app(SessionExerciseService::class)->update($row, $data);
 
     expect($updated->eequipment)->toBe('Dumbbells')
         ->and($updated->sets)->toBe(4)
@@ -85,6 +85,6 @@ it('returns the updated SessionExercise model', function () {
         notes: null,
     );
 
-    expect(app(UpdateExerciseInSessionAction::class)->execute($row, $data))
+    expect(app(SessionExerciseService::class)->update($row, $data))
         ->toBeInstanceOf(SessionExercise::class);
 });

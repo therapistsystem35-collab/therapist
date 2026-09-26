@@ -41,8 +41,11 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="exerciseCreateSubmitting"
             >
-                <span x-show="! exerciseCreateSubmitting">Create exercise</span>
-                <span x-show="exerciseCreateSubmitting" x-cloak>Creating…</span>
+                <x-loading.busy-button
+                    alpine-busy="exerciseCreateSubmitting"
+                    idle-label="Create exercise"
+                    busy-label="Creating…"
+                />
             </button>
         </div>
     </form>

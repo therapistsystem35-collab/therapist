@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Profile;
@@ -52,6 +52,7 @@ describe('Profile page access', function (): void {
             ->assertSet('lastName', 'Patient')
             ->assertSee('Identity & Contact');
     });
+
 });
 
 describe('Profile save', function (): void {

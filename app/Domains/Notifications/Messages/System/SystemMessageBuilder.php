@@ -11,6 +11,43 @@ use InvalidArgumentException;
 final class SystemMessageBuilder
 {
     /**
+     * @return list<string>
+     */
+    public function roles(NotifiableEvent $event): array
+    {
+        $type = $event->getType();
+
+        if (! $type instanceof SystemNotificationType) {
+            return [];
+        }
+
+        return match ($type) {
+            SystemNotificationType::STORAGE_80 => ['therapist'],
+            SystemNotificationType::STORAGE_95 => ['therapist', 'admin'],
+            SystemNotificationType::STORAGE_FULL => ['therapist', 'admin'],
+            SystemNotificationType::PATIENT_LIMIT_REACHED => ['therapist'],
+            SystemNotificationType::SUB_EXPIRY_7D => ['therapist', 'admin'],
+            SystemNotificationType::SUB_EXPIRY_1D => ['therapist', 'admin'],
+            SystemNotificationType::SUB_EXPIRED => ['therapist', 'admin'],
+            SystemNotificationType::ACCOUNT_SUSPENDED => ['therapist', 'admin'],
+            SystemNotificationType::ACCOUNT_REACTIVATED => ['therapist', 'admin'],
+            SystemNotificationType::THERAPIST_CREATION_POST_COMMIT_FAILED => ['admin'],
+            SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED => ['admin'],
+            SystemNotificationType::EXPORT_READY => ['requesting_user'],
+            SystemNotificationType::EXPORT_FAILED => ['requesting_user'],
+            SystemNotificationType::BACKUP_FAILED => ['admin'],
+            SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED => ['requesting_user'],
+            SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => ['requesting_user'],
+            // Admin-authored broadcasts bypass the router (CreateNotificationData
+            // per recipient). Empty roles keep notify() from creating accidental rows.
+            SystemNotificationType::AdminBroadcast => [],
+            SystemNotificationType::SUB_RENEWAL_GRACE => ['therapist', 'admin'],
+            SystemNotificationType::ADDON_EXPIRY_1D => ['therapist'],
+            SystemNotificationType::REFERRAL_GIFT_GRANTED => ['therapist'],
+        };
+    }
+
+    /**
      * @return array{title: string, message: string}
      */
     public function build(NotifiableEvent $event, string $recipientRole): array
@@ -161,9 +198,71 @@ final class SystemMessageBuilder
                 ],
                 default => throw new InvalidArgumentException('BACKUP_FAILED is admin-only.'),
             },
+            SystemNotificationType::EXERCISE_LIBRARY_IMPORT_FINISHED => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Exercise library import finished',
+                    'message' => $this->exerciseLibraryImportFinishedMessage($payload),
+                ],
+                default => throw new InvalidArgumentException('EXERCISE_LIBRARY_IMPORT_FINISHED is requesting-user-only.'),
+            },
+            SystemNotificationType::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Missing exercise covers attached',
+                    'message' => $this->exerciseLibraryImagesBackfillFinishedMessage($payload),
+                ],
+                default => throw new InvalidArgumentException('EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED is requesting-user-only.'),
+            },
+            SystemNotificationType::SUB_RENEWAL_GRACE => match ($recipientRole) {
+                'admin' => [
+                    'title' => 'Therapist Subscription Renewal Reminder',
+                    'message' => "{$therapistName}'s subscription is in the renewal grace period.",
+                ],
+                default => [
+                    'title' => 'Subscription Renewal Reminder',
+                    'message' => 'Your subscription is in the renewal grace period. Renew to keep access.',
+                ],
+            },
+            SystemNotificationType::ADDON_EXPIRY_1D => [
+                'title' => 'Add-on Expiring Tomorrow',
+                'message' => 'One of your add-ons expires tomorrow.',
+            ],
+            SystemNotificationType::REFERRAL_GIFT_GRANTED => [
+                'title' => 'Referral Gift Granted',
+                'message' => 'A referral gift has been added to your account.',
+            ],
             SystemNotificationType::AdminBroadcast => throw new InvalidArgumentException(
                 'AdminBroadcast uses admin-authored title/message via CreateNotificationData, not SystemMessageBuilder.',
             ),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function exerciseLibraryImportFinishedMessage(array $payload): string
+    {
+        $queued = (int) ($payload['queued_source_count'] ?? 0);
+        $failedJobs = (int) ($payload['failed_jobs'] ?? 0);
+
+        if ($failedJobs > 0) {
+            return "Import finished for {$queued} Excel row(s), with {$failedJobs} failed job chunk(s). Open Exercises to review the library.";
+        }
+
+        return "Import finished for {$queued} Excel row(s). Open Exercises to view the updated library.";
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function exerciseLibraryImagesBackfillFinishedMessage(array $payload): string
+    {
+        $queued = (int) ($payload['queued_exercise_count'] ?? 0);
+        $failedJobs = (int) ($payload['failed_jobs'] ?? 0);
+
+        if ($failedJobs > 0) {
+            return "Finished attaching missing covers for {$queued} exercise(s), with {$failedJobs} failed job chunk(s). Open Exercises to review.";
+        }
+
+        return "Finished attaching missing covers for {$queued} exercise(s). Open Exercises to view the updated library.";
     }
 }

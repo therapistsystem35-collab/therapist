@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 
 it('updates case-scoped activities without changing dormant injury referral columns or patient referral fields', function (): void {

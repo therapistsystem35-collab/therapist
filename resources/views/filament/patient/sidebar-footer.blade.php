@@ -9,7 +9,7 @@
         </div>
 
         <div class="pt-sidebar-info">
-            <p class="pt-sidebar-name">{{ $user->fullName() }}</p>
+            <p class="pt-sidebar-name">{{ $user?->fullName() ?? '' }}</p>
             <p class="pt-sidebar-role">Patient</p>
         </div>
 

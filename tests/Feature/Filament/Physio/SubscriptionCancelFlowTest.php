@@ -90,10 +90,35 @@ it('shows cancelled status in history after cancellation', function (): void {
         ->assertDontSee('You can cancel anytime');
 });
 
-it('shows cancel confirmation copy in the page markup', function (): void {
+it('shows subscribe buttons even when subscription access is active', function (): void {
     $user = physioCancelFlowTherapist();
     $plan = SubscriptionPlan::factory()->create([
-        'name' => 'Modal Copy Plan',
+        'name' => 'Always Subscribe Plan',
+        'price' => 59.0,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->assertSuccessful()
+        ->assertSee('Renewal locked')
+        ->assertSeeHtml("entangle('subscribeLocked')");
+});
+
+it('unlocks renewal after cancel so subscribe is available without a full refresh', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+
+    $user = physioCancelFlowTherapist();
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Post Cancel Plan',
+        'price' => 59.0,
         'is_active' => true,
         'has_1_month' => true,
     ]);
@@ -113,31 +138,34 @@ it('shows cancel confirmation copy in the page markup', function (): void {
     $this->actingAs($user);
 
     Livewire::test(SubscriptionPage::class)
-        ->assertSuccessful()
-        ->assertSee('Cancel subscription')
-        ->assertSee('What happens when you cancel')
-        ->assertSee('You will lose any remaining days from your current paid subscription period.')
-        ->assertSee('Confirm cancellation')
-        ->assertSee('Subscribe');
+        ->assertSee('Renewal locked')
+        ->assertSet('subscribeLocked', true)
+        ->call('cancelSubscription')
+        ->assertHasNoErrors()
+        ->assertSet('subscribeLocked', false)
+        ->assertDontSee('Renewal locked')
+        ->assertSee('Subscribe')
+        ->assertSeeHtml("entangle('subscribeLocked')");
+
+    Carbon::setTestNow();
 });
 
-it('shows subscribe buttons even when subscription access is active', function (): void {
+it('does not render bare wire:click.stop on subscription modals', function (): void {
     $user = physioCancelFlowTherapist();
-    $plan = SubscriptionPlan::factory()->create([
-        'name' => 'Always Subscribe Plan',
-        'price' => 59.0,
+    SubscriptionPlan::factory()->create([
+        'name' => 'Modal Wire Plan',
+        'price' => 39.0,
         'is_active' => true,
         'has_1_month' => true,
     ]);
 
-    Subscription::factory()->create([
-        'therapist_id' => $user->id,
-        'plan_id' => $plan->id,
-    ]);
-
     $this->actingAs($user);
 
-    Livewire::test(SubscriptionPage::class)
+    $html = Livewire::test(SubscriptionPage::class)
         ->assertSuccessful()
-        ->assertSee('Subscribe');
+        ->html();
+
+    expect($html)
+        ->toContain('x-on:click.stop')
+        ->not->toContain('wire:click.stop');
 });

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 
 it('deactivates the therapist user', function () {
     $profile = TherapistProfile::factory()->create();
@@ -16,7 +16,7 @@ it('deactivates the therapist user', function () {
         'plan_id' => $plan->id,
     ]);
 
-    app(ToggleTherapistStatusAction::class)->execute((int) $profile->id, false);
+    app(TherapistService::class)->toggleTherapistStatus((int) $profile->id, false);
 
     expect($profile->user->fresh()->is_active)->toBeFalse();
 });
@@ -31,7 +31,7 @@ it('reactivates the therapist user', function () {
         'plan_id' => $plan->id,
     ]);
 
-    app(ToggleTherapistStatusAction::class)->execute((int) $profile->id, true);
+    app(TherapistService::class)->toggleTherapistStatus((int) $profile->id, true);
 
     expect($profile->user->fresh()->is_active)->toBeTrue();
 });

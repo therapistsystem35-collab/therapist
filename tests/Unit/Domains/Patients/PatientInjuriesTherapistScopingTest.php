@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -65,14 +66,14 @@ it('does not treat another therapist open case as active for this patient row', 
         'status' => 'active',
     ]);
 
-    expect($patientForA->fresh()->is_active)->toBeTrue();
+    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patientForA->id))->toBeTrue();
 
     $patientForB = Patient::query()
         ->where('user_id', $sharedUser->id)
         ->where('therapist_id', $therapistB->user_id)
         ->firstOrFail();
 
-    expect($patientForB->is_active)->toBeFalse()
+    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patientForB->id))->toBeFalse()
         ->and($patientForB->injuries)->toHaveCount(0);
 });
 
@@ -100,6 +101,6 @@ it('countOpenCasesForTherapist ignores open cases owned by another therapist for
         'status' => 'active',
     ]);
 
-    expect(app(IPatientRepository::class)->countOpenCasesForTherapist($therapistA->user_id))->toBe(1)
-        ->and(app(IPatientRepository::class)->countOpenCasesForTherapist($therapistB->user_id))->toBe(0);
+    expect(app(PatientCaseMetricsRepository::class)->countOpenCasesForTherapist($therapistA->user_id))->toBe(1)
+        ->and(app(PatientCaseMetricsRepository::class)->countOpenCasesForTherapist($therapistB->user_id))->toBe(0);
 });

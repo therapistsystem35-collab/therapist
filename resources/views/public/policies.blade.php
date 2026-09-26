@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('public.partials.site-verification')
     <meta name="theme-color" content="#0A1F2E">
     <title>{{ __('public/policies.meta_title') }}</title>
     <meta
@@ -34,17 +35,7 @@
     <link rel="alternate" hreflang="en" href="{{ url('/en/policies') }}">
     <link rel="alternate" hreflang="ar" href="{{ url('/ar/policies') }}">
     <link rel="alternate" hreflang="x-default" href="{{ url('/en/policies') }}">
-    <script type="application/ld+json" nonce="{{ $cspNonce }}">
-    {
-        "@@context": "https://schema.org",
-        "@@type": "Organization",
-        "name": "TheraLink",
-        "url": @json(rtrim((string) config('app.url'), '/')),
-        "logo": @json(asset('Images/Logo-dashboards.webp')),
-        {{-- add verified social/profile URLs here --}}
-        "sameAs": []
-    }
-    </script>
+    @include('public.partials.organization-json-ld')
     @include('partials.favicon')
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>

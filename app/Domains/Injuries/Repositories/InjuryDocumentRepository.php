@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Repositories;
 
-use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
 use App\Domains\Injuries\Models\InjuryDocument;
 use Illuminate\Database\Eloquent\Collection;
 
-class InjuryDocumentRepository implements IInjuryDocumentRepository
+class InjuryDocumentRepository
 {
+    /**
+     * Soft cap for case-detail document chrome (newest first).
+     */
+    public const int CASE_LIST_MAX = 50;
+
     public function listForCase(int $injuryId): Collection
     {
         return InjuryDocument::query()
             ->where('injury_id', $injuryId)
             ->with('uploader')
             ->orderByDesc('created_at')
+            ->limit(self::CASE_LIST_MAX)
             ->get();
     }
 

@@ -6,10 +6,9 @@ namespace App\Domains\Therapists\Services;
 
 use App\Domains\Therapists\Actions\UpdateTherapistPanelThemeAction;
 use App\Domains\Therapists\DTO\UpdateTherapistPanelThemeData;
-use App\Domains\Therapists\Interface\Services\ITherapistUiPreferenceService;
 use App\Domains\Therapists\Models\TherapistProfile;
 
-final class TherapistUiPreferenceService implements ITherapistUiPreferenceService
+final class TherapistUiPreferenceService
 {
     public function __construct(
         private readonly UpdateTherapistPanelThemeAction $updateTherapistPanelThemeAction,

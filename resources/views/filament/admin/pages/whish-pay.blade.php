@@ -101,14 +101,24 @@
                         @endif
                     </button>
                 @empty
-                    <p class="whish-pay-page__empty">No Whish intents yet. Start with Pay $1.</p>
+                    <x-ui.empty-state
+                        title="No Whish intents yet"
+                        description="Start with Pay $1 to create the first intent."
+                        icon="banknotes"
+                        size="compact"
+                    />
                 @endforelse
             </section>
 
             <section class="whish-pay-page__detail" aria-label="Intent detail">
                 <h2 class="whish-pay-page__section-title">Follow-up detail</h2>
                 @if ($selected === null)
-                    <p class="whish-pay-page__empty">Select an intent to inspect errors and the event log.</p>
+                    <x-ui.empty-state
+                        title="Select an intent"
+                        description="Choose an intent to inspect errors and the event log."
+                        icon="inbox"
+                        size="compact"
+                    />
                 @else
                     <dl class="whish-pay-page__dl">
                         <div>

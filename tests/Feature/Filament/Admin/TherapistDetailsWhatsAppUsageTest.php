@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistActivityTab;
 use Carbon\Carbon;
 use Livewire\Livewire;
 
@@ -59,8 +59,7 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistActivityTab::class, ['therapistId' => (int) $profile->id])
             ->assertSee('WhatsApp usage')
             ->assertSee('Reminder timing')
             ->assertSee('24 hours before')
@@ -87,8 +86,7 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistActivityTab::class, ['therapistId' => (int) $profile->id])
             ->assertSee('Reminder timing')
             ->assertSee('Fixed daily time')
             ->assertSee('Daily send time')
@@ -117,8 +115,7 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistActivityTab::class, ['therapistId' => (int) $profile->id])
             ->call('setWhatsAppPeriod', 'daily')
             ->assertSet('whatsappUsage.activation', 1)
             ->assertSet('whatsappUsage.reminders', 0)
@@ -135,8 +132,7 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistActivityTab::class, ['therapistId' => (int) $profile->id])
             ->set('whatsappDateFrom', '2026-06-10')
             ->set('whatsappDateTo', '2026-06-11')
             ->call('applyWhatsAppDateRange')
@@ -156,8 +152,7 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistActivityTab::class, ['therapistId' => (int) $profile->id])
             ->set('whatsappDateFrom', '2026-06-10')
             ->set('whatsappDateTo', '')
             ->call('applyWhatsAppDateRange')

@@ -21,30 +21,41 @@
 <x-filament::page>
     @include('filament.physio.partials.exercises-js')
     @push('styles')
-        <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/exercises.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">
     @endpush
 
     <div
         class="exercise-details-page exercise-details-page--with-usage exercises-page"
         x-data="Object.assign(
-            physioExercisesPage({
-                initialRows: [@js($e)],
-                bodyAreaPresets: @js($this->getBodyAreaOptions()),
-                targetMusclePresets: @js($this->getTargetMuscleOptions()),
-                difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
-                detailsMode: true,
-                detailExerciseId: @js($this->exerciseId),
-                exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
-                sessionUsageJsonUrl: @js(
-                    $this->exerciseId
-                        ? route('physio.api.exercises.session-usage', ['exercise' => $this->exerciseId])
-                        : ''
-                ),
-            }),
+            (typeof window.physioExercisesPage === 'function'
+                ? physioExercisesPage({
+                    initialRows: [@js($e)],
+                    bodyAreaPresets: @js($this->getBodyAreaOptions()),
+                    targetMusclePresets: @js($this->getTargetMuscleOptions()),
+                    difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
+                    detailsMode: true,
+                    detailExerciseId: @js($this->exerciseId),
+                    exercisesIndexUrl: @js(\App\Filament\Physio\Pages\Exercises::getUrl(panel: 'physio')),
+                    sessionUsageJsonUrl: @js(
+                        $this->exerciseId
+                            ? route('physio.api.exercises.session-usage', ['exercise' => $this->exerciseId])
+                            : ''
+                    ),
+                })
+                : {
+                    exercises: [@js($e)],
+                    detailsMode: true,
+                    editDraft: {},
+                    openEditModal() {},
+                    closeEditModalFromServer() {},
+                    init() {},
+                }),
             {
                 editModalOpen: false,
                 editSubmitting: false,
+                editExerciseDraftRestored: false,
+                editExerciseDraftNote: '',
                 deleteModalOpen: false,
                 deleteSubmitting: false,
                 deleteAttachmentModalOpen: false,

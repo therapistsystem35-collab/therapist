@@ -7,6 +7,7 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Livewire\Livewire;
 
@@ -91,13 +92,12 @@ describe('Therapist details — resend activation link', function (): void {
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->call('resendActivationLink')
             ->assertHasNoErrors();
 
         expect(AccountActivationToken::query()->where('user_id', $user->id)->count())->toBe(2)
-            ->and(\App\Domains\System_Loggings\Models\AuditLog::query()
+            ->and(\App\Core\Audit\Models\AuditLog::query()
                 ->where('action', 'therapist.activation_message_resent')
                 ->exists())->toBeTrue();
     });
@@ -121,8 +121,7 @@ describe('Therapist details — resend activation link', function (): void {
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
         $this->actingAs($admin);
 
-        $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class);
+        $component = Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id]);
 
         $component->call('resendActivationLink');
         $component->call('resendActivationLink');
@@ -143,8 +142,7 @@ describe('Therapist details — resend activation link', function (): void {
         $this->mock(IMessageChannel::class)->shouldNotReceive('send');
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->call('resendActivationLink');
     });
 
@@ -171,11 +169,10 @@ describe('Therapist details — resend activation link', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->call('resendActivationLink');
 
-        expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+        expect(\App\Core\Audit\Models\AuditLog::query()
             ->whereIn('action', ['therapist.activation_message_sent', 'therapist.activation_message_resent'])
             ->exists())->toBeFalse();
     });

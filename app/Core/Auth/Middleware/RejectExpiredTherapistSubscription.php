@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Closure;
 use Illuminate\Http\Request;

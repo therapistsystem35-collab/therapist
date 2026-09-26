@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Actions;
 
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 final class UpdateAdminProfileAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(User $user, UpdateAdminProfileDTO $dto): void

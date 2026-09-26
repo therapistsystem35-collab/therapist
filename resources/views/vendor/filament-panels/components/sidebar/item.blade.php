@@ -19,8 +19,6 @@
 
 @php
     $sidebarCollapsible = $sidebarCollapsible && filament()->isSidebarCollapsibleOnDesktop();
-    $urlPath = trim((string) (parse_url((string) $url, PHP_URL_PATH) ?? ''), '/');
-    $isNotificationsItem = $urlPath === 'notifications' || str_ends_with($urlPath, '/notifications');
 @endphp
 
 <li
@@ -94,9 +92,7 @@
             {{ $slot }}
         </span>
 
-        @if ($isNotificationsItem)
-            @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'filament'], key('filament-notification-badge-'.md5((string) $url)))
-        @elseif (filled($badge))
+        @if (filled($badge))
             <span
                 @if ($sidebarCollapsible && (! $subNavigation))
                     x-show="$store.sidebar.isOpen"

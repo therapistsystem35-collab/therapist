@@ -1,10 +1,7 @@
 @include('filament.physio.partials.modal-draft-js')
 
-@php
-    $exercisesJsPath = public_path('js/filament/filament/exercises.js');
-    $exercisesJsVer = is_file($exercisesJsPath) ? (string) filemtime($exercisesJsPath) : (string) time();
-@endphp
-
-@pushOnce('scripts', 'theralink-exercises-js')
-<script data-navigate-once src="{{ asset('js/filament/filament/exercises.js') }}?v={{ $exercisesJsVer }}"></script>
-@endPushOnce
+{{--
+    exercises.js is loaded panel-wide (ui-prefs-script / HEAD_START) so SPA
+    navigations never race Alpine. Keep modal-draft include here for pages
+    that only pull this partial.
+--}}

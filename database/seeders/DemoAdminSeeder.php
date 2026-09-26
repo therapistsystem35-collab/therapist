@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;

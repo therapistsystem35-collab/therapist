@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
-use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 final class DeleteExerciseDocumentFileAction
 {
     public function __construct(
-        private readonly IExerciseDocumentService $documentService,
-        private readonly IAuditLogService $auditLogService,
+        private readonly ExerciseDocumentService $documentService,
+        private readonly AuditLogService $auditLogService,
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}
@@ -62,5 +63,7 @@ final class DeleteExerciseDocumentFileAction
                 'category' => $document->category,
             ],
         );
+
+        AdminExerciseLibraryStatsCache::forget();
     }
 }

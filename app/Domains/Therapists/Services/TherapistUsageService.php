@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
+use App\Domains\Storage\Repositories\FileUsageRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use Illuminate\Support\Carbon;
 
-final class TherapistUsageService implements ITherapistUsageService
+final class TherapistUsageService
 {
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly IPatientRepository $patientRepository,
-        private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
+        private readonly PatientCaseMetricsRepository $metricsRepository,
+        private readonly FileUsageRepository $fileUsageRepository,
     ) {}
 
     public function snapshotForTherapist(int $therapistUserId): array
@@ -45,7 +46,7 @@ final class TherapistUsageService implements ITherapistUsageService
         $to = Carbon::today();
         $from = $to->copy()->subDays($safeDays - 1)->startOfDay();
 
-        $patientIndexed = $this->patientRepository->dailyCreatedSeriesForTherapist(
+        $patientIndexed = $this->metricsRepository->dailyCreatedSeriesForTherapist(
             $therapistUserId,
             $from,
             $to,

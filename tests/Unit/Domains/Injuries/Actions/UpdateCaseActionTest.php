@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\InjuryService;
 
 it('updates case fields in the database', function () {
     $case = Injury::factory()->create(['title' => 'Old', 'status' => 'active']);
@@ -23,7 +23,7 @@ it('updates case fields in the database', function () {
         dischargeSummary: null,
     );
 
-    $updated = app(UpdateCaseAction::class)->execute($case, $data);
+    $updated = app(InjuryService::class)->updateCase($case, $data);
 
     expect($updated->title)->toBe('Updated case')
         ->and($updated->diagnose)->toBe('New diagnose')
@@ -47,7 +47,7 @@ it('returns the updated Injury model', function () {
         dischargeSummary: null,
     );
 
-    expect(app(UpdateCaseAction::class)->execute($case, $data))->toBeInstanceOf(Injury::class);
+    expect(app(InjuryService::class)->updateCase($case, $data))->toBeInstanceOf(Injury::class);
 });
 
 function updateCaseDataFor(Injury $case, array $overrides = []): UpdateCaseData
@@ -74,7 +74,7 @@ function updateCaseDataFor(Injury $case, array $overrides = []): UpdateCaseData
 it('persists a discharge summary written through a normal case update, like notes', function () {
     $case = Injury::factory()->create(['status' => 'active', 'discharge_summary' => null]);
 
-    $updated = app(UpdateCaseAction::class)->execute(
+    $updated = app(InjuryService::class)->updateCase(
         $case,
         updateCaseDataFor($case, ['dischargeSummary' => 'Full recovery, no restrictions on activity.']),
     );
@@ -88,7 +88,7 @@ it('persists a discharge summary written through a normal case update, like note
 it('overwrites an existing discharge summary the same way notes is overwritten', function () {
     $case = Injury::factory()->create(['status' => 'active', 'discharge_summary' => 'Original summary.']);
 
-    $updated = app(UpdateCaseAction::class)->execute(
+    $updated = app(InjuryService::class)->updateCase(
         $case,
         updateCaseDataFor($case, ['dischargeSummary' => 'Revised summary.']),
     );
@@ -100,7 +100,7 @@ it('overwrites an existing discharge summary the same way notes is overwritten',
 it('clears the discharge summary when the update payload sends null, like notes', function () {
     $case = Injury::factory()->create(['status' => 'active', 'discharge_summary' => 'Will be cleared.']);
 
-    $updated = app(UpdateCaseAction::class)->execute(
+    $updated = app(InjuryService::class)->updateCase(
         $case,
         updateCaseDataFor($case, ['dischargeSummary' => null]),
     );
@@ -112,7 +112,7 @@ it('clears the discharge summary when the update payload sends null, like notes'
 it('persists a discharge summary set while closing the case in the same update', function () {
     $case = Injury::factory()->create(['status' => 'active', 'discharge_summary' => null]);
 
-    $updated = app(UpdateCaseAction::class)->execute(
+    $updated = app(InjuryService::class)->updateCase(
         $case,
         updateCaseDataFor($case, [
             'status' => 'closed',
@@ -128,7 +128,7 @@ it('persists a discharge summary set while closing the case in the same update',
 it('keeps the discharge summary across a reopen when it is passed through unchanged', function () {
     $case = Injury::factory()->closed()->create(['discharge_summary' => 'Discharged after initial course.']);
 
-    $reopened = app(UpdateCaseAction::class)->execute(
+    $reopened = app(InjuryService::class)->updateCase(
         $case,
         updateCaseDataFor($case, ['status' => 'active', 'endDate' => null]),
     );

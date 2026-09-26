@@ -74,8 +74,12 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="categoryFormSubmitting"
             >
-                <span class="tl-loading-busy-label" x-show="!categoryFormSubmitting" x-text="$wire.categoryFormData.id ? 'Save changes' : 'Add category'"></span>
-                <span class="tl-loading-busy-label" x-show="categoryFormSubmitting" x-cloak>Saving…</span>
+                <x-loading.busy-button
+                    alpine-busy="categoryFormSubmitting"
+                    idle-label-alpine="$wire.categoryFormData.id ? 'Save changes' : 'Add category'"
+                    idle-label="Add category"
+                    busy-label="Saving…"
+                />
             </button>
         </div>
     </form>

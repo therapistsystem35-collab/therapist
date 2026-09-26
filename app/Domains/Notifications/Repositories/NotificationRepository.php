@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Repositories;
 
-use App\Domains\Notifications\DTOs\CreateNotificationData;
-use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Notifications\Models\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
-final class NotificationRepository implements INotificationRepository
+final class NotificationRepository
 {
     public function create(CreateNotificationData $data): Notification
     {
@@ -33,6 +32,57 @@ final class NotificationRepository implements INotificationRepository
         ]);
     }
 
+    /**
+     * Bulk-insert identical admin broadcast rows for a recipient chunk.
+     *
+     * @param  list<int>  $recipientUserIds
+     * @return int Number of rows inserted
+     */
+    public function bulkCreateAdminBroadcast(
+        int $fromUserId,
+        string $title,
+        string $message,
+        array $recipientUserIds,
+    ): int {
+        $recipientUserIds = collect($recipientUserIds)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($recipientUserIds === []) {
+            return 0;
+        }
+
+        $now = now();
+        $type = SystemNotificationType::AdminBroadcast->value;
+        $metadata = json_encode(['source' => 'admin_broadcast'], JSON_THROW_ON_ERROR);
+
+        $rows = array_map(
+            static fn (int $toUserId): array => [
+                'from_user_id' => $fromUserId,
+                'to_user_id' => $toUserId,
+                'user_id' => $toUserId,
+                'title' => $title,
+                'message' => $message,
+                'body' => $message,
+                'type' => $type,
+                'status' => 'unread',
+                'read_at' => null,
+                'severity' => null,
+                'metadata' => $metadata,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            $recipientUserIds,
+        );
+
+        Notification::query()->insert($rows);
+
+        return count($rows);
+    }
+
     public function hasPatientLimitNotification(int $userId, int $maxPatients): bool
     {
         return Notification::query()
@@ -40,95 +90,6 @@ final class NotificationRepository implements INotificationRepository
             ->where('type', SystemNotificationType::PATIENT_LIMIT_REACHED->value)
             ->whereJsonContains('metadata', ['max_patients' => $maxPatients])
             ->exists();
-    }
-
-    public function getForUser(int $userId, int $limit): Collection
-    {
-        return $this->getForUsers([$userId], $limit);
-    }
-
-    public function getForUsers(array $userIds, int $limit): Collection
-    {
-        return $this->baseQueryForUsers($userIds)
-            ->orderByDesc('created_at')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function countUnread(int $userId): int
-    {
-        return $this->countUnreadForUsers([$userId]);
-    }
-
-    public function countUnreadForUsers(array $userIds): int
-    {
-        return $this->unreadCountForUsers($userIds);
-    }
-
-    public function markRead(int $notificationId, int $userId): void
-    {
-        $this->markReadForUsers($notificationId, [$userId]);
-    }
-
-    public function markReadForUsers(int $notificationId, array $userIds): void
-    {
-        $this->markAsReadForUsers($notificationId, $userIds);
-    }
-
-    public function markAllRead(int $userId): void
-    {
-        $this->markAllReadForUsers([$userId]);
-    }
-
-    public function markAllReadForUsers(array $userIds): void
-    {
-        $this->markAllAsReadForUsers($userIds);
-    }
-
-    public function getForUserFiltered(
-        int $userId,
-        int $limit,
-        ?string $fromDate = null,
-        ?string $toDate = null,
-    ): Collection {
-        return $this->getForUsersFiltered([$userId], $limit, $fromDate, $toDate);
-    }
-
-    public function getForUsersFiltered(
-        array $userIds,
-        int $limit,
-        ?string $fromDate = null,
-        ?string $toDate = null,
-    ): Collection {
-        $query = $this->baseQueryForUsers($userIds);
-
-        if ($fromDate !== null) {
-            $query->whereDate('created_at', '>=', $fromDate);
-        }
-
-        if ($toDate !== null) {
-            $query->whereDate('created_at', '<=', $toDate);
-        }
-
-        return $query
-            ->orderByDesc('created_at')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function deleteForUser(array $ids, int $userId): void
-    {
-        $this->deleteForUsers($ids, [$userId]);
-    }
-
-    public function deleteForUsers(array $ids, array $userIds): void
-    {
-        $this->bulkDeleteForUsers($ids, $userIds);
-    }
-
-    public function listForUser(int $userId, NotificationFilterData $filters): Collection
-    {
-        return $this->listForUsers([$userId], $filters);
     }
 
     public function listForUsers(array $userIds, NotificationFilterData $filters): Collection
@@ -140,15 +101,11 @@ final class NotificationRepository implements INotificationRepository
         $this->applySearchFilter($query, $filters);
 
         return $query
+            ->with('fromUser')
             ->orderByDesc('created_at')
             ->skip(max(0, $filters->offset))
             ->take(max(1, $filters->limit))
             ->get();
-    }
-
-    public function unreadCount(int $userId): int
-    {
-        return $this->unreadCountForUsers([$userId]);
     }
 
     public function unreadCountForUsers(array $userIds): int
@@ -158,9 +115,34 @@ final class NotificationRepository implements INotificationRepository
             ->count();
     }
 
-    public function markAsRead(int $notificationId, int $userId): void
+    /**
+     * Unread counts keyed by recipient user id (uses to_user_id; matches create() writes).
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, int>
+     */
+    public function unreadCountsByToUserId(array $userIds): array
     {
-        $this->markAsReadForUsers($notificationId, [$userId]);
+        $userIds = collect($userIds)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($userIds === []) {
+            return [];
+        }
+
+        /** @var array<int, int> */
+        return Notification::query()
+            ->unread()
+            ->whereIn('to_user_id', $userIds)
+            ->selectRaw('to_user_id, COUNT(*) as aggregate')
+            ->groupBy('to_user_id')
+            ->pluck('aggregate', 'to_user_id')
+            ->map(static fn (mixed $count): int => (int) $count)
+            ->all();
     }
 
     public function markAsReadForUsers(int $notificationId, array $userIds): void
@@ -173,11 +155,6 @@ final class NotificationRepository implements INotificationRepository
             ]);
     }
 
-    public function markAllAsRead(int $userId): void
-    {
-        $this->markAllAsReadForUsers([$userId]);
-    }
-
     public function markAllAsReadForUsers(array $userIds): void
     {
         $this->baseQueryForUsers($userIds)
@@ -186,11 +163,6 @@ final class NotificationRepository implements INotificationRepository
                 'read_at' => now(),
                 'status' => 'read',
             ]);
-    }
-
-    public function bulkDelete(array $ids, int $userId): void
-    {
-        $this->bulkDeleteForUsers($ids, [$userId]);
     }
 
     public function bulkDeleteForUsers(array $ids, array $userIds): void
@@ -202,11 +174,6 @@ final class NotificationRepository implements INotificationRepository
         $this->baseQueryForUsers($userIds)
             ->whereIn('id', $ids)
             ->delete();
-    }
-
-    public function findForUser(int $notificationId, int $userId): ?Notification
-    {
-        return $this->findForUsers($notificationId, [$userId]);
     }
 
     public function findForUsers(int $notificationId, array $userIds): ?Notification
@@ -222,11 +189,6 @@ final class NotificationRepository implements INotificationRepository
      *
      * @return array{total: int, unread: int, system: int, activity: int}
      */
-    public function countsByTab(int $userId, NotificationFilterData $filters): array
-    {
-        return $this->countsByTabForUsers([$userId], $filters);
-    }
-
     public function countsByTabForUsers(array $userIds, NotificationFilterData $filters): array
     {
         $systemTypes = $this->systemTypeValues();
@@ -245,9 +207,9 @@ final class NotificationRepository implements INotificationRepository
         )->first();
 
         return [
-            'total'    => (int) ($row?->total ?? 0),
-            'unread'   => (int) ($row?->unread_count ?? 0),
-            'system'   => (int) ($row?->system_count ?? 0),
+            'total' => (int) ($row?->total ?? 0),
+            'unread' => (int) ($row?->unread_count ?? 0),
+            'system' => (int) ($row?->system_count ?? 0),
             'activity' => (int) ($row?->activity_count ?? 0),
         ];
     }
@@ -255,11 +217,6 @@ final class NotificationRepository implements INotificationRepository
     /**
      * Total count matching the current tab + date filter (used for Load More label).
      */
-    public function countFiltered(int $userId, NotificationFilterData $filters): int
-    {
-        return $this->countFilteredForUsers([$userId], $filters);
-    }
-
     public function countFilteredForUsers(array $userIds, NotificationFilterData $filters): int
     {
         $query = $this->baseQueryForUsers($userIds);
@@ -274,11 +231,6 @@ final class NotificationRepository implements INotificationRepository
     /**
      * Mark ALL unread notifications as read matching current tab + date filter.
      */
-    public function markAllAsReadFiltered(int $userId, NotificationFilterData $filters): int
-    {
-        return $this->markAllAsReadFilteredForUsers([$userId], $filters);
-    }
-
     public function markAllAsReadFilteredForUsers(array $userIds, NotificationFilterData $filters): int
     {
         $query = $this->baseQueryForUsers($userIds)->unread();
@@ -296,11 +248,6 @@ final class NotificationRepository implements INotificationRepository
     /**
      * Delete ALL notifications matching current tab + date filter.
      */
-    public function deleteAllFiltered(int $userId, NotificationFilterData $filters): int
-    {
-        return $this->deleteAllFilteredForUsers([$userId], $filters);
-    }
-
     public function deleteAllFilteredForUsers(array $userIds, NotificationFilterData $filters): int
     {
         $query = $this->baseQueryForUsers($userIds);
@@ -313,7 +260,7 @@ final class NotificationRepository implements INotificationRepository
     }
 
     /**
-     * @param list<int> $userIds
+     * @param  list<int>  $userIds
      */
     private function baseQueryForUsers(array $userIds)
     {

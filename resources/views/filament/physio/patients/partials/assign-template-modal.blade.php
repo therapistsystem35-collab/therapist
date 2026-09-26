@@ -1,25 +1,32 @@
+{{--
+    Nested under CaseSessionPanel: keep in-island (no Alpine body teleport —
+    Livewire morph + multi-teleport flashes wire:id). Parent Alpine must expose
+    `_assignWire` + `submitAssignTemplate()`. Case page may teleport.
+--}}
+@php
+    $teleportAssignModal = (bool) ($teleportAssignModal ?? true);
+@endphp
 <x-form-modal
     title="Assign template"
     subtitle="Choose an active template for this {{ $this->templateAssignmentContext() }}."
     dialog-id="assign-template"
     alpine-show="assignTemplateModalOpen"
-    alpine-close-method="assignTemplateDraftAccidentalClose($wire)"
+    alpine-close-method="assignTemplateDraftAccidentalClose(_assignWire)"
+    lock-when="assignTemplateSubmitting"
     modal-class="at-assign-modal"
-    teleport
+    :teleport="$teleportAssignModal"
+    overlay-class="{{ $teleportAssignModal ? '' : 'tl-modal-overlay' }}"
 >
     <form
         wire:ignore
-        x-on:submit.prevent="
-            assignTemplateSubmitting = true;
-            $wire.assignSelectedTemplate().finally(() => { assignTemplateSubmitting = false; });
-        "
+        x-on:submit.prevent="submitAssignTemplate()"
     >
         <x-modal-draft-restored prefix="assignTemplate" />
         <fieldset
             class="tm-form-body"
             x-bind:disabled="assignTemplateSubmitting"
-            x-on:input.debounce.400ms="assignTemplateDraftQueueSave($wire)"
-            x-on:change="assignTemplateDraftQueueSave($wire)"
+            x-on:input.debounce.400ms="assignTemplateDraftQueueSave(_assignWire)"
+            x-on:change="assignTemplateDraftQueueSave(_assignWire)"
         >
             <div class="tm-section">
                 <div class="at-assign-intro">
@@ -36,7 +43,7 @@
                         x-data="{
                             open: false,
                             query: '',
-                            selectedId: @entangle('assignPickerTemplateId').live,
+                            selectedId: null,
                             options: @js(collect($this->assignPickerTemplates)->map(fn ($template) => [
                                 'id' => (int) $template->id,
                                 'name' => (string) $template->name,
@@ -52,10 +59,70 @@
 
                                 return this.options.filter((row) => String(row.name || '').toLowerCase().includes(q));
                             },
+                            assignWire() {
+                                // Prefer session-island raw $wire (not Alpine-wrapped).
+                                const sessionHost = this.$el.closest('[data-session-assigned-templates]');
+                                if (sessionHost?.__tlAssignWire) {
+                                    return sessionHost.__tlAssignWire;
+                                }
+
+                                // Case page host (assign modal is body-teleported).
+                                const caseHost = document.querySelector('[data-case-assign-host]');
+                                if (caseHost?.__tlAssignWire) {
+                                    return caseHost.__tlAssignWire;
+                                }
+
+                                // Fall back: walk Alpine parent scopes for _assignWire.
+                                const stack = this.$el._x_dataStack || [];
+                                for (const scope of stack) {
+                                    if (! scope) {
+                                        continue;
+                                    }
+
+                                    try {
+                                        const wire = scope._assignWire;
+                                        if (wire != null && typeof wire.call === 'function') {
+                                            return wire;
+                                        }
+                                    } catch (e) {
+                                        // Getter may throw if host not ready.
+                                    }
+                                }
+
+                                return null;
+                            },
+                            readSelectedFromWire() {
+                                const wire = this.assignWire();
+                                if (! wire) {
+                                    this.selectedId = null;
+
+                                    return;
+                                }
+
+                                const value = typeof wire.get === 'function'
+                                    ? wire.get('assignPickerTemplateId')
+                                    : wire.assignPickerTemplateId;
+
+                                this.selectedId = value == null || value === '' ? null : Number(value);
+                            },
+                            writeSelectedToWire(value) {
+                                const wire = this.assignWire();
+                                if (! wire) {
+                                    return;
+                                }
+
+                                if (typeof wire.set === 'function') {
+                                    wire.set('assignPickerTemplateId', value, false);
+                                } else {
+                                    wire.assignPickerTemplateId = value;
+                                }
+                            },
                             select(row) {
                                 this.selectedId = Number(row.id);
+                                this.writeSelectedToWire(this.selectedId);
                                 this.open = false;
                                 this.query = '';
+                                this.$root.assignTemplateDraftQueueSave?.(this.assignWire());
                             },
                             resetIfMissing() {
                                 if (this.selectedId === null || this.selected !== null) {
@@ -63,16 +130,34 @@
                                 }
 
                                 this.selectedId = null;
+                                this.writeSelectedToWire(null);
+                            },
+                            init() {
+                                const sync = () => {
+                                    this.readSelectedFromWire();
+                                    this.resetIfMissing();
+                                };
+                                sync();
+                                this.$watch(() => this.$root.assignTemplateModalOpen, (open) => {
+                                    if (open) {
+                                        this.$nextTick(sync);
+                                    }
+                                });
+                                this.$watch(() => this.$root.assignTemplateDraftRestored, () => sync());
                             },
                         }"
-                        x-init="resetIfMissing()"
+                        x-on:assign-template-picker-sync.window="readSelectedFromWire(); resetIfMissing()"
                         x-on:keydown.escape.window="open = false"
                         x-on:click.outside="open = false"
                     >
                         <input
                             id="assign-template-select"
-                            type="hidden"
-                            wire:model="assignPickerTemplateId"
+                            type="text"
+                            class="sr-only"
+                            tabindex="-1"
+                            required
+                            autocomplete="off"
+                            x-bind:value="selectedId ? String(selectedId) : ''"
                         >
 
                         <button
@@ -147,7 +232,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--ghost"
-                x-on:click="if (!assignTemplateSubmitting) assignTemplateDraftCancel($wire)"
+                x-on:click="if (!assignTemplateSubmitting) assignTemplateDraftCancel(_assignWire)"
                 x-bind:disabled="assignTemplateSubmitting"
             >
                 Cancel
@@ -157,8 +242,11 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="assignTemplateSubmitting"
             >
-                <span x-show="! assignTemplateSubmitting">Assign</span>
-                <span x-show="assignTemplateSubmitting" x-cloak>Assigning…</span>
+                <x-loading.busy-button
+                    alpine-busy="assignTemplateSubmitting"
+                    idle-label="Assign"
+                    busy-label="Assigning…"
+                />
             </button>
         </div>
     </form>

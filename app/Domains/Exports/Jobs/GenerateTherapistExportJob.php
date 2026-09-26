@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Jobs;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Actions\GenerateTherapistExportAction;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Notifications\Events\System\ExportFailed;
 use App\Domains\Notifications\Events\System\ExportReady;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;
@@ -58,8 +58,8 @@ final class GenerateTherapistExportJob implements ShouldQueue
 
     public function handle(
         GenerateTherapistExportAction $action,
-        IAuditLogService $auditLogService,
-        INotificationService $notificationService,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
     ): void {
         $request = TherapistExportRequest::query()->find($this->therapistExportRequestId);
 
@@ -75,7 +75,8 @@ final class GenerateTherapistExportJob implements ShouldQueue
         try {
             $action->execute($request);
 
-            $therapistName = User::query()->find($request->therapist_id)?->fullName() ?: 'Therapist';
+            $therapistUser = User::query()->find($request->therapist_id);
+            $therapistName = ($therapistUser?->fullName() ?? '') ?: 'Therapist';
             $expiresAt = $request->expires_at !== null
                 ? $request->expires_at->format('M d, Y H:i').' UTC'
                 : '';
@@ -110,16 +111,16 @@ final class GenerateTherapistExportJob implements ShouldQueue
         $this->markFailed(
             $request,
             $exception,
-            app(IAuditLogService::class),
-            app(INotificationService::class),
+            app(AuditLogService::class),
+            app(NotificationService::class),
         );
     }
 
     private function markFailed(
         TherapistExportRequest $request,
         Throwable $exception,
-        IAuditLogService $auditLogService,
-        INotificationService $notificationService,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
     ): void {
         $reason = LogRedactor::maskSensitiveSubstrings($exception->getMessage());
 
@@ -148,7 +149,8 @@ final class GenerateTherapistExportJob implements ShouldQueue
         }
 
         try {
-            $therapistName = User::query()->find($request->therapist_id)?->fullName() ?: 'Therapist';
+            $therapistUser = User::query()->find($request->therapist_id);
+            $therapistName = ($therapistUser?->fullName() ?? '') ?: 'Therapist';
 
             $notificationService->notify(new ExportFailed(
                 requestedByUserId: (int) $request->requested_by,

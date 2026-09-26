@@ -3,20 +3,21 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
+use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
-use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Filament\Physio\Livewire\PhysioPatientModal;
+use App\Filament\Physio\Patients\Livewire\PatientMedicationsSection;
+use App\Filament\Physio\Patients\Livewire\SubjectiveClinicalIntakeSection;
+use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
@@ -27,7 +28,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96170999111')
             ->set('addForm_firstName', 'Direct')
@@ -54,7 +55,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96170999112')
             ->set('addForm_firstName', 'Direct')
@@ -73,7 +74,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96170999113')
             ->set('addForm_firstName', 'Email')
@@ -92,7 +93,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_hasGuardian', true)
             ->set('addForm_guardianFirstName', 'Stale')
@@ -124,7 +125,7 @@ describe('Batch 1 — phone normalization', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+961 71 110 002')
             ->set('addForm_firstName', 'Phone')
@@ -148,8 +149,9 @@ describe('Batch 1 — phone normalization', function (): void {
 
         $this->actingAs($therapistTwo);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $profilePatient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $profilePatient->id),
+        ])
             ->set('profileForm_phone', '96171110004')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -169,8 +171,9 @@ describe('Batch 1 — portal identity email validation', function (): void {
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveOverviewSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->set('profileForm_email', 'portal-dup@example.com')
             ->call('savePortalIdentity')
             ->assertHasErrors(['profileForm.email']);
@@ -185,8 +188,10 @@ describe('Batch 1 — medication date ordering', function (): void {
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientMedicalHistory::class)
+        Livewire::test(PatientMedicationsSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            'eagerLoad' => true,
+        ])
             ->set('medForm_name', 'Ibuprofen')
             ->set('medForm_start_date', '2024-06-01')
             ->set('medForm_end_date', '2024-05-01')
@@ -216,8 +221,9 @@ describe('Batch 1 — referral and profile field rules', function (): void {
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+        Livewire::test(SubjectiveClinicalIntakeSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        ])
             ->call('editReferral')
             ->set('profileForm_referred_date', now()->addDay()->toDateString())
             ->call('saveReferral')
@@ -225,7 +231,7 @@ describe('Batch 1 — referral and profile field rules', function (): void {
     });
 
     it('rejects invalid educational_level values', function (): void {
-        $rules = UpdatePhysioPatientProfileRequest::patientInfoRules($patientId = 1);
+        $rules = UpdatePhysioPatientProfileRules::patientInfoRules($patientId = 1);
 
         $validator = Validator::make(
             ['profileForm' => ['educational_level' => 'Doctorate']],
@@ -236,7 +242,7 @@ describe('Batch 1 — referral and profile field rules', function (): void {
     });
 
     it('rejects future first_visit_date values', function (): void {
-        $rules = UpdatePhysioPatientProfileRequest::patientInfoRules(1);
+        $rules = UpdatePhysioPatientProfileRules::patientInfoRules(1);
 
         $validator = Validator::make(
             ['profileForm' => ['first_visit_date' => now()->addDay()->toDateString()]],
@@ -248,10 +254,10 @@ describe('Batch 1 — referral and profile field rules', function (): void {
 });
 
 describe('Batch 1 — clinical history domain guards', function (): void {
-    it('rejects CreateMedicalHistoryAction with blank chronic_disease and allergies', function (): void {
+    it('rejects MedicalHistoryService with blank chronic_disease and allergies', function (): void {
         $user = User::factory()->create();
 
-        expect(fn () => app(CreateMedicalHistoryAction::class)->execute(new CreateMedicalHistoryData(
+        expect(fn () => app(MedicalHistoryService::class)->create(new CreateMedicalHistoryData(
             patientUserId: (int) $user->id,
             chronicDisease: '',
             allergies: null,

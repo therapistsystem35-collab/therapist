@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -37,8 +36,8 @@ function therapistWithPlanSubscription(SubscriptionPlan $plan): User
     return $therapist;
 }
 
-it('binds IFeatureAccessService to FeatureAccessService', function (): void {
-    expect(app(IFeatureAccessService::class))
+it('binds FeatureAccessService to FeatureAccessService', function (): void {
+    expect(app(FeatureAccessService::class))
         ->toBeInstanceOf(FeatureAccessService::class);
 });
 
@@ -53,7 +52,7 @@ it('uses a plan-scoped cache key that does not collide with existing therapist o
 
 it('denies all feature checks when the therapist has no resolvable catalog plan', function (): void {
     $therapist = User::factory()->therapist()->create();
-    $service = app(IFeatureAccessService::class);
+    $service = app(FeatureAccessService::class);
 
     expect($service->hasAutomation((int) $therapist->id))->toBeFalse()
         ->and($service->analyticsExportsEnabled((int) $therapist->id))->toBeFalse();
@@ -72,7 +71,7 @@ it('denies all feature checks for manual plan_json-only subscriptions without pl
         'plan_json' => ['type' => 'manual_extension', 'days_added' => 7],
     ]);
 
-    $service = app(IFeatureAccessService::class);
+    $service = app(FeatureAccessService::class);
 
     expect($service->hasAutomation((int) $therapist->id))->toBeFalse()
         ->and($service->analyticsExportsEnabled((int) $therapist->id))->toBeFalse()
@@ -84,7 +83,7 @@ it('reflects Starter catalog flags for a therapist on the Starter plan', functio
         'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
     ]);
     $therapist = therapistWithPlanSubscription($plan);
-    $service = app(IFeatureAccessService::class);
+    $service = app(FeatureAccessService::class);
     $therapistUserId = (int) $therapist->id;
 
     expect($service->hasAutomation($therapistUserId))->toBeFalse()
@@ -118,7 +117,7 @@ it('resolves the catalog plan once per therapist per service instance', function
         FeatureAccessService::PLAN_FEATURES_TTL_SECONDS,
     );
 
-    $repository = Mockery::mock(ISubscriptionRepository::class);
+    $repository = Mockery::mock(SubscriptionRepository::class);
     $repository->shouldReceive('findLatestPlanSubscriptionForTherapist')
         ->once()
         ->with($therapistUserId)
@@ -138,7 +137,7 @@ it('reflects Basic catalog flags and all nine analytics metrics', function (): v
         'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
     ]);
     $therapist = therapistWithPlanSubscription($plan);
-    $service = app(IFeatureAccessService::class);
+    $service = app(FeatureAccessService::class);
     $therapistUserId = (int) $therapist->id;
 
     expect($service->hasAutomation($therapistUserId))->toBeTrue()
@@ -149,7 +148,7 @@ it('reflects Basic catalog flags and all nine analytics metrics', function (): v
     }
 });
 
-it('busts plan_features cache immediately when a plan is updated through UpdateSubscriptionPlanAction', function (): void {
+it('busts plan_features cache immediately when a plan is updated through SubscriptionPlanService', function (): void {
     $plan = SubscriptionPlan::factory()->create([
         'name' => 'Cache Bust Plan',
         'price' => 25.0,
@@ -160,7 +159,7 @@ it('busts plan_features cache immediately when a plan is updated through UpdateS
         'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
     ]);
     $therapist = therapistWithPlanSubscription($plan);
-    $service = app(IFeatureAccessService::class);
+    $service = app(FeatureAccessService::class);
     $therapistUserId = (int) $therapist->id;
 
     expect($service->hasAutomation($therapistUserId))->toBeFalse();
@@ -176,7 +175,7 @@ it('busts plan_features cache immediately when a plan is updated through UpdateS
         ['automation_enabled' => true],
     );
 
-    app(UpdateSubscriptionPlanAction::class)->execute(
+    app(SubscriptionPlanService::class)->updatePlan(
         (int) $plan->id,
         new UpdateSubscriptionPlanDTO(
             name: (string) $plan->name,

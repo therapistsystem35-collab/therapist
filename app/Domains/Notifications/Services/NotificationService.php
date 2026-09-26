@@ -5,37 +5,54 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Services;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
-use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
-use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
-use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Routing\NotificationRouter;
-use App\Domains\PatientPortal\Interface\Services\INotificationVisibleUserResolver;
+use App\Domains\Notifications\Support\NotificationInboxRealtime;
+use App\Domains\Notifications\Support\NotificationUnreadCountCache;
+use App\Domains\Notifications\Support\NotificationVisibleUserResolver;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
-final class NotificationService implements INotificationService
+final class NotificationService
 {
     public function __construct(
-        private readonly INotificationRepository $repository,
+        private readonly NotificationRepository $repository,
         private readonly NotificationRouter $router,
-        private readonly INotificationVisibleUserResolver $visibleUserResolver,
+        private readonly NotificationVisibleUserResolver $visibleUserResolver,
+        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly NotificationInboxRealtime $inboxRealtime,
     ) {}
 
     public function notify(NotifiableEvent $event): void
     {
         foreach ($this->router->resolve($event) as $notificationData) {
-            $this->repository->create($notificationData);
+            $this->create($notificationData);
         }
+    }
+
+    /**
+     * Persist one inbox row and publish the realtime created signal.
+     */
+    public function create(CreateNotificationData $data): Notification
+    {
+        $notification = $this->repository->create($data);
+        $this->inboxRealtime->publishCreated($notification);
+
+        return $notification;
     }
 
     public function resolveBroadcastRecipientIds(
         BroadcastAudience $audience,
         array $specificUserIds = [],
+        ?int $subscriptionPlanId = null,
     ): array {
         if ($audience === BroadcastAudience::SpecificUser) {
             $requested = collect($specificUserIds)
@@ -66,6 +83,33 @@ final class NotificationService implements INotificationService
             ));
         }
 
+        if ($audience === BroadcastAudience::TherapistsByPlan) {
+            if ($subscriptionPlanId === null || $subscriptionPlanId <= 0) {
+                throw new InvalidArgumentException(
+                    'A subscription plan is required for Therapists by plan broadcasts.',
+                );
+            }
+
+            $therapistIds = $this->subscriptionRepository
+                ->findTherapistUserIdsWithCurrentPlan($subscriptionPlanId);
+
+            if ($therapistIds === []) {
+                return [];
+            }
+
+            /** @var list<int> */
+            return User::query()
+                ->whereIn('id', $therapistIds)
+                ->where('role', UserRole::Therapist->value)
+                ->where('is_active', true)
+                ->whereNull('blocked_at')
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all();
+        }
+
         $query = User::query()
             ->where('is_active', true)
             ->whereNull('blocked_at');
@@ -74,7 +118,7 @@ final class NotificationService implements INotificationService
             BroadcastAudience::AllUsers => $query->where('role', '!=', UserRole::Admin->value),
             BroadcastAudience::AllTherapists => $query->where('role', UserRole::Therapist->value),
             BroadcastAudience::AllPatients => $query->where('role', UserRole::Patient->value),
-            BroadcastAudience::SpecificUser => null,
+            BroadcastAudience::SpecificUser, BroadcastAudience::TherapistsByPlan => null,
         };
 
         /** @var list<int> */
@@ -127,7 +171,7 @@ final class NotificationService implements INotificationService
 
         return $rows
             ->map(static function (User $user): array {
-                $name = trim($user->fullName());
+                $name = trim($user?->fullName() ?? '');
                 $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
                 $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
                 $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
@@ -163,7 +207,7 @@ final class NotificationService implements INotificationService
             return null;
         }
 
-        $name = trim($user->fullName());
+        $name = trim($user?->fullName() ?? '');
         $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
         $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
         $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
@@ -180,19 +224,9 @@ final class NotificationService implements INotificationService
         ];
     }
 
-    public function getForUser(int $userId, int $limit = 20): Collection
-    {
-        return $this->repository->getForUsers($this->visibleUserIdsFor($userId), $limit);
-    }
-
     public function visibleUserIdsFor(int $userId): array
     {
         return $this->visibleUserResolver->resolveForUser($userId);
-    }
-
-    public function countUnread(int $userId): int
-    {
-        return $this->repository->countUnreadForUsers($this->visibleUserIdsFor($userId));
     }
 
     public function markAsRead(int $notificationId, int $userId): void
@@ -204,6 +238,7 @@ final class NotificationService implements INotificationService
         }
 
         $this->repository->markAsReadForUsers($notificationId, $userIds);
+        $this->inboxRealtime->publishCountForUser($userId);
     }
 
     public function findForUser(int $notificationId, int $userId): ?Notification
@@ -214,25 +249,7 @@ final class NotificationService implements INotificationService
     public function markAllAsRead(int $userId): void
     {
         $this->repository->markAllAsReadForUsers($this->visibleUserIdsFor($userId));
-    }
-
-    public function getFiltered(
-        int $userId,
-        int $limit = 20,
-        ?string $fromDate = null,
-        ?string $toDate = null,
-    ): Collection {
-        return $this->repository->getForUsersFiltered(
-            $this->visibleUserIdsFor($userId),
-            $limit,
-            $fromDate,
-            $toDate,
-        );
-    }
-
-    public function deleteSelected(array $ids, int $userId): void
-    {
-        $this->bulkDelete($ids, $userId);
+        $this->inboxRealtime->publishCountForUser($userId);
     }
 
     public function listForUser(int $userId, NotificationFilterData $filters): Collection
@@ -242,7 +259,10 @@ final class NotificationService implements INotificationService
 
     public function unreadCount(int $userId): int
     {
-        return $this->repository->unreadCountForUsers($this->visibleUserIdsFor($userId));
+        return NotificationUnreadCountCache::remember(
+            $userId,
+            fn (): int => $this->repository->unreadCountForUsers($this->visibleUserIdsFor($userId)),
+        );
     }
 
     public function bulkDelete(array $ids, int $userId): void
@@ -260,6 +280,7 @@ final class NotificationService implements INotificationService
         }
 
         $this->repository->bulkDeleteForUsers($ids, $userIds);
+        $this->inboxRealtime->publishCountForUser($userId);
     }
 
     public function countsByTab(int $userId, NotificationFilterData $filters): array
@@ -274,11 +295,17 @@ final class NotificationService implements INotificationService
 
     public function markAllAsReadFiltered(int $userId, NotificationFilterData $filters): int
     {
-        return $this->repository->markAllAsReadFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
+        $updated = $this->repository->markAllAsReadFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
+        $this->inboxRealtime->publishCountForUser($userId);
+
+        return $updated;
     }
 
     public function deleteAllFiltered(int $userId, NotificationFilterData $filters): int
     {
-        return $this->repository->deleteAllFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
+        $deleted = $this->repository->deleteAllFilteredForUsers($this->visibleUserIdsFor($userId), $filters);
+        $this->inboxRealtime->publishCountForUser($userId);
+
+        return $deleted;
     }
 }

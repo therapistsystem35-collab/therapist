@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
@@ -23,7 +22,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Event;
 
 beforeEach(function (): void {
-    app(IAdminSettingService::class)->getOrCreate()->forceFill([
+    app(AdminSettingService::class)->getOrCreate()->forceFill([
         'whatsapp_reminders_enabled' => false,
     ])->save();
 });
@@ -106,7 +105,7 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
         'user_id' => $user->id,
     ]);
 
-    app(IAccountActivationService::class)->issueActivationUrl($user);
+    app(AccountActivationService::class)->issueActivationUrl($user);
 
     $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
@@ -126,8 +125,8 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
             ->exists())->toBeFalse();
 });
 
-it('skips patient activation dispatch and logs to LogBull when whatsapp reminders are disabled', function (): void {
-    $logs = listenForLogBullEntries();
+it('skips patient activation dispatch and logs when whatsapp reminders are disabled', function (): void {
+    $logs = listenForLogEntries();
 
     $patient = User::factory()->patient()->create([
         'phone' => '+96170123460',
@@ -144,7 +143,7 @@ it('skips patient activation dispatch and logs to LogBull when whatsapp reminder
 
     expect($result)->toBeFalse();
 
-    assertLogBullLogged($logs, 'notification.skipped_whatsapp_reminders_disabled', 'warning', function (array $context) use ($patient): bool {
+    assertLogged($logs, 'notification.skipped_whatsapp_reminders_disabled', 'warning', function (array $context) use ($patient): bool {
         return ($context['user_id'] ?? null) === (int) $patient->id;
     });
 });
@@ -163,7 +162,7 @@ it('skips patient activation wrapper before recording phone, issuing tokens, or 
 
     $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+    app(AccountActivationService::class)->sendPatientActivationData(new SendPatientActivationData(
         patientId: (int) $patient->id,
         phone: '+96170123461',
         actorUserId: (int) $therapist->id,

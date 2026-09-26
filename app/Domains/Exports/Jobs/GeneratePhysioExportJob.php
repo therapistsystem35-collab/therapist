@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Jobs;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Actions\GeneratePhysioExportAction;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Notifications\Events\System\ExportFailed;
 use App\Domains\Notifications\Events\System\ExportReady;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;
@@ -42,8 +42,8 @@ final class GeneratePhysioExportJob implements ShouldQueue
 
     public function handle(
         GeneratePhysioExportAction $action,
-        IAuditLogService $auditLogService,
-        INotificationService $notificationService,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
     ): void {
         $request = PhysioExportRequest::query()->find($this->physioExportRequestId);
 
@@ -67,7 +67,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
             $notificationService->notify(new ExportReady(
                 requestedByUserId: (int) $request->requested_by,
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
-                therapistName: $request->therapist?->fullName() ?: 'Therapist',
+                therapistName: ($request->therapist?->fullName() ?? '') ?: 'Therapist',
                 expiresAt: $expiresAt,
                 downloadUrl: route('filament.physio.exports.download', $request),
                 expiresAtIso: $request->expires_at?->toIso8601String(),
@@ -93,16 +93,16 @@ final class GeneratePhysioExportJob implements ShouldQueue
         $this->markFailed(
             $request,
             $exception,
-            app(IAuditLogService::class),
-            app(INotificationService::class),
+            app(AuditLogService::class),
+            app(NotificationService::class),
         );
     }
 
     private function markFailed(
         PhysioExportRequest $request,
         Throwable $exception,
-        IAuditLogService $auditLogService,
-        INotificationService $notificationService,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
     ): void {
         $reason = LogRedactor::maskSensitiveSubstrings($exception->getMessage());
 
@@ -135,7 +135,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
             $notificationService->notify(new ExportFailed(
                 requestedByUserId: (int) $request->requested_by,
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
-                therapistName: $request->therapist?->fullName() ?: 'Therapist',
+                therapistName: ($request->therapist?->fullName() ?? '') ?: 'Therapist',
                 reason: $reason,
                 exportLabel: $request->export_type->label(),
             ));

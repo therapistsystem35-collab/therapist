@@ -4,6 +4,7 @@
     alpine-show="cancelModalOpen"
     wire-reset-method="resetCancelSubscriptionModal"
     alpine-close-method="closeCancelModal"
+    lock-when="cancelSubmitting"
     dialog-id="physio-cancel-subscription"
 >
     <div class="tm-form-body">
@@ -27,21 +28,26 @@
         <button
             type="button"
             class="tm-btn tm-btn--cancel"
-            x-on:click="closeCancelModal()"
-            wire:loading.attr="disabled"
-            wire:target="cancelSubscription"
+            x-bind:disabled="cancelSubmitting"
+            x-on:click="if (! cancelSubmitting) { closeCancelModal(); }"
         >
             Keep subscription
         </button>
         <button
             type="button"
             class="tm-btn tm-btn--danger"
-            wire:click="cancelSubscription"
-            wire:loading.attr="disabled"
-            wire:target="cancelSubscription"
+            x-bind:disabled="cancelSubmitting"
+            x-on:click="
+                if (cancelSubmitting) return;
+                cancelSubmitting = true;
+                $wire.cancelSubscription().finally(() => { cancelSubmitting = false; });
+            "
         >
-            <span wire:loading.remove wire:target="cancelSubscription">Confirm cancellation</span>
-            <span wire:loading wire:target="cancelSubscription">Cancelling...</span>
+            <x-loading.busy-button
+                alpine-busy="cancelSubmitting"
+                idle-label="Confirm cancellation"
+                busy-label="Cancelling…"
+            />
         </button>
     </div>
 </x-form-modal>

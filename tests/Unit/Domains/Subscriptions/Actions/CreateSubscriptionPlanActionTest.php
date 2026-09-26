@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 
 it('persists a subscription plan through the action', function () {
     $dto = new CreateSubscriptionPlanDTO(
@@ -18,7 +18,7 @@ it('persists a subscription plan through the action', function () {
         has12Month: false,
     );
 
-    $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
+    $plan = app(SubscriptionPlanService::class)->createPlan($dto);
 
     expect($plan)
         ->toBeInstanceOf(SubscriptionPlan::class)

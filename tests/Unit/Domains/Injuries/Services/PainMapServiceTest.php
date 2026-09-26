@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Interface\Services\IPainMapService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\PainPoint;
+use App\Domains\Injuries\Services\PainMapService;
 
 function painMapCase(array $overrides = []): Injury
 {
@@ -19,7 +19,7 @@ function painMapCase(array $overrides = []): Injury
 it('saves a valid point set and returns the injury with points loaded', function () {
     $case = painMapCase();
 
-    $injury = app(IPainMapService::class)->save(new SavePainMapData(
+    $injury = app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -35,7 +35,7 @@ it('saves a valid point set and returns the injury with points loaded', function
 
 it('replaces the previous point set rather than appending', function () {
     $case = painMapCase();
-    $service = app(IPainMapService::class);
+    $service = app(PainMapService::class);
 
     $service->save(new SavePainMapData(
         injuryId: (int) $case->id,
@@ -62,7 +62,7 @@ it('rejects a point count over the maximum', function () {
 
     $points = array_fill(0, 51, ['x' => 0.5, 'y' => 0.5, 'severity' => 'mild']);
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -75,7 +75,7 @@ it('accepts exactly the maximum point count', function () {
 
     $points = array_fill(0, 50, ['x' => 0.5, 'y' => 0.5, 'severity' => 'mild']);
 
-    $injury = app(IPainMapService::class)->save(new SavePainMapData(
+    $injury = app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -88,7 +88,7 @@ it('accepts exactly the maximum point count', function () {
 it('rejects an invalid severity value', function () {
     $case = painMapCase();
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -99,14 +99,14 @@ it('rejects an invalid severity value', function () {
 it('rejects x below 0 and above 1', function () {
     $case = painMapCase();
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
         points: [['x' => -0.01, 'y' => 0.5, 'severity' => 'mild']],
     )))->toThrow(PainMapCannotBeSavedException::class);
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -117,7 +117,7 @@ it('rejects x below 0 and above 1', function () {
 it('rejects y below 0 and above 1', function () {
     $case = painMapCase();
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -128,7 +128,7 @@ it('rejects y below 0 and above 1', function () {
 it('accepts boundary values 0 and 1', function () {
     $case = painMapCase();
 
-    $injury = app(IPainMapService::class)->save(new SavePainMapData(
+    $injury = app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,
@@ -142,7 +142,7 @@ it('blocks saving when the acting therapist does not own the case', function () 
     $case = painMapCase();
     $otherTherapist = makeTherapistProfile();
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $otherTherapist->user_id,
         patientUserId: (int) $case->user_id,
@@ -156,7 +156,7 @@ it('blocks saving when the injury does not belong to the given patient', functio
     $case = painMapCase();
     $otherPatient = makePatient();
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $otherPatient->user_id,
@@ -167,7 +167,7 @@ it('blocks saving when the injury does not belong to the given patient', functio
 it('blocks saving on a closed case', function () {
     $case = painMapCase(['status' => 'closed', 'end_date' => now()]);
 
-    expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+    expect(fn () => app(PainMapService::class)->save(new SavePainMapData(
         injuryId: (int) $case->id,
         therapistUserId: (int) $case->therapist_id,
         patientUserId: (int) $case->user_id,

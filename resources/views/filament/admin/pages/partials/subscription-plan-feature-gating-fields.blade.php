@@ -14,7 +14,7 @@
 
 <div class="tm-section">
     <p class="tm-section__title">Plan feature access</p>
-    <p class="tm-hint" style="margin: 0 0 0.75rem;">Control automation, exports, and analytics widgets available to subscribers on this plan.</p>
+    <p class="tm-hint mb-3">Control automation, exports, and analytics widgets available to subscribers on this plan.</p>
     <div class="tm-grid">
         @foreach ($featureToggles as $field)
             <div class="tm-field">
@@ -46,15 +46,14 @@
         @endforeach
     </div>
 
-    <div class="tm-field tm-field--full" style="margin-top: 0.75rem;">
+    <div class="tm-field tm-field--full mt-3">
         <span class="tm-label">Analytics metrics</span>
-        <p class="tm-hint" style="margin: 0 0 0.65rem;">Select which analytics widgets subscribers can access.</p>
+        <p class="tm-hint mb-2.5">Select which analytics widgets subscribers can access.</p>
         <div class="tm-grid">
             @foreach ($metricOptions as $option)
                 <label
                     for="{{ $idPrefix }}-metric-{{ $option['key'] }}"
-                    class="tm-label"
-                    style="display: flex; align-items: flex-start; gap: 0.55rem; font-weight: 500; cursor: pointer;"
+                    class="tm-label flex items-start gap-2 font-medium cursor-pointer"
                 >
                     <input
                         id="{{ $idPrefix }}-metric-{{ $option['key'] }}"
@@ -67,7 +66,7 @@
                         @else
                             wire:model.live="{{ $wirePrefix }}.features.analytics_metrics"
                         @endif
-                        style="margin-top: 0.2rem; width: 1rem; height: 1rem; flex-shrink: 0;"
+                        class="mt-[0.2rem] size-4 shrink-0"
                     />
                     <span>{{ $option['label'] }}</span>
                 </label>

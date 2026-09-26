@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -35,7 +33,8 @@ function captureActivationMessage(): \stdClass
     $state = new \stdClass;
     $state->url = null;
 
-    $mockChannel = new class ($state) implements IMessageChannel {
+    $mockChannel = new class($state) implements IMessageChannel
+    {
         public function __construct(private \stdClass $state) {}
 
         public function send(MessageData $data): void
@@ -68,11 +67,8 @@ function submitActivationPassword(string $token, string $password = 'SecurePass1
 
 function sendActivationForPatient(Patient $patient, string $phone, int $actorUserId): void
 {
-    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
-        patientId: (int) $patient->id,
-        phone: $phone,
-        actorUserId: $actorUserId,
-    ));
+    app(AccountActivationService::class)->sendPatientActivation((int) $patient->id, $phone, $actorUserId,
+    );
 }
 
 function createPhoneLessChildWithGuardian(array $overrides = []): array
@@ -88,7 +84,7 @@ function createPhoneLessChildWithGuardian(array $overrides = []): array
         ], $overrides)),
     );
 
-    $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->user_id);
+    $patient = app(PatientService::class)->createForTherapist($data, (int) $profile->user_id);
 
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
@@ -124,7 +120,7 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user->fresh();
 
         sendActivationForPatient($patient, (string) $user->phone, (int) $therapistUser->id);
@@ -153,7 +149,7 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user->fresh();
 
         expect(Hash::check('any-guess', (string) $user->password))->toBeFalse();
@@ -167,7 +163,7 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
 describe('Activation link — set password flow', function (): void {
     it('shows the set-password form for a valid unexpired token', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112233']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         $this->get('/activate/'.$token)
@@ -177,7 +173,7 @@ describe('Activation link — set password flow', function (): void {
 
     it('sets password, marks token consumed, and redirects to login with success flash', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112234']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         submitActivationPassword($token)
@@ -193,7 +189,7 @@ describe('Activation link — set password flow', function (): void {
 
     it('shows already activated when revisiting a consumed token', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112235']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         submitActivationPassword($token);
@@ -206,7 +202,7 @@ describe('Activation link — set password flow', function (): void {
 
     it('shows expired state for an expired token and blocks password set', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112236']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         Carbon::setTestNow(now()->addHours(49));
@@ -226,7 +222,7 @@ describe('Activation link — set password flow', function (): void {
 
     it('rejects submit when token expires between page load and submit', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112237']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         $this->get('/activate/'.$token)->assertOk();
@@ -240,7 +236,7 @@ describe('Activation link — set password flow', function (): void {
 
     it('rejects submit when token is consumed between page load and submit', function (): void {
         $user = User::factory()->patient()->create(['phone' => '+96171112238']);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         $this->get('/activate/'.$token)->assertOk();
@@ -272,7 +268,7 @@ describe('Activation link — login integration', function (): void {
             email: null,
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user;
 
         $this->post('/login', withTurnstile([
@@ -290,7 +286,7 @@ describe('Activation link — login integration', function (): void {
             'phone' => '+96171112239',
             'account_claimed_at' => null,
         ]);
-        $url = app(IAccountActivationService::class)->issueActivationUrl($user);
+        $url = app(AccountActivationService::class)->issueActivationUrl($user);
         $token = extractActivationToken($url);
 
         submitActivationPassword($token);
@@ -364,7 +360,7 @@ describe('Activation link — phone-less child with guardian-only', function ():
             'guardianPhone' => '+96178777777',
         ]));
 
-        $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->user_id);
+        $patient = app(PatientService::class)->createForTherapist($data, (int) $profile->user_id);
         $childUser = $patient->user->fresh();
 
         sendActivationForPatient($patient, '+96178777777', (int) $therapistUser->id);

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Models;
 
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +22,7 @@ class Exercise extends Model
     protected $table = 'exercise';
 
     protected $fillable = [
+        'source_exercise_id',
         'user_id',
         'name',
         'desc',
@@ -41,6 +42,7 @@ class Exercise extends Model
     protected function casts(): array
     {
         return [
+            'source_exercise_id' => 'integer',
             'is_active' => 'boolean',
             'is_default' => 'boolean',
         ];
@@ -85,6 +87,22 @@ class Exercise extends Model
     public function sessionExercises(): HasMany
     {
         return $this->hasMany(SessionExercise::class, 'exercise_id');
+    }
+
+    /**
+     * @return HasMany<TherapistExercisePin, $this>
+     */
+    public function pins(): HasMany
+    {
+        return $this->hasMany(TherapistExercisePin::class, 'exercise_id');
+    }
+
+    /**
+     * @return HasMany<TherapistExerciseVisibility, $this>
+     */
+    public function visibilityOverrides(): HasMany
+    {
+        return $this->hasMany(TherapistExerciseVisibility::class, 'exercise_id');
     }
 
     public function sessions(): BelongsToMany

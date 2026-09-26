@@ -1,8 +1,11 @@
 <div class="therapist-details__validity-table-block">
     @if (count($quotaLimitRows) === 0)
-        <p class="plan-details-page__empty">
-            No manual quota increases have been recorded for this therapist yet.
-        </p>
+        <x-ui.empty-state
+            title="No quota increases yet"
+            description="No manual quota increases have been recorded for this therapist yet."
+            icon="chart-bar"
+            size="compact"
+        />
     @else
         <div class="plan-details-page__table-wrap">
             <table class="plan-details-page__table therapist-details__validity-table therapist-details__quota-table">

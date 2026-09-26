@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Contact\Actions\DeleteContactSubmissionAction;
-use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
-use App\Domains\Contact\DTOs\DeleteContactSubmissionDTO;
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionFilterData;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -57,17 +55,12 @@ final class ContactSubmissions extends Page
     #[Locked]
     public array $viewingSubmission = [];
 
-    private IContactSubmissionAdminService $contactSubmissionService;
-
-    private DeleteContactSubmissionAction $deleteContactSubmissionAction;
+    private ContactSubmissionAdminService $contactSubmissionService;
 
     public function boot(
-        IContactSubmissionAdminService $contactSubmissionService,
-        DeleteContactSubmissionAction $deleteContactSubmissionAction,
-    ): void
-    {
+        ContactSubmissionAdminService $contactSubmissionService,
+    ): void {
         $this->contactSubmissionService = $contactSubmissionService;
-        $this->deleteContactSubmissionAction = $deleteContactSubmissionAction;
     }
 
     public function updatedSearch(string $value): void
@@ -185,7 +178,7 @@ final class ContactSubmissions extends Page
 
         $this->authorize('delete', $submission);
 
-        $this->deleteContactSubmissionAction->execute(new DeleteContactSubmissionDTO($submissionId));
+        $this->contactSubmissionService->delete($submissionId);
 
         $this->closeDetails();
 
@@ -205,17 +198,6 @@ final class ContactSubmissions extends Page
     public function getEnquiryTypeOptionsProperty(): array
     {
         return ContactEnquiryType::options();
-    }
-
-    public function getExportUrlProperty(): string
-    {
-        return route('filament.admin.exports.contact-submissions', array_filter([
-            'search' => trim($this->search) !== '' ? trim($this->search) : null,
-            'date_preset' => $this->datePreset !== 'all' ? $this->datePreset : null,
-            'date_from' => $this->datePreset === 'custom' ? $this->appliedDateFrom : null,
-            'date_to' => $this->datePreset === 'custom' ? $this->appliedDateTo : null,
-            'enquiry_type' => ContactEnquiryType::tryFrom($this->enquiryType)?->value,
-        ]));
     }
 
     public function getHeading(): string|Htmlable|null

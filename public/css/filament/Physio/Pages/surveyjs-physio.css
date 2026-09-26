@@ -92,7 +92,7 @@ html[data-theme='dark'] .tpl-designer {
     container-type: inline-size;
     container-name: tpl-designer;
     display: grid;
-    grid-template-columns: 9.25rem minmax(0, 1fr) 13.75rem;
+    grid-template-columns: 12rem minmax(0, 1fr) 17.5rem;
     gap: var(--tpl-space-3);
     min-height: 22rem;
     width: 100%;
@@ -1903,7 +1903,7 @@ html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--w
 
 .tpl-designer--compact {
     min-height: 18rem;
-    grid-template-columns: 9.75rem minmax(0, 1fr) 14.5rem;
+    grid-template-columns: 12.5rem minmax(0, 1fr) 18rem;
 }
 
 .tpl-designer--compact .tpl-designer__canvas {

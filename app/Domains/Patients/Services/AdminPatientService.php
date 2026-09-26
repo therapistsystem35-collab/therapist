@@ -4,33 +4,30 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\HardDeletePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
-use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Patients\Interface\Services\IAdminPatientService;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\UserPhoneComparableQuery;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use RuntimeException;
 
-class AdminPatientService implements IAdminPatientService
+class AdminPatientService
 {
     private const MAX_SEARCH_RESULTS = 20;
 
@@ -45,13 +42,14 @@ class AdminPatientService implements IAdminPatientService
     public const TOTAL_COUNT_CACHE_KEY = 'admin:patients:total_count';
 
     public function __construct(
-        private readonly IAdminPatientRepository $repository,
-        private readonly IPatientSearchService $patientSearchService,
-        private readonly IPatientService $patientService,
-        private readonly IPatientRepository $patientRepository,
+        private readonly AdminPatientRepository $repository,
+        private readonly PhysioPatientListRepository $physioPatientListRepository,
+        private readonly PatientSearchService $patientSearchService,
+        private readonly PatientService $patientService,
+        private readonly PatientRelationshipGuardRepository $guardRepository,
         private readonly UnlinkPatientFromTherapistAction $unlinkPatientFromTherapistAction,
         private readonly HardDeletePatientAction $hardDeletePatientAction,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function list(
@@ -101,7 +99,7 @@ class AdminPatientService implements IAdminPatientService
         $user = $this->repository->findWithIdentity($patientId);
 
         if ($user === null) {
-            throw (new ModelNotFoundException())->setModel(User::class, [$patientId]);
+            throw (new ModelNotFoundException)->setModel(User::class, [$patientId]);
         }
 
         return $user;
@@ -143,12 +141,12 @@ class AdminPatientService implements IAdminPatientService
     {
         $patient = Patient::withoutGlobalScopes()->findOrFail($patientId);
 
-        return $this->patientRepository->buildHardDeleteSummary((int) $patient->user_id);
+        return $this->guardRepository->buildHardDeleteSummary((int) $patient->user_id);
     }
 
     public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
     {
-        return $this->patientRepository->describeRelationshipClinicalData($patientId);
+        return $this->guardRepository->describeRelationshipClinicalData($patientId);
     }
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void
@@ -242,11 +240,7 @@ class AdminPatientService implements IAdminPatientService
             return $this->searchUsersByPhoneOnly($searchPhone, $criteria);
         }
 
-        $candidates = User::query()
-            ->where('role', UserRole::Patient)
-            ->get();
-
-        $matches = $candidates->filter(function (User $user) use (
+        $matches = $this->physioPatientListRepository->searchDirectoryUsers(
             $searchPhone,
             $searchFirst,
             $searchLast,
@@ -254,18 +248,8 @@ class AdminPatientService implements IAdminPatientService
             $searchEmail,
             $hasPhone,
             $hasName,
-        ): bool {
-            return $this->userMatches(
-                $user,
-                $searchPhone,
-                $searchFirst,
-                $searchLast,
-                $searchDob,
-                $searchEmail,
-                $hasPhone,
-                $hasName,
-            );
-        });
+            self::MAX_SEARCH_RESULTS + 1,
+        );
 
         $matches = $matches->sortByDesc(function (User $user) use (
             $searchPhone,
@@ -315,60 +299,6 @@ class AdminPatientService implements IAdminPatientService
                 ->map(fn (User $user): array => $this->buildSearchResult($user))
                 ->all(),
         ];
-    }
-
-    private function userMatches(
-        User $user,
-        string $searchPhone,
-        string $searchFirst,
-        string $searchLast,
-        string $searchDob,
-        string $searchEmail,
-        bool $hasPhone,
-        bool $hasName,
-    ): bool {
-        $matchCount = 0;
-
-        if ($hasPhone) {
-            $stored = $this->storedPhoneComparable($user);
-
-            if ($stored !== ''
-                && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
-            ) {
-                $matchCount++;
-            }
-        }
-
-        if ($hasName) {
-            $firstOk = str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst);
-            $lastOk = str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast);
-
-            if ($firstOk && $lastOk) {
-                $matchCount++;
-            }
-        } elseif ($searchFirst !== '') {
-            if (str_contains(mb_strtolower((string) ($user->first_name ?? '')), $searchFirst)) {
-                $matchCount++;
-            }
-        } elseif ($searchLast !== '') {
-            if (str_contains(mb_strtolower((string) ($user->last_name ?? '')), $searchLast)) {
-                $matchCount++;
-            }
-        }
-
-        if ($searchDob !== '' && $user->date_of_birth !== null) {
-            if ($user->date_of_birth->format('Y-m-d') === $searchDob) {
-                $matchCount++;
-            }
-        }
-
-        if ($searchEmail !== '' && $user->email !== null && $user->email !== '') {
-            if (str_contains(mb_strtolower((string) $user->email), $searchEmail)) {
-                $matchCount++;
-            }
-        }
-
-        return $matchCount >= 1;
     }
 
     private function userScore(
@@ -431,15 +361,28 @@ class AdminPatientService implements IAdminPatientService
      */
     private function searchUsersByPhoneOnly(string $searchPhone, array $criteria): array
     {
-        $baseQuery = User::query()->where('role', UserRole::Patient);
-        $query = clone $baseQuery;
+        $baseQuery = $this->physioPatientListRepository->directoryCandidateQuery();
+        $query = (clone $baseQuery)->select([
+            'id',
+            'first_name',
+            'middle_name',
+            'last_name',
+            'phone',
+            'phone_normalized',
+            'email',
+            'date_of_birth',
+            'gender',
+            'role',
+        ]);
         UserPhoneComparableQuery::applyPartialComparableMatch($query, $searchPhone);
 
-        $matches = $query->get();
+        $matches = $query->limit(self::MAX_SEARCH_RESULTS + 1)->get();
 
         if ($matches->isEmpty()) {
             // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
-            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone);
+            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone)
+                ->take(self::MAX_SEARCH_RESULTS + 1)
+                ->values();
         }
 
         $matches = $matches->sortByDesc(
@@ -543,6 +486,11 @@ class AdminPatientService implements IAdminPatientService
             'gender' => $user->gender,
             'middle_name' => $user->middle_name,
         ];
+    }
+
+    public function listGuardianLinks(int $patientId): Collection
+    {
+        return $this->repository->listGuardianLinks($patientId);
     }
 
     private function normalizePhone(string $phone): string

@@ -105,15 +105,17 @@ function renderApptDayHeader(arg) {
         return { domNodes: [wrapper] };
     }
 
+    // Calendar dates are UTC-coerced wall clocks; read them back in UTC.
     if (viewType === 'timeGridDay') {
-        dayName.textContent = date.toLocaleDateString(undefined, { weekday: 'long' }).toUpperCase();
+        dayName.textContent = date.toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' }).toUpperCase();
     } else {
-        dayName.textContent = date.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase();
+        dayName.textContent = date.toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' }).toUpperCase();
     }
 
     const dayDate = document.createElement('span');
     dayDate.className = 'appt-fc-day-header__date';
     dayDate.textContent = date.toLocaleDateString(undefined, {
+        timeZone: 'UTC',
         month: 'short',
         day: 'numeric',
     });
@@ -143,10 +145,16 @@ function renderAgendaEvent(instance, event) {
             window.dispatchEvent(new CustomEvent('open-appointment-detail', { detail }));
         });
     }
+    const agendaTimeText = instance.formatDate(event.start, {
+        hour: 'numeric', minute: '2-digit', meridiem: 'short',
+    }) + (detail?.timezoneAbbreviation ? ` ${detail.timezoneAbbreviation}` : '')
+        + (detail?.durationMinutes ? ` · ${detail.durationMinutes} min` : '');
+    const agendaTimeEl = element('span', 'appt-month-agenda__time', agendaTimeText);
+    if (detail?.timezoneFriendlyName) {
+        agendaTimeEl.title = `${agendaTimeText} · ${detail.timezoneFriendlyName}`;
+    }
     row.append(
-        element('span', 'appt-month-agenda__time', instance.formatDate(event.start, {
-            hour: 'numeric', minute: '2-digit', meridiem: 'short',
-        }) + (detail?.durationMinutes ? ` · ${detail.durationMinutes} min` : '')),
+        agendaTimeEl,
         element('span', 'appt-month-agenda__patient', detail?.patientName || event.title || 'Appointment'),
         element('span', 'appt-month-agenda__location', detail?.locationLabel || ''),
         element('span', 'appt-month-agenda__status', detail?.statusLabel || event.extendedProps.status || 'Status unavailable'),
@@ -184,10 +192,10 @@ function installMonthAgenda(instance, mountEl, feedState) {
     let focusHeading = false;
 
     const dateKey = (date) => formatDropDateTime(date).newDate;
-    // Construct local dates, not UTC-parsed YYYY-MM-DD strings (DST/time zones).
+    // The calendar runs on UTC-coerced wall clocks: build keys' dates in UTC too.
     const dateFromKey = (key) => {
         const [year, month, day] = key.split('-').map(Number);
-        return new Date(year, month - 1, day, 12);
+        return new Date(Date.UTC(year, month - 1, day, 12));
     };
     const dateLabel = (key) => instance.formatDate(dateFromKey(key), {
         weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
@@ -294,7 +302,7 @@ function installMonthAgenda(instance, mountEl, feedState) {
             const count = (grouped.get(key) || []).length;
             const unavailable = feedState.loading || feedState.failed;
             button.replaceChildren(
-                element('span', 'appt-month-count__date', String(dateFromKey(key).getDate())),
+                element('span', 'appt-month-count__date', String(dateFromKey(key).getUTCDate())),
                 element('span', 'appt-month-count__value', unavailable ? '—' : String(count)),
                 element('span', 'appt-month-count__label', 'appts'),
             );
@@ -423,8 +431,8 @@ function installWeekAgenda(instance, mountEl, feedState) {
                 grouped.get(key).push(event);
             });
         const days = [];
-        // Local date arithmetic keeps seven day groups across DST changes.
-        for (const day = new Date(start); day < end; day.setDate(day.getDate() + 1)) {
+        // UTC-coerced dates have no DST, so day steps stay exact.
+        for (const day = new Date(start); day < end; day.setUTCDate(day.getUTCDate() + 1)) {
             const key = dateKey(day);
             const events = grouped.get(key) || [];
             const section = element('section', 'appt-week-agenda__day');
@@ -492,6 +500,7 @@ async function buildCalendar($wire, generation) {
 
     const config = readConfig();
     const view = config.calendarView || 'day';
+    const nowIndicatorClock = practiceNowClock(config.now);
     const isTimeGrid = isTimeGridView(view);
     const mountEl = document.getElementById('appt-fullcalendar');
 
@@ -510,6 +519,11 @@ async function buildCalendar($wire, generation) {
         plugins: [lib.dayGridPlugin, lib.timeGridPlugin, lib.interactionPlugin],
         initialView: config.initialView || 'timeGridDay',
         initialDate: config.initialDate || undefined,
+        // 'UTC' is a wall-clock coercion: the server sends offset-less stored
+        // wall clocks, so the grid shows exactly what the detail modal shows,
+        // whatever zone the browser is in.
+        timeZone: 'UTC',
+        now: nowIndicatorClock,
         headerToolbar: false,
         firstDay: 0,
         showNonCurrentDates: !window.matchMedia('(max-width: 767px)').matches,
@@ -565,6 +579,24 @@ async function buildCalendar($wire, generation) {
             window.dispatchEvent(new CustomEvent('open-appointment-modal', {
                 detail: { date: dateStr },
             }));
+        },
+        eventDidMount: (info) => {
+            const abbrev = info.event.extendedProps.detail?.timezoneAbbreviation;
+            if (abbrev) {
+                const timeEl = info.el.querySelector('.fc-event-time');
+                if (timeEl && !timeEl.textContent.includes(abbrev)) {
+                    timeEl.textContent = `${timeEl.textContent} ${abbrev}`;
+                }
+            }
+
+            const detail = info.event.extendedProps.detail;
+            const timeLabel = detail?.timeLabel;
+            if (timeLabel) {
+                const friendly = detail?.timezoneFriendlyName;
+                info.el.title = friendly
+                    ? `${timeLabel} · ${friendly} · ${info.event.title}`
+                    : `${timeLabel} · ${info.event.title}`;
+            }
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();
@@ -683,7 +715,7 @@ function resolveEventStartAfterChange(info) {
 
     if (viewType === 'dayGridMonth' && oldStart) {
         const adjusted = new Date(start);
-        adjusted.setHours(oldStart.getHours(), oldStart.getMinutes(), 0, 0);
+        adjusted.setUTCHours(oldStart.getUTCHours(), oldStart.getUTCMinutes(), 0, 0);
 
         return adjusted;
     }
@@ -692,14 +724,36 @@ function resolveEventStartAfterChange(info) {
 }
 
 /**
+ * Dates are UTC-coerced wall clocks, so the UTC fields ARE the appointment's
+ * stored wall clock — never the browser's local clock.
+ *
  * @param {Date} start
  * @returns {{ newDate: string, newTime: string }}
  */
 function formatDropDateTime(start) {
-    const newDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
-    const newTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+    const newDate = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, '0')}-${String(start.getUTCDate()).padStart(2, '0')}`;
+    const newTime = `${String(start.getUTCHours()).padStart(2, '0')}:${String(start.getUTCMinutes()).padStart(2, '0')}`;
 
     return { newDate, newTime };
+}
+
+/**
+ * Practice-zone "now" for the now-indicator. The server sends an offset-less
+ * wall clock; it keeps ticking from the moment the calendar was built.
+ *
+ * @param {string | undefined} serverNow
+ * @returns {(() => Date) | undefined}
+ */
+function practiceNowClock(serverNow) {
+    const serverNowMs = serverNow ? Date.parse(`${serverNow}Z`) : Number.NaN;
+
+    if (Number.isNaN(serverNowMs)) {
+        return undefined;
+    }
+
+    const builtAt = Date.now();
+
+    return () => new Date(serverNowMs + (Date.now() - builtAt));
 }
 
 function syncNavigation(payload) {

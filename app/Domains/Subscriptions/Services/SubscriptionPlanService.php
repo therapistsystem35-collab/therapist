@@ -11,20 +11,19 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
-use App\Domains\Subscriptions\Interface\Services\ISubscriptionPlanService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-class SubscriptionPlanService implements ISubscriptionPlanService
+class SubscriptionPlanService
 {
     public function __construct(
-        private readonly ISubscriptionPlanRepository $planRepository,
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly SubscriptionPlanRepository $planRepository,
+        private readonly DiscountSubscriptionPlanRepository $discountRepository,
         private readonly SubscriptionPlanFieldGuard $fieldGuard,
     ) {}
 

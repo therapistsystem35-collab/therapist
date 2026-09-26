@@ -4,6 +4,8 @@
     $sectionThemeClass = $sectionThemeClass ?? null;
     $anchorId = $anchorId ?? null;
     $scrollEvent = $scrollEvent ?? null;
+    // Nested section x-data — host listens for $dispatch('…'); Livewire Alpine has no $parent.
+    $assignOpenExpression = $assignOpenExpression ?? 'openAssignTemplateModal()';
     $assignedTemplates = $this->assignedTemplates;
     $isCaseClosed = ($case->status ?? null) === 'closed';
 @endphp
@@ -62,7 +64,7 @@
                     <button
                         type="button"
                         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                        x-on:click="templatesOpen = true; openAssignTemplateModal()"
+                        x-on:click="templatesOpen = true; {{ $assignOpenExpression }}"
                     >
                         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         <span class="pcd-btn__label">Assign Template</span>
@@ -97,7 +99,11 @@
     @endunless
 
             @if ($assignedTemplates->isEmpty())
-                <p class="at-empty">No templates assigned yet.</p>
+                <x-ui.empty-state
+                    title="No templates assigned yet"
+                    description="Assign a form template when this patient needs one."
+                    icon="document-duplicate"
+                />
             @else
                 <div class="at-table-shell">
                     <table class="patient-mobile-table pcd-table at-table">

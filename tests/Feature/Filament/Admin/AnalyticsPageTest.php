@@ -9,31 +9,8 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Analytics;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
-
-it('renders the admin analytics page for admins', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(Analytics::class)
-        ->assertSuccessful()
-        ->assertSee('Platform summary')
-        ->assertSee('Metrics cached for 2 minutes')
-        ->assertSee('Export CSV')
-        ->assertSee('Revenue analytics')
-        ->assertDontSee('Total therapists')
-        ->assertDontSee('Patient accounts');
-});
-
-it('returns analytics page over HTTP at admin-dashboard/analytics', function (): void {
-    $admin = User::factory()->admin()->create();
-
-    $response = $this->actingAs($admin)->get('/admin-dashboard/analytics');
-
-    $response->assertOk();
-    $response->assertSee('admin-analytics', false);
-    $response->assertSee('Platform summary', false);
-});
 
 it('forbids therapist users from the admin analytics page over HTTP', function (): void {
     $therapist = User::factory()->therapist()->create();
@@ -107,13 +84,16 @@ it('shows revenue insufficient-data empty state when paid payments are below thr
         ->assertSee('at least 5 required');
 });
 
-it('serves admin analytics csv via the direct export route', function (): void {
+it('queues admin analytics csv via the export route', function (): void {
+    Queue::fake();
+
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $this->get('/admin-dashboard/exports/analytics?period=monthly')
-        ->assertOk()
-        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $this->post('/admin-dashboard/exports/analytics', ['period' => 'monthly'])
+        ->assertRedirect();
+
+    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
 });
 
 it('applies a complete custom date range and labels the subscription donut as all time', function (): void {
@@ -156,4 +136,20 @@ it('clears custom dates when switching period pills', function (): void {
         ->assertSet('dateFrom', '')
         ->assertSet('dateTo', '')
         ->assertSet('period', 'weekly');
+});
+
+it('keeps chart series in a single chartPayload bag instead of per-chart Livewire props', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $component = Livewire::test(Analytics::class)->assertSuccessful();
+
+    expect($component->get('chartPayload'))->toBeArray()
+        ->and($component->get('chartPayload')['therapistGrowth'] ?? null)->toBeArray()
+        ->and($component->get('chartPayload')['patientGrowth'] ?? null)->toBeArray()
+        ->and($component->get('chartPayload')['subscriptionBreakdown'] ?? null)->toBeArray()
+        ->and($component->get('chartsLoaded'))->toBeTrue()
+        ->and(property_exists($component->instance(), 'therapistGrowth'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'patientGrowth'))->toBeFalse()
+        ->and(property_exists($component->instance(), 'subscriptionBreakdown'))->toBeFalse();
 });

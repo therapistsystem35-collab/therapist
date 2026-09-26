@@ -6,14 +6,10 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
-use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Models\Patient;
-use App\Filament\Concerns\ManagesPatientPortalActivation;
-use App\Filament\Concerns\NotifiesWithFilament;
+use App\Domains\Patients\Services\PatientService;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientAppointmentBooking;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientSubjectiveSections;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -23,15 +19,21 @@ class PatientSubjectiveInfo extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
-    use ManagesPatientAppointmentBooking;
-    use ManagesPatientPortalActivation;
-    use ManagesPatientSubjectiveSections;
-    use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
 
     #[Locked]
     public int $patientId = 0;
+
+    /**
+     * Overview mounts on first paint; clinical waits for first tab open (B1).
+     *
+     * @var array{overview: bool, clinical: bool}
+     */
+    public array $loadedTabs = [
+        'overview' => true,
+        'clinical' => false,
+    ];
 
     protected static ?string $slug = 'patients/subjective-info';
 
@@ -54,28 +56,44 @@ class PatientSubjectiveInfo extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $patientId = $this->resolvePatientId();
+        $patientId = $this->decryptPatientId();
+        $this->patientId = $patientId;
         $this->encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(IPatientService::class)->findForTherapist($patientId, (int) auth()->id());
+        $patient = app(PatientService::class)->findForTherapist($patientId, (int) auth()->id());
         if ($patient === null) {
             abort(404);
         }
 
         $this->authorize('view', $patient);
-        $this->fillProfileFormFromPatient($patient);
-        $this->syncActivationSendPhoneFromPatient();
     }
 
-    protected function resolvePatientForPortalActivation(): ?Patient
+    public function loadTab(string $tab): void
     {
-        return $this->patient;
+        if (! in_array($tab, ['overview', 'clinical'], true)) {
+            return;
+        }
+
+        if (($this->loadedTabs[$tab] ?? false) === true) {
+            return;
+        }
+
+        $this->loadedTabs[$tab] = true;
     }
 
-    protected function authorizePortalActivationSend(Patient $patient): void
+    public function getPatientProperty(): ?Patient
     {
-        $this->authorize('update', $patient);
+        if ($this->patientId <= 0) {
+            return null;
+        }
+
+        $patient = app(PatientService::class)->findForTherapist($this->patientId, $this->therapistUserId());
+        if ($patient !== null) {
+            $patient->loadMissing('user');
+        }
+
+        return $patient;
     }
 
     /**
@@ -110,7 +128,7 @@ class PatientSubjectiveInfo extends Page
             return new Collection;
         }
 
-        return app(IInjuryService::class)
+        return app(InjuryService::class)
             ->listForPatient((int) $patient->user_id, (int) auth()->id());
     }
 }

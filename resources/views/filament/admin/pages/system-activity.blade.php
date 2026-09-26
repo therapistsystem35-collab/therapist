@@ -1,17 +1,60 @@
+@php
+    use App\Core\Audit\Support\SystemActivityDetailsPayload;
+
+    $activityRowsById = collect($activity->items())
+        ->mapWithKeys(static function (array $row): array {
+            return [(string) $row['id'] => SystemActivityDetailsPayload::fromPresentedRow($row)];
+        })
+        ->all();
+@endphp
+
 <x-filament::page>
     @push('styles')
         <link href="{{ asset('css/filament/Admin/Pages/system-activity.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/system-activity.css')) }}" rel="stylesheet">
     @endpush
 
+    <script
+        type="application/json"
+        id="system-activity-rows-payload"
+        wire:key="system-activity-rows-{{ collect($activity->items())->pluck('id')->join('-') }}-{{ $activity->currentPage() }}"
+    >@json($activityRowsById)</script>
+
     <div
         class="system-activity-page"
         x-data="{
-            detailsModalOpen: @entangle('showDetailsModal'),
+            detailsModalOpen: false,
+            viewingActivity: null,
+            rowsById: {},
+            syncRowsById() {
+                var el = document.getElementById('system-activity-rows-payload');
+                if (!el || !el.textContent) {
+                    return;
+                }
+                try {
+                    this.rowsById = JSON.parse(el.textContent);
+                } catch (error) {
+                    // keep existing map
+                }
+            },
+            openDetailsById(id) {
+                var row = this.rowsById[String(id)] || this.rowsById[id];
+                if (!row) {
+                    return;
+                }
+                this.viewingActivity = row;
+                this.detailsModalOpen = true;
+            },
             closeDetailsModal() {
                 this.detailsModalOpen = false;
-                $wire.closeDetails();
+                this.viewingActivity = null;
             },
         }"
+        x-init="
+            syncRowsById();
+            const onActivityRowsUpdated = () => syncRowsById();
+            document.addEventListener('livewire:morph.updated', onActivityRowsUpdated);
+            document.addEventListener('livewire:navigated', onActivityRowsUpdated);
+        "
         x-effect="document.body.style.overflow = detailsModalOpen ? 'hidden' : ''"
     >
         <x-ui.admin-page-header
@@ -202,16 +245,23 @@
             <div class="system-activity-page__loading" wire:loading.delay role="status">Updating activity…</div>
 
             @if ($activity->isEmpty())
-                <div class="system-activity-page__empty">
-                    <x-filament::icon icon="heroicon-o-clipboard-document-list" aria-hidden="true" />
-                    <p class="system-activity-page__empty-title">
-                        {{ $this->hasActiveFilters() ? 'No activity matches your filters.' : 'No activity recorded yet.' }}
-                    </p>
-                    <p>{{ $this->hasActiveFilters() ? 'Try another search or clear your filters to see more events.' : 'Events will appear here as people use the app and scheduled tasks run.' }}</p>
-                    @if ($this->hasActiveFilters())
-                        <button type="button" class="system-activity-page__details-button" wire:click="clearFilters">Clear filters</button>
-                    @endif
-                </div>
+                @if ($this->hasActiveFilters())
+                    <x-ui.empty-state
+                        title="No activity matches your filters"
+                        description="Try another search or clear your filters to see more events."
+                        icon="clipboard-document-list"
+                    >
+                        <x-slot:actions>
+                            <button type="button" class="system-activity-page__details-button" wire:click="clearFilters">Clear filters</button>
+                        </x-slot:actions>
+                    </x-ui.empty-state>
+                @else
+                    <x-ui.empty-state
+                        title="No activity recorded yet"
+                        description="Events will appear here as people use the app and scheduled tasks run."
+                        icon="clipboard-document-list"
+                    />
+                @endif
             @else
                 <div class="system-activity-page__table-wrap" role="region" aria-label="Activity feed" tabindex="0">
                     <table class="system-activity-page__table" role="table">
@@ -259,8 +309,7 @@
                                         <button
                                             type="button"
                                             class="system-activity-page__details-button"
-                                            wire:loading.attr="disabled" wire:target="viewDetails"
-                                            wire:click="viewDetails({{ $row['id'] }}, {{ $row['row_number'] }})"
+                                            x-on:click="openDetailsById({{ (int) $row['id'] }})"
                                             aria-label="View details for event #{{ $row['row_number'] }}"
                                         >
                                             <span class="pcd-btn__label">View details</span>
@@ -280,7 +329,7 @@
             @endif
         </section>
 
-        <div x-trap.inert.noscroll="detailsModalOpen">
+        <div wire:ignore x-trap.inert.noscroll="detailsModalOpen">
             @include('filament.admin.pages.partials.system-activity-details-modal')
         </div>
     </div>

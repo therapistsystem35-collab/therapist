@@ -17,7 +17,7 @@
         <fieldset class="tm-form-body" x-bind:disabled="closeCaseSubmitting">
             <div class="tm-section">
                 <p class="tm-section__title">Closure details</p>
-                <p class="text-xs text-gray-500" style="font-size:12px;margin:0 0 14px;line-height:1.5;color:var(--physio-muted);">
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3.5 leading-normal">
                     Closing a case locks sessions, documents, and assessments as read-only.
                     The patient may receive access to the case report if approved.
                 </p>
@@ -32,10 +32,9 @@
                             required
                             wire:model.blur="closeCaseForm_end_date"
                             class="tm-input @error('closeCaseForm_end_date') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('closeCaseForm_end_date', $errors) !!}
                         />
-                        @error('closeCaseForm_end_date')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
+                        <x-form-field-error field="end_date" wire-key="closeCaseForm_end_date" />
                     </div>
                 </div>
             </div>
@@ -51,8 +50,11 @@
                 Cancel
             </button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="closeCaseSubmitting">
-                <span x-show="! closeCaseSubmitting">Close case</span>
-                <span x-show="closeCaseSubmitting" x-cloak>Closing…</span>
+                <x-loading.busy-button
+                    alpine-busy="closeCaseSubmitting"
+                    idle-label="Close case"
+                    busy-label="Closing…"
+                />
             </button>
         </div>
     </form>

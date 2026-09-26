@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
-use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 it('deletes an exercise when it is not referenced by session_exercise', function (): void {
@@ -23,7 +22,7 @@ it('deletes an exercise when it is not referenced by session_exercise', function
         'is_default' => true,
     ]);
 
-    $repository = Mockery::mock(IExerciseRepository::class);
+    $repository = Mockery::mock(ExerciseRepository::class);
     $repository->shouldReceive('findById')
         ->once()
         ->with((int) $exercise->getKey())
@@ -39,9 +38,9 @@ it('deletes an exercise when it is not referenced by session_exercise', function
             $model->delete();
         });
 
-    app()->instance(IExerciseRepository::class, $repository);
+    app()->instance(ExerciseRepository::class, $repository);
 
-    app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: (int) $exercise->getKey()));
+    app(DeleteExerciseAction::class)->execute((int) $exercise->getKey());
 
     expect(Exercise::query()->find($exercise->getKey()))->toBeNull()
         ->and(AuditLog::query()->where('action', 'exercise.deleted')->where('entity_id', $exercise->getKey())->exists())->toBeTrue();
@@ -60,7 +59,7 @@ it('throws when exercise is referenced by session_exercise', function (): void {
         'is_default' => true,
     ]);
 
-    $repository = Mockery::mock(IExerciseRepository::class);
+    $repository = Mockery::mock(ExerciseRepository::class);
     $repository->shouldReceive('findById')
         ->once()
         ->andReturn($exercise);
@@ -69,18 +68,18 @@ it('throws when exercise is referenced by session_exercise', function (): void {
         ->andReturn(true);
     $repository->shouldNotReceive('delete');
 
-    app()->instance(IExerciseRepository::class, $repository);
+    app()->instance(ExerciseRepository::class, $repository);
 
-    expect(fn () => app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: (int) $exercise->getKey())))
+    expect(fn () => app(DeleteExerciseAction::class)->execute((int) $exercise->getKey()))
         ->toThrow(ExerciseCannotBeDeleted::class);
 });
 
 it('throws when exercise is not found', function (): void {
-    $repository = Mockery::mock(IExerciseRepository::class);
+    $repository = Mockery::mock(ExerciseRepository::class);
     $repository->shouldReceive('findById')->once()->andReturn(null);
 
-    app()->instance(IExerciseRepository::class, $repository);
+    app()->instance(ExerciseRepository::class, $repository);
 
-    expect(fn () => app(DeleteExerciseAction::class)->execute(new DeleteExerciseData(id: 999999)))
+    expect(fn () => app(DeleteExerciseAction::class)->execute(999999))
         ->toThrow(ModelNotFoundException::class);
 });

@@ -43,6 +43,9 @@
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
         calendarBooting: true,
+        bookingWire() {
+            return window.theralinkAppointmentBookingWire?.() ?? null;
+        },
         init() {
             this.formDraft = this.defaultAppointmentDraft();
             if (document.getElementById('appt-fullcalendar')) {
@@ -144,7 +147,7 @@
                 return this.patientPickerOptionsLocal;
             }
 
-            const livewireOptions = this.$wire?.patientPickerOptions;
+            const livewireOptions = this.bookingWire()?.patientPickerOptions;
 
             return Array.isArray(livewireOptions) ? livewireOptions : [];
         },
@@ -192,7 +195,12 @@
                 return;
             }
 
-            const options = await $wire.openPatientPicker();
+            const wire = this.bookingWire();
+            if (! wire || typeof wire.openPatientPicker !== 'function') {
+                return;
+            }
+
+            const options = await wire.openPatientPicker();
             this.patientPickerOptionsLocal = Array.isArray(options) ? options : [];
         },
         onAppointmentPatientInput(event) {
@@ -255,7 +263,7 @@
             this.formDraft.selectedPatientLabel = '';
             this.patientPickerOpen = false;
         },
-        submitAppointmentForm(formEl) {
+        submitAppointmentForm(formEl, wire = null) {
             if (this.saveAppointmentSubmitting) {
                 return;
             }
@@ -268,9 +276,14 @@
 
             this.saveAppointmentSubmitting = true;
             const draft = Object.assign({}, this.formDraft);
+            const targetWire = this.bookingWire() || wire;
+            if (! targetWire) {
+                this.saveAppointmentSubmitting = false;
+                return;
+            }
             const request = this.isEditingLocal && this.editingEditId
-                ? $wire.submitEditAppointmentFromClient(this.editingEditId, draft)
-                : $wire.saveAppointmentFromClient(draft);
+                ? targetWire.submitEditAppointmentFromClient(this.editingEditId, draft)
+                : targetWire.saveAppointmentFromClient(draft);
 
             request.finally(() => {
                 this.saveAppointmentSubmitting = false;
@@ -375,7 +388,10 @@
             this.editingEditId = '';
             this.formDraft = this.defaultAppointmentDraft(dateStr || null);
             this.appointmentModalOpen = true;
-            this.appointmentDraftPrepareOpen($wire, async () => {});
+            this.appointmentDraftPrepareOpen(this.bookingWire(), async () => {});
+            if (typeof Livewire !== 'undefined') {
+                Livewire.dispatch('open-appointment-booking', { dateStr: dateStr || null });
+            }
         },
         openEditAppointment(detail) {
             if (! detail || ! detail.editId) {
@@ -389,7 +405,10 @@
             this.editingEditId = detail.editId;
             this.formDraft = this.mapDetailToAppointmentDraft(detail);
             this.appointmentModalOpen = true;
-            this.appointmentDraftPrepareOpen($wire, async () => {});
+            this.appointmentDraftPrepareOpen(this.bookingWire(), async () => {});
+            if (typeof Livewire !== 'undefined') {
+                Livewire.dispatch('open-appointment-edit', { encryptedId: detail.editId });
+            }
         },
         openDeleteAppointmentModal(id, name) {
             this.pendingDeleteAppointmentId = id;
@@ -457,7 +476,7 @@
     }"
     x-on:open-appointment-modal.window="openAppointmentCreateModal(true, $event.detail?.date)"
     x-on:open-appointment-detail.window="openAppointmentDetail($event.detail)"
-    x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; isEditingLocal = false; editingEditId = ''; patientPickerOpen = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved($wire)"
+    x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; isEditingLocal = false; editingEditId = ''; patientPickerOpen = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved(bookingWire())"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('appointments', (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen))"
 >
     {{-- ── ROW 1: title + stat strip, one line ────────────────────── --}}
@@ -612,7 +631,7 @@
                                 <div
                                     class="appt-toolbar-patient-dropdown__phone"
                                     x-show="result.phone"
-                                    x-text="result.phone"
+                                    x-text="result.phone_display || result.phone"
                                     x-cloak
                                 ></div>
                                 <div
@@ -817,6 +836,7 @@
                 'initialView'  => $this->getFullCalendarViewName(),
                 'initialDate'  => $this->getCalendarAnchorDate(),
                 'calendarView' => $calendarView,
+                'now'          => $this->getCalendarNow(),
             ];
         @endphp
         <script
@@ -851,8 +871,8 @@
 
     <section id="appt-week-agenda" class="appt-week-agenda" aria-label="Weekly appointment agenda" wire:ignore hidden></section>
 
-    <div wire:ignore>
-        @include('filament.physio.pages.partials.appointment-form-modal', ['mobileAppointmentPage' => true])
+    <div>
+        @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal'))
     </div>
 
     <x-form-modal
@@ -910,12 +930,22 @@
         </div>
     </x-form-modal>
 
+    @include('filament.physio.pages.partials.appointment-detail-modal', [
+        'showEdit' => true,
+        'showViewPatient' => true,
+        'mobileAppointmentPage' => true,
+    ])
+
+    {{-- After teleported detail so delete stacks above the appointment card. --}}
     <x-confirm-modal
         title="Delete appointment"
         subtitle="This action cannot be undone."
         alpine-show="deleteAppointmentModalOpen"
+        alpine-close-method="closeDeleteAppointmentModal"
         lock-when="appointmentDeleteSubmitting"
         dialog-id="appointment-delete"
+        teleport
+        overlay-class="tm-overlay--stacked"
     >
         <p class="tm-confirm-text">
             Are you sure you want to delete the appointment for
@@ -941,12 +971,6 @@
             </button>
         </x-slot>
     </x-confirm-modal>
-
-    @include('filament.physio.pages.partials.appointment-detail-modal', [
-        'showEdit' => true,
-        'showViewPatient' => true,
-        'mobileAppointmentPage' => true,
-    ])
 
 </div>{{-- /cal-wrap --}}
 

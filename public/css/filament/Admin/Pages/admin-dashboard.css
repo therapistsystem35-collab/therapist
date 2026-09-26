@@ -270,12 +270,6 @@
     padding: 1rem 1.25rem 1.25rem;
 }
 
-.admin-dashboard__online-sheet-empty {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--admin-dash-muted);
-}
-
 .admin-dashboard__online-table {
     width: 100%;
     border-collapse: collapse;
@@ -670,36 +664,5 @@
     border-radius: var(--admin-dash-radius);
     padding: 0.25rem;
     background: color-mix(in srgb, var(--admin-dash-surface) 94%, var(--admin-dash-muted));
-}
-
-.admin-dashboard__stat-empty {
-    margin: 0.35rem 0 0;
-    font-size: 0.78rem;
-    line-height: 1.45;
-    color: var(--admin-dash-primary);
-}
-
-.admin-dashboard__activity-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2.5rem 1rem;
-    text-align: center;
-}
-
-.admin-dashboard__activity-empty-title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--admin-dash-text);
-}
-
-.admin-dashboard__activity-empty-copy {
-    margin: 0.35rem 0 0;
-    max-width: 18rem;
-    font-size: 0.82rem;
-    line-height: 1.5;
-    color: var(--admin-dash-muted);
 }
 

@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
+use App\Filament\Admin\Livewire\AdminTherapistCreateModal;
 use Filament\Notifications\Notification;
 use Livewire\Livewire;
-use Mockery\MockInterface;
 
 /**
  * @return array<string, mixed>
@@ -56,7 +54,7 @@ function assertPostCommitCreateSucceededWithFailureReported(
         ->where('message', 'like', "%{$failedStep}%")
         ->exists())->toBeTrue();
 
-    assertLogBullLogged($logs, 'exception.uncaught', 'error', static function (array $context): bool {
+    assertLogged($logs, 'exception.uncaught', 'error', static function (array $context): bool {
         return ($context['exception_class'] ?? null) === RuntimeException::class
             && str_contains((string) ($context['message'] ?? ''), 'p***@example.test')
             && ! str_contains((string) ($context['message'] ?? ''), 'patient@example.test');
@@ -90,25 +88,21 @@ describe('Therapist create post-commit failure handling', function (): void {
     });
 
     it('keeps creation successful when the creation audit throws', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
         $auditCalls = 0;
 
-        $this->mock(IAuditLogService::class, function (MockInterface $mock) use (&$auditCalls): void {
-            $mock->shouldReceive('log')
-                ->twice()
-                ->andReturnUsing(function () use (&$auditCalls): AuditLog {
-                    $auditCalls++;
+        AuditLog::creating(static function () use (&$auditCalls): void {
+            $auditCalls++;
 
-                    if ($auditCalls === 1) {
-                        throw new RuntimeException('audit failed for patient@example.test');
-                    }
-
-                    return new AuditLog;
-                });
+            // First post-commit audit (`therapist.created`) must fail; the
+            // failure-handler audit (`therapist.creation_post_commit_failed`) may persist.
+            if ($auditCalls === 1) {
+                throw new RuntimeException('audit failed for patient@example.test');
+            }
         });
 
         $email = 'postcommit-audit@example.test';
-        $component = Livewire::test(Therapists::class)
+        $component = Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', postCommitFailureCreatePayload(
                 (int) $this->plan->id,
                 $email,
@@ -120,7 +114,7 @@ describe('Therapist create post-commit failure handling', function (): void {
     });
 
     it('keeps creation successful when cache invalidation throws', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
         $cacheManager = Mockery::mock(app('cache'))->makePartial();
         $cacheManager->shouldReceive('forget')
             ->once()
@@ -128,7 +122,7 @@ describe('Therapist create post-commit failure handling', function (): void {
         app()->instance('cache', $cacheManager);
 
         $email = 'postcommit-cache@example.test';
-        $component = Livewire::test(Therapists::class)
+        $component = Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', postCommitFailureCreatePayload(
                 (int) $this->plan->id,
                 $email,
@@ -140,7 +134,7 @@ describe('Therapist create post-commit failure handling', function (): void {
     });
 
     it('keeps creation successful when the supplied-password update throws', function (): void {
-        $logs = listenForLogBullEntries();
+        $logs = listenForLogEntries();
 
         User::updating(static function (User $user): void {
             if ($user->email === 'postcommit-password@example.test' && $user->isDirty('portal_enabled_at')) {
@@ -149,7 +143,7 @@ describe('Therapist create post-commit failure handling', function (): void {
         });
 
         $email = 'postcommit-password@example.test';
-        $component = Livewire::test(Therapists::class)
+        $component = Livewire::test(AdminTherapistCreateModal::class)
             ->call('submitNewTherapist', postCommitFailureCreatePayload(
                 (int) $this->plan->id,
                 $email,

@@ -4,7 +4,9 @@
 <button
     type="button"
     class="pcd-pain-map-thumb"
-    wire:click="openPainMapModal"
+    x-on:click="if ($wire.showPainMapModal) { return; } $wire.openPainMapModal()"
+    wire:loading.attr="disabled"
+    wire:target="openPainMapModal"
     aria-label="{{ $hasPoints ? 'View pain map' : 'Not yet assessed — open pain map' }}"
 >
     <div class="pcd-pain-map-thumb__canvas" aria-hidden="true">

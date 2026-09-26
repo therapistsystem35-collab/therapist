@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -76,7 +76,7 @@ it('counts guardian own and ward unread notifications through the service', func
     ]);
     sidebarBadgeNotification((int) $otherUser->id, ['title' => 'Other unread']);
 
-    expect(app(INotificationService::class)->unreadCount((int) $guardian->id))->toBe(2);
+    expect(app(NotificationService::class)->unreadCount((int) $guardian->id))->toBe(2);
 });
 
 it('shows guardian own and ward rows in the patient notifications inbox', function (): void {
@@ -126,7 +126,7 @@ it('keeps non-guardian notification visibility unchanged', function (): void {
         ->assertSee('Own only')
         ->assertDontSee('Still hidden');
 
-    expect(app(INotificationService::class)->unreadCount((int) $patientUser->id))->toBe(1);
+    expect(app(NotificationService::class)->unreadCount((int) $patientUser->id))->toBe(1);
 });
 
 it('isolates ward notifications between different guardians', function (): void {
@@ -144,7 +144,7 @@ it('isolates ward notifications between different guardians', function (): void 
         ->assertDontSee('Guardian B ward')
         ->assertDontSee('Guardian B own');
 
-    expect(app(INotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
+    expect(app(NotificationService::class)->unreadCount((int) $guardianA->id))->toBe(1);
 });
 
 it('renders the shared live notification badge with polling and refresh listener behavior', function (): void {
@@ -154,31 +154,33 @@ it('renders the shared live notification badge with polling and refresh listener
 
     $this->actingAs($guardian);
 
-    $component = Livewire::test(NotificationBadge::class, ['variant' => 'filament'])
+    $component = Livewire::test(NotificationBadge::class)
         ->assertSet('count', 2)
-        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.120s="refresh"')
+        ->assertSeeHtml('data-sidebar="menu-badge"')
         ->assertSee('2');
 
-    $notice->update([
-        'read_at' => now(),
-        'status' => 'read',
-    ]);
+    app(NotificationService::class)->markAsRead((int) $notice->id, (int) $guardian->id);
 
     $component
         ->dispatch('refresh-sidebar')
         ->assertSet('count', 1)
         ->assertSee('1');
+
+    $component
+        ->dispatch('notification-inbox-unread', count: 7)
+        ->assertSet('count', 7);
 });
 
-it('renders the laralcn notification badge as a danger menu badge', function (): void {
+it('renders the notification badge as a danger laralcn menu badge', function (): void {
     $user = User::factory()->admin()->create();
     sidebarBadgeNotification((int) $user->id);
 
     $this->actingAs($user);
 
-    Livewire::test(NotificationBadge::class, ['variant' => 'laralcn'])
+    Livewire::test(NotificationBadge::class)
         ->assertSet('count', 1)
-        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.120s="refresh"')
         ->assertSeeHtml('data-sidebar="menu-badge"')
         ->assertSeeHtml('var(--admin-danger, var(--physio-danger, #dc2626))')
         ->assertSeeHtml('text-white')

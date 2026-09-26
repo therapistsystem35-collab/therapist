@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Jobs\GenerateTherapistExportJob;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 final class RequestTherapistExportAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(int $therapistId, int $requestedByAdminId): TherapistExportRequest

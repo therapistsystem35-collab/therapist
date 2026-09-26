@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -9,17 +11,16 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -34,10 +35,13 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /**
  * @return array{TherapistProfile, User}
  */
-function svcMakeTherapist(): array
+function svcMakeTherapist(?string $zone = null): array
 {
     $user = User::factory()->therapist()->create();
-    $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
+    $therapist = TherapistProfile::factory()->create(array_filter([
+        'user_id' => $user->id,
+        'timezone' => $zone,
+    ], static fn (mixed $value): bool => $value !== null));
 
     return [$therapist, $user];
 }
@@ -73,6 +77,7 @@ function svcMakeAppt(
         'patient_id' => $patient->id,
         'date' => '2026-06-01',
         'time' => '10:00:00',
+        'timezone' => $therapist->timezone ?? 'Asia/Beirut',
         'duration' => 45,
         'type' => AppointmentType::FollowUp->value,
         'status' => AppointmentStatus::Scheduled->value,
@@ -123,17 +128,13 @@ function svcUpdateData(
 // ─────────────────────────────────────────────────────────────────────────────
 
 beforeEach(function () {
-    $reminderService = Mockery::mock(IAppointmentReminderService::class);
-    $reminderService->shouldIgnoreMissing();
-
-    $auditLogService = Mockery::mock(IAuditLogService::class);
-    $auditLogService->shouldReceive('log')->andReturn(new AuditLog)->byDefault();
-
+    // Final services cannot be Mockery-mocked under typed constructors — use real collaborators.
     $this->service = new AppointmentService(
         new AppointmentRepository,
-        $reminderService,
-        $auditLogService,
-        app(IPatientRepository::class),
+        app(AppointmentReminderService::class),
+        app(AuditLogService::class),
+        app(PhysioPatientListRepository::class),
+        app(IAppointmentClock::class),
     );
 });
 
@@ -164,7 +165,18 @@ describe('create', function () {
             ->and((string) $appt->time)->toStartWith('14:30')
             ->and($appt->duration)->toBe(60)
             ->and($appt->type)->toBe(AppointmentType::Initial)
-            ->and($appt->notes)->toBe('Bring x-ray');
+            ->and($appt->notes)->toBe('Bring x-ray')
+            ->and($appt->timezone)->toBe('Asia/Beirut');
+    });
+
+    it('captures the therapist practice zone on the new appointment row', function () {
+        [$therapist] = svcMakeTherapist();
+        $therapist->update(['timezone' => 'America/Toronto']);
+        $patient = svcMakePatient($therapist);
+
+        $appt = $this->service->create(svcCreateData($therapist, $patient));
+
+        expect($appt->timezone)->toBe('America/Toronto');
     });
 
     it('aborts 403 when patient does not belong to therapist', function () {
@@ -197,17 +209,21 @@ describe('create', function () {
         expect($appt->injury_id)->toBe($injury->id);
     });
 
-    it('forces future appointments to scheduled on create', function () {
-        [$therapist] = svcMakeTherapist();
+    it('forces future appointments to scheduled on create', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0, $zone));
+
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
 
         $appt = $this->service->create(svcCreateData($therapist, $patient));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
-    });
+    })->with('engine zones');
 
-    it('marks past appointments completed immediately on create', function () {
-        [$therapist] = svcMakeTherapist();
+    it('marks past appointments completed immediately on create', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0, $zone));
+
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
 
         $appt = $this->service->create(new CreateAppointmentData(
@@ -224,7 +240,7 @@ describe('create', function () {
         ));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
-    });
+    })->with('engine zones');
 
     it('auto-links create when guest name exactly matches one owned patient', function (): void {
         [$therapist] = svcMakeTherapist();
@@ -344,6 +360,19 @@ describe('update', function () {
             ->and($updated->duration)->toBe(90)
             ->and($updated->type)->toBe(AppointmentType::ReAssessment)
             ->and($updated->notes)->toBe('Updated notes');
+    });
+
+    it('preserves the captured timezone when rescheduling', function () {
+        [$therapist] = svcMakeTherapist();
+        $therapist->update(['timezone' => 'Europe/London']);
+        $patient = svcMakePatient($therapist);
+        $appt = svcMakeAppt($therapist, $patient, ['timezone' => 'America/Toronto']);
+
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+
+        expect($updated->timezone)->toBe('America/Toronto')
+            ->and($updated->date->format('Y-m-d'))->toBe('2026-07-01')
+            ->and((string) $updated->time)->toStartWith('09:00');
     });
 
     it('aborts 403 when appointment belongs to another therapist', function () {
@@ -810,10 +839,10 @@ describe('revertToScheduled', function () {
             ->toThrow(InvalidStatusTransitionException::class);
     });
 
-    it('throws InvalidStatusTransitionException when the appointment window has already closed', function () {
-        Carbon::setTestNow(Carbon::create(2026, 6, 2, 12, 0, 0));
+    it('throws InvalidStatusTransitionException when the appointment window has already closed', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 2, 12, 0, 0, $zone));
 
-        [$therapist] = svcMakeTherapist();
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
@@ -821,7 +850,7 @@ describe('revertToScheduled', function () {
 
         expect(fn () => $this->service->revertToScheduled($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
-    });
+    })->with('engine zones');
 
     it('aborts 403 when appointment belongs to another therapist', function () {
         [$therapistA] = svcMakeTherapist();
@@ -835,10 +864,12 @@ describe('revertToScheduled', function () {
             ->toThrow(HttpException::class);
     });
 
-    it('re-arms the auto-close job when reverting a completed appointment', function () {
+    it('re-arms the auto-close job when reverting a completed appointment', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 5, 15, 12, 0, 0, $zone));
+
         Queue::fake();
 
-        [$therapist] = svcMakeTherapist();
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
@@ -857,7 +888,7 @@ describe('revertToScheduled', function () {
             return $job->jobId === $fresh->close_job_id
                 && $job->appointmentId === $fresh->id;
         });
-    });
+    })->with('engine zones');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1043,19 +1074,21 @@ describe('job dispatch', function () {
         });
     });
 
-    it('create() dispatches with a delay that matches the appointment end time', function () {
-        [$therapist] = svcMakeTherapist();
+    it('create() dispatches with a delay that matches the appointment end time', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0, $zone));
+
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
 
         // Future appointment: end time = 2026-06-15 14:30 + 60 minutes = 15:30
         $appt = $this->service->create(svcCreateData($therapist, $patient));
-        $expectedEnd = Carbon::parse('2026-06-15 15:30:00');
+        $expectedEnd = Carbon::parse('2026-06-15 15:30:00', $zone);
 
         Queue::assertPushed(CloseAppointmentAtEndTimeJob::class, function (CloseAppointmentAtEndTimeJob $job) use ($expectedEnd): bool {
             return $job->delay instanceof Carbon
                 && $job->delay->equalTo($expectedEnd);
         });
-    });
+    })->with('engine zones');
 
     it('create() stores close_job_id on the appointment after dispatching the job', function () {
         [$therapist] = svcMakeTherapist();
@@ -1124,8 +1157,10 @@ describe('job dispatch', function () {
         });
     });
 
-    it('update() dispatches the new job with the delay computed from the new end time', function () {
-        [$therapist] = svcMakeTherapist();
+    it('update() dispatches the new job with the delay computed from the new end time', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0, $zone));
+
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
 
         $appt = svcMakeAppt($therapist, $patient, [
@@ -1135,13 +1170,13 @@ describe('job dispatch', function () {
 
         // svcUpdateData reschedules to 2026-07-01 09:00 for 90 min → end = 10:30
         $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
-        $expectedEnd = Carbon::parse('2026-07-01 10:30:00');
+        $expectedEnd = Carbon::parse('2026-07-01 10:30:00', $zone);
 
         Queue::assertPushed(CloseAppointmentAtEndTimeJob::class, function (CloseAppointmentAtEndTimeJob $job) use ($expectedEnd): bool {
             return $job->delay instanceof Carbon
                 && $job->delay->equalTo($expectedEnd);
         });
-    });
+    })->with('engine zones');
 
     it('cancel() clears close_job_id to null and dispatches no new job', function () {
         [$therapist] = svcMakeTherapist();
@@ -1211,8 +1246,10 @@ describe('job dispatch', function () {
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
     });
 
-    it('update() moving a completed appointment into the future reopens it as scheduled', function () {
-        [$therapist] = svcMakeTherapist();
+    it('update() moving a completed appointment into the future reopens it as scheduled', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0, $zone));
+
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
 
         $appt = svcMakeAppt($therapist, $patient, [
@@ -1226,10 +1263,12 @@ describe('job dispatch', function () {
 
         expect($updated->status)->toBe(AppointmentStatus::Scheduled);
         Queue::assertPushed(CloseAppointmentAtEndTimeJob::class);
-    });
+    })->with('engine zones');
 
-    it('update() moving a scheduled appointment into the past marks it completed', function () {
-        [$therapist] = svcMakeTherapist();
+    it('update() moving a scheduled appointment into the past marks it completed', function (string $zone) {
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0, $zone));
+
+        [$therapist] = svcMakeTherapist($zone);
         $patient = svcMakePatient($therapist);
 
         $appt = svcMakeAppt($therapist, $patient, [
@@ -1254,11 +1293,11 @@ describe('job dispatch', function () {
 
         expect($updated->status)->toBe(AppointmentStatus::Completed);
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
-    });
+    })->with('engine zones');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// location_type audit logging — routed exclusively through IAuditLogService,
+// location_type audit logging — routed exclusively through AuditLogService,
 // never an inline AuditLog::create().
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -1273,73 +1312,30 @@ describe('location_type audit logging', function () {
     });
 
     it('logs appointment.location_type.set once on create', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(IAuditLogService::class);
-        $auditLogService->shouldReceive('log')
-            ->once()
-            ->withArgs(function (
-                string $action,
-                $target,
-                $actorId,
-                array $oldValues,
-                array $newValues,
-            ): bool {
-                return $action === 'appointment.location_type.set'
-                    && $target instanceof AppointmentSchedule
-                    && $oldValues === []
-                    && $newValues === ['location_type' => 'private'];
-            })
-            ->andReturn(new AuditLog);
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(IPatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
 
-        $service->create(svcCreateData($therapist, $patient, locationType: AppointmentLocationType::Private));
+        $appt = $this->service->create(
+            svcCreateData($therapist, $patient, locationType: AppointmentLocationType::Private),
+        );
+
+        $log = AuditLog::query()
+            ->where('action', 'appointment.location_type.set')
+            ->where('entity_id', $appt->id)
+            ->sole();
+
+        expect($log->old_values)->toBeNull()
+            ->and($log->new_values)->toMatchArray(['location_type' => 'private']);
     });
 
     it('logs appointment.location_type.changed when location_type actually changes', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(IAuditLogService::class);
-        $auditLogService->shouldReceive('log')
-            ->once()
-            ->withArgs(function (
-                string $action,
-                $target,
-                $actorId,
-                array $oldValues,
-                array $newValues,
-            ): bool {
-                return $action === 'appointment.location_type.changed'
-                    && $oldValues === ['location_type' => 'clinic']
-                    && $newValues === ['location_type' => 'private'];
-            })
-            ->andReturn(new AuditLog);
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(IPatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
 
-        $service->update(
+        $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
                 date: '2026-06-01',
@@ -1352,29 +1348,24 @@ describe('location_type audit logging', function () {
             ),
             $therapist->user_id,
         );
+
+        $log = AuditLog::query()
+            ->where('action', 'appointment.location_type.changed')
+            ->where('entity_id', $appt->id)
+            ->sole();
+
+        expect($log->old_values)->toMatchArray(['location_type' => 'clinic'])
+            ->and($log->new_values)->toMatchArray(['location_type' => 'private']);
     });
 
     it('does not log when location_type is unchanged on update', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(IAuditLogService::class);
-        $auditLogService->shouldNotReceive('log');
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(IPatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
-        $service->update(
+        $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
                 date: '2026-06-01',
@@ -1387,6 +1378,11 @@ describe('location_type audit logging', function () {
             ),
             $therapist->user_id,
         );
+
+        expect(AuditLog::query()
+            ->where('action', 'appointment.location_type.changed')
+            ->where('entity_id', $appt->id)
+            ->exists())->toBeFalse();
     });
 });
 
@@ -1401,58 +1397,27 @@ describe('datetime audit logging', function () {
     });
 
     it('logs appointment.datetime.changed when date or time changes', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(IAuditLogService::class);
-        $auditLogService->shouldReceive('log')
-            ->once()
-            ->withArgs(function (
-                string $action,
-                $target,
-                $actorId,
-                array $oldValues,
-                array $newValues,
-            ): bool {
-                return $action === 'appointment.datetime.changed'
-                    && $oldValues === ['date' => '2026-06-01', 'time' => '10:00:00']
-                    && $newValues === ['date' => '2026-07-01', 'time' => '09:00:00'];
-            })
-            ->andReturn(new AuditLog);
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(IPatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient);
 
-        $service->update(svcUpdateData($appt->id), $therapist->user_id);
+        $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+
+        $log = AuditLog::query()
+            ->where('action', 'appointment.datetime.changed')
+            ->where('entity_id', $appt->id)
+            ->sole();
+
+        expect($log->old_values)->toMatchArray(['date' => '2026-06-01', 'time' => '10:00:00'])
+            ->and($log->new_values)->toMatchArray(['date' => '2026-07-01', 'time' => '09:00:00']);
     });
 
     it('does not log appointment.datetime.changed when date and time are unchanged', function () {
-        $reminderService = Mockery::mock(IAppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(IAuditLogService::class);
-        $auditLogService->shouldNotReceive('log');
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(IPatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient);
 
-        $service->update(
+        $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
                 date: '2026-06-01',
@@ -1465,5 +1430,10 @@ describe('datetime audit logging', function () {
             ),
             $therapist->user_id,
         );
+
+        expect(AuditLog::query()
+            ->where('action', 'appointment.datetime.changed')
+            ->where('entity_id', $appt->id)
+            ->exists())->toBeFalse();
     });
 });

@@ -32,8 +32,11 @@
             x-bind:disabled="guardianHandoffSubmitting"
             x-on:click="confirmGuardianHandoff()"
         >
-            <span x-show="! guardianHandoffSubmitting">Confirm transfer</span>
-            <span x-show="guardianHandoffSubmitting" x-cloak>Saving…</span>
+            <x-loading.busy-button
+                alpine-busy="guardianHandoffSubmitting"
+                idle-label="Confirm transfer"
+                busy-label="Saving…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

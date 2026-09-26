@@ -59,7 +59,12 @@
             x-cloak
         >
             <template x-if="filteredPages.length === 0">
-                <p class="panel-page-search__empty">No pages match your search.</p>
+                <x-ui.empty-state
+                    title="No pages match"
+                    description="Try a different search term."
+                    icon="magnifying-glass"
+                    size="compact"
+                />
             </template>
 
             <ul class="panel-page-search__results" role="listbox">

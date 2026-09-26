@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Reports;
@@ -39,7 +39,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('auto-declines a pending row older than 7 days', function (): void {
         ['patient' => $patient] = makePendingPatient(now()->subDays(8)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -48,7 +48,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('writes patient.reports_access_auto_declined audit event', function (): void {
         ['patient' => $patient] = makePendingPatient(now()->subDays(8)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
 
         expect(AuditLog::query()
             ->where('action', 'patient.reports_access_auto_declined')
@@ -60,7 +60,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('does NOT decline a pending row younger than 7 days', function (): void {
         ['patient' => $patient] = makePendingPatient(now()->subDays(3)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -107,7 +107,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: null,
         );
 
-        $firstPatient = app(IPatientService::class)->createForTherapist($dto1, (int) $p1->user_id, (int) $patientUser->id);
+        $firstPatient = app(PatientService::class)->createForTherapist($dto1, (int) $p1->user_id, (int) $patientUser->id);
 
         expect($firstPatient->pending_since)->toBeNull();
 
@@ -123,7 +123,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: null,
         );
 
-        $secondPatient = app(IPatientService::class)->createForTherapist($dto2, (int) $p2->user_id, (int) $patientUser->id);
+        $secondPatient = app(PatientService::class)->createForTherapist($dto2, (int) $p2->user_id, (int) $patientUser->id);
 
         $secondPatient->refresh();
         expect($secondPatient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -144,7 +144,7 @@ describe('pending_since — set when reports_access_status becomes pending', fun
             phone: '+96170000001',
         );
 
-        $patient = app(IPatientService::class)->createForTherapist($dto, (int) $p1->user_id);
+        $patient = app(PatientService::class)->createForTherapist($dto, (int) $p1->user_id);
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Approved);

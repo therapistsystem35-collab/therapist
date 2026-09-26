@@ -279,7 +279,8 @@
                     'female' => 'Female',
                     default => null,
                 };
-                $ageDisplay = $patient->user?->date_of_birth === null || $patient->age <= 0 ? null : (string) $patient->age;
+                $patientAge = $patient?->age ?? 0;
+                $ageDisplay = $patient->user?->date_of_birth === null || $patientAge <= 0 ? null : (string) $patientAge;
 
                 $nextAppointment = $patient->appointments()
                     ->where('status', '!=', \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled->value)
@@ -293,14 +294,16 @@
                 $rehabCount = $patient->previousRehabilation()->count();
                 $documentsCount = $patient->documents()->count();
                 $medicalFolderCount = $medicalCount + $rehabCount + $surgicalCount + $documentsCount;
-                $ageYrs = $patient->user?->date_of_birth && $patient->age > 0 ? $patient->age.' yrs' : null;
+                $ageYrs = $patient->user?->date_of_birth && $patientAge > 0 ? $patientAge.' yrs' : null;
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $subjectiveInfoUrl = \App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsChainUrl = \App\Filament\Physio\Patients\Pages\PatientAppointmentsChain::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $activeCasesCount = $cases->where('status', 'active')->count();
                 $totalCasesCount  = $cases->count();
-                $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
+                $nextApptTime = $nextAppointment?->time
+                    ? \App\Domains\Appointments\Support\TherapistTimezone::formatTime($nextAppointment)
+                    : null;
             @endphp
 
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
@@ -309,8 +312,8 @@
             {{-- header row --}}
             <div class="pp-header">
                 <div class="pp-header-identity">
-                    <div class="pp-avatar" aria-hidden="true">{{ strtoupper($patient->initials()) }}</div>
-                    <h1 class="pp-header-name">{{ $patient->fullName() }}</h1>
+                    <div class="pp-avatar" aria-hidden="true">{{ $patient?->user?->initials() ?? '' }}</div>
+                    <h1 class="pp-header-name">{{ $patient?->fullName() ?? '' }}</h1>
                 </div>
                 <div class="pp-header-actions">
                     <a href="#section-cases" x-on:click.prevent="scrollToCases()" class="patient-mobile-action pp-btn-secondary">Cases</a>
@@ -337,7 +340,7 @@
                             x-transition:enter-start="opacity-0 scale-95"
                             x-transition:enter-end="opacity-100 scale-100"
                         >
-                            <a href="{{ $appointmentsChainUrl }}" class="pp-dropdown-item" x-on:click="open = false">
+                            <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-dropdown-item" x-on:click="open = false">
                                 <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Appointment chain
                             </a>
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
@@ -398,8 +401,8 @@
             ])
 
             {{-- Cases --}}
-            <div id="section-cases" class="pp-card pp-card--cases" style="margin-bottom:16px;">
-                <div class="cl-card" style="border:none;box-shadow:none;padding:0;">
+            <div id="section-cases" class="pp-card pp-card--cases mb-4">
+                <div class="cl-card border-0 shadow-none p-0">
                     @include('filament.physio.patients.partials.cases-list-section')
                 </div>
             </div>

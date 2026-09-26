@@ -220,7 +220,7 @@ it('shows empty state when no payments exist', function (): void {
 
     Livewire::test(AdminPaymentsTable::class)
         ->assertSuccessful()
-        ->assertSee('No payments yet.');
+        ->assertSee('No payments yet');
 });
 
 it('shows matching payment count that follows filters and labels the unfiltered total', function (): void {
@@ -298,7 +298,7 @@ it('lets an admin update a payment amount from the billing table', function (): 
 
     expect((float) $payment->amount)->toBe(150.5);
 
-    expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+    expect(\App\Core\Audit\Models\AuditLog::query()
         ->where('action', 'payment.amount_updated')
         ->where('entity_id', $payment->id)
         ->exists())->toBeTrue();

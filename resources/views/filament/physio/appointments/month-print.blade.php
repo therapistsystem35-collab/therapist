@@ -49,7 +49,7 @@
                     <tbody>
                         @foreach($day['appointments'] as $appt)
                             <tr>
-                                <td>{{ \Carbon\Carbon::parse($appt->time)->format('g:i A') }}</td>
+                                <td>{{ \App\Domains\Appointments\Support\TherapistTimezone::formatTime($appt) }}</td>
                                 <td>{{ (int) $appt->duration }}m</td>
                                 <td>
                                     <strong>

@@ -76,8 +76,8 @@
                     @foreach ($groupCases as $injury)
                         @php
                             $isActive = $injury->status === 'active';
-                            $sessionCount = $injury->workoutSessions->count();
-                            $latestSession = $injury->workoutSessions->sortByDesc('session_date')->first();
+                            $sessionCount = (int) ($injury->workout_sessions_count ?? 0);
+                            $latestSessionDate = $injury->workout_sessions_max_session_date;
                         @endphp
 
                         <article class="td-case-card" wire:key="case-{{ $injury->id }}">
@@ -105,8 +105,8 @@
                                         {{ $sessionCount }} {{ \Illuminate\Support\Str::plural('session', $sessionCount) }}
                                     @endif
                                 </p>
-                                @if ($latestSession?->session_date)
-                                    <p class="td-case-meta">Latest session: {{ $latestSession->session_date->format('M j, Y') }}</p>
+                                @if ($latestSessionDate)
+                                    <p class="td-case-meta">Latest session: {{ \Illuminate\Support\Carbon::parse($latestSessionDate)->format('M j, Y') }}</p>
                                 @endif
                             </div>
                             <a
@@ -120,7 +120,11 @@
                 </div>
                 @endforeach
             @else
-                <p class="td-cases-empty">No cases on record yet.</p>
+                <x-ui.empty-state
+                    title="No cases yet"
+                    description="Cases opened by your therapist will appear here."
+                    icon="folder"
+                />
             @endif
         </section>
 

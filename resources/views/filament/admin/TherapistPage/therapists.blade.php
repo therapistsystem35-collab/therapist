@@ -52,18 +52,41 @@
                     this.copiedEmail = '';
                 }
             },
+            /**
+             * Nested AdminTherapistCreateModal owns create form state.
+             */
+            therapistCreateWire() {
+                const el = document.querySelector('[data-admin-therapist-create-modal] [wire\\:id]');
+                if (!el || typeof Livewire === 'undefined') {
+                    throw new Error('AdminTherapistCreateModal Livewire component not found');
+                }
+
+                const component = Livewire.find(el.getAttribute('wire:id'));
+                if (!component) {
+                    throw new Error('AdminTherapistCreateModal Livewire component not found');
+                }
+
+                return component;
+            },
             closeCreateTherapistModal() {
                 if (this.therapistCreateSubmitting) {
                     return;
                 }
 
                 this.createModalOpen = false;
-                $wire.resetCreateForm();
+                this.therapistCreateWire().resetCreateForm();
             },
             closeCreateTherapistModalFromServer() {
                 this.createModalOpen = false;
                 this.therapistCreateSubmitting = false;
-                $wire.resetCreateForm();
+                this.therapistCreateWire().resetCreateForm();
+            },
+            openCreateTherapistModal() {
+                this.createModalOpen = true;
+                this.$dispatch('reset-therapist-create-client-errors');
+                if (typeof Livewire !== 'undefined') {
+                    Livewire.dispatch('open-admin-add-therapist');
+                }
             },
             openDeleteModal(id, name) {
                 this.pendingDeleteTherapistId = id;
@@ -221,7 +244,7 @@
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--primary-sm"
-                            x-on:click="createModalOpen = true; $dispatch('reset-therapist-create-client-errors')"
+                            x-on:click="openCreateTherapistModal()"
                         >
                             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Add therapist</span>
@@ -252,13 +275,15 @@
                                     <th>Email</th>
                                     <th>Subscription</th>
                                     <th class="therapists-page__col-active">Active</th>
-                                    <th class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">Actions</th>
+                                    <th class="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($therapists as $profile)
                                     @php
                                         $user = $profile->user;
+                                        $userName = $user?->fullName() ?? '';
+                                        $userInitials = $user?->initials() ?? '';
                                         $therapistDetailsUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl([
                                             'therapist_id' => encrypt($profile->id),
                                         ]);
@@ -271,8 +296,8 @@
                                         role="link"
                                         tabindex="0"
                                         data-href="{{ $therapistDetailsUrl }}"
-                                        title="View {{ $user->fullName() }}"
-                                        aria-label="View {{ $user->fullName() }}"
+                                        title="View {{ $userName }}"
+                                        aria-label="View {{ $userName }}"
                                         x-on:click="
                                             if ($event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapists-page__email, .therapist-active-toggle-wrap, .pcd-icon-btn, .at-switch')) {
                                                 return;
@@ -285,20 +310,20 @@
                                         <td class="therapists-page__col-name">
                                             <div class="therapists-page__name">
                                                 <span class="therapists-page__avatar" aria-hidden="true">
-                                                    {{ strtoupper($user->initials()) }}
+                                                    {{ $userInitials }}
                                                 </span>
                                                 <div class="therapists-page__name-meta">
                                                     <p class="therapists-page__name-title">
                                                         <a href="{{ $therapistDetailsUrl }}"
                                                            class="therapists-page__name-link">
-                                                            {{ $user->fullName() }}
+                                                            {{ $userName }}
                                                         </a>
                                                     </p>
                                                     <p class="therapists-page__name-sub">{{ $profile->type->value }}</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td><span class="therapists-page__phone">@phoneDisplay($profile->phone)</span></td>
+                                        <td><span class="therapists-page__phone">@phoneDisplay($user->phone)</span></td>
                                         <td>
                                             <div class="therapists-page__email">
                                                 <span class="therapists-page__email-text" title="{{ $user->email }}">{{ $user->email }}</span>
@@ -342,7 +367,7 @@
                                                 'isActive' => (bool) $user->is_active,
                                             ])
                                         </td>
-                                        <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
+                                        <td class="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">
                                             <div class="therapists-page__row-actions" role="group">
                                                 <a
                                                     class="pcd-icon-btn pcd-icon-btn--edit"
@@ -354,7 +379,7 @@
                                                 <button
                                                     type="button"
                                                     class="pcd-icon-btn pcd-icon-btn--danger"
-                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($user->fullName()))"
+                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($userName))"
                                                     aria-label="Delete"
                                                 >
                                                     <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
@@ -364,8 +389,13 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="therapists-page__empty">
-                                            No therapists found.
+                                        <td colspan="6">
+                                            <x-ui.empty-state
+                                                title="No therapists found"
+                                                description="Try adjusting your filters or add a new therapist."
+                                                icon="users"
+                                                size="compact"
+                                            />
                                         </td>
                                     </tr>
                                 @endforelse
@@ -398,7 +428,10 @@
                 />
             </section>
 
-        @include('filament.admin.TherapistPage.AddTherapist')
+        {{-- Therapist create modal — nested Livewire owns form state. --}}
+        <div data-admin-therapist-create-modal>
+            @livewire(\App\Filament\Admin\Livewire\AdminTherapistCreateModal::class, key('admin-therapist-create-modal'))
+        </div>
 
         @include('filament.admin.TherapistPage.DeleteTherapistConfirm')
     </div>

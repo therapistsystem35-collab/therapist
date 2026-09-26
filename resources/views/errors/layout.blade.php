@@ -2,13 +2,13 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         @include('partials.favicon')
         <link rel="stylesheet" href="{{ asset('css/errors.css') }}?v={{ @filemtime(public_path('css/errors.css')) ?: time() }}">
         <title>@yield('title') | {{ config('app.name') }}</title>
     </head>
-    <body>
-        <div class="error-page">
+    <body class="theralink-error-body">
+        <div class="error-page" role="main">
             <div class="error-card">
                 <div class="error-card__icon-wrap @yield('iconTone', 'error-card__icon-wrap--info')">
                     @yield('icon')

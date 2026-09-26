@@ -28,6 +28,41 @@
             'addForm_guardianRelationship',
         ]);
 
+        const addPatientDraftConfig = () => ({
+            prefix: 'addPatient',
+            key: 'modal-add-patient:global',
+            fields: addPatientFields,
+            alpineShow: 'createModalOpen',
+            wireResetMethod: 'resetAddModal',
+            isSubmitting: (c) => (
+                c.patientSearchSubmitting
+                || c.patientCreateSubmitting
+                || c.createPatientDirectlySubmitting
+                || c.addExistingPatientSubmitting
+                || c.forceCreateStateSubmitting
+                || c.patientStateSubmitting
+            ),
+            snapshotExtra: (wire) => ({
+                searchState: wire.searchState,
+                searchResults: wire.searchResults,
+                tooManyResults: wire.tooManyResults,
+            }),
+            applyExtra: (wire, draft) => {
+                if (Object.prototype.hasOwnProperty.call(draft, 'searchState')) {
+                    wire.set('searchState', draft.searchState, false);
+                }
+                if (Object.prototype.hasOwnProperty.call(draft, 'searchResults')) {
+                    wire.set('searchResults', draft.searchResults, false);
+                }
+                if (Object.prototype.hasOwnProperty.call(draft, 'tooManyResults')) {
+                    wire.set('tooManyResults', draft.tooManyResults, false);
+                }
+            },
+            onCancel: (wire, component) => {
+                component.clearPatientModalBusyState();
+            },
+        });
+
         window.physioPatientsListPage = () => ({
             createModalOpen: false,
             patientSearchSubmitting: false,
@@ -36,44 +71,75 @@
             addExistingPatientSubmitting: false,
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
+            // Seed before mixin apply so draft banners never see undefined.
+            addPatientDraftRestored: false,
+            addPatientDraftNote: '',
+            _addPatientDraftMixinReady: false,
+            /**
+             * modal-draft.js can still be loading on first wire:navigate.
+             * Fallbacks keep open/close working; mixin replaces these when ready.
+             */
+            applyAddPatientDraftMixin() {
+                if (this._addPatientDraftMixinReady) {
+                    return true;
+                }
+
+                if (typeof window.theralinkModalDraftMixin !== 'function') {
+                    return false;
+                }
+
+                Object.assign(this, window.theralinkModalDraftMixin(addPatientDraftConfig()));
+                this._addPatientDraftMixinReady = true;
+
+                return true;
+            },
+            addPatientDraftQueueSave() {},
+            addPatientDraftHandleSaved() {
+                this.addPatientDraftRestored = false;
+                this.addPatientDraftNote = '';
+            },
+            addPatientDraftAccidentalClose() {
+                this.createModalOpen = false;
+                this.clearPatientModalBusyState();
+            },
+            addPatientDraftCancel(wire) {
+                this.createModalOpen = false;
+                this.clearPatientModalBusyState();
+                this.addPatientDraftRestored = false;
+                this.addPatientDraftNote = '';
+
+                if (wire && typeof wire.resetAddModal === 'function') {
+                    wire.resetAddModal();
+                } else if (wire && typeof wire.call === 'function') {
+                    wire.call('resetAddModal');
+                }
+            },
+            async addPatientDraftPrepareOpen(wire, prepareWithoutDraft) {
+                if (typeof prepareWithoutDraft === 'function') {
+                    await prepareWithoutDraft(false);
+                }
+            },
             init() {
-                Object.assign(this, window.theralinkModalDraftMixin({
-                    prefix: 'addPatient',
-                    key: 'modal-add-patient:global',
-                    fields: addPatientFields,
-                    alpineShow: 'createModalOpen',
-                    wireResetMethod: 'resetAddModal',
-                    isSubmitting: (c) => (
-                        c.patientSearchSubmitting
-                        || c.patientCreateSubmitting
-                        || c.createPatientDirectlySubmitting
-                        || c.addExistingPatientSubmitting
-                        || c.forceCreateStateSubmitting
-                        || c.patientStateSubmitting
-                    ),
-                    snapshotExtra: (wire) => ({
-                        searchState: wire.searchState,
-                        searchResults: wire.searchResults,
-                        tooManyResults: wire.tooManyResults,
-                    }),
-                    applyExtra: (wire, draft) => {
-                        if (Object.prototype.hasOwnProperty.call(draft, 'searchState')) {
-                            wire.set('searchState', draft.searchState, false);
-                        }
-                        if (Object.prototype.hasOwnProperty.call(draft, 'searchResults')) {
-                            wire.set('searchResults', draft.searchResults, false);
-                        }
-                        if (Object.prototype.hasOwnProperty.call(draft, 'tooManyResults')) {
-                            wire.set('tooManyResults', draft.tooManyResults, false);
-                        }
-                    },
-                    onCancel: (wire, component) => {
-                        component.clearPatientModalBusyState();
-                    },
-                }));
+                this.applyAddPatientDraftMixin();
             },
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
+            },
+            /**
+             * Nested PhysioPatientModal owns Add Patient form state.
+             */
+            addPatientWire() {
+                const el = document.querySelector('[data-physio-patient-modal] [wire\\:id]');
+                if (!el || typeof Livewire === 'undefined') {
+                    throw new Error('PhysioPatientModal Livewire component not found');
+                }
+
+                const component = Livewire.find(el.getAttribute('wire:id'));
+                if (!component) {
+                    throw new Error('PhysioPatientModal Livewire component not found');
+                }
+
+                return component;
             },
             collectAddPatientFormPayload() {
                 const value = (id) => {
@@ -127,23 +193,23 @@
             submitPatientSearch() {
                 return this.runWire(
                     'patientSearchSubmitting',
-                    () => $wire.searchPatient(this.collectAddPatientFormPayload()),
+                    () => this.addPatientWire().searchPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatient() {
                 return this.runWire(
                     'patientCreateSubmitting',
-                    () => $wire.createNewPatient(this.collectAddPatientFormPayload()),
+                    () => this.addPatientWire().createNewPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatientDirectly() {
                 return this.runWire(
                     'createPatientDirectlySubmitting',
-                    () => $wire.createPatientDirectly(this.collectAddPatientFormPayload()),
+                    () => this.addPatientWire().createPatientDirectly(this.collectAddPatientFormPayload()),
                 );
             },
             resetPatientSearchState() {
-                return this.runWire('patientStateSubmitting', () => $wire.set('searchState', 'idle'));
+                return this.runWire('patientStateSubmitting', () => this.addPatientWire().set('searchState', 'idle'));
             },
             clearPatientModalBusyState() {
                 this.patientSearchSubmitting = false;
@@ -154,12 +220,17 @@
                 this.createPatientDirectlySubmitting = false;
             },
             openAddPatientModal() {
+                this.applyAddPatientDraftMixin();
                 this.createModalOpen = true;
-                this.addPatientDraftPrepareOpen($wire, async (hasDraft) => {
+                const modalWire = this.addPatientWire();
+                this.addPatientDraftPrepareOpen(modalWire, async (hasDraft) => {
                     if (! hasDraft) {
-                        await $wire.resetAddModal();
+                        await modalWire.resetAddModal();
                     }
                 });
+                if (typeof Livewire !== 'undefined') {
+                    Livewire.dispatch('open-add-patient');
+                }
             },
             filterApplySubmitting: false,
             filterClearSubmitting: false,
@@ -188,8 +259,23 @@
             addExistingPatientSubmitting: false,
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
+            addPatientDraftRestored: false,
+            addPatientDraftNote: '',
+            clearPatientModalBusyState() {
+                this.patientSearchSubmitting = false;
+                this.patientCreateSubmitting = false;
+                this.patientStateSubmitting = false;
+                this.addExistingPatientSubmitting = false;
+                this.forceCreateStateSubmitting = false;
+                this.createPatientDirectlySubmitting = false;
+            },
+            addPatientDraftAccidentalClose() { this.createModalOpen = false; this.clearPatientModalBusyState(); },
+            addPatientDraftCancel() { this.createModalOpen = false; this.clearPatientModalBusyState(); },
+            addPatientDraftHandleSaved() {},
+            addPatientDraftQueueSave() {},
+            openAddPatientModal() { this.createModalOpen = true; },
         }"
-        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved($wire)"
+        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved(typeof addPatientWire === 'function' ? addPatientWire() : null)"
         x-effect="window.theralinkBodyScrollLock?.syncOwner('patients-list', createModalOpen)"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
@@ -216,6 +302,16 @@
                 || ($caseStatusFilter !== 'all' && $caseStatusFilter !== '')
                 || ($accountStatusFilter !== 'all' && $accountStatusFilter !== '')
                 || ($practiceTypeFilter !== 'all' && $practiceTypeFilter !== '');
+            $pinSortActive = $this->filtersAreDefault();
+            $pinnedCount = $this->pinnedCount;
+            $portalStatusBadges = $this->portalStatusBadges;
+            $listItems = $this->patients->getCollection();
+            $pinnedItems = $pinSortActive
+                ? $listItems->filter(static fn ($p) => (bool) $p->is_pinned)->values()
+                : collect();
+            $unpinnedItems = $pinSortActive
+                ? $listItems->filter(static fn ($p) => ! (bool) $p->is_pinned)->values()
+                : $listItems->values();
         @endphp
         {{--
             Filter toolbar: search + case/account status selects + Apply/Clear.
@@ -310,7 +406,7 @@
                     <div class="physio-patients-filterbar__action-buttons">
                         <button
                             type="button"
-                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--secondary-blue"
+                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--white"
                             x-on:click="submitApplyFilters()"
                             x-bind:disabled="filterApplySubmitting"
                             wire:loading.attr="disabled"
@@ -320,7 +416,7 @@
                         </button>
                         <button
                             type="button"
-                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--secondary"
+                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--white"
                             x-on:click="submitClearFilters()"
                             x-bind:disabled="filterClearSubmitting"
                             wire:loading.attr="disabled"
@@ -376,160 +472,61 @@
                             <th class="physio-patients-col physio-patients-col--email hidden xl:table-cell" scope="col">Email</th>
                             <th class="physio-patients-col physio-patients-col--portal" scope="col">Portal</th>
                             <th class="physio-patients-col physio-patients-col--case" scope="col">Case</th>
+                            <th class="physio-patients-col physio-patients-col--pin" scope="col">
+                                <span class="sr-only">Pin</span>
+                            </th>
                         </tr>
                     </thead>
-                    <tbody class="physio-patients-table__body">
-                        @forelse ($this->patients as $patient)
-                            @php
-                                $patientUser = $patient->user;
-                                $nameParts = [$patientUser?->first_name];
-                                if ($patientUser?->middle_name !== null && trim((string) $patientUser?->middle_name) !== '') {
-                                    $nameParts[] = $patientUser->middle_name;
-                                }
-                                $nameParts[] = $patientUser?->last_name;
-                                $listName = trim(implode(' ', array_filter($nameParts)));
-                                $fn = trim((string) $patientUser?->first_name);
-                                $ln = trim((string) $patientUser?->last_name);
-                                $fi = $fn !== '' ? mb_strtoupper(mb_substr($fn, 0, 1)) : '';
-                                $li = $ln !== '' ? mb_strtoupper(mb_substr($ln, 0, 1)) : '';
-                                $initials = $fi.$li;
-                                if ($initials === '') {
-                                    $initials = '?';
-                                }
-                                $patientEmail = $patientUser?->email;
-                                $hasEmail = $patientEmail !== null && trim((string) $patientEmail) !== '';
-                                $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
-                                $hasOpenCase = (bool) ($patient->has_open_case ?? false);
-                                $portalStatus = $this->portalStatusBadges[(int) $patient->id]
-                                    ?? \App\Domains\PatientPortal\Enums\TherapistPortalStatus::NotActivated;
-                            @endphp
-                            <tr
-                                class="physio-patients-row patient-row"
-                                wire:key="patient-row-{{ $patient->id }}"
-                                role="link"
-                                tabindex="0"
-                                data-profile-url="{{ $profileUrl }}"
-                                aria-label="View details for {{ $listName }}"
-                            >
-                                {{-- Continuous row numbering across pages: page 1 → 1–20,
-                                     page 2 → 21–40, etc. $this->offset is computed by the
-                                     Livewire component from $currentPage and PER_PAGE so
-                                     the page-size constant has a single source of truth. --}}
-                                <td class="physio-patients-col physio-patients-col--nb">
-                                    <span class="physio-patients-nb">{{ $this->offset + $loop->iteration }}</span>
-                                </td>
-                                <td class="physio-patients-col physio-patients-col--name">
-                                    <div class="physio-patients-name-cell">
-                                        <span class="physio-patients-avatar" aria-hidden="true">{{ $initials }}</span>
-                                        <span class="physio-patients-name-text">{{ $listName }}</span>
-                                    </div>
-                                </td>
-                                <td class="physio-patients-col physio-patients-col--phone">
-                                    <span class="physio-patients-phone-cell">@phoneDisplay($patient->phone)</span>
-                                </td>
-                                <td class="physio-patients-col physio-patients-col--email hidden xl:table-cell">
-                                    @if ($hasEmail)
-                                        <span class="physio-patients-email-text">{{ $patientEmail }}</span>
-                                    @else
-                                        <span class="physio-patients-email-empty">—</span>
-                                    @endif
-                                </td>
-                                <td class="physio-patients-col physio-patients-col--portal">
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $portalStatus->badgeVariant() }}" title="Portal status">
-                                        {{ $portalStatus->label() }}
-                                    </span>
-                                </td>
-                                <td class="physio-patients-col physio-patients-col--case">
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCase ? 'open' : 'closed' }}" title="Case status">
-                                        {{ $hasOpenCase ? 'Open' : 'Closed' }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
+                    @if ($listItems->isEmpty())
+                        <tbody class="physio-patients-table__body">
                             <tr class="physio-patients-empty-row">
-                                <td class="physio-patients-empty-cell" colspan="6">
-                                    <div class="physio-patients-empty">
-                                        <svg class="physio-patients-empty__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-                                        </svg>
-                                        <p class="physio-patients-empty__title">
-                                            @if ($filtersActive)
-                                                No patients match the current filters.
-                                            @else
-                                                No patients yet.
-                                            @endif
-                                        </p>
-                                        <p class="physio-patients-empty__sub">
-                                            @if ($filtersActive)
-                                                Try clearing the search or filters.
-                                            @else
-                                                Click + Add Patient to register your first patient.
-                                            @endif
-                                        </p>
-                                    </div>
+                                <td class="physio-patients-empty-cell" colspan="7">
+                                    <x-ui.empty-state
+                                        :title="$filtersActive ? 'No patients match the current filters.' : 'No patients yet.'"
+                                        :description="$filtersActive ? 'Try clearing the search or filters.' : 'Click + Add Patient to register your first patient.'"
+                                        icon="users"
+                                        size="compact"
+                                    />
                                 </td>
                             </tr>
-                        @endforelse
-                    </tbody>
+                        </tbody>
+                    @else
+                        @if ($pinSortActive && $pinnedItems->isNotEmpty())
+                            <tbody
+                                class="physio-patients-table__body physio-patients-table__body--pinned"
+                                data-pinned-sortable
+                                x-init="window.theralinkBindPinnedPatientSortable?.($el, (ids) => { $wire.reorderPinned(ids) })"
+                            >
+                                @foreach ($pinnedItems as $patient)
+                                    @include('filament.physio.patients.partials.patients-list-row', [
+                                        'patient' => $patient,
+                                        'rowNumber' => $this->offset + $loop->iteration,
+                                        'pinSortActive' => $pinSortActive,
+                                        'pinnedCount' => $pinnedCount,
+                                        'portalStatusBadges' => $portalStatusBadges,
+                                    ])
+                                @endforeach
+                            </tbody>
+                        @endif
+                        <tbody class="physio-patients-table__body">
+                            @foreach ($unpinnedItems as $patient)
+                                @include('filament.physio.patients.partials.patients-list-row', [
+                                    'patient' => $patient,
+                                    'rowNumber' => $this->offset + $pinnedItems->count() + $loop->iteration,
+                                    'pinSortActive' => $pinSortActive,
+                                    'pinnedCount' => $pinnedCount,
+                                    'portalStatusBadges' => $portalStatusBadges,
+                                ])
+                            @endforeach
+                        </tbody>
+                    @endif
                 </table>
             </div>
 
             {{-- Mobile patient card list — replaces the table below md breakpoint.
                  Same data, swipe-friendly stacked cards with 44px+ touch targets. --}}
             <div class="physio-patients-mobile-list block lg:hidden">
-                @forelse ($this->patients as $patient)
-                    @php
-                        $patientUserM = $patient->user;
-                        $namePartsM = [$patientUserM?->first_name];
-                        if ($patientUserM?->middle_name !== null && trim((string) $patientUserM?->middle_name) !== '') {
-                            $namePartsM[] = $patientUserM->middle_name;
-                        }
-                        $namePartsM[] = $patientUserM?->last_name;
-                        $listNameM = trim(implode(' ', array_filter($namePartsM)));
-                        $fnM = trim((string) $patientUserM?->first_name);
-                        $lnM = trim((string) $patientUserM?->last_name);
-                        $fiM = $fnM !== '' ? mb_strtoupper(mb_substr($fnM, 0, 1)) : '';
-                        $liM = $lnM !== '' ? mb_strtoupper(mb_substr($lnM, 0, 1)) : '';
-                        $initialsM = $fiM.$liM === '' ? '?' : $fiM.$liM;
-                        $profileUrlM = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
-                        $hasOpenCaseM = (bool) ($patient->has_open_case ?? false);
-                        $portalStatusM = $this->portalStatusBadges[(int) $patient->id]
-                            ?? \App\Domains\PatientPortal\Enums\TherapistPortalStatus::NotActivated;
-                    @endphp
-                    <div wire:key="patient-card-{{ $patient->id }}" class="patient-mobile-card flex flex-col">
-                        <div class="flex items-start gap-3">
-                            <span class="flex-shrink-0 w-10 h-10 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{{ $initialsM }}</span>
-                            <div class="flex-1 min-w-0">
-                                <a href="{{ $profileUrlM }}" class="patient-mobile-card__name">{{ $listNameM }}</a>
-                                <p class="patient-mobile-card__phone">@phoneDisplay($patient->phone)</p>
-                            </div>
-                            <div class="physio-patients-status-badges flex-shrink-0">
-                                <div class="physio-patients-status-item">
-                                    <span class="physio-patients-status-micro-label">Portal</span>
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $portalStatusM->badgeVariant() }}" title="Portal status">
-                                        {{ $portalStatusM->label() }}
-                                    </span>
-                                </div>
-                                <div class="physio-patients-status-item">
-                                    <span class="physio-patients-status-micro-label">Case</span>
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCaseM ? 'open' : 'closed' }}" title="Case status">
-                                        {{ $hasOpenCaseM ? 'Open' : 'Closed' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="patient-mobile-next-visit">
-                            @if ($patient->next_appointment_at)
-                                Next visit: {{ \Illuminate\Support\Carbon::parse($patient->next_appointment_at)->format('M j, g:i A') }}
-                            @else
-                                No upcoming appointment
-                            @endif
-                        </p>
-                        <a href="{{ $profileUrlM }}" class="patient-mobile-card__cta">
-                            Open patient record
-                        </a>
-                    </div>
-                @empty
+                @if ($listItems->isEmpty())
                     <div class="p-6 text-center">
                         <p class="text-sm font-medium text-gray-500">
                             @if ($filtersActive)
@@ -546,7 +543,32 @@
                             @endif
                         </p>
                     </div>
-                @endforelse
+                @else
+                    @if ($pinSortActive && $pinnedItems->isNotEmpty())
+                        <div
+                            class="physio-patients-mobile-list__pinned"
+                            data-pinned-sortable
+                            x-init="window.theralinkBindPinnedPatientSortable?.($el, (ids) => { $wire.reorderPinned(ids) })"
+                        >
+                            @foreach ($pinnedItems as $patient)
+                                @include('filament.physio.patients.partials.patients-list-mobile-card', [
+                                    'patient' => $patient,
+                                    'pinSortActive' => $pinSortActive,
+                                    'pinnedCount' => $pinnedCount,
+                                    'portalStatusBadges' => $portalStatusBadges,
+                                ])
+                            @endforeach
+                        </div>
+                    @endif
+                    @foreach ($unpinnedItems as $patient)
+                        @include('filament.physio.patients.partials.patients-list-mobile-card', [
+                            'patient' => $patient,
+                            'pinSortActive' => $pinSortActive,
+                            'pinnedCount' => $pinnedCount,
+                            'portalStatusBadges' => $portalStatusBadges,
+                        ])
+                    @endforeach
+                @endif
             </div>
 
             <x-ui.pagination-footer
@@ -565,22 +587,16 @@
         </div>
 
         {{--
-            Add Patient modal.
-
-            Renders via the shared <x-form-modal> component (see
-            `resources/views/components/form-modal.blade.php` and
-            `public/css/filament/form-modal.css`) which provides the
-            centred-overlay shell, focus trap, backdrop dismiss, and
-            Escape handling. Visibility is owned by the Alpine
-            `createModalOpen` flag on the wrapper above; the partial
-            consumes it via `alpine-show="createModalOpen"`. The
-            Livewire component still owns form state and the search
-            state machine; the partial wires its inputs to the
-            existing addForm_* properties unchanged.
+            Add Patient modal — nested PhysioPatientModal owns form state.
+            Alpine `createModalOpen` on this page wrapper remains the visibility
+            source of truth; open also Livewire.dispatch('open-add-patient').
         --}}
-        @include('filament.physio.pages.partials.add-patient-modal')
+        <div data-physio-patient-modal>
+            @livewire(\App\Filament\Physio\Livewire\PhysioPatientModal::class, key('physio-patient-modal'))
+        </div>
     </div>
     </div>
 
     <script data-navigate-once src="{{ asset('js/filament/filament/patients.js') }}?v={{ filemtime(public_path('js/filament/filament/patients.js')) }}"></script>
+    <script data-navigate-once src="{{ asset('js/filament/filament/patients-pin-sortable.js') }}?v={{ filemtime(public_path('js/filament/filament/patients-pin-sortable.js')) }}"></script>
 </x-filament::page>

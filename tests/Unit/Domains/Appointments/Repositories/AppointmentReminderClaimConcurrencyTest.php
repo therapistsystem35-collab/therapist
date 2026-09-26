@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Users\Enums\UserRole;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -158,7 +158,7 @@ it('allows only one of two concurrent claim attempts for the same armed reminder
         expect($freshToken)->toBe($claimTokenA)
             ->and($freshToken)->not->toBe($claimTokenB);
 
-        expect(app(IAppointmentReminderRepository::class)->claimForSend(
+        expect(app(AppointmentReminderRepository::class)->claimForSend(
             $appointmentId,
             $jobId,
             (string) Str::uuid(),

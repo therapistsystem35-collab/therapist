@@ -23,11 +23,11 @@
                 <p class="login-card__tagline">Account already activated</p>
             </header>
 
-            <p class="login-card__context" style="text-align: center; margin-bottom: 1.5rem;">
+            <p class="login-card__context text-center mb-6">
                 You have already activated your account. Log in to continue.
             </p>
 
-            <a href="{{ url('/login') }}" class="login-btn" style="display: block; text-align: center; text-decoration: none;">
+            <a href="{{ url('/login') }}" class="login-btn block text-center no-underline">
                 Go to login
             </a>
         </div>

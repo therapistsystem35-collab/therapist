@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
-use App\Domains\Patients\Interface\Services\IGuardianService;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\GuardianService;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 
@@ -16,7 +15,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
     it('creates a new guardian user, links the patient, and writes patient.guardian_linked audit', function (): void {
         $therapist = makeTherapistProfile();
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, guardianPatientData((int) $therapist->user_id, [
                 'guardianPhone' => '+96178110001',
             ])),
@@ -57,7 +56,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
             'phone' => '+96178222222',
         ]);
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, guardianPatientData((int) $therapist->user_id, [
                 'guardianFirstName' => 'Typed',
                 'guardianLastName' => 'Mismatch',
@@ -96,7 +95,7 @@ describe('therapist path — guardian find-or-create + link', function (): void 
             'therapist_id' => $therapistA->user_id,
         ]);
 
-        $child = app(IPatientService::class)->createForTherapist(
+        $child = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapistB->user_id, guardianPatientData((int) $therapistB->user_id, [
                 'guardianPhone' => '+96178333333',
                 'guardianRelationship' => 'legal guardian',
@@ -211,7 +210,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
 
     it('returns the existing guardian link on a duplicate attempt without a second audit event', function (): void {
         $therapist = makeTherapistProfile();
-        $guardianService = app(IGuardianService::class);
+        $guardianService = app(GuardianService::class);
 
         app(AdminCreatePatientAction::class)->execute(
             adminCreatePatientData((int) $therapist->id, guardianPatientData((int) $therapist->id, [
@@ -246,35 +245,25 @@ describe('admin path — guardian find-or-create + link', function (): void {
 
     it('populates GuardianResolutionData::existingFullName when reusing an existing guardian phone', function (): void {
         $therapist = makeTherapistProfile();
-        $holder = new class {
+        $holder = new class
+        {
             public ?\App\Domains\Patients\DTO\GuardianResolutionData $resolution = null;
         };
 
         $inner = app(GuardianService::class);
-        app()->instance(IGuardianService::class, new class($inner, $holder) implements IGuardianService {
-            public function __construct(
-                private readonly GuardianService $inner,
-                private readonly object $holder,
-            ) {}
-
-            public function resolveOrCreateGuardian(
+        $spy = Mockery::mock($inner)->makePartial();
+        $spy->shouldReceive('resolveOrCreateGuardian')
+            ->once()
+            ->andReturnUsing(function (
                 string $firstName,
                 string $lastName,
                 string $phone,
-            ): \App\Domains\Patients\DTO\GuardianResolutionData {
-                $this->holder->resolution = $this->inner->resolveOrCreateGuardian($firstName, $lastName, $phone);
+            ) use ($inner, $holder): \App\Domains\Patients\DTO\GuardianResolutionData {
+                $holder->resolution = $inner->resolveOrCreateGuardian($firstName, $lastName, $phone);
 
-                return $this->holder->resolution;
-            }
-
-            public function linkGuardianToPatient(
-                int $guardianUserId,
-                int $patientId,
-                string $relationship,
-            ): GuardianPatient {
-                return $this->inner->linkGuardianToPatient($guardianUserId, $patientId, $relationship);
-            }
-        });
+                return $holder->resolution;
+            });
+        app()->instance(GuardianService::class, $spy);
 
         User::factory()->patient()->create([
             'first_name' => 'Amal',
@@ -300,9 +289,9 @@ describe('admin path — guardian find-or-create + link', function (): void {
 describe('GuardianService::linkGuardianToPatient() idempotency', function (): void {
     it('returns the existing row on a duplicate link attempt without a second audit event', function (): void {
         $therapist = makeTherapistProfile();
-        $guardianService = app(IGuardianService::class);
+        $guardianService = app(GuardianService::class);
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             therapistCreatePatientData((int) $therapist->user_id, guardianPatientData((int) $therapist->user_id, [
                 'guardianPhone' => '+96178777777',
             ])),
@@ -336,7 +325,7 @@ describe('GuardianService::linkGuardianToPatient() idempotency', function (): vo
             'phone' => '+96178888888',
         ]);
 
-        $resolution = app(IGuardianService::class)->resolveOrCreateGuardian(
+        $resolution = app(GuardianService::class)->resolveOrCreateGuardian(
             'Wrong',
             'Name',
             '+96178888888',

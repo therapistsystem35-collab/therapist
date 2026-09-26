@@ -171,22 +171,22 @@
 
             <section class="templates-page__grid-section" aria-label="Template library">
                 @if ($this->templates->isEmpty())
-                    <div class="templates-page__empty" role="status">
-                        <p class="templates-page__empty-title">No templates yet</p>
-                        <p class="templates-page__empty-sub">
-                            Click <strong>Create template</strong> to add the first form template.
-                        </p>
-                    </div>
+                    <x-ui.empty-state
+                        title="No templates yet"
+                        description="Click Create template to add the first form template."
+                        icon="document-text"
+                    />
                 @else
                     <div class="templates-page__grid">
                         @foreach ($this->templates as $template)
                             @php
                                 $owner = $template->user;
+                                $ownerName = $owner?->fullName() ?? '';
                                 $ownerLabel = $owner === null
                                     ? 'Unassigned'
                                     : ($owner->role === UserRole::Admin->value
-                                        ? $owner->fullName().' (Admin)'
-                                        : $owner->fullName());
+                                        ? $ownerName.' (Admin)'
+                                        : $ownerName);
                                 $type = $template->type instanceof TemplateType
                                     ? $template->type
                                     : TemplateType::tryFrom((string) $template->type);

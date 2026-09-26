@@ -401,18 +401,18 @@ it('opens filled entries in preview mode without persisting edits', function ():
         ->call('openViewTemplateModal', (int) $entry->id)
         ->assertSet('fillModalMode', 'fill')
         ->assertSee('Pain level')
-        ->assertDontSeeHtml('wire:click="saveFillTemplateAnswers"')
+        ->assertDontSeeHtml('x-on:click="saveFill()"')
         ->assertSee('Close');
 
     $component->set('fillAnswers.'.$field->id, '3')
         ->assertSet('fillIsDirty', true)
-        ->assertSeeHtml('wire:click="saveFillTemplateAnswers"');
+        ->assertSeeHtml('x-on:click="saveFill()"');
 
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('8');
 
     $component->call('saveFillTemplateAnswers')
         ->assertSet('fillIsDirty', false)
-        ->assertDontSeeHtml('wire:click="saveFillTemplateAnswers"');
+        ->assertDontSeeHtml('x-on:click="saveFill()"');
 
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('3');
 });

@@ -29,8 +29,11 @@
             x-bind:disabled="exportSubmitting"
             x-on:click="confirmExportTherapist()"
         >
-            <span x-show="!exportSubmitting">Start export</span>
-            <span x-show="exportSubmitting" x-cloak>Starting…</span>
+            <x-loading.busy-button
+                alpine-busy="exportSubmitting"
+                idle-label="Start export"
+                busy-label="Starting…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

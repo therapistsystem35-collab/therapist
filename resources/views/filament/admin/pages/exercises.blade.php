@@ -18,7 +18,6 @@
     @push('styles')
         <link href="{{ asset('css/filament/Admin/Pages/exercises.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/exercises.css')) }}" rel="stylesheet">
     @endpush
-
     <div
         class="exercises-page"
         x-data="adminExercisesPage(@js($adminExercisesAlpinePayload))"
@@ -68,7 +67,12 @@
                 <article class="exercises-page__stat-card">
                     <p class="exercises-page__stat-label">With images</p>
                     <p class="exercises-page__stat-value" x-text="formatCount(stats.with_images)"></p>
-                    <p class="exercises-page__stat-meta">At least one media asset</p>
+                    <p class="exercises-page__stat-meta">At least one image attachment</p>
+                </article>
+                <article class="exercises-page__stat-card">
+                    <p class="exercises-page__stat-label">Without images</p>
+                    <p class="exercises-page__stat-value" x-text="formatCount(stats.without_images)"></p>
+                    <p class="exercises-page__stat-meta">No cover image yet</p>
                 </article>
             </section>
 
@@ -152,6 +156,27 @@
                 <ul class="exercises-page__card-grid">
                     <template x-for="ex in visibleFilteredExercises" :key="'exercise-' + ex.id">
                         <li class="exercises-page__card">
+                            <div
+                                class="exercises-page__card-cover"
+                                x-bind:class="{ 'exercises-page__card-cover--has-image': !!ex.cover_url }"
+                            >
+                                <template x-if="ex.cover_url">
+                                    <x-ui.animated-cover
+                                        wrapper-class="exercises-page__card-cover-wrap"
+                                        src-expr="ex.cover_url"
+                                        alt-expr="ex.name"
+                                    />
+                                </template>
+                                <template x-if="!ex.cover_url">
+                                    <div class="exercises-page__card-cover-placeholder" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
+                                        </svg>
+                                        <span>No cover</span>
+                                    </div>
+                                </template>
+                            </div>
+
                             <div class="exercises-page__card-top">
                                 <div class="exercises-page__card-title-wrap">
                                     <h2 class="exercises-page__card-title" x-text="ex.name"></h2>
@@ -175,8 +200,6 @@
                                 <li class="exercises-page__tag exercises-page__tag--accent" x-show="ex.difficulety_klevel" x-text="formatDifficultyLabel(ex.difficulety_klevel)"></li>
                                 <li class="exercises-page__tag exercises-page__tag--subtle" x-show="ex.target_munscle" x-text="formatTargetMuscleLabel(ex.target_munscle)"></li>
                             </ul>
-
-                            <p class="exercises-page__card-desc" x-show="ex.desc" x-text="ex.desc"></p>
 
                             <dl class="exercises-page__card-meta">
                                 <div class="exercises-page__meta-row" x-show="ex.equipment_needed">
@@ -202,12 +225,7 @@
                                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                     x-bind:disabled="editingCardId === ex.id"
                                     x-bind:aria-busy="editingCardId === ex.id ? 'true' : 'false'"
-                                    x-on:click="
-                                        if (typeof adminExerciseEditDebugEnabled === 'function' && adminExerciseEditDebugEnabled()) {
-                                            adminExerciseEditLog('1', 'card Edit button clicked', null, { exerciseId: ex.id, name: ex.name, t: performance.now() });
-                                        }
-                                        openEditExerciseModal(ex);
-                                    "
+                                    x-on:click="openEditExerciseModal(ex)"
                                 >
                                     <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" x-show="editingCardId !== ex.id" aria-hidden="true" />
                                     <span class="pcd-btn__label" x-show="editingCardId !== ex.id">Edit</span>
@@ -230,16 +248,26 @@
                 </div>
             </div>
 
-            <div class="exercises-page__empty" x-show="!libraryLoading && filteredExercises.length === 0" x-cloak>
-                <h2 class="exercises-page__empty-title">No exercises match</h2>
-                <p class="exercises-page__empty-text">
-                    <span x-show="stats.total > 0">Try clearing filters or changing your search.</span>
-                    <span x-show="stats.total === 0">There are no exercises in the database yet.</span>
-                </p>
-                <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="clearFilters()" x-show="hasActiveClientFilters()">
-                    <span class="pcd-btn__label">Reset filters</span>
-                </button>
-            </div>
+            <x-ui.empty-state
+                title="No exercises match"
+                description="Try clearing filters or changing your search."
+                icon="queue-list"
+                x-show="!libraryLoading && filteredExercises.length === 0 && stats.total > 0"
+                x-cloak
+            >
+                <x-slot:actions>
+                    <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--section-edit" x-on:click="clearFilters()" x-show="hasActiveClientFilters()">
+                        <span class="pcd-btn__label">Reset filters</span>
+                    </button>
+                </x-slot:actions>
+            </x-ui.empty-state>
+            <x-ui.empty-state
+                title="No exercises yet"
+                description="There are no exercises in the database yet."
+                icon="queue-list"
+                x-show="!libraryLoading && filteredExercises.length === 0 && stats.total === 0"
+                x-cloak
+            />
             </div>{{-- /wire:ignore library island --}}
 
         @include('filament.admin.pages.partials.add-admin-exercise-modal')

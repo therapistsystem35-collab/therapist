@@ -527,6 +527,12 @@ body.auth-theme-gradient .login-page-home-btn:focus-visible {
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.form-input.form-input--otp {
+    text-align: center;
+    font-size: 1.375rem;
+    letter-spacing: 0.35em;
+}
+
 .form-input::placeholder {
     color: var(--color-text-muted);
 }

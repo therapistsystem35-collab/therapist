@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
+use App\Domains\Therapists\Devices\Services\DeviceSessionService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
 
@@ -36,7 +36,7 @@ it('lists only live devices and marks non-current ones revocable without a sessi
         'last_seen_at' => now()->subMinutes(5),
     ]);
 
-    $devices = app(IDeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
+    $devices = app(DeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
 
     $currentDto = collect($devices)->firstWhere('id', $current->id);
     $otherDto = collect($devices)->firstWhere('id', $other->id);
@@ -73,7 +73,7 @@ it('clears an expired store session and omits that fingerprint from the live lis
         'last_seen_at' => now()->subHours(2),
     ]);
 
-    $devices = app(IDeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
+    $devices = app(DeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
 
     expect($expired->fresh()->session_id)->toBeNull()
         ->and(collect($devices)->firstWhere('id', $expired->id))->toBeNull()
@@ -104,7 +104,7 @@ it('omits already-logged-out fingerprints from the list entirely', function (): 
         'last_seen_at' => now()->subDays(3),
     ]);
 
-    $devices = app(IDeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
+    $devices = app(DeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
 
     expect($devices)->toHaveCount(1)
         ->and(collect($devices)->firstWhere('id', $live->id))->not->toBeNull()

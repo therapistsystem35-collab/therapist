@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
-use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\Reports;
@@ -44,7 +44,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('auto-declines pending rows older than 7 days', function (): void {
         ['patient' => $patient] = phaseDMakePendingPatient(now()->subDays(8)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -53,7 +53,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('writes patient.reports_access_auto_declined audit events for stale rows', function (): void {
         ['patient' => $patient] = phaseDMakePendingPatient(now()->subDays(8)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
 
         expect(AuditLog::query()
             ->where('action', 'patient.reports_access_auto_declined')
@@ -65,7 +65,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('leaves pending rows younger than 7 days unchanged', function (): void {
         ['patient' => $patient] = phaseDMakePendingPatient(now()->subDays(3)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle();
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -104,7 +104,7 @@ describe('new therapist link notification', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        app(IPatientService::class)->createForTherapist(
+        app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t1User->id,
                 firstName: 'Test',
@@ -118,7 +118,7 @@ describe('new therapist link notification', function (): void {
             (int) $patientUser->id,
         );
 
-        app(IPatientService::class)->createForTherapist(
+        app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t2User->id,
                 firstName: 'Test',
@@ -145,7 +145,7 @@ describe('new therapist link notification', function (): void {
     it('does not create a notification for the first therapist relationship', function (): void {
         ['user' => $t1User, 'profile' => $p1] = phaseDMakeTherapist();
 
-        app(IPatientService::class)->createForTherapist(
+        app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t1User->id,
                 firstName: 'Brand',
@@ -169,7 +169,7 @@ describe('new therapist link notification', function (): void {
             'account_claimed_at' => now(),
         ]);
 
-        app(IPatientService::class)->createForTherapist(
+        app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t1User->id,
                 firstName: 'Portal',
@@ -183,7 +183,7 @@ describe('new therapist link notification', function (): void {
             (int) $patientUser->id,
         );
 
-        app(IPatientService::class)->createForTherapist(
+        app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t2User->id,
                 firstName: 'Portal',
@@ -210,7 +210,7 @@ describe('regression — reports access and treatment timing unchanged', functio
         ['user' => $t1User, 'profile' => $p1] = phaseDMakeTherapist();
         $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
 
-        $patient = app(IPatientService::class)->createForTherapist(
+        $patient = app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t1User->id,
                 firstName: 'First',
@@ -233,7 +233,7 @@ describe('regression — reports access and treatment timing unchanged', functio
 
         $patientUser = User::factory()->patient()->create(['account_claimed_at' => now()]);
 
-        app(IPatientService::class)->createForTherapist(
+        app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t1User->id,
                 firstName: 'Treat',
@@ -247,7 +247,7 @@ describe('regression — reports access and treatment timing unchanged', functio
             (int) $patientUser->id,
         );
 
-        $secondPatient = app(IPatientService::class)->createForTherapist(
+        $secondPatient = app(PatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $t2User->id,
                 firstName: 'Treat',

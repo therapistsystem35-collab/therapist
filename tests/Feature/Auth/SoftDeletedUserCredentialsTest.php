@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -116,7 +115,7 @@ it('prevents creating a patient user with a soft-deleted phone', function () {
     $deleted = User::factory()->patient()->create(['phone' => '+96170444004']);
     $deleted->delete();
 
-    expect(fn () => app(\App\Domains\Patients\Interface\Repositories\IPatientRepository::class)->createPatientUser([
+    expect(fn () => app(\App\Domains\Patients\Repositories\PatientRepository::class)->createPatientUser([
         'first_name' => 'Retry',
         'last_name' => 'Patient',
         'email' => 'retry@theralink.test',

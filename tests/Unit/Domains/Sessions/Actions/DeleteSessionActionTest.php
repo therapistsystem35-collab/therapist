@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Actions\DeleteSessionAction;
 use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Services\SessionService;
 use Illuminate\Support\Facades\Storage;
 
 it('deletes session document objects before deleting the session', function (): void {
@@ -32,7 +32,7 @@ it('deletes session document objects before deleting the session', function (): 
         'file_type' => 'pdf',
     ]);
 
-    app(DeleteSessionAction::class)->execute((int) $session->id);
+    app(SessionService::class)->deleteSession($session);
 
     expect(WorkoutSession::query()->find($session->id))->toBeNull()
         ->and(SessionDocument::query()->find($document->id))->toBeNull();

@@ -6,7 +6,7 @@ use App\Console\Commands\GrantSubscriptionExpiryGraceCommand;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Models\AddValidityDay;
-use App\Domains\Subscriptions\Services\SubscriptionExpiryGraceService;
+use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -22,7 +22,7 @@ it('grants 3 grace days and sends renewal notification when subscription expires
     ]);
 
     $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
-    $expectedEndsAt = $fromDate->copy()->addDays(SubscriptionExpiryGraceService::GRACE_DAYS);
+    $expectedEndsAt = $fromDate->copy()->addDays(SubscriptionExpiryService::GRACE_DAYS);
 
     $this->artisan(GrantSubscriptionExpiryGraceCommand::class)->assertSuccessful();
 
@@ -40,8 +40,8 @@ it('grants 3 grace days and sends renewal notification when subscription expires
 
     expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($validityDay)->not->toBeNull()
-        ->and($validityDay->days)->toBe(SubscriptionExpiryGraceService::GRACE_DAYS)
-        ->and($validityDay->notes)->toBe(SubscriptionExpiryGraceService::GRACE_NOTES)
+        ->and($validityDay->days)->toBe(SubscriptionExpiryService::GRACE_DAYS)
+        ->and($validityDay->notes)->toBe(SubscriptionExpiryService::GRACE_NOTES)
         ->and($notification)->not->toBeNull()
         ->and((int) $notification->from_user_id)->toBe((int) $admin->id)
         ->and($notification->title)->toBe('Subscription Expiring Tomorrow')
@@ -62,7 +62,7 @@ it('grants 3 grace days and sends renewal notification when subscription expires
     ]);
 
     $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
-    $expectedEndsAt = $fromDate->copy()->addDays(SubscriptionExpiryGraceService::GRACE_DAYS);
+    $expectedEndsAt = $fromDate->copy()->addDays(SubscriptionExpiryService::GRACE_DAYS);
 
     $this->artisan(GrantSubscriptionExpiryGraceCommand::class)->assertSuccessful();
 

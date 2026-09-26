@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
+
 afterEach(function (): void {
     $reportDir = storage_path('app/reports/case-referral-backfill');
 

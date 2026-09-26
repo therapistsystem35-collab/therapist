@@ -130,12 +130,6 @@
     color: #b91c1c;
 }
 
-.whish-pay-page__empty {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--whish-muted);
-}
-
 .whish-pay-page__error-text {
     color: #b91c1c;
     white-space: pre-wrap;

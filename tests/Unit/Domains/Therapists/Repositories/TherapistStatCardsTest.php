@@ -2,11 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
-use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Services\TherapistService;
 use Illuminate\Support\Facades\Cache;
 
@@ -17,7 +14,7 @@ beforeEach(function (): void {
 it('countByStatus returns correct total', function (): void {
     TherapistProfile::factory()->count(3)->create();
 
-    $result = app(ITherapistRepository::class)->countByStatus();
+    $result = app(TherapistRepository::class)->countByStatus();
 
     expect($result['total'])->toBe(3);
 });
@@ -26,7 +23,7 @@ it('countByStatus returns correct active count', function (): void {
     TherapistProfile::factory()->active()->count(2)->create();
     TherapistProfile::factory()->suspended()->count(1)->create();
 
-    $result = app(ITherapistRepository::class)->countByStatus();
+    $result = app(TherapistRepository::class)->countByStatus();
 
     expect($result['active'])->toBe(2);
 });
@@ -44,7 +41,7 @@ it('countByStatus returns expiring soon count correctly', function (): void {
         'subscription_ends_at' => now()->addDays(10),
     ]);
 
-    $result = app(ITherapistRepository::class)->countByStatus();
+    $result = app(TherapistRepository::class)->countByStatus();
 
     expect($result['expiring_soon'])->toBe(1);
 });
@@ -52,7 +49,7 @@ it('countByStatus returns expiring soon count correctly', function (): void {
 it('stats() result is cached under admin:therapists:stats', function (): void {
     TherapistProfile::factory()->count(2)->create();
 
-    $service = app(ITherapistService::class);
+    $service = app(TherapistService::class);
     $service->stats();
 
     TherapistProfile::factory()->create();

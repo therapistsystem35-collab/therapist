@@ -4,7 +4,7 @@
     lock-when="categoryDeleteSubmitting"
     alpine-close-method="closeCategoryDeleteModal"
 >
-    <p style="font-size:14px; color:var(--physio-text);">
+    <p class="text-sm text-gray-900 dark:text-white">
         Are you sure you want to delete
         <strong x-text="$wire.deletingCategoryName || ''"></strong>?
         This action cannot be undone.
@@ -18,8 +18,7 @@
         >Cancel</button>
         <button
             type="button"
-            class="tm-btn tm-btn--primary"
-            style="background:#dc2626;"
+            class="tm-btn tm-btn--danger"
             x-bind:disabled="categoryDeleteSubmitting"
             x-on:click="confirmDeleteCategory()"
         >

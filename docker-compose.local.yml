@@ -25,6 +25,8 @@ services:
       DB_PASSWORD: "${DB_PASSWORD:-secret}"
       REDIS_HOST: redis.
       REDIS_PORT: 6379
+      REDIS_DB: "${REDIS_DB:-0}"
+      REDIS_CACHE_DB: "${REDIS_CACHE_DB:-1}"
       CACHE_STORE: "${CACHE_STORE:-redis}"
       SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
       # Base compose loads .env.production; force local HTTP cookie scope or browsers
@@ -32,16 +34,17 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-5.4-mini}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+      OPENAI_LOG_ENABLED: "${OPENAI_LOG_ENABLED:-true}"
+      OPENAI_LOG_DAYS: "${OPENAI_LOG_DAYS:-14}"
+      OPENAI_BRIEF_REQUEST_LIMIT: "${OPENAI_BRIEF_REQUEST_LIMIT:-40}"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
-        required: false
 
   nginx:
     ports:
@@ -60,9 +63,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
-        required: false
       app:
         condition: service_started
     environment:
@@ -80,8 +80,16 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-5.4-mini}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+      OPENAI_LOG_ENABLED: "${OPENAI_LOG_ENABLED:-true}"
+      OPENAI_LOG_DAYS: "${OPENAI_LOG_DAYS:-14}"
+      OPENAI_BRIEF_REQUEST_LIMIT: "${OPENAI_BRIEF_REQUEST_LIMIT:-40}"
+      BROADCAST_CONNECTION: reverb
+      REVERB_BROADCAST_HOST: reverb
+      REVERB_BROADCAST_PORT: 8080
+      REVERB_BROADCAST_SCHEME: http
 
   scheduler:
     volumes:
@@ -93,9 +101,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
-        required: false
       app:
         condition: service_started
     environment:
@@ -113,20 +118,29 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
 
-  logbull:
-    profiles:
-      - observability
-    container_name: theralink_logbull
-    pull_policy: if_not_present
-    ports:
-      - "4005:4005"
+  reverb:
     volumes:
-      - ./logbull-data:/logbull-data
-      - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro
-    entrypoint: ["/app/start-wrapper.sh"]
+      - .:/var/www/html
+    env_file:
+      - .env
+    ports:
+      # Host 6001 — local nginx already binds APP_PORT (default 8080).
+      - "${REVERB_HOST_PORT:-6001}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
+    environment:
+      APP_ENV: "${APP_ENV:-local}"
+      APP_KEY: "${APP_KEY}"
+      REDIS_HOST: redis.
+      BROADCAST_CONNECTION: reverb
+      REVERB_SERVER_HOST: 0.0.0.0
+      REVERB_SERVER_PORT: 8080
+      QUEUE_CONNECTION: redis
+
 
   vite:
     image: node:20-bookworm-slim

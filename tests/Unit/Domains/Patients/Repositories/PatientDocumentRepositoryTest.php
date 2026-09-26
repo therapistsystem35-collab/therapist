@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Repositories\PatientDocumentRepository;
 
 it('counts and paginates documents for a patient', function (): void {
     $patient = makePatient();
-    $repository = app(IPatientDocumentRepository::class);
+    $repository = app(PatientDocumentRepository::class);
 
     for ($i = 1; $i <= 5; $i++) {
         PatientDocument::query()->create([

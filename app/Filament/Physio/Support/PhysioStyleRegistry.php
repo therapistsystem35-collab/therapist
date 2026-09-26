@@ -19,16 +19,19 @@ use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
 use App\Filament\Physio\Patients\Pages\PatientCases;
-use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use App\Filament\Physio\Templates\EditTemplate;
-use App\Filament\Physio\Templates\TemplateDetails;
 
 final class PhysioStyleRegistry
 {
+    private const DAILY_BRIEFING_CSS = 'css/filament/Physio/daily-briefing.css';
+
+    /** Panel-wide BODY_END modals (referral gift, expiry notice) render on every page. */
+    private const FORM_MODAL_CSS = 'css/filament/form-modal.css';
+
     private const BUNDLE_DASHBOARD = 'dashboard';
 
     private const BUNDLE_PCD = 'pcd';
@@ -42,17 +45,33 @@ final class PhysioStyleRegistry
      */
     public static function resolve(mixed $livewire): array
     {
+        $paths = [self::DAILY_BRIEFING_CSS];
+
         if (! is_object($livewire)) {
-            return self::pathsForBundles(self::defaultBundles());
+            return array_values(array_unique([
+                ...$paths,
+                ...self::pathsForBundles(self::defaultBundles()),
+                self::FORM_MODAL_CSS,
+            ]));
         }
 
         $bundles = self::bundlesFor($livewire);
 
-        return self::pathsForBundles($bundles);
+        $resolved = array_values(array_unique([
+            ...$paths,
+            ...self::pathsForBundles($bundles),
+            self::FORM_MODAL_CSS,
+        ]));
+
+        if (in_array(self::BUNDLE_CASE_FULL, $bundles, true)) {
+            $resolved[] = 'css/filament/Physio/Patient/case-agent-brief.css';
+        }
+
+        return array_values(array_unique($resolved));
     }
 
     /**
-     * @param list<string> $bundles
+     * @param  list<string>  $bundles
      * @return list<string>
      */
     private static function pathsForBundles(array $bundles): array
@@ -84,29 +103,30 @@ final class PhysioStyleRegistry
             Analysis::class => [
                 self::BUNDLE_PCD,
             ],
+            // Keep patient-flow CSS stable across list → profile → case so SPA
+            // head morph does not add/remove stylesheets (sidebar FOUC).
+            PatientsList::class,
+            PatientProfile::class,
+            PatientCases::class,
+            PatientSubjectiveInfo::class,
+            PatientMedicalHistory::class,
+            PatientAppointmentsChain::class,
             PatientCaseDetail::class,
             PatientCaseDocuments::class,
             PatientSessionDetail::class => [
+                self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
                 self::BUNDLE_CASE_FULL,
             ],
             Appointments::class,
-            PatientsList::class,
             Settings::class,
             Exercises::class,
             ExerciseDetails::class,
             TemplatesList::class,
             Subscription::class,
             IncomeStatement::class,
-            TemplateDetails::class,
             EditTemplate::class,
-            Notifications::class,
-            PatientFolder::class,
-            PatientProfile::class,
-            PatientCases::class,
-            PatientSubjectiveInfo::class,
-            PatientMedicalHistory::class,
-            PatientAppointmentsChain::class => [
+            Notifications::class => [
                 self::BUNDLE_PCD,
                 self::BUNDLE_MODALS,
             ],
@@ -130,7 +150,7 @@ final class PhysioStyleRegistry
         return match ($bundle) {
             self::BUNDLE_DASHBOARD => 'css/filament/Physio/Pages/dashboard.css',
             self::BUNDLE_PCD => 'css/filament/Physio/physio-pcd-components.css',
-            self::BUNDLE_MODALS => 'css/filament/form-modal.css',
+            self::BUNDLE_MODALS => self::FORM_MODAL_CSS,
             self::BUNDLE_CASE_FULL => 'css/filament/Physio/Patient/patientCaseDetail.css',
             default => null,
         };

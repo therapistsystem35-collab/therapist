@@ -3,13 +3,12 @@
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
-use App\Http\Controllers\Admin\ExerciseLibraryJsonController as AdminExerciseLibraryJsonController;
-use App\Http\Controllers\Admin\ExerciseSessionUsageJsonController as AdminExerciseSessionUsageJsonController;
+use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
-use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
-use App\Http\Controllers\Physio\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
+use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\HomeController;
@@ -104,10 +103,12 @@ Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
     ->prefix('physio-api')
     ->group(function (): void {
         Route::get('/exercises', ExerciseLibraryJsonController::class)
+            ->defaults('panel', ExerciseApiPanel::Physio->value)
             ->middleware('throttle:60,1')
             ->name('physio.api.exercises');
 
         Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
+            ->defaults('panel', ExerciseApiPanel::Physio->value)
             ->middleware('throttle:60,1')
             ->whereNumber('exercise')
             ->name('physio.api.exercises.session-usage');
@@ -116,11 +117,13 @@ Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
 Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
     ->prefix('admin-api')
     ->group(function (): void {
-        Route::get('/exercises', AdminExerciseLibraryJsonController::class)
+        Route::get('/exercises', ExerciseLibraryJsonController::class)
+            ->defaults('panel', ExerciseApiPanel::Admin->value)
             ->middleware('throttle:60,1')
             ->name('admin.api.exercises');
 
-        Route::get('/exercises/{exercise}/session-usage', AdminExerciseSessionUsageJsonController::class)
+        Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
+            ->defaults('panel', ExerciseApiPanel::Admin->value)
             ->middleware('throttle:60,1')
             ->whereNumber('exercise')
             ->name('admin.api.exercises.session-usage');
