@@ -152,7 +152,17 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
     color: var(--agent-brief-text);
 }
 
-.pcd-agent-brief__close {
+.pcd-agent-brief__header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.pcd-agent-brief__settings {
+    position: relative;
+}
+
+.pcd-agent-brief__icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -164,9 +174,41 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
     color: var(--agent-brief-muted);
 }
 
-.pcd-agent-brief__close:hover {
+.pcd-agent-brief__icon-btn:hover,
+.pcd-agent-brief__icon-btn[aria-expanded='true'] {
     background: #f3f4f6;
     color: var(--agent-brief-text);
+}
+
+.pcd-agent-brief__settings-menu {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    z-index: 2;
+    min-width: 9.5rem;
+    padding: 0.3rem;
+    border: 1px solid var(--agent-brief-border);
+    border-radius: 0.65rem;
+    background: var(--agent-brief-surface);
+    box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.28);
+}
+
+.pcd-agent-brief__settings-item {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    background: transparent;
+    color: var(--agent-brief-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: start;
+}
+
+.pcd-agent-brief__settings-item:hover,
+.pcd-agent-brief__settings-item[aria-current='page'] {
+    background: #f3f4f6;
 }
 
 .pcd-agent-brief__body {
@@ -507,6 +549,9 @@ html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__history-delete {
     background: #1f2937;
 }
 
-html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__close:hover {
+html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__icon-btn:hover,
+html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__icon-btn[aria-expanded='true'],
+html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__settings-item:hover,
+html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief__settings-item[aria-current='page'] {
     background: #1f2937;
 }

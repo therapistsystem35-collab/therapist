@@ -47,7 +47,7 @@ final class GenerateCaseAgentBriefAction
 
         try {
             $context = $this->loadCaseAgentContextAction->execute($data);
-            $result = $this->generator->generate($context);
+            $result = $this->generator->generate($context, (int) $brief->id, $data->actingTherapistId);
             $this->briefRepository->markReady(
                 $brief,
                 $result->safetyAttention,

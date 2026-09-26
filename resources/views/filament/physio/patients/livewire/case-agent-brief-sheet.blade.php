@@ -18,6 +18,7 @@
         sheetClosing: false,
         closeMs: 280,
         startSubmitting: false,
+        settingsOpen: false,
         historyViewOpen: @entangle('historyViewOpen'),
         historyDeleteOpen: @entangle('historyDeleteOpen'),
         historyDeleting: false,
@@ -104,7 +105,10 @@
         x-bind:aria-hidden="(sheetOpen || sheetClosing) ? 'false' : 'true'"
         x-cloak
         x-trap.noscroll="sheetOpen && !sheetClosing && !historyViewOpen && !historyDeleteOpen"
-        x-on:keydown.escape.window="sheetOpen && !sheetClosing && !historyViewOpen && !historyDeleteOpen && closeSheet()"
+        x-on:keydown.escape.window="
+            if (settingsOpen) { settingsOpen = false; return; }
+            sheetOpen && !sheetClosing && !historyViewOpen && !historyDeleteOpen && closeSheet()
+        "
         x-on:click.self="closeSheet()"
     >
         <aside
@@ -117,14 +121,59 @@
                     <p class="pcd-agent-brief__eyebrow">Case brief</p>
                     <h2 id="pcd-agent-brief-title" class="pcd-agent-brief__title">Therapist proposal</h2>
                 </div>
-                <button
-                    type="button"
-                    class="pcd-agent-brief__close"
-                    x-on:click="closeSheet()"
-                    aria-label="Close case brief"
-                >
-                    <x-physio.icon name="x-mark" class="size-5" />
-                </button>
+                <div class="pcd-agent-brief__header-actions">
+                    <div
+                        class="pcd-agent-brief__settings"
+                        x-on:click.outside="settingsOpen = false"
+                    >
+                        <button
+                            type="button"
+                            class="pcd-agent-brief__icon-btn"
+                            x-on:click="settingsOpen = !settingsOpen"
+                            x-bind:aria-expanded="settingsOpen ? 'true' : 'false'"
+                            aria-haspopup="menu"
+                            aria-controls="pcd-agent-brief-settings-menu"
+                            aria-label="Brief options"
+                        >
+                            <x-physio.icon name="settings" class="size-5" />
+                        </button>
+                        <div
+                            id="pcd-agent-brief-settings-menu"
+                            class="pcd-agent-brief__settings-menu"
+                            role="menu"
+                            aria-label="Brief options"
+                            x-show="settingsOpen"
+                            x-cloak
+                        >
+                            <button
+                                type="button"
+                                role="menuitem"
+                                class="pcd-agent-brief__settings-item"
+                                wire:click="showDiff"
+                                wire:loading.attr="disabled"
+                                wire:target="showDiff"
+                                x-on:click="settingsOpen = false"
+                                aria-current="{{ $isDiff ? 'page' : 'false' }}"
+                            >Diff</button>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                class="pcd-agent-brief__settings-item"
+                                wire:click="showHistory"
+                                x-on:click="settingsOpen = false"
+                                aria-current="{{ $isHistory ? 'page' : 'false' }}"
+                            >History</button>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="pcd-agent-brief__icon-btn"
+                        x-on:click="closeSheet()"
+                        aria-label="Close case brief"
+                    >
+                        <x-physio.icon name="x-mark" class="size-5" />
+                    </button>
+                </div>
             </header>
 
             <div
@@ -152,23 +201,6 @@
                                 lang="ar"
                             >العربية</button>
                         @endif
-                        @if ($showReadyChrome)
-                            <button
-                                type="button"
-                                role="tab"
-                                class="pcd-agent-brief__tab"
-                                wire:click="showDiff"
-                                wire:loading.attr="disabled"
-                                aria-selected="{{ $isDiff ? 'true' : 'false' }}"
-                            >View diff</button>
-                        @endif
-                        <button
-                            type="button"
-                            role="tab"
-                            class="pcd-agent-brief__tab"
-                            wire:click="showHistory"
-                            aria-selected="{{ $isHistory ? 'true' : 'false' }}"
-                        >History</button>
                     </div>
                     @if ($canGenerate)
                         <button
@@ -407,7 +439,7 @@
         dialog-id="case-agent-brief-history-delete"
         teleport
     >
-        <p class="tm-confirm-text">Remove this previous brief from the History tab?</p>
+        <p class="tm-confirm-text">Remove this previous brief from history?</p>
         <x-slot name="footer">
             <button
                 type="button"

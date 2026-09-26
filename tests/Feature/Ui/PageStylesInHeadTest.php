@@ -58,6 +58,15 @@ it('serves admin patients page stylesheets from head not body', function (): voi
     assertNoBodyStylesheets($html);
 });
 
+it('serves admin ai usage stylesheets from head not body', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard/ai-usage')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'ai-usage.css');
+    assertNoBodyStylesheets($html);
+});
+
 it('serves physio appointments page stylesheets from head not body', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
