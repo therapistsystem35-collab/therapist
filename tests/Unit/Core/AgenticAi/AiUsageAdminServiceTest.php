@@ -58,6 +58,7 @@ it('summarizes tokens and busts cache after a new request is stored', function (
     $split = $service->getLabelChart($filter);
 
     expect($daily['has_data'])->toBeTrue()
+        ->and($daily['requests'] ?? [])->not->toBeEmpty()
         ->and($split['has_data'])->toBeTrue()
         ->and($split['donut_data'][0]['label'] ?? null)->toBe('Clinical tools');
 

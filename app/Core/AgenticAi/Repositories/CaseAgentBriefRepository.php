@@ -75,6 +75,16 @@ class CaseAgentBriefRepository
             ->first();
     }
 
+    public function findLatestArchivedForTherapist(int $injuryId, int $therapistUserId): ?CaseAgentBrief
+    {
+        return CaseAgentBrief::query()
+            ->where('injury_id', $injuryId)
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', CaseAgentBriefStatus::Archived)
+            ->orderByDesc('id')
+            ->first();
+    }
+
     public function createPending(int $injuryId, int $patientId, int $therapistUserId): CaseAgentBrief
     {
         return CaseAgentBrief::query()->create([
@@ -82,6 +92,7 @@ class CaseAgentBriefRepository
             'patient_id' => $patientId,
             'therapist_id' => $therapistUserId,
             'status' => CaseAgentBriefStatus::Pending,
+            'step_index' => 0,
             'failed_message' => null,
         ]);
     }
@@ -90,10 +101,27 @@ class CaseAgentBriefRepository
     {
         $brief->update([
             'status' => CaseAgentBriefStatus::Pending,
+            'step_index' => 0,
             'failed_message' => null,
         ]);
 
         return $brief->fresh() ?? $brief;
+    }
+
+    public function markStep(CaseAgentBrief $brief, int $step): void
+    {
+        $step = max(0, min(5, $step));
+
+        CaseAgentBrief::query()
+            ->where('id', $brief->id)
+            ->where('status', CaseAgentBriefStatus::Pending)
+            ->where('step_index', '<', $step)
+            ->update([
+                'step_index' => $step,
+                'updated_at' => now(),
+            ]);
+
+        $brief->step_index = max((int) $brief->step_index, $step);
     }
 
     /**

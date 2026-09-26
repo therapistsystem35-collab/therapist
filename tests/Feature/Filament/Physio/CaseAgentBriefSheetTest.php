@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
-use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Models\CaseAgentBriefUsage;
 use App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter;
 use App\Core\Support\EncryptedId;
@@ -148,7 +146,7 @@ it('shows only chart fields that changed after the brief', function (): void {
         ->assertSee('Left knee pain after stairs');
 });
 
-it('shows both request steps without looping three labels', function (): void {
+it('shows all reasoning steps without request labels', function (): void {
     Bus::fake();
 
     $user = User::factory()->therapist()->create();
@@ -166,11 +164,14 @@ it('shows both request steps without looping three labels', function (): void {
         ->call('start')
         ->assertSet('status', 'pending')
         ->assertSet('stepIndex', 0)
+        ->assertSee('Reading the case')
         ->assertSee('Selecting clinical references')
+        ->assertSee('Attaching knowledge')
         ->assertSee('Drafting the brief')
+        ->assertSee('Preparing the Arabic version')
+        ->assertSee('Saving')
         ->assertDontSee('Reviewing the case')
         ->assertDontSee('Loading knowledge')
-        ->assertDontSee('Preparing the Arabic version')
         ->assertDontSee('Request 1')
         ->assertDontSee('Request 2')
         ->assertSee('pcd-agent-brief__steps', false)
@@ -179,26 +180,23 @@ it('shows both request steps without looping three labels', function (): void {
     $brief = CaseAgentBrief::query()->where('injury_id', $case->id)->first();
     expect($brief)->not->toBeNull();
 
-    CaseAgentBriefRequest::query()->create([
-        'case_agent_brief_id' => $brief->id,
-        'injury_id' => $brief->injury_id,
-        'patient_id' => $brief->patient_id,
-        'therapist_id' => $brief->therapist_id,
-        'label' => 'request_1',
-        'model' => 'gpt-5.4-mini',
-        'status' => CaseAgentBriefRequestStatus::Success,
-        'duration_ms' => 800,
-        'prompt_tokens' => 10,
-        'completion_tokens' => 4,
-        'total_tokens' => 14,
-        'request_messages' => [],
-        'response_body' => ['id' => 'resp_test'],
-        'created_at' => now(),
-    ]);
+    $brief->update(['step_index' => 1]);
 
     $sheet->call('refreshStatus')
         ->assertSet('status', 'pending')
         ->assertSet('stepIndex', 1);
+
+    $brief->update(['step_index' => 2]);
+
+    $sheet->call('refreshStatus')
+        ->assertSet('status', 'pending')
+        ->assertSet('stepIndex', 2);
+
+    $brief->update(['step_index' => 3]);
+
+    $sheet->call('refreshStatus')
+        ->assertSet('status', 'pending')
+        ->assertSet('stepIndex', 3);
 });
 
 it('shows the reasoning steps again when regenerating a ready brief', function (): void {
@@ -234,8 +232,12 @@ it('shows the reasoning steps again when regenerating a ready brief', function (
         ->call('start')
         ->assertSet('status', 'pending')
         ->assertSet('briefLocale', 'en')
+        ->assertSee('Reading the case')
         ->assertSee('Selecting clinical references')
+        ->assertSee('Attaching knowledge')
         ->assertSee('Drafting the brief')
+        ->assertSee('Preparing the Arabic version')
+        ->assertSee('Saving')
         ->assertDontSee('Reviewing the case')
         ->assertDontSee('Request 1')
         ->assertSee('pcd-agent-brief__steps', false)
@@ -248,6 +250,7 @@ it('styles the sidebar usage meter as a light chip on the colored theme', functi
     $css = (string) file_get_contents(base_path('public/css/filament/Physio/laralcn-sidebar.css'));
 
     expect($css)
+        ->toContain('.physio-brief-usage-slot')
         ->toContain("html[data-theme='colored'] .physio-brief-usage")
         ->toContain("html[data-theme='colored'] .physio-brief-usage__fill")
         ->toContain('background: #4caf93;');
@@ -438,6 +441,55 @@ it('opens this case history as the main sheet when the request limit is reached'
         ->assertSee('Latest plan.')
         ->call('askDiscardHistoryAt', 0)
         ->assertForbidden();
+});
+
+it('shows the latest saved brief and try again after a failed generate', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $user->id,
+        'status' => CaseAgentBriefStatus::Archived,
+        'brief_sections' => [
+            'en' => [['heading' => 'Do now', 'body' => 'Keep the knee quiet this week.']],
+            'ar' => [],
+        ],
+        'preview' => 'Keep the knee quiet this week.',
+        'has_request_context' => true,
+        'created_at' => now()->subHour(),
+    ]);
+
+    CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $user->id,
+        'status' => CaseAgentBriefStatus::Failed,
+        'brief_sections' => ['en' => [], 'ar' => []],
+        'failed_message' => 'The case brief could not be generated. Try again.',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(CaseAgentBriefSheet::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+    ])
+        ->call('openSheet')
+        ->assertSet('status', 'failed')
+        ->assertSet('canGenerate', true)
+        ->assertSet('generateIdleLabel', 'Try again')
+        ->assertSet('generateBusyLabel', 'Trying…')
+        ->assertSet('sheetTab', 'brief')
+        ->assertSee('Keep the knee quiet this week.')
+        ->assertSee('Last generate failed. Showing the latest saved brief.')
+        ->assertSee('Try again')
+        ->assertDontSee('Brief not generated')
+        ->assertDontSee('Start');
 });
 
 it('does not open a discarded brief', function (): void {

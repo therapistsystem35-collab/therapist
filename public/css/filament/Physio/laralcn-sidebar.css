@@ -1048,8 +1048,12 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
     }
 }
 
-.physio-brief-usage {
+.physio-brief-usage-slot {
+    flex-shrink: 0;
     margin-top: auto;
+}
+
+.physio-brief-usage {
     padding: 0.75rem 0.75rem 0.35rem;
 }
 

@@ -176,10 +176,10 @@
                 </div>
             </header>
 
-            <div
-                class="pcd-agent-brief__body tl-loading-section-anchor"
-                @if ($isPending) wire:poll.2s="refreshStatus" @endif
-            >
+            <div class="pcd-agent-brief__body tl-loading-section-anchor">
+                @if ($isPending)
+                    <div wire:poll.1s="refreshStatus" class="pcd-agent-brief__poll" aria-hidden="true"></div>
+                @endif
                 <div class="pcd-agent-brief__toolbar" wire:key="brief-toolbar">
                     <div class="pcd-agent-brief__tabs" role="tablist" aria-label="Brief view">
                         @if ($atLimit)
@@ -227,9 +227,10 @@
                     @endif
                 </div>
                 @if ($isPending && ! $isHistory)
-                    <ol class="pcd-agent-brief__steps" aria-live="polite">
+                    <ol class="pcd-agent-brief__steps" aria-live="polite" wire:key="brief-steps-{{ $stepIndex }}">
                         @foreach ($pendingSteps as $index => $step)
                             <li
+                                wire:key="brief-step-{{ $index }}-{{ $stepIndex }}"
                                 @class(['pcd-agent-brief__step', 'is-current' => $stepIndex === $index, 'is-done' => $stepIndex > $index])
                                 @if ($stepIndex === $index) aria-current="step" @endif
                             >
@@ -250,7 +251,9 @@
                         @if ($isDiff || $isHistory) hidden @endif
                         wire:key="brief-pane"
                     >
-                        <p class="pcd-agent-brief__lead">Clinic card — check it, then you decide.</p>
+                        <p class="pcd-agent-brief__lead">{{ $isFailed
+                            ? 'Last generate failed. Showing the latest saved brief.'
+                            : 'Clinic card — check it, then you decide.' }}</p>
                         <div
                             class="pcd-agent-brief__sections"
                             dir="{{ $briefLocale === 'ar' ? 'rtl' : 'ltr' }}"

@@ -56,8 +56,12 @@ class CaseAgentBriefSheet extends Component
 
     /** @var list<string> */
     public array $pendingSteps = [
+        'Reading the case',
         'Selecting clinical references',
+        'Attaching knowledge',
         'Drafting the brief',
+        'Preparing the Arabic version',
+        'Saving',
     ];
 
     public string $briefLocale = 'en';
@@ -393,7 +397,10 @@ class CaseAgentBriefSheet extends Component
         $this->sectionsAr = $view->sectionsAr;
         $this->stepIndex = $view->stepIndex;
         $this->atLimit = $view->atLimit;
-        $this->sheetTab = $view->atLimit && $view->status !== CaseAgentBriefStatus::Pending->value
+        $stayOnBrief = $view->status === CaseAgentBriefStatus::Pending->value
+            || ($view->status === CaseAgentBriefStatus::Failed->value && $view->sections !== []);
+
+        $this->sheetTab = $view->atLimit && ! $stayOnBrief
             ? 'history'
             : 'brief';
         $this->diffGroups = [];

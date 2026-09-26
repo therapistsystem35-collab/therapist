@@ -19,6 +19,7 @@ class CaseAgentBrief extends Model
         'patient_id',
         'therapist_id',
         'status',
+        'step_index',
         'attached_document_names',
         'request1_tool_calls',
         'brief_markdown',
@@ -33,6 +34,7 @@ class CaseAgentBrief extends Model
     {
         return [
             'status' => CaseAgentBriefStatus::class,
+            'step_index' => 'integer',
             'attached_document_names' => 'array',
             'request1_tool_calls' => 'array',
             'brief_markdown' => 'encrypted',

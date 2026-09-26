@@ -96,9 +96,91 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
         ->and($second['store'] ?? false)->toBeTrue()
         ->and($second['input'][0]['type'] ?? null)->toBe('function_call_output')
         ->and($second['input'][0]['call_id'] ?? null)->toBe('call_07')
+        ->and($second['input'][array_key_last($second['input'])]['content'] ?? '')->toContain('Write the clinic card now')
         ->and($secondInput)->not->toContain('task: therapist_case_brief')
         ->and($secondInput)->not->toContain('attached_documents')
         ->and($bodies[1][0]->url())->toEndWith('/responses');
+});
+
+it('writes a live checklist step before each openai request', function (): void {
+    config()->set('services.openai.key', 'test-openai-key');
+    config()->set('services.openai.base_url', 'https://api.openai.com/v1');
+    config()->set('services.openai.model', 'gpt-5.4-mini');
+
+    $seen = [];
+
+    Http::fake(function () use (&$seen) {
+        $brief = CaseAgentBrief::query()->latest('id')->first();
+        $seen[] = (int) ($brief?->step_index ?? -1);
+
+        if (count($seen) === 1) {
+            return Http::response(caseAgentResponsesBody(
+                caseAgentBriefRequestOneOutput(),
+                [],
+                'resp_request_1',
+            ));
+        }
+
+        return Http::response(caseAgentResponsesBody(
+            [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
+            [],
+            'resp_request_2',
+        ));
+    });
+
+    $therapist = makeTherapistProfile();
+    grantCaseAgentBriefAccess((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    ));
+
+    expect($seen)->toBe([1, 3])
+        ->and(app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+            (int) $case->id,
+            (int) $therapist->user_id,
+        )?->status)->toBe(CaseAgentBriefStatus::Ready);
+});
+
+it('retries the clinic-card turn when request 2 returns empty text', function (): void {
+    config()->set('services.openai.key', 'test-openai-key');
+    config()->set('services.openai.base_url', 'https://api.openai.com/v1');
+    config()->set('services.openai.model', 'gpt-5.4-mini');
+
+    Illuminate\Support\Facades\Http::fake([
+        'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
+            ->push(caseAgentResponsesBody(caseAgentBriefRequestOneOutput(), [], 'resp_request_1'))
+            ->push(caseAgentResponsesBody([], ['output_tokens' => 4], 'resp_request_2_empty'))
+            ->push(caseAgentResponsesBody(
+                [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
+                [],
+                'resp_request_2_retry',
+            )),
+    ]);
+
+    $therapist = makeTherapistProfile();
+    grantCaseAgentBriefAccess((int) $therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    ));
+
+    $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+        (int) $case->id,
+        (int) $therapist->user_id,
+    );
+
+    expect($brief)->not->toBeNull()
+        ->and($brief->status)->toBe(CaseAgentBriefStatus::Ready)
+        ->and($brief->brief_sections['en'][0]['heading'])->toBe('Do now');
 });
 
 it('regenerates a ready brief and counts one request', function (): void {

@@ -200,6 +200,24 @@
                     @endif
                 </div>
             </article>
+
+            <article class="admin-ai-usage__card admin-ai-usage__chart-card admin-ai-usage__chart-card--bar" aria-label="Request count over selected period">
+                <h3 class="admin-ai-usage__chart-title">Requests over time</h3>
+                <div class="admin-ai-usage__chart-canvas-wrap">
+                    @if (! $chartsReady)
+                        <p class="admin-ai-usage__stat-trend">Loading chart…</p>
+                    @elseif ($dailyTokens['has_data'] ?? false)
+                        <canvas id="admin-ai-usage-daily-requests" wire:ignore role="img" aria-label="Bar chart of request counts"></canvas>
+                    @else
+                        <x-ui.empty-state
+                            title="{{ $this->hasActiveFilters() ? 'No requests in this period' : 'No request history yet' }}"
+                            description="{{ $this->hasActiveFilters() ? 'Try a wider date range or clear the request filters.' : 'Bars appear after the first case brief generate.' }}"
+                            icon="chart-bar"
+                            size="compact"
+                        />
+                    @endif
+                </div>
+            </article>
         </div>
     </section>
 
@@ -400,6 +418,48 @@
             });
         }
 
+        function createBarChart(canvasId, payload, theme) {
+            var canvas = document.getElementById(canvasId);
+
+            if (!canvas || typeof Chart === 'undefined') {
+                return null;
+            }
+
+            var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            return new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: payload.labels,
+                    datasets: [
+                        {
+                            label: 'Requests',
+                            data: payload.requests,
+                            backgroundColor: withAlpha(theme.primary, 0.72),
+                            hoverBackgroundColor: theme.primary,
+                            borderRadius: 6,
+                            maxBarThickness: 36,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: reducedMotion ? false : undefined,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, padding: 10, font: { size: 11 } },
+                        },
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } },
+                    },
+                },
+            });
+        }
+
         function createDonutChart(canvasId, segments) {
             var canvas = document.getElementById(canvasId);
 
@@ -476,6 +536,14 @@
                 chartInstances.labelSplit = createDonutChart(
                     'admin-ai-usage-label-split',
                     payload.labelSplit.donut_data
+                );
+            }
+
+            if (payload.dailyTokens && payload.dailyTokens.has_data) {
+                chartInstances.dailyRequests = createBarChart(
+                    'admin-ai-usage-daily-requests',
+                    payload.dailyTokens,
+                    theme
                 );
             }
         }

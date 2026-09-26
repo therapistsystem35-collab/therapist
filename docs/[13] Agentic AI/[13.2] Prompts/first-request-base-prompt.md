@@ -35,6 +35,7 @@ and return those files as function results on the next turn.
 Rules
 - Do not invent function names.
 - Prefer the smallest set justified by THIS case.
+- Hard cap: at most 6 function calls on this turn, including always-on. Do not call the rest of the catalog.
 - Always call the always-on functions listed below.
 - If the payload is thin, still call always-on functions plus reasoning tools needed to interpret missing data.
 - If anything suggests serious pathology, still only call tools — and you MUST call get_doc_07_red_flags_and_precautions_general.

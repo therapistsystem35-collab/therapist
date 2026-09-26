@@ -44,8 +44,16 @@ final class GenerateCaseAgentBriefAction
         ]);
 
         try {
+            $this->briefRepository->markStep($brief, 0);
             $context = $this->loadCaseAgentContextAction->execute($data);
-            $result = $this->generator->generate($context, (int) $brief->id, $data->actingTherapistId);
+            $result = $this->generator->generate(
+                $context,
+                (int) $brief->id,
+                $data->actingTherapistId,
+                function (int $step) use ($brief): void {
+                    $this->briefRepository->markStep($brief, $step);
+                },
+            );
             $this->briefRepository->markReady(
                 $brief,
                 $result->attachedDocumentNames,

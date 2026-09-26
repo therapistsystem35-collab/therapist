@@ -468,6 +468,14 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
     flex-shrink: 0;
 }
 
+.pcd-agent-brief__poll {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
 .pcd-agent-brief__steps {
     margin: 0;
     padding: 0;

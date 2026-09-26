@@ -120,8 +120,11 @@
                             'navGroups' => $navGroups,
                             'panelId' => $panelId,
                         ])
-                        @livewire(\App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter::class, key('physio-brief-usage-meter'))
                     </x-laralcn.sidebar.content>
+
+                    <div class="physio-brief-usage-slot">
+                        @livewire(\App\Filament\Physio\Livewire\CaseAgentBriefUsageMeter::class, key('physio-brief-usage-meter'))
+                    </div>
 
                     @include('filament.shared.laralcn.sidebar-account-footer', [
                         'userName' => $userName,

@@ -88,10 +88,15 @@ it('shows usage stats, charts, and request rows without clinical payloads', func
         ->and($component->get('summary.therapist_count'))->toBe(1)
         ->and($component->get('chartPayload'))->toBeArray()
         ->and($component->get('chartPayload')['dailyTokens']['has_data'] ?? false)->toBeTrue()
+        ->and($component->get('chartPayload')['dailyTokens']['requests'] ?? [])->not->toBeEmpty()
         ->and($component->get('chartPayload')['labelSplit']['has_data'] ?? false)->toBeTrue()
         ->and($component->get('chartsLoaded'))->toBeTrue();
 
     $component
+        ->assertSee('Tokens over time')
+        ->assertSee('By request')
+        ->assertSee('Requests over time')
+        ->assertSee('admin-ai-usage-daily-requests', false)
         ->assertSee('Clinical tools')
         ->assertSee('Clinic card')
         ->assertSee('gpt-5.4-mini')
@@ -164,5 +169,6 @@ it('shows a true-empty state when no requests exist', function (): void {
 
     Livewire::test(AiUsage::class)
         ->assertSee('No AI requests yet')
-        ->assertSee('No token history yet');
+        ->assertSee('No token history yet')
+        ->assertSee('No request history yet');
 });

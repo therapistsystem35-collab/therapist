@@ -21,10 +21,23 @@ final class CaseAgentBriefGenerator
 
     /**
      * @param  array<string, mixed>  $context
+     * @param  callable(int): void|null  $onStep
      */
-    public function generate(array $context, int $briefId, int $actingTherapistId): CaseAgentBriefResult
-    {
+    public function generate(
+        array $context,
+        int $briefId,
+        int $actingTherapistId,
+        ?callable $onStep = null,
+    ): CaseAgentBriefResult {
+        $advance = static function (int $step) use ($onStep): void {
+            if ($onStep !== null) {
+                $onStep($step);
+            }
+        };
+
         $this->debugLogger->event('generate.context', $this->contextSummary($context));
+
+        $advance(1);
 
         $trace = new OpenAiRequestTrace(
             briefId: $briefId,
@@ -45,6 +58,7 @@ final class CaseAgentBriefGenerator
         );
 
         $toolCalls = $this->briefParser->functionCallsFromResponse($requestOne);
+        $advance(2);
         $documents = $this->documentResolver->resolve($toolCalls);
 
         $this->debugLogger->event('request_1.parsed', [
@@ -63,8 +77,15 @@ final class CaseAgentBriefGenerator
             throw new CaseAgentBriefCannotGenerateException;
         }
 
+        $writeTurn = [
+            'role' => 'user',
+            'content' => 'Write the clinic card now. Use only the documents that were returned. Skip any that were not available.',
+        ];
+
+        $advance(3);
+
         $requestTwo = $this->openAiResponsesClient->respond(
-            $outputs,
+            [...$outputs, $writeTurn],
             null,
             'request_2',
             new OpenAiRequestTrace(
@@ -78,12 +99,39 @@ final class CaseAgentBriefGenerator
             $this->promptReader->secondRequestPrompt(),
         );
 
+        $advance(4);
+
         $markdown = $this->briefParser->markdownFromResponse($requestTwo);
         $sections = $this->briefParser->localizedSections($markdown);
 
         if ($markdown === '' || ($sections['en'] === [] && $sections['ar'] === [])) {
-            throw new CaseAgentBriefCannotGenerateException;
+            $retryId = trim((string) ($requestTwo['id'] ?? ''));
+
+            if ($retryId !== '') {
+                $retry = $this->openAiResponsesClient->respond(
+                    [$writeTurn],
+                    null,
+                    'request_2',
+                    new OpenAiRequestTrace(
+                        briefId: $briefId,
+                        injuryId: $trace->injuryId,
+                        patientId: $trace->patientId,
+                        therapistId: $actingTherapistId,
+                        label: 'request_2',
+                    ),
+                    $retryId,
+                    $this->promptReader->secondRequestPrompt(),
+                );
+                $markdown = $this->briefParser->markdownFromResponse($retry);
+                $sections = $this->briefParser->localizedSections($markdown);
+            }
         }
+
+        if ($markdown === '' || ($sections['en'] === [] && $sections['ar'] === [])) {
+            throw new CaseAgentBriefCannotGenerateException('The model returned an empty brief. Try again.');
+        }
+
+        $advance(5);
 
         $this->debugLogger->event('generate.ready', [
             'section_count' => count($sections['en']) + count($sections['ar']),
@@ -132,7 +180,7 @@ final class CaseAgentBriefGenerator
             $outputs[] = [
                 'type' => 'function_call_output',
                 'call_id' => $callId,
-                'output' => $byName[$name] ?? 'Document not available.',
+                'output' => $byName[$name] ?? 'Skipped. Use the documents that were returned.',
             ];
         }
 

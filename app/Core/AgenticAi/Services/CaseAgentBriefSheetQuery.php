@@ -8,7 +8,6 @@ use App\Core\AgenticAi\DTO\CaseAgentBriefSheetView;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
-use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\Support\EncryptedId;
 
@@ -17,7 +16,6 @@ final class CaseAgentBriefSheetQuery
     public function __construct(
         private readonly CaseAgentBriefRepository $briefRepository,
         private readonly CaseAgentBriefUsageRepository $usageRepository,
-        private readonly CaseAgentBriefRequestRepository $requestRepository,
         private readonly CaseAgentBriefParser $parser,
     ) {}
 
@@ -59,6 +57,25 @@ final class CaseAgentBriefSheetQuery
         $localized = $this->parser->localizedFromStored($brief->brief_sections);
         $sectionsEn = $this->displayCards($localized['en']);
         $sectionsAr = $this->displayCards($localized['ar']);
+        $hasSnapshot = (bool) $brief->has_request_context;
+        $showingLastGood = false;
+
+        if (
+            $status === CaseAgentBriefStatus::Failed->value
+            && $sectionsEn === []
+            && $sectionsAr === []
+        ) {
+            $fallback = $this->briefRepository->findLatestArchivedForTherapist($caseId, $actingTherapistId);
+
+            if ($fallback !== null) {
+                $localized = $this->parser->localizedFromStored($fallback->brief_sections);
+                $sectionsEn = $this->displayCards($localized['en']);
+                $sectionsAr = $this->displayCards($localized['ar']);
+                $hasSnapshot = (bool) $fallback->has_request_context;
+                $showingLastGood = $sectionsEn !== [] || $sectionsAr !== [];
+            }
+        }
+
         $hasEnglish = $sectionsEn !== [];
         $hasArabic = $sectionsAr !== [];
         [$locale, $sections] = $this->localizedSections($briefLocale, $sectionsEn, $sectionsAr);
@@ -66,17 +83,19 @@ final class CaseAgentBriefSheetQuery
 
         return new CaseAgentBriefSheetView(
             status: $status,
-            failedMessage: (string) ($brief->failed_message ?? ''),
+            failedMessage: $showingLastGood
+                ? ''
+                : (string) ($brief->failed_message ?? ''),
             canGenerate: ! $caseClosed && $hasRemaining && ! $pending,
             generateIdleLabel: $status === CaseAgentBriefStatus::Ready->value
                 ? 'Regenerate'
                 : ($status === CaseAgentBriefStatus::Failed->value ? 'Try again' : 'Start'),
             generateBusyLabel: $status === CaseAgentBriefStatus::Ready->value
                 ? 'Regenerating…'
-                : 'Starting…',
+                : ($status === CaseAgentBriefStatus::Failed->value ? 'Trying…' : 'Starting…'),
             hasEnglish: $hasEnglish,
             hasArabic: $hasArabic,
-            hasSnapshot: (bool) $brief->has_request_context,
+            hasSnapshot: $hasSnapshot,
             briefLocale: $locale,
             sections: $sections,
             sectionsEn: $sectionsEn,
@@ -123,7 +142,7 @@ final class CaseAgentBriefSheetQuery
 
     public function stepIndex(CaseAgentBrief $brief): int
     {
-        return $this->requestRepository->hasSuccessfulLabel((int) $brief->id, 'request_1') ? 1 : 0;
+        return max(0, min(5, (int) ($brief->step_index ?? 0)));
     }
 
     /**

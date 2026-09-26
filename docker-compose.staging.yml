@@ -27,6 +27,7 @@ services:
     environment:
       APP_ENV: staging
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -129,6 +130,7 @@ services:
     environment:
       APP_ENV: staging
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -170,6 +172,7 @@ services:
     environment:
       APP_ENV: staging
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -211,6 +214,7 @@ services:
     environment:
       APP_ENV: staging
       APP_DEBUG: "false"
+      OPENAI_LOG_ENABLED: "false"
 
       REDIS_HOST: redis
       REDIS_PORT: 6379
