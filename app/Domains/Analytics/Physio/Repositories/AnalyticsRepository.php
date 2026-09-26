@@ -746,11 +746,23 @@ class AnalyticsRepository
         )";
     }
 
+    /**
+     * Cases owned by this therapist, for live (non-trashed) patient links.
+     *
+     * A patient user can be linked to several therapists (one patients row
+     * per therapist), so joining on user_id alone would pull in other
+     * therapists' cases. Same pairing as
+     * {@see PatientCaseMetricsRepository::pendingFollowUpsQuery()}.
+     */
     private function injuriesForTherapist(int $therapistId)
     {
         return Injury::query()
-            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistId);
+            ->join('patients', function ($join): void {
+                $join->on('injuries.user_id', '=', 'patients.user_id')
+                    ->on('injuries.therapist_id', '=', 'patients.therapist_id');
+            })
+            ->where('injuries.therapist_id', $therapistId)
+            ->whereNull('patients.deleted_at');
     }
 
     private function usesDailyPeriodBuckets(Carbon $from, Carbon $to): bool

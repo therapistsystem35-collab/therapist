@@ -226,12 +226,16 @@ class AppointmentRepository
      * Persist a status transition. Stores the backed string value of
      * the enum — never the enum itself. The service layer is
      * responsible for verifying the transition is legal first.
+     *
+     * Saved through the model (not a builder update) so model observers
+     * fire — the analytics caches are invalidated on every transition.
      */
     public function updateStatus(int $id, AppointmentStatus $status): void
     {
         AppointmentSchedule::query()
-            ->whereKey($id)
-            ->update(['status' => $status->value]);
+            ->find($id)
+            ?->forceFill(['status' => $status->value])
+            ->save();
     }
 
     public function updateCloseJobId(int $id, ?string $jobId): void
@@ -243,10 +247,11 @@ class AppointmentRepository
 
     /**
      * Hard-delete an appointment row. No soft delete is used.
+     * Deleted through the model so the `deleted` observers fire.
      */
     public function delete(int $id): void
     {
-        AppointmentSchedule::query()->whereKey($id)->delete();
+        AppointmentSchedule::query()->find($id)?->delete();
     }
 
     /**
