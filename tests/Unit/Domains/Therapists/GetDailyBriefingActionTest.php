@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -21,6 +24,14 @@ it('returns a calm zeroed briefing for a therapist with no activity', function (
         'currency' => 'USD',
         'lbp_rate' => 90000,
         'subscription_ends_at' => now()->addMonth(),
+    ]);
+
+    // The weekly insight is plan-gated; Basic grants it.
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => SubscriptionPlan::factory()->create([
+            'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
+        ])->id,
     ]);
 
     $user = $user->fresh(['therapistProfile']);

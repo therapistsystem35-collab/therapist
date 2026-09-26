@@ -6,6 +6,7 @@ namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -37,6 +38,7 @@ final class GetDailyBriefingAction
         private readonly NotificationService $notificationService,
         private readonly AnalyticsService $analyticsService,
         private readonly TransactionRepository $transactionRepository,
+        private readonly PhysioAnalyticsMetricGate $metricGate,
     ) {}
 
     public function execute(User $therapist): DailyBriefingData
@@ -87,14 +89,19 @@ final class GetDailyBriefingAction
             end: $weekEnd,
         );
 
-        $insight = $this->analyticsService->getKeyInsight(new AnalyticsFilterData(
-            therapistId: $therapistId,
-            from: $now->copy()->startOfWeek(Carbon::SUNDAY)->startOfDay(),
-            to: $now->copy()->endOfWeek(Carbon::SATURDAY)->endOfDay(),
-        ));
-        $insightMessage = trim((string) ($insight['message'] ?? ''));
-        if ($insightMessage === '') {
-            $insightMessage = 'No notable trends for this week yet.';
+        // Same entitlement as the Analysis page insight: plans without the
+        // underlying metrics get no insight (the modal omits the section).
+        $insightMessage = '';
+        if ($this->metricGate->allowsKeyInsight($therapistId)) {
+            $insight = $this->analyticsService->getKeyInsight(new AnalyticsFilterData(
+                therapistId: $therapistId,
+                from: $now->copy()->startOfWeek(Carbon::SUNDAY)->startOfDay(),
+                to: $now->copy()->endOfWeek(Carbon::SATURDAY)->endOfDay(),
+            ));
+            $insightMessage = trim((string) ($insight['message'] ?? ''));
+            if ($insightMessage === '') {
+                $insightMessage = 'No notable trends for this week yet.';
+            }
         }
 
         $profile = $therapist->therapistProfile;

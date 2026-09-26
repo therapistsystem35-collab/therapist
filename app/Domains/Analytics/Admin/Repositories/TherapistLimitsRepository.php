@@ -68,12 +68,12 @@ final class TherapistLimitsRepository
                 ? (string) $row->subscription_ends_at
                 : null;
 
+            // Same window as the SQL filter above: ends between today and +30 days.
             $subscriptionSoon = $subscriptionEndsAt !== null
-                && now()->between(
+                && \Illuminate\Support\Carbon::parse($subscriptionEndsAt)->between(
                     now()->startOfDay(),
                     now()->addDays(30)->endOfDay(),
-                )
-                && now()->lessThanOrEqualTo(\Illuminate\Support\Carbon::parse($subscriptionEndsAt));
+                );
 
             $limitType = match (true) {
                 $storageHigh && $subscriptionSoon => 'storage_and_subscription',

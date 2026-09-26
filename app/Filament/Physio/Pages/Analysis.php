@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Pages;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
@@ -80,10 +81,16 @@ class Analysis extends Page
 
     private FeatureAccessService $featureAccessService;
 
-    public function boot(AnalyticsService $analyticsService, FeatureAccessService $featureAccessService): void
-    {
+    private PhysioAnalyticsMetricGate $metricGate;
+
+    public function boot(
+        AnalyticsService $analyticsService,
+        FeatureAccessService $featureAccessService,
+        PhysioAnalyticsMetricGate $metricGate,
+    ): void {
         $this->analyticsService = $analyticsService;
         $this->featureAccessService = $featureAccessService;
+        $this->metricGate = $metricGate;
     }
 
     public function analyticsExportsEnabled(): bool
@@ -206,8 +213,7 @@ class Analysis extends Page
             ? $this->analyticsService->getInactivePatients($filter)
             : null;
 
-        $this->keyInsight = ($this->metricAccess['session_busiest_days'] ?? false)
-            && ($this->metricAccess['inactive_patients_list'] ?? false)
+        $this->keyInsight = $this->metricGate->allowsKeyInsight($therapistId, $this->metricAccess)
             ? $this->analyticsService->getKeyInsight($filter)
             : [];
 
@@ -307,24 +313,7 @@ class Analysis extends Page
      */
     private function resolveMetricAccess(int $therapistId): array
     {
-        $keys = [
-            'stat_cards',
-            'session_status_breakdown',
-            'session_peak_hours',
-            'session_busiest_days',
-            'case_opened_closed',
-            'case_body_areas',
-            'case_severity',
-            'case_completion_rate',
-            'inactive_patients_list',
-        ];
-
-        $access = [];
-        foreach ($keys as $key) {
-            $access[$key] = $this->featureAccessService->hasAnalyticsMetric($therapistId, $key);
-        }
-
-        return $access;
+        return $this->metricGate->access($therapistId);
     }
 
     private function dispatchChartsReady(): void

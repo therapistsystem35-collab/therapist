@@ -46,6 +46,7 @@
         <strong>Generated:</strong> {{ $generatedAt }}
     </div>
 
+    @if ($statCards !== null)
     <div class="section">
         <div class="section-title">Summary</div>
         <table class="summary-table">
@@ -69,6 +70,7 @@
             </tr>
         </table>
     </div>
+    @endif
 
     <div class="section">
         <div class="section-title">Appointments booked vs completed</div>
@@ -90,6 +92,7 @@
         </table>
     </div>
 
+    @if ($appointmentStatus !== null)
     <div class="section">
         <div class="section-title">Appointment status</div>
         <table>
@@ -118,7 +121,9 @@
             </tbody>
         </table>
     </div>
+    @endif
 
+    @if ($casesOpenedVsClosed !== null)
     <div class="section">
         <div class="section-title">Cases opened vs closed</div>
         <table>
@@ -138,10 +143,13 @@
             </tbody>
         </table>
     </div>
+    @endif
 
+    @if ($bodyAreas !== null || $caseSeverity !== null)
     <div class="section">
         <table class="two-col">
             <tr>
+                @if ($bodyAreas !== null)
                 <td>
                     <div class="section-title">Body areas treated</div>
                     <table>
@@ -158,6 +166,8 @@
                         </tbody>
                     </table>
                 </td>
+                @endif
+                @if ($caseSeverity !== null)
                 <td>
                     <div class="section-title">Case severity</div>
                     <table>
@@ -173,10 +183,13 @@
                         </tbody>
                     </table>
                 </td>
+                @endif
             </tr>
         </table>
     </div>
+    @endif
 
+    @if ($caseCompletionRate !== null)
     <div class="section">
         <div class="section-title">Case completion rate</div>
         <p class="completion-line">
@@ -186,10 +199,13 @@
             — {{ $caseCompletionRate['total_active'] ?? 0 }} currently active.
         </p>
     </div>
+    @endif
 
+    @if ($busiestDays !== null || $peakHours !== null)
     <div class="section">
         <table class="two-col">
             <tr>
+                @if ($busiestDays !== null)
                 <td>
                     <div class="section-title">Busiest days</div>
                     <table>
@@ -204,6 +220,8 @@
                         </tbody>
                     </table>
                 </td>
+                @endif
+                @if ($peakHours !== null)
                 <td>
                     <div class="section-title">Peak hours</div>
                     <table>
@@ -218,10 +236,13 @@
                         </tbody>
                     </table>
                 </td>
+                @endif
             </tr>
         </table>
     </div>
+    @endif
 
+    @if ($inactivePatients !== null)
     <div class="section">
         <div class="section-title">Inactive patients</div>
         <table>
@@ -249,6 +270,7 @@
             </tbody>
         </table>
     </div>
+    @endif
 </div>
 
 @include('exports.partials.footer-fixed', [
