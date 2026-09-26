@@ -74,3 +74,25 @@ it('rolls back both name and timing if timing validation fails', function (): vo
         ->and($fresh->reminder_mode)->toBe(ReminderMode::Relative)
         ->and($fresh->reminder_time)->toBeNull();
 });
+
+it('saves only the display name, with no re-arm, when the save carries no timing', function (): void {
+    Event::fake([TherapistReminderTimingChanged::class]);
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'reminder_mode' => ReminderMode::FixedTime->value,
+        'reminder_time' => '09:00:00',
+    ]);
+
+    app(UpdateTherapistReminderSettingsAction::class)->execute(new UpdateTherapistReminderSettingsData(
+        therapistUserId: (int) $user->id,
+        reminderDisplayName: 'Dr. Maya',
+    ));
+
+    $fresh = $profile->fresh();
+
+    expect($fresh->reminder_display_name)->toBe('Dr. Maya')
+        ->and($fresh->reminder_mode)->toBe(ReminderMode::FixedTime)
+        ->and($fresh->reminder_time)->toBe('09:00:00');
+    Event::assertNotDispatched(TherapistReminderTimingChanged::class);
+});

@@ -198,10 +198,11 @@ it('casts duration to integer', function () {
 // Helper methods
 // ─────────────────────────────────────────────────────────────────────────────
 
-it('endTime returns correct Carbon adding duration to start', function () {
+it('endTime returns correct Carbon adding duration to start', function (string $zone) {
     $appt = new AppointmentSchedule([
         'date' => '2026-05-26',
         'time' => '10:00:00',
+        'timezone' => $zone,
         'duration' => 45,
         'status' => 'scheduled',
         'type' => 'followup',
@@ -211,43 +212,46 @@ it('endTime returns correct Carbon adding duration to start', function () {
 
     expect($end)->toBeInstanceOf(Carbon::class);
     expect($end->format('H:i'))->toBe('10:45');
-});
+})->with('engine zones');
 
-it('endTime handles hour boundary correctly', function () {
+it('endTime handles hour boundary correctly', function (string $zone) {
     $appt = new AppointmentSchedule([
         'date' => '2026-05-26',
         'time' => '10:30:00',
+        'timezone' => $zone,
         'duration' => 60,
         'status' => 'scheduled',
         'type' => 'followup',
     ]);
 
     expect($appt->endTime()->format('H:i'))->toBe('11:30');
-});
+})->with('engine zones');
 
-it('isPast returns true for past appointment', function () {
+it('isPast returns true for past appointment', function (string $zone) {
     $appt = new AppointmentSchedule([
         'date' => '2020-01-01',
         'time' => '09:00:00',
+        'timezone' => $zone,
         'duration' => 45,
         'status' => 'scheduled',
         'type' => 'followup',
     ]);
 
     expect($appt->isPast())->toBeTrue();
-});
+})->with('engine zones');
 
-it('isPast returns false for future appointment', function () {
+it('isPast returns false for future appointment', function (string $zone) {
     $appt = new AppointmentSchedule([
         'date' => '2099-12-31',
         'time' => '09:00:00',
+        'timezone' => $zone,
         'duration' => 45,
         'status' => 'scheduled',
         'type' => 'followup',
     ]);
 
     expect($appt->isPast())->toBeFalse();
-});
+})->with('engine zones');
 
 it('isTerminal delegates to status enum (Round 2: never terminal)', function () {
     // Round 2 made every status reversible (e.g. Completed → Scheduled

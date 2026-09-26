@@ -8,6 +8,7 @@ use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use Carbon\CarbonInterface;
 
 require_once __DIR__.'/../Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
 
@@ -70,7 +71,7 @@ it('force-clears the claim when retry fails without resending WhatsApp', functio
     $repository = Mockery::mock(AppointmentReminderRepository::class);
     $repository->shouldReceive('markSentIfCurrent')
         ->once()
-        ->with($appointmentId, $claimToken)
+        ->with($appointmentId, $claimToken, Mockery::type(CarbonInterface::class))
         ->andReturn(false);
     $repository->shouldReceive('clearJobIdIfMatches')
         ->once()
