@@ -214,6 +214,10 @@ trait ManagesPhysioSettingsReminders
                 phone: $this->formPreviewLocation['phone'] !== '' ? (string) $this->formPreviewLocation['phone'] : null,
                 isDefault: (bool) $location->is_default,
                 mapsUrl: $this->formPreviewLocation['maps_url'] !== '' ? (string) $this->formPreviewLocation['maps_url'] : null,
+                // This tab edits address, phone and link only. Carry the saved
+                // pin through untouched so a preview save never clears it.
+                latitude: $location->latitude !== null ? (string) $location->latitude : null,
+                longitude: $location->longitude !== null ? (string) $location->longitude : null,
             ));
 
             $this->refreshTherapistProfileRelations();

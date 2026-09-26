@@ -14,5 +14,7 @@ readonly class UpsertTherapistLocationData
         public bool $isDefault = false,
         public ?string $mapsUrl = null,
         public ?int $locationId = null,
+        public ?string $latitude = null,
+        public ?string $longitude = null,
     ) {}
 }

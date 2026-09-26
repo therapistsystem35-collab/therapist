@@ -23,6 +23,7 @@ use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Services\TherapistLocationService;
@@ -48,6 +49,7 @@ class AppointmentReminderService
         private readonly FeatureAccessService $featureAccessService,
         private readonly TherapistLocationService $therapistLocationService,
         private readonly IAppointmentClock $clock,
+        private readonly IClinicLocationLinkResolver $clinicLocationLinkResolver,
     ) {}
 
     public function arm(
@@ -875,11 +877,7 @@ class AppointmentReminderService
 
     private function formatClinicLocationVariable(?TherapistLocation $location): string
     {
-        if ($location === null) {
-            return 'Clinic location';
-        }
-
-        return $location->formattedReminderLocationLine();
+        return $this->clinicLocationLinkResolver->reminderLocationLine($location);
     }
 
     private function formatClinicContactPhoneVariable(

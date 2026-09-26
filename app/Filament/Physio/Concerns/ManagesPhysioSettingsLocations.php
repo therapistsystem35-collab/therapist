@@ -27,12 +27,14 @@ trait ManagesPhysioSettingsLocations
 
     public const LOCATION_FORM_EXAMPLE_PHONE = '+961 70 111 111';
 
-    /** @var array{name: string, address: string, phone: string, maps_url: string, is_default: bool} */
+    /** @var array{name: string, address: string, phone: string, maps_url: string, latitude: string, longitude: string, is_default: bool} */
     public array $formLocation = [
         'name' => '',
         'address' => '',
         'phone' => '',
         'maps_url' => '',
+        'latitude' => '',
+        'longitude' => '',
         'is_default' => false,
     ];
 
@@ -95,6 +97,8 @@ trait ManagesPhysioSettingsLocations
             'address' => (string) ($clientLocation['address'] ?? ''),
             'phone' => (string) ($clientLocation['phone'] ?? ''),
             'maps_url' => (string) ($clientLocation['maps_url'] ?? ''),
+            'latitude' => trim((string) ($clientLocation['latitude'] ?? '')),
+            'longitude' => trim((string) ($clientLocation['longitude'] ?? '')),
             'is_default' => (bool) ($clientLocation['is_default'] ?? false),
         ];
         $this->resetValidation();
@@ -149,6 +153,8 @@ trait ManagesPhysioSettingsLocations
                 isDefault: (bool) $this->formLocation['is_default'],
                 mapsUrl: $this->formLocation['maps_url'] !== '' ? (string) $this->formLocation['maps_url'] : null,
                 locationId: $this->editingLocationId,
+                latitude: $this->formLocation['latitude'] !== '' ? (string) $this->formLocation['latitude'] : null,
+                longitude: $this->formLocation['longitude'] !== '' ? (string) $this->formLocation['longitude'] : null,
             ));
 
             $this->resetLocationForm();
@@ -254,6 +260,8 @@ trait ManagesPhysioSettingsLocations
             'address' => '',
             'phone' => '',
             'maps_url' => '',
+            'latitude' => '',
+            'longitude' => '',
             'is_default' => false,
         ];
     }
@@ -299,7 +307,7 @@ trait ManagesPhysioSettingsLocations
     }
 
     /**
-     * @return array<string, array{id: int, name: string, address: string, phone: string, maps_url: string, is_default: bool}>
+     * @return array<string, array{id: int, name: string, address: string, phone: string, maps_url: string, latitude: string, longitude: string, is_default: bool}>
      */
     protected function locationRowsByIdForView(): array
     {
@@ -310,6 +318,8 @@ trait ManagesPhysioSettingsLocations
                 'address' => (string) ($location->address ?? ''),
                 'phone' => (string) ($location->phone ?? ''),
                 'maps_url' => (string) ($location->maps_url ?? ''),
+                'latitude' => (string) ($location->latitude ?? ''),
+                'longitude' => (string) ($location->longitude ?? ''),
                 'is_default' => (bool) $location->is_default,
             ],
         ])->all();
@@ -357,6 +367,8 @@ trait ManagesPhysioSettingsLocations
             'formLocation.address' => 'location address',
             'formLocation.phone' => 'location phone',
             'formLocation.maps_url' => 'Google Maps link',
+            'formLocation.latitude' => 'map pin latitude',
+            'formLocation.longitude' => 'map pin longitude',
             'formLocation.is_default' => 'default location',
         ];
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,8 @@ class TherapistLocation extends Model
         'address',
         'phone',
         'maps_url',
+        'latitude',
+        'longitude',
         'is_default',
     ];
 
@@ -28,6 +31,8 @@ class TherapistLocation extends Model
     {
         return [
             'is_default' => 'boolean',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
         ];
     }
 
@@ -43,18 +48,7 @@ class TherapistLocation extends Model
 
     public function formattedReminderLocationLine(): string
     {
-        $address = trim((string) ($this->address ?? ''));
-        $mapsUrl = trim((string) ($this->maps_url ?? ''));
-
-        if ($address !== '' && $mapsUrl !== '') {
-            return $address.' — '.$mapsUrl;
-        }
-
-        if ($mapsUrl !== '') {
-            return $mapsUrl;
-        }
-
-        return $address !== '' ? $address : 'Clinic location';
+        return app(IClinicLocationLinkResolver::class)->reminderLocationLine($this);
     }
 
     public function reminderContactPhoneLine(?User $therapistUser): string

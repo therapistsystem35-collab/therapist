@@ -14,6 +14,8 @@ it('provides therapist location rules with correct constraints', function (): vo
         'formLocation.address',
         'formLocation.phone',
         'formLocation.maps_url',
+        'formLocation.latitude',
+        'formLocation.longitude',
         'formLocation.is_default',
     ]);
 
@@ -21,6 +23,8 @@ it('provides therapist location rules with correct constraints', function (): vo
     expect($rules['formLocation.address'])->toContain('nullable', 'string', 'max:500');
     expect($rules['formLocation.phone'])->toContain('nullable', 'string', 'max:40');
     expect($rules['formLocation.maps_url'])->toContain('nullable', 'url', 'max:2048');
+    expect($rules['formLocation.latitude'])->toContain('nullable', 'numeric', 'between:-90,90', 'required_with:formLocation.longitude');
+    expect($rules['formLocation.longitude'])->toContain('nullable', 'numeric', 'between:-180,180', 'required_with:formLocation.latitude');
 
     $previewRules = TherapistLocationRules::previewLocationRules();
     expect($previewRules)->toHaveKeys([

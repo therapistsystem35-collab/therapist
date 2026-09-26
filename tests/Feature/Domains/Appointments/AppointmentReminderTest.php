@@ -885,3 +885,81 @@ it('registers global appointment-reminders rate limiting on the send job', funct
     $limiterName = new \ReflectionProperty($middleware[0], 'limiterName');
     expect($limiterName->getValue($middleware[0]))->toBe('appointment-reminders');
 });
+
+it('sends the pasted link in variable five when both a link and a pin exist', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Hamra',
+        'address' => '123 Hamra Street',
+        'phone' => '+96170123456',
+        'maps_url' => 'https://maps.app.goo.gl/HamraListing',
+        'latitude' => '33.8959203',
+        'longitude' => '35.4784300',
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['5'])
+        ->toBe('123 Hamra Street — https://maps.app.goo.gl/HamraListing')
+        ->not->toContain('api=1');
+});
+
+it('generates a coordinate URL in variable five when only a pin exists', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Hamra',
+        'address' => null,
+        'phone' => '+96170123456',
+        'maps_url' => null,
+        'latitude' => '33.8959203',
+        'longitude' => '35.4784300',
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['5'])
+        ->toBe('https://www.google.com/maps/search/?api=1&query=33.8959203,35.47843');
+
+    // Generated at render time, never written back to the row.
+    expect($location->fresh()->maps_url)->toBeNull();
+});
+
+it('falls back to plain address text in variable five when neither a link nor a pin exists', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Hamra',
+        'address' => '123 Hamra Street',
+        'phone' => '+96170123456',
+        'maps_url' => null,
+        'latitude' => null,
+        'longitude' => null,
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['5'])->toBe('123 Hamra Street');
+});

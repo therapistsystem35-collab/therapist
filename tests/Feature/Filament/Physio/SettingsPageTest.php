@@ -470,3 +470,66 @@ it('labels the fixed daily send time with the practice zone and refreshes it aft
         ->assertSee('In your practice time zone: Freetown')
         ->assertDontSee('In your practice time zone: Beirut Time');
 });
+
+it('persists a captured map pin sent with the location draft', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    Livewire::test(PhysioSettingsLocationsTab::class)
+        ->call('saveLocationFromClient', null, [
+            'name' => 'Hamra Clinic',
+            'address' => '',
+            'phone' => '',
+            'maps_url' => '',
+            'latitude' => '33.8959203',
+            'longitude' => '35.4784300',
+            'is_default' => false,
+        ])
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $location = TherapistLocation::query()
+        ->where('therapist_profile_id', $user->therapistProfile->id)
+        ->where('name', 'Hamra Clinic')
+        ->firstOrFail();
+
+    // decimal:7 casts to string, so compare as strings on purpose.
+    expect((string) $location->latitude)->toBe('33.8959203')
+        ->and((string) $location->longitude)->toBe('35.4784300')
+        ->and($location->maps_url)->toBeNull();
+});
+
+it('rejects a map pin with only one coordinate', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    Livewire::test(PhysioSettingsLocationsTab::class)
+        ->call('saveLocationFromClient', null, [
+            'name' => 'Half Pin Clinic',
+            'latitude' => '33.8959203',
+            'longitude' => '',
+        ])
+        ->assertHasErrors(['formLocation.longitude']);
+
+    expect(TherapistLocation::query()->where('name', 'Half Pin Clinic')->exists())->toBeFalse();
+});
+
+it('keeps the saved map pin when the reminder preview location is saved', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $location = $user->therapistProfile->locations()->firstOrFail();
+    $location->forceFill(['latitude' => '33.8959203', 'longitude' => '35.4784300'])->save();
+
+    Livewire::test(PhysioSettingsRemindersTab::class)
+        ->set('previewLocationId', (int) $location->id)
+        ->set('formPreviewLocation.address', 'Hamra Street, Building 7')
+        ->call('savePreviewLocationDetails')
+        ->assertHasNoErrors();
+
+    $fresh = $location->fresh();
+
+    expect($fresh->address)->toBe('Hamra Street, Building 7')
+        ->and((string) $fresh->latitude)->toBe('33.8959203')
+        ->and((string) $fresh->longitude)->toBe('35.4784300');
+});
