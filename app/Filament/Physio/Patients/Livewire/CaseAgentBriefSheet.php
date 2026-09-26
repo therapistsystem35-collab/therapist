@@ -4,24 +4,20 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Livewire;
 
-use App\Core\AgenticAi\Actions\LoadCaseAgentContextAction;
+use App\Core\AgenticAi\Actions\CompareCaseAgentBriefAction;
 use App\Core\AgenticAi\Actions\QueueCaseAgentBriefAction;
+use App\Core\AgenticAi\DTO\CaseAgentBriefSheetView;
 use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefLimitReachedException;
-use App\Core\AgenticAi\Exceptions\CaseAgentContextUnavailableException;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
-use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
-use App\Core\AgenticAi\Services\CaseAgentBriefParser;
-use App\Core\AgenticAi\Services\CaseAgentContextDiffService;
+use App\Core\AgenticAi\Services\CaseAgentBriefSheetQuery;
+use App\Core\AgenticAi\Services\CaseAgentCaseAccess;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
-use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Support\CaseMutationGuard;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\NotifiesWithFilament;
 use Illuminate\Contracts\View\View;
@@ -96,15 +92,13 @@ class CaseAgentBriefSheet extends Component
     /** @var list<array{heading: string, body: string, lines: list<string>}> */
     public array $sectionsAr = [];
 
-    /** @var list<array{id: string, when: string, safety: string, preview: string}> */
+    /** @var list<array{id: string, when: string, preview: string}> */
     public array $historyItems = [];
 
     #[Locked]
     public int $historyBriefId = 0;
 
     public string $historyWhen = '';
-
-    public string $historySafety = '';
 
     /** @var list<array{heading: string, body: string, lines: list<string>}> */
     public array $historySections = [];
@@ -219,27 +213,30 @@ class CaseAgentBriefSheet extends Component
         }
 
         try {
-            $live = app(LoadCaseAgentContextAction::class)->execute(new LoadCaseAgentContextData(
-                patientId: $this->patientId,
-                caseId: $this->caseId,
-                actingTherapistId: $this->therapistUserId(),
-            ));
-        } catch (CaseAgentContextUnavailableException) {
+            $result = app(CompareCaseAgentBriefAction::class)->execute(
+                new LoadCaseAgentContextData(
+                    patientId: $this->patientId,
+                    caseId: $this->caseId,
+                    actingTherapistId: $this->therapistUserId(),
+                ),
+                $snapshot,
+            );
+        } catch (CaseAgentBriefCannotGenerateException) {
             $this->diffGroups = [];
             $this->notifyError('The case could not be loaded for comparison.');
 
             return;
         }
 
-        $this->diffGroups = app(CaseAgentContextDiffService::class)
-            ->groupedChanges(app(CaseAgentContextDiffService::class)->diff($snapshot, $live));
+        $this->hasSnapshot = $result->hasSnapshot;
+        $this->diffGroups = $result->groups;
     }
 
     public function showHistory(): void
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->sheetTab = 'history';
-        $this->historyItems = $this->historySummaries();
+        $this->historyItems = $this->sheetQuery()->historyItems($this->caseId, $this->therapistUserId());
     }
 
     public function openHistoryAt(int $index): void
@@ -267,13 +264,9 @@ class CaseAgentBriefSheet extends Component
         $brief = $this->ownedArchivedBrief($encryptedId);
         $this->authorize('view', $brief);
 
-        $localized = app(CaseAgentBriefParser::class)->localizedFromStored($brief->brief_sections);
-        $cards = $localized['en'] !== [] ? $localized['en'] : $localized['ar'];
-
         $this->historyBriefId = (int) $brief->id;
         $this->historyWhen = $brief->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '';
-        $this->historySafety = (string) ($brief->safety_attention ?? 'none');
-        $this->historySections = $this->displayCards($cards);
+        $this->historySections = $this->sheetQuery()->historyCards($brief);
         $this->historyDeleteOpen = false;
         $this->historyViewOpen = true;
     }
@@ -283,7 +276,6 @@ class CaseAgentBriefSheet extends Component
         $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->historyBriefId = 0;
         $this->historyWhen = '';
-        $this->historySafety = '';
         $this->historySections = [];
         $this->historyViewOpen = false;
     }
@@ -302,20 +294,12 @@ class CaseAgentBriefSheet extends Component
             return;
         }
 
-        $brief = app(CaseAgentBriefRepository::class)->findById($this->historyBriefId);
-
-        if (! $brief instanceof CaseAgentBrief
-            || (int) $brief->injury_id !== $this->caseId
-            || (int) $brief->therapist_id !== $this->therapistUserId()
-            || $brief->status !== CaseAgentBriefStatus::Archived) {
-            abort(403);
-        }
-
+        $brief = $this->ownedArchivedBrief(EncryptedId::encode($this->historyBriefId));
         $this->authorize('delete', $brief);
         app(CaseAgentBriefRepository::class)->discard($brief);
         $this->historyDeleteOpen = false;
         $this->resetHistoryView();
-        $this->historyItems = $this->historySummaries();
+        $this->historyItems = $this->sheetQuery()->historyItems($this->caseId, $this->therapistUserId());
         $this->notifySuccess('Previous brief removed from history. Request count is unchanged.');
     }
 
@@ -341,7 +325,11 @@ class CaseAgentBriefSheet extends Component
 
         if ($status === CaseAgentBriefStatus::Pending->value) {
             $this->status = $status;
-            $this->stepIndex = $this->stepForPending($brief);
+            $this->stepIndex = $this->sheetQuery()->stepIndex(
+                $this->pendingStartedAt ?? $brief->created_at?->timestamp,
+                count($this->pendingSteps),
+                self::PENDING_STEP_SECONDS,
+            );
 
             return;
         }
@@ -359,177 +347,61 @@ class CaseAgentBriefSheet extends Component
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
         $this->authorizePatientOwnership($patientId);
 
-        $patient = $this->ownedPatient($patientId);
+        $owned = app(CaseAgentCaseAccess::class)->find($patientId, $caseId, $this->therapistUserId());
 
-        if ($patient === null) {
+        if ($owned === null) {
             abort(403);
         }
 
-        $this->authorize('view', $patient);
-
-        $case = app(InjuryService::class)->findOwnedCaseForTherapist(
-            $caseId,
-            (int) $patient->user_id,
-            $this->therapistUserId(),
-        );
-
-        if ($case === null) {
-            abort(403);
-        }
-
-        $this->authorize('view', $case);
-        $this->caseClosed = CaseMutationGuard::isClosed($case);
-    }
-
-    private function ownedPatient(int $patientId): ?Patient
-    {
-        return app(PatientService::class)->findForTherapist(
-            $patientId,
-            $this->therapistUserId(),
-        );
+        $this->authorize('view', $owned->patient);
+        $this->authorize('view', $owned->case);
+        $this->caseClosed = CaseMutationGuard::isClosed($owned->case);
     }
 
     private function hydrateBrief(): void
     {
-        $usage = app(CaseAgentBriefUsageRepository::class)->snapshot($this->therapistUserId());
-        $hasRemaining = $usage->remaining > 0;
-
         $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
             $this->caseId,
             $this->therapistUserId(),
         );
 
-        if ($brief === null) {
-            $this->status = 'idle';
-            $this->sections = [];
-            $this->sectionsEn = [];
-            $this->sectionsAr = [];
-            $this->hasEnglish = false;
-            $this->hasArabic = false;
-            $this->briefLocale = 'en';
-            $this->pendingStartedAt = null;
-            $this->resetDiffState();
-            $this->failedMessage = $hasRemaining
-                ? ''
-                : 'You have used all '.$usage->limit.' case brief requests.';
-            $this->canGenerate = ! $this->caseClosed && $hasRemaining;
-            $this->generateIdleLabel = 'Start';
-            $this->generateBusyLabel = 'Starting…';
+        if ($brief instanceof CaseAgentBrief) {
+            $user = auth()->user();
 
-            return;
+            if ($user instanceof User) {
+                $this->authorize('view', $brief);
+            }
         }
 
-        $user = auth()->user();
-
-        if ($user instanceof User) {
-            $this->authorize('view', $brief);
-        }
-
-        $brief = app(CaseAgentBriefRepository::class)->expireStalePending($brief);
-
-        $this->status = $brief->status instanceof CaseAgentBriefStatus
-            ? $brief->status->value
-            : (string) $brief->status;
-        $this->failedMessage = (string) ($brief->failed_message ?? '');
-        $localized = app(CaseAgentBriefParser::class)->localizedFromStored($brief->brief_sections);
-        $this->sectionsEn = $this->displayCards($localized['en']);
-        $this->sectionsAr = $this->displayCards($localized['ar']);
-        $this->hasEnglish = $this->sectionsEn !== [];
-        $this->hasArabic = $this->sectionsAr !== [];
-        $snapshot = is_array($brief->request_context) ? $brief->request_context : [];
-        $this->hasSnapshot = $snapshot !== [];
-        $this->sheetTab = 'brief';
-        $this->diffGroups = [];
-        $this->applyLocalizedSections();
-        if ($this->status === CaseAgentBriefStatus::Pending->value) {
-            $this->pendingStartedAt ??= $brief->created_at?->timestamp ?? now()->timestamp;
-            $this->stepIndex = $this->stepForPending($brief);
-        } else {
-            $this->pendingStartedAt = null;
-            $this->stepIndex = 0;
-        }
-        $this->canGenerate = ! $this->caseClosed
-            && $hasRemaining
-            && $this->status !== CaseAgentBriefStatus::Pending->value;
-        $this->generateIdleLabel = $this->status === CaseAgentBriefStatus::Ready->value
-            ? 'Regenerate'
-            : ($this->status === CaseAgentBriefStatus::Failed->value ? 'Try again' : 'Start');
-        $this->generateBusyLabel = $this->status === CaseAgentBriefStatus::Ready->value
-            ? 'Regenerating…'
-            : 'Starting…';
-    }
-
-    private function applyLocalizedSections(): void
-    {
-        if ($this->briefLocale === 'ar' && $this->hasArabic) {
-            $this->sections = $this->sectionsAr;
-
-            return;
-        }
-
-        if ($this->hasEnglish) {
-            $this->briefLocale = 'en';
-            $this->sections = $this->sectionsEn;
-
-            return;
-        }
-
-        if ($this->hasArabic) {
-            $this->briefLocale = 'ar';
-            $this->sections = $this->sectionsAr;
-
-            return;
-        }
-
-        $this->briefLocale = 'en';
-        $this->sections = [];
-    }
-
-    private function stepForPending(CaseAgentBrief $brief): int
-    {
-        $last = count($this->pendingSteps) - 1;
-
-        if ($last < 1) {
-            return 0;
-        }
-
-        $startedAt = $this->pendingStartedAt
-            ?? $brief->created_at?->timestamp
-            ?? $brief->updated_at?->timestamp;
-
-        if ($startedAt === null) {
-            return 0;
-        }
-
-        $elapsed = max(0, now()->timestamp - $startedAt);
-
-        return min($last, intdiv($elapsed, self::PENDING_STEP_SECONDS));
-    }
-
-    /**
-     * @return list<array{id: string, when: string, safety: string, preview: string}>
-     */
-    private function historySummaries(): array
-    {
-        $items = [];
-
-        foreach (app(CaseAgentBriefRepository::class)->listArchivedForTherapist(
+        $this->applyView($this->sheetQuery()->view(
             $this->caseId,
             $this->therapistUserId(),
-        ) as $brief) {
-            $localized = app(CaseAgentBriefParser::class)->localizedFromStored($brief->brief_sections);
-            $cards = $localized['en'] !== [] ? $localized['en'] : $localized['ar'];
-            $preview = trim((string) ($cards[0]['body'] ?? $cards[0]['heading'] ?? 'Previous brief'));
+            $this->caseClosed,
+            $this->briefLocale,
+            $this->pendingStartedAt,
+            count($this->pendingSteps),
+            self::PENDING_STEP_SECONDS,
+        ));
+    }
 
-            $items[] = [
-                'id' => EncryptedId::encode((int) $brief->id),
-                'when' => $brief->created_at?->timezone((string) config('app.timezone'))->format('j M Y H:i') ?? '',
-                'safety' => (string) ($brief->safety_attention ?? 'none'),
-                'preview' => mb_strlen($preview) > 90 ? mb_substr($preview, 0, 87).'…' : $preview,
-            ];
-        }
-
-        return $items;
+    private function applyView(CaseAgentBriefSheetView $view): void
+    {
+        $this->status = $view->status;
+        $this->failedMessage = $view->failedMessage;
+        $this->canGenerate = $view->canGenerate;
+        $this->generateIdleLabel = $view->generateIdleLabel;
+        $this->generateBusyLabel = $view->generateBusyLabel;
+        $this->hasEnglish = $view->hasEnglish;
+        $this->hasArabic = $view->hasArabic;
+        $this->hasSnapshot = $view->hasSnapshot;
+        $this->briefLocale = $view->briefLocale;
+        $this->sections = $view->sections;
+        $this->sectionsEn = $view->sectionsEn;
+        $this->sectionsAr = $view->sectionsAr;
+        $this->pendingStartedAt = $view->pendingStartedAt;
+        $this->stepIndex = $view->stepIndex;
+        $this->sheetTab = 'brief';
+        $this->diffGroups = [];
     }
 
     private function historyItemIdAt(int $index): string
@@ -567,19 +439,8 @@ class CaseAgentBriefSheet extends Component
         $this->resetHistoryView();
     }
 
-    /**
-     * @param  list<array{heading: string, body: string}>  $cards
-     * @return list<array{heading: string, body: string, lines: list<string>}>
-     */
-    private function displayCards(array $cards): array
+    private function sheetQuery(): CaseAgentBriefSheetQuery
     {
-        $parser = app(CaseAgentBriefParser::class);
-
-        return array_map(static fn (array $card): array => [
-            'heading' => $card['heading'],
-            'body' => $card['body'],
-            'lines' => $parser->linesFromBody($card['body']),
-        ], $cards);
+        return app(CaseAgentBriefSheetQuery::class);
     }
-
 }

@@ -5,21 +5,24 @@ declare(strict_types=1);
 use App\Core\AgenticAi\Services\KnowledgeDocumentResolver;
 
 
+it('exposes Responses-native document tools', function (): void {
+    $tools = app(KnowledgeDocumentResolver::class)->tools();
+
+    expect($tools)->not->toBeEmpty()
+        ->and($tools[0])->toHaveKeys(['type', 'name', 'description', 'parameters'])
+        ->and($tools[0])->not->toHaveKey('function')
+        ->and($tools[0]['name'])->toStartWith('get_doc_');
+});
+
 it('loads mapped markdown and drops unknown tool names', function (): void {
     $documents = app(KnowledgeDocumentResolver::class)->resolve([
         [
-            'type' => 'function',
-            'function' => [
-                'name' => 'get_doc_07_red_flags_and_precautions_general',
-                'arguments' => ['reason' => 'safety'],
-            ],
+            'name' => 'get_doc_07_red_flags_and_precautions_general',
+            'arguments' => ['reason' => 'safety'],
         ],
         [
-            'type' => 'function',
-            'function' => [
-                'name' => 'get_doc_unknown_skip_me',
-                'arguments' => ['reason' => 'nope'],
-            ],
+            'name' => 'get_doc_unknown_skip_me',
+            'arguments' => ['reason' => 'nope'],
         ],
     ]);
 

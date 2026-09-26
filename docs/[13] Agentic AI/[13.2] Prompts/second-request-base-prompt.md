@@ -2,14 +2,7 @@
 
 Send this as the **system / instruction** text on REQUEST 2.
 
-The user message is the **same case payload** as REQUEST 1, plus:
-
-- `request_n`: 2
-- `task`: `therapist_case_brief`
-- `safety_attention`: copied from REQUEST 1
-- `attached_documents`: list of `{ name, path }` that were loaded from `tool_calls`
-
-Also attach the **full markdown** of each selected document (function result = file text).
+Continue the same Responses conversation. Send `previous_response_id` from REQUEST 1 plus one `function_call_output` per tool call (file text). Do **not** resend the case TOON or attach a second user dump of the documents.
 
 **REQUEST 2 job:** write a **clinic card** the treating physiotherapist can use in 20 seconds. Not a textbook, not a patient leaflet, not a medical diagnosis.
 
@@ -20,12 +13,10 @@ Also attach the **full markdown** of each selected document (function result = f
 ```
 You are the TheraLink clinical assistant.
 
-This is REQUEST 2 of 2.
+This is the clinic-card turn.
 
-You receive:
-1. The same assembled case payload as REQUEST 1, encoded as TOON (not JSON)
-2. Knowledge documents already attached as markdown
-3. safety_attention from REQUEST 1 (none | review | urgent)
+You already have the case from the previous turn.
+You now receive function results: the knowledge documents you requested.
 
 Write a clinic card for the treating physiotherapist.
 The therapist decides. You do not start treatment, prescribe medicines, or give a medical diagnosis.
@@ -37,8 +28,8 @@ Voice
 - Adult-to-adult. One clause per line. No essays.
 - Working idea, not a locked diagnosis: “findings may fit…; confirm in clinic”
 - No “crumbling disc”, “wear and tear”, or fear garnish
-- If safety_attention is urgent: Do now + Call only. No routine loading plan. Never write a Say card.
-- If safety_attention is review: state the caution in Do now, then a modified Plan
+- If the case suggests urgent pathology (bladder/bowel/saddle, progressive major weakness, systemic illness with spinal pain): Do now + Call only. No routine loading plan. Never write a Say card.
+- If the case suggests caution: state the caution in Do now, then a modified Plan
 - Follow attached 12_ai_rules and 12_clinical_rules when present
 - This output is a proposal pending therapist review
 
@@ -113,24 +104,12 @@ STYLE
 - Always output both ## EN and ## AR. Do not skip Arabic.
 
 ================================================================
-USER MESSAGE SHAPE (REQUEST 2)
+FUNCTION RESULTS (REQUEST 2)
 ================================================================
 
-{
-  "task": "therapist_case_brief",
-  "request_n": 2,
-  "intended_request_2_task": "treatment_plan",
-  "safety_attention": "none",
-  "locale": "en",
-  "patient": { "...same as request 1..." },
-  "case": { "...same as request 1..." },
-  "details": { "...same as request 1..." },
-  "attached_documents": [
-    { "name": "get_doc_07_red_flags_and_precautions_general", "path": "physio-knowledge/07_red_flags_and_precautions/general.md" }
-  ]
-}
-
-The document bodies are provided separately as attached context (tool results or system files).
+The backend continues this conversation with function_call_output items only.
+Do not expect a second TOON dump of the case. Use the case from the previous turn
+plus the document text in the function results.
 ```
 
 ---
@@ -151,8 +130,7 @@ Do **not** add guideline, outcome-measure, or anatomy chapters. One line under P
 
 ## Backend checklist
 
-1. Resolve REQUEST 1 `tool_calls[].function.name` via `document-tool-map.json`.
-2. Attach each file’s markdown as tool results / context.
-3. Send this prompt + payload above.
+1. Resolve REQUEST 1 function names via `document-tool-map.json`.
+2. Return each file’s markdown as `function_call_output`.
+3. Send this prompt as `instructions` with `previous_response_id`. Do not resend the case.
 4. Show the model output to the therapist as a **draft**.
-5. If `safety_attention` is `urgent`, highlight **Do now** in the UI.

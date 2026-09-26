@@ -389,7 +389,6 @@
         teleport
     >
         <div class="pcd-agent-brief__history-modal">
-            <p class="pcd-agent-brief__history-meta">Safety: {{ $historySafety !== '' ? $historySafety : 'none' }}</p>
             <div class="pcd-agent-brief__sections">
                 @forelse ($historySections as $section)
                     <article class="pcd-agent-brief__card">

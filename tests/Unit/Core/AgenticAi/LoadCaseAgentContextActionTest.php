@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\AgenticAi\Actions\LoadCaseAgentContextAction;
 use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
-use App\Core\AgenticAi\Exceptions\CaseAgentContextUnavailableException;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -299,7 +299,7 @@ it('rejects a case that does not belong to the acting therapist', function (): v
     $case = Injury::factory()->forPatient($patient)->create();
 
     loadCaseAgentContext((int) $patient->id, (int) $case->id, (int) $other->user_id);
-})->throws(CaseAgentContextUnavailableException::class);
+})->throws(CaseAgentBriefCannotGenerateException::class, 'The case brief could not load this case.');
 
 it('rejects a case that does not belong to the patient', function (): void {
     $therapist = makeTherapistProfile();
@@ -308,4 +308,4 @@ it('rejects a case that does not belong to the patient', function (): void {
     $case = Injury::factory()->forPatient($otherPatient)->create();
 
     loadCaseAgentContext((int) $patient->id, (int) $case->id, (int) $therapist->user_id);
-})->throws(CaseAgentContextUnavailableException::class);
+})->throws(CaseAgentBriefCannotGenerateException::class, 'The case brief could not load this case.');

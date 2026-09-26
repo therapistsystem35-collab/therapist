@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Core\AgenticAi\Services;
 
 use App\Core\AgenticAi\DTO\CaseAgentBriefResult;
-use App\Core\AgenticAi\DTO\OpenAiChatTrace;
+use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 
 final class CaseAgentBriefGenerator
 {
     public function __construct(
-        private readonly OpenAiChatClient $openAiChatClient,
+        private readonly OpenAiResponsesClient $openAiResponsesClient,
         private readonly KnowledgePromptReader $promptReader,
         private readonly KnowledgeDocumentResolver $documentResolver,
-        private readonly CaseAgentRequestOneParser $requestOneParser,
         private readonly CaseAgentBriefParser $briefParser,
         private readonly CaseAgentBriefDebugLogger $debugLogger,
         private readonly ToonPayloadEncoder $toonEncoder,
@@ -27,7 +26,7 @@ final class CaseAgentBriefGenerator
     {
         $this->debugLogger->event('generate.context', $this->contextSummary($context));
 
-        $trace = new OpenAiChatTrace(
+        $trace = new OpenAiRequestTrace(
             briefId: $briefId,
             injuryId: (int) ($context['case_id'] ?? 0),
             patientId: (int) ($context['patient_id'] ?? 0),
@@ -35,48 +34,48 @@ final class CaseAgentBriefGenerator
             label: 'request_1',
         );
 
-        $requestOne = $this->openAiChatClient->chat(
+        $requestOne = $this->openAiResponsesClient->respond(
             [
                 ['role' => 'system', 'content' => $this->promptReader->firstRequestPrompt()],
-                ['role' => 'user', 'content' => $this->encodeUserPayload($this->requestOnePayload($context))],
+                ['role' => 'user', 'content' => $this->toonEncoder->encode($this->requestOnePayload($context))],
             ],
             $this->documentResolver->tools(),
             'request_1',
             $trace,
         );
 
-        $parsed = $this->requestOneParser->parse($requestOne);
-        $documents = $this->documentResolver->resolve($parsed['tool_calls']);
+        $toolCalls = $this->briefParser->functionCallsFromResponse($requestOne);
+        $documents = $this->documentResolver->resolve($toolCalls);
 
         $this->debugLogger->event('request_1.parsed', [
-            'safety_attention' => $parsed['safety_attention'],
-            'tool_call_count' => count($parsed['tool_calls']),
+            'tool_call_count' => count($toolCalls),
         ]);
         $this->debugLogger->documents('documents.attached', $documents);
 
-        if ($documents === []) {
+        if ($toolCalls === [] || $documents === []) {
             throw new CaseAgentBriefCannotGenerateException;
         }
 
-        $requestTwo = $this->openAiChatClient->chat(
-            [
-                ['role' => 'system', 'content' => $this->promptReader->secondRequestPrompt()],
-                ['role' => 'user', 'content' => $this->encodeUserPayload($this->requestTwoPayload(
-                    $context,
-                    $parsed['safety_attention'],
-                    $documents,
-                ))],
-                ['role' => 'user', 'content' => $this->documentsMessage($documents)],
-            ],
+        $previousResponseId = trim((string) ($requestOne['id'] ?? ''));
+        $outputs = $this->functionOutputs($toolCalls, $documents);
+
+        if ($previousResponseId === '' || $outputs === []) {
+            throw new CaseAgentBriefCannotGenerateException;
+        }
+
+        $requestTwo = $this->openAiResponsesClient->respond(
+            $outputs,
             null,
             'request_2',
-            new OpenAiChatTrace(
+            new OpenAiRequestTrace(
                 briefId: $briefId,
                 injuryId: $trace->injuryId,
                 patientId: $trace->patientId,
                 therapistId: $actingTherapistId,
                 label: 'request_2',
             ),
+            $previousResponseId,
+            $this->promptReader->secondRequestPrompt(),
         );
 
         $markdown = $this->briefParser->markdownFromResponse($requestTwo);
@@ -89,12 +88,10 @@ final class CaseAgentBriefGenerator
         $this->debugLogger->event('generate.ready', [
             'section_count' => count($sections['en']) + count($sections['ar']),
             'markdown_chars' => strlen($markdown),
-            'safety_attention' => $parsed['safety_attention'],
         ]);
 
         return new CaseAgentBriefResult(
-            safetyAttention: $parsed['safety_attention'],
-            toolCalls: $parsed['tool_calls'],
+            toolCalls: $toolCalls,
             attachedDocumentNames: array_values(array_map(
                 static fn (array $document): string => $document['name'],
                 $documents,
@@ -106,6 +103,43 @@ final class CaseAgentBriefGenerator
     }
 
     /**
+     * @param  list<array{call_id?: string, name?: string, arguments?: array<string, mixed>}>  $toolCalls
+     * @param  list<array{name: string, path: string, content: string}>  $documents
+     * @return list<array{type: string, call_id: string, output: string}>
+     */
+    private function functionOutputs(array $toolCalls, array $documents): array
+    {
+        $byName = [];
+
+        foreach ($documents as $document) {
+            $byName[$document['name']] = $document['content'];
+        }
+
+        $outputs = [];
+
+        foreach ($toolCalls as $call) {
+            if (! is_array($call)) {
+                continue;
+            }
+
+            $callId = trim((string) ($call['call_id'] ?? ''));
+            $name = trim((string) ($call['name'] ?? ''));
+
+            if ($callId === '') {
+                continue;
+            }
+
+            $outputs[] = [
+                'type' => 'function_call_output',
+                'call_id' => $callId,
+                'output' => $byName[$name] ?? 'Document not available.',
+            ];
+        }
+
+        return $outputs;
+    }
+
+    /**
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
@@ -113,54 +147,11 @@ final class CaseAgentBriefGenerator
     {
         return [
             'task' => 'prepare_document_tools',
-            'request_n' => 1,
-            'intended_request_2_task' => 'treatment_plan',
             'locale' => 'en',
             ...$context,
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $context
-     * @param  list<array{name: string, path: string, content: string}>  $documents
-     * @return array<string, mixed>
-     */
-    private function requestTwoPayload(array $context, string $safetyAttention, array $documents): array
-    {
-        return [
-            'task' => 'therapist_case_brief',
-            'request_n' => 2,
-            'intended_request_2_task' => 'treatment_plan',
-            'safety_attention' => $safetyAttention,
-            'locale' => 'en',
-            'attached_documents' => array_map(
-                static fn (array $document): array => [
-                    'name' => $document['name'],
-                    'path' => $document['path'],
-                ],
-                $documents,
-            ),
-            ...$context,
-        ];
-    }
-
-    /**
-     * @param  list<array{name: string, path: string, content: string}>  $documents
-     */
-    private function documentsMessage(array $documents): string
-    {
-        $blocks = [];
-
-        foreach ($documents as $document) {
-            $blocks[] = '### '.$document['name']."\n\n".$document['content'];
-        }
-
-        return "Attached knowledge documents:\n\n".implode("\n\n", $blocks);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
     /**
      * @param  array<string, mixed>  $context
      * @return array<string, int|string>
@@ -180,10 +171,5 @@ final class CaseAgentBriefGenerator
             'assessment_count' => count($assessments),
             'health_profile' => implode(', ', array_keys($health)) ?: '-',
         ];
-    }
-
-    private function encodeUserPayload(array $payload): string
-    {
-        return $this->toonEncoder->encode($payload);
     }
 }

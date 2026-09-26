@@ -12,15 +12,13 @@ use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\AgenticAi\Services\CaseAgentBriefDebugLogger;
-use App\Domains\Injuries\Services\InjuryService;
+use App\Core\AgenticAi\Services\CaseAgentCaseAccess;
 use App\Domains\Injuries\Support\CaseMutationGuard;
-use App\Domains\Patients\Services\PatientService;
 
 final class QueueCaseAgentBriefAction
 {
     public function __construct(
-        private readonly PatientService $patientService,
-        private readonly InjuryService $injuryService,
+        private readonly CaseAgentCaseAccess $caseAccess,
         private readonly CaseAgentBriefRepository $briefRepository,
         private readonly CaseAgentBriefUsageRepository $usageRepository,
         private readonly CaseAgentBriefDebugLogger $debugLogger,
@@ -28,26 +26,13 @@ final class QueueCaseAgentBriefAction
 
     public function execute(LoadCaseAgentContextData $data): CaseAgentBrief
     {
-        $patient = $this->patientService->findForTherapist(
-            $data->patientId,
-            $data->actingTherapistId,
-        );
+        $owned = $this->caseAccess->find($data->patientId, $data->caseId, $data->actingTherapistId);
 
-        if ($patient === null) {
+        if ($owned === null) {
             throw new CaseAgentBriefCannotGenerateException;
         }
 
-        $case = $this->injuryService->findOwnedCaseForTherapist(
-            $data->caseId,
-            (int) $patient->user_id,
-            $data->actingTherapistId,
-        );
-
-        if ($case === null) {
-            throw new CaseAgentBriefCannotGenerateException;
-        }
-
-        if (CaseMutationGuard::isClosed($case)) {
+        if (CaseMutationGuard::isClosed($owned->case)) {
             throw new CaseAgentBriefCannotGenerateException('This case is closed.');
         }
 
@@ -78,15 +63,15 @@ final class QueueCaseAgentBriefAction
 
         if ($brief === null) {
             $brief = $this->briefRepository->createPending(
-                (int) $case->id,
-                (int) $patient->id,
+                (int) $owned->case->id,
+                (int) $owned->patient->id,
                 $data->actingTherapistId,
             );
         } elseif ($brief->status === CaseAgentBriefStatus::Ready) {
             $this->briefRepository->archive($brief);
             $brief = $this->briefRepository->createPending(
-                (int) $case->id,
-                (int) $patient->id,
+                (int) $owned->case->id,
+                (int) $owned->patient->id,
                 $data->actingTherapistId,
             );
         } else {

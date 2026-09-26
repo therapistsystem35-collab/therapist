@@ -6,9 +6,7 @@ namespace App\Core\AgenticAi\Actions;
 
 use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
-use App\Core\AgenticAi\Exceptions\CaseAgentBriefAlreadyReadyException;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
-use App\Core\AgenticAi\Exceptions\CaseAgentContextUnavailableException;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
 use App\Core\AgenticAi\Services\CaseAgentBriefDebugLogger;
 use App\Core\AgenticAi\Services\CaseAgentBriefGenerator;
@@ -35,7 +33,7 @@ final class GenerateCaseAgentBriefAction
         }
 
         if ($brief->status === CaseAgentBriefStatus::Ready) {
-            throw new CaseAgentBriefAlreadyReadyException;
+            return;
         }
 
         $this->debugLogger->event('generate.start', [
@@ -50,7 +48,6 @@ final class GenerateCaseAgentBriefAction
             $result = $this->generator->generate($context, (int) $brief->id, $data->actingTherapistId);
             $this->briefRepository->markReady(
                 $brief,
-                $result->safetyAttention,
                 $result->attachedDocumentNames,
                 $result->toolCalls,
                 $result->markdown,
@@ -63,33 +60,18 @@ final class GenerateCaseAgentBriefAction
                 'section_count' => count($result->sections['en'] ?? []) + count($result->sections['ar'] ?? []),
                 'document_count' => count($result->attachedDocumentNames),
             ]);
-        } catch (CaseAgentBriefAlreadyReadyException $exception) {
-            throw $exception;
         } catch (Throwable $exception) {
+            $message = $exception instanceof CaseAgentBriefCannotGenerateException
+                ? $exception->getMessage()
+                : 'The case brief could not be generated. Try again.';
+
             $this->debugLogger->event('generate.failed', [
                 'brief' => (int) $brief->id,
                 'case' => $data->caseId,
                 'exception' => $exception::class,
                 'message' => $exception->getMessage(),
             ]);
-            $this->briefRepository->markFailed($brief, $this->failedMessage($exception));
-
-            throw $exception instanceof CaseAgentBriefCannotGenerateException
-                ? $exception
-                : new CaseAgentBriefCannotGenerateException($this->failedMessage($exception));
+            $this->briefRepository->markFailed($brief, $message);
         }
-    }
-
-    private function failedMessage(Throwable $exception): string
-    {
-        if ($exception instanceof CaseAgentBriefCannotGenerateException) {
-            return $exception->getMessage();
-        }
-
-        if ($exception instanceof CaseAgentContextUnavailableException) {
-            return 'The case brief could not load this case.';
-        }
-
-        return 'The case brief could not be generated. Try again.';
     }
 }

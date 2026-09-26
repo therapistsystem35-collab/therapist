@@ -8,20 +8,84 @@ final class CaseAgentBriefParser
 {
     /**
      * @param  array<string, mixed>  $apiJson
+     * @return list<array{call_id: string, name: string, arguments: array<string, mixed>}>
+     */
+    public function functionCallsFromResponse(array $apiJson): array
+    {
+        $calls = [];
+        $output = is_array($apiJson['output'] ?? null) ? $apiJson['output'] : [];
+
+        foreach ($output as $item) {
+            if (! is_array($item) || ($item['type'] ?? '') !== 'function_call') {
+                continue;
+            }
+
+            $name = trim((string) ($item['name'] ?? ''));
+
+            if ($name === '') {
+                continue;
+            }
+
+            $arguments = $item['arguments'] ?? [];
+
+            if (is_string($arguments)) {
+                $decoded = json_decode($arguments, true);
+                $arguments = is_array($decoded) ? $decoded : ['reason' => $arguments];
+            }
+
+            if (! is_array($arguments)) {
+                $arguments = [];
+            }
+
+            $calls[] = [
+                'call_id' => (string) ($item['call_id'] ?? $item['id'] ?? ''),
+                'name' => $name,
+                'arguments' => $arguments,
+            ];
+        }
+
+        return $calls;
+    }
+
+    /**
+     * @param  array<string, mixed>  $apiJson
      */
     public function markdownFromResponse(array $apiJson): string
     {
-        $choices = $apiJson['choices'] ?? null;
+        $direct = trim((string) ($apiJson['output_text'] ?? ''));
 
-        if (! is_array($choices) || $choices === []) {
-            return '';
+        if ($direct !== '') {
+            return $direct;
         }
 
-        $first = $choices[0] ?? null;
-        $message = is_array($first) ? ($first['message'] ?? null) : null;
-        $content = is_array($message) ? ($message['content'] ?? '') : '';
+        $output = is_array($apiJson['output'] ?? null) ? $apiJson['output'] : [];
+        $content = '';
 
-        return trim((string) $content);
+        foreach ($output as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $type = (string) ($item['type'] ?? '');
+
+            if ($type === 'output_text') {
+                $content .= (string) ($item['text'] ?? '');
+
+                continue;
+            }
+
+            if ($type !== 'message') {
+                continue;
+            }
+
+            foreach (is_array($item['content'] ?? null) ? $item['content'] : [] as $part) {
+                if (is_array($part) && ($part['type'] ?? '') === 'output_text') {
+                    $content .= (string) ($part['text'] ?? '');
+                }
+            }
+        }
+
+        return trim($content);
     }
 
     /**

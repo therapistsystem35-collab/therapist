@@ -13,7 +13,6 @@ final readonly class CaseAgentBriefResult
      * @param  array<string, mixed>  $context
      */
     public function __construct(
-        public string $safetyAttention,
         public array $toolCalls,
         public array $attachedDocumentNames,
         public string $markdown,

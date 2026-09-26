@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core\AgenticAi\Repositories;
 
 use App\Core\AgenticAi\DTO\AiUsageFilterData;
-use App\Core\AgenticAi\DTO\OpenAiChatTrace;
+use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Support\AiUsageAdminCache;
@@ -22,7 +22,7 @@ class CaseAgentBriefRequestRepository
      * @param  array<string, mixed>|null  $response
      */
     public function record(
-        OpenAiChatTrace $trace,
+        OpenAiRequestTrace $trace,
         string $model,
         CaseAgentBriefRequestStatus $status,
         int $durationMs,
@@ -239,13 +239,40 @@ class CaseAgentBriefRequestRepository
             return null;
         }
 
-        $choice = is_array($response['choices'][0] ?? null) ? $response['choices'][0] : [];
-        $message = is_array($choice['message'] ?? null) ? $choice['message'] : [];
+        $output = is_array($response['output'] ?? null) ? $response['output'] : [];
+        $content = '';
+        $toolCalls = [];
+
+        foreach ($output as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            if (($item['type'] ?? '') === 'function_call') {
+                $toolCalls[] = [
+                    'call_id' => $item['call_id'] ?? null,
+                    'name' => $item['name'] ?? null,
+                ];
+
+                continue;
+            }
+
+            if (($item['type'] ?? '') !== 'message') {
+                continue;
+            }
+
+            foreach (is_array($item['content'] ?? null) ? $item['content'] : [] as $part) {
+                if (is_array($part) && ($part['type'] ?? '') === 'output_text') {
+                    $content .= (string) ($part['text'] ?? '');
+                }
+            }
+        }
 
         return [
-            'finish_reason' => $choice['finish_reason'] ?? null,
-            'content' => $message['content'] ?? null,
-            'tool_calls' => $message['tool_calls'] ?? [],
+            'id' => $response['id'] ?? null,
+            'status' => $response['status'] ?? null,
+            'content' => $content !== '' ? $content : null,
+            'tool_calls' => $toolCalls,
             'usage' => is_array($response['usage'] ?? null) ? $response['usage'] : [],
             'error' => $response['error'] ?? null,
         ];

@@ -18,122 +18,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-function caseAgentBriefHttpFakes(): void
-{
-    config()->set('services.openai.key', 'test-openai-key');
-    config()->set('services.openai.base_url', 'https://api.openai.com/v1');
-    config()->set('services.openai.model', 'gpt-5.4-mini');
-
-    Http::fake([
-        'https://api.openai.com/v1/responses' => Http::sequence()
-            ->push([
-                'choices' => [[
-                    'message' => [
-                        'content' => json_encode([
-                            'request_n' => 1,
-                            'safety_attention' => 'none',
-                            'tool_calls' => [
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_07_red_flags_and_precautions_general',
-                                        'arguments' => ['reason' => 'safety'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_12_ai_rules',
-                                        'arguments' => ['reason' => 'scope'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_12_clinical_rules',
-                                        'arguments' => ['reason' => 'gates'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_10_assessment_reasoning',
-                                        'arguments' => ['reason' => 'findings'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_unknown_skip_me',
-                                        'arguments' => ['reason' => 'nope'],
-                                    ],
-                                ],
-                            ],
-                        ], JSON_THROW_ON_ERROR),
-                    ],
-                ]],
-                'usage' => [
-                    'prompt_tokens' => 111,
-                    'completion_tokens' => 22,
-                    'total_tokens' => 133,
-                ],
-            ])
-            ->push([
-                'choices' => [[
-                    'message' => [
-                        'content' => <<<'MD'
-# Case brief
-
-## EN
-### Do now
-- Safety: routine. No red-flag screen on file.
-- Limiter: load tolerance after walking.
-
-### Picture
-- Persistent overload picture around the knee.
-
-### Plan
-- Keep: walking, shorten hills.
-
-### Say
-Sore is OK. Sharp is not.
-
-### Gaps
-- No formal red-flag screen recorded.
-
-### Call
-Proposal only. Confidence: moderate.
-
-## AR
-### افعل الآن
-- الأمان: روتيني.
-
-### الصورة
-- صورة حمل زائد حول الركبة.
-
-### الخطة
-- أبقِ المشي.
-
-### قل للمريض
-الوجع مقبول. الألم الحاد لا.
-
-### النواقص
-- لا يوجد فحص أعلام حمراء مسجّل.
-
-### القرار
-اقتراح فقط. الثقة: متوسطة.
-MD,
-                    ],
-                ]],
-                'usage' => [
-                    'prompt_tokens' => 444,
-                    'completion_tokens' => 55,
-                    'total_tokens' => 499,
-                ],
-            ]),
-    ]);
-}
-
 function caseAgentBriefData(int $patientId, int $caseId, int $therapistUserId): LoadCaseAgentContextData
 {
     return new LoadCaseAgentContextData(
@@ -163,7 +47,6 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
 
     expect($brief)->not->toBeNull()
         ->and($brief->status)->toBe(CaseAgentBriefStatus::Ready)
-        ->and($brief->safety_attention)->toBe('none')
         ->and($brief->attached_document_names)->toContain('get_doc_07_red_flags_and_precautions_general')
         ->and($brief->attached_document_names)->not->toContain('get_doc_unknown_skip_me')
         ->and($brief->brief_sections['en'][0]['heading'])->toBe('Do now')
@@ -192,13 +75,23 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
         ->and($rows[1]->total_tokens)->toBe(499);
 
     $bodies = Http::recorded();
+    $first = $bodies[0][0]->data();
+    $second = $bodies[1][0]->data();
+    $secondInput = json_encode($second['input'] ?? []);
 
     expect($bodies)->toHaveCount(2)
-        ->and($bodies[1][0]->data()['input'][1]['content'] ?? '')->toContain('attached_documents')
-        ->and($bodies[1][0]->data()['input'][1]['content'] ?? '')->toContain('task: therapist_case_brief')
-        ->and($bodies[1][0]->data()['input'][1]['content'] ?? '')->not->toContain('"task":')
-        ->and($bodies[1][0]->data()['input'][2]['content'] ?? '')->toContain('get_doc_07_red_flags_and_precautions_general')
-        ->and($bodies[0][0]->data()['store'] ?? false)->toBeTrue()
+        ->and($first['store'] ?? false)->toBeTrue()
+        ->and($first['tools'][0]['name'] ?? null)->toStartWith('get_doc_')
+        ->and($first['tools'][0] ?? [])->not->toHaveKey('function')
+        ->and($first['input'][1]['content'] ?? '')->toContain('task: prepare_document_tools')
+        ->and($first['input'][1]['content'] ?? '')->not->toContain('request_n')
+        ->and($first['input'][1]['content'] ?? '')->not->toContain('"task":')
+        ->and($second['previous_response_id'] ?? null)->toBe('resp_request_1')
+        ->and($second['store'] ?? false)->toBeTrue()
+        ->and($second['input'][0]['type'] ?? null)->toBe('function_call_output')
+        ->and($second['input'][0]['call_id'] ?? null)->toBe('call_07')
+        ->and($secondInput)->not->toContain('task: therapist_case_brief')
+        ->and($secondInput)->not->toContain('attached_documents')
         ->and($bodies[1][0]->url())->toEndWith('/responses');
 });
 
@@ -214,7 +107,6 @@ it('regenerates a ready brief and counts one request', function (): void {
         'patient_id' => $patient->id,
         'therapist_id' => $therapist->user_id,
         'status' => CaseAgentBriefStatus::Ready,
-        'safety_attention' => 'none',
         'attached_document_names' => ['get_doc_07_red_flags_and_precautions_general'],
         'request1_tool_calls' => [],
         'brief_markdown' => '## Do now\nKept',

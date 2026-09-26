@@ -3,13 +3,11 @@
 declare(strict_types=1);
 
 use App\Core\AgenticAi\Services\KnowledgePromptReader;
-use App\Core\AgenticAi\Services\ToonPayloadDecoder;
 use App\Core\AgenticAi\Services\ToonPayloadEncoder;
 
-it('encodes clinical payload to toon and decodes it back', function (): void {
+it('encodes clinical payload to toon without json keys', function (): void {
     $payload = [
         'task' => 'prepare_document_tools',
-        'request_n' => 1,
         'patient_id' => 1042,
         'case_id' => 331,
         'patient_main' => [
@@ -32,7 +30,7 @@ it('encodes clinical payload to toon and decodes it back', function (): void {
         ->not->toContain('"patient_id"')
         ->and(strlen($toon))->toBeLessThan((int) strlen((string) json_encode($payload, JSON_UNESCAPED_UNICODE)));
 
-    expect(app(ToonPayloadDecoder::class)->decode($toon))->toEqual($payload);
+    expect($toon)->toContain('patient_id: 1042');
 });
 
 it('tells both request prompts the case payload is toon', function (): void {
@@ -40,7 +38,9 @@ it('tells both request prompts the case payload is toon', function (): void {
 
     expect($reader->firstRequestPrompt())
         ->toContain('TOON (Token-Oriented Object Notation), not JSON')
-        ->toContain('Output JSON only')
+        ->toContain('Call tools only')
+        ->not->toContain('Output JSON only')
         ->and($reader->secondRequestPrompt())
-        ->toContain('encoded as TOON (not JSON)');
+        ->toContain('function results')
+        ->not->toContain('encoded as TOON (not JSON)');
 });

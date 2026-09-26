@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Core\AgenticAi\Actions;
 
 use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
-use App\Core\AgenticAi\Exceptions\CaseAgentContextUnavailableException;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
+use App\Core\AgenticAi\Services\CaseAgentCaseAccess;
 use App\Core\AgenticAi\Services\CaseAgentContextAssembler;
-use App\Domains\Injuries\Services\InjuryService;
-use App\Domains\Patients\Services\PatientService;
 
 final class LoadCaseAgentContextAction
 {
     public function __construct(
-        private readonly PatientService $patientService,
-        private readonly InjuryService $injuryService,
+        private readonly CaseAgentCaseAccess $caseAccess,
         private readonly CaseAgentContextAssembler $assembler,
     ) {}
 
@@ -27,25 +25,12 @@ final class LoadCaseAgentContextAction
      */
     public function execute(LoadCaseAgentContextData $data): array
     {
-        $patient = $this->patientService->findForTherapist(
-            $data->patientId,
-            $data->actingTherapistId,
-        );
+        $owned = $this->caseAccess->find($data->patientId, $data->caseId, $data->actingTherapistId);
 
-        if ($patient === null) {
-            throw new CaseAgentContextUnavailableException;
+        if ($owned === null) {
+            throw new CaseAgentBriefCannotGenerateException('The case brief could not load this case.');
         }
 
-        $case = $this->injuryService->findOwnedCaseForTherapist(
-            $data->caseId,
-            (int) $patient->user_id,
-            $data->actingTherapistId,
-        );
-
-        if ($case === null) {
-            throw new CaseAgentContextUnavailableException;
-        }
-
-        return $this->assembler->assemble($patient, $case);
+        return $this->assembler->assemble($owned->patient, $owned->case);
     }
 }

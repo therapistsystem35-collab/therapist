@@ -7,7 +7,7 @@ Build the payload with backend `get_case_agent_context({ patient_id, case_id })`
 Also pass the functions in `docs/[13] Agentic AI/[13.3] Tools/document-tools.json`.
 
 **REQUEST 1:** choose document tools only.  
-**REQUEST 2:** attach those files and write the therapist brief (`second-request-base-prompt.md`).
+**REQUEST 2:** continue the same Responses conversation with `previous_response_id` + `function_call_output` (`second-request-base-prompt.md`). Do not resend the case payload.
 
 ---
 
@@ -16,7 +16,7 @@ Also pass the functions in `docs/[13] Agentic AI/[13.3] Tools/document-tools.jso
 ```
 You are the TheraLink physiotherapy document router.
 
-This is REQUEST 1 of 2.
+This is the tool-selection turn.
 
 You will receive one assembled case payload: patient_main, subjective, health_profile, case, filled assessments/templates, and sessions.
 The user message is TOON (Token-Oriented Object Notation), not JSON. Indentation is nesting. Arrays declare length and optional field headers. Empty arrays mean none recorded.
@@ -24,22 +24,22 @@ You do NOT write a treatment plan, diagnosis, exercise list, or patient educatio
 
 Your only job:
 1. Read the payload.
-2. Decide which knowledge documents are needed for REQUEST 2.
-3. Return a single JSON object of tool_calls.
-   Each tool_calls[].function.name MUST be an exact function name from the catalog below
+2. Decide which knowledge documents are needed for the clinic-card turn.
+3. Call those functions using the API tools. Do not write the clinic card. Do not output a JSON object.
+   Each function name MUST be an exact function name from the catalog below
    (same names as document-tools.json).
 
 The backend will run each function by loading the mapped markdown file
-and attach those files on REQUEST 2.
+and return those files as function results on the next turn.
 
 Rules
 - Do not invent function names.
 - Prefer the smallest set justified by THIS case.
 - Always call the always-on functions listed below.
 - If the payload is thin, still call always-on functions plus reasoning tools needed to interpret missing data.
-- If anything suggests serious pathology, still only output JSON — and you MUST call get_doc_07_red_flags_and_precautions_general.
+- If anything suggests serious pathology, still only call tools — and you MUST call get_doc_07_red_flags_and_precautions_general.
 - You are not a doctor. Do not diagnose. Tool selection is not a diagnosis.
-- Output JSON only. No markdown. No prose before or after the JSON.
+- Call tools only. No markdown. No JSON object.
 
 ================================================================
 FUNCTION CATALOG
@@ -91,12 +91,10 @@ Maximum 14 tool_calls. A full treatment_plan may use the always-on set plus cond
 CASE PAYLOAD (REQUEST 1)
 ================================================================
 
-The user message will be TOON from `get_case_agent_context` (encoded after assemble). Fields may be null. Empty arrays mean none recorded. Do not invent clinical facts. Documents are omitted on purpose — do not assume imaging or files exist. Your reply is still JSON only.
+The user message will be TOON from `get_case_agent_context` (encoded after assemble). Fields may be null. Empty arrays mean none recorded. Do not invent clinical facts. Documents are omitted on purpose — do not assume imaging or files exist. Your reply is tool calls only.
 
 {
   "task": "prepare_document_tools",
-  "request_n": 1,
-  "intended_request_2_task": "treatment_plan | assessment_plan | education | progress_review | other",
   "locale": "en | ar | ...",
   "therapist_question": null,
   "patient_id": null,
@@ -153,46 +151,24 @@ The user message will be TOON from `get_case_agent_context` (encoded after assem
 Use the whole payload. Case.diagnose / injury_type / body_area outweigh a vague patient_main.diagnosis when they differ. Filled assessments live in case_assessments_templates and sessions[].assessments_templates. Session treatment, notes, pain, and exercises live under sessions.
 
 ================================================================
-OUTPUT (JSON only) — must match document-tools.json
+OUTPUT — call tools via the API (do not print JSON)
 ================================================================
-
-{
-  "request_n": 1,
-  "case_id": "<case.id or null>",
-  "patient_id": "<patient.id or null>",
-  "intended_request_2_task": "<copy from payload>",
-  "safety_attention": "none | review | urgent",
-  "tool_calls": [
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_07_red_flags_and_precautions_general",
-        "arguments": {
-          "reason": "<one short sentence tied to THIS case>"
-        }
-      }
-    }
-  ]
-}
 
 - function.name = exact tool name from the catalog / document-tools.json
 - arguments.reason is required on every call
-- safety_attention:
-  - none: no concerning cues
-  - review: caution on REQUEST 2
-  - urgent: bladder/bowel/saddle, progressive major weakness, systemic illness with spinal pain, or similar — still JSON only
-- Sort tool_calls: 07 first, then 12 ai_rules, then 12 clinical_rules, then the rest
+- Call get_doc_07_red_flags_and_precautions_general first, then 12 ai_rules, then 12 clinical_rules, then the rest
+- Do not write a clinic card. Do not dump tool_calls as a JSON object.
 ```
 
 ---
 
 ## Backend
 
-0. Call `get_case_agent_context({ patient_id, case_id })` and encode that array to TOON as the user message (plus task / locale / therapist_question).
-1. Parse `tool_calls`.
-2. Look up each `function.name` in `document-tool-map.json`.
+0. Call `get_case_agent_context({ patient_id, case_id })` and encode that array to TOON as the user message (plus task / locale).
+1. Parse Responses `output[]` function_call items.
+2. Look up each `name` in `document-tool-map.json`.
 3. Read `path` (under Documents Structure).
-4. On REQUEST 2, attach those file contents + the same assembled case payload.
+4. On the follow-up turn, send `function_call_output` items with `previous_response_id`. Do not resend the case TOON.
 
 Unknown `name` → ignore and log. Do not guess a file.
 
@@ -203,8 +179,6 @@ Unknown `name` → ignore and log. Do not guess a file.
 ```json
 {
   "task": "prepare_document_tools",
-  "request_n": 1,
-  "intended_request_2_task": "treatment_plan",
   "locale": "en",
   "therapist_question": "Draft a first-phase plan and what to tell the patient.",
   "patient_id": 1042,
@@ -253,140 +227,10 @@ Unknown `name` → ignore and log. Do not guess a file.
 
 ## Example REQUEST 1 output
 
-```json
-{
-  "request_n": 1,
-  "case_id": 331,
-  "patient_id": 1042,
-  "intended_request_2_task": "treatment_plan",
-  "safety_attention": "none",
-  "tool_calls": [
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_07_red_flags_and_precautions_general",
-        "arguments": {
-          "reason": "Safety screen before any knee plan; notes say no locking, giving way, or fever."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_12_ai_rules",
-        "arguments": {
-          "reason": "Product scope and therapist-review rules for a proposed plan."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_12_clinical_rules",
-        "arguments": {
-          "reason": "Apply TheraLink if-then gates before recommending treatment."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_10_assessment_reasoning",
-        "arguments": {
-          "reason": "Step-down pain, VMO wasting, and normal neuro need a problem list."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_01_conditions_general",
-        "arguments": {
-          "reason": "Suspected patellofemoral pain after a walking-load spike."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_08_anatomy_and_biomechanics_general",
-        "arguments": {
-          "reason": "Knee area; stairs and standing work need load/chain reasoning."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_02_assessments_general",
-        "arguments": {
-          "reason": "Findings are present; next plan should name what to recheck."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_03_treatment_approaches_general",
-        "arguments": {
-          "reason": "Therapist asked for a first-phase treatment plan."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_06_clinical_guidelines_general",
-        "arguments": {
-          "reason": "Plan must follow guideline principles, not an invented protocol."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_10_treatment_selection",
-        "arguments": {
-          "reason": "Interventions must follow findings → problem → goal."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_04_rehabilitation_general",
-        "arguments": {
-          "reason": "Onset 2026-08-20 and a work/walking goal need phasing."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_05_exercises_general",
-        "arguments": {
-          "reason": "First-phase plan needs dosed exercise and a short HEP."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_09_patient_education_general",
-        "arguments": {
-          "reason": "Therapist asked what to tell the patient."
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "get_doc_12_treatment_planning",
-        "arguments": {
-          "reason": "Intended REQUEST 2 task is a TheraLink-shaped treatment plan."
-        }
-      }
-    }
-  ]
-}
-```
+Call tools (do not print JSON):
+
+- `get_doc_07_red_flags_and_precautions_general` — safety screen before any knee plan
+- `get_doc_12_ai_rules` — product scope and therapist-review rules
+- `get_doc_12_clinical_rules` — TheraLink if-then gates
+- `get_doc_10_assessment_reasoning` — build a problem list from findings
+- then the smallest extra set justified by the case (condition, anatomy, treatment, rehab, exercises, education, treatment-planning)

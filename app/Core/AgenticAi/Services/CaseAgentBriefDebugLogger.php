@@ -76,16 +76,20 @@ final class CaseAgentBriefDebugLogger
     }
 
     /**
-     * @param  list<array{role: string, content: string}>  $messages
+     * @param  list<array<string, mixed>>  $input
      * @param  list<array<string, mixed>>|null  $tools
      */
-    public function openaiRequest(string $label, string $model, array $messages, ?array $tools): void
+    public function openaiRequest(string $label, string $model, array $input, ?array $tools): void
     {
         $previews = [];
 
-        foreach ($messages as $index => $message) {
-            $role = (string) ($message['role'] ?? 'unknown');
-            $content = (string) ($message['content'] ?? '');
+        foreach ($input as $index => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $role = (string) ($item['role'] ?? $item['type'] ?? 'input');
+            $content = (string) ($item['content'] ?? $item['output'] ?? $item['name'] ?? '');
             $previews[] = sprintf(
                 '[%d] %s (%d chars)',
                 $index + 1,
@@ -97,7 +101,7 @@ final class CaseAgentBriefDebugLogger
 
         $this->event('openai.request.'.$label, [
             'model' => $model,
-            'message_count' => count($messages),
+            'input_count' => count($input),
             'tool_count' => $tools === null ? 0 : count($tools),
         ], implode("\n\n", $previews));
     }

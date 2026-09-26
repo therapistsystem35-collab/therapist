@@ -84,6 +84,7 @@ pest()->extend(Tests\Browser\PestBrowserTestCase::class)
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
+require_once __DIR__.'/Unit/Core/AgenticAi/Support/case-agent-brief-http.php';
 
 /*
 |--------------------------------------------------------------------------

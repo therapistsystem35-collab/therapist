@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Core\AgenticAi\DTO\AiUsageFilterData;
+use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Services\AiUsageAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
@@ -71,6 +72,7 @@ final class AiUsage extends Page
     public function mount(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+        $this->authorize('viewAny', CaseAgentBriefRequest::class);
 
         $this->loadDashboard();
     }

@@ -9,6 +9,11 @@ use App\Domains\Users\Models\User;
 
 class CaseAgentBriefRequestPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function view(User $user, CaseAgentBriefRequest $request): bool
     {
         return $this->owns($user, $request);

@@ -204,13 +204,7 @@ final class KnowledgeDocumentResolver
      */
     private function functionName(array $call): ?string
     {
-        $function = $call['function'] ?? null;
-
-        if (! is_array($function)) {
-            return null;
-        }
-
-        $name = trim((string) ($function['name'] ?? ''));
+        $name = trim((string) ($call['name'] ?? ''));
 
         return $name !== '' ? $name : null;
     }

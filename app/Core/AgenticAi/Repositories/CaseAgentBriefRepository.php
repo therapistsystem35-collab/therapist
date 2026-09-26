@@ -91,7 +91,6 @@ class CaseAgentBriefRepository
      */
     public function markReady(
         CaseAgentBrief $brief,
-        string $safetyAttention,
         array $attachedDocumentNames,
         array $toolCalls,
         string $markdown,
@@ -100,7 +99,6 @@ class CaseAgentBriefRepository
     ): CaseAgentBrief {
         $brief->update([
             'status' => CaseAgentBriefStatus::Ready,
-            'safety_attention' => $safetyAttention,
             'attached_document_names' => $attachedDocumentNames,
             'request1_tool_calls' => $toolCalls,
             'brief_markdown' => $markdown,

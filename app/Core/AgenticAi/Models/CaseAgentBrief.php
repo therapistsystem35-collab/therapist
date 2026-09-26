@@ -19,7 +19,6 @@ class CaseAgentBrief extends Model
         'patient_id',
         'therapist_id',
         'status',
-        'safety_attention',
         'attached_document_names',
         'request1_tool_calls',
         'brief_markdown',

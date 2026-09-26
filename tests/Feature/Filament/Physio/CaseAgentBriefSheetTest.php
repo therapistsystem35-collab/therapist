@@ -14,64 +14,7 @@ use App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
-
-function fakeCaseAgentBriefCompletions(): void
-{
-    config()->set('services.openai.key', 'test-openai-key');
-    config()->set('services.openai.base_url', 'https://api.openai.com/v1');
-
-    Http::fake([
-        'https://api.openai.com/v1/responses' => Http::sequence()
-            ->push([
-                'choices' => [[
-                    'message' => [
-                        'content' => json_encode([
-                            'safety_attention' => 'none',
-                            'tool_calls' => [
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_07_red_flags_and_precautions_general',
-                                        'arguments' => ['reason' => 'safety'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_12_ai_rules',
-                                        'arguments' => ['reason' => 'scope'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_12_clinical_rules',
-                                        'arguments' => ['reason' => 'gates'],
-                                    ],
-                                ],
-                                [
-                                    'type' => 'function',
-                                    'function' => [
-                                        'name' => 'get_doc_10_assessment_reasoning',
-                                        'arguments' => ['reason' => 'findings'],
-                                    ],
-                                ],
-                            ],
-                        ], JSON_THROW_ON_ERROR),
-                    ],
-                ]],
-            ])
-            ->push([
-                'choices' => [[
-                    'message' => [
-                        'content' => "## EN\n### Do now\nTreat as routine.\n\n### Picture\nKnee pain after walking.\n\n### Say\n- This is a load-sensitive knee, not a dangerous one.\n\n## AR\n### افعل الآن\nعلاج روتيني.\n### قل للمريض\n- هذه ركبة حساسة للحمل وليست خطرة.\n",
-                    ],
-                ]],
-            ]),
-    ]);
-}
 
 it('renders the case brief header button on case detail', function (): void {
     $user = User::factory()->therapist()->create();
@@ -328,7 +271,6 @@ it('opens a previous brief and discards it without changing the request count', 
         'patient_id' => $patient->id,
         'therapist_id' => $user->id,
         'status' => CaseAgentBriefStatus::Archived,
-        'safety_attention' => 'none',
         'brief_markdown' => '## EN\n### Do now\nOld plan.',
         'brief_sections' => [
             'en' => [['heading' => 'Do now', 'body' => 'Old plan.']],
@@ -342,7 +284,6 @@ it('opens a previous brief and discards it without changing the request count', 
         'patient_id' => $patient->id,
         'therapist_id' => $user->id,
         'status' => CaseAgentBriefStatus::Ready,
-        'safety_attention' => 'none',
         'brief_markdown' => '## EN\n### Do now\nNew plan.',
         'brief_sections' => [
             'en' => [['heading' => 'Do now', 'body' => 'New plan.']],
