@@ -53,7 +53,81 @@ it('opens a grid field template on the EditTemplate questions canvas', function 
         ->assertSee('Range of Motion');
 
     expect($component->get('newTemplate_fields.0.type'))->toBe('grid')
-        ->and($component->get('newTemplate_fields.0.label'))->toBe('Range of Motion');
+        ->and($component->get('newTemplate_fields.0.label'))->toBe('Range of Motion')
+        ->and($component->get('newTemplate_fields.0.grid_rows.0.label'))->toBe('Neck')
+        ->and($component->get('newTemplate_fields.0.grid_columns.1.label'))->toBe('Right');
+
+    $component
+        ->assertSee('Neck')
+        ->assertSee('Shoulder')
+        ->assertSee('Left')
+        ->assertSee('Right');
+});
+
+it('shows flat and choice-shaped select options on the EditTemplate questions canvas', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Seeded option shapes',
+        'desc' => 'System template with alternate option_json',
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Home exercise compliance',
+        'field_key' => 'compliance',
+        'type' => 'select',
+        'required' => false,
+        'option_json' => ['Daily', 'Rarely', 'None'],
+        'order_indx' => 1,
+    ]);
+
+    TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Affected side',
+        'field_key' => 'side',
+        'type' => 'select',
+        'required' => false,
+        'option_json' => ['choices' => [
+            ['text' => 'Left', 'value' => 'left'],
+            ['text' => 'Right', 'value' => 'right'],
+        ]],
+        'order_indx' => 2,
+    ]);
+
+    TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Worst pain level',
+        'field_key' => 'pain_level',
+        'type' => 'scale',
+        'required' => false,
+        'option_json' => ['min' => 0, 'max' => 10, 'step' => 1],
+        'order_indx' => 3,
+    ]);
+
+    $component = Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
+        ->assertSuccessful()
+        ->assertSee('Home exercise compliance')
+        ->assertSee('Daily')
+        ->assertSee('Rarely')
+        ->assertSee('Affected side')
+        ->assertSee('Left')
+        ->assertSee('Right')
+        ->assertSee('Worst pain level');
+
+    expect($component->get('newTemplate_fields.0.options'))->toBe(['Daily', 'Rarely', 'None'])
+        ->and($component->get('newTemplate_fields.1.options'))->toBe(['Left', 'Right'])
+        ->and($component->get('newTemplate_fields.2.scale_min'))->toBe(0)
+        ->and($component->get('newTemplate_fields.2.scale_max'))->toBe(10);
 });
 
 it('opens shared system templates on EditTemplate without mutate chrome', function (): void {

@@ -401,20 +401,24 @@
                                     @unless ($isSection)
                                         <div class="tpl-forms-q__type">
                                             <label class="sr-only" for="field-type-{{ $index }}">Question type</label>
-                                            <select
-                                                id="field-type-{{ $index }}"
-                                                wire:model.live="newTemplate_fields.{{ $index }}.type"
-                                                @disabled($locked)
-                                                class="tpl-forms-q__type-select @error('newTemplate_fields.'.$index.'.type') is-invalid @enderror"
-                                            >
-                                                @foreach (TemplateFieldType::creatable() as $optionType)
-                                                    @continue($optionType === TemplateFieldType::Section)
-                                                    <option value="{{ $optionType->value }}">{{ $optionType->builderMenuLabel() }}</option>
-                                                @endforeach
-                                            </select>
-                                            @error('newTemplate_fields.'.$index.'.type')
-                                                <p class="builder-field-error">{{ $message }}</p>
-                                            @enderror
+                                            @if ($fieldType === TemplateFieldType::Grid)
+                                                <span class="tpl-forms-q__type-static">{{ $fieldType->builderMenuLabel() }}</span>
+                                            @else
+                                                <select
+                                                    id="field-type-{{ $index }}"
+                                                    wire:model.live="newTemplate_fields.{{ $index }}.type"
+                                                    @disabled($locked)
+                                                    class="tpl-forms-q__type-select @error('newTemplate_fields.'.$index.'.type') is-invalid @enderror"
+                                                >
+                                                    @foreach (TemplateFieldType::creatable() as $optionType)
+                                                        @continue($optionType === TemplateFieldType::Section)
+                                                        <option value="{{ $optionType->value }}">{{ $optionType->builderMenuLabel() }}</option>
+                                                    @endforeach
+                                                </select>
+                                                @error('newTemplate_fields.'.$index.'.type')
+                                                    <p class="builder-field-error">{{ $message }}</p>
+                                                @enderror
+                                            @endif
                                         </div>
                                     @endunless
                                 </div>
@@ -565,6 +569,46 @@
                                         </div>
                                     @elseif ($fieldType === TemplateFieldType::Number)
                                         <div class="tpl-forms-patient-control tpl-forms-underline" aria-hidden="true"></div>
+                                    @elseif ($fieldType === TemplateFieldType::Grid)
+                                        @php
+                                            $gridRows = is_array($field['grid_rows'] ?? null) ? $field['grid_rows'] : [];
+                                            $gridColumns = is_array($field['grid_columns'] ?? null) ? $field['grid_columns'] : [];
+                                            $gridInput = is_array($field['grid_input'] ?? null) ? $field['grid_input'] : [];
+                                            $gridSuffix = isset($gridInput['suffix']) ? (string) $gridInput['suffix'] : '';
+                                            $gridMin = $gridInput['min'] ?? 0;
+                                            $gridMax = $gridInput['max'] ?? 100;
+                                        @endphp
+                                        <div class="tpl-forms-grid tpl-fillout-grid-wrap">
+                                            <table class="tpl-fillout-grid-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th></th>
+                                                        @foreach ($gridColumns as $column)
+                                                            <th>{{ $column['label'] ?? '' }}</th>
+                                                        @endforeach
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($gridRows as $gridRow)
+                                                        <tr>
+                                                            <td>{{ $gridRow['label'] ?? '' }}</td>
+                                                            @foreach ($gridColumns as $column)
+                                                                <td data-label="{{ $column['label'] ?? '' }}">
+                                                                    <input
+                                                                        type="number"
+                                                                        class="tpl-fillout-grid-input"
+                                                                        min="{{ $gridMin }}"
+                                                                        max="{{ $gridMax }}"
+                                                                        placeholder="{{ $gridSuffix }}"
+                                                                        disabled
+                                                                    >
+                                                                </td>
+                                                            @endforeach
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     @else
                                         <div class="tpl-forms-patient-control tpl-forms-underline" aria-hidden="true"></div>
                                     @endif

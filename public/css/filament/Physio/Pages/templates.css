@@ -2650,7 +2650,8 @@ html.tpl-forms-is-sorting body {
     background: #ffffff;
 }
 
-.tpl-forms-q__type-select {
+.tpl-forms-q__type-select,
+.tpl-forms-q__type-static {
     width: 100%;
     border: 1px solid var(--tpl-builder-border, #d0d9e4);
     border-radius: 0.375rem;
@@ -2658,6 +2659,18 @@ html.tpl-forms-is-sorting body {
     font-size: 0.875rem;
     padding: 0.5rem 0.6rem;
     color: var(--tpl-builder-text, #0f172a);
+}
+
+.tpl-forms-q__type-static {
+    display: block;
+    box-sizing: border-box;
+    font-weight: 600;
+    color: var(--tpl-builder-muted, #64748b);
+}
+
+.tpl-forms-grid {
+    margin-top: 0.35rem;
+    overflow-x: auto;
 }
 
 .tpl-forms-q__patient-title {

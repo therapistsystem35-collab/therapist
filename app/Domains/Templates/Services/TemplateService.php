@@ -356,7 +356,7 @@ class TemplateService
     }
 
     /**
-     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     * @return array{id: int|null, uid: string, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int, grid_rows: list<array{key: string, label: string}>, grid_columns: list<array{key: string, label: string}>, grid_input: array{type: string, min: int, max: int, suffix: string|null}}
      */
     public function emptyBuilderFieldRow(): array
     {
@@ -370,32 +370,41 @@ class TemplateService
             'scale_min' => 0,
             'scale_max' => 10,
             'scale_step' => 1,
+            'grid_rows' => [],
+            'grid_columns' => [],
+            'grid_input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
         ];
     }
 
     /**
-     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     * @return array{id: int|null, uid: string, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int, grid_rows: list<array{key: string, label: string}>, grid_columns: list<array{key: string, label: string}>, grid_input: array{type: string, min: int, max: int, suffix: string|null}}
      */
     public function builderFieldRowFromModel(TemplateField $field): array
     {
         $row = $this->emptyBuilderFieldRow();
-        $optionJson = is_array($field->option_json) ? $field->option_json : [];
+        $optionJson = is_array($field->option_json) ? $field->option_json : null;
+        $type = TemplateFieldType::tryFrom((string) $field->type);
         $row['id'] = (int) $field->id;
         $row['label'] = (string) $field->label;
         $row['type'] = (string) $field->type;
         $row['required'] = (bool) $field->required;
 
-        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsOptions()) {
-            $row['options'] = array_values(array_filter(
-                array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
-                static fn (string $option): bool => $option !== '',
-            ));
+        if ($type?->bearsOptions()) {
+            $row['options'] = TemplateAnswerValidator::normalizeSelectOptions($optionJson);
         }
 
-        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsScaleConfig()) {
-            $row['scale_min'] = (int) ($optionJson['min'] ?? 0);
-            $row['scale_max'] = (int) ($optionJson['max'] ?? 10);
-            $row['scale_step'] = max(1, (int) ($optionJson['step'] ?? 1));
+        if ($type?->bearsScaleConfig()) {
+            $scale = TemplateAnswerValidator::normalizeScaleConfig($optionJson);
+            $row['scale_min'] = $scale['min'];
+            $row['scale_max'] = $scale['max'];
+            $row['scale_step'] = $scale['step'];
+        }
+
+        if ($type?->bearsGridConfig()) {
+            $grid = TemplateAnswerValidator::normalizeGridConfig($optionJson);
+            $row['grid_rows'] = $grid['rows'];
+            $row['grid_columns'] = $grid['columns'];
+            $row['grid_input'] = $grid['input'];
         }
 
         return $row;

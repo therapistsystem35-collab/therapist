@@ -131,8 +131,16 @@ it('normalizes wrapped and flat select option_json shapes', function (): void {
         'option_json' => ['Daily', 'Rarely'],
     ]);
 
+    $choices = TemplateField::query()->make([
+        'option_json' => ['choices' => [
+            ['text' => 'Left', 'value' => 'left'],
+            ['text' => 'Right', 'value' => 'right'],
+        ]],
+    ]);
+
     expect($service->normalizeSelectOptions($wrapped))->toBe(['Improved', 'Same'])
-        ->and($service->normalizeSelectOptions($flat))->toBe(['Daily', 'Rarely']);
+        ->and($service->normalizeSelectOptions($flat))->toBe(['Daily', 'Rarely'])
+        ->and($service->normalizeSelectOptions($choices))->toBe(['Left', 'Right']);
 });
 
 it('updates encrypted answer values on repeated saves', function (): void {

@@ -36,6 +36,19 @@ it('rejects a scale value outside configured bounds', function (): void {
     ))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'between 0 and 5');
 });
 
+it('normalizes wrapped, flat, and choice-shaped select option_json', function (): void {
+    expect(TemplateAnswerValidator::normalizeSelectOptions(['options' => ['Improved', 'Same']]))
+        ->toBe(['Improved', 'Same'])
+        ->and(TemplateAnswerValidator::normalizeSelectOptions(['Daily', 'Rarely']))
+        ->toBe(['Daily', 'Rarely'])
+        ->and(TemplateAnswerValidator::normalizeSelectOptions([
+            'choices' => [
+                ['text' => 'Left', 'value' => 'left'],
+                ['label' => 'Right'],
+            ],
+        ]))->toBe(['Left', 'Right']);
+});
+
 it('rejects a select value that is not an allowed option', function (): void {
     expect(fn () => TemplateAnswerValidator::assert(
         TemplateFieldType::Select,
