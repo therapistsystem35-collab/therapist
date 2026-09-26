@@ -22,8 +22,17 @@ trait ManagesTemplateResponses
     #[Locked]
     public ?int $responseEntryId = null;
 
+    public function responsesTabEnabled(): bool
+    {
+        return false;
+    }
+
     public function setBuilderTab(string $tab): void
     {
+        if ($tab === 'responses' && ! $this->responsesTabEnabled()) {
+            return;
+        }
+
         if (! in_array($tab, ['questions', 'responses'], true)) {
             return;
         }
@@ -37,6 +46,10 @@ trait ManagesTemplateResponses
 
     public function openResponse(int $entryId): void
     {
+        if (! $this->responsesTabEnabled()) {
+            return;
+        }
+
         if ($this->templateId === null || $entryId <= 0) {
             return;
         }

@@ -298,11 +298,6 @@ class TemplatesList extends Page
         return $this->contextualActionIsDelete() ? 'Delete' : 'Confirm';
     }
 
-    public function templateQuestionCount(Template $template): int
-    {
-        return (int) ($template->fields_count ?? $template->fields->count());
-    }
-
     public function templateIcon(Template $template): string
     {
         return (bool) $template->applies_to_session && ! (bool) $template->applies_to_case

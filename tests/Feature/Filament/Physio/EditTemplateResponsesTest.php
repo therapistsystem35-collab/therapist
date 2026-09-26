@@ -3,22 +3,19 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Injuries\Models\Injury;
-use App\Domains\Templates\Models\FormAnswer;
-use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Templates\EditTemplate;
 use Livewire\Livewire;
 
-it('shows an empty responses state when the template has no case assignments', function (): void {
+it('shows the Responses tab disabled and keeps the Questions canvas', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
     $template = Template::query()->create([
         'user_id' => $user->id,
-        'name' => 'No responses yet template',
+        'name' => 'Disabled responses template',
         'desc' => null,
         'type' => 'custom',
         'applies_to_case' => true,
@@ -30,116 +27,16 @@ it('shows an empty responses state when the template has no case assignments', f
     Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(EditTemplate::class)
+        ->assertSee('Questions')
+        ->assertSee('Responses')
+        ->assertSeeHtml('tpl-builder-tabs__tab--disabled')
+        ->assertSeeHtml('aria-disabled="true"')
         ->call('setBuilderTab', 'responses')
-        ->assertSet('builderTab', 'responses')
-        ->assertSee('No responses yet');
+        ->assertSet('builderTab', 'questions')
+        ->assertDontSee('No responses yet');
 });
 
-it('lists case responses and opens filled answer detail', function (): void {
-    $therapist = makeTherapistProfile();
-    $user = User::query()->findOrFail($therapist->user_id);
-    $patient = makePatient((int) $therapist->user_id);
-    $case = Injury::factory()->create([
-        'user_id' => $patient->user_id,
-        'therapist_id' => $therapist->user_id,
-        'title' => 'Knee rehab',
-    ]);
-
-    $template = Template::query()->create([
-        'user_id' => $user->id,
-        'name' => 'Responses list template',
-        'desc' => null,
-        'type' => 'custom',
-        'applies_to_case' => true,
-        'applies_to_session' => false,
-        'is_default' => false,
-        'is_active' => true,
-    ]);
-
-    $field = TemplateField::query()->create([
-        'template_id' => $template->id,
-        'label' => 'Pain note',
-        'field_key' => 'pain_note',
-        'type' => 'text',
-        'required' => true,
-        'order_indx' => 1,
-    ]);
-
-    $entry = FormEntry::query()->create([
-        'template_id' => $template->id,
-        'patient_user_id' => $patient->user_id,
-        'injury_id' => $case->id,
-        'session_id' => null,
-        'therapist_id' => $therapist->user_id,
-        'assigned_at' => now(),
-        'filled_at' => now(),
-    ]);
-
-    FormAnswer::query()->create([
-        'form_entry_id' => $entry->id,
-        'template_field_id' => $field->id,
-        'value' => 'Sharp lateral pain',
-    ]);
-
-    $component = Livewire::actingAs($user)
-        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
-        ->test(EditTemplate::class)
-        ->call('setBuilderTab', 'responses')
-        ->assertSee($patient->user?->fullName() ?? $patient->fullName())
-        ->assertSee('Knee rehab')
-        ->assertSee('Filled')
-        ->call('openResponse', (int) $entry->id)
-        ->assertSet('responseEntryId', (int) $entry->id)
-        ->assertSee('Pain note')
-        ->assertSee('Sharp lateral pain')
-        ->call('closeResponseDetail')
-        ->assertSet('responseEntryId', null);
-
-    expect($component->instance()->responseEntries())->toHaveCount(1);
-});
-
-it('denies opening a response that belongs to another therapist', function (): void {
-    $therapist = makeTherapistProfile();
-    $otherTherapist = makeTherapistProfile();
-    $user = User::query()->findOrFail($therapist->user_id);
-    $patient = makePatient((int) $otherTherapist->user_id);
-    $case = Injury::factory()->create([
-        'user_id' => $patient->user_id,
-        'therapist_id' => $otherTherapist->user_id,
-        'title' => 'Other case',
-    ]);
-
-    $template = Template::query()->create([
-        'user_id' => $user->id,
-        'name' => 'Shared looking template',
-        'desc' => null,
-        'type' => 'custom',
-        'applies_to_case' => true,
-        'applies_to_session' => false,
-        'is_default' => false,
-        'is_active' => true,
-    ]);
-
-    $foreignEntry = FormEntry::query()->create([
-        'template_id' => $template->id,
-        'patient_user_id' => $patient->user_id,
-        'injury_id' => $case->id,
-        'session_id' => null,
-        'therapist_id' => $otherTherapist->user_id,
-        'assigned_at' => now(),
-        'filled_at' => now(),
-    ]);
-
-    Livewire::actingAs($user)
-        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
-        ->test(EditTemplate::class)
-        ->call('setBuilderTab', 'responses')
-        ->call('openResponse', (int) $foreignEntry->id)
-        ->assertSet('responseEntryId', null)
-        ->assertDontSee('Other case');
-});
-
-it('opens system templates on EditTemplate in read-only questions mode with responses', function (): void {
+it('opens system templates on EditTemplate in read-only questions mode with a disabled Responses tab', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -171,10 +68,11 @@ it('opens system templates on EditTemplate in read-only questions mode with resp
         ->assertSee('Pain Assessment')
         ->assertSee('Questions')
         ->assertSee('Responses')
+        ->assertSeeHtml('tpl-builder-tabs__tab--disabled')
         ->assertSee('System template')
         ->assertDontSeeHtml('tpl-forms-header__save')
         ->call('setBuilderTab', 'responses')
-        ->assertSee('No responses yet')
+        ->assertSet('builderTab', 'questions')
         ->call('saveTemplate')
         ->assertNotified();
 });

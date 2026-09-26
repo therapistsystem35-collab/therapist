@@ -2529,11 +2529,49 @@ html[data-theme='dark'] .fi-panel-physio .template-card-icon-btn--danger:hover {
     gap: 0.75rem;
 }
 
+.tpl-forms-questions.is-sorting {
+    cursor: grabbing;
+}
+
+html.tpl-forms-is-sorting,
+html.tpl-forms-is-sorting body {
+    cursor: grabbing;
+    user-select: none;
+}
+
 .tpl-forms-q {
     display: flex;
     flex-direction: column;
     cursor: pointer;
     transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    will-change: transform;
+}
+
+.tpl-forms-q-placeholder {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    border-radius: 0.65rem;
+    border: 2px dashed color-mix(in srgb, var(--tpl-builder-accent, #4caf93) 55%, #cbd5e1);
+    background:
+        repeating-linear-gradient(
+            -45deg,
+            color-mix(in srgb, var(--tpl-builder-accent, #4caf93) 8%, #ffffff),
+            color-mix(in srgb, var(--tpl-builder-accent, #4caf93) 8%, #ffffff) 8px,
+            color-mix(in srgb, var(--tpl-builder-accent, #4caf93) 14%, #ffffff) 8px,
+            color-mix(in srgb, var(--tpl-builder-accent, #4caf93) 14%, #ffffff) 16px
+        );
+    pointer-events: none;
+}
+
+.tpl-forms-q.is-tpl-float {
+    position: fixed;
+    z-index: 10000;
+    margin: 0;
+    pointer-events: none;
+    cursor: grabbing;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+    transform: rotate(1deg) scale(1.015);
+    opacity: 0.97;
 }
 
 .tpl-forms-q.is-active {
@@ -2556,9 +2594,16 @@ html[data-theme='dark'] .fi-panel-physio .template-card-icon-btn--danger:hover {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 0.35rem 0 0;
+    padding: 0.45rem 0 0;
+    min-height: 1.65rem;
     cursor: grab;
     color: var(--tpl-builder-muted, #94a3b8);
+    touch-action: none;
+    user-select: none;
+}
+
+.tpl-forms-q__handle:hover {
+    color: var(--tpl-builder-accent, #4caf93);
 }
 
 .tpl-forms-q__handle:active {
@@ -2566,12 +2611,12 @@ html[data-theme='dark'] .fi-panel-physio .template-card-icon-btn--danger:hover {
 }
 
 .tpl-forms-q__handle-dots {
-    width: 1.5rem;
-    height: 0.65rem;
-    background-image: radial-gradient(circle, currentColor 1.2px, transparent 1.3px);
-    background-size: 0.45rem 0.45rem;
+    width: 1.75rem;
+    height: 0.75rem;
+    background-image: radial-gradient(circle, currentColor 1.35px, transparent 1.45px);
+    background-size: 0.5rem 0.5rem;
     background-position: center;
-    opacity: 0.7;
+    opacity: 0.75;
 }
 
 .tpl-forms-q__main {
@@ -2902,6 +2947,22 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-q__title-input {
     color: var(--physio-text, #f1f5f9);
 }
 
+html[data-theme='dark'] .fi-panel-physio .tpl-forms-q-placeholder {
+    border-color: color-mix(in srgb, var(--physio-primary, #4caf93) 50%, #334155);
+    background:
+        repeating-linear-gradient(
+            -45deg,
+            rgba(76, 175, 147, 0.08),
+            rgba(76, 175, 147, 0.08) 8px,
+            rgba(76, 175, 147, 0.14) 8px,
+            rgba(76, 175, 147, 0.14) 16px
+        );
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-forms-q.is-tpl-float {
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
 html[data-theme='dark'] .fi-panel-physio .tpl-forms-title-input,
 html[data-theme='dark'] .fi-panel-physio .tpl-forms-desc-input,
 html[data-theme='dark'] .fi-panel-physio .tpl-forms-options__input {
@@ -3020,6 +3081,18 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-options__input {
 .tpl-builder-tabs__tab:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--tpl-builder-accent, #4caf93) 55%, transparent);
     outline-offset: 2px;
+}
+
+.tpl-builder-tabs__tab--disabled,
+.tpl-builder-tabs__tab:disabled {
+    color: color-mix(in srgb, var(--tpl-builder-muted, #64748b) 55%, #cbd5e1);
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.tpl-builder-tabs__tab--disabled:hover,
+.tpl-builder-tabs__tab:disabled:hover {
+    color: color-mix(in srgb, var(--tpl-builder-muted, #64748b) 55%, #cbd5e1);
 }
 
 /* ── Responses panel ── */

@@ -11,6 +11,7 @@
 
     @php
         $surveyPreviewJs = public_path('js/filament/physio/template-survey-preview.js');
+        $questionsSortableJs = public_path('js/filament/physio/template-questions-sortable.js');
         $questionsReadOnly = $this->questionsReadOnly;
         $showBuilderTabs = $this->isEditing();
     @endphp
@@ -18,6 +19,9 @@
         <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyPreviewJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @else
         @vite(['resources/js/filament/physio/template-survey-preview.js'])
+    @endif
+    @if (file_exists($questionsSortableJs))
+        <script data-navigate-once src="{{ asset('js/filament/physio/template-questions-sortable.js') }}?v={{ filemtime($questionsSortableJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @endif
 
     <div
@@ -32,7 +36,6 @@
             settingsOpen: false,
             questionsReadOnly: {{ $questionsReadOnly ? 'true' : 'false' }},
             activeIndex: {{ count($this->newTemplate_fields) > 0 ? 0 : 'null' }},
-            dragFrom: null,
             saveStatus: 'idle',
             savedTimer: null,
             markDirty() {
@@ -135,25 +138,13 @@
                     this.activeIndex = index + 1;
                 });
             },
-            onDragStart(index, event) {
-                if (this.questionsReadOnly) return;
-                this.dragFrom = index;
-                if (event.dataTransfer) {
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', String(index));
-                }
-            },
-            onDrop(toIndex) {
-                if (this.questionsReadOnly) return;
-                if (this.dragFrom === null || this.dragFrom === toIndex) {
-                    this.dragFrom = null;
-                    return;
-                }
-                const from = this.dragFrom;
-                this.dragFrom = null;
-                $wire.reorderField(from, toIndex).then(() => {
+            persistQuestionOrder(keys, draggedKey) {
+                if (this.questionsReadOnly || this.patientView) return;
+                if (!Array.isArray(keys) || keys.length === 0) return;
+                $wire.reorderFieldsByKeys(keys).then(() => {
                     this.markDirty();
-                    this.activeIndex = toIndex;
+                    const idx = keys.indexOf(draggedKey);
+                    if (idx >= 0) this.activeIndex = idx;
                 });
             },
             init() {
@@ -239,9 +230,10 @@
                 </button>
                 <button
                     type="button"
-                    class="tpl-builder-tabs__tab"
-                    wire:click="setBuilderTab('responses')"
-                    @if ($this->builderTab === 'responses') aria-current="page" @endif
+                    class="tpl-builder-tabs__tab tpl-builder-tabs__tab--disabled"
+                    disabled
+                    aria-disabled="true"
+                    title="Responses are not available yet"
                 >
                     Responses
                 </button>
@@ -356,7 +348,13 @@
                 @enderror
 
                 {{-- Question cards --}}
-                <div class="tpl-forms-questions" role="list" aria-label="Questions">
+                <div
+                    class="tpl-forms-questions"
+                    role="list"
+                    aria-label="Questions"
+                    data-tpl-sortable
+                    x-init="if (!questionsReadOnly) window.theralinkBindTemplateQuestionsSortable?.($el, (keys, draggedKey) => persistQuestionOrder(keys, draggedKey))"
+                >
                     @forelse ($this->newTemplate_fields as $index => $field)
                         @php
                             $fieldType = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
@@ -364,21 +362,18 @@
                             $isSection = $fieldType === TemplateFieldType::Section;
                             $bearsOptions = $fieldType?->bearsOptions() ?? false;
                             $bearsScale = $fieldType?->bearsScaleConfig() ?? false;
+                            $fieldKey = $this->fieldWireKey($index);
                         @endphp
                         <article
-                            wire:key="{{ $this->fieldWireKey($index) }}"
+                            wire:key="{{ $fieldKey }}"
+                            data-field-key="{{ $fieldKey }}"
                             class="tpl-forms-card tpl-forms-q"
                             role="listitem"
                             x-bind:class="{ 'is-active': activeIndex === {{ $index }} && !patientView }"
                             x-on:click="if (!patientView) activeIndex = {{ $index }}"
-                            x-on:dragover.prevent
-                            x-on:drop.prevent="onDrop({{ $index }})"
                         >
                             <div
                                 class="tpl-forms-q__handle"
-                                draggable="true"
-                                x-on:dragstart="onDragStart({{ $index }}, $event)"
-                                x-on:dragend="dragFrom = null"
                                 title="Drag to reorder"
                                 x-show="!patientView"
                             >

@@ -86,13 +86,8 @@
                     x-cloak
                 >
                     @php
-                        $questionCount = $this->templateQuestionCount($template);
                         $isSystem = $template->type === \App\Domains\Templates\Enums\TemplateType::System
                             || (bool) $template->is_default;
-                        $appliesBits = array_values(array_filter([
-                            $template->applies_to_case ? 'Case' : null,
-                            $template->applies_to_session ? 'Session' : null,
-                        ]));
                     @endphp
                     <div class="template-library-card__accent" aria-hidden="true"></div>
                     <button
@@ -137,20 +132,6 @@
                             </div>
                             <h2 class="template-title" title="{{ $template->name }}">{{ $template->name }}</h2>
                             <p class="template-description" title="{{ $template->desc ?? 'No description provided.' }}">{{ $template->desc ?? 'No description provided.' }}</p>
-                            <div class="template-stats-row" aria-label="Template stats">
-                                <span class="template-stat {{ $questionCount === 0 ? 'template-stat--empty' : '' }}">
-                                    @if ($questionCount === 0)
-                                        <x-heroicon-o-exclamation-triangle class="template-stat__icon" aria-hidden="true" />
-                                        No questions yet
-                                    @else
-                                        {{ $questionCount }} {{ $questionCount === 1 ? 'question' : 'questions' }}
-                                    @endif
-                                </span>
-                                @if ($appliesBits !== [])
-                                    <span class="template-stat">{{ implode(' · ', $appliesBits) }}</span>
-                                @endif
-                                <span class="template-stat">Updated {{ optional($template->updated_at)->format('M j, Y') ?? '—' }}</span>
-                            </div>
                         </div>
                     </div>
                     <div class="template-card-actions template-library-actions">

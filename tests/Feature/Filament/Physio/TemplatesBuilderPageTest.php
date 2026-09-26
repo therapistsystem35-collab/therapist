@@ -358,6 +358,26 @@ it('persists a drag-reordered question order after saving', function (): void {
         ->and($fields[1]->label)->toBe('First');
 });
 
+it('reorders questions from the sortable field-key list', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'sortable keys template')
+        ->set('newTemplate_fields', [
+            ['id' => null, 'uid' => 'first-uid', 'label' => 'First', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+            ['id' => null, 'uid' => 'second-uid', 'label' => 'Second', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+            ['id' => null, 'uid' => 'third-uid', 'label' => 'Third', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+        ]);
+
+    $component
+        ->call('reorderFieldsByKeys', ['field-uid-third-uid', 'field-uid-first-uid', 'field-uid-second-uid'])
+        ->assertSet('newTemplate_fields.0.label', 'Third')
+        ->assertSet('newTemplate_fields.1.label', 'First')
+        ->assertSet('newTemplate_fields.2.label', 'Second');
+});
+
 it('archives an answered question but hard-deletes an unanswered question when both are removed from a template with existing answers', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);

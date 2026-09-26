@@ -197,6 +197,43 @@ trait ManagesTemplateDesignerFields
         $this->newTemplate_fields = $fields;
     }
 
+    /**
+     * @param  list<string>  $keys
+     */
+    public function reorderFieldsByKeys(array $keys): void
+    {
+        if ($this->questionsAreReadOnly() || $keys === []) {
+            return;
+        }
+
+        $keyed = [];
+
+        foreach ($this->newTemplate_fields as $index => $field) {
+            $keyed[$this->fieldWireKey($index)] = $field;
+        }
+
+        $reordered = [];
+
+        foreach ($keys as $key) {
+            if (! is_string($key) || $key === '' || ! isset($keyed[$key])) {
+                continue;
+            }
+
+            $reordered[] = $keyed[$key];
+            unset($keyed[$key]);
+        }
+
+        foreach ($keyed as $remaining) {
+            $reordered[] = $remaining;
+        }
+
+        if ($reordered === []) {
+            return;
+        }
+
+        $this->newTemplate_fields = array_values($reordered);
+    }
+
     public function addFieldOption(int $fieldIndex): void
     {
         if ($this->questionsAreReadOnly()) {
@@ -296,11 +333,12 @@ trait ManagesTemplateDesignerFields
             return 'field-id-'.(int) $field['id'];
         }
 
-        if (! empty($field['uid']) && is_string($field['uid'])) {
-            return 'field-uid-'.$field['uid'];
+        if (empty($field['uid']) || ! is_string($field['uid'])) {
+            $this->newTemplate_fields[$index]['uid'] = bin2hex(random_bytes(8));
+            $field = $this->newTemplate_fields[$index];
         }
 
-        return 'field-idx-'.$index;
+        return 'field-uid-'.$field['uid'];
     }
 
     protected function reconcileFieldTypeConfig(int $index): void
