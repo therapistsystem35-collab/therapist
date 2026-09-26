@@ -20,10 +20,15 @@ final class UpdateTherapistReminderSettingsAction
     public function execute(UpdateTherapistReminderSettingsData $data): TherapistProfile
     {
         return DB::transaction(function () use ($data): TherapistProfile {
-            $this->nameAction->execute(new UpdateTherapistReminderDisplayNameData(
+            $profile = $this->nameAction->execute(new UpdateTherapistReminderDisplayNameData(
                 therapistUserId: $data->therapistUserId,
                 reminderDisplayName: $data->reminderDisplayName,
             ));
+
+            // No timing in the save: the timing action (and its re-arm) is not run.
+            if ($data->reminderMode === null) {
+                return $profile;
+            }
 
             return $this->timingAction->execute(new UpdateTherapistReminderTimingData(
                 therapistUserId: $data->therapistUserId,

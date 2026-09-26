@@ -45,32 +45,34 @@ final class UpdateTherapistReminderTimingAction
             is_string($profile->reminder_time) ? $profile->reminder_time : null,
         );
 
-        if ($previousMode === $data->reminderMode && $previousTime === $normalizedTime) {
-            return $profile;
+        $updated = $profile;
+
+        if ($previousMode !== $data->reminderMode || $previousTime !== $normalizedTime) {
+            $this->therapistRepository->updateReminderTiming(
+                (int) $profile->id,
+                $data->reminderMode->value,
+                $normalizedTime,
+            );
+
+            $updated = $profile->fresh() ?? $profile;
+
+            $this->auditLogService->log(
+                'therapist.reminder_timing_updated',
+                $updated,
+                actorId: $data->therapistUserId,
+                oldValues: [
+                    'reminder_mode' => $previousMode->value,
+                    'reminder_time' => $previousTime,
+                ],
+                newValues: [
+                    'reminder_mode' => $data->reminderMode->value,
+                    'reminder_time' => $normalizedTime,
+                ],
+            );
         }
 
-        $this->therapistRepository->updateReminderTiming(
-            (int) $profile->id,
-            $data->reminderMode->value,
-            $normalizedTime,
-        );
-
-        $updated = $profile->fresh() ?? $profile;
-
-        $this->auditLogService->log(
-            'therapist.reminder_timing_updated',
-            $updated,
-            actorId: $data->therapistUserId,
-            oldValues: [
-                'reminder_mode' => $previousMode->value,
-                'reminder_time' => $previousTime,
-            ],
-            newValues: [
-                'reminder_mode' => $data->reminderMode->value,
-                'reminder_time' => $normalizedTime,
-            ],
-        );
-
+        // Fired on an unchanged save too: the re-arm is idempotent, and
+        // re-saving is how a therapist retries one that failed.
         event(new TherapistReminderTimingChanged(
             therapistUserId: $data->therapistUserId,
             actorId: $data->therapistUserId,
