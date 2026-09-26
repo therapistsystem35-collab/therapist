@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\AgenticAi\Services;
 
 use App\Core\AgenticAi\DTO\CaseAgentBriefResult;
+use App\Core\AgenticAi\DTO\OpenAiChatTrace;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 
 final class CaseAgentBriefGenerator
@@ -22,9 +23,17 @@ final class CaseAgentBriefGenerator
     /**
      * @param  array<string, mixed>  $context
      */
-    public function generate(array $context): CaseAgentBriefResult
+    public function generate(array $context, int $briefId, int $actingTherapistId): CaseAgentBriefResult
     {
         $this->debugLogger->event('generate.context', $this->contextSummary($context));
+
+        $trace = new OpenAiChatTrace(
+            briefId: $briefId,
+            injuryId: (int) ($context['case_id'] ?? 0),
+            patientId: (int) ($context['patient_id'] ?? 0),
+            therapistId: $actingTherapistId,
+            label: 'request_1',
+        );
 
         $requestOne = $this->openAiChatClient->chat(
             [
@@ -33,6 +42,7 @@ final class CaseAgentBriefGenerator
             ],
             $this->documentResolver->tools(),
             'request_1',
+            $trace,
         );
 
         $parsed = $this->requestOneParser->parse($requestOne);
@@ -60,6 +70,13 @@ final class CaseAgentBriefGenerator
             ],
             null,
             'request_2',
+            new OpenAiChatTrace(
+                briefId: $briefId,
+                injuryId: $trace->injuryId,
+                patientId: $trace->patientId,
+                therapistId: $actingTherapistId,
+                label: 'request_2',
+            ),
         );
 
         $markdown = $this->briefParser->markdownFromResponse($requestTwo);

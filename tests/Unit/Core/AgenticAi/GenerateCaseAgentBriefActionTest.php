@@ -9,7 +9,9 @@ use App\Core\AgenticAi\Exceptions\CaseAgentBriefLimitReachedException;
 use App\Core\AgenticAi\Jobs\GenerateCaseAgentBriefJob;
 use App\Core\AgenticAi\Models\CaseAgentBriefUsage;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
+use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
+use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
 use App\Domains\Injuries\Models\Injury;
 use Illuminate\Support\Carbon;
@@ -23,7 +25,7 @@ function caseAgentBriefHttpFakes(): void
     config()->set('services.openai.model', 'gpt-5.4-mini');
 
     Http::fake([
-        'https://api.openai.com/v1/chat/completions' => Http::sequence()
+        'https://api.openai.com/v1/responses' => Http::sequence()
             ->push([
                 'choices' => [[
                     'message' => [
@@ -70,6 +72,11 @@ function caseAgentBriefHttpFakes(): void
                         ], JSON_THROW_ON_ERROR),
                     ],
                 ]],
+                'usage' => [
+                    'prompt_tokens' => 111,
+                    'completion_tokens' => 22,
+                    'total_tokens' => 133,
+                ],
             ])
             ->push([
                 'choices' => [[
@@ -118,6 +125,11 @@ Proposal only. Confidence: moderate.
 MD,
                     ],
                 ]],
+                'usage' => [
+                    'prompt_tokens' => 444,
+                    'completion_tokens' => 55,
+                    'total_tokens' => 499,
+                ],
             ]),
     ]);
 }
@@ -165,13 +177,29 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
         ->and(json_encode($brief->brief_sections))->not->toContain('secret.pdf')
         ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->used)->toBe(1);
 
+    $rows = CaseAgentBriefRequest::query()->where('case_agent_brief_id', $brief->id)->orderBy('id')->get();
+
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0]->label)->toBe('request_1')
+        ->and($rows[0]->status)->toBe(CaseAgentBriefRequestStatus::Success)
+        ->and($rows[0]->prompt_tokens)->toBe(111)
+        ->and($rows[0]->completion_tokens)->toBe(22)
+        ->and($rows[0]->total_tokens)->toBe(133)
+        ->and(is_array($rows[0]->request_messages))->toBeTrue()
+        ->and($rows[1]->label)->toBe('request_2')
+        ->and($rows[1]->prompt_tokens)->toBe(444)
+        ->and($rows[1]->completion_tokens)->toBe(55)
+        ->and($rows[1]->total_tokens)->toBe(499);
+
     $bodies = Http::recorded();
 
     expect($bodies)->toHaveCount(2)
-        ->and($bodies[1][0]->data()['messages'][1]['content'] ?? '')->toContain('attached_documents')
-        ->and($bodies[1][0]->data()['messages'][1]['content'] ?? '')->toContain('task: therapist_case_brief')
-        ->and($bodies[1][0]->data()['messages'][1]['content'] ?? '')->not->toContain('"task":')
-        ->and($bodies[1][0]->data()['messages'][2]['content'] ?? '')->toContain('get_doc_07_red_flags_and_precautions_general');
+        ->and($bodies[1][0]->data()['input'][1]['content'] ?? '')->toContain('attached_documents')
+        ->and($bodies[1][0]->data()['input'][1]['content'] ?? '')->toContain('task: therapist_case_brief')
+        ->and($bodies[1][0]->data()['input'][1]['content'] ?? '')->not->toContain('"task":')
+        ->and($bodies[1][0]->data()['input'][2]['content'] ?? '')->toContain('get_doc_07_red_flags_and_precautions_general')
+        ->and($bodies[0][0]->data()['store'] ?? false)->toBeTrue()
+        ->and($bodies[1][0]->url())->toEndWith('/responses');
 });
 
 it('regenerates a ready brief and counts one request', function (): void {

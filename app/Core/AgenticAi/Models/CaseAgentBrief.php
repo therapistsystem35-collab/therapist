@@ -10,6 +10,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CaseAgentBrief extends Model
 {
@@ -52,5 +53,10 @@ class CaseAgentBrief extends Model
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
+    }
+
+    public function requests(): HasMany
+    {
+        return $this->hasMany(CaseAgentBriefRequest::class);
     }
 }

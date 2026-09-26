@@ -23,7 +23,7 @@ function fakeCaseAgentBriefCompletions(): void
     config()->set('services.openai.base_url', 'https://api.openai.com/v1');
 
     Http::fake([
-        'https://api.openai.com/v1/chat/completions' => Http::sequence()
+        'https://api.openai.com/v1/responses' => Http::sequence()
             ->push([
                 'choices' => [[
                     'message' => [
@@ -116,8 +116,9 @@ it('starts a brief and shows do now and picture cards', function (): void {
         ->assertSee('العربية')
         ->assertSee('Regenerate')
         ->assertDontSee('secret.pdf')
-        ->assertSee('View diff')
+        ->assertSee('Diff')
         ->assertSee('History')
+        ->assertDontSee('View diff')
         ->call('showArabic')
         ->assertSee('افعل الآن')
         ->assertDontSee('قل للمريض')
@@ -161,7 +162,7 @@ it('asks to regenerate when a ready brief has no snapshot', function (): void {
         'caseId' => (int) $case->id,
     ])
         ->call('openSheet')
-        ->assertSee('View diff')
+        ->assertSee('Diff')
         ->call('showDiff')
         ->assertSet('sheetTab', 'diff')
         ->assertSee('Regenerate to capture what was sent.')
