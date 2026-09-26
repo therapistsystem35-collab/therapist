@@ -98,6 +98,11 @@ it('updates the limit and toggles status', function (): void {
     $this->actingAs($admin);
 
     Livewire::test(CaseBriefLimits::class)
+        ->assertSee('data-id=', false)
+        ->assertSee('data-limit="10"', false)
+        ->assertSee('data-status="active"', false)
+        ->assertSee('x-on:click="openEdit($event.currentTarget)"', false)
+        ->assertSee('x-on:click="openToggle($event.currentTarget)"', false)
         ->call('updateLimitFromClient', [
             'id' => EncryptedId::encode((int) $limit->id),
             'requestLimit' => '25',

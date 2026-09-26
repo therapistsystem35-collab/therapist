@@ -9,12 +9,6 @@
         <link href="{{ asset('css/filament/Admin/Pages/ai-brief-limits.css') }}?v={{ $cssVer }}" rel="stylesheet">
     @endpush
 
-    <script
-        type="application/json"
-        id="ai-brief-limit-rows-payload"
-        wire:key="ai-brief-limit-rows-{{ $paginator->currentPage() }}-{{ md5(json_encode($rowPayload)) }}"
-    >@json($rowPayload)</script>
-
     <div
         class="ai-brief-limits"
         x-data="{
@@ -26,18 +20,6 @@
             toggleSubmitting: false,
             editDraft: { id: '', requestLimit: '', minLimit: 1, therapistName: '' },
             toggleDraft: { id: '', therapistName: '', status: 'active' },
-            rowsById: {},
-            syncRowsById() {
-                var el = document.getElementById('ai-brief-limit-rows-payload');
-                if (!el || !el.textContent) {
-                    return;
-                }
-                try {
-                    this.rowsById = JSON.parse(el.textContent);
-                } catch (error) {
-                    // keep existing map
-                }
-            },
             closeCreateModal() {
                 if (this.createSubmitting) {
                     return;
@@ -62,28 +44,34 @@
                 this.editSubmitting = false;
                 this.editDraft = { id: '', requestLimit: '', minLimit: 1, therapistName: '' };
             },
-            openEdit(id) {
-                var row = this.rowsById[id];
-                if (!row) {
+            openEdit(el) {
+                if (!el) {
+                    return;
+                }
+                const id = String(el.dataset.id || '');
+                if (id === '') {
                     return;
                 }
                 this.editDraft = {
-                    id: String(row.id),
-                    requestLimit: String(row.request_limit),
-                    minLimit: Number(row.min_limit || 1),
-                    therapistName: String(row.therapist_name || ''),
+                    id: id,
+                    requestLimit: String(el.dataset.limit || ''),
+                    minLimit: Number(el.dataset.min || 1),
+                    therapistName: String(el.dataset.name || ''),
                 };
                 this.editModalOpen = true;
             },
-            openToggle(id) {
-                var row = this.rowsById[id];
-                if (!row) {
+            openToggle(el) {
+                if (!el) {
+                    return;
+                }
+                const id = String(el.dataset.id || '');
+                if (id === '') {
                     return;
                 }
                 this.toggleDraft = {
-                    id: String(row.id),
-                    therapistName: String(row.therapist_name || ''),
-                    status: String(row.status || 'active'),
+                    id: id,
+                    therapistName: String(el.dataset.name || ''),
+                    status: String(el.dataset.status || 'active'),
                 };
                 this.toggleModalOpen = true;
             },
@@ -124,11 +112,6 @@
                 $wire.toggleStatus(this.toggleDraft.id).finally(() => { this.toggleSubmitting = false; });
             },
         }"
-        x-init="
-            syncRowsById();
-            const onRowsUpdated = () => syncRowsById();
-            document.addEventListener('livewire:navigated', onRowsUpdated);
-        "
         x-on:close-create-brief-limit-modal.window="closeCreateModalFromServer()"
         x-on:close-edit-brief-limit-modal.window="closeEditModalFromServer()"
         x-on:close-toggle-brief-limit-modal.window="closeToggleModalFromServer()"
@@ -261,14 +244,21 @@
                                             <button
                                                 type="button"
                                                 class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                                                x-on:click="openEdit(@js($row->id))"
+                                                data-id="{{ $row->id }}"
+                                                data-limit="{{ $row->requestLimit }}"
+                                                data-min="{{ max(1, $row->used) }}"
+                                                data-name="{{ $row->therapistName }}"
+                                                x-on:click="openEdit($event.currentTarget)"
                                             >
                                                 <span class="pcd-btn__label">Edit</span>
                                             </button>
                                             <button
                                                 type="button"
                                                 class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                                                x-on:click="openToggle(@js($row->id))"
+                                                data-id="{{ $row->id }}"
+                                                data-name="{{ $row->therapistName }}"
+                                                data-status="{{ $row->status }}"
+                                                x-on:click="openToggle($event.currentTarget)"
                                             >
                                                 <span class="pcd-btn__label">{{ $row->status === 'active' ? 'Deactivate' : 'Activate' }}</span>
                                             </button>
@@ -297,6 +287,7 @@
             lock-when="toggleSubmitting"
             alpine-close-method="closeToggleModal"
             dialog-id="toggle-ai-brief-limit-modal"
+            teleport
         >
             <p
                 class="tm-confirm-text"

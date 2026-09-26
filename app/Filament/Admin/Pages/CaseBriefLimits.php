@@ -314,9 +314,6 @@ final class CaseBriefLimits extends Page
 
         return [
             'rows' => $paginator,
-            'rowPayload' => $paginator->getCollection()->mapWithKeys(
-                static fn ($row): array => [$row->id => $row->toArray()],
-            )->all(),
             'eligibleTherapists' => $this->limitRepository->eligibleTherapistOptions(),
             'maxLimit' => CaseAgentBriefLimit::MAX_LIMIT,
         ];

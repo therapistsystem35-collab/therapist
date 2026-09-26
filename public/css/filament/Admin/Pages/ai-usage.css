@@ -230,7 +230,7 @@
 
 @media (min-width: 1024px) {
     .admin-ai-usage__charts {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
     }
 }
 
@@ -246,8 +246,8 @@
 }
 
 @media (min-width: 1024px) {
-    .admin-ai-usage__chart-card--bar {
-        grid-column: 1 / -1;
+    .admin-ai-usage__chart-card--donut {
+        min-height: 18rem;
     }
 }
 

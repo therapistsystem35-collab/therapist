@@ -6,6 +6,7 @@
     alpine-close-method="closeEditModal"
     lock-when="editSubmitting"
     dialog-id="edit-ai-brief-limit-modal"
+    teleport
 >
     <form x-on:submit.prevent="submitEdit($el)">
         <fieldset class="tm-form-body" x-bind:disabled="editSubmitting">
