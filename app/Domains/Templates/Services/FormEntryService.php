@@ -12,6 +12,7 @@ use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
@@ -41,6 +42,59 @@ class FormEntryService
     public function listForSession(int $sessionId): Collection
     {
         return $this->formEntryRepository->listForSession($sessionId);
+    }
+
+    public function listFilledWithAnswersForCase(int $injuryId): Collection
+    {
+        return $this->formEntryRepository->listFilledWithAnswersForCase($injuryId);
+    }
+
+    /**
+     * @param  list<int>  $sessionIds
+     */
+    public function listFilledWithAnswersForSessions(array $sessionIds): Collection
+    {
+        return $this->formEntryRepository->listFilledWithAnswersForSessions($sessionIds);
+    }
+
+    /**
+     * @return array{
+     *     entry_id: int,
+     *     template_id: int,
+     *     template_name: string,
+     *     template_type: string,
+     *     assigned_at: string|null,
+     *     filled_at: string|null,
+     *     answers: list<array{field_id: int, field_key: string, label: string, type: string, value: string|array<int, string>|array<string, array<string, string>>}>
+     * }
+     */
+    public function exportFilledEntryForAgent(FormEntry $entry): array
+    {
+        $answers = [];
+
+        foreach ($this->answerableFields($entry) as $field) {
+            $answers[] = [
+                'field_id' => (int) $field->id,
+                'field_key' => (string) $field->field_key,
+                'label' => (string) $field->label,
+                'type' => (string) $field->type,
+                'value' => $this->decodedAnswerValue($entry, $field),
+            ];
+        }
+
+        $templateType = $entry->template?->type;
+
+        return [
+            'entry_id' => (int) $entry->id,
+            'template_id' => (int) $entry->template_id,
+            'template_name' => (string) ($entry->template?->name ?? ''),
+            'template_type' => $templateType instanceof TemplateType
+                ? $templateType->value
+                : (string) ($templateType ?? ''),
+            'assigned_at' => $entry->assigned_at?->toIso8601String(),
+            'filled_at' => $entry->filled_at?->toIso8601String(),
+            'answers' => $answers,
+        ];
     }
 
     public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry

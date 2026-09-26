@@ -134,6 +134,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\Audit\Models\SystemError::class,
             \App\Core\Audit\Policies\SystemErrorPolicy::class,
         );
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Core\AgenticAi\Models\CaseAgentBrief::class,
+            \App\Core\AgenticAi\Policies\CaseAgentBriefPolicy::class,
+        );
 
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\PublicIntake\Submissions\Models\ContactSubmission::class,

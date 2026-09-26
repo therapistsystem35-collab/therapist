@@ -26,6 +26,11 @@ class SessionService
         return $this->sessionRepository->listForCase($injuryId);
     }
 
+    public function listFullDetailsForCase(int $injuryId): Collection
+    {
+        return $this->sessionRepository->listFullDetailsForCase($injuryId);
+    }
+
     public function findById(int $id): ?WorkoutSession
     {
         return $this->sessionRepository->findById($id);

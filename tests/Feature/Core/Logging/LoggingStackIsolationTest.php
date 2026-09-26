@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 it('uses only the single channel in the default stack', function (): void {
     expect(config('logging.channels.stack.channels'))->toBe(['single'])
-        ->and(config('logging.channels'))->not->toHaveKey('logbull');
+        ->and(config('logging.channels'))->not->toHaveKey('logbull')
+        ->and(config('logging.channels.stack.channels'))->not->toContain('openai')
+        ->and(config('logging.channels.openai.path'))->toBe(storage_path('logs/openai.log'));
 });
 
 it('still records health check failures to the default log stack during tests', function (): void {

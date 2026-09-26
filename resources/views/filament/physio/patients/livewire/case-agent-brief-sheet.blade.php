@@ -1,0 +1,434 @@
+@php
+    $isPending = $status === 'pending';
+    $isReady = $status === 'ready';
+    $isFailed = $status === 'failed';
+    $isDiff = $sheetTab === 'diff';
+    $isHistory = $sheetTab === 'history';
+    $hasCards = $sections !== [];
+    $showReadyChrome = $hasCards || $isReady;
+@endphp
+
+<div
+    class="pcd-agent-brief"
+    wire:key="case-agent-brief-{{ $caseId }}"
+    wire:ignore.self
+    x-data="{
+        sheetOpen: false,
+        sheetSettled: false,
+        sheetClosing: false,
+        closeMs: 280,
+        startSubmitting: false,
+        historyViewOpen: @entangle('historyViewOpen'),
+        historyDeleteOpen: @entangle('historyDeleteOpen'),
+        historyDeleting: false,
+        markSheetSettled() {
+            window.setTimeout(() => { this.sheetSettled = true; }, this.closeMs);
+        },
+        syncOpenFromWire() {
+            if (this.$wire.open && ! this.sheetOpen && ! this.sheetClosing) {
+                this.sheetOpen = true;
+                this.sheetSettled = false;
+                this.markSheetSettled();
+            }
+        },
+        async closeSheet() {
+            if (! this.sheetOpen || this.sheetClosing || this.historyViewOpen || this.historyDeleteOpen) {
+                return;
+            }
+
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            this.sheetClosing = true;
+            this.sheetSettled = false;
+
+            if (! reduced) {
+                await new Promise((resolve) => window.setTimeout(resolve, this.closeMs));
+            }
+
+            await this.$wire.close();
+            this.sheetOpen = false;
+            this.sheetClosing = false;
+        },
+        async startBrief() {
+            if (this.startSubmitting) {
+                return;
+            }
+
+            this.startSubmitting = true;
+
+            try {
+                await this.$wire.start();
+            } finally {
+                this.startSubmitting = false;
+            }
+        },
+        closeHistoryView() {
+            if (this.historyDeleting || this.historyDeleteOpen) {
+                return;
+            }
+
+            this.historyViewOpen = false;
+        },
+        closeHistoryDelete() {
+            if (this.historyDeleting) {
+                return;
+            }
+
+            this.historyDeleteOpen = false;
+        },
+        async discardHistory() {
+            if (this.historyDeleting) {
+                return;
+            }
+
+            this.historyDeleting = true;
+
+            try {
+                await this.$wire.discardHistoryBrief();
+            } finally {
+                this.historyDeleting = false;
+            }
+        },
+    }"
+    x-init="
+        syncOpenFromWire();
+        $wire.$watch('open', () => syncOpenFromWire());
+    "
+>
+    <div
+        class="pcd-agent-brief__backdrop"
+        wire:ignore.self
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pcd-agent-brief-title"
+        x-bind:class="{ 'is-open': sheetOpen && !sheetClosing, 'is-closing': sheetClosing, 'is-settled': sheetSettled && sheetOpen && !sheetClosing }"
+        x-bind:aria-hidden="(sheetOpen || sheetClosing) ? 'false' : 'true'"
+        x-cloak
+        x-trap.noscroll="sheetOpen && !sheetClosing && !historyViewOpen && !historyDeleteOpen"
+        x-on:keydown.escape.window="sheetOpen && !sheetClosing && !historyViewOpen && !historyDeleteOpen && closeSheet()"
+        x-on:click.self="closeSheet()"
+    >
+        <aside
+            class="pcd-agent-brief__panel"
+            wire:ignore.self
+            x-on:click.stop
+        >
+            <header class="pcd-agent-brief__header">
+                <div class="pcd-agent-brief__header-main">
+                    <p class="pcd-agent-brief__eyebrow">Case brief</p>
+                    <h2 id="pcd-agent-brief-title" class="pcd-agent-brief__title">Therapist proposal</h2>
+                </div>
+                <button
+                    type="button"
+                    class="pcd-agent-brief__close"
+                    x-on:click="closeSheet()"
+                    aria-label="Close case brief"
+                >
+                    <x-physio.icon name="x-mark" class="size-5" />
+                </button>
+            </header>
+
+            <div
+                class="pcd-agent-brief__body tl-loading-section-anchor"
+                @if ($isPending) wire:poll.1s="refreshStatus" @endif
+            >
+                <div class="pcd-agent-brief__toolbar" wire:key="brief-toolbar">
+                    <div class="pcd-agent-brief__tabs" role="tablist" aria-label="Brief view">
+                        @if ($hasEnglish)
+                            <button
+                                type="button"
+                                role="tab"
+                                class="pcd-agent-brief__tab"
+                                wire:click="showEnglish"
+                                aria-selected="{{ ! $isDiff && ! $isHistory && $briefLocale === 'en' ? 'true' : 'false' }}"
+                            >English</button>
+                        @endif
+                        @if ($hasArabic)
+                            <button
+                                type="button"
+                                role="tab"
+                                class="pcd-agent-brief__tab"
+                                wire:click="showArabic"
+                                aria-selected="{{ ! $isDiff && ! $isHistory && $briefLocale === 'ar' ? 'true' : 'false' }}"
+                                lang="ar"
+                            >العربية</button>
+                        @endif
+                        @if ($showReadyChrome)
+                            <button
+                                type="button"
+                                role="tab"
+                                class="pcd-agent-brief__tab"
+                                wire:click="showDiff"
+                                wire:loading.attr="disabled"
+                                aria-selected="{{ $isDiff ? 'true' : 'false' }}"
+                            >View diff</button>
+                        @endif
+                        <button
+                            type="button"
+                            role="tab"
+                            class="pcd-agent-brief__tab"
+                            wire:click="showHistory"
+                            aria-selected="{{ $isHistory ? 'true' : 'false' }}"
+                        >History</button>
+                    </div>
+                    @if ($canGenerate)
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--primary"
+                            x-on:click="startBrief()"
+                            x-bind:disabled="startSubmitting"
+                        >
+                            <x-loading.busy-button
+                                alpine-busy="startSubmitting"
+                                :idle-label="$generateIdleLabel"
+                                :busy-label="$generateBusyLabel"
+                            />
+                        </button>
+                    @endif
+                </div>
+                @if ($isPending && ! $isHistory)
+                    <ol class="pcd-agent-brief__steps" aria-live="polite">
+                        @foreach ($pendingSteps as $index => $step)
+                            <li @class(['pcd-agent-brief__step', 'is-current' => $stepIndex === $index, 'is-done' => $stepIndex > $index])>
+                                <span class="pcd-agent-brief__step-mark" aria-hidden="true">
+                                    @if ($stepIndex > $index)
+                                        <x-physio.icon name="check" class="size-3.5" />
+                                    @endif
+                                </span>
+                                <span>{{ $step }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                @elseif ($showReadyChrome)
+                    <div
+                        class="pcd-agent-brief__pane"
+                        @if ($isDiff || $isHistory) hidden @endif
+                        wire:key="brief-pane"
+                    >
+                        <p class="pcd-agent-brief__lead">Clinic card — check it, then you decide.</p>
+                        <div
+                            class="pcd-agent-brief__sections"
+                            dir="{{ $briefLocale === 'ar' ? 'rtl' : 'ltr' }}"
+                            lang="{{ $briefLocale === 'ar' ? 'ar' : 'en' }}"
+                        >
+                            @foreach ($sections as $section)
+                                <article class="pcd-agent-brief__card">
+                                    <h3 class="pcd-agent-brief__card-title">{{ $section['heading'] }}</h3>
+                                    <ul class="pcd-agent-brief__list">
+                                        @foreach ($section['lines'] as $line)
+                                            <li class="pcd-agent-brief__list-item">{{ $line }}</li>
+                                        @endforeach
+                                    </ul>
+                                </article>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div
+                        class="pcd-agent-brief__pane"
+                        @if (! $isDiff) hidden @endif
+                        wire:key="diff-pane"
+                    >
+                        <x-loading.section-overlay
+                            wire:loading
+                            wire:target="showDiff"
+                            variant="pulse"
+                            message="Comparing the case…"
+                        />
+                        <p class="pcd-agent-brief__lead">Only chart fields that were added or changed after this brief.</p>
+                        @if (! $hasSnapshot)
+                            <x-ui.empty-state
+                                title="No snapshot yet"
+                                description="Regenerate to capture what was sent."
+                                icon="document-text"
+                                size="compact"
+                            />
+                        @elseif ($diffGroups === [])
+                            <x-ui.empty-state
+                                title="Nothing new since this brief"
+                                description="The live chart matches what was sent to the model."
+                                icon="document-text"
+                                size="compact"
+                            />
+                        @else
+                            <div class="pcd-agent-brief__diff-table" role="table" aria-label="Chart changes since this brief">
+                                <div class="pcd-agent-brief__diff-table-head" role="row">
+                                    <span>Change</span>
+                                    <span>Field</span>
+                                    <span>Value</span>
+                                </div>
+                                @foreach ($diffGroups as $group => $rows)
+                                    @foreach ($rows as $row)
+                                        <div
+                                            @class(['pcd-agent-brief__diff-table-row', 'pcd-agent-brief__diff-table-row--'.$row['kind']])
+                                            role="row"
+                                        >
+                                            <span class="pcd-agent-brief__diff-kind">{{ ucfirst($row['kind']) }}</span>
+                                            <span class="pcd-agent-brief__diff-path">{{ $group }} · {{ $row['path'] }}</span>
+                                            @if ($row['kind'] === 'changed')
+                                                <span class="pcd-agent-brief__diff-values">{{ $row['before'] }} → {{ $row['after'] }}</span>
+                                            @elseif ($row['kind'] === 'added')
+                                                <span class="pcd-agent-brief__diff-values">{{ $row['after'] }}</span>
+                                            @else
+                                                <span class="pcd-agent-brief__diff-values">{{ $row['before'] }}</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @elseif ($isFailed && ! $isHistory)
+                    <x-ui.empty-state
+                        title="Brief not generated"
+                        :description="$failedMessage !== '' ? $failedMessage : 'The case brief could not be generated. Try again.'"
+                        icon="exclamation-triangle"
+                        size="compact"
+                    />
+                @elseif (! $isHistory)
+                    <x-ui.empty-state
+                        title="No brief yet"
+                        :description="$caseClosed
+                            ? 'This case has no saved brief.'
+                            : ($failedMessage !== '' ? $failedMessage : 'Start to draft a therapist brief from this case.')"
+                        icon="document-text"
+                        size="compact"
+                    />
+                @endif
+                <div
+                    class="pcd-agent-brief__pane"
+                    @if (! $isHistory) hidden @endif
+                    wire:key="history-pane"
+                >
+                    <p class="pcd-agent-brief__lead">Previous briefs stay on file for the request count. Removing one only hides it here.</p>
+                    @if ($historyItems === [])
+                        <x-ui.empty-state
+                            title="No previous briefs"
+                            description="Older briefs appear here after you regenerate."
+                            icon="document-text"
+                            size="compact"
+                        />
+                    @else
+                        <ul class="pcd-agent-brief__history" aria-label="Previous briefs">
+                            @foreach ($historyItems as $index => $item)
+                                <li class="pcd-agent-brief__history-row">
+                                    <div class="pcd-agent-brief__history-copy">
+                                        <p class="pcd-agent-brief__history-when">{{ $item['when'] }}</p>
+                                        <p class="pcd-agent-brief__history-preview">{{ $item['preview'] }}</p>
+                                    </div>
+                                    <div class="pcd-agent-brief__history-actions">
+                                        <button
+                                            type="button"
+                                            class="pcd-agent-brief__history-open"
+                                            wire:click="openHistoryAt({{ $index }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="openHistoryAt"
+                                            x-bind:disabled="historyDeleting"
+                                            aria-label="View previous brief from {{ $item['when'] }}"
+                                        >
+                                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="pcd-agent-brief__history-delete"
+                                            wire:click="askDiscardHistoryAt({{ $index }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="askDiscardHistoryAt"
+                                            x-bind:disabled="historyDeleting"
+                                            aria-label="Remove previous brief from {{ $item['when'] }}"
+                                        >
+                                            <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <x-form-modal
+        title="Previous brief"
+        :subtitle="$historyWhen !== '' ? $historyWhen : 'Review this saved brief.'"
+        alpine-show="historyViewOpen"
+        alpine-close-method="closeHistoryView"
+        lock-when="historyDeleting"
+        dialog-id="case-agent-brief-history-view"
+        teleport
+    >
+        <div class="pcd-agent-brief__history-modal">
+            <p class="pcd-agent-brief__history-meta">Safety: {{ $historySafety !== '' ? $historySafety : 'none' }}</p>
+            <div class="pcd-agent-brief__sections">
+                @forelse ($historySections as $section)
+                    <article class="pcd-agent-brief__card">
+                        <h3 class="pcd-agent-brief__card-title">{{ $section['heading'] }}</h3>
+                        <ul class="pcd-agent-brief__list">
+                            @foreach ($section['lines'] as $line)
+                                <li class="pcd-agent-brief__list-item">{{ $line }}</li>
+                            @endforeach
+                        </ul>
+                    </article>
+                @empty
+                    <x-ui.empty-state
+                        title="No cards saved"
+                        description="This previous brief has no clinic cards."
+                        icon="document-text"
+                        size="compact"
+                    />
+                @endforelse
+            </div>
+            <div class="tm-footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="historyDeleting"
+                    x-on:click="closeHistoryView()"
+                >
+                    Close
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    x-bind:disabled="historyDeleting || $wire.historyBriefId < 1"
+                    x-on:click="historyDeleteOpen = true"
+                >
+                    Delete
+                </button>
+            </div>
+        </div>
+    </x-form-modal>
+
+    <x-confirm-modal
+        title="Remove from history"
+        subtitle="The brief is hidden, not erased. Your request count stays the same."
+        alpine-show="historyDeleteOpen"
+        lock-when="historyDeleting"
+        alpine-close-method="closeHistoryDelete"
+        dialog-id="case-agent-brief-history-delete"
+        teleport
+    >
+        <p class="tm-confirm-text">Remove this previous brief from the History tab?</p>
+        <x-slot name="footer">
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                x-bind:disabled="historyDeleting"
+                x-on:click="closeHistoryDelete()"
+            >
+                Cancel
+            </button>
+            <button
+                type="button"
+                class="tm-btn tm-btn--danger"
+                x-bind:disabled="historyDeleting"
+                x-on:click="discardHistory()"
+            >
+                <x-loading.busy-button
+                    alpine-busy="historyDeleting"
+                    idle-label="Remove from history"
+                    busy-label="Removing…"
+                />
+            </button>
+        </x-slot>
+    </x-confirm-modal>
+</div>

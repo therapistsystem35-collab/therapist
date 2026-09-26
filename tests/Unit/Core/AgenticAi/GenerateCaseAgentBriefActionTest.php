@@ -1,0 +1,318 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\AgenticAi\Actions\QueueCaseAgentBriefAction;
+use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
+use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefLimitReachedException;
+use App\Core\AgenticAi\Jobs\GenerateCaseAgentBriefJob;
+use App\Core\AgenticAi\Models\CaseAgentBriefUsage;
+use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
+use App\Core\AgenticAi\Models\CaseAgentBrief;
+use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
+use App\Domains\Injuries\Models\Injury;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+
+function caseAgentBriefHttpFakes(): void
+{
+    config()->set('services.openai.key', 'test-openai-key');
+    config()->set('services.openai.base_url', 'https://api.openai.com/v1');
+    config()->set('services.openai.model', 'gpt-5.4-mini');
+
+    Http::fake([
+        'https://api.openai.com/v1/chat/completions' => Http::sequence()
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'request_n' => 1,
+                            'safety_attention' => 'none',
+                            'tool_calls' => [
+                                [
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'get_doc_07_red_flags_and_precautions_general',
+                                        'arguments' => ['reason' => 'safety'],
+                                    ],
+                                ],
+                                [
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'get_doc_12_ai_rules',
+                                        'arguments' => ['reason' => 'scope'],
+                                    ],
+                                ],
+                                [
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'get_doc_12_clinical_rules',
+                                        'arguments' => ['reason' => 'gates'],
+                                    ],
+                                ],
+                                [
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'get_doc_10_assessment_reasoning',
+                                        'arguments' => ['reason' => 'findings'],
+                                    ],
+                                ],
+                                [
+                                    'type' => 'function',
+                                    'function' => [
+                                        'name' => 'get_doc_unknown_skip_me',
+                                        'arguments' => ['reason' => 'nope'],
+                                    ],
+                                ],
+                            ],
+                        ], JSON_THROW_ON_ERROR),
+                    ],
+                ]],
+            ])
+            ->push([
+                'choices' => [[
+                    'message' => [
+                        'content' => <<<'MD'
+# Case brief
+
+## EN
+### Do now
+- Safety: routine. No red-flag screen on file.
+- Limiter: load tolerance after walking.
+
+### Picture
+- Persistent overload picture around the knee.
+
+### Plan
+- Keep: walking, shorten hills.
+
+### Say
+Sore is OK. Sharp is not.
+
+### Gaps
+- No formal red-flag screen recorded.
+
+### Call
+Proposal only. Confidence: moderate.
+
+## AR
+### افعل الآن
+- الأمان: روتيني.
+
+### الصورة
+- صورة حمل زائد حول الركبة.
+
+### الخطة
+- أبقِ المشي.
+
+### قل للمريض
+الوجع مقبول. الألم الحاد لا.
+
+### النواقص
+- لا يوجد فحص أعلام حمراء مسجّل.
+
+### القرار
+اقتراح فقط. الثقة: متوسطة.
+MD,
+                    ],
+                ]],
+            ]),
+    ]);
+}
+
+function caseAgentBriefData(int $patientId, int $caseId, int $therapistUserId): LoadCaseAgentContextData
+{
+    return new LoadCaseAgentContextData(
+        patientId: $patientId,
+        caseId: $caseId,
+        actingTherapistId: $therapistUserId,
+    );
+}
+
+it('generates and stores a ready brief from two OpenAI requests', function (): void {
+    caseAgentBriefHttpFakes();
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create([
+        'title' => 'Right knee pain',
+        'body_area' => 'Knee',
+    ]);
+
+    app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    ));
+
+    $brief = app(CaseAgentBriefRepository::class)->findForCase((int) $case->id);
+
+    expect($brief)->not->toBeNull()
+        ->and($brief->status)->toBe(CaseAgentBriefStatus::Ready)
+        ->and($brief->safety_attention)->toBe('none')
+        ->and($brief->attached_document_names)->toContain('get_doc_07_red_flags_and_precautions_general')
+        ->and($brief->attached_document_names)->not->toContain('get_doc_unknown_skip_me')
+        ->and($brief->brief_sections['en'][0]['heading'])->toBe('Do now')
+        ->and($brief->brief_sections['ar'][0]['heading'])->toBe('افعل الآن')
+        ->and(collect($brief->brief_sections['en'])->pluck('heading'))->not->toContain('Say')
+        ->and(collect($brief->brief_sections['ar'])->pluck('heading'))->not->toContain('قل للمريض')
+        ->and($brief->brief_markdown)->toContain('### Call')
+        ->and($brief->request_context)->toBeArray()
+        ->and($brief->request_context['patient_id'])->toBe((int) $patient->id)
+        ->and($brief->request_context['case_id'])->toBe((int) $case->id)
+        ->and(json_encode($brief->brief_sections))->not->toContain('secret.pdf')
+        ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->used)->toBe(1);
+
+    $bodies = Http::recorded();
+
+    expect($bodies)->toHaveCount(2)
+        ->and($bodies[1][0]->data()['messages'][1]['content'] ?? '')->toContain('attached_documents')
+        ->and($bodies[1][0]->data()['messages'][1]['content'] ?? '')->toContain('task: therapist_case_brief')
+        ->and($bodies[1][0]->data()['messages'][1]['content'] ?? '')->not->toContain('"task":')
+        ->and($bodies[1][0]->data()['messages'][2]['content'] ?? '')->toContain('get_doc_07_red_flags_and_precautions_general');
+});
+
+it('regenerates a ready brief and counts one request', function (): void {
+    Bus::fake();
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapist->user_id,
+        'status' => CaseAgentBriefStatus::Ready,
+        'safety_attention' => 'none',
+        'attached_document_names' => ['get_doc_07_red_flags_and_precautions_general'],
+        'request1_tool_calls' => [],
+        'brief_markdown' => '## Do now\nKept',
+        'brief_sections' => [['heading' => 'Do now', 'body' => 'Kept']],
+    ]);
+
+    app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    ));
+
+    Bus::assertDispatched(GenerateCaseAgentBriefJob::class);
+    expect(CaseAgentBrief::query()->where('injury_id', $case->id)->count())->toBe(2)
+        ->and(CaseAgentBrief::query()->where('injury_id', $case->id)->where('status', CaseAgentBriefStatus::Archived)->count())->toBe(1)
+        ->and(CaseAgentBrief::query()->where('injury_id', $case->id)->where('status', CaseAgentBriefStatus::Pending)->count())->toBe(1)
+        ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->used)->toBe(1);
+});
+
+it('stops a therapist after the request limit', function (): void {
+    Bus::fake();
+    config()->set('services.openai.brief_request_limit', 1);
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    CaseAgentBriefUsage::query()->create([
+        'therapist_id' => $therapist->user_id,
+        'used_count' => 1,
+    ]);
+
+    expect(fn () => app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    )))->toThrow(CaseAgentBriefLimitReachedException::class);
+
+    expect(CaseAgentBrief::query()->count())->toBe(0)
+        ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->used)->toBe(1);
+});
+
+it('does not generate for another therapist case', function (): void {
+    $owner = makeTherapistProfile();
+    $other = makeTherapistProfile();
+    $patient = makePatient((int) $owner->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    expect(fn () => app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $other->user_id,
+    )))->toThrow(App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException::class);
+
+    expect(CaseAgentBrief::query()->count())->toBe(0);
+});
+
+it('re-dispatches a stale pending brief instead of leaving it hung', function (): void {
+    Bus::fake();
+    Carbon::setTestNow('2026-09-26 12:00:00');
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $brief = CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapist->user_id,
+        'status' => CaseAgentBriefStatus::Pending,
+    ]);
+
+    Carbon::setTestNow('2026-09-26 12:05:00');
+
+    app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    ));
+
+    Bus::assertDispatched(GenerateCaseAgentBriefJob::class);
+    expect($brief->fresh()->status)->toBe(CaseAgentBriefStatus::Pending);
+});
+
+it('does not re-dispatch a fresh pending brief', function (): void {
+    Bus::fake();
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapist->user_id,
+        'status' => CaseAgentBriefStatus::Pending,
+    ]);
+
+    app(QueueCaseAgentBriefAction::class)->execute(caseAgentBriefData(
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $therapist->user_id,
+    ));
+
+    Bus::assertNotDispatched(GenerateCaseAgentBriefJob::class);
+    expect(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->used)->toBe(0);
+});
+
+it('marks a stale pending brief failed so Start can retry', function (): void {
+    Carbon::setTestNow('2026-09-26 12:00:00');
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $brief = CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapist->user_id,
+        'status' => CaseAgentBriefStatus::Pending,
+    ]);
+
+    Carbon::setTestNow('2026-09-26 12:05:00');
+
+    $expired = app(CaseAgentBriefRepository::class)->expireStalePending($brief);
+
+    expect($expired->status)->toBe(CaseAgentBriefStatus::Failed)
+        ->and($expired->failed_message)->toBe('The case brief timed out. Try again.');
+});

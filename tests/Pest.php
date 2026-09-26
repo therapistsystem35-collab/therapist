@@ -23,6 +23,7 @@ $testEnv = [
     'BROADCAST_CONNECTION' => 'null',
     'LOG_CHANNEL' => 'single',
     'LOG_LEVEL' => 'debug',
+    'OPENAI_LOG_ENABLED' => 'false',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',

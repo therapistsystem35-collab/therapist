@@ -77,6 +77,14 @@ return [
         ),
     ],
 
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-5.4-mini'),
+        'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+        'log_enabled' => (bool) env('OPENAI_LOG_ENABLED', false),
+        'brief_request_limit' => max(1, (int) env('OPENAI_BRIEF_REQUEST_LIMIT', 20)),
+    ],
+
     'google' => [
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
     ],

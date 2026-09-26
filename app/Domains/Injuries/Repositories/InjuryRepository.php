@@ -77,6 +77,26 @@ class InjuryRepository
             ->first();
     }
 
+    /**
+     * Case graph for the agent payload. Documents are never loaded.
+     */
+    public function findOwnedCaseForTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): ?Injury {
+        return Injury::query()
+            ->with([
+                'lifestyles',
+                'psychologicalRecords',
+                'painPoints',
+            ])
+            ->whereKey($injuryId)
+            ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
     public function caseBelongsToPatient(int $injuryId, int $patientUserId): bool
     {
         if ($injuryId <= 0 || $patientUserId <= 0) {

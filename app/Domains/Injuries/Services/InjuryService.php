@@ -76,6 +76,30 @@ class InjuryService
         return $this->injuryRepository->listForPatient($patientUserId, $therapistUserId);
     }
 
+    public function findOwnedCaseForTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): ?Injury {
+        $memoKey = "injury.findOwnedCaseForTherapist.{$injuryId}.{$patientUserId}.{$therapistUserId}";
+
+        return RequestMemo::remember($memoKey, function () use ($injuryId, $patientUserId, $therapistUserId): ?Injury {
+            if (! $this->injuryRepository->caseBelongsToPatientAndTherapist(
+                $injuryId,
+                $patientUserId,
+                $therapistUserId,
+            )) {
+                return null;
+            }
+
+            return $this->injuryRepository->findOwnedCaseForTherapist(
+                $injuryId,
+                $patientUserId,
+                $therapistUserId,
+            );
+        });
+    }
+
     public function findForPatient(int $injuryId, int $patientUserId): ?Injury
     {
         $therapistUserId = (int) auth()->id();

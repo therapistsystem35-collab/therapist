@@ -39,6 +39,36 @@ class FormEntryRepository
             ->get();
     }
 
+    public function listFilledWithAnswersForCase(int $injuryId): Collection
+    {
+        return FormEntry::query()
+            ->where('injury_id', $injuryId)
+            ->whereNull('session_id')
+            ->where('is_active', true)
+            ->whereNotNull('filled_at')
+            ->with(['answers.templateField', 'template.fields'])
+            ->orderByDesc('filled_at')
+            ->get();
+    }
+
+    /**
+     * @param  list<int>  $sessionIds
+     */
+    public function listFilledWithAnswersForSessions(array $sessionIds): Collection
+    {
+        if ($sessionIds === []) {
+            return new Collection;
+        }
+
+        return FormEntry::query()
+            ->whereIn('session_id', $sessionIds)
+            ->where('is_active', true)
+            ->whereNotNull('filled_at')
+            ->with(['answers.templateField', 'template.fields'])
+            ->orderByDesc('filled_at')
+            ->get();
+    }
+
     public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry
     {
         return FormEntry::query()

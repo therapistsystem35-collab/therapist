@@ -38,6 +38,7 @@ it('maps physio case detail to stable patient-flow stylesheets', function (): vo
         'css/filament/Physio/physio-pcd-components.css',
         'css/filament/form-modal.css',
         'css/filament/Physio/Patient/patientCaseDetail.css',
+        'css/filament/Physio/Patient/case-agent-brief.css',
     ]);
 });
 

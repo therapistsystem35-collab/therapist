@@ -53,10 +53,16 @@ final class PhysioStyleRegistry
 
         $bundles = self::bundlesFor($livewire);
 
-        return array_values(array_unique([
+        $resolved = array_values(array_unique([
             ...$paths,
             ...self::pathsForBundles($bundles),
         ]));
+
+        if (in_array(self::BUNDLE_CASE_FULL, $bundles, true)) {
+            $resolved[] = 'css/filament/Physio/Patient/case-agent-brief.css';
+        }
+
+        return array_values(array_unique($resolved));
     }
 
     /**

@@ -41,5 +41,6 @@
         <env name="REDIS_HOST" value="127.0.0.1" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="OPENAI_LOG_ENABLED" value="false" force="true"/>
     </php>
 </phpunit>

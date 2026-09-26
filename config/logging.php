@@ -66,6 +66,18 @@ return [
             'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
         ],
 
+        'openai' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/openai.log'),
+            'level' => 'debug',
+            'days' => env('OPENAI_LOG_DAYS', 14),
+            'replace_placeholders' => true,
+            'tap' => [
+                \App\Core\Logging\TapOpenAiPlainLogChannel::class,
+                \App\Core\Logging\TapRedactingLogChannel::class,
+            ],
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

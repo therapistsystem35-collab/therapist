@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "api": "openai.chat.completions.tools",
+  "usage": "Pass the tools array to REQUEST 1. Model must return tool_calls using these function names. Backend loads document-tool-map.json path and attaches file text on REQUEST 2.",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_01_conditions_general",
+        "description": "Attach conditions knowledge. Call when the case has a named or suspected condition, injury type, or body area and REQUEST 2 must reason about what that means (acute vs chronic, stages, prognosis factors). Not a diagnosis tool.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_02_assessments_general",
+        "description": "Attach assessment principles. Call when findings exist or REQUEST 2 must say what to assess next (subjective/objective, pain, ROM, strength, neuro, function, tests, reassessment).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_03_treatment_approaches_general",
+        "description": "Attach treatment-approach principles. Call when REQUEST 2 must choose or explain approaches (exercise, manual therapy, education, load). Skip if assessment-only or red-flag routing only.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_04_rehabilitation_general",
+        "description": "Attach rehab-over-time principles. Call when there is onset date, post-op, phases, or return to work/sport/daily life and REQUEST 2 must stage or progress the plan.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_05_exercises_general",
+        "description": "Attach exercise prescription principles (select, dose, progress, regress, HEP). Call when REQUEST 2 will recommend exercises. Does not contain a named exercise library.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_06_clinical_guidelines_general",
+        "description": "Attach how to apply clinical guidelines (recommended / not recommended, strength, exceptions). Call when REQUEST 2 will make treatment recommendations.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_07_red_flags_and_precautions_general",
+        "description": "Attach red-flag and precaution knowledge. ALWAYS call on REQUEST 1. Especially required for night pain, fever, weight loss, progressive weakness, bladder/bowel/saddle change, post-op, trauma, cancer history, or non-mechanical cues.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_08_anatomy_and_biomechanics_general",
+        "description": "Attach clinical anatomy and biomechanics. Call when body area is known and REQUEST 2 must reason about load, levers, kinetic chain, or why an exercise hits a structure.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_09_patient_education_general",
+        "description": "Attach patient-education principles. Call when REQUEST 2 must produce wording for the patient (condition, pain, HEP, activity, expectations).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_10_assessment_reasoning",
+        "description": "Attach assessment-reasoning. ALWAYS call if REQUEST 2 will interpret findings, build a problem list, or set priorities.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_10_differential_considerations",
+        "description": "Attach differential-considerations. Call when symptoms could be more than one thing, or must-not-miss vs physio-appropriate needs weighing. Not a medical diagnosis tool.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_10_treatment_selection",
+        "description": "Attach treatment-selection reasoning (finding → problem → goal → intervention). Call when REQUEST 2 must choose interventions.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_10_progression",
+        "description": "Attach progression/regression reasoning. Call when there is a phase, dose, or return-to-activity decision to make harder or easier.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_10_reassessment",
+        "description": "Attach reassessment reasoning. Call when prior sessions, scores, or 'is this working?' appear, or REQUEST 2 must say what to recheck and when.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_11_outcome_measures_general",
+        "description": "Attach outcome-measure principles. Call when REQUEST 2 should pick, baseline, or interpret a score, or a follow-up has previous scores.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_12_treatment_planning",
+        "description": "Attach TheraLink treatment-plan shape (how to present a proposed plan for therapist review).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_12_clinical_rules",
+        "description": "Attach TheraLink clinical if-then rules. ALWAYS call when this tool exists. Hard product gates override generic textbook suggestions when signed.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_12_protocols",
+        "description": "Attach TheraLink clinic protocols. Call only if the case matches an approved product pathway. Do not invent week-by-week protocols if none are signed.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_doc_12_ai_rules",
+        "description": "Attach TheraLink AI rules (scope, tone, escalation, therapist review). ALWAYS call when this tool exists.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "One short sentence tied to THIS case explaining why this document is needed."
+            }
+          },
+          "required": ["reason"],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

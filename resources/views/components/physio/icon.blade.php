@@ -58,6 +58,7 @@
         'arrow-right' => 'heroicon-o-arrow-right',
         'document' => 'heroicon-o-document',
         'upload' => 'heroicon-o-arrow-up-tray',
+        'sparkles' => 'heroicon-o-sparkles',
         'exclamation-triangle' => 'heroicon-o-exclamation-triangle',
         'numbered-circle' => 'heroicon-o-clipboard-document-list',
         default => 'heroicon-o-question-mark-circle',

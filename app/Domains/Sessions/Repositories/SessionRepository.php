@@ -55,6 +55,19 @@ class SessionRepository
         return $sessions;
     }
 
+    /**
+     * Full session rows for a case (encrypted notes included). Documents are never loaded.
+     */
+    public function listFullDetailsForCase(int $injuryId): Collection
+    {
+        return WorkoutSession::query()
+            ->with(['sessionExercises.exercise'])
+            ->where('injury_id', $injuryId)
+            ->orderBy('session_date')
+            ->orderBy('id')
+            ->get();
+    }
+
     public function findById(int $id): ?WorkoutSession
     {
         return WorkoutSession::query()->find($id);
