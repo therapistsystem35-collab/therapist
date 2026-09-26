@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Support;
 
+use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
 use App\Domains\Finance\DTO\IncomeStatementPeriodRange;
 use Illuminate\Support\Carbon;
@@ -76,11 +77,6 @@ final class IncomeStatementPeriodResolver
      */
     public static function currentWeekRange(?Carbon $now = null): array
     {
-        $now ??= Carbon::now();
-
-        return [
-            $now->copy()->startOfWeek(Carbon::MONDAY),
-            $now->copy()->endOfWeek(Carbon::SUNDAY),
-        ];
+        return ResolvesPeriodDateRange::currentWeek($now);
     }
 }

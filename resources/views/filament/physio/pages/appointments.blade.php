@@ -889,6 +889,7 @@
                 <div class="appt-legends-dialog__items">
                     <div class="leg"><div class="leg-dot leg-dot--scheduled"></div> Scheduled</div>
                     <div class="leg"><div class="leg-dot leg-dot--completed"></div> Completed</div>
+                    <div class="leg"><div class="leg-dot leg-dot--unconfirmed"></div> Unconfirmed</div>
                     <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
                     <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
                 </div>

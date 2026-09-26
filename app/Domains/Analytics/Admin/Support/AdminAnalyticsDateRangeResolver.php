@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Support;
 
+use App\Core\Export\ResolvesPeriodDateRange;
 use Carbon\Carbon;
 
 final class AdminAnalyticsDateRangeResolver
@@ -27,10 +28,7 @@ final class AdminAnalyticsDateRangeResolver
                 $now->copy()->startOfDay(),
                 $now->copy()->endOfDay(),
             ],
-            'weekly' => [
-                $now->copy()->startOfWeek(Carbon::MONDAY),
-                $now->copy()->endOfWeek(Carbon::SUNDAY),
-            ],
+            'weekly' => ResolvesPeriodDateRange::currentWeek($now),
             'yearly' => [
                 $now->copy()->startOfYear(),
                 $now->copy()->endOfYear(),

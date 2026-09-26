@@ -6,8 +6,28 @@ namespace App\Core\Export;
 
 use Carbon\Carbon;
 
+/**
+ * The one period definition for every analytics / reporting surface.
+ * Weeks run Monday to Sunday everywhere (Analysis, dashboard, appointment
+ * stat cards, daily briefing, Income Statement, exports, Admin Analytics).
+ */
 final class ResolvesPeriodDateRange
 {
+    /**
+     * Monday 00:00 to Sunday 23:59:59 of the week containing $now.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function currentWeek(?Carbon $now = null): array
+    {
+        $now ??= Carbon::now();
+
+        return [
+            $now->copy()->startOfWeek(Carbon::MONDAY),
+            $now->copy()->endOfWeek(Carbon::SUNDAY),
+        ];
+    }
+
     /**
      * @return array{0: Carbon, 1: Carbon}
      */
@@ -23,10 +43,7 @@ final class ResolvesPeriodDateRange
         $now = Carbon::now();
 
         return match ($period) {
-            'weekly' => [
-                $now->copy()->startOfWeek(Carbon::MONDAY),
-                $now->copy()->endOfWeek(Carbon::SUNDAY),
-            ],
+            'weekly' => self::currentWeek($now),
             'yearly' => [
                 $now->copy()->startOfYear(),
                 $now->copy()->endOfYear(),

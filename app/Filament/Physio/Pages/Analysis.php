@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
@@ -327,29 +328,7 @@ class Analysis extends Page
      */
     private function resolveDateRange(): array
     {
-        if (! blank($this->dateFrom) && ! blank($this->dateTo)) {
-            return [
-                Carbon::parse($this->dateFrom)->startOfDay(),
-                Carbon::parse($this->dateTo)->endOfDay(),
-            ];
-        }
-
-        $now = Carbon::now();
-
-        return match ($this->period) {
-            'weekly' => [
-                $now->copy()->startOfWeek(Carbon::MONDAY),
-                $now->copy()->endOfWeek(Carbon::SUNDAY),
-            ],
-            'yearly' => [
-                $now->copy()->startOfYear(),
-                $now->copy()->endOfYear(),
-            ],
-            default => [
-                $now->copy()->startOfMonth(),
-                $now->copy()->endOfMonth(),
-            ],
-        };
+        return ResolvesPeriodDateRange::resolve($this->period, $this->dateFrom, $this->dateTo);
     }
 
     private function resolveTherapistId(): int

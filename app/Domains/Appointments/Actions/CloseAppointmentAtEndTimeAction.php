@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 
 /**
@@ -19,6 +21,7 @@ final class CloseAppointmentAtEndTimeAction
 {
     public function __construct(
         private readonly AppointmentReminderService $reminderService,
+        private readonly AppointmentRepository $repository,
     ) {}
 
     public function execute(int $appointmentId, string $jobId): void
@@ -37,10 +40,15 @@ final class CloseAppointmentAtEndTimeAction
             return;
         }
 
-        $appointment->forceFill([
-            'status' => AppointmentStatus::Completed->value,
-            'close_job_id' => null,
-        ])->save();
+        $this->repository->updateCloseJobId($appointmentId, null);
+
+        // System-completed: shown to the therapist as "Unconfirmed" until
+        // they confirm it.
+        $this->repository->updateStatus(
+            $appointmentId,
+            AppointmentStatus::Completed,
+            AppointmentStatusSource::System,
+        );
 
         $this->reminderService->invalidate($appointmentId);
     }

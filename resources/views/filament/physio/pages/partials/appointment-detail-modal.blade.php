@@ -123,7 +123,7 @@
                     <td>
                         <span
                             class="d-status-pill"
-                            x-bind:class="detail?.statusValue"
+                            x-bind:class="detail?.displayStatusValue || detail?.statusValue"
                             x-text="detail?.statusLabel"
                         ></span>
                     </td>
@@ -185,7 +185,7 @@
             <button
                 type="button"
                 class="appt-detail-btn-complete"
-                x-show="detail?.statusValue !== 'completed'"
+                x-show="detail?.statusValue !== 'completed' || detail?.isUnconfirmed"
                 x-bind:disabled="appointmentActionSubmitting"
                 x-on:click="detailAction((id) => $wire.completeAppointment(id))"
             >

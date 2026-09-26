@@ -3,6 +3,7 @@
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
@@ -146,8 +147,9 @@ describe('AppointmentRepository', function () {
         $m = new ReflectionMethod(AppointmentRepository::class, 'updateStatus');
         $params = $m->getParameters();
 
-        expect($params)->toHaveCount(2);
+        expect($params)->toHaveCount(4);
         expect((string) $params[1]->getType())->toBe(AppointmentStatus::class);
+        expect((string) $params[2]->getType())->toBe(AppointmentStatusSource::class);
     });
 
     it('countByStatusForWeek accepts AppointmentStatus enum', function () {
