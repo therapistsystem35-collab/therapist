@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +14,7 @@ use InvalidArgumentException;
 final class AdminResetUserPasswordAction
 {
     public function __construct(
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 

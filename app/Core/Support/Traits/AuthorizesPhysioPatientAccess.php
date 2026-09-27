@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Support\Traits;
 
-use App\Domains\Patients\Models\Patient;
-use Illuminate\Support\Facades\DB;
+use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 
 trait AuthorizesPhysioPatientAccess
 {
@@ -16,36 +15,19 @@ trait AuthorizesPhysioPatientAccess
 
     protected function authorizePatientOwnership(int $patientId): void
     {
-        $therapistUserId = $this->therapistUserId();
-
-        $owns = $therapistUserId !== 0
-            && Patient::query()
-                ->where('id', $patientId)
-                ->where('therapist_id', $therapistUserId)
-                ->exists();
-
-        abort_unless($owns, 403);
+        app(PhysioCaseSessionGuard::class)->authorizePatientOwnership(
+            $patientId,
+            $this->therapistUserId(),
+        );
     }
 
     protected function authorizeCaseBelongsToPatient(int $caseId, int $patientUserId): void
     {
-        abort_unless(
-            DB::table('injuries')
-                ->where('id', $caseId)
-                ->where('user_id', $patientUserId)
-                ->exists(),
-            403
-        );
+        app(PhysioCaseSessionGuard::class)->authorizeCaseBelongsToPatient($caseId, $patientUserId);
     }
 
     protected function authorizeSessionBelongsToCase(int $sessionId, int $caseId): void
     {
-        abort_unless(
-            DB::table('workout_sessions')
-                ->where('id', $sessionId)
-                ->where('injury_id', $caseId)
-                ->exists(),
-            403
-        );
+        app(PhysioCaseSessionGuard::class)->authorizeSessionBelongsToCase($sessionId, $caseId);
     }
 }

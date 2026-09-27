@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Whish;
 
-use App\Domains\Subscriptions\Whish\DTOs\WhishApiResult;
+use App\Domains\Subscriptions\Whish\DTO\WhishApiResult;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;

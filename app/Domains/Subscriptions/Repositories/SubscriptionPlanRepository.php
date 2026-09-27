@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Repositories;
 
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use Illuminate\Database\Eloquent\Collection;
 
-class SubscriptionPlanRepository implements ISubscriptionPlanRepository
+class SubscriptionPlanRepository
 {
     public function create(array $data): SubscriptionPlan
     {
@@ -27,6 +26,22 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
     public function findById(int $id): SubscriptionPlan
     {
         return SubscriptionPlan::query()->findOrFail($id);
+    }
+
+    public function find(int $id): ?SubscriptionPlan
+    {
+        return SubscriptionPlan::query()->find($id);
+    }
+
+    public function findForDisplay(int $id): SubscriptionPlan
+    {
+        return SubscriptionPlan::query()
+            ->with([
+                'subscriptions' => static fn ($query) => $query
+                    ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
+                    ->orderByDesc('id'),
+            ])
+            ->findOrFail($id);
     }
 
     public function existsByName(string $name): bool

@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Repositories;
 
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
-class SubscriptionRepository implements ISubscriptionRepository
+class SubscriptionRepository
 {
     public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator
     {
@@ -124,6 +123,31 @@ class SubscriptionRepository implements ISubscriptionRepository
             ->whereNotNull('plan_id')
             ->orderByDesc('id')
             ->first();
+    }
+
+    public function findTherapistUserIdsWithCurrentPlan(int $planId): array
+    {
+        if ($planId <= 0) {
+            return [];
+        }
+
+        /** @var list<int> */
+        return Subscription::query()
+            ->whereNotNull('plan_id')
+            ->where('plan_id', $planId)
+            ->whereRaw(
+                'id = (
+                    SELECT MAX(s2.id)
+                    FROM subscriptions s2
+                    WHERE s2.therapist_id = subscriptions.therapist_id
+                    AND s2.plan_id IS NOT NULL
+                )',
+            )
+            ->orderBy('therapist_id')
+            ->pluck('therapist_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     public function findLatestCancellablePlanSubscriptionForTherapist(int $therapistUserId): ?Subscription

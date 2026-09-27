@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Livewire;
 
-use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
 use App\Domains\Subscriptions\Models\AddValidityDay;
+use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
 use App\Domains\Subscriptions\Support\ValidityDayRowFormatter;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -20,9 +20,9 @@ final class TherapistValidityDaysTable extends Component
 
     public ?int $therapistUserId = null;
 
-    private IAddValidityDayRepository $validityDayRepository;
+    private AddValidityDayRepository $validityDayRepository;
 
-    public function boot(IAddValidityDayRepository $validityDayRepository): void
+    public function boot(AddValidityDayRepository $validityDayRepository): void
     {
         $this->validityDayRepository = $validityDayRepository;
     }

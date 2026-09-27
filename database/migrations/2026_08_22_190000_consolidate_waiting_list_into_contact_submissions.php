@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Contact\DTOs\ContactSubmissionData;
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\WaitingList\Support\WaitingListPhoneNormalizer;
+use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Support\WaitingListPhoneNormalizer;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;

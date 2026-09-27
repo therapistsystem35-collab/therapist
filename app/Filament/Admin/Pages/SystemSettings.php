@@ -4,22 +4,19 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Core\Backup\Actions\GenerateManualDatabaseBackupAction;
+use App\Core\Backup\Exceptions\BackupFailedException;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Backups\Actions\GenerateManualDatabaseBackupAction;
-use App\Domains\Backups\Exceptions\BackupFailedException;
-use App\Domains\Settings\Actions\UpdateActivationLimitSettingsAction;
-use App\Domains\Settings\Actions\UpdateGeneralSettingsAction;
-use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Actions\UpdateAdminProfileAction;
-use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Domains\Users\Support\UserCredentialGuard;
 use BackedEnum;
@@ -92,7 +89,7 @@ class SystemSettings extends Page
         'confirm_password' => '',
     ];
 
-    public function mount(IAdminSettingService $service): void
+    public function mount(AdminSettingService $service): void
     {
         $row = $service->getOrCreate();
 
@@ -122,6 +119,7 @@ class SystemSettings extends Page
             'email' => (string) ($user?->email ?? ''),
             'phone' => (string) ($user?->phone ?? ''),
         ];
+
     }
 
     public function updated(string $propertyName): void
@@ -170,7 +168,7 @@ class SystemSettings extends Page
         ];
     }
 
-    public function saveGeneral(UpdateGeneralSettingsAction $action, IAdminSettingService $service): void
+    public function saveGeneral(AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -182,14 +180,14 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(UpdateGeneralSettingsDTO::fromArray($this->formGeneral));
+            $service->updateGeneral(UpdateGeneralSettingsDTO::fromArray($this->formGeneral));
             $this->notifySaved('General settings');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
         }
     }
 
-    public function savePassword(UpdateAuthenticatedUserPasswordAction $action): void
+    public function savePassword(UserService $action): void
     {
         /** @var User $user */
         $user = Auth::user();
@@ -212,7 +210,7 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(
+            $action->updatePassword(
                 $user,
                 UpdateAuthenticatedUserPasswordDTO::fromArray($this->formPassword),
             );
@@ -256,7 +254,7 @@ class SystemSettings extends Page
         }
     }
 
-    public function saveNotifications(UpdateNotificationSettingsAction $action, IAdminSettingService $service): void
+    public function saveNotifications(AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -268,14 +266,14 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(UpdateNotificationSettingsDTO::fromArray($this->formNotifications));
+            $service->updateNotifications(UpdateNotificationSettingsDTO::fromArray($this->formNotifications));
             $this->notifySaved('Notifications');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
         }
     }
 
-    public function saveActivationLimits(UpdateActivationLimitSettingsAction $action, IAdminSettingService $service): void
+    public function saveActivationLimits(AdminSettingService $service): void
     {
         $this->authorize('update', $service->getOrCreate());
 
@@ -287,7 +285,7 @@ class SystemSettings extends Page
         }
 
         try {
-            $action->execute(UpdateActivationLimitSettingsDTO::fromArray($this->formActivationLimits));
+            $service->updateActivationLimits(UpdateActivationLimitSettingsDTO::fromArray($this->formActivationLimits));
             $this->notifySaved('Activation limits');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
@@ -296,9 +294,8 @@ class SystemSettings extends Page
 
     public function downloadDatabaseBackup(
         GenerateManualDatabaseBackupAction $action,
-        IAdminSettingService $service,
     ): ?StreamedResponse {
-        $this->authorize('update', $service->getOrCreate());
+        $this->authorize('downloadDatabaseBackup');
 
         try {
             return $action->execute((int) Auth::id());
@@ -315,6 +312,7 @@ class SystemSettings extends Page
 
             return null;
         } catch (Throwable $e) {
+            report($e);
             Notification::make()
                 ->title('Database backup failed')
                 ->body('Something went wrong while generating the backup. Please try again.')
@@ -329,9 +327,6 @@ class SystemSettings extends Page
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function generalValidationRules(): array
     {
         return [

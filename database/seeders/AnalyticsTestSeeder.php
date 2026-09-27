@@ -128,7 +128,6 @@ class AnalyticsTestSeeder extends Seeder
                     $totalPatients,
                     $patientRangeStart,
                     $patientRangeSeconds,
-                    $therapist,
                     $therapistUser,
                     $maleNames,
                     $femaleNames,

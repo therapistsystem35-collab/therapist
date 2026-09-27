@@ -25,7 +25,7 @@ class AnalyticsSeeder extends Seeder
     public function run(): void
     {
         $this->callWith(AnalyticsTestSeeder::class, [
-            'totalPatients'  => (int) env('ANALYTICS_SEED_PATIENTS', 50),
+            'totalPatients' => (int) env('ANALYTICS_SEED_PATIENTS', 50),
             'totalExercises' => (int) env('ANALYTICS_SEED_EXERCISES', 30),
         ]);
     }

@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\PatientPortal\DTO\PatientCaseReportEmailRecipientData;
-use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\Patients\Models\Patient;
 
 final class PatientCaseReportEmailRecipientResolver
 {
     public function __construct(
-        private readonly IAccountActivationService $activationService,
+        private readonly AccountActivationService $activationService,
     ) {}
 
     public function resolve(Patient $patient): ?PatientCaseReportEmailRecipientData
@@ -25,7 +24,7 @@ final class PatientCaseReportEmailRecipientResolver
 
         $target = $this->activationService->resolveActivationTargetUser($patientUser);
         $kind = (int) $target->id === (int) $patientUser->id ? 'patient' : 'guardian';
-        $name = trim($target->fullName());
+        $name = trim($target?->fullName() ?? '');
         $email = trim((string) ($target->email ?? ''));
 
         return new PatientCaseReportEmailRecipientData(

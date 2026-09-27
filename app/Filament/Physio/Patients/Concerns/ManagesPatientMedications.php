@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
-use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
-use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
-use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\MedicationHistoryRecordRules;
+use App\Domains\Patients\Services\MedicationService;
+use App\Domains\Patients\Support\SectionPaginationHelper;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 
 /**
@@ -63,22 +61,22 @@ trait ManagesPatientMedications
 
     public function getMedicationLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->medicationTotal / max(1, $this->medicationPerPage)));
+        return SectionPaginationHelper::lastPage($this->medicationTotal, $this->medicationPerPage);
     }
 
     public function getEffectiveMedicationPageProperty(): int
     {
-        return max(1, min($this->medicationPage, $this->medicationLastPage));
+        return SectionPaginationHelper::effectivePage($this->medicationPage, $this->medicationLastPage);
     }
 
     public function getMedicationRowOffsetProperty(): int
     {
-        return ($this->effectiveMedicationPage - 1) * $this->medicationPerPage;
+        return SectionPaginationHelper::rowOffset($this->effectiveMedicationPage, $this->medicationPerPage);
     }
 
     public function gotoMedicationPage(int $page): void
     {
-        $this->medicationPage = max(1, min($page, $this->medicationLastPage));
+        $this->medicationPage = SectionPaginationHelper::clampPage($page, $this->medicationTotal, $this->medicationPerPage);
         $this->loadMedicationPage();
     }
 
@@ -145,22 +143,10 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'medForm_name' => ['required', 'string', 'max:255'],
-            'medForm_dosage' => ['nullable', 'string', 'max:255'],
-            'medForm_frequency' => ['nullable', 'string', 'max:255'],
-            'medForm_start_date' => ['nullable', 'date'],
-            'medForm_end_date' => [
-                'nullable',
-                'date',
-                Rule::when(
-                    filled($this->medForm_start_date),
-                    'after_or_equal:medForm_start_date',
-                ),
-            ],
-        ], [
-            'medForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
-        ]);
+        $this->validate(
+            MedicationHistoryRecordRules::storeRules($this->medForm_start_date),
+            MedicationHistoryRecordRules::messages(),
+        );
 
         $data = new CreateMedicationData(
             patientUserId: (int) $patient->user_id,
@@ -172,7 +158,7 @@ trait ManagesPatientMedications
         );
 
         try {
-            app(CreateMedicationAction::class)->execute($data);
+            app(MedicationService::class)->create($data);
         } catch (MedicationEndDateBeforeStartDateException $exception) {
             $this->addError('medForm_end_date', $exception->getMessage());
 
@@ -184,6 +170,7 @@ trait ManagesPatientMedications
         $this->medicationPage = $this->medicationLastPage;
         $this->loadMedicationPage();
         $this->notifySuccess('Medication added.');
+        $this->dispatch('medical-history-updated', section: 'medications');
     }
 
     public function editMedication(int $id): void
@@ -195,7 +182,7 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $medication = app(IMedicationService::class)->findById($id);
+        $medication = app(MedicationService::class)->findById($id);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             return;
         }
@@ -245,24 +232,12 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'medEditForm_name' => ['required', 'string', 'max:255'],
-            'medEditForm_dosage' => ['nullable', 'string', 'max:255'],
-            'medEditForm_frequency' => ['nullable', 'string', 'max:255'],
-            'medEditForm_start_date' => ['nullable', 'date'],
-            'medEditForm_end_date' => [
-                'nullable',
-                'date',
-                Rule::when(
-                    filled($this->medEditForm_start_date),
-                    'after_or_equal:medEditForm_start_date',
-                ),
-            ],
-        ], [
-            'medEditForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
-        ]);
+        $this->validate(
+            MedicationHistoryRecordRules::updateRules($this->medEditForm_start_date),
+            MedicationHistoryRecordRules::messages(),
+        );
 
-        $medication = app(IMedicationService::class)->findById($this->editingMedicationId);
+        $medication = app(MedicationService::class)->findById($this->editingMedicationId);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             return;
         }
@@ -276,7 +251,7 @@ trait ManagesPatientMedications
         );
 
         try {
-            app(UpdateMedicationAction::class)->execute($medication, $data);
+            app(MedicationService::class)->update($medication, $data);
         } catch (MedicationEndDateBeforeStartDateException $exception) {
             $this->addError('medEditForm_end_date', $exception->getMessage());
 
@@ -286,6 +261,7 @@ trait ManagesPatientMedications
         $this->editingMedicationId = null;
         $this->refreshMedications();
         $this->notifySuccess('Medication updated.');
+        $this->dispatch('medical-history-updated', section: 'medications');
     }
 
     public function confirmDeleteMedication(int $id): void
@@ -297,7 +273,7 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $medication = app(IMedicationService::class)->findById($id);
+        $medication = app(MedicationService::class)->findById($id);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             return;
         }
@@ -328,18 +304,19 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $medication = app(IMedicationService::class)->findById($this->deletingMedicationId);
+        $medication = app(MedicationService::class)->findById($this->deletingMedicationId);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
             $this->deletingMedicationId = null;
 
             return;
         }
 
-        app(DeleteMedicationAction::class)->execute($medication);
+        app(MedicationService::class)->delete($medication);
 
         $this->deletingMedicationId = null;
         $this->refreshMedications();
         $this->notifySuccess('Medication deleted.');
+        $this->dispatch('medical-history-updated', section: 'medications');
     }
 
     public function loadMedicationPage(): void
@@ -351,7 +328,7 @@ trait ManagesPatientMedications
             return;
         }
 
-        $this->medicationRecords = app(IMedicationService::class)
+        $this->medicationRecords = app(MedicationService::class)
             ->paginateForPatient(
                 (int) $patient->user_id,
                 $this->effectiveMedicationPage,
@@ -370,7 +347,7 @@ trait ManagesPatientMedications
             return;
         }
 
-        $this->medicationTotal = app(IMedicationService::class)
+        $this->medicationTotal = app(MedicationService::class)
             ->countForPatient((int) $patient->user_id);
         $this->loadMedicationPage();
     }

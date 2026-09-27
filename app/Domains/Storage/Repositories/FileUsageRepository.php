@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Storage\Repositories;
 
 use App\Domains\Storage\DTO\RecordFileUsageData;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
 use App\Domains\Storage\Models\FileUsage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-final class FileUsageRepository implements IFileUsageRepository
+final class FileUsageRepository
 {
     public function record(RecordFileUsageData $data): FileUsage
     {

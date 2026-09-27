@@ -4,30 +4,29 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Repositories\IAddValidityDayRepository;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionCancellationService;
 use App\Domains\Subscriptions\Models\AddValidityDay;
+use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-final class TherapistSubscriptionCancellationService implements ITherapistSubscriptionCancellationService
+final class TherapistSubscriptionCancellationService
 {
     public const CANCELLATION_GRACE_DAYS = 7;
 
     private const CANCELLATION_GRACE_NOTES = 'Cancellation grace period — 7 days to renew or subscribe';
 
     public function __construct(
-        private readonly ITherapistRepository $therapistRepository,
-        private readonly ISubscriptionRepository $subscriptionRepository,
-        private readonly IAddValidityDayRepository $addValidityDayRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly TherapistRepository $therapistRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly AddValidityDayRepository $addValidityDayRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function cancelForTherapist(CancelTherapistSubscriptionData $data): Carbon

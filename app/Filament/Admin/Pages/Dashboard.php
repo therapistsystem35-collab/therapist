@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService;
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Storage\Services\StorageService;
-use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
+use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Therapists\Services\TherapistService;
 use BackedEnum;
@@ -102,15 +102,15 @@ class Dashboard extends Page
 
         return [
             'therapistStats' => app(TherapistService::class)->stats(),
-            'patientStats'   => app(AdminPatientService::class)->stats(),
-            'systemStats'    => $systemStats,
+            'patientStats' => app(AdminPatientService::class)->stats(),
+            'systemStats' => $systemStats,
             'subscriptionStats' => app(TherapistService::class)->subscriptionDashboardStats(),
-            'monthlyRevenue' => app(IAdminBillingService::class)->monthlyRevenueDashboardStats(),
-            'attentionStats' => app(IAdminDashboardService::class)->attentionStats(),
-            'onlineStats' => app(IAdminDashboardService::class)->onlineStats(),
-            'onlineTherapistNames' => app(IAdminDashboardService::class)->onlineTherapistNames(),
-            'whatsappStats' => app(IAdminDashboardService::class)->whatsappMessagesLast24h(),
-            'recentActivity' => app(IAdminDashboardService::class)->recentActivity(),
+            'monthlyRevenue' => app(AdminBillingService::class)->monthlyRevenueDashboardStats(),
+            'attentionStats' => app(AdminDashboardService::class)->attentionStats(),
+            'onlineStats' => app(AdminDashboardService::class)->onlineStats(),
+            'onlineTherapistNames' => app(AdminDashboardService::class)->onlineTherapistNames(),
+            'whatsappStats' => app(AdminDashboardService::class)->whatsappMessagesLast24h(),
+            'recentActivity' => app(AdminDashboardService::class)->recentActivity(),
             'storageLabels' => [
                 'total_gb' => AdminDashboardMetricFormatter::formatStorageGb($totalUsedBytes),
                 'average_mb' => AdminDashboardMetricFormatter::formatAverageStorageMbPerTherapist(

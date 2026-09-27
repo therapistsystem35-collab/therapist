@@ -6,13 +6,13 @@ namespace App\Domains\Subscriptions\Actions;
 
 use App\Domains\Subscriptions\DTO\UpdatePaymentAmountData;
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
-use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
 
 final class UpdatePaymentAmountAction
 {
     public function __construct(
-        private readonly IPaymentRepository $paymentRepository,
+        private readonly PaymentRepository $paymentRepository,
     ) {}
 
     public function execute(UpdatePaymentAmountData $data): Payment

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Models\ContactSubmission;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 

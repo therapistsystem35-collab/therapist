@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
+use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -187,6 +187,8 @@ final class PhysioExportController extends Controller
      */
     private function queueExport(PhysioExportType $type, array $payload): RedirectResponse
     {
+        $this->authorize('create', PhysioExportRequest::class);
+
         $therapistId = (int) auth()->id();
 
         try {
@@ -221,7 +223,7 @@ final class PhysioExportController extends Controller
         $therapistUserId = (int) auth()->id();
 
         abort_unless(
-            app(IFeatureAccessService::class)->analyticsExportsEnabled($therapistUserId),
+            app(FeatureAccessService::class)->analyticsExportsEnabled($therapistUserId),
             403,
         );
     }

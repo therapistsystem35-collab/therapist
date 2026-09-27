@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Events\System\StorageThresholdReached;
-use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
-use App\Domains\Storage\Interface\Repositories\IStorageRepository;
-use App\Domains\Storage\Interface\Services\IStorageService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Enums\UserRole;
@@ -20,7 +19,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
-final class StorageService implements IStorageService
+final class StorageService
 {
     public const int MIN_QUOTA_MB = 1024;
 
@@ -33,9 +32,9 @@ final class StorageService implements IStorageService
     private const int ADMIN_STATS_CACHE_TTL = 60;
 
     public function __construct(
-        private readonly IStorageRepository $repository,
-        private readonly IAuditLogService $auditLogService,
-        private readonly INotificationService $notificationService,
+        private readonly StorageRepository $repository,
+        private readonly AuditLogService $auditLogService,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function getStats(int $therapistProfileId): array

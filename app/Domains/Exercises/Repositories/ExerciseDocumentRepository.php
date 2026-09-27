@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Repositories;
 
-use App\Domains\Exercises\Interface\Repositories\IExerciseDocumentRepository;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class ExerciseDocumentRepository implements IExerciseDocumentRepository
+final class ExerciseDocumentRepository
 {
     public function findById(int $id): ?ExerciseDocument
     {

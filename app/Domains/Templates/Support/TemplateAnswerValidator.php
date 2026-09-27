@@ -27,6 +27,7 @@ final class TemplateAnswerValidator
     public const SCALE_STEP_MIN = 1;
 
     public const SCALE_STEP_MAX = 100;
+
     /**
      * @param  array<string, mixed>|null  $optionJson
      */

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Repositories;
 
-use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonPayment;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 
-final class AddonPaymentRepository implements IAddonPaymentRepository
+final class AddonPaymentRepository
 {
     public function create(array $data): AddonPayment
     {

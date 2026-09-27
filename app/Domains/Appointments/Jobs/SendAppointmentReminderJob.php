@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Jobs;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction;
-use App\Domains\Appointments\Actions\SendAppointmentReminderAction;
+use App\Domains\Appointments\Services\AppointmentReminderService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -48,14 +47,12 @@ final class SendAppointmentReminderJob implements ShouldQueue
         public readonly string $jobId,
     ) {}
 
-    public function handle(
-        SendAppointmentReminderAction $sendAction,
-        RecordAppointmentReminderFinalFailureAction $failureAction,
-    ): void {
+    public function handle(AppointmentReminderService $reminderService): void
+    {
         $attempt = $this->attempts();
 
         try {
-            $sendAction->execute($this->appointmentId, $this->jobId, $attempt);
+            $reminderService->send($this->appointmentId, $this->jobId, $attempt);
         } catch (Throwable $failure) {
             if ($attempt < $this->tries) {
                 $delay = $this->backoff()[$attempt - 1];
@@ -69,7 +66,7 @@ final class SendAppointmentReminderJob implements ShouldQueue
             }
 
             try {
-                $failureAction->execute(
+                $reminderService->recordFinalFailure(
                     $this->appointmentId,
                     $this->jobId,
                     $failure,

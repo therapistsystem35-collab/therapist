@@ -7,8 +7,10 @@ namespace App\Filament\Concerns;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Services\UserAccountStatusService;
 use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
 
@@ -18,9 +20,9 @@ trait ManagesPatientPortalActivation
 
     public string $portalActivationRateLimitError = '';
 
-    protected IPatientPortalService $patientPortalService;
+    protected PatientPortalService $patientPortalService;
 
-    public function bootManagesPatientPortalActivation(IPatientPortalService $patientPortalService): void
+    public function bootManagesPatientPortalActivation(PatientPortalService $patientPortalService): void
     {
         $this->patientPortalService = $patientPortalService;
     }
@@ -38,6 +40,7 @@ trait ManagesPatientPortalActivation
         }
 
         $this->authorizePortalActivationSend($patient);
+        $this->authorize('create', AccountActivationToken::class);
         $this->portalActivationRateLimitError = '';
 
         if ($this->patientPortalService->activationTargetHasClaimedAccount((int) $patient->id)) {
@@ -86,6 +89,7 @@ trait ManagesPatientPortalActivation
         }
 
         $this->authorizePortalActivationSend($patient);
+        $this->authorize('create', AccountActivationToken::class);
         $this->portalActivationRateLimitError = '';
 
         if ($this->patientPortalService->activationTargetHasClaimedAccount((int) $patient->id)) {
@@ -217,10 +221,10 @@ trait ManagesPatientPortalActivation
             return false;
         }
 
-        $targetUser = app(\App\Domains\PatientPortal\Interface\Services\IAccountActivationService::class)
+        $targetUser = app(\App\Domains\PatientPortal\Services\AccountActivationService::class)
             ->resolveActivationTargetUser($patient->user);
 
-        return ! $targetUser->canReceiveActivationResend();
+        return ! app(UserAccountStatusService::class)->canReceiveActivationResend($targetUser);
     }
 
     public function getCanResendPortalActivationProperty(): bool
@@ -235,11 +239,11 @@ trait ManagesPatientPortalActivation
             return false;
         }
 
-        $targetUser = app(\App\Domains\PatientPortal\Interface\Services\IAccountActivationService::class)
+        $targetUser = app(\App\Domains\PatientPortal\Services\AccountActivationService::class)
             ->resolveActivationTargetUser($patient->user);
 
         return trim((string) ($targetUser->phone ?? '')) !== ''
-            && $targetUser->canReceiveActivationResend();
+            && app(UserAccountStatusService::class)->canReceiveActivationResend($targetUser);
     }
 
     protected function syncActivationSendPhoneFromPatient(): void

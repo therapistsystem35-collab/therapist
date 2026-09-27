@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Core\Support\NameSearchService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
-use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,10 +16,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-class AdminPatientRepository implements IAdminPatientRepository
+class AdminPatientRepository
 {
     public function __construct(
-        private readonly INameSearchService $nameSearchService,
+        private readonly NameSearchService $nameSearchService,
     ) {}
 
     public function listWithFilters(
@@ -37,11 +37,16 @@ class AdminPatientRepository implements IAdminPatientRepository
         return $this->filteredUsersQuery($filters)->count();
     }
 
-    public function listAllWithFilters(AdminPatientFilterData $filters): Collection
+    public function listAllWithFilters(AdminPatientFilterData $filters, ?int $limit = null): Collection
     {
-        return $this->filteredUsersQuery($filters)
-            ->orderBy('users.id', 'desc')
-            ->get();
+        $query = $this->filteredUsersQuery($filters)
+            ->orderBy('users.id', 'desc');
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
     }
 
     public function countByStatus(): array
@@ -102,6 +107,14 @@ class AdminPatientRepository implements IAdminPatientRepository
 
             throw $exception;
         }
+    }
+
+    public function listGuardianLinks(int $patientId): Collection
+    {
+        return GuardianPatient::query()
+            ->where('patient_id', $patientId)
+            ->with('guardianUser')
+            ->get();
     }
 
     private function filteredUsersQuery(AdminPatientFilterData $filters): Builder

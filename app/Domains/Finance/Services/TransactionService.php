@@ -8,10 +8,8 @@ use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
-use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
-use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Finance\Models\Transaction;
+use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use App\Domains\Finance\Repositories\TransactionRepository;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,11 +17,11 @@ use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Validation\ValidationException;
 
-class TransactionService implements ITransactionService
+class TransactionService
 {
     public function __construct(
-        private readonly ITransactionRepository $transactionRepository,
-        private readonly ITransactionCategoryRepository $categoryRepository,
+        private readonly TransactionRepository $transactionRepository,
+        private readonly TransactionCategoryRepository $categoryRepository,
     ) {}
 
     public function listTransactions(
@@ -67,7 +65,7 @@ class TransactionService implements ITransactionService
 
         return [
             'expenseBreakdown' => $this->rollupExpenseBreakdown($breakdown),
-            'series'           => $this->transactionRepository
+            'series' => $this->transactionRepository
                 ->seriesForRange($therapistId, $from, $to, $bucket)
                 ->values()
                 ->all(),
@@ -84,7 +82,7 @@ class TransactionService implements ITransactionService
             return $rows;
         }
 
-        $top        = array_slice($rows, 0, $topN);
+        $top = array_slice($rows, 0, $topN);
         $otherTotal = array_sum(array_column(array_slice($rows, $topN), 'total'));
 
         if ($otherTotal > 0) {
@@ -104,12 +102,12 @@ class TransactionService implements ITransactionService
         $charts = $this->getChartDataForPeriod($therapistId, $from, $to, $bucket);
 
         return new IncomeStatementData(
-            totalRevenue:     $totals['totalRevenue'],
-            totalExpenses:    $totals['totalExpenses'],
-            netProfit:        $totals['netProfit'],
-            marginPercent:    $totals['marginPercent'],
+            totalRevenue: $totals['totalRevenue'],
+            totalExpenses: $totals['totalExpenses'],
+            netProfit: $totals['netProfit'],
+            marginPercent: $totals['marginPercent'],
             expenseBreakdown: $charts['expenseBreakdown'],
-            series:           $charts['series'],
+            series: $charts['series'],
         );
     }
 
@@ -118,7 +116,7 @@ class TransactionService implements ITransactionService
      */
     public function sumSessionPayments(
         int $therapistId,
-        string $patientFullName,
+        int $patientId,
         string $sessionDate,
     ): array {
         $category = $this->categoryRepository->findSystemCategory(
@@ -126,16 +124,51 @@ class TransactionService implements ITransactionService
             TransactionType::Income,
         );
 
-        if ($category === null) {
+        if ($category === null || $patientId <= 0) {
             return ['total' => 0.0, 'count' => 0];
         }
 
         return $this->transactionRepository->sumSessionPayments(
             $therapistId,
             (int) $category->id,
-            $patientFullName,
+            $patientId,
             $sessionDate,
         );
+    }
+
+    /**
+     * @param  list<string>  $sessionDates
+     * @return array<string, bool>
+     */
+    public function sessionPaymentPaidFlagsByDates(
+        int $therapistId,
+        int $patientId,
+        array $sessionDates,
+    ): array {
+        if ($sessionDates === [] || $patientId <= 0) {
+            return array_fill_keys($sessionDates, false);
+        }
+
+        $category = $this->categoryRepository->findSystemCategory(
+            'Session Fees',
+            TransactionType::Income,
+        );
+
+        if ($category === null) {
+            return array_fill_keys($sessionDates, false);
+        }
+
+        return $this->transactionRepository->sessionPaymentPaidFlagsByDates(
+            $therapistId,
+            (int) $category->id,
+            $patientId,
+            $sessionDates,
+        );
+    }
+
+    public function findTransactionById(int $id): ?Transaction
+    {
+        return $this->transactionRepository->findById($id);
     }
 
     public function createTransaction(CreateTransactionData $data, int $therapistId): Transaction
@@ -144,12 +177,14 @@ class TransactionService implements ITransactionService
         $this->validateCategoryOwnershipAndType($data->transactionCategoryId, $data->type, $therapistId);
 
         $transaction = $this->transactionRepository->create([
-            'therapist_id'            => $therapistId,
+            'therapist_id' => $therapistId,
+            'patient_id' => $data->patientId,
             'transaction_category_id' => $data->transactionCategoryId,
-            'type'                    => $data->type->value,
-            'description'             => $data->description,
-            'amount'                  => $data->amount,
-            'transaction_date'        => $data->transactionDate,
+            'type' => $data->type->value,
+            'description' => $data->description,
+            'amount' => $data->amount,
+            'transaction_date' => $data->transactionDate,
+            'session_date' => $data->sessionDate,
         ]);
 
         TransactionRepository::bustStatCardCache($therapistId);
@@ -170,10 +205,10 @@ class TransactionService implements ITransactionService
 
         $updated = $this->transactionRepository->update($transaction, [
             'transaction_category_id' => $data->transactionCategoryId,
-            'type'                    => $data->type->value,
-            'description'             => $data->description,
-            'amount'                  => $data->amount,
-            'transaction_date'        => $data->transactionDate,
+            'type' => $data->type->value,
+            'description' => $data->description,
+            'amount' => $data->amount,
+            'transaction_date' => $data->transactionDate,
         ]);
 
         TransactionRepository::bustStatCardCache($therapistId);

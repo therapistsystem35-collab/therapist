@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Actions;
 
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
+use App\Domains\Storage\Repositories\FileUsageRepository;
 use Illuminate\Support\Facades\DB;
 
 final class FinalizeDocumentDeletionAction
@@ -14,7 +14,7 @@ final class FinalizeDocumentDeletionAction
     private const string ADMIN_THERAPISTS_USAGE_CACHE_KEY = 'admin:storage:therapists_usage';
 
     public function __construct(
-        private readonly IFileUsageRepository $fileUsageRepository,
+        private readonly FileUsageRepository $fileUsageRepository,
     ) {}
 
     public function execute(string $sourceType, int $sourceId, ?int $therapistProfileId, int $bytes): void

@@ -15,11 +15,18 @@ use SessionHandlerInterface;
  */
 final class ClearStaleDeviceFingerprintSessionsAction
 {
+    /** Soft cap for the scheduled global sweep (every 15 minutes). */
+    public const int MAX_PER_SCHEDULED_RUN = 500;
+
     /**
      * @return int Number of fingerprints whose session_id was cleared
      */
     public function execute(?int $userId = null, ?string $exceptSessionId = null): int
     {
+        $scheduledSweep = $userId === null;
+        $lifetimeSeconds = max(60, (int) config('session.lifetime') * 60);
+        $staleBefore = now()->subSeconds($lifetimeSeconds);
+
         $query = DeviceFingerprint::query()
             ->whereNotNull('session_id')
             ->when(
@@ -29,15 +36,38 @@ final class ClearStaleDeviceFingerprintSessionsAction
             ->when(
                 $exceptSessionId !== null && $exceptSessionId !== '',
                 static fn ($q) => $q->where('session_id', '!=', $exceptSessionId),
+            )
+            ->when(
+                $scheduledSweep,
+                static fn ($q) => $q
+                    ->where(function ($inner) use ($staleBefore): void {
+                        $inner->whereNull('last_seen_at')
+                            ->orWhere('last_seen_at', '<', $staleBefore);
+                    })
+                    ->orderBy('last_seen_at')
+                    ->limit(self::MAX_PER_SCHEDULED_RUN),
             );
 
-        $handler = $this->sessionHandler();
+        $useDatabaseSessions = config('session.driver') === 'database';
+
+        if ($useDatabaseSessions) {
+            $query->whereNotIn(
+                'session_id',
+                Session::query()->select('id'),
+            );
+        }
+
+        $handler = $useDatabaseSessions ? null : $this->sessionHandler();
         $cleared = 0;
 
         foreach ($query->cursor() as $fingerprint) {
             $sessionId = (string) $fingerprint->session_id;
 
-            if ($sessionId === '' || $this->sessionStillAlive($handler, $sessionId)) {
+            if ($sessionId === '') {
+                continue;
+            }
+
+            if ($handler !== null && $this->sessionStillAlive($handler, $sessionId)) {
                 continue;
             }
 

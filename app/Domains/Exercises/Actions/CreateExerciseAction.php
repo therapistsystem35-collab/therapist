@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\CreateExerciseData;
-use App\Domains\Exercises\Events\ExerciseCreated;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Support\NameCasing;
 
 class CreateExerciseAction
 {
     public function __construct(
-        private readonly IExerciseRepository $exerciseRepository,
-        private readonly IAuditLogService $auditLogService,
+        private readonly ExerciseRepository $exerciseRepository,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(CreateExerciseData $data): Exercise
@@ -29,6 +29,7 @@ class CreateExerciseAction
         );
 
         $exercise = $this->exerciseRepository->create([
+            'source_exercise_id' => $data->sourceExerciseId,
             'name' => trim(NameCasing::format($data->name) ?? $data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,
@@ -42,8 +43,6 @@ class CreateExerciseAction
             'is_default' => $data->isDefault,
         ]);
 
-        event(new ExerciseCreated($exercise));
-
         $this->auditLogService->log(
             'exercise.created',
             $exercise,
@@ -53,6 +52,8 @@ class CreateExerciseAction
                 'scope' => $exercise->user_id ? 'therapist' : 'admin',
             ],
         );
+
+        AdminExerciseLibraryStatsCache::forgetUnlessImportBusy();
 
         return $exercise;
     }

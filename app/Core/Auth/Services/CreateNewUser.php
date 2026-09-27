@@ -6,6 +6,7 @@ namespace App\Core\Auth\Services;
 
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -13,6 +14,10 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules;
+
+    public function __construct(
+        private readonly UserService $userService,
+    ) {}
 
     /**
      * Validate and create a newly registered user.
@@ -35,7 +40,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
+        $user = User::create([
             'first_name' => trim((string) $input['first_name']),
             'middle_name' => isset($input['middle_name']) && trim((string) $input['middle_name']) !== ''
                 ? trim((string) $input['middle_name'])
@@ -44,6 +49,8 @@ class CreateNewUser implements CreatesNewUsers
             'email' => $input['email'],
             'password' => $input['password'],
             'is_active' => true,
-        ])->assignRole(UserRole::Therapist);
+        ]);
+
+        return $this->userService->assignRole($user, UserRole::Therapist);
     }
 }

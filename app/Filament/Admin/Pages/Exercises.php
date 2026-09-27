@@ -5,18 +5,16 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
+use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
-use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
-use App\Domains\Exercises\DTO\UpdateExerciseData;
-use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\DTO\ListExerciseLibraryData;
+use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
-use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -94,22 +92,16 @@ class Exercises extends Page
     protected static ?int $navigationSort = 13;
 
     public function mount(
-        IExerciseRepository $exerciseRepository,
-        ITherapistUserSelectRepository $therapistUserSelectRepository,
+        TherapistUserSelectRepository $therapistUserSelectRepository,
     ): void {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->authorize('viewAny', Exercise::class);
 
         $this->adminExerciseCreaterTherapists = $therapistUserSelectRepository->allTherapistsForAdminSelectOrderedByLabel();
-        $this->adminExerciseFilterOptions = [
-            'body_areas' => ExerciseBodyAreas::values(),
-            'difficulties' => ExerciseDifficultyLevels::values(),
-            'target_muscles' => ExerciseTargetMuscles::values(),
-        ];
         $this->resetCreateData();
         $this->resetEditData();
-        $this->refreshExerciseLibrary($exerciseRepository);
+        $this->refreshExerciseLibrary();
     }
 
     public function getHeading(): string|Htmlable|null
@@ -183,56 +175,26 @@ class Exercises extends Page
         $this->resetEditData();
     }
 
-    public function prefillEditExercise(string $payloadJson): void
-    {
-        $startedAt = microtime(true);
-        $stepMs = [];
-
-        /** @var array<string, mixed> $row */
-        $row = json_decode($payloadJson, true, 512, JSON_THROW_ON_ERROR);
-        $stepMs['decode'] = round((microtime(true) - $startedAt) * 1000, 2);
-
-        $this->editingExerciseId = (int) ($row['id'] ?? 0);
-
-        $mapStartedAt = microtime(true);
-        $therapistUserIds = array_map(
-            static fn (array $therapist): int => (int) $therapist['user_id'],
-            $this->adminExerciseCreaterTherapists,
-        );
-
-        $this->editData = $this->editDataFromLibraryRow(
-            $row,
-            auth()->id() !== null ? (int) auth()->id() : null,
-            $therapistUserIds,
-        );
-        $stepMs['mapEditData'] = round((microtime(true) - $mapStartedAt) * 1000, 2);
-
-        $this->resetErrorBag();
-        $stepMs['total'] = round((microtime(true) - $startedAt) * 1000, 2);
-
-        $this->logAdminExerciseEditPrefillToBrowser($stepMs, strlen($payloadJson));
-    }
-
     /**
-     * @param  array<string, float>  $stepMs
+     * Long text fields omitted from library card JSON — fetch on edit open.
+     *
+     * @return array{desc: string, instructions: string, video_url: string}
      */
-    private function logAdminExerciseEditPrefillToBrowser(array $stepMs, int $payloadBytes): void
+    public function loadExerciseEditFields(int $id): array
     {
-        if (! config('app.debug')) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $debugPayload = json_encode([
-            'exerciseId' => $this->editingExerciseId,
-            'payloadBytes' => $payloadBytes,
-            'therapistOptionsCount' => count($this->adminExerciseCreaterTherapists),
-            'stepMs' => $stepMs,
-        ], JSON_THROW_ON_ERROR);
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
+        $this->authorize('update', $exercise);
 
-        $this->js('console.log("[admin-exercise-edit][server]", '.$debugPayload.')');
+        return [
+            'desc' => (string) ($exercise->desc ?? ''),
+            'instructions' => (string) ($exercise->instructions ?? ''),
+            'video_url' => (string) ($exercise->video_url ?? ''),
+        ];
     }
 
-    public function createExercise(IExerciseRepository $exerciseRepository): void
+    public function createExercise(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
@@ -277,17 +239,9 @@ class Exercises extends Page
             throw $exception;
         }
 
-        $dto = new CreateExerciseData(
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
+        $dto = ExercisePayloadNormalizer::toCreateData(
+            $validated,
             userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
 
@@ -305,7 +259,7 @@ class Exercises extends Page
         }
 
         $this->resetCreateData();
-        $this->refreshExerciseLibrary($exerciseRepository);
+        $this->refreshExerciseLibrary();
 
         Notification::make()
             ->title('Exercise created successfully')
@@ -321,7 +275,7 @@ class Exercises extends Page
     /**
      * @param  array<string, mixed>  $clientEditData
      */
-    public function submitEditExerciseFromClient(int $exerciseId, array $clientEditData, IExerciseRepository $exerciseRepository): void
+    public function submitEditExerciseFromClient(int $exerciseId, array $clientEditData, ExerciseRepository $exerciseRepository): void
     {
         if ($exerciseId <= 0) {
             return;
@@ -333,7 +287,7 @@ class Exercises extends Page
         $this->updateExercise($exerciseRepository);
     }
 
-    public function updateExercise(IExerciseRepository $exerciseRepository): void
+    public function updateExercise(ExerciseRepository $exerciseRepository): void
     {
         if ($this->editingExerciseId === null || $this->editingExerciseId <= 0) {
             return;
@@ -347,7 +301,7 @@ class Exercises extends Page
             ]);
         }
 
-        $exercise = Exercise::query()->find($this->editingExerciseId);
+        $exercise = $exerciseRepository->findById($this->editingExerciseId);
 
         if ($exercise === null) {
             Notification::make()
@@ -374,18 +328,10 @@ class Exercises extends Page
         $validated = $resolved['validated'];
         $createrUserId = $resolved['resolved_user_id'];
 
-        $dto = new UpdateExerciseData(
+        $dto = ExercisePayloadNormalizer::toUpdateData(
+            $validated,
             id: $this->editingExerciseId,
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
             userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
 
@@ -413,7 +359,7 @@ class Exercises extends Page
 
         $this->editingExerciseId = null;
         $this->resetEditData();
-        $this->refreshExerciseLibrary($exerciseRepository);
+        $this->refreshExerciseLibrary();
 
         Notification::make()
             ->title('Exercise updated successfully')
@@ -443,32 +389,37 @@ class Exercises extends Page
      * Seed initial library rows for Alpine (mount / after mutations).
      * Filter refetches use admin.api.exercises JSON — not Livewire.
      */
-    private function refreshExerciseLibrary(IExerciseRepository $exerciseRepository): void
+    private function refreshExerciseLibrary(): void
     {
-        $query = new ExerciseLibraryQueryData(
-            page: 1,
-            perPage: self::PER_PAGE,
-            search: '',
-            bodyArea: '',
-            difficulty: '',
-            activeStatus: 'all',
-            defaultFilter: 'all',
-        );
+        $result = app(ListExerciseLibraryAction::class)->execute(new ListExerciseLibraryData(
+            panel: ExerciseApiPanel::Admin,
+            query: new ExerciseLibraryQueryData(
+                page: 1,
+                perPage: self::PER_PAGE,
+                search: '',
+                bodyArea: '',
+                difficulty: '',
+                activeStatus: 'all',
+                defaultFilter: 'all',
+            ),
+            includeStats: true,
+        ));
 
-        $paginator = $exerciseRepository->paginateForAdminCardList($query);
-        $this->exerciseCardRows = $paginator
-            ->getCollection()
-            ->map(static fn (Exercise $exercise): array => ExerciseLibraryRowPresenter::toAdminLibraryArray($exercise))
-            ->values()
-            ->all();
-        $this->adminExerciseStats = $exerciseRepository->adminLibraryStats();
-        $this->libraryMeta = [
-            'current_page' => $paginator->currentPage(),
-            'last_page' => $paginator->lastPage(),
-            'per_page' => $paginator->perPage(),
-            'total' => $paginator->total(),
-            'has_more' => $paginator->hasMorePages(),
+        $this->exerciseCardRows = $result['data'];
+        $this->adminExerciseStats = $result['stats'] ?? [
+            'total' => 0,
+            'active' => 0,
+            'inactive' => 0,
+            'default_library' => 0,
+            'with_images' => 0,
+            'without_images' => 0,
         ];
+        $this->adminExerciseFilterOptions = $result['filterOptions'] ?? [
+            'body_areas' => [],
+            'difficulties' => [],
+            'target_muscles' => [],
+        ];
+        $this->libraryMeta = $result['meta'];
     }
 
     private function dispatchLibraryUpdated(): void

@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Models;
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Models\Session;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Models\Reminder;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Sessions\Models\SessionDocument;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -31,7 +30,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 class User extends Authenticatable implements FilamentUser, HasName
@@ -114,13 +112,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->role === UserRole::Admin;
     }
 
-    public function assignRole(UserRole $role): self
-    {
-        $this->forceFill(['role' => $role])->save();
-
-        return $this;
-    }
-
     public function isTherapist(): bool
     {
         return $this->role === UserRole::Therapist;
@@ -153,90 +144,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     }
 
     /**
-     * Whether the account has a user- or admin-chosen login password (not the random
-     * placeholder issued before activation). Used for admin read-only password display.
-     */
-    public function hasKnownPassword(): bool
-    {
-        if ($this->hasClaimedAccount()) {
-            return true;
-        }
-
-        if ($this->wasProvisionedWithAdminPassword()) {
-            return true;
-        }
-
-        return AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->whereNotNull('consumed_at')
-            ->exists();
-    }
-
-    /**
-     * Admin set the password on create and sent login-ready WhatsApp (no activation token issued).
-     */
-    public function wasProvisionedWithAdminPassword(): bool
-    {
-        if ($this->hasClaimedAccount() || $this->portal_enabled_at === null) {
-            return false;
-        }
-
-        return ! AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->exists();
-    }
-
-    /**
-     * Whether an unconsumed activation token exists (token-path onboarding only).
-     */
-    public function hasPendingActivationToken(): bool
-    {
-        return AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->whereNull('consumed_at')
-            ->exists();
-    }
-
-    public function canReceiveActivationResend(): bool
-    {
-        if ($this->hasClaimedAccount()) {
-            return false;
-        }
-
-        return $this->hasPendingActivationToken();
-    }
-
-    /**
-     * Password recovery is only for accounts that completed initial onboarding
-     * (first login or consumed activation token), or admin-password provisioning
-     * (login-ready WhatsApp, no activation token). Unactivated token-path accounts
-     * must use the original activation WhatsApp instead.
-     */
-    public function canRequestPasswordReset(): bool
-    {
-        if ($this->role === UserRole::Admin) {
-            return true;
-        }
-
-        if ($this->account_claimed_at !== null) {
-            return true;
-        }
-
-        if ($this->wasProvisionedWithAdminPassword()) {
-            return true;
-        }
-
-        if ($this->role === UserRole::Therapist) {
-            return false;
-        }
-
-        return AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->whereNotNull('consumed_at')
-            ->exists();
-    }
-
-    /**
      * Physio Filament panel: therapists whose profile type is Physical Therapist.
      */
     public function isPhysioTherapist(): bool
@@ -251,11 +158,11 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function canAccessPanel(Panel $panel): bool
     {
         return match ($panel->getId()) {
-            'admin'   => $this->isAdmin() && (bool) $this->is_active,
-            'physio'  => $this->isPhysioTherapist()
+            'admin' => $this->isAdmin() && (bool) $this->is_active,
+            'physio' => $this->isPhysioTherapist()
                 && (bool) $this->is_active,
             'patient' => $this->isPatient() && (bool) $this->is_active,
-            default   => false,
+            default => false,
         };
     }
 
@@ -264,11 +171,29 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->fullName();
     }
 
+    /**
+     * Full display name from first, middle, and last name parts.
+     */
     public function fullName(): string
     {
-        return collect([$this->first_name, $this->middle_name, $this->last_name])
-            ->filter()
-            ->implode(' ');
+        return trim(implode(' ', array_filter(
+            array_map(
+                static fn (mixed $part): string => trim((string) $part),
+                [$this->first_name, $this->middle_name, $this->last_name],
+            ),
+            static fn (string $part): bool => $part !== '',
+        )));
+    }
+
+    /**
+     * Uppercase initials from first and last name (falls back to "?" when empty).
+     */
+    public function initials(): string
+    {
+        $fn = mb_strtoupper(mb_substr(trim((string) $this->first_name), 0, 1));
+        $ln = mb_strtoupper(mb_substr(trim((string) $this->last_name), 0, 1));
+
+        return ($fn.$ln) !== '' ? ($fn.$ln) : '?';
     }
 
     /**
@@ -367,13 +292,5 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function deviceFingerprints(): HasMany
     {
         return $this->hasMany(\App\Core\Auth\Models\DeviceFingerprint::class);
-    }
-
-    public function initials(): string
-    {
-        return collect([$this->first_name, $this->last_name])
-            ->filter()
-            ->map(fn ($word) => Str::substr($word, 0, 1))
-            ->implode('');
     }
 }

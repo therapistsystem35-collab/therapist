@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Repositories;
 
-use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
+use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
-use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class FormEntryRepository implements IFormEntryRepository
+class FormEntryRepository
 {
+    /**
+     * Soft cap for case-detail form chrome (newest assignments first).
+     */
+    public const int CASE_LIST_MAX = 50;
+
     public function listForCase(int $injuryId): Collection
     {
         return FormEntry::query()
@@ -21,6 +25,7 @@ class FormEntryRepository implements IFormEntryRepository
             ->where('is_active', true)
             ->with('template')
             ->orderByDesc('assigned_at')
+            ->limit(self::CASE_LIST_MAX)
             ->get();
     }
 
@@ -130,6 +135,11 @@ class FormEntryRepository implements IFormEntryRepository
             ->get();
     }
 
+    public function countCaseUsagesForTemplate(int $templateId, int $therapistId): int
+    {
+        return $this->caseUsagesForTemplateQuery($templateId, $therapistId)->count();
+    }
+
     public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry
     {
         return $this->caseUsagesForTemplateQuery($templateId, $therapistId)
@@ -141,6 +151,17 @@ class FormEntryRepository implements IFormEntryRepository
         $entry->update(['is_active' => $active]);
 
         return $entry->fresh();
+    }
+
+    public function countForPatientUser(int $patientUserId): int
+    {
+        if ($patientUserId <= 0) {
+            return 0;
+        }
+
+        return FormEntry::query()
+            ->where('patient_user_id', $patientUserId)
+            ->count();
     }
 
     private function caseUsagesForTemplateQuery(int $templateId, int $therapistId): Builder

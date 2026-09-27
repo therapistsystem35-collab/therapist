@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\UserPhoneNormalized;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\UserPhoneNormalized;
 use Illuminate\Console\Command;
 
 class BackfillLeadingZeroPhoneNumbers extends Command
@@ -19,7 +19,7 @@ class BackfillLeadingZeroPhoneNumbers extends Command
 
     public function __construct(
         private readonly PhoneE164Normalizer $phoneNormalizer,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {
         parent::__construct();
     }

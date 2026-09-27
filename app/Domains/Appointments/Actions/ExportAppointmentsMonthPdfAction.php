@@ -6,14 +6,14 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
 final class ExportAppointmentsMonthPdfAction
 {
     public function __construct(
-        private readonly IAppointmentRepository $repository,
+        private readonly AppointmentRepository $repository,
     ) {}
 
     public function execute(int $therapistId, string $therapistName, Carbon $monthAnchor): ExportBinary

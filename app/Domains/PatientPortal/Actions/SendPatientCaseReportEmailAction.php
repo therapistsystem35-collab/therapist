@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\PatientPortal\Services\PatientCaseReportEmailRecipientResolver;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -18,7 +18,7 @@ final class SendPatientCaseReportEmailAction
     public function __construct(
         private readonly RenderPatientCaseReportAction $renderReport,
         private readonly PatientCaseReportEmailRecipientResolver $recipientResolver,
-        private readonly IAuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function execute(int $injuryId, string $deliveryToken): void
@@ -69,7 +69,7 @@ final class SendPatientCaseReportEmailAction
             return;
         }
 
-        $patientName = trim($patient->fullName());
+        $patientName = trim($patient?->fullName() ?? '');
         $pdfData = $this->renderReport->execute($injury)->output();
         $filename = 'case-report-'.$injuryId.'-'.now()->format('Y-m-d').'.pdf';
 

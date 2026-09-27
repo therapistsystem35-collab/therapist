@@ -5,9 +5,11 @@
 
 .env
 .env.production
+.env.staging
 .env.*
 !.env.example
 !.env.production.example
+!.env.staging.example
 !.env.testing.example
 
 /storage/*.key
@@ -23,6 +25,9 @@
 .DS_Store
 .idea
 .vscode
+
+# Pest Browser screenshots (generated on failure)
+/tests/Browser/Screenshots
 
 # Laravel / tooling
 /.phpunit.cache

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
-use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
-use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Services\SubscriptionRenewalGate;
+use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAccountService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
+use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use App\Domains\Users\Models\User;
@@ -43,17 +43,24 @@ class Subscription extends Page
 
     protected SubscriptionPlanPreviewService $previewService;
 
-    protected ITherapistSubscriptionAccountService $accountService;
+    protected TherapistSubscriptionAccountService $accountService;
 
-    protected ISubscriptionRepository $subscriptionRepository;
+    protected SubscriptionRepository $subscriptionRepository;
 
-    protected ITherapistUsageService $usageService;
+    protected TherapistUsageService $usageService;
 
-    protected IAdminSettingService $adminSettingService;
+    protected AdminSettingService $adminSettingService;
 
     protected SubscriptionRenewalGate $renewalGate;
 
     public bool $subscribeThankYouOpen = false;
+
+    /**
+     * Client-facing renewal gate. Must be a public Livewire property (not only a computed
+     * getter) so Alpine can entangle it — `$wire.subscribeLocked` for a missing/computed
+     * name is a method wrapper and is always truthy, which blocked the subscribe modal.
+     */
+    public bool $subscribeLocked = false;
 
     /**
      * @var array{planName: string, periodLabel: string, totalLabel: string, endsAtLabel: string}
@@ -76,10 +83,10 @@ class Subscription extends Page
 
     public function boot(
         SubscriptionPlanPreviewService $previewService,
-        ITherapistSubscriptionAccountService $accountService,
-        ISubscriptionRepository $subscriptionRepository,
-        ITherapistUsageService $usageService,
-        IAdminSettingService $adminSettingService,
+        TherapistSubscriptionAccountService $accountService,
+        SubscriptionRepository $subscriptionRepository,
+        TherapistUsageService $usageService,
+        AdminSettingService $adminSettingService,
         SubscriptionRenewalGate $renewalGate,
     ): void {
         $this->renewalGate = $renewalGate;
@@ -88,6 +95,11 @@ class Subscription extends Page
         $this->subscriptionRepository = $subscriptionRepository;
         $this->usageService = $usageService;
         $this->adminSettingService = $adminSettingService;
+    }
+
+    public function mount(): void
+    {
+        $this->refreshSubscribeLock();
     }
 
     public function getTitle(): string
@@ -188,11 +200,11 @@ class Subscription extends Page
     /**
      * Renewing is closed only while a paid plan is still running — cancelling stays available.
      */
-    public function getSubscribeLockedProperty(): bool
+    public function refreshSubscribeLock(): void
     {
         $user = Auth::user();
 
-        return $user instanceof User
+        $this->subscribeLocked = $user instanceof User
             && $this->renewalGate->isLocked($user);
     }
 
@@ -205,7 +217,7 @@ class Subscription extends Page
             : '';
     }
 
-    public function cancelSubscription(CancelTherapistSubscriptionAction $action): void
+    public function cancelSubscription(TherapistSubscriptionCancellationService $action): void
     {
         $user = Auth::user();
 
@@ -228,7 +240,7 @@ class Subscription extends Page
         $this->authorize('cancel', $subscription);
 
         try {
-            $newEndsAt = $action->execute(new CancelTherapistSubscriptionData((int) $user->id));
+            $newEndsAt = $action->cancelForTherapist(new CancelTherapistSubscriptionData((int) $user->id));
         } catch (DomainException $exception) {
             Notification::make()
                 ->title('Unable to cancel subscription')
@@ -245,11 +257,12 @@ class Subscription extends Page
             ->success()
             ->send();
 
+        $this->refreshSubscribeLock();
         $this->dispatch('therapist-subscriptions-changed');
         $this->dispatch('close-cancel-subscription-modal');
     }
 
-    public function confirmSubscribe(int $planId, int $durationMonths, SubscribeTherapistToPlanAction $action): void
+    public function confirmSubscribe(int $planId, int $durationMonths, TherapistSelfSubscriptionService $action): void
     {
         $user = Auth::user();
 
@@ -302,7 +315,7 @@ class Subscription extends Page
         );
 
         try {
-            $result = $action->execute(new SubscribeTherapistPlanData(
+            $result = $action->subscribe(new SubscribeTherapistPlanData(
                 therapistProfileId: (int) $profile->id,
                 therapistUserId: (int) $user->id,
                 planId: $planId,
@@ -359,6 +372,7 @@ class Subscription extends Page
         ];
         $this->subscribeThankYouOpen = true;
 
+        $this->refreshSubscribeLock();
         $this->dispatch('therapist-subscriptions-changed');
         $this->dispatch('close-subscribe-modal');
     }

@@ -6,6 +6,4 @@ namespace App\Domains\Subscriptions\Exceptions;
 
 use RuntimeException;
 
-class InvalidSubscriptionPlanDataException extends RuntimeException
-{
-}
+class InvalidSubscriptionPlanDataException extends RuntimeException {}

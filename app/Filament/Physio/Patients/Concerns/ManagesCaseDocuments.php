@@ -9,15 +9,25 @@ use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
-use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
-use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Domains\Storage\Models\FileUsage;
+use App\Filament\Support\DocumentFileUsageGuard;
+use App\Filament\Support\DocumentTablePreview;
+use App\Filament\Support\DocumentUploadFailureHandler;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
 
+/**
+ * Case (injury) document upload / download / delete for Physio case surfaces.
+ *
+ * Table preview formatting: {@see DocumentTablePreview}.
+ * FileUsage delete gate: {@see DocumentFileUsageGuard}.
+ * Host keeps closed-case + injury authorize paths.
+ */
 trait ManagesCaseDocuments
 {
     public bool $showDocumentUpload = false;
@@ -41,6 +51,26 @@ trait ManagesCaseDocuments
     abstract protected function notifySuccess(string $message): void;
 
     abstract protected function notifyError(string $message): void;
+
+    public function formatFileNamePreview(?string $fileName): string
+    {
+        return DocumentTablePreview::fileName($fileName);
+    }
+
+    public function formatCategoryPreview(?string $category): string
+    {
+        return DocumentTablePreview::category($category);
+    }
+
+    public function isFileNameTruncated(?string $fileName): bool
+    {
+        return DocumentTablePreview::isFileNameTruncated($fileName);
+    }
+
+    public function isCategoryTruncated(?string $category): bool
+    {
+        return DocumentTablePreview::isCategoryTruncated($category);
+    }
 
     public function openDocumentUpload(): void
     {
@@ -81,19 +111,24 @@ trait ManagesCaseDocuments
             abort(404);
         }
 
+        $this->authorize('update', $case);
+        $this->authorize('create', FileUsage::class);
+
         $this->validate([
             'caseUploadFile' => [
                 'required',
                 'file',
-                'mimes:pdf,jpg,jpeg,png',
-                'max:25600',
+                'mimes:pdf,jpg,jpeg,png,webp',
+                'max:20480',
             ],
             'caseUploadCategory' => ['nullable', 'string', 'max:100'],
         ]);
 
         $file = $this->caseUploadFile;
         if (! $file instanceof TemporaryUploadedFile) {
-            $this->addError('caseUploadFile', 'Please wait for the file to finish processing, then try again.');
+            $message = 'Please wait for the file to finish uploading, then try again.';
+            $this->addError('caseUploadFile', $message);
+            $this->notifyError($message);
 
             return;
         }
@@ -107,18 +142,17 @@ trait ManagesCaseDocuments
                     category: $this->caseUploadCategory ?: null,
                 ),
             );
-        } catch (StorageQuotaExceededException $e) {
-            $this->notifyError($e->getMessage());
+        } catch (Throwable $e) {
+            if (DocumentUploadFailureHandler::handle(
+                $e,
+                'caseUploadFile',
+                fn (string $message): mixed => $this->notifyError($message),
+                fn (string $field, string $message): mixed => $this->addError($field, $message),
+            )) {
+                return;
+            }
 
-            return;
-        } catch (UploadRateLimitException $e) {
-            $this->notifyError($e->getMessage());
-
-            return;
-        } catch (\InvalidArgumentException $e) {
-            $this->addError('caseUploadFile', $e->getMessage());
-
-            return;
+            throw $e;
         }
 
         $this->showDocumentUpload = false;
@@ -149,7 +183,7 @@ trait ManagesCaseDocuments
         abort_unless((int) $document->injury_id === $this->caseId, 403);
 
         try {
-            $url = app(IInjuryDocumentService::class)->temporaryDownloadUrl($docId);
+            $url = app(InjuryDocumentService::class)->temporaryDownloadUrl($docId);
 
             return redirect()->away($url);
         } catch (InjuryDocumentFileNotFoundException) {
@@ -165,7 +199,7 @@ trait ManagesCaseDocuments
             return;
         }
 
-        $document = app(IInjuryDocumentService::class)->findById($id);
+        $document = app(InjuryDocumentService::class)->findById($id);
         abort_unless(
             $document instanceof InjuryDocument
                 && (int) $document->injury_id === $this->caseId,
@@ -190,7 +224,7 @@ trait ManagesCaseDocuments
             return;
         }
 
-        $document = app(IInjuryDocumentService::class)
+        $document = app(InjuryDocumentService::class)
             ->findById((int) $this->deletingDocumentId);
 
         if (! $document instanceof InjuryDocument) {
@@ -204,9 +238,17 @@ trait ManagesCaseDocuments
             403
         );
 
-        if ($this->patient === null) {
+        $case = $this->case;
+        if ($case === null || $this->patient === null) {
             abort(404);
         }
+
+        $this->authorize('update', $case);
+
+        DocumentFileUsageGuard::authorizeDeleteIfPresent(
+            (string) $document->file_path,
+            fn (string $ability, mixed $model): mixed => $this->authorize($ability, $model),
+        );
 
         app(DeleteInjuryDocumentAction::class)->execute(
             documentId: (int) $this->deletingDocumentId,

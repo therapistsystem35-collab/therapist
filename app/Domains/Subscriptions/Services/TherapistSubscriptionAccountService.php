@@ -5,19 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
-use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
+use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 
-final class TherapistSubscriptionAccountService implements ITherapistSubscriptionAccountService
+final class TherapistSubscriptionAccountService
 {
     public function __construct(
-        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly SubscriptionRepository $subscriptionRepository,
     ) {}
 
     public function buildAccountContext(User $therapistUser): array

@@ -2,11 +2,11 @@
 
 return [
     'html_lang' => 'ar',
-    'meta_title' => 'Policies & Legal | TheraLink',
+    'meta_title' => 'السياسات والأحكام القانونية | TheraLink',
     'meta_description' => 'سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.',
-    'og_title' => 'Policies & Legal | TheraLink',
+    'og_title' => 'السياسات والأحكام القانونية | TheraLink',
     'og_description' => 'سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.',
-    'twitter_title' => 'Policies & Legal | TheraLink',
+    'twitter_title' => 'السياسات والأحكام القانونية | TheraLink',
     'twitter_description' => 'سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.',
     'page_title' => 'السياسات والأحكام القانونية',
     'glance_eyebrow' => 'نظرة سريعة',
@@ -25,7 +25,7 @@ return [
     'security_heading' => 'الأمان والخصوصية، بكلمات واضحة',
     'security_lead' => 'من دون مصطلحات معقّدة، ومن دون شارات لم نكسبها. إليك ما هو صحيح بخصوص سجلات مرضاك، وما الذي يحدث في حال حصول خطأ ما.',
     'protection_heading' => 'كيف تُحمى بياناتك',
-    'protection_list_aria_label' => 'How TheraLink protects data',
+    'protection_list_aria_label' => 'كيف يحمي TheraLink البيانات',
     'protection_1_title' => 'عزل كامل بين العيادات',
     'protection_1_copy' => 'كل سجل مرتبط حصراً بالمعالج الذي أنشأه. لا توجد قاعدة بيانات مشتركة، ولا بحث بين العيادات، ولا تحليلات مشتركة تكشف مرضى عيادة لعيادة أخرى.',
     'protection_2_title' => 'التشفير في كل مكان يهم',

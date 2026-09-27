@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Listeners;
 
+use App\Core\Audit\Services\AuditLogService;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
-use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Users\Enums\UserRole;
@@ -14,7 +15,6 @@ use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Therapist account activation WhatsApp is intentionally never gated by subscription plan features.
@@ -30,8 +30,8 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
 
     public function __construct(
         private readonly SendTherapistActivationMessageAction $sendMessageAction,
-        private readonly IAuditLogService $auditLogService,
-        private readonly INotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function handle(TherapistAccountCreated $event): void
@@ -83,10 +83,10 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
     private function logActivationFailure(User $user, \Throwable $exception): void
     {
         try {
-            Log::channel('logbull')->error('therapist.activation_message_failed', [
+            SystemErrorReporter::report('therapist.activation_message_failed', 'error', [
                 'user_id' => (int) $user->id,
                 'error' => $exception->getMessage(),
-            ]);
+            ], $exception);
         } catch (\Throwable) {
             // Logging must never mask the original delivery failure.
         }

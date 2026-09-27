@@ -6,22 +6,45 @@ namespace App\Domains\Finance\Services;
 
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
-use App\Domains\Finance\Interface\Repositories\ITransactionCategoryRepository;
-use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
-class TransactionCategoryService implements ITransactionCategoryService
+class TransactionCategoryService
 {
     public function __construct(
-        private readonly ITransactionCategoryRepository $categoryRepository,
+        private readonly TransactionCategoryRepository $categoryRepository,
     ) {}
 
     public function listForTherapist(int $therapistId, TransactionType $type): Collection
     {
         return $this->categoryRepository->listForTherapist($therapistId, $type);
+    }
+
+    /**
+     * Compact id/name options for income-statement forms and Alpine category pickers.
+     *
+     * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
+     */
+    public function optionsGroupedByType(int $therapistId): array
+    {
+        return [
+            'income' => $this->listForTherapist($therapistId, TransactionType::Income)
+                ->map(fn (TransactionCategory $c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+            'expense' => $this->listForTherapist($therapistId, TransactionType::Expense)
+                ->map(fn (TransactionCategory $c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    public function findById(int $id): ?TransactionCategory
+    {
+        return $this->categoryRepository->findById($id);
     }
 
     public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory
@@ -37,7 +60,7 @@ class TransactionCategoryService implements ITransactionCategoryService
     public function getCategoriesForManagement(int $therapistId, TransactionType $type): array
     {
         $categories = $this->categoryRepository->listForTherapist($therapistId, $type);
-        $customIds  = $categories
+        $customIds = $categories
             ->filter(fn (TransactionCategory $c): bool => $c->therapist_id !== null)
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
@@ -52,9 +75,9 @@ class TransactionCategoryService implements ITransactionCategoryService
             ])
             ->values()
             ->map(fn (TransactionCategory $c): array => [
-                'id'               => (int) $c->id,
-                'name'             => $c->name,
-                'isSystem'         => $c->therapist_id === null,
+                'id' => (int) $c->id,
+                'name' => $c->name,
+                'isSystem' => $c->therapist_id === null,
                 'transactionCount' => $counts[$c->id] ?? 0,
             ])
             ->all();
@@ -78,15 +101,15 @@ class TransactionCategoryService implements ITransactionCategoryService
 
         return $this->categoryRepository->create([
             'therapist_id' => $therapistId,
-            'type'         => $type->value,
-            'name'         => $name,
+            'type' => $type->value,
+            'name' => $name,
         ]);
     }
 
     public function updateCustomCategory(int $categoryId, string $name, int $therapistId): TransactionCategory
     {
         $category = $this->resolveOwnedCustomCategory($categoryId, $therapistId);
-        $name     = trim($name);
+        $name = trim($name);
 
         if ($name === '') {
             throw ValidationException::withMessages([

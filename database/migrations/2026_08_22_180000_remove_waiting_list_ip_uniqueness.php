@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\WaitingList\Support\WaitingListPhoneNormalizer;
+use App\Domains\PublicIntake\Submissions\Support\WaitingListPhoneNormalizer;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -64,7 +64,7 @@ return new class extends Migration
     }
 
     /**
-     * @param list<array{id: int, phone_digits: ?string, normalized_phone_digits: ?string}> $rows
+     * @param  list<array{id: int, phone_digits: ?string, normalized_phone_digits: ?string}>  $rows
      * @return array<string, list<int>>
      */
     private function collisions(array $rows): array

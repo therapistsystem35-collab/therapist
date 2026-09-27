@@ -6,24 +6,23 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Injuries\Interface\Repositories\IPainPointRepository;
-use App\Domains\Injuries\Interface\Services\IPainMapService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Repositories\PainPointRepository;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 
-class PainMapService implements IPainMapService
+class PainMapService
 {
     private const MAX_POINTS = 50;
 
     private const VALID_SEVERITIES = ['mild', 'moderate', 'severe'];
 
     public function __construct(
-        private readonly IPainPointRepository $repository,
+        private readonly PainPointRepository $repository,
     ) {}
 
     public function save(SavePainMapData $data): Injury
     {
-        // Deliberately not IInjuryService::findForPatient() — that method
+        // Deliberately not InjuryService::findForPatient() — that method
         // resolves ownership against auth()->id() internally, which would
         // make this service silently depend on the currently authenticated
         // user instead of the explicit $data->therapistUserId argument.

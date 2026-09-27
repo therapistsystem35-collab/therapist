@@ -62,6 +62,8 @@ class Patient extends Model
         'activities_leisure',
         'activities_devices',
         'panel_theme',
+        'is_pinned',
+        'pinned_position',
     ];
 
     protected function casts(): array
@@ -72,6 +74,8 @@ class Patient extends Model
             'nb_children' => 'integer',
             'is_clinic_patient' => 'boolean',
             'is_private_patient' => 'boolean',
+            'is_pinned' => 'boolean',
+            'pinned_position' => 'integer',
             'family_tel' => 'encrypted',
             'diagnosis' => 'encrypted',
             'clinical_note' => 'encrypted',
@@ -85,6 +89,7 @@ class Patient extends Model
             'insurance_provider' => 'encrypted',
             'insurance_holder_name' => 'encrypted',
             'insurance_phone' => 'encrypted',
+            'is_active' => 'boolean',
             'reports_access_status' => PatientReportsAccessStatus::class,
             'pending_since' => 'datetime',
             'care_team_notice_dismissed_at' => 'datetime',
@@ -94,6 +99,26 @@ class Patient extends Model
     public function guardianLinks(): HasMany
     {
         return $this->hasMany(GuardianPatient::class, 'patient_id');
+    }
+
+    /**
+     * Full display name via the linked user account.
+     */
+    public function fullName(): string
+    {
+        return $this->user?->fullName() ?? '';
+    }
+
+    public function getAgeAttribute(): int
+    {
+        return $this->user?->date_of_birth
+            ? Carbon::parse($this->user->date_of_birth)->age
+            : 0;
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->user?->phone;
     }
 
     public function user(): BelongsTo
@@ -164,50 +189,5 @@ class Patient extends Model
             $instance->getTable().'.user_id',
             'user_id',
         );
-    }
-
-    public function fullName(): string
-    {
-        return trim(implode(' ', array_filter([
-            $this->user?->first_name,
-            $this->user?->middle_name,
-            $this->user?->last_name,
-        ])));
-    }
-
-    public function initials(): string
-    {
-        return strtoupper(
-            substr($this->user?->first_name ?? '', 0, 1).
-            substr($this->user?->last_name ?? '', 0, 1)
-        );
-    }
-
-    public function getAgeAttribute(): int
-    {
-        $dateOfBirth = $this->user?->date_of_birth;
-
-        if ($dateOfBirth === null) {
-            return 0;
-        }
-
-        return Carbon::parse($dateOfBirth)->age;
-    }
-
-    public function getPhoneAttribute(): ?string
-    {
-        return $this->user?->phone;
-    }
-
-    /**
-     * Computed status — derived from open cases.
-     * Active  = at least one injury with status 'active'
-     * Inactive = no injuries, or all injuries closed / on_hold
-     *
-     * Never stored. Never manually set by therapist.
-     */
-    public function getIsActiveAttribute(): bool
-    {
-        return $this->injuries()->where('status', 'active')->exists();
     }
 }

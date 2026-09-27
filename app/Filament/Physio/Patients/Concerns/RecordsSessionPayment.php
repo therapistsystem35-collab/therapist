@@ -88,6 +88,7 @@ trait RecordsSessionPayment
      * the finance write failed (caller keeps any prior clinical save).
      */
     protected function recordSessionPayment(
+        int $patientId,
         string $patientName,
         string $sessionDate,
         float $storageAmount,
@@ -97,6 +98,7 @@ trait RecordsSessionPayment
         try {
             app(RecordSessionPaymentAction::class)->execute(
                 new RecordSessionPaymentData(
+                    patientId: $patientId,
                     patientName: $patientName,
                     sessionDate: $sessionDate,
                     amount: $storageAmount,
@@ -118,6 +120,7 @@ trait RecordsSessionPayment
 
             return false;
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($failureTitle.'. Please try again.');
             Log::error('Session payment failed', [
                 'exception' => LogRedactor::exceptionContext($e, request()->fullUrl(), auth()->id()),

@@ -190,4 +190,32 @@ final class TherapistUsageFormatter
 
         return number_format(max(1, (int) round($bytes / 1024)), 0).' KB';
     }
+
+    /**
+     * Admin therapist detail patient-limit breakdown (plan + extras).
+     */
+    public static function formatPatientLimitBreakdown(
+        ?int $planMaxPatients,
+        bool $planUnlimited,
+        int $extraPatients,
+        ?int $profileMaxPatients,
+    ): string {
+        if ($planUnlimited || self::isUnlimited($profileMaxPatients)) {
+            return 'Unlimited';
+        }
+
+        if ($planMaxPatients !== null && $extraPatients > 0) {
+            return number_format($planMaxPatients).' + '.number_format($extraPatients);
+        }
+
+        if ($planMaxPatients !== null) {
+            return number_format($planMaxPatients);
+        }
+
+        if ($profileMaxPatients !== null) {
+            return number_format($profileMaxPatients);
+        }
+
+        return '—';
+    }
 }
