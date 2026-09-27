@@ -87,11 +87,6 @@ class TherapistProfile extends Model
         return $this->user?->phone;
     }
 
-    public function locations(): HasMany
-    {
-        return $this->hasMany(TherapistLocation::class);
-    }
-
     /**
      * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
      * @return \Illuminate\Database\Eloquent\Builder<self>
