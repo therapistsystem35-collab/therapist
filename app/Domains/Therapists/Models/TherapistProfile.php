@@ -61,6 +61,11 @@ class TherapistProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function locations(): HasMany
+    {
+        return $this->hasMany(TherapistLocation::class);
+    }
+
     /**
      * Reminder sender display name: override, else linked user name, else "Therapist".
      */
