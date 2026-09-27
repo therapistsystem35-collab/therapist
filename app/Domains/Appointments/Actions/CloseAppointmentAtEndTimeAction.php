@@ -42,8 +42,6 @@ final class CloseAppointmentAtEndTimeAction
 
         $this->repository->updateCloseJobId($appointmentId, null);
 
-        // System-completed: shown to the therapist as "Unconfirmed" until
-        // they confirm it.
         $this->repository->updateStatus(
             $appointmentId,
             AppointmentStatus::Completed,

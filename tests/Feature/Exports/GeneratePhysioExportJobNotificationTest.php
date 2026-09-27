@@ -42,7 +42,7 @@ it('sends an export_ready notification with a working physio download link', fun
     $request = PhysioExportRequest::create([
         'therapist_id' => $therapist->id,
         'requested_by' => $therapist->id,
-        'export_type' => PhysioExportType::InactivePatientsXlsx,
+        'export_type' => PhysioExportType::UnbookedPatientsXlsx,
         'payload' => [],
         'status' => TherapistExportStatus::Pending,
         'requested_at' => now(),

@@ -7,14 +7,26 @@
     $featureToggles = [
         ['name' => 'automation_enabled', 'label' => 'Automation enabled'],
         ['name' => 'analytics_exports_enabled', 'label' => 'Analytics exports enabled'],
+        ['name' => 'document_exports_enabled', 'label' => 'Document exports enabled'],
     ];
+
+    // Livewire (create) mode computes warnings server-side; the Alpine edit
+    // modal mirrors the same rules in planFeatureWarnings().
+    $serverWarnings = $useAlpine
+        ? []
+        : \App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog::coherenceWarnings(
+            data_get($this, "{$wirePrefix}.features"),
+        );
 
     $metricOptions = \App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog::analyticsMetricOptions();
 @endphp
 
 <div class="tm-section">
     <p class="tm-section__title">Plan feature access</p>
-    <p class="tm-hint mb-3">Control automation, exports, and analytics widgets available to subscribers on this plan.</p>
+    <p class="tm-hint mb-3">
+        Control automation, exports, and analytics widgets available to subscribers on this plan.
+        Document exports are the patient record, case report, income statement and appointment schedule PDFs.
+    </p>
     <div class="tm-grid">
         @foreach ($featureToggles as $field)
             <div class="tm-field">
@@ -73,4 +85,22 @@
             @endforeach
         </div>
     </div>
+
+    {{-- Coherence warnings: combinations that save fine but look broken to
+         the therapist. Never blocks the save. --}}
+    @if ($useAlpine)
+        <template x-if="planFeatureWarnings().length > 0">
+            <div class="tm-field tm-field--full mt-3" role="status">
+                <template x-for="warning in planFeatureWarnings()" :key="warning">
+                    <p class="tm-hint tm-hint--warning" x-text="warning"></p>
+                </template>
+            </div>
+        </template>
+    @elseif ($serverWarnings !== [])
+        <div class="tm-field tm-field--full mt-3" role="status">
+            @foreach ($serverWarnings as $warning)
+                <p class="tm-hint tm-hint--warning">{{ $warning }}</p>
+            @endforeach
+        </div>
+    @endif
 </div>

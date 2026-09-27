@@ -34,7 +34,7 @@ class SubscriptionPlanSeeder extends Seeder
             'has_12_month' => false,
             'duration_days' => 3,
             'is_free_trial' => true,
-            'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
+            'features' => SubscriptionPlanFeatureCatalog::freeTrialFeatures(),
         ];
     }
 

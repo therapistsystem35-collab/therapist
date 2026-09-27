@@ -70,6 +70,11 @@
             },
         }"
         x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
+        x-on:download-notification-export.window="
+            if ($event.detail?.url) {
+                window.open($event.detail.url, '_blank', 'noopener');
+            }
+        "
         @if ($isAdminPanel)
         x-on:open-broadcast-confirm.window="$store.notifModals.broadcastConfirmOpen = true"
         x-on:close-broadcast-modal.window="

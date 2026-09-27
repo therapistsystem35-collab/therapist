@@ -390,6 +390,21 @@ html:has(.tm-overlay.is-open) body {
     color: #9ca3af;
 }
 
+/* Non-blocking form warning (e.g. an incoherent plan feature combination). */
+.tm-hint--warning {
+    margin: 0 0 6px;
+    padding: 8px 10px;
+    border-left: 3px solid #d97706;
+    border-radius: 4px;
+    background: #fffbeb;
+    color: #78350f;
+}
+
+html[data-theme='dark'] .tm-hint--warning {
+    background: rgba(217, 119, 6, 0.14);
+    color: #fde68a;
+}
+
 .tm-hint--section {
     margin: 0.5rem 0 0;
     font-size: 0.78rem;

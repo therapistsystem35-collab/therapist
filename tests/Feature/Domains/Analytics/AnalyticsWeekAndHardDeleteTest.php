@@ -61,7 +61,7 @@ it('drops every affected therapist analytics cache when a patient is hard-delete
     foreach ([(int) $therapistA->user_id, (int) $therapistB->user_id] as $therapistId) {
         AnalyticsRepository::bustAnalyticsCache($therapistId);
         $versions[$therapistId] = (int) Cache::get(AnalyticsRepository::cacheVersionKey($therapistId), 0);
-        Cache::put(AnalyticsRepository::inactivePatientsCacheKey($therapistId), ['patients' => []], 300);
+        Cache::put(AnalyticsRepository::unbookedPatientsCacheKey($therapistId), ['patients' => []], 300);
     }
 
     $this->actingAs($admin);
@@ -69,6 +69,6 @@ it('drops every affected therapist analytics cache when a patient is hard-delete
 
     foreach ($versions as $therapistId => $before) {
         expect((int) Cache::get(AnalyticsRepository::cacheVersionKey($therapistId), 0))->toBeGreaterThan($before)
-            ->and(Cache::has(AnalyticsRepository::inactivePatientsCacheKey($therapistId)))->toBeFalse();
+            ->and(Cache::has(AnalyticsRepository::unbookedPatientsCacheKey($therapistId)))->toBeFalse();
     }
 });

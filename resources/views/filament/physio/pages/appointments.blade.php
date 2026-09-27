@@ -767,8 +767,8 @@
                     icon="printer"
                     icon-only
                     icon-component="physio.icon"
-                    title="Print today's schedule as PDF"
-                    aria-label="Print today's schedule as PDF"
+                    title="Export this day's schedule as PDF"
+                    aria-label="Export this day's schedule as PDF"
                     x-show="calView === 'day'"
                     x-cloak
                 />
@@ -889,7 +889,6 @@
                 <div class="appt-legends-dialog__items">
                     <div class="leg"><div class="leg-dot leg-dot--scheduled"></div> Scheduled</div>
                     <div class="leg"><div class="leg-dot leg-dot--completed"></div> Completed</div>
-                    <div class="leg"><div class="leg-dot leg-dot--unconfirmed"></div> Unconfirmed</div>
                     <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
                     <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
                 </div>

@@ -135,6 +135,29 @@ it('dispatches created events through NotificationService::notify', function ():
     });
 });
 
+it('adds a safe bell-menu hint to export ready realtime toasts', function (): void {
+    Event::fake([NotificationInboxUpdated::class]);
+
+    $therapist = inboxRealtimeTherapist();
+    $admin = User::factory()->admin()->create();
+
+    app(NotificationService::class)->notify(new ExportReady(
+        requestedByUserId: (int) $therapist->id,
+        fromUserId: (int) $admin->id,
+        therapistName: 'Realtime Therapist',
+        expiresAt: now()->addDay()->toDateTimeString(),
+        downloadUrl: 'https://example.test/export',
+    ));
+
+    Event::assertDispatched(NotificationInboxUpdated::class, function (NotificationInboxUpdated $event) use ($therapist): bool {
+        return $event->listenerUserId === (int) $therapist->id
+            && is_array($event->notification)
+            && $event->notification['type'] === SystemNotificationType::EXPORT_READY->value
+            && $event->notification['title'] === 'Export Ready'
+            && $event->notification['body'] === 'Your export is ready. Open the bell menu to download it.';
+    });
+});
+
 it('dispatches count-only updates after mark as read', function (): void {
     Event::fake([NotificationInboxUpdated::class]);
 

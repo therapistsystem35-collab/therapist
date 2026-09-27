@@ -103,7 +103,8 @@ final class GetTherapistAppointmentStatsAction
         Cache::forget(self::todayCountKey($therapistId));
         Cache::forget(self::remainingWeekKey($therapistId));
         Cache::forget(self::missedWeekKey($therapistId));
-        Cache::forget(AppointmentRepository::thisWeekCountKey($therapistId));
+        // Retired "sessions this week" tile key — kept until old entries expire.
+        Cache::forget("therapist:{$therapistId}:appt_this_week_count");
 
         // Legacy keys from the previous "this-week" tile design.
         Cache::forget("therapist:{$therapistId}:appt_week_sessions");

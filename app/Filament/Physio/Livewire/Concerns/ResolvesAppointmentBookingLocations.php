@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Livewire\Concerns;
 
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
-use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
@@ -18,6 +18,12 @@ use Livewire\Attributes\Computed;
  */
 trait ResolvesAppointmentBookingLocations
 {
+    /**
+     * A clinic appointment needs a clinic location when a WhatsApp reminder
+     * will go out for it, because the reminder carries the clinic's address.
+     * Asked of {@see AppointmentReminderEligibility}, never of the plan's
+     * automation flag directly.
+     */
     public function requiresClinicLocationSelection(): bool
     {
         $userId = auth()->id();
@@ -26,12 +32,10 @@ trait ResolvesAppointmentBookingLocations
             return AppointmentBookingComposer::clinicLocationSelectionRequired(null, false);
         }
 
-        $hasAutomation = isset($this->featureAccessService)
-            && $this->featureAccessService instanceof FeatureAccessService
-            ? $this->featureAccessService->hasAutomation((int) $userId)
-            : app(FeatureAccessService::class)->hasAutomation((int) $userId);
-
-        return AppointmentBookingComposer::clinicLocationSelectionRequired((int) $userId, $hasAutomation);
+        return AppointmentBookingComposer::clinicLocationSelectionRequired(
+            (int) $userId,
+            app(AppointmentReminderEligibility::class)->sendsReminders((int) $userId),
+        );
     }
 
     /**

@@ -107,8 +107,18 @@ class PatientCaseMetricsRepository
     }
 
     /**
-     * Per-patient rollup of lapsed cases (Analytics inactive-patients list and
-     * its export). Oldest last activity first; null limit = unbounded.
+     * Patients mid-treatment with nothing booked: at least one open case
+     * (see {@see openCaseActivityQuery()}) and no scheduled appointment with
+     * this therapist dated today or later. Longest since last activity first;
+     * null limit = unbounded.
+     *
+     * The one named-patient list on the Analysis page. A second, near
+     * identical rollup of {@see lapsedCasesQuery()} ("inactive patients") was
+     * removed — it returned the same patients in the same order. The per-case
+     * lapsed list below is still its own thing: the dashboard, the daily
+     * briefing and the monthly neglected-cases mail act on cases, not
+     * patients, and flag them on the 30-day window rather than on whether
+     * anything is booked.
      *
      * @return list<array{
      *     patient_id: int,
@@ -121,17 +131,78 @@ class PatientCaseMetricsRepository
      *     open_cases_count: int,
      * }>
      */
-    public function findLapsedPatientsForTherapist(int $therapistUserId, ?int $limit = null): array
+    public function findUnbookedOpenCasePatientsForTherapist(int $therapistUserId, ?int $limit = null): array
     {
-        $query = $this->lapsedPatientsQuery($therapistUserId)
-            ->orderBy('anchor_date')
-            ->orderBy('patient_id');
+        return $this->mapPatientRollup(
+            $this->limitRollup($this->unbookedPatientsQuery($therapistUserId), $limit),
+        );
+    }
+
+    public function countUnbookedOpenCasePatientsForTherapist(int $therapistUserId): int
+    {
+        return DB::query()->fromSub($this->unbookedPatientsQuery($therapistUserId), 'unbooked')->count();
+    }
+
+    private function unbookedPatientsQuery(int $therapistUserId): QueryBuilder
+    {
+        $today = Carbon::today()->toDateString();
+
+        $cases = DB::query()
+            ->fromSub($this->openCaseActivityQuery($therapistUserId), 'open_case_activity')
+            ->select('open_case_activity.*')
+            ->whereNotExists(function ($query) use ($therapistUserId, $today): void {
+                $query->selectRaw('1')
+                    ->from('appointment_schedules AS upcoming')
+                    ->whereColumn('upcoming.patient_id', 'open_case_activity.patient_id')
+                    ->where('upcoming.therapist_id', $therapistUserId)
+                    ->where('upcoming.status', AppointmentStatus::Scheduled->value)
+                    ->where('upcoming.date', '>=', $today);
+            });
+
+        return $this->patientRollupQuery($cases);
+    }
+
+    /**
+     * One row per patient over a set of case rows: case count, most recent
+     * activity and most recent anchor (activity, else case start).
+     */
+    private function patientRollupQuery(QueryBuilder $cases): QueryBuilder
+    {
+        return DB::query()
+            ->fromSub($cases, 'case_rows')
+            ->select('case_rows.patient_id')
+            ->selectRaw('COUNT(*) AS lapsed_cases_count')
+            ->selectRaw('MAX(case_rows.last_activity_date) AS last_activity_date')
+            ->selectRaw('MAX(case_rows.anchor_date) AS anchor_date')
+            ->groupBy('case_rows.patient_id');
+    }
+
+    private function limitRollup(QueryBuilder $rollup, ?int $limit): QueryBuilder
+    {
+        $rollup->orderBy('anchor_date')->orderBy('patient_id');
 
         if ($limit !== null) {
-            $query->limit(max(1, $limit));
+            $rollup->limit(max(1, $limit));
         }
 
-        $rows = $query->get();
+        return $rollup;
+    }
+
+    /**
+     * @return list<array{
+     *     patient_id: int,
+     *     full_name: string,
+     *     initials: string,
+     *     file_no: string|null,
+     *     phone: string|null,
+     *     last_session_date: string|null,
+     *     days_inactive: int,
+     *     open_cases_count: int,
+     * }>
+     */
+    private function mapPatientRollup(QueryBuilder $rollup): array
+    {
+        $rows = $rollup->get();
 
         $patients = Patient::query()
             ->with('user:id,first_name,middle_name,last_name,phone')
@@ -171,17 +242,10 @@ class PatientCaseMetricsRepository
             ->all();
     }
 
-    public function countLapsedPatientsForTherapist(int $therapistUserId): int
-    {
-        return DB::query()
-            ->fromSub($this->lapsedCasesQuery($therapistUserId), 'lapsed_cases')
-            ->distinct()
-            ->count('lapsed_cases.patient_id');
-    }
-
     /**
-     * The one "lapsed" definition (Analytics inactive list, dashboard and
-     * briefing follow-ups, key insight, monthly neglected-cases email):
+     * The one "lapsed" definition (dashboard and briefing follow-ups, monthly
+     * neglected-cases email). Per case, not per patient — the Analysis page
+     * lists patients and uses {@see unbookedPatientsQuery()} instead.
      *
      * - open case: status active or on_hold, on a live (non-trashed) patient
      *   link, owned by this therapist
@@ -200,6 +264,24 @@ class PatientCaseMetricsRepository
     {
         $cutoff = Carbon::today()->subDays(self::LAPSED_AFTER_DAYS)->toDateString();
 
+        return DB::query()
+            ->fromSub($this->openCaseActivityQuery($therapistUserId), 'open_case_activity')
+            ->select('open_case_activity.*')
+            ->where('open_case_activity.anchor_date', '<', $cutoff);
+    }
+
+    /**
+     * Every open case (active|on_hold, live patient link, this therapist) with
+     * its activity dates — the base of both {@see lapsedCasesQuery()} and
+     * {@see unbookedPatientsQuery()}.
+     *
+     * "Activity" counts any completed appointment, including one auto-closed
+     * at its end time. This is deliberately looser than the confirmed-session
+     * metrics: the question here is when the patient was last on the schedule,
+     * not whether the therapist signed the session off.
+     */
+    private function openCaseActivityQuery(int $therapistUserId): QueryBuilder
+    {
         $openCases = DB::table('patients')
             ->join('injuries', function ($join): void {
                 $join->on('injuries.user_id', '=', 'patients.user_id')
@@ -239,20 +321,9 @@ class PatientCaseMetricsRepository
         return DB::query()
             ->fromSub($withActivity, 'case_activity')
             ->select('case_activity.*')
-            ->selectRaw('COALESCE(case_activity.last_activity_date, case_activity.case_start_date) AS anchor_date')
-            ->whereRaw('COALESCE(case_activity.last_activity_date, case_activity.case_start_date) < ?', [$cutoff]);
+            ->selectRaw('COALESCE(case_activity.last_activity_date, case_activity.case_start_date) AS anchor_date');
     }
 
-    private function lapsedPatientsQuery(int $therapistUserId): QueryBuilder
-    {
-        return DB::query()
-            ->fromSub($this->lapsedCasesQuery($therapistUserId), 'lapsed_cases')
-            ->select('lapsed_cases.patient_id')
-            ->selectRaw('COUNT(*) AS lapsed_cases_count')
-            ->selectRaw('MAX(lapsed_cases.last_activity_date) AS last_activity_date')
-            ->selectRaw('MAX(lapsed_cases.anchor_date) AS anchor_date')
-            ->groupBy('lapsed_cases.patient_id');
-    }
 
     /**
      * @return SupportCollection<int, object>
@@ -333,25 +404,12 @@ class PatientCaseMetricsRepository
 
     public function countPatientsWithOpenCaseDuring(
         int $therapistUserId,
-        CarbonInterface $from,
-        CarbonInterface $to,
     ): int {
-        $fromDate = $from->toDateString();
-        $toDate = $to->toDateString();
-
         return Patient::query()
             ->where('therapist_id', $therapistUserId)
             ->whereHas(
                 'injuries',
-                static function (Builder $injuryQuery) use ($fromDate, $toDate): void {
-                    $injuryQuery
-                        ->whereDate('injury_date', '<=', $toDate)
-                        ->where(static function (Builder $stillOpenOrClosedAfterStart) use ($fromDate): void {
-                            $stillOpenOrClosedAfterStart
-                                ->whereNull('end_date')
-                                ->orWhereDate('end_date', '>=', $fromDate);
-                        });
-                },
+                fn (Builder $injuryQuery): Builder => $injuryQuery->whereIn('status', $this->openInjuryStatuses()),
             )
             ->count();
     }

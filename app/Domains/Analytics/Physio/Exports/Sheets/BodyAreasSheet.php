@@ -9,6 +9,9 @@ use App\Domains\Analytics\Physio\Exports\Concerns\AbstractAnalyticsSheet;
 final class BodyAreasSheet extends AbstractAnalyticsSheet
 {
     /**
+     * Cases opened in the period by body area, already normalised and
+     * title-cased (see AnalyticsService::getBodyAreas()).
+     *
      * @param  array<string, mixed>  $bodyAreas
      */
     public function __construct(
@@ -17,7 +20,7 @@ final class BodyAreasSheet extends AbstractAnalyticsSheet
 
     protected function sectionTitle(): string
     {
-        return 'Body Areas';
+        return 'Body Areas of New Cases';
     }
 
     public function title(): string
@@ -45,14 +48,14 @@ final class BodyAreasSheet extends AbstractAnalyticsSheet
     {
         $rows = [];
 
-        foreach ($this->bodyAreas['labels'] ?? [] as $i => $label) {
+        foreach ($this->bodyAreas['rows'] ?? [] as $row) {
             $rows[] = [
-                $label,
-                $this->bodyAreas['counts'][$i] ?? 0,
+                $row['body_area'] ?? '',
+                $row['count'] ?? 0,
             ];
         }
 
-        return $rows;
+        return $this->sanitizeExportRows($rows, [0]);
     }
 
     /**

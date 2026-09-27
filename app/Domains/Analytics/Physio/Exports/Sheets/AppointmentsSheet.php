@@ -8,11 +8,16 @@ use App\Domains\Analytics\Physio\Exports\Concerns\AbstractAnalyticsSheet;
 
 final class AppointmentsSheet extends AbstractAnalyticsSheet
 {
+    private const array STATUS_KEYS = ['completed', 'missed', 'cancelled'];
+
     /**
-     * @param  array<string, mixed>  $bookedVsCompleted
+     * Appointments dated in the period per bucket, split by status
+     * (see AnalyticsService::getAppointmentsByStatus()).
+     *
+     * @param  array<string, mixed>  $appointmentsByStatus
      */
     public function __construct(
-        private readonly array $bookedVsCompleted,
+        private readonly array $appointmentsByStatus,
     ) {}
 
     protected function sectionTitle(): string
@@ -27,7 +32,7 @@ final class AppointmentsSheet extends AbstractAnalyticsSheet
 
     protected function columnCount(): int
     {
-        return 3;
+        return 4;
     }
 
     /**
@@ -35,7 +40,7 @@ final class AppointmentsSheet extends AbstractAnalyticsSheet
      */
     public function headings(): array
     {
-        return ['Period', 'Booked', 'Completed'];
+        return ['Period', 'Completed', 'Missed', 'Cancelled'];
     }
 
     /**
@@ -45,12 +50,14 @@ final class AppointmentsSheet extends AbstractAnalyticsSheet
     {
         $rows = [];
 
-        foreach ($this->bookedVsCompleted['labels'] ?? [] as $i => $label) {
-            $rows[] = [
-                $label,
-                $this->bookedVsCompleted['booked'][$i] ?? 0,
-                $this->bookedVsCompleted['completed'][$i] ?? 0,
-            ];
+        foreach ($this->appointmentsByStatus['labels'] ?? [] as $i => $label) {
+            $row = [$label];
+
+            foreach (self::STATUS_KEYS as $key) {
+                $row[] = $this->appointmentsByStatus[$key][$i] ?? 0;
+            }
+
+            $rows[] = $row;
         }
 
         return $rows;
@@ -61,6 +68,6 @@ final class AppointmentsSheet extends AbstractAnalyticsSheet
      */
     protected function numericColumns(): array
     {
-        return ['B', 'C'];
+        return ['B', 'C', 'D'];
     }
 }

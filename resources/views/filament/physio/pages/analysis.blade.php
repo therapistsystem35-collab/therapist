@@ -1,30 +1,70 @@
 <x-filament::page>
     @push('styles')
         <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/appointments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments.css')) }}">
     @endpush
-<div class="analytics-page" x-data="{ chartsBooting: true }" x-on:theralink-analytics-charts-mounted.window="chartsBooting = false">
+    @include('filament.physio.partials.modal-draft-js')
+    @include('filament.physio.partials.appointment-booking-host-alpine')
+    @script
+    <script>
+    (() => {
+        window.physioAnalyticsPage = (defaultTherapistLocationId) => {
+            const bookingHost = typeof window.theralinkAppointmentBookingHost === 'function'
+                ? window.theralinkAppointmentBookingHost()
+                : {};
+
+            return {
+                ...bookingHost,
+                chartsBooting: true,
+                defaultTherapistLocationId,
+                init() {
+                    if (typeof this.initAppointmentBookingHost === 'function') {
+                        this.initAppointmentBookingHost();
+                    }
+                },
+                bookPatient(patientId, patientName) {
+                    this.bookingPatientId = patientId;
+                    this.bookingPatientName = patientName;
+                    this.openSharedAppointmentBooking();
+                },
+            };
+        };
+    })();
+    </script>
+    @endscript
+<div
+    class="analytics-page"
+    x-data="window.physioAnalyticsPage ? physioAnalyticsPage(@js($this->defaultBookingLocationId())) : { chartsBooting: true, appointmentModalOpen: false, bookPatient() {} }"
+    x-on:theralink-analytics-charts-mounted.window="chartsBooting = false"
+    x-on:close-appointment-modal.window="typeof handleSharedAppointmentBookingClosed === 'function' && handleSharedAppointmentBookingClosed()"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('analytics', appointmentModalOpen)"
+>
         @php
-            $canStatCards = ($metricAccess['stat_cards'] ?? false) && $statCards !== null;
-            $canSessionStatus = (bool) ($metricAccess['session_status_breakdown'] ?? false);
-            $canCasesOpenedClosed = (bool) ($metricAccess['case_opened_closed'] ?? false);
-            $canPeakHours = (bool) ($metricAccess['session_peak_hours'] ?? false);
-            $canBodyAreas = (bool) ($metricAccess['case_body_areas'] ?? false);
-            $canCaseSeverity = (bool) ($metricAccess['case_severity'] ?? false);
-            $canCaseCompletionRate = ($metricAccess['case_completion_rate'] ?? false) && $caseCompletionRate !== null;
-            $canBusiestDays = (bool) ($metricAccess['session_busiest_days'] ?? false);
-            $canInactivePatients = ($metricAccess['inactive_patients_list'] ?? false) && $inactivePatients !== null;
+            $gate = \App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate::class;
+            $canStatCards = ($metricAccess[$gate::STAT_CARDS] ?? false) && $statCards !== null;
+            $canCasesOpenedClosed = (bool) ($metricAccess[$gate::CASE_OPENED_CLOSED] ?? false);
+            $canPeakHours = (bool) ($metricAccess[$gate::SESSION_PEAK_HOURS] ?? false);
+            $canCaseCompletionRate = ($metricAccess[$gate::CASE_COMPLETION_RATE] ?? false) && $caseCompletionRate !== null;
+            $canBusiestDays = (bool) ($metricAccess[$gate::SESSION_BUSIEST_DAYS] ?? false);
+            $canPainChange = ($metricAccess[$gate::CLINICAL_PAIN_CHANGE] ?? false) && $clinicalPainChange !== null;
             $exportsEnabled = $this->analyticsExportsEnabled();
-            $upgradePlan = $this->analyticsUpgradePlanLabel();
-            $bookedVsCompleted = $chartPayload['bookedVsCompleted'] ?? ['has_data' => false];
-            $appointmentStatus = $chartPayload['appointmentStatus'] ?? ['has_data' => false];
+            $exportsUpgradePlan = $exportsEnabled ? null : $this->exportsUpgradePlan();
+            $appointmentsByStatus = $chartPayload['appointmentsByStatus'] ?? ['has_data' => false];
+            $noShowBySlot = $chartPayload['noShowBySlot'] ?? ['has_data' => false];
+            $bookingLeadTime = $chartPayload['bookingLeadTime'] ?? ['has_data' => false];
+            $canUnbooked = ($metricAccess[$gate::UNBOOKED_PATIENTS_LIST] ?? false) && $unbookedPatients !== null;
+            $canNoShowBySlot = (bool) ($metricAccess[$gate::NO_SHOW_BY_SLOT] ?? false);
+            $canBookingLeadTime = (bool) ($metricAccess[$gate::BOOKING_LEAD_TIME] ?? false);
             $casesOpenedVsClosed = $chartPayload['casesOpenedVsClosed'] ?? ['has_data' => false];
             $peakHours = $chartPayload['peakHours'] ?? ['has_data' => false];
-            $bodyAreas = $chartPayload['bodyAreas'] ?? ['has_data' => false];
-            $caseSeverity = $chartPayload['caseSeverity'] ?? ['has_data' => false];
             $busiestDays = $chartPayload['busiestDays'] ?? ['has_data' => false];
-            $canRemindersSent = ($metricAccess[\App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false) && $remindersSent !== null;
+            $canRemindersSent = ($metricAccess[$gate::REMINDERS_SENT] ?? false) && $remindersSent !== null;
+            $canExerciseUsage = ($metricAccess[$gate::EXERCISE_USAGE] ?? false) && $exerciseUsage !== null;
+            $canBodyAreas = ($metricAccess[$gate::CASE_BODY_AREAS] ?? false) && $bodyAreas !== null;
             $remindersSentSeries = $chartPayload['remindersSent'] ?? ['has_data' => false];
             $chartsReady = $chartsLoaded === true;
+            $unbookedCount = (int) ($unbookedPatients['flagged_count'] ?? 0);
         @endphp
         <header class="analytics-page__header">
             <div>
@@ -53,22 +93,16 @@
                         label="Export Excel"
                     />
                 @else
-                    <span
-                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit analytics-export-btn--locked"
-                        aria-disabled="true"
-                        title="Available on {{ $upgradePlan }} plan"
-                    >
-                        <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        <span class="pcd-btn__label">Export PDF</span>
-                    </span>
-                    <span
-                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit analytics-export-btn--locked"
-                        aria-disabled="true"
-                        title="Available on {{ $upgradePlan }} plan"
-                    >
-                        <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        <span class="pcd-btn__label">Export Excel</span>
-                    </span>
+                    @include('filament.physio.pages.partials.analytics-locked-export-button', [
+                        'label' => 'Export PDF',
+                        'tipId' => 'analytics-export-pdf-lock',
+                        'planName' => $exportsUpgradePlan,
+                    ])
+                    @include('filament.physio.pages.partials.analytics-locked-export-button', [
+                        'label' => 'Export Excel',
+                        'tipId' => 'analytics-export-xlsx-lock',
+                        'planName' => $exportsUpgradePlan,
+                    ])
                 @endif
             </div>
         </header>
@@ -121,7 +155,8 @@
             </div>
         </div>
 
-        {{-- Stat cards --}}
+        {{-- Stat cards. Tooltip alignment per row is handled in CSS from the
+             same container thresholds that set the column count. --}}
         <div class="analytics-stat-grid-wrapper tl-stat-skeleton-anchor">
             <x-loading.stat-grid-skeleton
                 class="tl-stat-skeleton-overlay"
@@ -135,7 +170,15 @@
                         <x-ui.icon name="calendar-check" class="analytics-stat-icon__svg" aria-hidden="true" />
                     </div>
                     <div>
-                        <p class="analytics-stat-label">Sessions completed</p>
+                        <p class="analytics-stat-label">
+                            Sessions confirmed
+                            @component('filament.physio.pages.partials.analytics-info-tip', [
+                                'tipId' => 'analytics-sessions-confirmed-tip',
+                                'label' => 'About sessions confirmed',
+                            ])
+                                Appointments added in this period.
+                            @endcomponent
+                        </p>
                         <p class="analytics-stat-value">{{ $statCards['sessions_completed'] ?? 0 }}</p>
                         <p class="analytics-stat-trend {{ ($statCards['sessions_completed_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
                             {{ $statCards['sessions_completed_trend'] ?? '0' }}
@@ -171,18 +214,18 @@
                         <x-ui.icon name="calendar-days" class="analytics-stat-icon__svg" aria-hidden="true" />
                     </div>
                     <div>
-                        @php
-                            $sessionsPeriodLabel = match (true) {
-                                filled($dateFrom) && filled($dateTo) => 'Sessions in period',
-                                $period === 'weekly' => 'Sessions this week',
-                                $period === 'yearly' => 'Sessions this year',
-                                default => 'Sessions this month',
-                            };
-                        @endphp
-                        <p class="analytics-stat-label">{{ $sessionsPeriodLabel }}</p>
-                        <p class="analytics-stat-value">{{ $statCards['sessions_in_period'] ?? $statCards['sessions_this_week'] ?? 0 }}</p>
-                        <p class="analytics-stat-trend {{ ($statCards['sessions_in_period_trend_up'] ?? $statCards['sessions_this_week_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                            {{ $statCards['sessions_in_period_trend'] ?? $statCards['sessions_this_week_trend'] ?? '0' }}
+                        <p class="analytics-stat-label">
+                            Appointments held
+                            @component('filament.physio.pages.partials.analytics-info-tip', [
+                                'tipId' => 'analytics-appointments-held-tip',
+                                'label' => 'About appointments held',
+                            ])
+                                Completed appointments in this period.
+                            @endcomponent
+                        </p>
+                        <p class="analytics-stat-value">{{ $statCards['sessions_in_period'] ?? 0 }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['sessions_in_period_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['sessions_in_period_trend'] ?? '0' }}
                         </p>
                     </div>
                 </div>
@@ -194,19 +237,12 @@
                         <div>
                             <p class="analytics-stat-label">
                                 Reminders sent
-                                <span class="analytics-info-tip">
-                                    <button
-                                        type="button"
-                                        class="analytics-info-tip__trigger"
-                                        aria-label="About reminders sent"
-                                        aria-describedby="analytics-reminders-sent-tip"
-                                    >
-                                        <x-ui.icon name="information-circle" class="analytics-info-tip__icon" aria-hidden="true" />
-                                    </button>
-                                    <span id="analytics-reminders-sent-tip" role="tooltip" class="analytics-info-tip__bubble">
-                                        WhatsApp reminders handed to the provider for appointments in this period. Delivery to the patient's phone is not tracked yet.
-                                    </span>
-                                </span>
+                                @component('filament.physio.pages.partials.analytics-info-tip', [
+                                    'tipId' => 'analytics-reminders-sent-tip',
+                                    'label' => 'About reminders sent',
+                                ])
+                                    WhatsApp reminders sent in this period.
+                                @endcomponent
                             </p>
                             <p class="analytics-stat-value">{{ $remindersSent['count'] ?? 0 }}</p>
                             <p class="analytics-stat-trend {{ ($remindersSent['trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
@@ -217,11 +253,11 @@
                 @endif
             </div>
             @unless ($canStatCards)
-                @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 120])
+                @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $this->upgradePlanFor($gate::STAT_CARDS), 'height' => 120])
             @endunless
         </div>
 
-        {{-- Key insight --}}
+        {{-- Key insight: each clause names its own window (the service writes it). --}}
         @if (filled($keyInsight['message'] ?? null))
             <div class="analytics-insight">
                 <span class="analytics-insight-dot" aria-hidden="true"></span>
@@ -244,121 +280,20 @@
                 wire:target="setPeriod, applyFilters, clearDateRange"
             />
 
-        {{-- Section 1: Appointments booked vs completed + Appointment status --}}
-        <div class="analytics-two-col">
-            <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Performance trend</span>
-                <h2 class="analytics-chart-title">Appointments booked vs completed</h2>
-                <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
-                <div class="analytics-legend">
-                    <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch bg-[#1a6b9e]"></span> Booked
-                    </span>
-                    <span class="analytics-legend-sep">·</span>
-                    <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch bg-[#155a7f]"></span> Completed
-                    </span>
-                </div>
-                @if ($chartsReady && ($bookedVsCompleted['has_data'] ?? false))
-                    <div
-                        class="analytics-chart-wrap h-[220px]"
-                        wire:key="chart-booked-{{ $chartsRevision }}"
-                    >
-                        <canvas id="chart-booked-vs-completed" wire:ignore></canvas>
-                    </div>
-                @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'calendar-off'])
-                @endif
-            </div>
-            <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Session mix</span>
-                <h2 class="analytics-chart-title">Appointment status</h2>
-                <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
-                @if ($canSessionStatus)
-                    @if ($chartsReady && ($appointmentStatus['has_data'] ?? false))
-                        <div
-                            class="analytics-chart-wrap h-[160px]"
-                            wire:key="chart-status-{{ $chartsRevision }}"
-                        >
-                            <canvas id="chart-appointment-status" wire:ignore></canvas>
-                        </div>
-                        <div class="analytics-legend analytics-legend--center">
-                            @foreach ($appointmentStatus['legend'] ?? [] as $item)
-                                @if (! $loop->first)
-                                    <span class="analytics-legend-sep">·</span>
-                                @endif
-                                <span class="analytics-legend-item">
-                                    <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
-                                    {{ ($item['label'] ?? '') === 'No-show' ? 'Missed' : ($item['label'] ?? '') }} {{ $item['pct'] }}%
-                                </span>
-                            @endforeach
-                        </div>
-                    @else
-                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-donut-off'])
-                    @endif
-                @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 160])
-                @endif
-            </div>
-        </div>
-
-        @if ($canRemindersSent)
-            <div class="analytics-card analytics-chart-card analytics-reminders-card">
-                <span class="analytics-eyebrow">Patient reminders</span>
-                <h2 class="analytics-chart-title">WhatsApp reminders sent</h2>
-                <p class="analytics-chart-context">Counted on the appointment date, not the day the reminder went out</p>
-                <div class="analytics-legend">
-                    <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch analytics-legend-swatch--reminders"></span> Reminders sent
-                    </span>
-                </div>
-                @if ($chartsReady && ($remindersSentSeries['has_data'] ?? false))
-                    <div
-                        class="analytics-chart-wrap analytics-chart-wrap--reminders"
-                        wire:key="chart-reminders-{{ $chartsRevision }}"
-                    >
-                        <canvas id="chart-reminders-sent" wire:ignore></canvas>
-                    </div>
-                @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
-                @endif
-            </div>
-        @endif
-
-        {{-- Section 2: Cases opened vs closed + Peak hours --}}
+        {{-- Row 1: demand — by hour and by day. Demand, not capacity: there is
+             no availability data to measure capacity against. --}}
         <div class="analytics-two-col analytics-two-col--equal">
             <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Caseload</span>
-                <h2 class="analytics-chart-title">Cases opened vs closed</h2>
-                <p class="analytics-chart-context">Based on case open and close dates — may differ from appointment activity below</p>
-                @if ($canCasesOpenedClosed)
-                    <div class="analytics-legend">
-                        <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch bg-[#155a7f]"></span> Opened
-                        </span>
-                        <span class="analytics-legend-sep">·</span>
-                        <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch bg-[#1a6b9e]"></span> Closed
-                        </span>
-                    </div>
-                    @if ($chartsReady && ($casesOpenedVsClosed['has_data'] ?? false))
-                        <div
-                            class="analytics-chart-wrap h-[200px]"
-                            wire:key="chart-cases-{{ $chartsRevision }}"
-                        >
-                            <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
-                        </div>
-                    @else
-                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'folder-off'])
-                    @endif
-                @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 200])
-                @endif
-            </div>
-            <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Capacity</span>
-                <h2 class="analytics-chart-title">Peak appointment hours</h2>
-                <p class="analytics-chart-context">Based on scheduled appointment start times</p>
+                <span class="analytics-eyebrow">Demand by hour</span>
+                <h2 class="analytics-chart-title">
+                    Peak appointment hours
+                    @component('filament.physio.pages.partials.analytics-info-tip', [
+                        'tipId' => 'analytics-peak-hours-tip',
+                        'label' => 'About peak appointment hours',
+                    ])
+                        Busiest start times, excluding cancelled appointments.
+                    @endcomponent
+                </h2>
                 @if ($canPeakHours)
                     @if ($chartsReady && ($peakHours['has_data'] ?? false))
                         <div
@@ -378,212 +313,327 @@
                         @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'clock-off'])
                     @endif
                 @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 220])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $this->upgradePlanFor($gate::SESSION_PEAK_HOURS), 'height' => 220])
+                @endif
+            </div>
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Demand by day</span>
+                <h2 class="analytics-chart-title">
+                    Busiest days of the week
+                    @component('filament.physio.pages.partials.analytics-info-tip', [
+                        'tipId' => 'analytics-busiest-days-tip',
+                        'label' => 'About busiest days of the week',
+                    ])
+                        Busiest weekdays, excluding cancelled appointments.
+                    @endcomponent
+                </h2>
+                @if ($canBusiestDays)
+                    @if ($chartsReady && ($busiestDays['has_data'] ?? false))
+                        <div
+                            class="analytics-chart-wrap h-[220px]"
+                            wire:key="chart-busiest-{{ $chartsRevision }}"
+                        >
+                            <canvas id="chart-busiest-days" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'calendar-off'])
+                    @endif
+                @else
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $this->upgradePlanFor($gate::SESSION_BUSIEST_DAYS), 'height' => 220])
                 @endif
             </div>
         </div>
 
-        {{-- Section 3: Clinical row --}}
-        <div class="analytics-three-col">
-            <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Clinical insights</span>
-                <h2 class="analytics-chart-title">Body areas treated</h2>
-                <p class="analytics-chart-context">Based on completed session body areas — independent of appointment scheduling</p>
-                @if ($canBodyAreas)
-                    @if ($chartsReady && ($bodyAreas['has_data'] ?? false))
-                        <div
-                            class="analytics-chart-wrap h-[220px]"
-                            wire:key="chart-body-{{ $chartsRevision }}"
-                        >
-                            <canvas id="chart-body-areas" wire:ignore></canvas>
+        @if ($canUnbooked)
+            <div class="analytics-card analytics-chart-card analytics-inactive-card analytics-unbooked-card">
+                <span class="analytics-eyebrow">Needs attention</span>
+                <div class="analytics-inactive-header">
+                    <h2 class="analytics-chart-title">
+                        Mid-treatment, nothing booked
+                        @component('filament.physio.pages.partials.analytics-info-tip', [
+                            'tipId' => 'analytics-unbooked-tip',
+                            'label' => 'About mid-treatment, nothing booked',
+                        ])
+                            Open cases with no next appointment.
+                        @endcomponent
+                    </h2>
+                    @if ($unbookedCount > 0)
+                        <div class="analytics-inactive-header-actions">
+                            <span class="analytics-flag-badge">{{ $unbookedCount }} {{ \Illuminate\Support\Str::plural('patient', $unbookedCount) }}</span>
+                            @if ($exportsEnabled)
+                                <x-physio.export-form
+                                    route="filament.physio.exports.unbooked-patients"
+                                    label="Export"
+                                    :compact="true"
+                                />
+                            @else
+                                @include('filament.physio.pages.partials.analytics-locked-export-button', [
+                                    'label' => 'Export',
+                                    'tipId' => 'analytics-export-unbooked-lock',
+                                    'planName' => $exportsUpgradePlan,
+                                    'compact' => true,
+                                ])
+                            @endif
                         </div>
-                    @else
-                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'body-scan'])
                     @endif
-                @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 220])
+                </div>
+                @include('filament.physio.pages.partials.analytics-patient-table', [
+                    'patients' => $unbookedPatients['patients'] ?? [],
+                    'keyPrefix' => 'unbooked-patient',
+                    'daysLabel' => 'Days since activity',
+                    'emptyText' => 'Every patient with an open case has a next appointment',
+                ])
+                @if (($unbookedPatients['truncated'] ?? false) === true)
+                    <p class="analytics-inactive-truncated-note">
+                        Showing the {{ count($unbookedPatients['patients'] ?? []) }} longest-waiting of {{ $unbookedCount }} —
+                        export for the full list.
+                    </p>
                 @endif
             </div>
+        @endif
+
+        {{-- Row 1: appointment outcomes + the Clinical insights slot --}}
+        <div class="analytics-two-col">
             <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Clinical insights</span>
-                <h2 class="analytics-chart-title">Case severity</h2>
-                @if ($canCaseSeverity)
-                    @if ($chartsReady && ($caseSeverity['has_data'] ?? false))
-                        <div
-                            class="analytics-chart-wrap h-[160px]"
-                            wire:key="chart-severity-{{ $chartsRevision }}"
-                        >
-                            <canvas id="chart-case-severity" wire:ignore></canvas>
-                        </div>
-                    @else
-                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-pie-off'])
-                    @endif
-                    <div class="analytics-legend analytics-legend--center">
-                        @foreach ($caseSeverity['legend'] ?? [] as $item)
-                            @if (! $loop->first)
-                                <span class="analytics-legend-sep">·</span>
-                            @endif
-                            <span class="analytics-legend-item">
-                                <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
-                                {{ $item['label'] }} {{ $item['pct'] }}%
-                            </span>
-                        @endforeach
+                <span class="analytics-eyebrow">Appointment outcomes</span>
+                <h2 class="analytics-chart-title">
+                    Appointments by status
+                    @component('filament.physio.pages.partials.analytics-info-tip', [
+                        'tipId' => 'analytics-appointments-status-tip',
+                        'label' => 'About appointments by status',
+                    ])
+                        Completed, missed, and cancelled appointments.
+                    @endcomponent
+                </h2>
+                <div class="analytics-legend">
+                    @foreach ([
+                        'completed' => 'Completed',
+                        'missed' => 'Missed',
+                        'cancelled' => 'Cancelled',
+                    ] as $statusKey => $statusLabel)
+                        @if (! $loop->first)
+                            <span class="analytics-legend-sep">·</span>
+                        @endif
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch analytics-legend-swatch--{{ $statusKey }}"></span>
+                            {{ $statusLabel }}
+                            {{-- Always rendered, as a dash until the pack lands, so
+                                 the legend does not rewrap when counts arrive. --}}
+                            <span class="analytics-legend-count">{{ $chartsReady ? ($appointmentsByStatus['totals'][$statusKey] ?? 0) : '–' }}</span>
+                        </span>
+                    @endforeach
+                </div>
+                @if ($chartsReady && ($appointmentsByStatus['has_data'] ?? false))
+                    <div
+                        class="analytics-chart-wrap h-[220px]"
+                        wire:key="chart-appointments-status-{{ $chartsRevision }}"
+                    >
+                        <canvas id="chart-appointments-by-status" wire:ignore></canvas>
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 160])
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'calendar-off'])
+                @endif
+            </div>
+            @include('filament.physio.pages.partials.analytics-pain-change-card', [
+                'pain' => $canPainChange ? $clinicalPainChange : null,
+                'planName' => $canPainChange ? null : $this->upgradePlanFor($gate::CLINICAL_PAIN_CHANGE),
+            ])
+        </div>
+
+        @if ($canRemindersSent)
+            <div class="analytics-card analytics-chart-card analytics-reminders-card">
+                <span class="analytics-eyebrow">Patient reminders</span>
+                <h2 class="analytics-chart-title">
+                    WhatsApp reminders sent
+                    @component('filament.physio.pages.partials.analytics-info-tip', [
+                        'tipId' => 'analytics-reminders-chart-tip',
+                        'label' => 'About WhatsApp reminders sent',
+                    ])
+                        Reminders grouped by appointment date.
+                    @endcomponent
+                </h2>
+                <div class="analytics-legend">
+                    <span class="analytics-legend-item">
+                        <span class="analytics-legend-swatch analytics-legend-swatch--reminders"></span> Reminders sent
+                    </span>
+                </div>
+                @if ($chartsReady && ($remindersSentSeries['has_data'] ?? false))
+                    <div
+                        class="analytics-chart-wrap analytics-chart-wrap--reminders"
+                        wire:key="chart-reminders-{{ $chartsRevision }}"
+                    >
+                        <canvas id="chart-reminders-sent" wire:ignore></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
+                @endif
+            </div>
+        @endif
+
+        {{-- Row 2: caseload — cases opened vs closed, and the completion rate
+             that divides the same cases (moved here from Clinical insights). --}}
+        <div class="analytics-two-col">
+            <div class="analytics-card analytics-chart-card">
+                <span class="analytics-eyebrow">Caseload</span>
+                <h2 class="analytics-chart-title">
+                    Cases opened vs closed
+                    @component('filament.physio.pages.partials.analytics-info-tip', [
+                        'tipId' => 'analytics-cases-opened-closed-tip',
+                        'label' => 'About cases opened vs closed',
+                    ])
+                        Cases opened and closed in this period.
+                    @endcomponent
+                </h2>
+                @if ($canCasesOpenedClosed)
+                    <div class="analytics-legend">
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch analytics-legend-swatch--opened"></span> Opened
+                            <span class="analytics-legend-count">{{ $chartsReady ? array_sum($casesOpenedVsClosed['opened'] ?? []) : '–' }}</span>
+                        </span>
+                        <span class="analytics-legend-sep">·</span>
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch analytics-legend-swatch--closed"></span> Closed
+                            <span class="analytics-legend-count">{{ $chartsReady ? array_sum($casesOpenedVsClosed['closed'] ?? []) : '–' }}</span>
+                        </span>
+                    </div>
+                    @if ($chartsReady && ($casesOpenedVsClosed['has_data'] ?? false))
+                        <div
+                            class="analytics-chart-wrap h-[200px]"
+                            wire:key="chart-cases-{{ $chartsRevision }}"
+                        >
+                            <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'folder-off'])
+                    @endif
+                @else
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $this->upgradePlanFor($gate::CASE_OPENED_CLOSED), 'height' => 200])
                 @endif
             </div>
             <div
                 class="analytics-card analytics-chart-card analytics-case-completion-card"
                 wire:key="case-completion-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $caseCompletionRate['closed_this_period'] ?? 0 }}-{{ $caseCompletionRate['trend'] ?? 0 }}"
             >
-                <span class="analytics-eyebrow">Clinical insights</span>
+                <span class="analytics-eyebrow">Throughput</span>
                 <h2 class="analytics-chart-title">Case completion rate</h2>
                 @if ($canCaseCompletionRate)
-                    @if (filled($caseCompletionRate['period_range'] ?? null))
-                        <p class="analytics-case-completion-period">{{ $caseCompletionRate['period_range'] }}</p>
-                    @endif
-                    <p class="analytics-case-completion-rate-value">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}%</p>
-                    <p class="analytics-case-completion-rate-caption">Completion rate</p>
-                    <p class="analytics-case-completion-counts">
-                        {{ $caseCompletionRate['closed_this_period'] ?? 0 }} of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases closed
-                    </p>
-                    <p class="analytics-case-completion-active">
-                        {{ $caseCompletionRate['total_active'] ?? 0 }} currently active
-                    </p>
-                    <span
-                        class="analytics-case-completion-trend-chip {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend-chip--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend-chip--down' : 'analytics-case-completion-trend-chip--neutral') }}"
+                    <div
+                        class="analytics-case-completion-body"
+                        style="--completion-rate: {{ min(100, max(0, (float) ($caseCompletionRate['rate'] ?? 0))) }};"
                     >
-                        @if ($caseCompletionRate['trend_positive'] ?? false)
-                            <x-ui.icon name="trending-up" class="analytics-case-completion-trend-chip__icon" aria-hidden="true" />
-                        @elseif ($caseCompletionRate['trend_negative'] ?? false)
-                            <x-ui.icon name="trending-down" class="analytics-case-completion-trend-chip__icon" aria-hidden="true" />
+                        @if (filled($caseCompletionRate['period_range'] ?? null))
+                            <p class="analytics-case-completion-period">{{ $caseCompletionRate['period_range'] }}</p>
                         @endif
-                        <span>{{ $caseCompletionRate['trend_display'] ?? (($caseCompletionRate['trend_label'] ?? '0').' vs previous period') }}</span>
-                    </span>
+                        <div class="analytics-case-completion-ring">
+                            <p class="analytics-case-completion-rate-value">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}%</p>
+                            <p class="analytics-case-completion-rate-caption">Completion rate</p>
+                        </div>
+                        <p class="analytics-case-completion-counts">
+                            {{ $caseCompletionRate['closed_this_period'] ?? 0 }} of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases closed
+                        </p>
+                        <span
+                            class="analytics-case-completion-trend-chip {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend-chip--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend-chip--down' : 'analytics-case-completion-trend-chip--neutral') }}"
+                        >
+                            @if ($caseCompletionRate['trend_positive'] ?? false)
+                                <x-ui.icon name="trending-up" class="analytics-case-completion-trend-chip__icon" aria-hidden="true" />
+                            @elseif ($caseCompletionRate['trend_negative'] ?? false)
+                                <x-ui.icon name="trending-down" class="analytics-case-completion-trend-chip__icon" aria-hidden="true" />
+                            @endif
+                            <span>{{ $caseCompletionRate['trend_display'] ?? (($caseCompletionRate['trend_label'] ?? '0').' vs previous period') }}</span>
+                        </span>
+                    </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 180])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $this->upgradePlanFor($gate::CASE_COMPLETION_RATE), 'height' => 180])
                 @endif
             </div>
         </div>
 
-        {{-- Section 4: Busiest days + Inactive patients --}}
-        <div class="analytics-two-col analytics-two-col--equal">
-            <div class="analytics-card analytics-chart-card">
-                <span class="analytics-eyebrow">Scheduling</span>
-                <h2 class="analytics-chart-title">Busiest days of the week</h2>
-                <p class="analytics-chart-context">Based on scheduled appointment dates</p>
-                @if ($canBusiestDays)
-                    @if ($chartsReady && ($busiestDays['has_data'] ?? false))
-                        <div
-                            class="analytics-chart-wrap h-[200px]"
-                            wire:key="chart-busiest-{{ $chartsRevision }}"
-                        >
-                            <canvas id="chart-busiest-days" wire:ignore></canvas>
-                        </div>
-                    @else
-                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
-                    @endif
-                @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 200])
-                @endif
-            </div>
-            <div class="analytics-card analytics-chart-card analytics-inactive-card">
-                <span class="analytics-eyebrow">Patient activity</span>
-                <div class="analytics-inactive-header">
-                    <h2 class="analytics-chart-title">Inactive patients</h2>
-                    @if ($canInactivePatients && ($inactivePatients['flagged_count'] ?? 0) > 0)
-                        <div class="analytics-inactive-header-actions">
-                            <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
-                            @if ($exportsEnabled)
-                                <x-physio.export-form
-                                    route="filament.physio.exports.inactive-patients"
-                                    label="Export"
-                                    :compact="true"
-                                />
+        {{-- Row 3: attendance — no-show by weekday/hour + booking lead time --}}
+        @include('filament.physio.pages.partials.analytics-attendance-section')
+
+        {{-- Reference: exercise library usage + body areas of new cases.
+             Context rather than something to act on, so it sits below every
+             actionable panel. Each is omitted outright when the plan does not
+             grant it — no locked zero state this far down the page. --}}
+        @if ($canExerciseUsage || $canBodyAreas)
+            <div class="analytics-reference">
+                <h2 class="analytics-reference__heading">For reference</h2>
+                <div @class(['analytics-two-col', 'analytics-two-col--equal', 'analytics-two-col--single' => ! ($canExerciseUsage && $canBodyAreas)])>
+                    @if ($canExerciseUsage)
+                        <div class="analytics-card analytics-chart-card analytics-barlist-card">
+                            <span class="analytics-eyebrow">Exercise library</span>
+                            <h2 class="analytics-chart-title">
+                                Exercise library usage
+                                @component('filament.physio.pages.partials.analytics-info-tip', [
+                                    'tipId' => 'analytics-exercise-usage-tip',
+                                    'label' => 'About exercise library usage',
+                                ])
+                                    Most prescribed exercises in this period.
+                                @endcomponent
+                            </h2>
+                            @if ($exerciseUsage['has_data'] ?? false)
+                                <ul class="analytics-barlist">
+                                    @foreach ($exerciseUsage['rows'] as $row)
+                                        <li class="analytics-barlist__row" wire:key="exercise-usage-{{ $row['exercise_id'] }}">
+                                            <a
+                                                class="analytics-barlist__label analytics-patient-link"
+                                                href="{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise={{ $row['exercise_id'] }}"
+                                                wire:navigate
+                                            >{{ $row['name'] }}</a>
+                                            <span class="analytics-barlist__track" aria-hidden="true">
+                                                <span class="analytics-barlist__fill" style="width: {{ $row['share'] }}%"></span>
+                                            </span>
+                                            <span class="analytics-barlist__value">
+                                                {{ $row['times_prescribed'] }}×
+                                                <span class="analytics-barlist__sub">{{ $row['patients'] }} {{ \Illuminate\Support\Str::plural('patient', $row['patients']) }}</span>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ul>
                             @else
-                                <span
-                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact analytics-export-btn--locked"
-                                    aria-disabled="true"
-                                    title="Available on {{ $upgradePlan }} plan"
-                                >
-                                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                    <span class="pcd-btn__label">Export</span>
-                                </span>
+                                @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'chart-bar-off'])
+                            @endif
+                        </div>
+                    @endif
+
+                    @if ($canBodyAreas)
+                        <div class="analytics-card analytics-chart-card analytics-barlist-card">
+                            <span class="analytics-eyebrow">Case mix</span>
+                            <h2 class="analytics-chart-title">
+                                Body areas of new cases
+                                @component('filament.physio.pages.partials.analytics-info-tip', [
+                                    'tipId' => 'analytics-body-areas-tip',
+                                    'label' => 'About body areas of new cases',
+                                ])
+                                    New cases grouped by body area.
+                                @endcomponent
+                            </h2>
+                            @if ($bodyAreas['has_data'] ?? false)
+                                <ul class="analytics-barlist">
+                                    @foreach ($bodyAreas['rows'] as $row)
+                                        <li class="analytics-barlist__row" wire:key="body-area-{{ $loop->index }}">
+                                            <span class="analytics-barlist__label">{{ $row['body_area'] }}</span>
+                                            <span class="analytics-barlist__track" aria-hidden="true">
+                                                <span class="analytics-barlist__fill analytics-barlist__fill--caseload" style="width: {{ $row['share'] }}%"></span>
+                                            </span>
+                                            <span class="analytics-barlist__value">
+                                                {{ $row['count'] }}
+                                                <span class="analytics-barlist__sub">{{ \Illuminate\Support\Str::plural('case', $row['count']) }}</span>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'body-scan'])
                             @endif
                         </div>
                     @endif
                 </div>
-
-                @if ($canInactivePatients)
-                    <table class="analytics-table analytics-inactive-table analytics-inactive-table--header">
-                        <thead>
-                            <tr>
-                                <th class="analytics-inactive-col-patient">Patient</th>
-                                <th class="analytics-inactive-col-session">Last session</th>
-                                <th class="analytics-inactive-col-days">Days inactive</th>
-                                <th class="analytics-inactive-col-cases">Open cases</th>
-                            </tr>
-                        </thead>
-                    </table>
-
-                    <div class="analytics-inactive-scroll inactive-scroll">
-                        <table class="analytics-table analytics-inactive-table">
-                            <tbody>
-                                @forelse ($inactivePatients['patients'] ?? [] as $patient)
-                                    <tr wire:key="inactive-patient-{{ $patient['patient_id'] }}">
-                                        <td class="analytics-inactive-col-patient">
-                                            <div class="analytics-patient-cell">
-                                                <span class="analytics-avatar">{{ $patient['initials'] }}</span>
-                                                <span>{{ $patient['full_name'] }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="analytics-inactive-col-session">
-                                            @if (filled($patient['last_session_date']))
-                                                {{ $patient['last_session_date'] }}
-                                            @else
-                                                <span class="analytics-null">—</span>
-                                            @endif
-                                        </td>
-                                        <td class="analytics-inactive-col-days">
-                                            @php
-                                                $days = (int) $patient['days_inactive'];
-                                                $pillClass = $days > 35 ? 'analytics-pill--red' : 'analytics-pill--amber';
-                                            @endphp
-                                            <span class="analytics-pill {{ $pillClass }}">{{ $days }} days</span>
-                                        </td>
-                                        <td class="analytics-inactive-col-cases">
-                                            @php
-                                                $openCases = (int) ($patient['open_cases_count'] ?? 0);
-                                            @endphp
-                                            <span @class(['analytics-inactive-open-cases--muted' => $openCases === 0])>
-                                                {{ $openCases }} open
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="analytics-inactive-empty">
-                                            <x-ui.icon name="check-circle" class="analytics-inactive-empty__icon" aria-hidden="true" />
-                                            <p>No inactive patients with open cases</p>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    @if (($inactivePatients['truncated'] ?? false) === true)
-                        <p class="analytics-inactive-truncated-note">
-                            Showing {{ count($inactivePatients['patients'] ?? []) }} of {{ $inactivePatients['flagged_count'] }} —
-                            export for the full list.
-                        </p>
-                    @endif
-                @else
-                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 240])
-                @endif
             </div>
-        </div>{{-- /analytics-three-col --}}
+        @endif
         </div>{{-- /analytics-charts-region --}}
+
+        @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal-analytics'))
     </div>
 
     @php
@@ -593,14 +643,13 @@
                 'period' => $period,
                 'dateFrom' => $dateFrom,
                 'dateTo' => $dateTo,
-                'bookedVsCompleted' => ['has_data' => false],
-                'appointmentStatus' => ['has_data' => false],
+                'appointmentsByStatus' => ['has_data' => false],
                 'casesOpenedVsClosed' => ['has_data' => false],
                 'peakHours' => ['has_data' => false],
-                'bodyAreas' => ['has_data' => false],
-                'caseSeverity' => ['has_data' => false],
                 'busiestDays' => ['has_data' => false],
                 'remindersSent' => ['has_data' => false],
+                'noShowBySlot' => ['has_data' => false],
+                'bookingLeadTime' => ['has_data' => false],
             ];
     @endphp
     <script
@@ -733,13 +782,49 @@
                 }
             }
 
+            /*
+             * Chart palette. Status colours belong to appointment status only
+             * (the appointments-by-status chart). Every single-count chart uses
+             * one volume colour, and a unique peak is the same hue at full
+             * strength with the rest recessed — plus the "Peak" text label —
+             * so no colour carries two meanings. Values validated with the
+             * dataviz palette checker in both modes (CVD ΔE 31.1 light / 17.3
+             * dark); the light-mode aqua sits under 3:1 contrast, so the cases
+             * legend carries visible totals.
+             */
+            function chartPalette() {
+                var page = document.querySelector('.analytics-page');
+                var styles = page ? window.getComputedStyle(page) : null;
+                var readVar = function (name, fallback) {
+                    if (!styles) {
+                        return fallback;
+                    }
+                    var value = styles.getPropertyValue(name).trim();
+
+                    return value || fallback;
+                };
+
+                return {
+                    volume: readVar('--analytics-volume', '#207FBF'),
+                    volumeMuted: readVar('--analytics-volume-muted', 'rgba(32, 127, 191, 0.42)'),
+                    volumeFill: readVar('--analytics-volume-fill', 'rgba(32, 127, 191, 0.10)'),
+                    closed: readVar('--analytics-closed', '#4CAF93'),
+                    status: {
+                        completed: '#155a7f',
+                        missed: '#e24b4a',
+                        cancelled: '#cbd5e1',
+                    },
+                };
+            }
+
             function peakBarBackgroundColor(ctx) {
+                var palette = chartPalette();
                 var data = ctx.chart.data.datasets[0].data;
                 var value = ctx.parsed ? ctx.parsed.y : 0;
                 var max = Math.max.apply(null, data.length ? data : [0]);
                 var maxCount = data.filter(function (v) { return v === max; }).length;
 
-                return value === max && maxCount === 1 && max > 0 ? '#f59e0b' : '#155a7f';
+                return value === max && maxCount === 1 && max > 0 ? palette.volume : palette.volumeMuted;
             }
 
             function createChartIfExists(canvasId, config) {
@@ -791,42 +876,57 @@
              */
             var chartBuilders = [
                 {
-                    key: 'bookedVsCompleted',
-                    canvasId: 'chart-booked-vs-completed',
+                    key: 'appointmentsByStatus',
+                    canvasId: 'chart-appointments-by-status',
                     build: function (payload) {
-                        var bookedVsCompleted = payload.bookedVsCompleted || {};
+                        var byStatus = payload.appointmentsByStatus || {};
+                        var sparse = byStatus.sparse === true;
+                        var status = chartPalette().status;
+                        var series = [
+                            ['Completed', 'completed', status.completed],
+                            ['Missed', 'missed', status.missed],
+                            ['Cancelled', 'cancelled', status.cancelled],
+                        ];
 
                         return {
-                            type: 'line',
+                            type: 'bar',
                             data: {
-                                labels: bookedVsCompleted.labels || [],
-                                datasets: [
-                                    {
-                                        label: 'Booked',
-                                        data: bookedVsCompleted.booked || [],
-                                        borderColor: '#1a6b9e',
-                                        backgroundColor: 'rgba(55,138,221,0.08)',
-                                        fill: true,
-                                        tension: 0.4,
-                                        pointRadius: 3,
-                                        borderWidth: 2,
-                                    },
-                                    {
-                                        label: 'Completed',
-                                        data: bookedVsCompleted.completed || [],
-                                        borderColor: '#155a7f',
-                                        backgroundColor: 'rgba(45,184,154,0.08)',
-                                        fill: true,
-                                        tension: 0.4,
-                                        pointRadius: 3,
-                                        borderWidth: 2,
-                                    },
-                                ],
+                                labels: byStatus.labels || [],
+                                datasets: series.map(function (entry) {
+                                    var dataset = buildBarDataset(entry[0], byStatus[entry[1]], entry[2], sparse);
+                                    dataset.stack = 'status';
+
+                                    return dataset;
+                                }),
                             },
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
                                 interaction: { mode: 'index', intersect: false },
+                                plugins: basePlugins,
+                                scales: {
+                                    x: Object.assign({}, xAxisNoGrid, { stacked: true }),
+                                    y: Object.assign({}, yAxisLight, { stacked: true }),
+                                },
+                            },
+                        };
+                    },
+                },
+                {
+                    key: 'bookingLeadTime',
+                    canvasId: 'chart-booking-lead-time',
+                    build: function (payload) {
+                        var leadTime = payload.bookingLeadTime || {};
+
+                        return {
+                            type: 'bar',
+                            data: {
+                                labels: leadTime.labels || [],
+                                datasets: [buildBarDataset('Bookings', leadTime.counts, chartPalette().volume, false)],
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
                                 plugins: basePlugins,
                                 scales: { x: xAxisNoGrid, y: yAxisLight },
                             },
@@ -847,8 +947,8 @@
                                     {
                                         label: 'Reminders sent',
                                         data: toNumericSeries(reminders.sent),
-                                        borderColor: '#2db89a',
-                                        backgroundColor: 'rgba(45,184,154,0.10)',
+                                        borderColor: chartPalette().volume,
+                                        backgroundColor: chartPalette().volumeFill,
                                         fill: true,
                                         tension: 0.4,
                                         pointRadius: 3,
@@ -867,26 +967,6 @@
                     },
                 },
                 {
-                    key: 'status',
-                    canvasId: 'chart-appointment-status',
-                    build: function (payload) {
-                        var appointmentStatus = payload.appointmentStatus || {};
-                        var statusColors = ['#155a7f', '#e24b4a', '#d1d5db', '#1a6b9e'];
-
-                        return {
-                            type: 'doughnut',
-                            data: {
-                                datasets: [{
-                                    data: appointmentStatus.donut_data || [],
-                                    backgroundColor: statusColors,
-                                    borderWidth: 0,
-                                }],
-                            },
-                            options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: basePlugins },
-                        };
-                    },
-                },
-                {
                     key: 'cases',
                     canvasId: 'chart-cases-opened-closed',
                     build: function (payload) {
@@ -898,8 +978,8 @@
                             data: {
                                 labels: cases.labels || [],
                                 datasets: [
-                                    buildBarDataset('Opened', cases.opened, '#155a7f', casesSparse),
-                                    buildBarDataset('Closed', cases.closed, '#1a6b9e', casesSparse),
+                                    buildBarDataset('Opened', cases.opened, chartPalette().volume, casesSparse),
+                                    buildBarDataset('Closed', cases.closed, chartPalette().closed, casesSparse),
                                 ],
                             },
                             options: {
@@ -940,54 +1020,6 @@
                                 },
                                 scales: { x: xAxisNoGrid, y: yAxisLight },
                             },
-                        };
-                    },
-                },
-                {
-                    key: 'body',
-                    canvasId: 'chart-body-areas',
-                    build: function (payload) {
-                        var bodyAreas = payload.bodyAreas || {};
-
-                        return {
-                            type: 'bar',
-                            data: {
-                                labels: bodyAreas.labels || [],
-                                datasets: [{
-                                    data: bodyAreas.counts || [],
-                                    backgroundColor: '#1a6b9e',
-                                    borderRadius: 3,
-                                    borderSkipped: false,
-                                }],
-                            },
-                            options: {
-                                indexAxis: 'y',
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: basePlugins,
-                                scales: { x: yAxisLight, y: { grid: axisGrid, border: { display: false } } },
-                            },
-                        };
-                    },
-                },
-                {
-                    key: 'severity',
-                    canvasId: 'chart-case-severity',
-                    build: function (payload) {
-                        var caseSeverity = payload.caseSeverity || {};
-                        var severityData = caseSeverity.donut_data || [];
-                        var severityColors = ['#155a7f', '#f59e0b', '#e24b4a'].slice(0, severityData.length);
-
-                        return {
-                            type: 'doughnut',
-                            data: {
-                                datasets: [{
-                                    data: severityData,
-                                    backgroundColor: severityColors,
-                                    borderWidth: 0,
-                                }],
-                            },
-                            options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: basePlugins },
                         };
                     },
                 },

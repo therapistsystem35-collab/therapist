@@ -184,7 +184,7 @@ it('patient record PDF includes only requested sections (cases-only vs full)', f
         ->toContain('Cases, sessions, examinations');
 });
 
-it('queues physio inactive patients export without applying date filters', function (): void {
+it('queues the mid-treatment patients export without applying date filters', function (): void {
     Queue::fake();
 
     Carbon\Carbon::setTestNow('2026-06-16');
@@ -205,7 +205,7 @@ it('queues physio inactive patients export without applying date filters', funct
     Injury::factory()->forPatient($patient)->create();
 
     $response = $this->actingAs($therapist)
-        ->post('/physio-dashboard/exports/inactive-patients', [
+        ->post('/physio-dashboard/exports/unbooked-patients', [
             'period' => 'weekly',
             'date_from' => '2020-01-01',
             'date_to' => '2020-01-31',
@@ -267,7 +267,7 @@ it('registers all admin, physio, and patient export routes on their panels', fun
         'filament.admin.exports.download',
         'filament.physio.exports.analytics.pdf',
         'filament.physio.exports.analytics.xlsx',
-        'filament.physio.exports.inactive-patients',
+        'filament.physio.exports.unbooked-patients',
         'filament.physio.exports.patient-record',
         'filament.physio.exports.case-report',
         'filament.physio.exports.income-statement',

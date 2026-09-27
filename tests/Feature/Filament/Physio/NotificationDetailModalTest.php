@@ -135,4 +135,54 @@ describe('Physio notification detail modal', function (): void {
             ->call('closeNotificationDetail')
             ->assertSet('viewingNotificationId', null);
     });
+
+    it('dispatches the download event for a fresh export ready notification', function (): void {
+        $therapist = physioNotifTherapist();
+        $admin = User::factory()->admin()->create();
+
+        $notification = physioNotifCreate((int) $therapist->id, (int) $admin->id, [
+            'title' => 'Export Ready',
+            'body' => 'Your Patient record PDF is ready.',
+            'type' => 'export_ready',
+            'metadata' => [
+                'action_url' => 'https://example.test/physio-dashboard/physio-exports/1/download',
+                'action_expires_at' => now()->addHours(48)->toIso8601String(),
+            ],
+        ]);
+
+        $this->actingAs($therapist);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertSet('viewingNotificationId', null)
+            ->assertDispatched('download-notification-export', url: 'https://example.test/physio-dashboard/physio-exports/1/download')
+            ->assertNotDispatched('open-notification-detail');
+
+        expect($notification->fresh()->read_at)->not->toBeNull();
+    });
+
+    it('keeps expired export ready notifications in the detail modal', function (): void {
+        $therapist = physioNotifTherapist();
+        $admin = User::factory()->admin()->create();
+
+        $notification = physioNotifCreate((int) $therapist->id, (int) $admin->id, [
+            'title' => 'Export Ready',
+            'body' => 'Your Case report PDF is ready — download before yesterday.',
+            'type' => 'export_ready',
+            'metadata' => [
+                'action_url' => 'https://example.test/physio-dashboard/physio-exports/2/download',
+                'action_expires_at' => now()->subMinute()->toIso8601String(),
+            ],
+        ]);
+
+        $this->actingAs($therapist);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertSet('viewingNotificationId', $notification->id)
+            ->assertDispatched('open-notification-detail')
+            ->assertNotDispatched('download-notification-export')
+            ->assertSee('This download link has expired. Please request a new export.')
+            ->assertDontSee('Download');
+    });
 });

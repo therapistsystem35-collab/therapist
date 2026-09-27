@@ -153,11 +153,15 @@
                                 @foreach ($followUps as $index => $followUp)
                                     <li class="physio-daily-briefing__list-item" wire:key="briefing-fu-{{ $index }}">
                                         <span class="physio-daily-briefing__list-main">
-                                            <span class="physio-daily-briefing__list-name">{{ $followUp['patientName'] }}</span>
+                                            @if (filled($followUp['caseUrl'] ?? null))
+                                                <a href="{{ $followUp['caseUrl'] }}" class="physio-daily-briefing__list-name physio-daily-briefing__list-link" wire:navigate>{{ $followUp['patientName'] }}</a>
+                                            @else
+                                                <span class="physio-daily-briefing__list-name">{{ $followUp['patientName'] }}</span>
+                                            @endif
                                             <span class="physio-daily-briefing__list-sub">
                                                 {{ $followUp['caseTitle'] }}
                                                 @if ($followUp['daysSinceLastSession'] !== null)
-                                                    · {{ $followUp['daysSinceLastSession'] }}d since last session
+                                                    · {{ $followUp['daysSinceLastSession'] }}d since last visit
                                                 @endif
                                             </span>
                                         </span>

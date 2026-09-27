@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
@@ -12,11 +11,15 @@ use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 
 /*
- * One lapsed definition for the Analytics inactive list, dashboard/briefing
- * follow-ups, key insight and the monthly neglected-cases email:
- * open case (active|on_hold), activity = later of last workout session on the
- * case and last completed appointment for the patient (this therapist only),
- * no activity → measured from case start, lapsed after 30 days.
+ * One lapsed definition for the dashboard/briefing follow-ups and the monthly
+ * neglected-cases email: open case (active|on_hold), activity = later of last
+ * workout session on the case and last completed appointment for the patient
+ * (this therapist only), no activity → measured from case start, lapsed after
+ * 30 days.
+ *
+ * This is a per-case list. The Analysis page no longer has a patient rollup of
+ * it — see AnalyticsRepositoryTest's getUnbookedOpenCasePatients coverage for
+ * the page's one named-patient list.
  */
 
 beforeEach(function (): void {
@@ -99,7 +102,7 @@ it('treats a recent workout session as activity even without appointments', func
     lapsedCompletedAppointment($patient, 40);
     lapsedSession($case, 3);
 
-    expect($this->repo->countLapsedPatientsForTherapist((int) $this->therapist->id))->toBe(0);
+    expect(lapsedCaseIds($this->repo, $this->therapist))->toBe([]);
 });
 
 it('includes on-hold cases', function (): void {
@@ -130,11 +133,6 @@ it('flags a case with no activity once its start is older than the window', func
     expect($row->caseId)->toBe($case->id)
         ->and($row->lastSessionDate)->toBeNull()
         ->and($row->daysSinceLastSession)->toBeNull();
-
-    $patientRow = $this->repo->findLapsedPatientsForTherapist((int) $this->therapist->id)[0];
-
-    expect($patientRow['last_session_date'])->toBeNull()
-        ->and($patientRow['days_inactive'])->toBe(45);
 });
 
 it('ignores another therapist activity and cases for a shared patient user', function (): void {
@@ -159,25 +157,10 @@ it('excludes unlinked (soft-deleted) patients', function (): void {
     lapsedSession(lapsedCase($patient), 40);
     $patient->delete();
 
-    expect(lapsedCaseIds($this->repo, $this->therapist))->toBe([])
-        ->and($this->repo->countLapsedPatientsForTherapist((int) $this->therapist->id))->toBe(0);
+    expect(lapsedCaseIds($this->repo, $this->therapist))->toBe([]);
 });
 
-it('rolls lapsed cases up to one row per patient', function (): void {
-    $patient = lapsedPatient($this->therapist);
-    lapsedSession(lapsedCase($patient), 40);
-    lapsedSession(lapsedCase($patient, 'on_hold'), 70);
-
-    $rows = $this->repo->findLapsedPatientsForTherapist((int) $this->therapist->id);
-
-    expect($rows)->toHaveCount(1)
-        ->and($rows[0]['patient_id'])->toBe($patient->id)
-        ->and($rows[0]['open_cases_count'])->toBe(2)
-        ->and($rows[0]['days_inactive'])->toBe(40)
-        ->and($this->repo->countLapsedPatientsForTherapist((int) $this->therapist->id))->toBe(1);
-});
-
-it('gives every surface the same set of lapsed patients', function (): void {
+it('gives every remaining lapsed-case surface the same set of patients', function (): void {
     $a = lapsedPatient($this->therapist);
     lapsedSession(lapsedCase($a), 40);
 
@@ -194,16 +177,8 @@ it('gives every surface the same set of lapsed patients', function (): void {
         ->pluck('patientId')->unique()->sort()->values()->all();
     $batchPatients = $this->repo->findAllPendingFollowUpsForTherapist($therapistId)
         ->pluck('patientId')->unique()->sort()->values()->all();
-    $analyticsPatients = collect(app(AnalyticsRepository::class)->getInactivePatients($therapistId)['patients'])
-        ->pluck('patient_id')->sort()->values()->all();
-    $exportPatients = collect(app(AnalyticsRepository::class)->getInactivePatientsForExport($therapistId))
-        ->pluck('patient_id')->sort()->values()->all();
-
     $expected = collect([$a->id, $b->id])->sort()->values()->all();
 
     expect($followUpPatients)->toBe($expected)
-        ->and($batchPatients)->toBe($expected)
-        ->and($analyticsPatients)->toBe($expected)
-        ->and($exportPatients)->toBe($expected)
-        ->and(app(AnalyticsRepository::class)->getInactivePatients($therapistId)['flagged_count'])->toBe(2);
+        ->and($batchPatients)->toBe($expected);
 });

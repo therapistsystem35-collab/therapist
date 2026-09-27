@@ -13,7 +13,9 @@ use App\Domains\Injuries\Models\Injury;
  * analytics read cache for the associated therapist on mutation.
  *
  * Updates bust only when fields used by Analysis metrics change
- * (dates, status, body area, severity, ownership). Referral/notes edits skip.
+ * (dates, status, body area, ownership). Referral/notes edits skip.
+ * `severity` left this list when the case severity chart was cut — no
+ * surviving metric reads it.
  */
 final class InjuryAnalyticsObserver
 {
@@ -23,7 +25,6 @@ final class InjuryAnalyticsObserver
         'end_date',
         'status',
         'body_area',
-        'severity',
         'therapist_id',
         'user_id',
     ];
@@ -59,6 +60,6 @@ final class InjuryAnalyticsObserver
 
         AnalyticsRepository::bustAnalyticsCache($therapistId);
         // Case status / start and patient links feed the lapsed-patient list too.
-        AnalyticsRepository::forgetInactivePatientsCache($therapistId);
+        AnalyticsRepository::forgetUnbookedPatientsCache($therapistId);
     }
 }

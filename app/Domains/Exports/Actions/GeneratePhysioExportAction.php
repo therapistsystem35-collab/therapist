@@ -9,7 +9,7 @@ use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsExcelAction;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
-use App\Domains\Analytics\Physio\Actions\ExportPhysioInactivePatientsExcelAction;
+use App\Domains\Analytics\Physio\Actions\ExportPhysioUnbookedPatientsExcelAction;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
@@ -40,7 +40,7 @@ final class GeneratePhysioExportAction
     public function __construct(
         private readonly ExportPhysioAnalyticsPdfAction $analyticsPdfAction,
         private readonly ExportPhysioAnalyticsExcelAction $analyticsXlsxAction,
-        private readonly ExportPhysioInactivePatientsExcelAction $inactivePatientsAction,
+        private readonly ExportPhysioUnbookedPatientsExcelAction $inactivePatientsAction,
         private readonly ExportPatientRecordAction $patientRecordAction,
         private readonly ExportCaseReportAction $caseReportAction,
         private readonly ExportIncomeStatementAction $incomeStatementAction,
@@ -62,7 +62,7 @@ final class GeneratePhysioExportAction
         $result = match ($request->export_type) {
             PhysioExportType::AnalyticsPdf => $this->generateAnalyticsPdf($therapistId, $therapistName, $payload),
             PhysioExportType::AnalyticsXlsx => $this->generateAnalyticsXlsx($therapistId, $payload),
-            PhysioExportType::InactivePatientsXlsx => $this->fromBinary(
+            PhysioExportType::UnbookedPatientsXlsx => $this->fromBinary(
                 $this->inactivePatientsAction->execute($therapistId),
             ),
             PhysioExportType::PatientRecordPdf => $this->generatePatientRecord($therapistId, $payload),

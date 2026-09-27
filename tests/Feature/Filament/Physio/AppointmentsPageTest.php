@@ -555,11 +555,11 @@ describe('calendar wall clocks (timezone)', function (): void {
 
         expect($freetown['start'])->toBe('2026-07-05T09:00:00')
             ->and($freetown['end'])->toBe('2026-07-05T09:45:00')
-            ->and($freetown['extendedProps']['detail']['timeLabel'])->toBe('9:00 AM GMT')
+            ->and($freetown['extendedProps']['detail']['timeLabel'])->toBe('9:00 AM')
             ->and($freetown['extendedProps']['detail']['timezoneAbbreviation'])->toBe('GMT')
             ->and($freetown['extendedProps']['detail']['timezoneMismatchNote'])->toBeNull()
             ->and($beirut['start'])->toBe('2026-07-05T11:00:00')
-            ->and($beirut['extendedProps']['detail']['timeLabel'])->toBe('11:00 AM EEST')
+            ->and($beirut['extendedProps']['detail']['timeLabel'])->toBe('11:00 AM')
             ->and($beirut['extendedProps']['detail']['timezoneAbbreviation'])->toBe('EEST')
             ->and($beirut['extendedProps']['detail']['timezoneMismatchNote'])->toBe('Booked in Beirut Time — your practice is now set to Freetown.');
     });

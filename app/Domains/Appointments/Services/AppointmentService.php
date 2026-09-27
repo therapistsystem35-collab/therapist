@@ -85,7 +85,6 @@ final class AppointmentService
                 'location_type' => $data->locationType->value,
                 'therapist_location_id' => $data->therapistLocationId,
                 'notes' => $data->notes,
-                'status_source' => AppointmentStatusSource::Therapist->value,
             ]);
 
             $this->repository->recordInitialStatus($appointment, AppointmentStatusSource::Therapist, $data->therapistId);
@@ -339,11 +338,7 @@ final class AppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
-        // Confirming an auto-closed ("Unconfirmed") appointment keeps the
-        // status and records that the therapist vouched for it.
-        if (! $appointment->isUnconfirmed()) {
-            $this->guardTransition($appointment->status, AppointmentStatus::Completed);
-        }
+        $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
 

@@ -9,6 +9,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -61,7 +62,13 @@ it('bumps analytics version when injury status changes', function (): void {
         ->toBeGreaterThan($before);
 });
 
-it('does not bump analytics version on workout session writes but clears inactive cache', function (): void {
+/*
+ * Session writes used to skip the version bump on purpose. They no longer can:
+ * exercise library usage and the pain-change panel are versioned period
+ * metrics read from session data, so a therapist who saved a session was shown
+ * pre-save numbers until the TTL expired.
+ */
+it('bumps analytics version on workout session writes and clears the mid-treatment list', function (): void {
     $therapist = analyticsCacheObserverTherapist();
     $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
     $injury = Injury::factory()->forPatient($patient)->create();
@@ -69,31 +76,78 @@ it('does not bump analytics version on workout session writes but clears inactiv
     AnalyticsRepository::bustAnalyticsCache((int) $therapist->user_id);
     $versionBefore = (int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0);
 
-    $inactiveKey = AnalyticsRepository::inactivePatientsCacheKey((int) $therapist->user_id);
-    Cache::put($inactiveKey, ['rows' => []], 300);
+    $unbookedKey = AnalyticsRepository::unbookedPatientsCacheKey((int) $therapist->user_id);
+    Cache::put($unbookedKey, ['rows' => []], 300);
 
-    WorkoutSession::factory()->create([
+    $session = WorkoutSession::factory()->create([
         'injury_id' => $injury->id,
         'therapist_id' => $therapist->user_id,
     ]);
 
-    expect((int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0))->toBe($versionBefore)
-        ->and(Cache::has($inactiveKey))->toBeFalse();
+    expect((int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0))
+        ->toBeGreaterThan($versionBefore)
+        ->and(Cache::has($unbookedKey))->toBeFalse();
+
+    // Updating and deleting a session must invalidate too, not only creating one.
+    $afterCreate = (int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0);
+    // Always change the value: a no-op save fires no `updated` event, so a
+    // hardcoded value the factory may already have drawn makes this flaky.
+    $session->forceFill(['pain_level_after' => ((int) $session->pain_level_after + 1) % 11])->save();
+    $afterUpdate = (int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0);
+    expect($afterUpdate)->toBeGreaterThan($afterCreate);
+
+    $session->delete();
+    expect((int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0))
+        ->toBeGreaterThan($afterUpdate);
 });
 
-it('clears inactive patients cache when an appointment is saved', function (): void {
+/*
+ * The session_exercise pivot carries no therapist_id, so the observer resolves
+ * ownership through the parent session. Without it, "Exercise library usage"
+ * served pre-prescription rows for up to ANALYTICS_TTL_SECONDS.
+ */
+it('bumps analytics version when an exercise is prescribed, edited or removed', function (): void {
+    $therapist = analyticsCacheObserverTherapist();
+    $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
+    $injury = Injury::factory()->forPatient($patient)->create();
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $injury->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $versionKey = AnalyticsRepository::cacheVersionKey((int) $therapist->user_id);
+
+    AnalyticsRepository::bustAnalyticsCache((int) $therapist->user_id);
+    $beforeCreate = (int) Cache::get($versionKey, 0);
+
+    // SessionExerciseFactory creates the exercise row itself.
+    $sessionExercise = SessionExercise::factory()->create(['session_id' => $session->id]);
+
+    $afterCreate = (int) Cache::get($versionKey, 0);
+    expect($afterCreate)->toBeGreaterThan($beforeCreate);
+
+    // The factory draws sets from 2..5; write a value that always differs so
+    // the save is never a no-op (which would fire no `updated` event).
+    $sessionExercise->forceFill(['sets' => (int) $sessionExercise->sets + 10])->save();
+    $afterUpdate = (int) Cache::get($versionKey, 0);
+    expect($afterUpdate)->toBeGreaterThan($afterCreate);
+
+    $sessionExercise->delete();
+    expect((int) Cache::get($versionKey, 0))->toBeGreaterThan($afterUpdate);
+});
+
+it('clears the mid-treatment list cache when an appointment is saved', function (): void {
     $therapist = analyticsCacheObserverTherapist();
     $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
-    $inactiveKey = AnalyticsRepository::inactivePatientsCacheKey((int) $therapist->user_id);
-    Cache::put($inactiveKey, ['rows' => []], 300);
+    $unbookedKey = AnalyticsRepository::unbookedPatientsCacheKey((int) $therapist->user_id);
+    Cache::put($unbookedKey, ['rows' => []], 300);
 
     AppointmentSchedule::factory()->create([
         'therapist_id' => $therapist->user_id,
         'patient_id' => $patient->id,
     ]);
 
-    expect(Cache::has($inactiveKey))->toBeFalse();
+    expect(Cache::has($unbookedKey))->toBeFalse();
 });
 
 /*
@@ -124,14 +178,14 @@ it('invalidates both analytics caches on every status and delete path', function
     // Baseline after the create event (which busts on its own).
     AnalyticsRepository::bustAnalyticsCache($therapistId);
     $versionBefore = (int) Cache::get(AnalyticsRepository::cacheVersionKey($therapistId), 0);
-    $inactiveKey = AnalyticsRepository::inactivePatientsCacheKey($therapistId);
-    Cache::put($inactiveKey, ['patients' => [], 'flagged_count' => 0], 300);
+    $unbookedKey = AnalyticsRepository::unbookedPatientsCacheKey($therapistId);
+    Cache::put($unbookedKey, ['patients' => [], 'flagged_count' => 0], 300);
 
     $mutate($appointment, $therapistId);
 
     expect((int) Cache::get(AnalyticsRepository::cacheVersionKey($therapistId), 0))
         ->toBeGreaterThan($versionBefore)
-        ->and(Cache::has($inactiveKey))->toBeFalse();
+        ->and(Cache::has($unbookedKey))->toBeFalse();
 })->with([
     'complete' => [
         AppointmentStatus::Scheduled->value,

@@ -420,7 +420,6 @@
                     <ul class="pac-legend__list">
                         <li><span class="leg-dot leg-dot--scheduled" aria-hidden="true"></span> Scheduled</li>
                         <li><span class="leg-dot leg-dot--completed" aria-hidden="true"></span> Completed</li>
-                        <li><span class="leg-dot leg-dot--unconfirmed" aria-hidden="true"></span> Unconfirmed</li>
                         <li><span class="leg-dot leg-dot--missed" aria-hidden="true"></span> Missed</li>
                         <li><span class="leg-dot leg-dot--cancelled" aria-hidden="true"></span> Cancelled</li>
                     </ul>

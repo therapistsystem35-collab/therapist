@@ -8,22 +8,19 @@ use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Support\AnalyticsUpgradeHints;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
-use App\Domains\Exports\Actions\RequestPhysioExportAction;
-use App\Domains\Exports\DTO\RequestPhysioExportData;
-use App\Domains\Exports\Enums\PhysioExportType;
-use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
-use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\On;
 
 class Analysis extends Page
 {
@@ -62,14 +59,26 @@ class Analysis extends Page
     public ?array $caseCompletionRate = null;
 
     /**
+     * Clinical insights slot: pain relief within a session vs change across a
+     * case. Null when the plan does not grant it.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $clinicalPainChange = null;
+
+    /**
+     * Mid-treatment patients with nothing booked; null when not granted.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $unbookedPatients = null;
+
+    /**
      * "Reminders sent" stat card; null when the plan does not grant it.
      *
      * @var array{count: int, trend: string, trend_up: bool}|null
      */
     public ?array $remindersSent = null;
-
-    /** @var array<string, mixed>|null */
-    public ?array $inactivePatients = null;
 
     /** @var array<string, mixed> */
     public array $keyInsight = [];
@@ -80,6 +89,16 @@ class Analysis extends Page
      * @var array<string, mixed>|null
      */
     public ?array $chartPayload = null;
+
+    /**
+     * Reference panels below the actionable ones; null when not granted.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $exerciseUsage = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $bodyAreas = null;
 
     public bool $chartsLoaded = false;
 
@@ -106,14 +125,24 @@ class Analysis extends Page
         return $this->featureAccessService->analyticsExportsEnabled($this->resolveTherapistId());
     }
 
-    public function analyticsUpgradePlanLabel(): string
+    /**
+     * The plan to name on a locked panel, read from the live catalogue; null
+     * when no purchasable plan grants it.
+     */
+    public function upgradePlanFor(string $metricKey): ?string
     {
-        return SubscriptionPlanFeatureCatalog::BASIC_PLAN_NAME;
+        return app(AnalyticsUpgradeHints::class)->planGrantingMetric($metricKey);
+    }
+
+    public function exportsUpgradePlan(): ?string
+    {
+        return app(AnalyticsUpgradeHints::class)->planGrantingAnalyticsExports();
     }
 
     public function mount(): void
     {
         $this->period = PhysioUiPrefs::defaultPeriod('monthly');
+
         $this->loadAnalytics();
     }
 
@@ -160,33 +189,30 @@ class Analysis extends Page
         $this->loadAnalytics();
     }
 
-    public function exportInactivePatients(
-        RequestPhysioExportAction $requestExportAction,
-    ): void {
-        $this->authorize('create', PhysioExportRequest::class);
+    /**
+     * A booking made from a patient row changes the "nothing booked" list.
+     */
+    #[On('appointment-saved')]
+    public function refreshAfterBooking(): void
+    {
+        $this->loadAnalytics();
+    }
 
-        $therapistId = $this->resolveTherapistId();
+    /**
+     * Pre-selects the booking modal's default clinic location.
+     */
+    public function defaultBookingLocationId(): string
+    {
+        $user = auth()->user();
 
-        try {
-            $requestExportAction->execute(new RequestPhysioExportData(
-                exportType: PhysioExportType::InactivePatientsXlsx,
-                therapistId: $therapistId,
-                requestedBy: $therapistId,
-                payload: [],
-            ));
-
-            Notification::make()
-                ->title('Export queued')
-                ->body('We will notify you when your file is ready.')
-                ->info()
-                ->send();
-        } catch (PhysioExportAlreadyInProgressException $exception) {
-            Notification::make()
-                ->title('Export already in progress')
-                ->body($exception->getMessage())
-                ->warning()
-                ->send();
-        }
+        return $user === null
+            ? ''
+            : AppointmentBookingComposer::defaultLocationId(
+                app(TherapistLocationService::class)
+                    ->locationsForTherapistUser($user)
+                    ->sortByDesc('is_default')
+                    ->values(),
+            );
     }
 
     /**
@@ -217,12 +243,24 @@ class Analysis extends Page
             ? $this->analyticsService->getCaseCompletionRate($filter)
             : null;
 
+        $this->clinicalPainChange = ($this->metricAccess[PhysioAnalyticsMetricGate::CLINICAL_PAIN_CHANGE] ?? false)
+            ? $this->analyticsService->getClinicalPainChange($filter)
+            : null;
+
+        $this->unbookedPatients = ($this->metricAccess[PhysioAnalyticsMetricGate::UNBOOKED_PATIENTS_LIST] ?? false)
+            ? $this->analyticsService->getUnbookedPatients($filter)
+            : null;
+
         $this->remindersSent = ($this->metricAccess[PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false)
             ? $this->analyticsService->getRemindersSentStat($filter)
             : null;
 
-        $this->inactivePatients = ($this->metricAccess['inactive_patients_list'] ?? false)
-            ? $this->analyticsService->getInactivePatients($filter)
+        $this->exerciseUsage = ($this->metricAccess[PhysioAnalyticsMetricGate::EXERCISE_USAGE] ?? false)
+            ? $this->analyticsService->getExerciseUsage($filter)
+            : null;
+
+        $this->bodyAreas = ($this->metricAccess[PhysioAnalyticsMetricGate::CASE_BODY_AREAS] ?? false)
+            ? $this->analyticsService->getBodyAreas($filter)
             : null;
 
         $this->keyInsight = $this->metricGate->allowsKeyInsight($therapistId, $this->metricAccess)
@@ -267,23 +305,14 @@ class Analysis extends Page
         $filter = new AnalyticsFilterData($therapistId, $from, $to);
         $access = $this->metricAccess;
 
-        // Booked vs completed is always available (no plan gate).
-        $bookedVsCompleted = $this->analyticsService->getBookedVsCompleted($filter);
+        // Appointments by status is always available (no plan gate).
+        $appointmentsByStatus = $this->analyticsService->getAppointmentsByStatus($filter);
 
-        $appointmentStatus = ($access['session_status_breakdown'] ?? false)
-            ? $this->analyticsService->getAppointmentStatusBreakdown($filter)
-            : null;
         $casesOpenedVsClosed = ($access['case_opened_closed'] ?? false)
             ? $this->analyticsService->getCasesOpenedVsClosed($filter)
             : null;
         $peakHours = ($access['session_peak_hours'] ?? false)
             ? $this->analyticsService->getPeakHours($filter)
-            : null;
-        $bodyAreas = ($access['case_body_areas'] ?? false)
-            ? $this->analyticsService->getBodyAreas($filter)
-            : null;
-        $caseSeverity = ($access['case_severity'] ?? false)
-            ? $this->analyticsService->getCaseSeverity($filter)
             : null;
         $busiestDays = ($access['session_busiest_days'] ?? false)
             ? $this->analyticsService->getBusiestDays($filter)
@@ -291,27 +320,31 @@ class Analysis extends Page
         $remindersSent = ($access[PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false)
             ? $this->analyticsService->getRemindersSentSeries($filter)
             : null;
+        $noShowBySlot = ($access[PhysioAnalyticsMetricGate::NO_SHOW_BY_SLOT] ?? false)
+            ? $this->analyticsService->getNoShowBySlot($filter)
+            : null;
+        $bookingLeadTime = ($access[PhysioAnalyticsMetricGate::BOOKING_LEAD_TIME] ?? false)
+            ? $this->analyticsService->getBookingLeadTime($filter)
+            : null;
 
         $this->chartPayload = [
             'period' => $this->period,
             'dateFrom' => $this->dateFrom,
             'dateTo' => $this->dateTo,
-            'bookedVsCompleted' => $bookedVsCompleted,
-            'appointmentStatus' => $appointmentStatus ?? ['has_data' => false],
+            'appointmentsByStatus' => $appointmentsByStatus,
             'casesOpenedVsClosed' => $casesOpenedVsClosed ?? ['has_data' => false],
             'peakHours' => $peakHours ?? ['has_data' => false],
-            'bodyAreas' => $bodyAreas ?? ['has_data' => false],
-            'caseSeverity' => $caseSeverity ?? ['has_data' => false],
             'busiestDays' => $busiestDays ?? ['has_data' => false],
             'remindersSent' => $remindersSent ?? ['has_data' => false],
+            'noShowBySlot' => $noShowBySlot ?? ['has_data' => false],
+            'bookingLeadTime' => $bookingLeadTime ?? ['has_data' => false],
             'locked' => [
-                'appointmentStatus' => $appointmentStatus === null,
                 'casesOpenedVsClosed' => $casesOpenedVsClosed === null,
                 'peakHours' => $peakHours === null,
-                'bodyAreas' => $bodyAreas === null,
-                'caseSeverity' => $caseSeverity === null,
                 'busiestDays' => $busiestDays === null,
                 'remindersSent' => $remindersSent === null,
+                'noShowBySlot' => $noShowBySlot === null,
+                'bookingLeadTime' => $bookingLeadTime === null,
             ],
         ];
 
@@ -363,22 +396,20 @@ class Analysis extends Page
             'period' => $this->period,
             'dateFrom' => $this->dateFrom,
             'dateTo' => $this->dateTo,
-            'bookedVsCompleted' => ['has_data' => false, 'labels' => [], 'booked' => [], 'completed' => [], 'sparse' => true],
-            'appointmentStatus' => $empty,
+            'appointmentsByStatus' => $empty,
             'casesOpenedVsClosed' => $empty,
             'peakHours' => $empty,
-            'bodyAreas' => $empty,
-            'caseSeverity' => $empty,
             'busiestDays' => $empty,
             'remindersSent' => $empty,
+            'noShowBySlot' => $empty,
+            'bookingLeadTime' => $empty,
             'locked' => [
-                'appointmentStatus' => true,
                 'casesOpenedVsClosed' => true,
                 'peakHours' => true,
-                'bodyAreas' => true,
-                'caseSeverity' => true,
                 'busiestDays' => true,
                 'remindersSent' => true,
+                'noShowBySlot' => true,
+                'bookingLeadTime' => true,
             ],
         ];
     }
@@ -388,8 +419,11 @@ class Analysis extends Page
         $this->metricAccess = [];
         $this->statCards = null;
         $this->caseCompletionRate = null;
-        $this->inactivePatients = null;
+        $this->clinicalPainChange = null;
         $this->remindersSent = null;
+        $this->unbookedPatients = null;
+        $this->exerciseUsage = null;
+        $this->bodyAreas = null;
         $this->keyInsight = ['message' => ''];
         $this->chartPayload = $this->emptyChartPayload();
         $this->chartsLoaded = true;
