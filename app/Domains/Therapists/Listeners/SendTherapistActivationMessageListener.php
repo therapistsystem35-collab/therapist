@@ -66,6 +66,8 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
                 ['phone_last4' => substr($phone, -4)],
             );
 
+            session()->flash('therapist_activation_whatsapp_failed', true);
+
             return;
         }
 
