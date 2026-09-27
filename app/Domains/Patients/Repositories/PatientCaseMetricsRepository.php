@@ -324,7 +324,6 @@ class PatientCaseMetricsRepository
             ->selectRaw('COALESCE(case_activity.last_activity_date, case_activity.case_start_date) AS anchor_date');
     }
 
-
     /**
      * @return SupportCollection<int, object>
      */
@@ -402,14 +401,34 @@ class PatientCaseMetricsRepository
         );
     }
 
+    /**
+     * Patients whose case window overlaps the inclusive [$from, $to] period.
+     *
+     * Overlap, not current status: a case that closed inside the period still
+     * counts for that period, which is why the yearly card can exceed the
+     * monthly one.
+     */
     public function countPatientsWithOpenCaseDuring(
         int $therapistUserId,
+        CarbonInterface $from,
+        CarbonInterface $to,
     ): int {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+
         return Patient::query()
             ->where('therapist_id', $therapistUserId)
             ->whereHas(
                 'injuries',
-                fn (Builder $injuryQuery): Builder => $injuryQuery->whereIn('status', $this->openInjuryStatuses()),
+                static function (Builder $injuryQuery) use ($fromDate, $toDate): void {
+                    $injuryQuery
+                        ->whereDate('injury_date', '<=', $toDate)
+                        ->where(static function (Builder $stillOpenOrClosedAfterStart) use ($fromDate): void {
+                            $stillOpenOrClosedAfterStart
+                                ->whereNull('end_date')
+                                ->orWhereDate('end_date', '>=', $fromDate);
+                        });
+                },
             )
             ->count();
     }

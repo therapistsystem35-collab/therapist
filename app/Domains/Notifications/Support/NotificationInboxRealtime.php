@@ -70,12 +70,14 @@ final class NotificationInboxRealtime
     /**
      * Created card after bulk persist (recipient + guardians), batched counts + yield.
      *
+     * Takes no body on purpose: like the single-notification path, the WS card
+     * carries only the safe hint for its type, never the broadcast copy.
+     *
      * @param  list<int>  $recipientUserIds
      */
     public function publishCreatedForRecipients(
         array $recipientUserIds,
         string $title,
-        string $body,
         string $type = 'admin_broadcast',
     ): void {
         $recipients = collect($recipientUserIds)
@@ -93,7 +95,7 @@ final class NotificationInboxRealtime
             id: 0,
             title: $title,
             type: $type,
-            body: $body,
+            body: $this->safeRealtimeBody($type),
             createdAt: now()->toIso8601String(),
         );
 

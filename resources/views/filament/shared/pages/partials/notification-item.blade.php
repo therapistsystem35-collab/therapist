@@ -23,7 +23,12 @@
 @endphp
 
 <div
-    class="notif-item {{ $exportToneClass }} {{ $isUnread ? 'unread' : '' }} {{ $isSelected || $isViewing ? 'selected' : '' }}"
+    @class([
+        'notif-item',
+        $exportToneClass => $exportToneClass !== '',
+        'unread' => $isUnread,
+        'selected' => $isSelected || $isViewing,
+    ])
     wire:key="notif-item-{{ $notification->id }}"
     role="button"
     tabindex="0"

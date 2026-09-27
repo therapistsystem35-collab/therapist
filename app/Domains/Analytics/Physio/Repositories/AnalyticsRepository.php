@@ -7,6 +7,7 @@ namespace App\Domains\Analytics\Physio\Repositories;
 use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Exercises\Models\Exercise;
@@ -148,9 +149,11 @@ class AnalyticsRepository
                 $fromDate = $from->toDateString();
                 $toDate = $to->toDateString();
 
-                $sessionsCreated = AppointmentSchedule::query()
+                $sessionsCompleted = AppointmentSchedule::query()
                     ->where('therapist_id', $therapistId)
-                    ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+                    ->whereBetween('date', [$fromDate, $toDate])
+                    ->where('status', AppointmentStatus::Completed->value)
+                    ->where('status_source', AppointmentStatusSource::Therapist->value)
                     ->count();
 
                 $newPatients = Patient::query()
@@ -158,7 +161,7 @@ class AnalyticsRepository
                     ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
                     ->count();
 
-                $activePatients = app(PatientCaseMetricsRepository::class)->countPatientsWithOpenCaseDuring($therapistId);
+                $activePatients = app(PatientCaseMetricsRepository::class)->countPatientsWithOpenCaseDuring($therapistId, $from, $to);
 
                 $sessionsInPeriod = app(AppointmentRepository::class)->countHeldInRange(
                     $therapistId,
@@ -167,7 +170,7 @@ class AnalyticsRepository
                 );
 
                 return [
-                    'sessions_completed' => $sessionsCreated,
+                    'sessions_completed' => $sessionsCompleted,
                     'new_patients' => $newPatients,
                     'active_patients' => $activePatients,
                     'sessions_in_period' => $sessionsInPeriod,
@@ -205,14 +208,21 @@ class AnalyticsRepository
                         AppointmentStatus::Cancelled->value,
                     ])
                     ->selectRaw("{$bucket} AS period_bucket")
-                    ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed', [AppointmentStatus::Completed->value])
+                    ->selectRaw('SUM(CASE WHEN status = ? AND status_source = ? THEN 1 ELSE 0 END) AS completed', [
+                        AppointmentStatus::Completed->value,
+                        AppointmentStatusSource::Therapist->value,
+                    ])
+                    ->selectRaw('SUM(CASE WHEN status = ? AND status_source = ? THEN 1 ELSE 0 END) AS unconfirmed', [
+                        AppointmentStatus::Completed->value,
+                        AppointmentStatusSource::System->value,
+                    ])
                     ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS missed', [AppointmentStatus::Missed->value])
                     ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS cancelled', [AppointmentStatus::Cancelled->value])
                     ->groupBy('period_bucket')
                     ->orderBy('period_bucket')
                     ->get();
 
-                $keys = ['completed', 'missed', 'cancelled'];
+                $keys = ['completed', 'unconfirmed', 'missed', 'cancelled'];
                 $grouped = [];
 
                 foreach ($rows as $row) {
@@ -248,7 +258,14 @@ class AnalyticsRepository
                     ->selectRaw('EXTRACT(ISODOW FROM date) AS dow')
                     ->selectRaw('EXTRACT(HOUR FROM time) AS hour')
                     ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS missed', [AppointmentStatus::Missed->value])
-                    ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS attended', [AppointmentStatus::Completed->value])
+                    ->selectRaw('SUM(CASE WHEN status = ? AND status_source = ? THEN 1 ELSE 0 END) AS attended', [
+                        AppointmentStatus::Completed->value,
+                        AppointmentStatusSource::Therapist->value,
+                    ])
+                    ->selectRaw('SUM(CASE WHEN status = ? AND status_source = ? THEN 1 ELSE 0 END) AS unconfirmed', [
+                        AppointmentStatus::Completed->value,
+                        AppointmentStatusSource::System->value,
+                    ])
                     ->groupBy('dow', 'hour')
                     ->get()
                     ->map(static fn ($row): array => [
@@ -256,6 +273,7 @@ class AnalyticsRepository
                         'hour' => (int) $row->hour,
                         'missed' => (int) $row->missed,
                         'attended' => (int) $row->attended,
+                        'unconfirmed' => (int) $row->unconfirmed,
                     ])
                     ->all();
             },
