@@ -15,7 +15,11 @@ use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-final class InactivePatientsExport implements FromCollection, ShouldAutoSize, WithHeadings, WithStyles
+/**
+ * Dedicated queued Excel export for the "mid-treatment, nothing booked" list
+ * (the Analysis page shows a capped table; this is the unbounded set).
+ */
+final class UnbookedPatientsExport implements FromCollection, ShouldAutoSize, WithHeadings, WithStyles
 {
     public function __construct(
         private readonly int $therapistId,
@@ -23,7 +27,7 @@ final class InactivePatientsExport implements FromCollection, ShouldAutoSize, Wi
 
     public function collection(): Collection
     {
-        $patients = app(AnalyticsRepository::class)->getInactivePatientsForExport($this->therapistId);
+        $patients = app(AnalyticsRepository::class)->getUnbookedOpenCasePatientsForExport($this->therapistId);
 
         return collect($patients)->map(static function (array $patient): array {
             $hasSession = filled($patient['last_session_date'] ?? null);
@@ -48,7 +52,7 @@ final class InactivePatientsExport implements FromCollection, ShouldAutoSize, Wi
      */
     public function headings(): array
     {
-        return ['Patient Name', 'File No', 'Phone', 'Last Session', 'Days Inactive', 'Open Cases'];
+        return ['Patient Name', 'File No', 'Phone', 'Last Activity', 'Days Since', 'Open Cases'];
     }
 
     /**

@@ -192,6 +192,35 @@ final class AuditLogRepository
         ];
     }
 
+    /**
+     * `reminder.sent` audit rows for one therapist's appointments, bucketed by
+     * the appointment date. "Sent" means handed to the provider — delivery
+     * receipts are not tracked.
+     *
+     * @return array<string, int> bucket key (Y-m-d when $groupByDay, else Y-m) => count
+     */
+    public function reminderSentCountsBySentDate(
+        int $therapistUserId,
+        Carbon $from,
+        Carbon $to,
+        bool $groupByDay,
+    ): array {
+        $bucketFormat = $groupByDay ? 'YYYY-MM-DD' : 'YYYY-MM';
+
+        return AuditLog::query()
+            ->join('appointment_schedules', 'appointment_schedules.id', '=', 'audit_logs.entity_id')
+            ->where('audit_logs.action', 'reminder.sent')
+            ->where('audit_logs.entity_type', AppointmentSchedule::class)
+            ->where('appointment_schedules.therapist_id', $therapistUserId)
+            ->whereBetween('appointment_schedules.date', [$from->toDateString(), $to->toDateString()])
+            ->selectRaw("TO_CHAR(appointment_schedules.date, '{$bucketFormat}') AS bucket_key")
+            ->selectRaw('COUNT(*) AS aggregate')
+            ->groupBy('bucket_key')
+            ->pluck('aggregate', 'bucket_key')
+            ->map(static fn (mixed $count): int => (int) $count)
+            ->all();
+    }
+
     public function countAutomatedWhatsAppMessagesSince(Carbon $since): array
     {
         /** @var array<string, int> $counts */

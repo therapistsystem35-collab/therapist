@@ -55,14 +55,19 @@ function analyticsPlanGatingWorkbook(array $data): AnalyticsExport
 {
     return new AnalyticsExport(
         statCards: $data['statCards'],
-        bookedVsCompleted: $data['bookedVsCompleted'],
-        appointmentStatus: $data['appointmentStatus'],
+        appointmentsByStatus: $data['appointmentsByStatus'],
         casesOpenedVsClosed: $data['casesOpenedVsClosed'],
-        bodyAreas: $data['bodyAreas'],
-        caseSeverity: $data['caseSeverity'],
+        caseCompletionRate: $data['caseCompletionRate'],
         busiestDays: $data['busiestDays'],
         peakHours: $data['peakHours'],
-        inactivePatients: $data['inactivePatients'],
+        unbookedPatients: $data['unbookedPatients'],
+        exerciseUsage: $data['exerciseUsage'],
+        bodyAreas: $data['bodyAreas'],
+        remindersSentStat: $data['remindersSentStat'],
+        remindersSent: $data['remindersSent'],
+        noShowBySlot: $data['noShowBySlot'],
+        bookingLeadTime: $data['bookingLeadTime'],
+        clinicalPainChange: $data['clinicalPainChange'],
     );
 }
 
@@ -74,16 +79,29 @@ afterEach(function (): void {
     Carbon::setTestNow();
 });
 
-it('omits the weekly insight from the daily briefing on the starter plan', function (): void {
-    $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::starterFeatures());
+/*
+ * Starter grants busiest days + mid-treatment together, so it now gets the
+ * insight. A plan granting neither still gets none — that is what the gate is
+ * for, and it is asserted with an explicitly empty metric list.
+ */
+it('omits the weekly insight from the daily briefing when the plan grants neither dependency', function (): void {
+    $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::defaultFeatures());
 
     $briefing = app(GetDailyBriefingAction::class)->execute($user->load('therapistProfile'));
 
     expect($briefing->insightMessage)->toBe('');
 });
 
-it('renders no insight section in the briefing modal on the starter plan', function (): void {
+it('keeps the weekly insight on the starter plan, which grants both dependencies', function (): void {
     $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::starterFeatures());
+
+    $briefing = app(GetDailyBriefingAction::class)->execute($user->load('therapistProfile'));
+
+    expect($briefing->insightMessage)->not->toBe('');
+});
+
+it('renders no insight section in the briefing modal when neither dependency is granted', function (): void {
+    $user = analyticsPlanGatingTherapist(SubscriptionPlanFeatureCatalog::defaultFeatures());
     $this->actingAs($user);
 
     Livewire::test(PhysioDailyBriefing::class)
@@ -115,16 +133,21 @@ it('does not compute metrics the starter plan does not grant', function (): void
 
     $data = app(ExportPhysioAnalyticsPdfAction::class)->buildExportData(analyticsPlanGatingFilter($user));
 
+    // Starter grants stat cards, case completion, busiest days and mid-treatment.
     expect($data['casesOpenedVsClosed'])->toBeNull()
-        ->and($data['busiestDays'])->toBeNull()
         ->and($data['peakHours'])->toBeNull()
-        ->and($data['inactivePatients'])->toBeNull()
+        ->and($data['clinicalPainChange'])->toBeNull()
+        ->and($data['exerciseUsage'])->toBeNull()
+        ->and($data['bodyAreas'])->toBeNull()
+        ->and($data['remindersSentStat'])->toBeNull()
+        ->and($data['remindersSent'])->toBeNull()
+        ->and($data['noShowBySlot'])->toBeNull()
+        ->and($data['bookingLeadTime'])->toBeNull()
         ->and($data['statCards'])->toBeArray()
-        ->and($data['appointmentStatus'])->toBeArray()
-        ->and($data['bodyAreas'])->toBeArray()
-        ->and($data['caseSeverity'])->toBeArray()
         ->and($data['caseCompletionRate'])->toBeArray()
-        ->and($data['bookedVsCompleted'])->toBeArray();
+        ->and($data['busiestDays'])->toBeArray()
+        ->and($data['unbookedPatients'])->toBeArray()
+        ->and($data['appointmentsByStatus'])->toBeArray();
 });
 
 it('omits gated sheets from the Excel workbook', function (): void {
@@ -136,7 +159,13 @@ it('omits gated sheets from the Excel workbook', function (): void {
         analyticsPlanGatingWorkbook($data)->sheets(),
     );
 
-    expect($titles)->toBe(['Summary', 'Appointments', 'Appointment Status', 'Body Areas', 'Case Severity']);
+    expect($titles)->toBe([
+        'Summary',
+        'Appointments',
+        'Case Completion',
+        'Scheduling',
+        'Nothing Booked',
+    ]);
 
     $binary = app(ExportPhysioAnalyticsExcelAction::class)->execute(
         analyticsPlanGatingFilter($user),
@@ -153,7 +182,25 @@ it('keeps every sheet for a plan that grants every metric', function (): void {
 
     $data = app(ExportPhysioAnalyticsPdfAction::class)->buildExportData(analyticsPlanGatingFilter($user));
 
-    expect(analyticsPlanGatingWorkbook($data)->sheets())->toHaveCount(8);
+    // Sheet order follows the page: summary and outcomes, reminders,
+    // scheduling and attendance, the named patient list, then reference.
+    expect(array_map(
+        static fn (object $sheet): string => $sheet->title(),
+        analyticsPlanGatingWorkbook($data)->sheets(),
+    ))->toBe([
+        'Summary',
+        'Appointments',
+        'Pain Change',
+        'Reminders',
+        'Cases',
+        'Case Completion',
+        'No-Show Rate',
+        'Booking Lead Time',
+        'Scheduling',
+        'Nothing Booked',
+        'Exercise Usage',
+        'Body Areas',
+    ]);
 });
 
 it('omits gated sections from the PDF report', function (): void {
@@ -165,27 +212,34 @@ it('omits gated sections from the PDF report', function (): void {
         'therapistName' => 'Test Therapist',
         'generatedAt' => 'Jun 16, 2026',
         'statCards' => $data['statCards'],
-        'bookedVsCompleted' => $data['bookedVsCompleted'],
-        'appointmentStatus' => $data['appointmentStatus'],
+        'appointmentsByStatus' => $data['appointmentsByStatus'],
         'casesOpenedVsClosed' => $data['casesOpenedVsClosed'],
-        'bodyAreas' => $data['bodyAreas'],
-        'caseSeverity' => $data['caseSeverity'],
         'caseCompletionRate' => $data['caseCompletionRate'],
         'busiestDays' => $data['busiestDays'],
         'peakHours' => $data['peakHours'],
-        'inactivePatients' => null,
+        'unbookedPatients' => null,
+        'exerciseUsage' => null,
+        'bodyAreas' => null,
+        'remindersSentStat' => $data['remindersSentStat'],
+        'remindersSent' => $data['remindersSent'],
+        'noShowBySlot' => $data['noShowBySlot'],
+        'bookingLeadTime' => $data['bookingLeadTime'],
+        'clinicalPainChange' => $data['clinicalPainChange'],
         'logoDataUri' => '',
     ])->render();
 
     expect($html)
         ->toContain('Summary')
-        ->toContain('Appointment status')
-        ->toContain('Body areas treated')
+        ->toContain('Appointments by status')
         ->toContain('Case completion rate')
         ->not->toContain('Cases opened vs closed')
-        ->not->toContain('Busiest days')
         ->not->toContain('Peak hours')
-        ->not->toContain('Inactive patients');
+        ->not->toContain('Pain relief vs lasting change')
+        ->not->toContain('Exercise library usage')
+        ->not->toContain('Body areas treated')
+        ->not->toContain('WhatsApp reminders sent')
+        ->not->toContain('No-show rate by weekday and hour')
+        ->not->toContain('Booking lead time');
 
     $binary = app(ExportPhysioAnalyticsPdfAction::class)->execute(
         analyticsPlanGatingFilter($user),

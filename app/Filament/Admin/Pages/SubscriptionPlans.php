@@ -67,6 +67,7 @@ class SubscriptionPlans extends Page
         'features' => [
             'automation_enabled' => false,
             'analytics_exports_enabled' => false,
+            'document_exports_enabled' => true,
             'analytics_metrics' => [],
         ],
     ];
@@ -95,6 +96,7 @@ class SubscriptionPlans extends Page
         'features' => [
             'automation_enabled' => false,
             'analytics_exports_enabled' => false,
+            'document_exports_enabled' => true,
             'analytics_metrics' => [],
         ],
     ];

@@ -14,7 +14,7 @@
         <table class="header-table">
             <tr>
                 <td{!! $logoTdAttrs !!}>
-                    @include('exports.partials.logo')
+                    @include('exports.partials.logo', ['logoDataUri' => $logoDataUri ?? ''])
                 </td>
                 <td class="{{ $rightClass }}">
                     {{ $slot }}

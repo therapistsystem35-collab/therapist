@@ -43,6 +43,17 @@ final class FeatureAccessService
         return $this->resolveCatalogPlan($therapistUserId)?->analyticsExportsEnabled() ?? false;
     }
 
+    /**
+     * Allows when no catalogue plan resolves — the opposite of every other
+     * gate here, deliberately. Therapists on manual plan_json extensions had
+     * these exports ungated before this key existed; default-deny would
+     * silently take them away.
+     */
+    public function documentExportsEnabled(int $therapistUserId): bool
+    {
+        return $this->resolveCatalogPlan($therapistUserId)?->documentExportsEnabled() ?? true;
+    }
+
     public function hasAnalyticsMetric(int $therapistUserId, string $key): bool
     {
         return $this->resolveCatalogPlan($therapistUserId)?->hasAnalyticsMetric($key) ?? false;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
@@ -50,8 +51,9 @@ final class GetDailyBriefingAction
         $therapistId = (int) $therapist->id;
         $now = Carbon::now(config('app.timezone'));
         $today = $now->toDateString();
-        $weekStart = $now->copy()->startOfWeek(Carbon::SUNDAY)->toDateString();
-        $weekEnd = $now->copy()->endOfWeek(Carbon::SATURDAY)->toDateString();
+        [$weekFrom, $weekTo] = ResolvesPeriodDateRange::currentWeek($now);
+        $weekStart = $weekFrom->toDateString();
+        $weekEnd = $weekTo->toDateString();
         $monthStart = $now->copy()->startOfMonth()->startOfDay();
         $monthEnd = $now->copy()->endOfMonth()->endOfDay();
 
@@ -71,6 +73,8 @@ final class GetDailyBriefingAction
                 patientName: $row->patientName,
                 caseTitle: $row->caseTitle,
                 daysSinceLastSession: $row->daysSinceLastSession,
+                patientId: $row->patientId,
+                caseId: $row->caseId,
             ))
             ->values()
             ->all();
@@ -95,8 +99,8 @@ final class GetDailyBriefingAction
         if ($this->metricGate->allowsKeyInsight($therapistId)) {
             $insight = $this->analyticsService->getKeyInsight(new AnalyticsFilterData(
                 therapistId: $therapistId,
-                from: $now->copy()->startOfWeek(Carbon::SUNDAY)->startOfDay(),
-                to: $now->copy()->endOfWeek(Carbon::SATURDAY)->endOfDay(),
+                from: $weekFrom->copy()->startOfDay(),
+                to: $weekTo->copy()->endOfDay(),
             ));
             $insightMessage = trim((string) ($insight['message'] ?? ''));
             if ($insightMessage === '') {

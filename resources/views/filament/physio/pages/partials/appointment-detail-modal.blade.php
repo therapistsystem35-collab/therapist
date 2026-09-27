@@ -123,7 +123,7 @@
                     <td>
                         <span
                             class="d-status-pill"
-                            x-bind:class="detail?.statusValue"
+                            x-bind:class="detail?.displayStatusValue || detail?.statusValue"
                             x-text="detail?.statusLabel"
                         ></span>
                     </td>

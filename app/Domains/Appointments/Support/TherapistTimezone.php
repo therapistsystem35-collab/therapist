@@ -215,14 +215,14 @@ final class TherapistTimezone
     {
         $start = self::clock()->displayStartAt($appointment);
 
-        return self::withAbbreviation($start->format('g:i A'), $start->format('T'));
+        return $start->format('g:i A');
     }
 
     public static function formatClock24(AppointmentSchedule $appointment): string
     {
         $start = self::clock()->displayStartAt($appointment);
 
-        return self::withAbbreviation($start->format('H:i'), $start->format('T'));
+        return $start->format('H:i');
     }
 
     public static function formatTimeRange(AppointmentSchedule $appointment): string
@@ -230,7 +230,7 @@ final class TherapistTimezone
         $start = self::clock()->displayStartAt($appointment);
         $end = $start->addMinutes(max(1, (int) $appointment->duration));
 
-        return self::withAbbreviation($start->format('H:i').'–'.$end->format('H:i'), $start->format('T'));
+        return $start->format('H:i').'–'.$end->format('H:i');
     }
 
     public static function caption(AppointmentSchedule $appointment): string
@@ -246,11 +246,6 @@ final class TherapistTimezone
     private static function clock(): IAppointmentClock
     {
         return app(IAppointmentClock::class);
-    }
-
-    private static function withAbbreviation(string $clock, string $abbreviation): string
-    {
-        return $abbreviation !== '' ? $clock.' '.$abbreviation : $clock;
     }
 
     private static function isPickerZone(string $iana): bool

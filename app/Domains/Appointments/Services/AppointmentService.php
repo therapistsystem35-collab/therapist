@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
@@ -86,13 +87,15 @@ final class AppointmentService
                 'notes' => $data->notes,
             ]);
 
+            $this->repository->recordInitialStatus($appointment, AppointmentStatusSource::Therapist, $data->therapistId);
+
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
                 AppointmentStatus::Scheduled,
                 $this->clock->endAt($appointment),
             );
 
             if ($resolvedStatus !== $appointment->status) {
-                $this->repository->updateStatus($appointment->id, $resolvedStatus);
+                $this->repository->updateStatus($appointment->id, $resolvedStatus, AppointmentStatusSource::System);
                 $appointment = $appointment->fresh() ?? $appointment;
             }
 
@@ -231,7 +234,7 @@ final class AppointmentService
         );
 
         if ($resolvedStatus !== $updated->status) {
-            $this->repository->updateStatus($updated->id, $resolvedStatus);
+            $this->repository->updateStatus($updated->id, $resolvedStatus, AppointmentStatusSource::System);
             $updated = $updated->fresh() ?? $updated;
         }
 
@@ -326,7 +329,7 @@ final class AppointmentService
 
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Scheduled);
+        $this->repository->updateStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->reconcileAfterRestore($id, $therapistId);
     }
@@ -335,9 +338,17 @@ final class AppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
+        if ($appointment->isUnconfirmed()) {
+            $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
+
+            $this->reminderService->invalidate($id);
+
+            return;
+        }
+
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Completed);
+        $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
     }
@@ -352,7 +363,7 @@ final class AppointmentService
 
         $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Cancelled);
+        $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
     }
@@ -367,7 +378,7 @@ final class AppointmentService
 
         $this->guardTransition($appointment->status, AppointmentStatus::Missed);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Missed);
+        $this->repository->updateStatus($id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
     }
@@ -393,7 +404,7 @@ final class AppointmentService
 
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Scheduled);
+        $this->repository->updateStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
 
         // updateStatus() returns void, so re-fetch to pick up the new status
         // before handing the row to the auto-close scheduler.
@@ -415,7 +426,7 @@ final class AppointmentService
         $this->guardOwnership($id, $therapistId);
 
         $this->reminderService->invalidate($id);
-        $this->repository->delete($id);
+        $this->repository->delete($id, AppointmentStatusSource::Therapist, $therapistId);
     }
 
     // ─── Link a workout session to a completed appointment ───────────────────

@@ -75,7 +75,6 @@ final class BroadcastNotificationsJob implements ShouldQueue
             $inboxRealtime->publishCreatedForRecipients(
                 $recipientUserIds,
                 $this->title,
-                $this->message,
                 SystemNotificationType::AdminBroadcast->value,
             );
 

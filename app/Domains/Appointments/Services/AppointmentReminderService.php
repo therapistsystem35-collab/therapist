@@ -13,6 +13,7 @@ use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Support\AppointmentReminderClaimToken;
+use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
 use App\Domains\Appointments\Support\AppointmentReminderWindow;
 use App\Domains\Automation\DTO\MessageData;
@@ -20,7 +21,6 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
@@ -46,7 +46,7 @@ class AppointmentReminderService
         private readonly IMessageChannel $messageChannel,
         private readonly AuditLogService $auditLogService,
         private readonly AdminSettingService $adminSettingService,
-        private readonly FeatureAccessService $featureAccessService,
+        private readonly AppointmentReminderEligibility $reminderEligibility,
         private readonly TherapistLocationService $therapistLocationService,
         private readonly IAppointmentClock $clock,
         private readonly IClinicLocationLinkResolver $clinicLocationLinkResolver,
@@ -57,7 +57,7 @@ class AppointmentReminderService
         string $trigger,
         ?int $actorId = null,
     ): void {
-        if (! $this->featureAccessService->hasAutomation((int) $appointment->therapist_id)) {
+        if (! $this->reminderEligibility->sendsReminders((int) $appointment->therapist_id)) {
             $this->auditLogService->log(
                 'reminder.skipped_feature_gate',
                 $appointment,

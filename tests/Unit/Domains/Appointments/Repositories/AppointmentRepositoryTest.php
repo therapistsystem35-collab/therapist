@@ -1,7 +1,9 @@
 <?php
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
@@ -481,7 +483,7 @@ describe('updateStatus', function () {
             'notes' => 'Original notes',
         ]);
 
-        $this->repo->updateStatus($appt->id, AppointmentStatus::Completed);
+        $this->repo->updateStatus($appt->id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, (int) $t->user_id);
 
         $fresh = $appt->fresh();
         expect($fresh->status)->toBe(AppointmentStatus::Completed);
@@ -496,7 +498,7 @@ describe('updateStatus', function () {
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $this->repo->updateStatus($appt->id, AppointmentStatus::Missed);
+        $this->repo->updateStatus($appt->id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist);
 
         $raw = \Illuminate\Support\Facades\DB::table('appointment_schedules')
             ->where('id', $appt->id)
@@ -510,9 +512,27 @@ describe('updateStatus', function () {
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $result = $this->repo->updateStatus($appt->id, AppointmentStatus::Cancelled);
+        $result = $this->repo->updateStatus($appt->id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist);
 
         expect($result)->toBeNull();
+    });
+
+    it('records the status source and appends a status event', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['status' => AppointmentStatus::Scheduled->value]);
+
+        $this->repo->updateStatus($appt->id, AppointmentStatus::Completed, AppointmentStatusSource::System);
+
+        expect($appt->fresh()->status_source)->toBe(AppointmentStatusSource::System);
+
+        $event = AppointmentStatusEvent::query()->where('appointment_schedule_id', $appt->id)->sole();
+
+        expect($event->from_status)->toBe('scheduled')
+            ->and($event->to_status)->toBe('completed')
+            ->and($event->source)->toBe(AppointmentStatusSource::System)
+            ->and($event->actor_id)->toBeNull()
+            ->and($event->therapist_id)->toBe((int) $t->user_id);
     });
 });
 
@@ -527,9 +547,24 @@ describe('delete', function () {
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $this->repo->delete($appt->id);
+        $this->repo->delete($appt->id, AppointmentStatusSource::Therapist, (int) $t->user_id);
 
         expect(AppointmentSchedule::query()->find($appt->id))->toBeNull();
+    });
+
+    it('keeps a deleted event after the row is gone', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['status' => AppointmentStatus::Missed->value]);
+
+        $this->repo->delete($appt->id, AppointmentStatusSource::Therapist, (int) $t->user_id);
+
+        $event = AppointmentStatusEvent::query()->where('appointment_schedule_id', $appt->id)->sole();
+
+        expect($event->from_status)->toBe('missed')
+            ->and($event->to_status)->toBe(AppointmentStatusEvent::DELETED)
+            ->and($event->actor_id)->toBe((int) $t->user_id)
+            ->and($event->therapist_id)->toBe((int) $t->user_id);
     });
 });
 
@@ -537,9 +572,9 @@ describe('delete', function () {
 // Counts
 // ═════════════════════════════════════════════════════════════════════════════
 
-describe('countForWeek', function () {
+describe('countHeldInRange', function () {
 
-    it('excludes cancelled and missed', function () {
+    it('counts past non-cancelled non-missed appointments, whether confirmed or not', function () {
         [$t] = repoMakeTherapist();
         $p = repoMakePatient($t);
 
@@ -551,9 +586,38 @@ describe('countForWeek', function () {
             ]);
         }
 
-        $count = $this->repo->countForWeek($t->user_id, '2026-06-01', '2026-06-07');
+        expect($this->repo->countHeldInRange($t->user_id, '2026-06-01', '2026-06-07'))->toBe(2);
 
-        expect($count)->toBe(2);
+        repoMakeAppt($t, $p, [
+            'date' => '2026-06-02',
+            'time' => '09:00:00',
+            'status' => 'completed',
+            'status_source' => 'system',
+        ]);
+
+        // An auto-closed completion is still held.
+        expect($this->repo->countHeldInRange($t->user_id, '2026-06-01', '2026-06-07'))->toBe(3);
+    });
+
+    it('does not count future bookings as held', function () {
+        \Carbon\Carbon::setTestNow('2026-06-16 12:00:00');
+
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, [
+            'date' => '2026-06-15',
+            'status' => 'scheduled',
+        ]);
+        repoMakeAppt($t, $p, [
+            'date' => '2026-06-25',
+            'time' => '10:00:00',
+            'status' => 'scheduled',
+        ]);
+
+        expect($this->repo->countHeldInRange($t->user_id, '2026-06-01', '2026-06-30'))->toBe(1);
+
+        \Carbon\Carbon::setTestNow();
     });
 
     it('scopes to the therapist and range', function () {
@@ -562,13 +626,11 @@ describe('countForWeek', function () {
         $p1 = repoMakePatient($t1);
         $p2 = repoMakePatient($t2);
 
-        repoMakeAppt($t1, $p1, ['date' => '2026-06-01']);
-        repoMakeAppt($t1, $p1, ['date' => '2026-06-08', 'time' => '09:00:00']); // outside window
-        repoMakeAppt($t2, $p2, ['date' => '2026-06-01', 'time' => '11:00:00']); // other therapist
+        repoMakeAppt($t1, $p1, ['date' => '2026-06-01', 'status' => 'completed']);
+        repoMakeAppt($t1, $p1, ['date' => '2026-06-08', 'time' => '09:00:00', 'status' => 'completed']); // outside window
+        repoMakeAppt($t2, $p2, ['date' => '2026-06-01', 'time' => '11:00:00', 'status' => 'completed']); // other therapist
 
-        $count = $this->repo->countForWeek($t1->user_id, '2026-06-01', '2026-06-07');
-
-        expect($count)->toBe(1);
+        expect($this->repo->countHeldInRange($t1->user_id, '2026-06-01', '2026-06-07'))->toBe(1);
     });
 });
 
@@ -595,41 +657,6 @@ describe('countByStatusForWeek', function () {
             '2026-06-01',
             '2026-06-07'
         ))->toBe(1);
-    });
-});
-
-describe('countUniquePatientsForWeek', function () {
-
-    it('counts distinct patients not appointments', function () {
-        [$t] = repoMakeTherapist();
-        $p1 = repoMakePatient($t);
-        $p2 = repoMakePatient($t);
-
-        // p1 has 3 appointments in the window
-        repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00']);
-        repoMakeAppt($t, $p1, ['date' => '2026-06-02', 'time' => '09:00:00']);
-        repoMakeAppt($t, $p1, ['date' => '2026-06-03', 'time' => '09:00:00']);
-        // p2 has 1 appointment in the window
-        repoMakeAppt($t, $p2, ['date' => '2026-06-04', 'time' => '09:00:00']);
-
-        $count = $this->repo->countUniquePatientsForWeek($t->user_id, '2026-06-01', '2026-06-07');
-
-        expect($count)->toBe(2);
-    });
-
-    it('excludes cancelled and missed when counting distinct patients', function () {
-        [$t] = repoMakeTherapist();
-        $p1 = repoMakePatient($t);
-        $p2 = repoMakePatient($t);
-
-        repoMakeAppt($t, $p1, ['date' => '2026-06-01', 'time' => '09:00:00', 'status' => 'scheduled']);
-        repoMakeAppt($t, $p2, ['date' => '2026-06-02', 'time' => '09:00:00', 'status' => 'cancelled']);
-        repoMakeAppt($t, $p2, ['date' => '2026-06-03', 'time' => '09:00:00', 'status' => 'missed']);
-
-        // p2's only appointments are cancelled/missed, so only p1 counts
-        $count = $this->repo->countUniquePatientsForWeek($t->user_id, '2026-06-01', '2026-06-07');
-
-        expect($count)->toBe(1);
     });
 });
 

@@ -6,7 +6,6 @@ use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
@@ -225,18 +224,21 @@ describe('AnalyticsService::getStatCards sessions in period', function () {
             to: Carbon::parse('2026-06-30'),
         ));
 
-        expect($weekly['sessions_in_period'])->toBe(2)
-            ->and($monthly['sessions_in_period'])->toBe(3)
+        // "Held" counts completed appointments only: the Jun 18 scheduled one
+        // has not happened, so the week holds 1 and the month 2.
+        expect($weekly['sessions_in_period'])->toBe(1)
+            ->and($monthly['sessions_in_period'])->toBe(2)
             ->and($weekly['sessions_in_period'])->not->toBe($monthly['sessions_in_period'])
-            ->and(AppointmentRepository::THIS_WEEK_COUNT_TTL_SECONDS)->toBe(30)
             ->and(PatientCaseMetricsRepository::ACTIVE_COUNT_TTL_SECONDS)->toBe(60);
     });
 
     it('trends sessions against the previous period of equal length', function () {
+        Carbon::setTestNow(Carbon::parse('2026-06-22 12:00:00'));
+
         [$therapist] = analyticsStatCardsMakeTherapist();
         $patient = analyticsStatCardsMakePatient($therapist);
 
-        // Current week: 2 sessions.
+        // Current week: 2 completed sessions.
         AppointmentSchedule::create([
             'therapist_id' => $therapist->user_id,
             'patient_id' => $patient->id,
@@ -253,9 +255,9 @@ describe('AnalyticsService::getStatCards sessions in period', function () {
             'time' => '11:00:00',
             'duration' => 45,
             'type' => 'followup',
-            'status' => AppointmentStatus::Scheduled->value,
+            'status' => AppointmentStatus::Completed->value,
         ]);
-        // Previous equal-length window (Jun 8–14): 1 session.
+        // Previous week (Jun 8–14): 1 session.
         AppointmentSchedule::create([
             'therapist_id' => $therapist->user_id,
             'patient_id' => $patient->id,

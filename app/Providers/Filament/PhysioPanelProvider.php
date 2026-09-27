@@ -112,8 +112,8 @@ class PhysioPanelProvider extends PanelProvider
                     ->name('exports.analytics.pdf');
                 Route::post('/exports/analytics/xlsx', [PhysioExportController::class, 'analyticsXlsx'])
                     ->name('exports.analytics.xlsx');
-                Route::post('/exports/inactive-patients', [PhysioExportController::class, 'inactivePatients'])
-                    ->name('exports.inactive-patients');
+                Route::post('/exports/unbooked-patients', [PhysioExportController::class, 'unbookedPatients'])
+                    ->name('exports.unbooked-patients');
                 Route::post('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])
                     ->name('exports.patient-record');
                 Route::post('/exports/case-report', [PhysioExportController::class, 'caseReport'])

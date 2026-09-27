@@ -102,6 +102,21 @@ class SubscriptionPlanRepository
             ->get();
     }
 
+    /**
+     * Active, purchasable plans (free trials excluded), cheapest first, with
+     * their feature JSON — for "Available on {plan}" upgrade hints.
+     */
+    public function listActivePaidByPrice(): Collection
+    {
+        return SubscriptionPlan::query()
+            ->select(['id', 'name', 'price', 'features'])
+            ->where('is_active', true)
+            ->where('is_free_trial', false)
+            ->orderBy('price')
+            ->orderBy('id')
+            ->get();
+    }
+
     public function listFiltered(ListSubscriptionPlansData $data): Collection
     {
         $query = SubscriptionPlan::query()

@@ -337,7 +337,7 @@ class Appointments extends Page
         // on pastel fills and breaks contrast. Theme fills/text live in CSS.
         $classNames = array_values(array_filter([
             'appt-fc-event',
-            'appt-fc-event--'.$appt->status->value,
+            'appt-fc-event--'.$appt->displayStatusValue(),
             'appt-fc-event-type--'.$appt->type->value,
             'appt-loc-fc-event--'.$appt->location_type->value,
             $endAt->gt($dayEnd) ? 'appt-fc-event--continues-next-day' : null,

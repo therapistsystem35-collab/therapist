@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Shared\Pages;
 
 use App\Domains\Notifications\DTO\NotificationFilterData;
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Presenters\NotificationPresenter;
 use App\Domains\Notifications\Services\NotificationService;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -241,7 +243,7 @@ abstract class BaseNotificationsPage extends Page
             throw new AuthorizationException('You are not allowed to view this notification.');
         }
 
-        $this->viewingNotificationId = $id;
+        $shouldDownloadReadyExport = $this->shouldDownloadReadyExport($notification);
 
         if (NotificationPresenter::isUnread($notification)) {
             app(NotificationService::class)->markAsRead($id, (int) auth()->id());
@@ -249,7 +251,33 @@ abstract class BaseNotificationsPage extends Page
             $this->refreshSidebarBadge();
         }
 
+        if ($shouldDownloadReadyExport) {
+            $this->viewingNotificationId = null;
+            $this->dispatch('download-notification-export', url: (string) $notification->metadata['action_url']);
+
+            return;
+        }
+
+        $this->viewingNotificationId = $id;
         $this->dispatch('open-notification-detail');
+    }
+
+    private function shouldDownloadReadyExport(Notification $notification): bool
+    {
+        if ((string) $notification->type !== SystemNotificationType::EXPORT_READY->value) {
+            return false;
+        }
+
+        $actionUrl = $notification->metadata['action_url'] ?? null;
+
+        if (! is_string($actionUrl) || trim($actionUrl) === '') {
+            return false;
+        }
+
+        $expiresAt = $notification->metadata['action_expires_at'] ?? null;
+
+        return $expiresAt === null
+            || (is_string($expiresAt) && Carbon::parse($expiresAt)->isFuture());
     }
 
     /**

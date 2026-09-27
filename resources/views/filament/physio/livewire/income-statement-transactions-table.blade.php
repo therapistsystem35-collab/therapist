@@ -12,7 +12,7 @@
     class="income-statement-transactions-island"
     data-income-tx-island
     x-data="{
-        surface: 'transactions',
+        surface: 'manage',
         editModalOpen: false,
         deleteModalOpen: false,
         createTransactionModalOpen: false,

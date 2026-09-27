@@ -6,28 +6,31 @@ namespace App\Domains\Analytics\Physio\Exports\Sheets;
 
 use App\Domains\Analytics\Physio\Exports\Concerns\AbstractAnalyticsSheet;
 
-final class InactivePatientsSheet extends AbstractAnalyticsSheet
+final class ExerciseUsageSheet extends AbstractAnalyticsSheet
 {
     /**
-     * @param  array<string, mixed>  $inactivePatients
+     * Top exercises by prescriptions in the period
+     * (see AnalyticsService::getExerciseUsage()).
+     *
+     * @param  array<string, mixed>  $exerciseUsage
      */
     public function __construct(
-        private readonly array $inactivePatients,
+        private readonly array $exerciseUsage,
     ) {}
 
     protected function sectionTitle(): string
     {
-        return 'Inactive Patients';
+        return 'Exercise Library Usage';
     }
 
     public function title(): string
     {
-        return 'Inactive Patients';
+        return 'Exercise Usage';
     }
 
     protected function columnCount(): int
     {
-        return 5;
+        return 3;
     }
 
     /**
@@ -35,7 +38,7 @@ final class InactivePatientsSheet extends AbstractAnalyticsSheet
      */
     public function headings(): array
     {
-        return ['Patient', 'File No', 'Last Session', 'Days Inactive', 'Open Cases'];
+        return ['Exercise', 'Times Prescribed', 'Patients'];
     }
 
     /**
@@ -45,17 +48,15 @@ final class InactivePatientsSheet extends AbstractAnalyticsSheet
     {
         $rows = [];
 
-        foreach ($this->inactivePatients['patients'] ?? [] as $patient) {
+        foreach ($this->exerciseUsage['rows'] ?? [] as $row) {
             $rows[] = [
-                $patient['full_name'] ?? '',
-                $patient['file_no'] ?? '',
-                $patient['last_session_date'] ?? '',
-                $patient['days_inactive'] ?? 0,
-                $patient['open_cases_count'] ?? 0,
+                $row['name'] ?? '',
+                $row['times_prescribed'] ?? 0,
+                $row['patients'] ?? 0,
             ];
         }
 
-        return $this->sanitizeExportRows($rows, [0, 1]);
+        return $this->sanitizeExportRows($rows, [0]);
     }
 
     /**
@@ -63,6 +64,6 @@ final class InactivePatientsSheet extends AbstractAnalyticsSheet
      */
     protected function numericColumns(): array
     {
-        return ['D', 'E'];
+        return ['B', 'C'];
     }
 }

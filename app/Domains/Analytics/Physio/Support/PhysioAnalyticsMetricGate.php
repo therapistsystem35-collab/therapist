@@ -18,21 +18,27 @@ final class PhysioAnalyticsMetricGate
 {
     public const string STAT_CARDS = 'stat_cards';
 
-    public const string SESSION_STATUS_BREAKDOWN = 'session_status_breakdown';
-
     public const string SESSION_PEAK_HOURS = 'session_peak_hours';
 
     public const string SESSION_BUSIEST_DAYS = 'session_busiest_days';
 
     public const string CASE_OPENED_CLOSED = 'case_opened_closed';
 
-    public const string CASE_BODY_AREAS = 'case_body_areas';
-
-    public const string CASE_SEVERITY = 'case_severity';
-
     public const string CASE_COMPLETION_RATE = 'case_completion_rate';
 
-    public const string INACTIVE_PATIENTS_LIST = 'inactive_patients_list';
+    public const string REMINDERS_SENT = 'reminders_sent';
+
+    public const string UNBOOKED_PATIENTS_LIST = 'unbooked_patients_list';
+
+    public const string NO_SHOW_BY_SLOT = 'no_show_by_slot';
+
+    public const string BOOKING_LEAD_TIME = 'booking_lead_time';
+
+    public const string EXERCISE_USAGE = 'exercise_library_usage';
+
+    public const string CASE_BODY_AREAS = 'case_body_areas';
+
+    public const string CLINICAL_PAIN_CHANGE = 'clinical_pain_change';
 
     public function __construct(
         private readonly FeatureAccessService $featureAccessService,
@@ -53,8 +59,8 @@ final class PhysioAnalyticsMetricGate
     }
 
     /**
-     * The key-insight sentence names the busiest day and the inactive-patient
-     * count, so it needs both metrics.
+     * The key-insight sentence names the busiest day and the count of
+     * mid-treatment patients with nothing booked, so it needs both metrics.
      *
      * @param  array<string, bool>|null  $access  pre-resolved {@see access()} result
      */
@@ -63,6 +69,6 @@ final class PhysioAnalyticsMetricGate
         $access ??= $this->access($therapistUserId);
 
         return ($access[self::SESSION_BUSIEST_DAYS] ?? false)
-            && ($access[self::INACTIVE_PATIENTS_LIST] ?? false);
+            && ($access[self::UNBOOKED_PATIENTS_LIST] ?? false);
     }
 }

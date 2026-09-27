@@ -16,10 +16,19 @@
     }
 
     $preview = trim((string) \App\Domains\Notifications\Presenters\NotificationPresenter::body($notification));
+    $type = (string) $notification->type;
+    $isExportReady = $type === \App\Domains\Notifications\Enums\System\SystemNotificationType::EXPORT_READY->value;
+    $isExportFailed = $type === \App\Domains\Notifications\Enums\System\SystemNotificationType::EXPORT_FAILED->value;
+    $exportToneClass = $isExportReady ? 'notif-item--export-ready' : ($isExportFailed ? 'notif-item--export-failed' : '');
 @endphp
 
 <div
-    class="notif-item {{ $isUnread ? 'unread' : '' }} {{ $isSelected || $isViewing ? 'selected' : '' }}"
+    @class([
+        'notif-item',
+        $exportToneClass => $exportToneClass !== '',
+        'unread' => $isUnread,
+        'selected' => $isSelected || $isViewing,
+    ])
     wire:key="notif-item-{{ $notification->id }}"
     role="button"
     tabindex="0"
@@ -43,7 +52,14 @@
     <span class="notif-item__from" title="{{ $fromLabel }}">{{ $fromLabel }}</span>
 
     <div class="notif-item__main">
-        <span class="notif-item__subject">{{ $notification->title }}</span>
+        <span class="notif-item__subject">
+            @if ($isExportReady || $isExportFailed)
+                <span class="notif-item__type-icon" aria-hidden="true">
+                    <x-ui.icon :name="$isExportReady ? 'download' : 'exclamation-triangle'" />
+                </span>
+            @endif
+            <span>{{ $notification->title }}</span>
+        </span>
         @if ($preview !== '')
             <span class="notif-item__sep" aria-hidden="true">—</span>
             <span class="notif-item__preview">{{ $preview }}</span>

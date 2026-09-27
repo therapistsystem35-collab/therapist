@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Admin;
 
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Events\PatientHardDeleted;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
@@ -41,7 +42,8 @@ class HardDeletePatientAction
             throw new AuthorizationException('Only administrators can permanently delete patients.');
         }
 
-        DB::transaction(function () use ($patientId, $adminUserId): void {
+        /** @var array{patientUserId: int, therapistUserIds: list<int>} $deleted */
+        $deleted = DB::transaction(function () use ($patientId, $adminUserId): array {
             $patient = Patient::withoutGlobalScopes()
                 ->whereKey($patientId)
                 ->lockForUpdate()
@@ -71,6 +73,14 @@ class HardDeletePatientAction
 
             $summary = $this->guardRepository->buildHardDeleteSummary($userId);
 
+            $therapistUserIds = Patient::withoutGlobalScopes()
+                ->where('user_id', $userId)
+                ->distinct()
+                ->pluck('therapist_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all();
+
             $this->auditLogService->log(
                 'patient.hard_deleted',
                 $user,
@@ -98,9 +108,13 @@ class HardDeletePatientAction
             $this->cleanupDocumentObjects($user, $adminUserId);
 
             $user->forceDelete();
+
+            return ['patientUserId' => $userId, 'therapistUserIds' => $therapistUserIds];
         });
 
         AdminPatientListCacheInvalidator::forget();
+
+        event(new PatientHardDeleted($deleted['patientUserId'], $deleted['therapistUserIds']));
     }
 
     /**

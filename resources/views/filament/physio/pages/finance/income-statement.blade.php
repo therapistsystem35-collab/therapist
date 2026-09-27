@@ -42,7 +42,7 @@
             categoryFormSubmitting: false,
             categoryDeleteSubmitting: false,
             showAllLockedCategories: { income: false, expense: false },
-            activeView: 'analytics',
+            activeView: 'manage',
             displayCurrency: @js($displayCurrency),
             allCategoriesByType: { income: [], expense: [] },
 
@@ -263,6 +263,16 @@
                     type="button"
                     role="tab"
                     class="is-view-tab"
+                    x-bind:class="{ 'is-active': activeView === 'manage' }"
+                    x-bind:aria-selected="activeView === 'manage'"
+                    x-on:click="setIncomeView('manage')"
+                >
+                    Manage
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    class="is-view-tab"
                     x-bind:class="{ 'is-active': activeView === 'analytics' }"
                     x-bind:aria-selected="activeView === 'analytics'"
                     x-on:click="setIncomeView('analytics')"
@@ -278,16 +288,6 @@
                     x-on:click="setIncomeView('transactions')"
                 >
                     Transactions
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    class="is-view-tab"
-                    x-bind:class="{ 'is-active': activeView === 'manage' }"
-                    x-bind:aria-selected="activeView === 'manage'"
-                    x-on:click="setIncomeView('manage')"
-                >
-                    Manage
                 </button>
             </nav>
 
