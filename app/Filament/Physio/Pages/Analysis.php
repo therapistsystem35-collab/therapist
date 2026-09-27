@@ -61,6 +61,13 @@ class Analysis extends Page
     /** @var array<string, mixed>|null */
     public ?array $caseCompletionRate = null;
 
+    /**
+     * "Reminders sent" stat card; null when the plan does not grant it.
+     *
+     * @var array{count: int, trend: string, trend_up: bool}|null
+     */
+    public ?array $remindersSent = null;
+
     /** @var array<string, mixed>|null */
     public ?array $inactivePatients = null;
 
@@ -210,6 +217,10 @@ class Analysis extends Page
             ? $this->analyticsService->getCaseCompletionRate($filter)
             : null;
 
+        $this->remindersSent = ($this->metricAccess[PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false)
+            ? $this->analyticsService->getRemindersSentStat($filter)
+            : null;
+
         $this->inactivePatients = ($this->metricAccess['inactive_patients_list'] ?? false)
             ? $this->analyticsService->getInactivePatients($filter)
             : null;
@@ -277,6 +288,9 @@ class Analysis extends Page
         $busiestDays = ($access['session_busiest_days'] ?? false)
             ? $this->analyticsService->getBusiestDays($filter)
             : null;
+        $remindersSent = ($access[PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false)
+            ? $this->analyticsService->getRemindersSentSeries($filter)
+            : null;
 
         $this->chartPayload = [
             'period' => $this->period,
@@ -289,6 +303,7 @@ class Analysis extends Page
             'bodyAreas' => $bodyAreas ?? ['has_data' => false],
             'caseSeverity' => $caseSeverity ?? ['has_data' => false],
             'busiestDays' => $busiestDays ?? ['has_data' => false],
+            'remindersSent' => $remindersSent ?? ['has_data' => false],
             'locked' => [
                 'appointmentStatus' => $appointmentStatus === null,
                 'casesOpenedVsClosed' => $casesOpenedVsClosed === null,
@@ -296,6 +311,7 @@ class Analysis extends Page
                 'bodyAreas' => $bodyAreas === null,
                 'caseSeverity' => $caseSeverity === null,
                 'busiestDays' => $busiestDays === null,
+                'remindersSent' => $remindersSent === null,
             ],
         ];
 
@@ -354,6 +370,7 @@ class Analysis extends Page
             'bodyAreas' => $empty,
             'caseSeverity' => $empty,
             'busiestDays' => $empty,
+            'remindersSent' => $empty,
             'locked' => [
                 'appointmentStatus' => true,
                 'casesOpenedVsClosed' => true,
@@ -361,6 +378,7 @@ class Analysis extends Page
                 'bodyAreas' => true,
                 'caseSeverity' => true,
                 'busiestDays' => true,
+                'remindersSent' => true,
             ],
         ];
     }
@@ -371,6 +389,7 @@ class Analysis extends Page
         $this->statCards = null;
         $this->caseCompletionRate = null;
         $this->inactivePatients = null;
+        $this->remindersSent = null;
         $this->keyInsight = ['message' => ''];
         $this->chartPayload = $this->emptyChartPayload();
         $this->chartsLoaded = true;

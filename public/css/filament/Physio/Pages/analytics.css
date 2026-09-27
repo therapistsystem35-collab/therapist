@@ -930,3 +930,101 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page table th {
 html[data-theme='dark'] .fi-panel-physio .analytics-page table tbody tr:hover td {
     background: var(--physio-table-hover);
 }
+
+/* ── Reminders sent (stat card, tooltip, chart) ─────────────────────── */
+@container main (min-width: 72rem) {
+    .analytics-stat-grid.analytics-stat-grid--five {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.analytics-stat-icon--reminders {
+    background: #e3f6f1;
+    color: #1d7f6a;
+}
+
+.analytics-info-tip {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+}
+
+.analytics-info-tip__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tl-panel-text-muted);
+    cursor: help;
+}
+
+.analytics-info-tip__trigger:focus-visible {
+    outline: 2px solid var(--physio-primary, #1a6b9e);
+    outline-offset: 1px;
+}
+
+.analytics-info-tip__icon {
+    width: 15px;
+    height: 15px;
+}
+
+.analytics-info-tip__bubble {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    z-index: 20;
+    width: 220px;
+    padding: 8px 10px;
+    border-radius: var(--physio-radius-sm);
+    background: #1f2937;
+    color: #f9fafb;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+    transform: translateX(-50%);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 120ms ease;
+    pointer-events: none;
+}
+
+.analytics-info-tip:hover .analytics-info-tip__bubble,
+.analytics-info-tip:focus-within .analytics-info-tip__bubble {
+    visibility: visible;
+    opacity: 1;
+}
+
+.analytics-reminders-card {
+    margin-top: 14px;
+}
+
+.analytics-legend-swatch--reminders {
+    background: #2db89a;
+}
+
+.analytics-chart-wrap--reminders {
+    height: 200px;
+}
+
+@media (max-width: 639px) {
+    .analytics-info-tip__bubble {
+        left: 0;
+        transform: none;
+    }
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-stat-icon--reminders {
+    background: rgba(45, 184, 154, 0.16);
+    color: #7ee0c8;
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-info-tip__bubble {
+    background: #f3f4f6;
+    color: #111827;
+}

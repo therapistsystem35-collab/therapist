@@ -22,6 +22,8 @@
             $bodyAreas = $chartPayload['bodyAreas'] ?? ['has_data' => false];
             $caseSeverity = $chartPayload['caseSeverity'] ?? ['has_data' => false];
             $busiestDays = $chartPayload['busiestDays'] ?? ['has_data' => false];
+            $canRemindersSent = ($metricAccess[\App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false) && $remindersSent !== null;
+            $remindersSentSeries = $chartPayload['remindersSent'] ?? ['has_data' => false];
             $chartsReady = $chartsLoaded === true;
         @endphp
         <header class="analytics-page__header">
@@ -127,7 +129,7 @@
                 wire:target="setPeriod, applyFilters, clearDateRange"
                 :count="4"
             />
-            <div @class(['analytics-stat-grid', 'is-locked-preview' => ! $canStatCards])>
+            <div @class(['analytics-stat-grid', 'analytics-stat-grid--five' => $canRemindersSent, 'is-locked-preview' => ! $canStatCards])>
                 <div class="analytics-card analytics-stat-card">
                     <div class="analytics-stat-icon analytics-stat-icon--calendar">
                         <x-ui.icon name="calendar-check" class="analytics-stat-icon__svg" aria-hidden="true" />
@@ -184,6 +186,35 @@
                         </p>
                     </div>
                 </div>
+                @if ($canRemindersSent)
+                    <div class="analytics-card analytics-stat-card analytics-stat-card--reminders">
+                        <div class="analytics-stat-icon analytics-stat-icon--reminders">
+                            <x-ui.icon name="bell" class="analytics-stat-icon__svg" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <p class="analytics-stat-label">
+                                Reminders sent
+                                <span class="analytics-info-tip">
+                                    <button
+                                        type="button"
+                                        class="analytics-info-tip__trigger"
+                                        aria-label="About reminders sent"
+                                        aria-describedby="analytics-reminders-sent-tip"
+                                    >
+                                        <x-ui.icon name="information-circle" class="analytics-info-tip__icon" aria-hidden="true" />
+                                    </button>
+                                    <span id="analytics-reminders-sent-tip" role="tooltip" class="analytics-info-tip__bubble">
+                                        WhatsApp reminders handed to the provider for appointments in this period. Delivery to the patient's phone is not tracked yet.
+                                    </span>
+                                </span>
+                            </p>
+                            <p class="analytics-stat-value">{{ $remindersSent['count'] ?? 0 }}</p>
+                            <p class="analytics-stat-trend {{ ($remindersSent['trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                                {{ $remindersSent['trend'] ?? '0' }}
+                            </p>
+                        </div>
+                    </div>
+                @endif
             </div>
             @unless ($canStatCards)
                 @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 120])
@@ -270,6 +301,29 @@
                 @endif
             </div>
         </div>
+
+        @if ($canRemindersSent)
+            <div class="analytics-card analytics-chart-card analytics-reminders-card">
+                <span class="analytics-eyebrow">Patient reminders</span>
+                <h2 class="analytics-chart-title">WhatsApp reminders sent</h2>
+                <p class="analytics-chart-context">Counted on the appointment date, not the day the reminder went out</p>
+                <div class="analytics-legend">
+                    <span class="analytics-legend-item">
+                        <span class="analytics-legend-swatch analytics-legend-swatch--reminders"></span> Reminders sent
+                    </span>
+                </div>
+                @if ($chartsReady && ($remindersSentSeries['has_data'] ?? false))
+                    <div
+                        class="analytics-chart-wrap analytics-chart-wrap--reminders"
+                        wire:key="chart-reminders-{{ $chartsRevision }}"
+                    >
+                        <canvas id="chart-reminders-sent" wire:ignore></canvas>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
+                @endif
+            </div>
+        @endif
 
         {{-- Section 2: Cases opened vs closed + Peak hours --}}
         <div class="analytics-two-col analytics-two-col--equal">
@@ -546,6 +600,7 @@
                 'bodyAreas' => ['has_data' => false],
                 'caseSeverity' => ['has_data' => false],
                 'busiestDays' => ['has_data' => false],
+                'remindersSent' => ['has_data' => false],
             ];
     @endphp
     <script
@@ -761,6 +816,39 @@
                                         data: bookedVsCompleted.completed || [],
                                         borderColor: '#155a7f',
                                         backgroundColor: 'rgba(45,184,154,0.08)',
+                                        fill: true,
+                                        tension: 0.4,
+                                        pointRadius: 3,
+                                        borderWidth: 2,
+                                    },
+                                ],
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: { mode: 'index', intersect: false },
+                                plugins: basePlugins,
+                                scales: { x: xAxisNoGrid, y: yAxisLight },
+                            },
+                        };
+                    },
+                },
+                {
+                    key: 'remindersSent',
+                    canvasId: 'chart-reminders-sent',
+                    build: function (payload) {
+                        var reminders = payload.remindersSent || {};
+
+                        return {
+                            type: 'line',
+                            data: {
+                                labels: reminders.labels || [],
+                                datasets: [
+                                    {
+                                        label: 'Reminders sent',
+                                        data: toNumericSeries(reminders.sent),
+                                        borderColor: '#2db89a',
+                                        backgroundColor: 'rgba(45,184,154,0.10)',
                                         fill: true,
                                         tension: 0.4,
                                         pointRadius: 3,

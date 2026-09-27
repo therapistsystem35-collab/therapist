@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Repositories;
 
+use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
@@ -301,6 +302,38 @@ class AnalyticsRepository
                 }
 
                 return $this->fillPeriodSeries($from, $to, $grouped, ['booked', 'completed']);
+            },
+        );
+    }
+
+    /**
+     * WhatsApp reminders sent (handed to the provider) for appointments dated
+     * in the period, bucketed by appointment date with the same day/month
+     * buckets as the booked-vs-completed chart.
+     *
+     * @return array{labels: list<string>, sent: list<int>}
+     */
+    public function getRemindersSent(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        return $this->rememberForPeriod(
+            'reminders-sent',
+            $therapistId,
+            $from,
+            $to,
+            function () use ($therapistId, $from, $to): array {
+                $counts = app(AuditLogRepository::class)->reminderSentCountsByAppointmentDate(
+                    $therapistId,
+                    $from,
+                    $to,
+                    $this->usesDailyPeriodBuckets($from, $to),
+                );
+
+                $grouped = [];
+                foreach ($counts as $bucketKey => $count) {
+                    $grouped[$bucketKey] = ['sent' => $count];
+                }
+
+                return $this->fillPeriodSeries($from, $to, $grouped, ['sent']);
             },
         );
     }

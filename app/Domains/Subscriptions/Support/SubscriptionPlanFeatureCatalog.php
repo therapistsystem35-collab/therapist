@@ -54,6 +54,7 @@ final class SubscriptionPlanFeatureCatalog
                 'case_severity',
                 'case_completion_rate',
                 'inactive_patients_list',
+                'reminders_sent',
             ],
         ];
     }
@@ -88,6 +89,7 @@ final class SubscriptionPlanFeatureCatalog
             ['key' => 'case_severity', 'label' => 'Case severity levels'],
             ['key' => 'case_completion_rate', 'label' => 'Case completion rate'],
             ['key' => 'inactive_patients_list', 'label' => 'Inactive-patients list'],
+            ['key' => 'reminders_sent', 'label' => 'WhatsApp reminders sent'],
         ];
     }
 
