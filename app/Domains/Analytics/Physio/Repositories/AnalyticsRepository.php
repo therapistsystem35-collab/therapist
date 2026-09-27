@@ -614,7 +614,8 @@ class AnalyticsRepository
     }
 
     /**
-     * Cached Analysis UI payload: SQL-bounded inactive rows + total flagged count.
+     * Cached Analysis UI payload: lapsed patients (capped) + total flagged count.
+     * Definition lives in {@see PatientCaseMetricsRepository::findLapsedPatientsForTherapist()}.
      *
      * @return array{patients: list<array<string, mixed>>, flagged_count: int}
      */
@@ -623,127 +624,25 @@ class AnalyticsRepository
         return Cache::remember(
             self::inactivePatientsCacheKey($therapistId),
             self::INACTIVE_PATIENTS_TTL_SECONDS,
-            function () use ($therapistId): array {
-                $cutoff = Carbon::today()->subDays(30);
+            static function () use ($therapistId): array {
+                $metrics = app(PatientCaseMetricsRepository::class);
 
                 return [
-                    'patients' => $this->fetchInactivePatients(
-                        $therapistId,
-                        $cutoff,
-                        self::UI_INACTIVE_LIST_LIMIT,
-                    ),
-                    'flagged_count' => $this->countInactivePatients($therapistId, $cutoff),
+                    'patients' => $metrics->findLapsedPatientsForTherapist($therapistId, self::UI_INACTIVE_LIST_LIMIT),
+                    'flagged_count' => $metrics->countLapsedPatientsForTherapist($therapistId),
                 ];
             },
         );
     }
 
     /**
-     * Unbounded inactive list for Excel/PDF export (never hydrates active open-case patients).
+     * Unbounded lapsed-patient list for Excel/PDF export.
      *
      * @return list<array<string, mixed>>
      */
     public function getInactivePatientsForExport(int $therapistId): array
     {
-        return $this->fetchInactivePatients(
-            $therapistId,
-            Carbon::today()->subDays(30),
-            null,
-        );
-    }
-
-    private function countInactivePatients(int $therapistId, Carbon $cutoff): int
-    {
-        return $this->inactivePatientsBaseQuery($therapistId, $cutoff)->count();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function fetchInactivePatients(int $therapistId, Carbon $cutoff, ?int $limit): array
-    {
-        $lastActivitySql = $this->inactiveLastActivitySql();
-
-        $query = $this->inactivePatientsBaseQuery($therapistId, $cutoff)
-            ->select([
-                'patients.id',
-                'patients.user_id',
-                'patients.therapist_id',
-                'patients.file_no',
-                'patients.created_at',
-            ])
-            ->with(['user:id,first_name,middle_name,last_name,phone'])
-            ->withCount([
-                'injuries as open_cases_count' => static fn ($injuryQuery) => $injuryQuery->where('status', 'active'),
-            ])
-            ->withMax([
-                'appointments as last_session_date' => static fn ($appointmentQuery) => $appointmentQuery->where(
-                    'status',
-                    AppointmentStatus::Completed->value,
-                ),
-            ], 'date')
-            ->orderByRaw("{$lastActivitySql} ASC");
-
-        if ($limit !== null) {
-            $query->limit(max(1, $limit));
-        }
-
-        $today = Carbon::today();
-
-        return $query
-            ->get()
-            ->map(function (Patient $patient) use ($today): array {
-                $lastCompleted = $patient->last_session_date !== null
-                    ? Carbon::parse((string) $patient->last_session_date)->startOfDay()
-                    : null;
-
-                $lastActivity = $lastCompleted
-                    ?? Carbon::parse((string) $patient->created_at)->startOfDay();
-
-                return [
-                    'patient_id' => (int) $patient->id,
-                    'full_name' => $patient->fullName(),
-                    'initials' => $patient->user?->initials() ?? '',
-                    'file_no' => $patient->file_no !== null ? (string) $patient->file_no : null,
-                    'phone' => $patient->phone,
-                    'last_session_date' => $lastCompleted?->format('M d, Y'),
-                    'days_inactive' => (int) $lastActivity->diffInDays($today),
-                    'open_cases_count' => (int) $patient->open_cases_count,
-                ];
-            })
-            ->values()
-            ->all();
-    }
-
-    private function inactivePatientsBaseQuery(int $therapistId, Carbon $cutoff)
-    {
-        $lastActivitySql = $this->inactiveLastActivitySql();
-
-        return Patient::query()
-            ->where('patients.therapist_id', $therapistId)
-            ->whereHas(
-                'injuries',
-                static fn ($query) => $query->where('status', 'active'),
-            )
-            ->whereRaw("{$lastActivitySql} < ?", [$cutoff->toDateString()]);
-    }
-
-    /**
-     * Last completed appointment date, else patient created_at (date).
-     */
-    private function inactiveLastActivitySql(): string
-    {
-        $completed = AppointmentStatus::Completed->value;
-
-        return "COALESCE(
-            (
-                SELECT MAX(appointment_schedules.date)
-                FROM appointment_schedules
-                WHERE appointment_schedules.patient_id = patients.id
-                  AND appointment_schedules.status = '{$completed}'
-            ),
-            patients.created_at::date
-        )";
+        return app(PatientCaseMetricsRepository::class)->findLapsedPatientsForTherapist($therapistId);
     }
 
     /**

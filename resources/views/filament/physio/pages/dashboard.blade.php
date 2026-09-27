@@ -51,8 +51,8 @@
                                     <span class="physio-dashboard__schedule-patient" title="{{ $aptDisplayName }}">
                                         {{ $aptDisplayName }}
                                     </span>
-                                    <span class="physio-dashboard__badge physio-dashboard__badge--{{ $appointment->status->value }}">
-                                        {{ $appointment->type->label() }} · {{ $appointment->status->label() }}
+                                    <span class="physio-dashboard__badge physio-dashboard__badge--{{ $appointment->displayStatusValue() }}">
+                                        {{ $appointment->type->label() }} · {{ $appointment->displayStatusLabel() }}
                                     </span>
                                 </div>
                             </div>

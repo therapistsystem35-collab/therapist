@@ -420,6 +420,7 @@
                     <ul class="pac-legend__list">
                         <li><span class="leg-dot leg-dot--scheduled" aria-hidden="true"></span> Scheduled</li>
                         <li><span class="leg-dot leg-dot--completed" aria-hidden="true"></span> Completed</li>
+                        <li><span class="leg-dot leg-dot--unconfirmed" aria-hidden="true"></span> Unconfirmed</li>
                         <li><span class="leg-dot leg-dot--missed" aria-hidden="true"></span> Missed</li>
                         <li><span class="leg-dot leg-dot--cancelled" aria-hidden="true"></span> Cancelled</li>
                     </ul>
@@ -493,7 +494,7 @@
             @foreach ($appointments as $appointment)
                 @php
                     /** @var \App\Domains\Appointments\Models\AppointmentSchedule $appointment */
-                    $statusValue = $appointment->status->value;
+                    $statusValue = $appointment->displayStatusValue();
                     $typeClass = match ($appointment->type) {
                         \App\Domains\Appointments\Enums\AppointmentType::Initial => 'initial',
                         \App\Domains\Appointments\Enums\AppointmentType::FollowUp => 'follow-up',
@@ -533,7 +534,7 @@
                                 @endif
                             </div>
                             <div class="pac-card__badges">
-                                <span class="d-status-pill {{ $statusValue }}">{{ $appointment->status->label() }}</span>
+                                <span class="d-status-pill {{ $statusValue }}">{{ $appointment->displayStatusLabel() }}</span>
                                 <span class="d-type-badge {{ $typeClass }}">{{ $appointment->type->label() }}</span>
                             </div>
                         </div>

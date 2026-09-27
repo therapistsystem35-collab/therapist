@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Analytics\Physio\Listeners\BustAnalyticsOnPatientHardDeleted;
 use App\Domains\Analytics\Physio\Observers\AppointmentScheduleAnalyticsObserver;
 use App\Domains\Analytics\Physio\Observers\InjuryAnalyticsObserver;
 use App\Domains\Analytics\Physio\Observers\PatientAnalyticsObserver;
 use App\Domains\Analytics\Physio\Observers\WorkoutSessionAnalyticsObserver;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Events\PatientHardDeleted;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AnalyticsServiceProvider extends ServiceProvider
@@ -22,5 +25,7 @@ class AnalyticsServiceProvider extends ServiceProvider
         Injury::observe(InjuryAnalyticsObserver::class);
         Patient::observe(PatientAnalyticsObserver::class);
         WorkoutSession::observe(WorkoutSessionAnalyticsObserver::class);
+
+        Event::listen(PatientHardDeleted::class, BustAnalyticsOnPatientHardDeleted::class);
     }
 }

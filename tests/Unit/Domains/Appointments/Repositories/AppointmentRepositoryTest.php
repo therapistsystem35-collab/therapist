@@ -1,7 +1,9 @@
 <?php
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
@@ -481,7 +483,7 @@ describe('updateStatus', function () {
             'notes' => 'Original notes',
         ]);
 
-        $this->repo->updateStatus($appt->id, AppointmentStatus::Completed);
+        $this->repo->updateStatus($appt->id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, (int) $t->user_id);
 
         $fresh = $appt->fresh();
         expect($fresh->status)->toBe(AppointmentStatus::Completed);
@@ -496,7 +498,7 @@ describe('updateStatus', function () {
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $this->repo->updateStatus($appt->id, AppointmentStatus::Missed);
+        $this->repo->updateStatus($appt->id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist);
 
         $raw = \Illuminate\Support\Facades\DB::table('appointment_schedules')
             ->where('id', $appt->id)
@@ -510,9 +512,27 @@ describe('updateStatus', function () {
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $result = $this->repo->updateStatus($appt->id, AppointmentStatus::Cancelled);
+        $result = $this->repo->updateStatus($appt->id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist);
 
         expect($result)->toBeNull();
+    });
+
+    it('records the status source and appends a status event', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['status' => AppointmentStatus::Scheduled->value]);
+
+        $this->repo->updateStatus($appt->id, AppointmentStatus::Completed, AppointmentStatusSource::System);
+
+        expect($appt->fresh()->status_source)->toBe(AppointmentStatusSource::System);
+
+        $event = AppointmentStatusEvent::query()->where('appointment_schedule_id', $appt->id)->sole();
+
+        expect($event->from_status)->toBe('scheduled')
+            ->and($event->to_status)->toBe('completed')
+            ->and($event->source)->toBe(AppointmentStatusSource::System)
+            ->and($event->actor_id)->toBeNull()
+            ->and($event->therapist_id)->toBe((int) $t->user_id);
     });
 });
 
@@ -527,9 +547,24 @@ describe('delete', function () {
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p);
 
-        $this->repo->delete($appt->id);
+        $this->repo->delete($appt->id, AppointmentStatusSource::Therapist, (int) $t->user_id);
 
         expect(AppointmentSchedule::query()->find($appt->id))->toBeNull();
+    });
+
+    it('keeps a deleted event after the row is gone', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['status' => AppointmentStatus::Missed->value]);
+
+        $this->repo->delete($appt->id, AppointmentStatusSource::Therapist, (int) $t->user_id);
+
+        $event = AppointmentStatusEvent::query()->where('appointment_schedule_id', $appt->id)->sole();
+
+        expect($event->from_status)->toBe('missed')
+            ->and($event->to_status)->toBe(AppointmentStatusEvent::DELETED)
+            ->and($event->actor_id)->toBe((int) $t->user_id)
+            ->and($event->therapist_id)->toBe((int) $t->user_id);
     });
 });
 

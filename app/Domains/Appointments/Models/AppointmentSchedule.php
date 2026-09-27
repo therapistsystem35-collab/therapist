@@ -6,6 +6,7 @@ namespace App\Domains\Appointments\Models;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Injuries\Models\Injury;
@@ -44,6 +45,7 @@ class AppointmentSchedule extends Model
         'location_type',
         'therapist_location_id',
         'status',
+        'status_source',
         'notes',
         'workout_session_id',
     ];
@@ -54,12 +56,39 @@ class AppointmentSchedule extends Model
     {
         return [
             'status' => AppointmentStatus::class,
+            'status_source' => AppointmentStatusSource::class,
             'type' => AppointmentType::class,
             'location_type' => AppointmentLocationType::class,
             'date' => 'date',
             'duration' => 'integer',
             'reminder_sent_at' => 'datetime',
         ];
+    }
+
+    // ─── Status display ───────────────────────────────────────────────────────
+
+    /**
+     * Completed by the system (auto-close at end time or past-date
+     * re-derivation), not confirmed by the therapist.
+     */
+    public function isUnconfirmed(): bool
+    {
+        return $this->status === AppointmentStatus::Completed
+            && $this->status_source === AppointmentStatusSource::System;
+    }
+
+    /**
+     * Status key for therapist-facing styling. Logic must keep using
+     * {@see $status}; this only differs for unconfirmed appointments.
+     */
+    public function displayStatusValue(): string
+    {
+        return $this->isUnconfirmed() ? 'unconfirmed' : $this->status->value;
+    }
+
+    public function displayStatusLabel(): string
+    {
+        return $this->isUnconfirmed() ? 'Unconfirmed' : $this->status->label();
     }
 
     // ─── Relationships ────────────────────────────────────────────────────────
