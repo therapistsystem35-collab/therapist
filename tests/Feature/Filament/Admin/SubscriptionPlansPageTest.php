@@ -84,7 +84,7 @@ it('persists feature access when creating a subscription plan', function (): voi
         'analytics_exports_enabled' => true,
         'analytics_metrics' => [
             'stat_cards',
-            'session_status_breakdown',
+            'no_show_by_slot',
             'case_body_areas',
         ],
     ];
@@ -100,7 +100,13 @@ it('persists feature access when creating a subscription plan', function (): voi
 
     $plan = SubscriptionPlan::query()->where('name', 'Pro With Features')->firstOrFail();
 
-    expect($plan->features)->toEqual(SubscriptionPlanFeatureCatalog::normalizeForForm($features));
+    // Asserting against normalizeForForm() alone passes even when every key is
+    // filtered out, so the selected keys are named explicitly here.
+    expect($plan->features)->toEqual(SubscriptionPlanFeatureCatalog::normalizeForForm($features))
+        ->and($plan->features['analytics_metrics'])
+        ->toEqualCanonicalizing(['stat_cards', 'no_show_by_slot', 'case_body_areas'])
+        ->and($plan->hasAnalyticsMetric('no_show_by_slot'))->toBeTrue()
+        ->and($plan->hasAnalyticsMetric('session_peak_hours'))->toBeFalse();
 });
 
 it('rejects a duplicate plan name on create', function () {
@@ -407,9 +413,8 @@ it('persists feature changes submitted from the edit plan client payload', funct
         'analytics_exports_enabled' => false,
         'analytics_metrics' => [
             'stat_cards',
-            'session_status_breakdown',
             'case_body_areas',
-            'case_severity',
+            'booking_lead_time',
             'session_peak_hours',
         ],
     ];
@@ -423,7 +428,36 @@ it('persists feature changes submitted from the edit plan client payload', funct
         ->assertHasNoErrors()
         ->assertDispatched('close-edit-subscription-plan-modal');
 
-    expect($plan->fresh()->features)->toEqual(SubscriptionPlanFeatureCatalog::normalizeForForm($updatedFeatures));
+    expect($plan->fresh()->features)->toEqual(SubscriptionPlanFeatureCatalog::normalizeForForm($updatedFeatures))
+        ->and($plan->fresh()->features['analytics_metrics'])->toEqualCanonicalizing([
+            'stat_cards',
+            'case_body_areas',
+            'booking_lead_time',
+            'session_peak_hours',
+        ]);
+});
+
+it('drops analytics metric keys that are not in the catalogue', function (): void {
+    actingAsAdmin();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
+    ]);
+    $basePayload = SubscriptionPlanFormMapper::planToEditFormData($plan);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->call(
+            'submitEditPlanFromClient',
+            (int) $plan->id,
+            array_merge($basePayload, ['features' => [
+                'automation_enabled' => false,
+                'analytics_exports_enabled' => false,
+                'analytics_metrics' => ['stat_cards', 'not_a_real_metric'],
+            ]]),
+        )
+        ->assertHasNoErrors();
+
+    expect($plan->fresh()->features['analytics_metrics'])->toBe(['stat_cards']);
 });
 
 it('lets an admin update add-on catalog pricing from the subscription plans page', function (): void {

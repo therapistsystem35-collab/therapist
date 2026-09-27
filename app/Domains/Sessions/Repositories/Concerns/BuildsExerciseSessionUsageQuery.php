@@ -12,17 +12,66 @@ use Illuminate\Database\Eloquent\Builder;
 trait BuildsExerciseSessionUsageQuery
 {
     /**
+     * The prescription grain: one row per exercise prescribed in a workout
+     * session, joined to the session and the case it belongs to. Every caller
+     * that counts or lists prescriptions starts here, so the join shape (and
+     * therefore what "prescribed" means) is defined once.
+     *
+     * @return Builder<SessionExercise>
+     */
+    private function exerciseSessionUsageCoreQuery(): Builder
+    {
+        return SessionExercise::query()
+            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
+            ->join('injuries', 'injuries.id', '=', 'workout_sessions.injury_id');
+    }
+
+    /**
      * @return Builder<SessionExercise>
      */
     private function baseExerciseSessionUsageQuery(int $exerciseId): Builder
     {
-        return SessionExercise::query()
+        return $this->exerciseSessionUsageCoreQuery()
             ->select('session_exercise.*')
-            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercise.session_id')
-            ->join('injuries', 'injuries.id', '=', 'workout_sessions.injury_id')
             ->leftJoin('users as session_therapists', 'session_therapists.id', '=', 'workout_sessions.therapist_id')
             ->leftJoin('users as session_patients', 'session_patients.id', '=', 'injuries.user_id')
             ->where('session_exercise.exercise_id', $exerciseId);
+    }
+
+    /**
+     * Most-prescribed exercises for one therapist's own caseload, over
+     * sessions dated in [$from, $to].
+     *
+     * Scoped by injuries.therapist_id (case ownership), matching the
+     * injuryTherapistUserId filter in {@see applyExerciseSessionUsageFilters()};
+     * a session another therapist logged on this therapist's case still counts,
+     * and a session this therapist logged on someone else's case does not.
+     *
+     * @return list<array{exercise_id: int, times_prescribed: int, patients: int}>
+     */
+    private function topExerciseUsageForTherapist(
+        int $therapistUserId,
+        Carbon $from,
+        Carbon $to,
+        int $limit,
+    ): array {
+        return $this->exerciseSessionUsageCoreQuery()
+            ->where('injuries.therapist_id', $therapistUserId)
+            ->whereBetween('workout_sessions.session_date', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('session_exercise.exercise_id')
+            ->selectRaw('session_exercise.exercise_id AS exercise_id')
+            ->selectRaw('COUNT(*) AS times_prescribed')
+            ->selectRaw('COUNT(DISTINCT injuries.user_id) AS patients')
+            ->orderByDesc('times_prescribed')
+            ->orderBy('session_exercise.exercise_id')
+            ->limit($limit)
+            ->get()
+            ->map(static fn ($row): array => [
+                'exercise_id' => (int) $row->exercise_id,
+                'times_prescribed' => (int) $row->times_prescribed,
+                'patients' => (int) $row->patients,
+            ])
+            ->all();
     }
 
     /**

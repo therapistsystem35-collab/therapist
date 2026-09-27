@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Core\Export\SimpleXlsxWriter;
-use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
-use App\Domains\Analytics\Physio\Exports\Sheets\InactivePatientsSheet;
+use App\Domains\Analytics\Physio\Exports\Sheets\NoShowBySlotSheet;
+use App\Domains\Analytics\Physio\Exports\Sheets\RemindersSentSheet;
+use App\Domains\Analytics\Physio\Exports\Sheets\UnbookedPatientsSheet;
+use App\Domains\Analytics\Physio\Exports\UnbookedPatientsExport;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -36,7 +38,7 @@ function formulaInjectionMakePatient(
     ]);
 }
 
-it('neutralizes formula injection payloads in inactive patient exports', function (): void {
+it('neutralizes formula injection payloads in the mid-treatment patients export', function (): void {
     Carbon::setTestNow('2026-06-16');
 
     $therapist = formulaInjectionMakeTherapist();
@@ -49,7 +51,7 @@ it('neutralizes formula injection payloads in inactive patient exports', functio
         'injury_date' => Carbon::today()->subDays(60)->toDateString(),
     ]);
 
-    $export = new InactivePatientsExport($therapist->user_id);
+    $export = new UnbookedPatientsExport($therapist->user_id);
     $row = $export->collection()->first();
 
     expect($row)->not->toBeNull()
@@ -60,8 +62,8 @@ it('neutralizes formula injection payloads in inactive patient exports', functio
     Carbon::setTestNow();
 });
 
-it('neutralizes formula injection payloads in analytics inactive patient sheet rows', function (): void {
-    $sheet = new InactivePatientsSheet([
+it('neutralizes formula injection payloads in the analytics mid-treatment sheet rows', function (): void {
+    $sheet = new UnbookedPatientsSheet([
         'patients' => [[
             'full_name' => '=HYPERLINK("http://evil.example","click")',
             'file_no' => '-001',
@@ -76,6 +78,51 @@ it('neutralizes formula injection payloads in analytics inactive patient sheet r
     expect($row[0])->toBe("'=HYPERLINK(\"http://evil.example\",\"click\")")
         ->and($row[1])->toBe("'-001")
         ->and($row[3])->toBe(30);
+});
+
+/*
+ * The reminders sheet writes a signed trend ("+3"), which Excel reads as a
+ * formula unless it is escaped. Same for the no-show grid, whose cells are
+ * app-generated but flow through the same writer.
+ */
+it('neutralizes a leading-plus trend value in the reminders sheet', function (): void {
+    $sheet = new RemindersSentSheet(
+        ['count' => 12, 'trend' => '+3', 'trend_up' => true],
+        ['labels' => ['Jun 01'], 'sent' => [12]],
+    );
+
+    $rows = $sheet->array();
+    $trendRow = collect($rows)->firstWhere(0, 'Change vs previous period');
+
+    expect($trendRow[1])->toBe("'+3")
+        // The integer count is untouched: only strings are escaped.
+        ->and(collect($rows)->firstWhere(0, 'Reminders sent in period')[1])->toBe(12);
+});
+
+it('escapes a formula payload that reaches a no-show heatmap label', function (): void {
+    $sheet = new NoShowBySlotSheet([
+        'has_data' => true,
+        'min_sample' => 10,
+        'rated' => 12,
+        'missed' => 3,
+        'attended' => 9,
+        'unconfirmed' => 0,
+        'overall_rate' => 25,
+        'hours' => [['hour' => 9, 'label' => '=cmd|calc!A1']],
+        'rows' => [[
+            'day' => '=HYPERLINK("http://evil")',
+            'cells' => [['rate' => 25, 'missed' => 3, 'attended' => 9, 'rated' => 12, 'sparse' => false, 'level' => 2]],
+            'rate' => 25,
+            'rated' => 12,
+            'sparse' => false,
+        ]],
+    ]);
+
+    $flat = collect($sheet->array())->flatten()->all();
+
+    expect($flat)->toContain("'=cmd|calc!A1")
+        ->and($flat)->toContain("'=HYPERLINK(\"http://evil\")")
+        ->and($flat)->not->toContain('=cmd|calc!A1');
 });
 
 it('keeps legitimate business names readable in spreadsheet exports', function (): void {

@@ -12,7 +12,7 @@ use App\Filament\Physio\Support\AppointmentDetailPayload;
 
 uses(Tests\TestCase::class);
 
-it('includes the captured-zone abbreviation on the detail time label', function (): void {
+it('keeps appointment time labels free of timezone abbreviations', function (): void {
     $therapist = TherapistProfile::factory()->create();
     $patientUser = User::factory()->patient()->create([
         'first_name' => 'Ahmad',
@@ -55,13 +55,13 @@ it('includes the captured-zone abbreviation on the detail time label', function 
         currentPracticeTimezone: 'Asia/Beirut',
     );
 
-    expect($beirutPayload['timeLabel'])->toBe('9:00 AM EEST')
+    expect($beirutPayload['timeLabel'])->toBe('9:00 AM')
         ->and($beirutPayload['timezoneAbbreviation'])->toBe('EEST')
         ->and($beirutPayload['timezoneLabel'])->toBe('Beirut Time (EEST)')
         ->and($beirutPayload['timezoneIana'])->toBe('Asia/Beirut')
         ->and($beirutPayload['timezoneFriendlyName'])->toBe('Beirut Time')
         ->and($beirutPayload['timezoneMismatchNote'])->toBeNull()
-        ->and($torontoPayload['timeLabel'])->toBe('9:00 AM EST')
+        ->and($torontoPayload['timeLabel'])->toBe('9:00 AM')
         ->and($torontoPayload['timezoneAbbreviation'])->toBe('EST')
         ->and($torontoPayload['timezoneFriendlyName'])->toBe('Eastern Time')
         ->and($torontoPayload['timezoneMismatchNote'])->toBe(

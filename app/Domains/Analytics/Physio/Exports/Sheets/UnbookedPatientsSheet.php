@@ -6,28 +6,28 @@ namespace App\Domains\Analytics\Physio\Exports\Sheets;
 
 use App\Domains\Analytics\Physio\Exports\Concerns\AbstractAnalyticsSheet;
 
-final class CaseSeveritySheet extends AbstractAnalyticsSheet
+final class UnbookedPatientsSheet extends AbstractAnalyticsSheet
 {
     /**
-     * @param  array<string, mixed>  $caseSeverity
+     * @param  array<string, mixed>  $unbookedPatients
      */
     public function __construct(
-        private readonly array $caseSeverity,
+        private readonly array $unbookedPatients,
     ) {}
 
     protected function sectionTitle(): string
     {
-        return 'Case Severity';
+        return 'Mid-treatment, Nothing Booked';
     }
 
     public function title(): string
     {
-        return 'Case Severity';
+        return 'Nothing Booked';
     }
 
     protected function columnCount(): int
     {
-        return 3;
+        return 5;
     }
 
     /**
@@ -35,7 +35,7 @@ final class CaseSeveritySheet extends AbstractAnalyticsSheet
      */
     public function headings(): array
     {
-        return ['Severity', 'Count', 'Percentage'];
+        return ['Patient', 'File No', 'Last Activity', 'Days Since', 'Open Cases'];
     }
 
     /**
@@ -45,15 +45,17 @@ final class CaseSeveritySheet extends AbstractAnalyticsSheet
     {
         $rows = [];
 
-        foreach ($this->caseSeverity['legend'] ?? [] as $i => $item) {
+        foreach ($this->unbookedPatients['patients'] ?? [] as $patient) {
             $rows[] = [
-                $item['label'] ?? '',
-                $this->caseSeverity['counts'][$i] ?? 0,
-                ($item['pct'] ?? 0).'%',
+                $patient['full_name'] ?? '',
+                $patient['file_no'] ?? '',
+                $patient['last_session_date'] ?? '',
+                $patient['days_inactive'] ?? 0,
+                $patient['open_cases_count'] ?? 0,
             ];
         }
 
-        return $rows;
+        return $this->sanitizeExportRows($rows, [0, 1]);
     }
 
     /**
@@ -61,6 +63,6 @@ final class CaseSeveritySheet extends AbstractAnalyticsSheet
      */
     protected function numericColumns(): array
     {
-        return ['B'];
+        return ['D', 'E'];
     }
 }

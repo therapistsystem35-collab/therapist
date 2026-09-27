@@ -65,8 +65,8 @@
                         <td>{{ $appt->injury?->title ?? '—' }}</td>
                         <td>{{ $appt->type->label() }}</td>
                         <td>
-                            <span class="status-badge status-{{ $appt->status->value }}">
-                                {{ $appt->status->label() }}
+                            <span class="status-badge status-{{ $appt->displayStatusValue() }}">
+                                {{ $appt->displayStatusLabel() }}
                             </span>
                         </td>
                         <td style="color:#6b7280;">

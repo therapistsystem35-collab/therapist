@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Physio\Exports\InactivePatientsExport;
+use App\Domains\Analytics\Physio\Exports\UnbookedPatientsExport;
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -17,7 +17,7 @@ use Livewire\Livewire;
 /**
  * @return array{TherapistProfile, User}
  */
-function analysisInactiveMakeTherapist(): array
+function analysisUnbookedMakeTherapist(): array
 {
     $user = User::factory()->therapist()->create();
     $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -26,7 +26,7 @@ function analysisInactiveMakeTherapist(): array
     return [$therapist, $user];
 }
 
-function analysisInactiveMakePatient(TherapistProfile $therapist, array $overrides = []): Patient
+function analysisUnbookedMakePatient(TherapistProfile $therapist, array $overrides = []): Patient
 {
     $patientUser = User::factory()->create();
 
@@ -37,7 +37,7 @@ function analysisInactiveMakePatient(TherapistProfile $therapist, array $overrid
     ], $overrides));
 }
 
-function analysisInactiveMakeAppointment(
+function analysisUnbookedMakeAppointment(
     TherapistProfile $therapist,
     Patient $patient,
     array $overrides = [],
@@ -53,7 +53,7 @@ function analysisInactiveMakeAppointment(
     ], $overrides));
 }
 
-function analysisInactiveMakeActiveInjury(
+function analysisUnbookedMakeActiveInjury(
     TherapistProfile $therapist,
     Patient $patient,
     array $overrides = [],
@@ -66,19 +66,19 @@ function analysisInactiveMakeActiveInjury(
     ], $overrides));
 }
 
-function analysisInactiveSeedPatient(
+function analysisUnbookedSeedPatient(
     TherapistProfile $therapist,
     int $daysSinceActivity,
     bool $withCompletedSession = false,
 ): Patient {
-    $patient = analysisInactiveMakePatient($therapist, [
+    $patient = analysisUnbookedMakePatient($therapist, [
         'created_at' => Carbon::today()->subDays($daysSinceActivity),
     ]);
 
-    analysisInactiveMakeActiveInjury($therapist, $patient);
+    analysisUnbookedMakeActiveInjury($therapist, $patient);
 
     if ($withCompletedSession) {
-        analysisInactiveMakeAppointment($therapist, $patient, [
+        analysisUnbookedMakeAppointment($therapist, $patient, [
             'date' => Carbon::today()->subDays($daysSinceActivity)->toDateString(),
             'status' => AppointmentStatus::Completed->value,
         ]);
@@ -87,82 +87,91 @@ function analysisInactiveSeedPatient(
     return $patient;
 }
 
-it('caps the Analysis inactive table while preserving the flagged count', function (): void {
+it('caps the Analysis mid-treatment table while preserving the flagged count', function (): void {
     Carbon::setTestNow('2026-06-16');
 
-    [$therapist, $user] = analysisInactiveMakeTherapist();
-    $limit = AnalyticsRepository::UI_INACTIVE_LIST_LIMIT;
+    [$therapist, $user] = analysisUnbookedMakeTherapist();
+    $limit = AnalyticsRepository::UI_PATIENT_LIST_LIMIT;
 
     for ($i = 0; $i < $limit + 3; $i++) {
-        analysisInactiveSeedPatient($therapist, 45);
+        analysisUnbookedSeedPatient($therapist, 45);
     }
 
     $this->actingAs($user);
 
-    $inactive = Livewire::test(Analysis::class)
+    $unbooked = Livewire::test(Analysis::class)
         ->assertSuccessful()
-        ->get('inactivePatients');
+        ->get('unbookedPatients');
 
-    expect($inactive['flagged_count'])->toBe($limit + 3)
-        ->and($inactive['patients'])->toHaveCount($limit)
-        ->and($inactive['truncated'])->toBeTrue();
+    expect($unbooked['flagged_count'])->toBe($limit + 3)
+        ->and($unbooked['patients'])->toHaveCount($limit)
+        ->and($unbooked['truncated'])->toBeTrue();
 
     Carbon::setTestNow();
 });
 
-it('exports inactive patients with the expected headings and full row count', function (): void {
+it('exports mid-treatment patients with the expected headings and full row count', function (): void {
     Carbon::setTestNow('2026-06-16');
 
-    [$therapist, $user] = analysisInactiveMakeTherapist();
+    [$therapist, $user] = analysisUnbookedMakeTherapist();
 
     for ($i = 0; $i < 12; $i++) {
-        analysisInactiveSeedPatient($therapist, 45);
+        analysisUnbookedSeedPatient($therapist, 45);
     }
 
     $this->actingAs($user);
 
-    $export = new InactivePatientsExport($therapist->user_id);
+    $export = new UnbookedPatientsExport($therapist->user_id);
 
     expect($export->headings())->toBe([
         'Patient Name',
         'File No',
         'Phone',
-        'Last Session',
-        'Days Inactive',
+        'Last Activity',
+        'Days Since',
         'Open Cases',
     ])->and($export->collection())->toHaveCount(12);
 
-    Livewire::test(Analysis::class)
-        ->call('exportInactivePatients')
-        ->assertHasNoErrors();
+    expect(method_exists(Analysis::class, 'exportUnbookedPatients'))->toBeFalse();
 
     Carbon::setTestNow();
 });
 
-it('exports inactive patients from live data independent of the widget cache', function (): void {
+it('has no remaining app or view references to the removed unbooked export Livewire method', function (): void {
+    $paths = [
+        app_path('Filament/Physio/Pages/Analysis.php'),
+        resource_path('views/filament/physio/pages/analysis.blade.php'),
+    ];
+
+    foreach ($paths as $path) {
+        expect(file_get_contents($path))->not->toContain('exportUnbookedPatients');
+    }
+});
+
+it('exports mid-treatment patients from live data independent of the widget cache', function (): void {
     Carbon::setTestNow('2026-06-16');
 
-    [$therapist, $user] = analysisInactiveMakeTherapist();
-    analysisInactiveSeedPatient($therapist, 45);
+    [$therapist, $user] = analysisUnbookedMakeTherapist();
+    analysisUnbookedSeedPatient($therapist, 45);
 
     // Poison the UI cache. Appointment/session observers bust this key on real
     // writes; here we prove export never reads the cached UI payload.
     \Illuminate\Support\Facades\Cache::put(
-        AnalyticsRepository::inactivePatientsCacheKey($therapist->user_id),
+        AnalyticsRepository::unbookedPatientsCacheKey($therapist->user_id),
         ['patients' => [], 'flagged_count' => 99],
         3600,
     );
 
     $this->actingAs($user);
 
-    $cachedInactive = Livewire::test(Analysis::class)
+    $cachedUnbooked = Livewire::test(Analysis::class)
         ->assertSuccessful()
-        ->get('inactivePatients');
+        ->get('unbookedPatients');
 
-    expect($cachedInactive['flagged_count'])->toBe(99)
-        ->and($cachedInactive['patients'])->toHaveCount(0);
+    expect($cachedUnbooked['flagged_count'])->toBe(99)
+        ->and($cachedUnbooked['patients'])->toHaveCount(0);
 
-    $export = new InactivePatientsExport($therapist->user_id);
+    $export = new UnbookedPatientsExport($therapist->user_id);
 
     expect($export->collection())->toHaveCount(1);
 

@@ -33,7 +33,9 @@ it('renders the redesigned case completion rate card with rate-first layout and 
         ->and($html)->toContain('analytics-case-completion-rate-value')
         ->and($html)->toContain('Completion rate')
         ->and($html)->toContain('cases closed')
-        ->and($html)->toContain('currently active')
+        // Item 3: the "N currently active" line was cut — it was not scoped to
+        // the period and answered a different question from the rate.
+        ->and($html)->not->toContain('currently active')
         ->and($html)->toContain('analytics-case-completion-trend-chip')
         ->and($html)->toContain('vs last')
         ->and($html)->not->toContain('analytics-case-completion-divider');

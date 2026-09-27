@@ -8,7 +8,17 @@ enum PhysioExportType: string
 {
     case AnalyticsPdf = 'analytics_pdf';
     case AnalyticsXlsx = 'analytics_xlsx';
-    case InactivePatientsXlsx = 'inactive_patients_xlsx';
+    /**
+     * The "mid-treatment, nothing booked" list. The stored value keeps its
+     * original spelling so export rows queued before the panel was renamed
+     * still resolve.
+     *
+     * Rename to `unbooked_patients_xlsx` after 2026-12-01. A ready export
+     * expires 48h after generation (SharedExportLifecycle::markReady), so by
+     * then no in-flight row can still carry the old value; the rename still
+     * needs a data migration for historical physio_export_requests rows.
+     */
+    case UnbookedPatientsXlsx = 'inactive_patients_xlsx';
     case PatientRecordPdf = 'patient_record_pdf';
     case CaseReportPdf = 'case_report_pdf';
     case IncomeStatementPdf = 'income_statement_pdf';
@@ -21,7 +31,7 @@ enum PhysioExportType: string
         return match ($this) {
             self::AnalyticsPdf => 'Analytics PDF',
             self::AnalyticsXlsx => 'Analytics Excel',
-            self::InactivePatientsXlsx => 'Inactive patients Excel',
+            self::UnbookedPatientsXlsx => 'Mid-treatment patients Excel',
             self::PatientRecordPdf => 'Patient record PDF',
             self::CaseReportPdf => 'Case report PDF',
             self::IncomeStatementPdf => 'Income statement PDF',
@@ -42,7 +52,7 @@ enum PhysioExportType: string
             self::AppointmentsWeekPdf,
             self::AppointmentsMonthPdf => 'pdf',
             self::AnalyticsXlsx,
-            self::InactivePatientsXlsx => 'xlsx',
+            self::UnbookedPatientsXlsx => 'xlsx',
         };
     }
 

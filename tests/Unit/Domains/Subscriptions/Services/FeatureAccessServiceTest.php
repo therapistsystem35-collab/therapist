@@ -12,17 +12,15 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 
-const FEATURE_ACCESS_ALL_METRIC_KEYS = [
-    'stat_cards',
-    'session_status_breakdown',
-    'session_peak_hours',
-    'session_busiest_days',
-    'case_opened_closed',
-    'case_body_areas',
-    'case_severity',
-    'case_completion_rate',
-    'inactive_patients_list',
-];
+/**
+ * Read from the catalogue, not restated — see SubscriptionPlanFeaturesTest.
+ *
+ * @return list<string>
+ */
+function featureAccessAllMetricKeys(): array
+{
+    return SubscriptionPlanFeatureCatalog::analyticsMetricKeys();
+}
 
 function therapistWithPlanSubscription(SubscriptionPlan $plan): User
 {
@@ -57,7 +55,7 @@ it('denies all feature checks when the therapist has no resolvable catalog plan'
     expect($service->hasAutomation((int) $therapist->id))->toBeFalse()
         ->and($service->analyticsExportsEnabled((int) $therapist->id))->toBeFalse();
 
-    foreach (FEATURE_ACCESS_ALL_METRIC_KEYS as $key) {
+    foreach (featureAccessAllMetricKeys() as $key) {
         expect($service->hasAnalyticsMetric((int) $therapist->id, $key))->toBeFalse();
     }
 });
@@ -89,14 +87,14 @@ it('reflects Starter catalog flags for a therapist on the Starter plan', functio
     expect($service->hasAutomation($therapistUserId))->toBeFalse()
         ->and($service->analyticsExportsEnabled($therapistUserId))->toBeFalse()
         ->and($service->hasAnalyticsMetric($therapistUserId, 'stat_cards'))->toBeTrue()
-        ->and($service->hasAnalyticsMetric($therapistUserId, 'session_status_breakdown'))->toBeTrue()
-        ->and($service->hasAnalyticsMetric($therapistUserId, 'case_body_areas'))->toBeTrue()
-        ->and($service->hasAnalyticsMetric($therapistUserId, 'case_severity'))->toBeTrue()
         ->and($service->hasAnalyticsMetric($therapistUserId, 'case_completion_rate'))->toBeTrue()
+        ->and($service->documentExportsEnabled($therapistUserId))->toBeTrue()
+        ->and($service->hasAnalyticsMetric($therapistUserId, 'session_busiest_days'))->toBeTrue()
+        ->and($service->hasAnalyticsMetric($therapistUserId, 'unbooked_patients_list'))->toBeTrue()
         ->and($service->hasAnalyticsMetric($therapistUserId, 'session_peak_hours'))->toBeFalse()
-        ->and($service->hasAnalyticsMetric($therapistUserId, 'session_busiest_days'))->toBeFalse()
         ->and($service->hasAnalyticsMetric($therapistUserId, 'case_opened_closed'))->toBeFalse()
-        ->and($service->hasAnalyticsMetric($therapistUserId, 'inactive_patients_list'))->toBeFalse();
+        ->and($service->hasAnalyticsMetric($therapistUserId, 'exercise_library_usage'))->toBeFalse()
+        ->and($service->hasAnalyticsMetric($therapistUserId, 'case_body_areas'))->toBeFalse();
 });
 
 it('resolves the catalog plan once per therapist per service instance', function (): void {
@@ -125,7 +123,7 @@ it('resolves the catalog plan once per therapist per service instance', function
 
     $service = new FeatureAccessService($repository);
 
-    foreach (FEATURE_ACCESS_ALL_METRIC_KEYS as $key) {
+    foreach (featureAccessAllMetricKeys() as $key) {
         expect($service->hasAnalyticsMetric($therapistUserId, $key))->toBeTrue();
     }
 
@@ -143,7 +141,7 @@ it('reflects Basic catalog flags and all nine analytics metrics', function (): v
     expect($service->hasAutomation($therapistUserId))->toBeTrue()
         ->and($service->analyticsExportsEnabled($therapistUserId))->toBeTrue();
 
-    foreach (FEATURE_ACCESS_ALL_METRIC_KEYS as $key) {
+    foreach (featureAccessAllMetricKeys() as $key) {
         expect($service->hasAnalyticsMetric($therapistUserId, $key))->toBeTrue();
     }
 });

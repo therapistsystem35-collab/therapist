@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
+use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Appointments\DTO\TherapistAppointmentStatsData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
@@ -46,7 +47,7 @@ final class GetTherapistAppointmentStatsAction
     public function remainingWeekCount(int $therapistId): int
     {
         $today = Carbon::now()->format('Y-m-d');
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+        $weekEnd = ResolvesPeriodDateRange::currentWeek()[1]->format('Y-m-d');
 
         return (int) Cache::remember(
             self::remainingWeekKey($therapistId),
@@ -62,8 +63,10 @@ final class GetTherapistAppointmentStatsAction
 
     public function missedWeekCount(int $therapistId): int
     {
-        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+        [$weekStart, $weekEnd] = array_map(
+            static fn (Carbon $day): string => $day->format('Y-m-d'),
+            ResolvesPeriodDateRange::currentWeek(),
+        );
 
         return (int) Cache::remember(
             self::missedWeekKey($therapistId),
@@ -100,7 +103,8 @@ final class GetTherapistAppointmentStatsAction
         Cache::forget(self::todayCountKey($therapistId));
         Cache::forget(self::remainingWeekKey($therapistId));
         Cache::forget(self::missedWeekKey($therapistId));
-        Cache::forget(AppointmentRepository::thisWeekCountKey($therapistId));
+        // Retired "sessions this week" tile key — kept until old entries expire.
+        Cache::forget("therapist:{$therapistId}:appt_this_week_count");
 
         // Legacy keys from the previous "this-week" tile design.
         Cache::forget("therapist:{$therapistId}:appt_week_sessions");

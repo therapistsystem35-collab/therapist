@@ -23,7 +23,7 @@ class TherapistProfileFactory extends Factory
     {
         return [
             'user_id' => User::factory()->therapist()->state(fn (): array => [
-                'phone' => fake()->unique()->numerify('+96171######'),
+                'phone' => fake()->unique()->numerify('+9617#######'),
                 'date_of_birth' => now()->subYears(30)->toDateString(),
             ]),
             'type' => fake()->randomElement(array_map(
@@ -76,7 +76,7 @@ class TherapistProfileFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'user_id' => User::factory()->therapist()->state(fn (): array => [
                 'is_active' => false,
-                'phone' => fake()->unique()->numerify('+96171######'),
+                'phone' => fake()->unique()->numerify('+9617#######'),
                 'date_of_birth' => now()->subYears(30)->toDateString(),
             ]),
         ]);

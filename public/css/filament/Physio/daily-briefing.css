@@ -468,3 +468,13 @@ html[data-theme='dark'] .fi-panel-physio .physio-daily-briefing__close:hover {
     background: rgba(148, 163, 184, 0.12);
     color: var(--briefing-text);
 }
+
+.physio-daily-briefing__list-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.physio-daily-briefing__list-link:hover,
+.physio-daily-briefing__list-link:focus-visible {
+    text-decoration: underline;
+}

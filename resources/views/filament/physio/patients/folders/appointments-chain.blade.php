@@ -493,7 +493,7 @@
             @foreach ($appointments as $appointment)
                 @php
                     /** @var \App\Domains\Appointments\Models\AppointmentSchedule $appointment */
-                    $statusValue = $appointment->status->value;
+                    $statusValue = $appointment->displayStatusValue();
                     $typeClass = match ($appointment->type) {
                         \App\Domains\Appointments\Enums\AppointmentType::Initial => 'initial',
                         \App\Domains\Appointments\Enums\AppointmentType::FollowUp => 'follow-up',
@@ -533,7 +533,7 @@
                                 @endif
                             </div>
                             <div class="pac-card__badges">
-                                <span class="d-status-pill {{ $statusValue }}">{{ $appointment->status->label() }}</span>
+                                <span class="d-status-pill {{ $statusValue }}">{{ $appointment->displayStatusLabel() }}</span>
                                 <span class="d-type-badge {{ $typeClass }}">{{ $appointment->type->label() }}</span>
                             </div>
                         </div>

@@ -10,5 +10,7 @@ final readonly class DailyBriefingFollowUpRow
         public string $patientName,
         public string $caseTitle,
         public ?int $daysSinceLastSession,
+        public int $patientId = 0,
+        public int $caseId = 0,
     ) {}
 }

@@ -3,6 +3,7 @@
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
@@ -38,9 +39,8 @@ describe('AppointmentRepository', function () {
             'update',
             'updateStatus',
             'delete',
-            'countForWeek',
+            'countHeldInRange',
             'countByStatusForWeek',
-            'countUniquePatientsForWeek',
             'countForDate',
             'countForRange',
         ];
@@ -102,18 +102,13 @@ describe('AppointmentRepository', function () {
         expect((string) $m->getReturnType())->toBe('void');
     });
 
-    it('countForWeek returns int', function () {
-        $m = new ReflectionMethod(AppointmentRepository::class, 'countForWeek');
+    it('countHeldInRange returns int', function () {
+        $m = new ReflectionMethod(AppointmentRepository::class, 'countHeldInRange');
         expect((string) $m->getReturnType())->toBe('int');
     });
 
     it('countByStatusForWeek returns int', function () {
         $m = new ReflectionMethod(AppointmentRepository::class, 'countByStatusForWeek');
-        expect((string) $m->getReturnType())->toBe('int');
-    });
-
-    it('countUniquePatientsForWeek returns int', function () {
-        $m = new ReflectionMethod(AppointmentRepository::class, 'countUniquePatientsForWeek');
         expect((string) $m->getReturnType())->toBe('int');
     });
 
@@ -146,8 +141,9 @@ describe('AppointmentRepository', function () {
         $m = new ReflectionMethod(AppointmentRepository::class, 'updateStatus');
         $params = $m->getParameters();
 
-        expect($params)->toHaveCount(2);
+        expect($params)->toHaveCount(4);
         expect((string) $params[1]->getType())->toBe(AppointmentStatus::class);
+        expect((string) $params[2]->getType())->toBe(AppointmentStatusSource::class);
     });
 
     it('countByStatusForWeek accepts AppointmentStatus enum', function () {

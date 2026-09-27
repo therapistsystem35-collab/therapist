@@ -47,8 +47,18 @@ function analysisFeatureGatingMetricCacheKey(User $user, string $metric): string
     );
 }
 
-it('locks four starter-plan analytics widgets and keeps five allowed widgets unlocked', function (): void {
+it('locks the chart panels the starter plan does not grant and omits the rest', function (): void {
     [$user] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::starterFeatures());
+
+    // The lock names a real purchasable plan that grants the panel, so one
+    // has to exist for the hint to resolve to a name.
+    SubscriptionPlan::factory()->create([
+        'name' => SubscriptionPlanFeatureCatalog::BASIC_PLAN_NAME,
+        'price' => 30,
+        'is_active' => true,
+        'is_free_trial' => false,
+        'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
+    ]);
 
     $this->actingAs($user);
 
@@ -56,17 +66,29 @@ it('locks four starter-plan analytics widgets and keeps five allowed widgets unl
         ->assertSuccessful()
         ->html();
 
-    expect(substr_count($html, 'class="analytics-feature-lock"'))->toBe(4)
+    // Cases opened vs closed, peak hours, no-show, lead time, pain change.
+    // Busiest days is granted on Starter (with the mid-treatment list).
+    expect(substr_count($html, 'class="analytics-feature-lock"'))->toBe(5)
         ->and($html)->toContain('Peak appointment hours')
-        ->and($html)->toContain('Busiest days of the week')
         ->and($html)->toContain('Cases opened vs closed')
-        ->and($html)->toContain('Inactive patients')
+        ->and($html)->toContain('No-show rate by weekday and hour')
+        ->and($html)->toContain('Booking lead time')
+        ->and($html)->toContain('Pain relief vs lasting change')
+        // The lock names the plan that grants it, read from the catalogue.
         ->and($html)->toContain('Available on '.SubscriptionPlanFeatureCatalog::BASIC_PLAN_NAME.' plan')
-        ->and($html)->toContain('Appointment status')
-        ->and($html)->toContain('Body areas treated')
-        ->and($html)->toContain('Case severity')
+        // Granted on Starter.
         ->and($html)->toContain('Case completion rate')
-        ->and($html)->toContain('Appointments booked vs completed');
+        ->and($html)->toContain('Busiest days of the week')
+        ->and($html)->toContain('Mid-treatment, nothing booked')
+        ->and($html)->toContain('Appointments by status')
+        // Reference panels are omitted, not locked.
+        ->and($html)->not->toContain('Exercise library usage')
+        ->and($html)->not->toContain('Body areas of new cases')
+        ->and($html)->not->toContain('For reference')
+        // Cut in Block D.
+        ->and($html)->not->toContain('Inactive patients')
+        ->and($html)->not->toContain('Case severity')
+        ->and($html)->not->toContain('Appointments booked vs completed');
 });
 
 it('does not serialize locked analytics datasets for Starter therapists, even after a forged refresh', function (): void {
@@ -76,33 +98,38 @@ it('does not serialize locked analytics datasets for Starter therapists, even af
 
     $component = Livewire::test(Analysis::class)
         ->assertSet('metricAccess.session_peak_hours', false)
-        ->assertSet('metricAccess.session_busiest_days', false)
         ->assertSet('metricAccess.case_opened_closed', false)
-        ->assertSet('metricAccess.inactive_patients_list', false)
-        ->assertSet('inactivePatients', null);
+        ->assertSet('metricAccess.exercise_library_usage', false)
+        ->assertSet('metricAccess.case_body_areas', false)
+        ->assertSet('metricAccess.clinical_pain_change', false)
+        // Granted on Starter, paired with the mid-treatment list.
+        ->assertSet('metricAccess.session_busiest_days', true)
+        ->assertSet('metricAccess.unbooked_patients_list', true)
+        ->assertSet('exerciseUsage', null)
+        ->assertSet('bodyAreas', null)
+        ->assertSet('clinicalPainChange', null);
 
     $payload = $component->get('chartPayload');
 
     expect($component->get('statCards'))->toBeArray()->not->toBeEmpty()
         ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty()
         ->and($payload['locked']['peakHours'] ?? null)->toBeTrue()
-        ->and($payload['locked']['busiestDays'] ?? null)->toBeTrue()
+        ->and($payload['locked']['busiestDays'] ?? null)->toBeFalse()
         ->and($payload['locked']['casesOpenedVsClosed'] ?? null)->toBeTrue()
-        ->and($payload['locked']['appointmentStatus'] ?? null)->toBeFalse()
-        ->and($payload['locked']['bodyAreas'] ?? null)->toBeFalse()
-        ->and($payload['locked']['caseSeverity'] ?? null)->toBeFalse()
-        ->and($payload['appointmentStatus']['has_data'] ?? null)->not->toBeNull()
-        ->and($payload['bodyAreas']['has_data'] ?? null)->not->toBeNull()
-        ->and($payload['caseSeverity']['has_data'] ?? null)->not->toBeNull();
+        ->and($payload['locked']['noShowBySlot'] ?? null)->toBeTrue()
+        ->and($payload['locked']['bookingLeadTime'] ?? null)->toBeTrue()
+        // Ungated on every plan.
+        ->and($payload['appointmentsByStatus']['has_data'] ?? null)->not->toBeNull();
 
     $component
         ->call('loadAnalytics')
         ->assertSet('metricAccess.session_peak_hours', false)
         ->assertSet('metricAccess.case_opened_closed', false)
-        ->assertSet('inactivePatients', null);
+        ->assertSet('metricAccess.clinical_pain_change', false)
+        ->assertSet('clinicalPainChange', null);
 });
 
-it('renders all nine analytics widgets without locked states on the basic plan', function (): void {
+it('renders every analytics panel without locked states on the basic plan', function (): void {
     [$user] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
 
     $this->actingAs($user);
@@ -115,12 +142,17 @@ it('renders all nine analytics widgets without locked states on the basic plan',
         ->and($html)->toContain('Peak appointment hours')
         ->and($html)->toContain('Busiest days of the week')
         ->and($html)->toContain('Cases opened vs closed')
-        ->and($html)->toContain('Inactive patients')
-        ->and($html)->toContain('Sessions completed')
+        ->and($html)->toContain('Mid-treatment, nothing booked')
+        ->and($html)->toContain('No-show rate by weekday and hour')
+        ->and($html)->toContain('Booking lead time')
+        ->and($html)->toContain('Exercise library usage')
+        ->and($html)->toContain('Body areas of new cases')
+        ->and($html)->toContain('Pain relief vs lasting change')
+        ->and($html)->toContain('Sessions confirmed')
+        ->and($html)->toContain('Appointments held')
         ->and($html)->toContain('Active patients')
-        ->and($html)->toContain('Sessions this month')
         ->and($html)->not->toContain('Total patients')
-        ->and($html)->not->toContain('No-show rate');
+        ->and($html)->not->toContain('Inactive patients');
 });
 
 it('populates summary props and the deferred chart pack for Basic therapists and warms newly available metric caches', function (): void {
@@ -147,18 +179,18 @@ it('populates summary props and the deferred chart pack for Basic therapists and
 
     expect($component->get('statCards'))->toBeArray()->not->toBeEmpty()
         ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('inactivePatients'))->toBeArray()->not->toBeEmpty()
+        ->and($component->get('exerciseUsage'))->toBeArray()
+        ->and($component->get('bodyAreas'))->toBeArray()
         ->and($component->get('chartsLoaded'))->toBeTrue();
 
     $payload = $component->get('chartPayload');
     foreach ([
-        'appointmentStatus',
+        'appointmentsByStatus',
         'casesOpenedVsClosed',
         'peakHours',
-        'bodyAreas',
-        'caseSeverity',
         'busiestDays',
-        'bookedVsCompleted',
+        'noShowBySlot',
+        'bookingLeadTime',
     ] as $key) {
         expect($payload[$key] ?? null)->toBeArray()->not->toBeEmpty();
         expect($payload['locked'][$key] ?? false)->toBeFalse();
@@ -179,11 +211,11 @@ it('keeps chart series in a single chartPayload bag instead of per-chart Livewir
         ->assertSet('chartsLoaded', true);
 
     expect($component->get('chartPayload'))->toBeArray()
-        ->and($component->get('chartPayload')['bookedVsCompleted'] ?? null)->toBeArray()
+        ->and($component->get('chartPayload')['appointmentsByStatus'] ?? null)->toBeArray()
         ->and(property_exists($component->instance(), 'peakHours'))->toBeFalse()
         ->and(property_exists($component->instance(), 'busiestDays'))->toBeFalse()
         ->and(property_exists($component->instance(), 'appointmentStatus'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'bookedVsCompleted'))->toBeFalse();
+        ->and(property_exists($component->instance(), 'noShowBySlot'))->toBeFalse();
 });
 
 it('disables analytics export buttons in the header for starter-plan therapists', function (): void {
@@ -210,7 +242,30 @@ it('forbids all three analytics export routes for starter-plan therapists', func
         ->assertForbidden();
 
     $this->actingAs($user)
-        ->post('/physio-dashboard/exports/inactive-patients')
+        ->post('/physio-dashboard/exports/unbooked-patients')
+        ->assertForbidden();
+});
+
+/*
+ * The mid-treatment export's entire payload is one gated panel, so the exports
+ * flag alone must not open it — otherwise an admin-editable combination lets a
+ * plan download a named-patient list the page refuses to show it.
+ */
+it('forbids the mid-treatment export when exports are on but the metric is not granted', function (): void {
+    Queue::fake();
+
+    [$user] = analysisFeatureGatingTherapistWithPlan([
+        ...SubscriptionPlanFeatureCatalog::defaultFeatures(),
+        'analytics_exports_enabled' => true,
+    ]);
+
+    // The bundled analytics exports stay allowed: they omit the gated section.
+    $this->actingAs($user)
+        ->post('/physio-dashboard/exports/analytics/xlsx', ['period' => 'monthly'])
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->post('/physio-dashboard/exports/unbooked-patients')
         ->assertForbidden();
 });
 
@@ -234,7 +289,7 @@ it('allows all three analytics export routes for basic-plan therapists', functio
     PhysioExportRequest::query()->update(['status' => TherapistExportStatus::Ready]);
 
     $this->actingAs($user)
-        ->post('/physio-dashboard/exports/inactive-patients')
+        ->post('/physio-dashboard/exports/unbooked-patients')
         ->assertRedirect();
 
     Queue::assertPushed(GeneratePhysioExportJob::class, 3);

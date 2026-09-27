@@ -138,7 +138,7 @@ describe('Admin notification detail modal', function (): void {
             ->assertDontSeeHtml('notif-filter-tabs');
     });
 
-    it('shows a Download action for a still-downloadable export_ready notification', function (): void {
+    it('dispatches a direct download for a still-downloadable export_ready notification', function (): void {
         $admin = User::factory()->admin()->create();
         $sender = User::factory()->admin()->create();
 
@@ -155,11 +155,14 @@ describe('Admin notification detail modal', function (): void {
 
         Livewire::test(Notifications::class)
             ->call('openNotificationDetail', $notification->id)
-            ->assertSeeHtml('https://example.test/admin-dashboard/therapist-exports/1/download')
-            ->assertSee('Download');
+            ->assertSet('viewingNotificationId', null)
+            ->assertDispatched('download-notification-export', url: 'https://example.test/admin-dashboard/therapist-exports/1/download')
+            ->assertNotDispatched('open-notification-detail');
+
+        expect($notification->fresh()->read_at)->not->toBeNull();
     });
 
-    it('hides the Download action once the export has expired', function (): void {
+    it('opens expired export_ready notifications without a Download action', function (): void {
         $admin = User::factory()->admin()->create();
         $sender = User::factory()->admin()->create();
 
@@ -176,7 +179,11 @@ describe('Admin notification detail modal', function (): void {
 
         Livewire::test(Notifications::class)
             ->call('openNotificationDetail', $notification->id)
+            ->assertSet('viewingNotificationId', $notification->id)
+            ->assertDispatched('open-notification-detail')
+            ->assertNotDispatched('download-notification-export')
             ->assertDontSeeHtml('https://example.test/admin-dashboard/therapist-exports/1/download')
+            ->assertSee('This download link has expired. Please request a new export.')
             ->assertDontSee('Download');
     });
 

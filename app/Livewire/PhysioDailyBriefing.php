@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\DTO\DailyBriefingData;
@@ -14,6 +15,7 @@ use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use App\Filament\Physio\Pages\Notifications;
 use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -38,7 +40,7 @@ final class PhysioDailyBriefing extends Component
     /** @var list<array{timeLabel: string, patientName: string, typeLabel: string, status: string}> */
     public array $todayAppointments = [];
 
-    /** @var list<array{patientName: string, caseTitle: string, daysSinceLastSession: int|null}> */
+    /** @var list<array{patientName: string, caseTitle: string, daysSinceLastSession: int|null, caseUrl: string|null}> */
     public array $followUps = [];
 
     public int $followUpTotal = 0;
@@ -239,6 +241,12 @@ final class PhysioDailyBriefing extends Component
                 'patientName' => $row->patientName,
                 'caseTitle' => $row->caseTitle,
                 'daysSinceLastSession' => $row->daysSinceLastSession,
+                'caseUrl' => $row->patientId > 0 && $row->caseId > 0
+                    ? PatientCaseDetail::getUrl([
+                        'patient_id' => EncryptedId::encode($row->patientId),
+                        'case_id' => EncryptedId::encode($row->caseId),
+                    ], panel: 'physio')
+                    : null,
             ],
             $data->followUps,
         );

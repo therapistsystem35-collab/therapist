@@ -2,6 +2,10 @@
     $notification = $this->viewingNotification;
     $actionUrl = $notification?->metadata['action_url'] ?? null;
     $actionExpiresAt = $notification?->metadata['action_expires_at'] ?? null;
+    $isExportReady = (string) ($notification?->type ?? '') === \App\Domains\Notifications\Enums\System\SystemNotificationType::EXPORT_READY->value;
+    $actionExpired = filled($actionUrl)
+        && filled($actionExpiresAt)
+        && \Illuminate\Support\Carbon::parse($actionExpiresAt)->isPast();
     $actionAvailable = filled($actionUrl)
         && ($actionExpiresAt === null || \Illuminate\Support\Carbon::parse($actionExpiresAt)->isFuture());
 @endphp
@@ -28,6 +32,11 @@
                 @else
                     <div class="notif-detail-message">
                         <span class="notif-detail-message__empty">No additional message provided.</span>
+                    </div>
+                @endif
+                @if ($isExportReady && $actionExpired)
+                    <div class="notif-detail-message notif-detail-message--warning">
+                        This download link has expired. Please request a new export.
                     </div>
                 @endif
             </div>

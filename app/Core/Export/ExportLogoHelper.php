@@ -6,13 +6,13 @@ namespace App\Core\Export;
 
 final class ExportLogoHelper
 {
-    public const LOGO_RELATIVE_PATH = 'Images/Logo-dashboards.png';
+    public const LOGO_RELATIVE_PATH = 'Images/pdf-logo.png';
 
     /** Display width in PDF headers (px at 96 DPI). */
     public const DISPLAY_WIDTH = 180;
 
-    /** Matching height for 3509×2481 source aspect ratio. */
-    public const DISPLAY_HEIGHT = 128;
+    /** Matching height for the trimmed 2937×772 PDF wordmark. */
+    public const DISPLAY_HEIGHT = 47;
 
     public static function logoPath(): string
     {

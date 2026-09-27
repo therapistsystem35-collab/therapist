@@ -32,7 +32,7 @@ it('resolves DST abbreviations at the appointment instant, not today', function 
         ->and(TherapistTimezone::abbreviation('America/New_York', $summer))->toBe('EDT');
 });
 
-it('formats Beirut and non-Beirut appointment clocks with the correct abbreviation', function (): void {
+it('formats Beirut and non-Beirut appointment clocks without UI abbreviations', function (): void {
     $beirut = new AppointmentSchedule([
         'date' => '2026-09-12',
         'time' => '09:00:00',
@@ -51,10 +51,10 @@ it('formats Beirut and non-Beirut appointment clocks with the correct abbreviati
     ]);
 
     expect(TherapistTimezone::abbreviationForAppointment($beirut))->toBe('EEST')
-        ->and(TherapistTimezone::formatTime($beirut))->toBe('9:00 AM EEST')
+        ->and(TherapistTimezone::formatTime($beirut))->toBe('9:00 AM')
         ->and(TherapistTimezone::caption($beirut))->toBe('Beirut Time (EEST)')
         ->and(TherapistTimezone::abbreviationForAppointment($toronto))->toBe('EST')
-        ->and(TherapistTimezone::formatTime($toronto))->toBe('9:00 AM EST')
+        ->and(TherapistTimezone::formatTime($toronto))->toBe('9:00 AM')
         ->and(TherapistTimezone::caption($toronto))->toBe('Eastern Time (EST)');
 });
 

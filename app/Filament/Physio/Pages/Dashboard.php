@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
@@ -96,76 +97,28 @@ class Dashboard extends Page
     }
 
     /**
-     * Every appointment on today's date — shares the 30s cache key with the
-     * Appointments page stat card (`countForDate` semantics).
+     * Every appointment on today's date — same cached read as the
+     * Appointments page stat card.
      */
     public function getTodayAppointmentCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistUserId === 0) {
-            return 0;
-        }
-
-        $today = Carbon::now()->format('Y-m-d');
-
-        return (int) cache()->remember(
-            "therapist:{$therapistUserId}:appt_today_count",
-            Carbon::now()->addSeconds(30),
-            fn (): int => app(AppointmentRepository::class)->countForDate($therapistUserId, $today),
-        );
+        return $therapistUserId === 0
+            ? 0
+            : app(GetTherapistAppointmentStatsAction::class)->todayCount($therapistUserId);
     }
 
     /**
-     * Scheduled appointments from today through Saturday (matches calendar week).
+     * Scheduled appointments from today through Sunday (Mon–Sun week).
      */
     public function getRemainingWeekCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistUserId === 0) {
-            return 0;
-        }
-
-        $today = Carbon::now()->format('Y-m-d');
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
-
-        return (int) cache()->remember(
-            "therapist:{$therapistUserId}:appt_remaining_week",
-            Carbon::now()->addSeconds(30),
-            fn (): int => app(AppointmentRepository::class)->countForRange(
-                therapistId: $therapistUserId,
-                start: $today,
-                end: $weekEnd,
-                status: AppointmentStatus::Scheduled->value,
-            ),
-        );
-    }
-
-    /**
-     * Missed appointments in the current Sun–Sat week (cached for dashboard parity).
-     */
-    public function getMissedWeekCountProperty(): int
-    {
-        $therapistUserId = (int) (auth()->id() ?? 0);
-
-        if ($therapistUserId === 0) {
-            return 0;
-        }
-
-        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
-
-        return (int) cache()->remember(
-            "therapist:{$therapistUserId}:appt_missed_week",
-            Carbon::now()->addSeconds(30),
-            fn (): int => app(AppointmentRepository::class)->countByStatusForWeek(
-                therapistId: $therapistUserId,
-                status: AppointmentStatus::Missed,
-                start: $weekStart,
-                end: $weekEnd,
-            ),
-        );
+        return $therapistUserId === 0
+            ? 0
+            : app(GetTherapistAppointmentStatsAction::class)->remainingWeekCount($therapistUserId);
     }
 
     /**

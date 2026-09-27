@@ -13,7 +13,6 @@ it('leads case completion presentation with rate and contextual trend vs previou
         ->once()
         ->andReturn([
             'closed_this_period' => 2,
-            'total_active' => 13,
             'caseload_in_period' => 17,
             'previous_closed' => 1,
         ]);
@@ -29,7 +28,6 @@ it('leads case completion presentation with rate and contextual trend vs previou
     expect($result['rate'])->toBe(11.8)
         ->and($result['closed_this_period'])->toBe(2)
         ->and($result['caseload_in_period'])->toBe(17)
-        ->and($result['total_active'])->toBe(13)
         ->and($result['period_range'])->toBe('Jul 1 – Jul 31, 2026')
         ->and($result['trend'])->toBe(1)
         ->and($result['trend_label'])->toBe('+1')
@@ -45,7 +43,6 @@ it('labels weekly and yearly comparison windows for the case completion trend', 
         ->once()
         ->andReturn([
             'closed_this_period' => 0,
-            'total_active' => 0,
             'caseload_in_period' => 0,
             'previous_closed' => 0,
         ]);

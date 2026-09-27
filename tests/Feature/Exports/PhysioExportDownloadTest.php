@@ -19,14 +19,14 @@ function makePhysioExportRequest(
     return PhysioExportRequest::create([
         'therapist_id' => $therapist->id,
         'requested_by' => $therapist->id,
-        'export_type' => PhysioExportType::InactivePatientsXlsx,
+        'export_type' => PhysioExportType::UnbookedPatientsXlsx,
         'payload' => [],
         'status' => $status,
         'requested_at' => now()->subHour(),
         'generated_at' => $status === TherapistExportStatus::Ready->value ? now()->subMinutes(10) : null,
         'expires_at' => $expiresAt,
         'r2_path' => $r2Path,
-        'file_name' => 'inactive-patients.xlsx',
+        'file_name' => 'mid-treatment-unbooked.xlsx',
         'mime_type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ]);
 }

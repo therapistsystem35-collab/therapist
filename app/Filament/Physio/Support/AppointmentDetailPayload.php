@@ -79,7 +79,8 @@ final class AppointmentDetailPayload
             'locationLabel' => self::locationLabel($appointment),
             'isPrivateLocation' => $appointment->location_type === AppointmentLocationType::Private,
             'statusValue' => $appointment->status->value,
-            'statusLabel' => $appointment->status->label(),
+            'displayStatusValue' => $appointment->displayStatusValue(),
+            'statusLabel' => $appointment->displayStatusLabel(),
             'canRevertToScheduled' => ! $appointmentClock->endAt($appointment, $practiceTimezone)->isPast(),
             'phone' => $phone,
             'phoneDisplay' => filled($phone)

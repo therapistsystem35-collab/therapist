@@ -767,8 +767,8 @@
                     icon="printer"
                     icon-only
                     icon-component="physio.icon"
-                    title="Print today's schedule as PDF"
-                    aria-label="Print today's schedule as PDF"
+                    title="Export this day's schedule as PDF"
+                    aria-label="Export this day's schedule as PDF"
                     x-show="calView === 'day'"
                     x-cloak
                 />

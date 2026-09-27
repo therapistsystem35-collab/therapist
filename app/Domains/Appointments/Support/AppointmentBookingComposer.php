@@ -152,9 +152,13 @@ final class AppointmentBookingComposer
         return $currentLocationId;
     }
 
-    public static function clinicLocationSelectionRequired(?int $userId, bool $hasAutomation): bool
+    /**
+     * @param  bool  $remindersWillSend  from AppointmentReminderEligibility — the
+     *                                   reminder is what needs the clinic address
+     */
+    public static function clinicLocationSelectionRequired(?int $userId, bool $remindersWillSend): bool
     {
-        return $userId !== null && $hasAutomation;
+        return $userId !== null && $remindersWillSend;
     }
 
     /**
