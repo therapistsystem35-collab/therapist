@@ -37,7 +37,7 @@ final class StorageThresholdReached implements NotifiableEvent
     {
         return [
             'therapist_name' => $this->therapistName,
-            'percent_used' => $this->percentUsed,
+            'percent_used'   => $this->percentUsed,
         ];
     }
 }

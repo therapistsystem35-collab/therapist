@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Devices\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
-use App\Domains\Therapists\Devices\Repositories\DeviceSessionRepository;
+use App\Domains\Therapists\Devices\Interface\Repositories\IDeviceSessionRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 
 final class RevokeDeviceSessionAction
 {
     public function __construct(
-        private readonly DeviceSessionRepository $repository,
+        private readonly IDeviceSessionRepository $repository,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
-        private readonly AuditLogService $auditLogService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     /**

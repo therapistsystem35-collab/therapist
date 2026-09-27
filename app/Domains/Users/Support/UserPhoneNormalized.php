@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Support;
 
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+
 final class UserPhoneNormalized
 {
     /**

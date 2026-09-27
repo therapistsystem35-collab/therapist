@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 require __DIR__.'/_bootstrap.php';
 
-echo 'Seeding all physio demo domains ('.tinker_demo_date_range().")...\n\n";
+echo "Seeding all physio demo domains (".tinker_demo_date_range().")...\n\n";
 
 $scripts = [
     'Exercises' => __DIR__.'/seed-exercises.php',

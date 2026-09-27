@@ -6,12 +6,12 @@ namespace App\Core\Auth\Http\Controllers;
 
 use App\Core\Auth\Exceptions\PasswordResetSubmitRateLimitException;
 use App\Core\Auth\Support\PasswordResetSubmitGuard;
-use App\Core\Logging\LogRedactor;
 use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Actions\CompletePasswordReset;
@@ -24,7 +24,8 @@ final class ResetPasswordController extends Controller
 {
     public function __construct(
         private readonly StatefulGuard $guard,
-    ) {}
+    ) {
+    }
 
     public function store(Request $request): Responsable
     {

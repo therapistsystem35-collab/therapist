@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Listeners;
 
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Services\AdminBillingService;
 

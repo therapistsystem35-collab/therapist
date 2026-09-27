@@ -6,15 +6,16 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
+use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Requests\ExerciseFormRules;
+use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
-use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
-use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -26,8 +27,6 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 trait ManagesPhysioExerciseCreateForm
 {
-    use ProvidesExerciseCatalogOptions;
-
     /**
      * @var array{
      *   name: string,
@@ -57,6 +56,30 @@ trait ManagesPhysioExerciseCreateForm
      * @var list<TemporaryUploadedFile>|array<int, mixed>
      */
     public array $createDocuments = [];
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getBodyAreaOptions(): array
+    {
+        return ExerciseBodyAreas::options();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getTargetMuscleOptions(): array
+    {
+        return ExerciseTargetMuscles::options();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function getDifficultyLevelOptions(): array
+    {
+        return ExerciseDifficultyLevels::options();
+    }
 
     public function resetCreateForm(): void
     {
@@ -104,9 +127,17 @@ trait ManagesPhysioExerciseCreateForm
         $data = $validated['createData'];
         $payload = $this->prepareExercisePayload($data);
 
-        $dto = ExercisePayloadNormalizer::toCreateData(
-            $payload,
+        $dto = new CreateExerciseData(
+            name: trim((string) $payload['name']),
+            desc: $this->trimmedOrNull(isset($payload['desc']) ? (string) $payload['desc'] : null),
+            instructions: $this->trimmedOrNull(isset($payload['instructions']) ? (string) $payload['instructions'] : null),
+            targetMuscle: $this->mapNotSpecifiedToNull((string) $payload['target_munscle']),
+            bodyArea: $this->mapNotSpecifiedToNull((string) $payload['body_area']),
+            difficultyLevel: $this->mapNotSpecifiedToNull((string) $payload['difficulety_klevel']),
+            equipmentNeeded: $this->trimmedOrNull(isset($payload['equipment_needed']) ? (string) $payload['equipment_needed'] : null),
+            videoUrl: $this->trimmedOrNull(isset($payload['video_url']) ? (string) $payload['video_url'] : null),
             userId: (int) auth()->id(),
+            isActive: (bool) $payload['is_active'],
             isDefault: false,
         );
 
@@ -164,7 +195,12 @@ trait ManagesPhysioExerciseCreateForm
      */
     protected function createExerciseFieldRules(): array
     {
-        return ExerciseFormRules::withPrefix($this->exercisePayloadRules(), 'createData');
+        $rules = [];
+        foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
+            $rules['createData.'.$key] = $ruleSet;
+        }
+
+        return $rules;
     }
 
     /**
@@ -188,7 +224,7 @@ trait ManagesPhysioExerciseCreateForm
             'createDocuments.max' => 'You can attach at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' files.',
             'createDocuments.*.file' => 'Each attachment must be a valid file.',
             'createDocuments.*.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-            'createDocuments.*.max' => 'Each attachment may not exceed 20 MB.',
+            'createDocuments.*.max' => 'Each attachment may not exceed 25 MB.',
         ];
     }
 
@@ -199,7 +235,7 @@ trait ManagesPhysioExerciseCreateForm
     {
         return [
             'createDocuments' => ['nullable', 'array', 'max:'.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE],
-            'createDocuments.*' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
+            'createDocuments.*' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
         ];
     }
 

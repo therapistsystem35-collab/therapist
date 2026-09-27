@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  * Prerequisites (DatabaseSeeder / opt-in below): plans, therapist account, patients.
  *
  * Page coverage:
- * - Dashboard / Patients / Patient record pages (profile, cases, session, assessments,
+ * - Dashboard / Patients / Patient folders (profile, cases, session, assessments,
  *   medical / surgical / rehab history, documents)
  * - Appointments
  * - Exercises + Exercise details

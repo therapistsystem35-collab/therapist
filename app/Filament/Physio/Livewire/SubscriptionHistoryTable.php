@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Livewire;
 
+use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionHistoryService;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionHistoryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -23,9 +24,9 @@ final class SubscriptionHistoryTable extends Component
 
     public string $subscriptionRecordTypeFilter = TherapistSubscriptionHistoryService::RECORD_TYPE_ALL;
 
-    private TherapistSubscriptionHistoryService $historyService;
+    private ITherapistSubscriptionHistoryService $historyService;
 
-    public function boot(TherapistSubscriptionHistoryService $historyService): void
+    public function boot(ITherapistSubscriptionHistoryService $historyService): void
     {
         $this->historyService = $historyService;
     }

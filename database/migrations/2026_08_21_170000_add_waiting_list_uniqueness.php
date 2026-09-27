@@ -25,15 +25,15 @@ return new class extends Migration
 
         // Keep the earliest row for each colliding phone / email / IP before unique indexes.
         $this->deleteDuplicateRows(
-            'SELECT MIN(id) AS keep_id FROM waiting_list_entries WHERE phone_digits IS NOT NULL GROUP BY phone_digits HAVING COUNT(*) > 1',
+            "SELECT MIN(id) AS keep_id FROM waiting_list_entries WHERE phone_digits IS NOT NULL GROUP BY phone_digits HAVING COUNT(*) > 1",
             'phone_digits',
         );
         $this->deleteDuplicateRows(
-            'SELECT MIN(id) AS keep_id FROM waiting_list_entries WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1',
+            "SELECT MIN(id) AS keep_id FROM waiting_list_entries WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1",
             'email',
         );
         $this->deleteDuplicateRows(
-            'SELECT MIN(id) AS keep_id FROM waiting_list_entries WHERE ip_address IS NOT NULL GROUP BY ip_address HAVING COUNT(*) > 1',
+            "SELECT MIN(id) AS keep_id FROM waiting_list_entries WHERE ip_address IS NOT NULL GROUP BY ip_address HAVING COUNT(*) > 1",
             'ip_address',
         );
 

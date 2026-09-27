@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Support;
 
-use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
-
 final class PhoneCountryHelper
 {
     public const DEFAULT_ISO = 'LB';

@@ -4,42 +4,45 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
+use App\Domains\Exercises\Events\ExerciseDeleted;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Services\ExerciseDocumentService;
-use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
+use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DeleteExerciseAction
 {
     public function __construct(
-        private readonly ExerciseRepository $exerciseRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly IExerciseRepository $exerciseRepository,
+        private readonly IAuditLogService $auditLogService,
         private readonly DeleteExerciseDocumentFileAction $deleteDocumentFileAction,
-        private readonly ExerciseDocumentService $exerciseDocumentService,
+        private readonly IExerciseDocumentService $exerciseDocumentService,
     ) {}
 
-    public function execute(int $id): void
+    public function execute(DeleteExerciseData $data): void
     {
-        $exercise = $this->exerciseRepository->findById($id);
+        $exercise = $this->exerciseRepository->findById($data->id);
 
         if ($exercise === null) {
             throw new ModelNotFoundException('Exercise not found.');
         }
 
-        if ($this->exerciseRepository->isReferencedBySessionExercise($id)) {
+        if ($this->exerciseRepository->isReferencedBySessionExercise($data->id)) {
             throw ExerciseCannotBeDeleted::sessionExercisesStillLinked();
         }
 
         $actorId = auth()->id() !== null ? (int) auth()->id() : null;
-        foreach ($this->exerciseDocumentService->listForExercise($id) as $document) {
+        foreach ($this->exerciseDocumentService->listForExercise($data->id) as $document) {
             $this->deleteDocumentFileAction->execute(new DeleteExerciseDocumentData(
                 documentId: (int) $document->id,
                 deletedBy: $actorId,
             ));
         }
+
+        event(new ExerciseDeleted($exercise));
 
         $this->exerciseRepository->delete($exercise);
 
@@ -48,9 +51,7 @@ class DeleteExerciseAction
             $exercise,
             $actorId,
             [],
-            ['exercise_id' => $id],
+            ['exercise_id' => $data->id],
         );
-
-        AdminExerciseLibraryStatsCache::forgetUnlessImportBusy();
     }
 }

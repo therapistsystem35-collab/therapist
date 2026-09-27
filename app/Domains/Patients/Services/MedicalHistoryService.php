@@ -7,26 +7,20 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
+use App\Domains\Patients\Interface\Repositories\IMedicalHistoryRepository;
+use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
 use App\Domains\Patients\Models\MedicalHistory;
-use App\Domains\Patients\Repositories\MedicalHistoryRepository;
-use App\Domains\Patients\Services\Concerns\ForwardsPatientOwnedCrud;
 use Illuminate\Database\Eloquent\Collection;
 
-/**
- * @phpstan-use ForwardsPatientOwnedCrud<MedicalHistory, MedicalHistoryRepository>
- */
-class MedicalHistoryService
+class MedicalHistoryService implements IMedicalHistoryService
 {
-    /** @use ForwardsPatientOwnedCrud<MedicalHistory, MedicalHistoryRepository> */
-    use ForwardsPatientOwnedCrud;
-
     public function __construct(
-        private readonly MedicalHistoryRepository $medicalHistoryRepository,
+        private readonly IMedicalHistoryRepository $medicalHistoryRepository,
     ) {}
 
-    protected function patientOwnedRepository(): MedicalHistoryRepository
+    public function listForPatient(int $patientUserId): Collection
     {
-        return $this->medicalHistoryRepository;
+        return $this->medicalHistoryRepository->listForPatient($patientUserId);
     }
 
     public function countChronicForPatient(int $patientUserId): int
@@ -59,6 +53,11 @@ class MedicalHistoryService
         return $this->medicalHistoryRepository->findAllergyPageForPatient($patientUserId, $recordId, $perPage);
     }
 
+    public function findById(int $id): ?MedicalHistory
+    {
+        return $this->medicalHistoryRepository->findById($id);
+    }
+
     public function create(CreateMedicalHistoryData $data): MedicalHistory
     {
         $this->assertRequiredClinicalContent($data->chronicDisease, $data->allergies);
@@ -82,6 +81,11 @@ class MedicalHistoryService
             'since' => $data->since,
             'notes' => $data->notes,
         ]);
+    }
+
+    public function delete(MedicalHistory $medicalHistory): void
+    {
+        $this->medicalHistoryRepository->delete($medicalHistory);
     }
 
     private function assertRequiredClinicalContent(?string $chronicDisease, ?string $allergies): void

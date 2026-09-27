@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Services;
 
-use App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
+use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 
-final class AddonAccessService
+final class AddonAccessService implements IAddonAccessService
 {
     public function __construct(
-        private readonly TherapistAddonRepository $therapistAddonRepository,
+        private readonly ITherapistAddonRepository $therapistAddonRepository,
     ) {}
 
     public function hasActiveAddon(int $therapistUserId, string $addonKey): bool

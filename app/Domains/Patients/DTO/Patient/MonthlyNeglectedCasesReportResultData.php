@@ -7,6 +7,10 @@ namespace App\Domains\Patients\DTO\Patient;
 final readonly class MonthlyNeglectedCasesReportResultData
 {
     public function __construct(
-        public int $dispatched,
+        public int $sent,
+        public int $withoutCases,
+        public int $withoutEmail,
+        public int $duplicates,
+        public int $failed,
     ) {}
 }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Jobs;
 
-use App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -48,8 +49,25 @@ class CloseAppointmentAtEndTimeJob implements ShouldQueue
         public readonly string $jobId,
     ) {}
 
-    public function handle(CloseAppointmentAtEndTimeAction $action): void
+    public function handle(): void
     {
-        $action->execute($this->appointmentId, $this->jobId);
+        $appointment = AppointmentSchedule::query()->find($this->appointmentId);
+
+        if ($appointment === null) {
+            return;
+        }
+
+        if ($appointment->status !== AppointmentStatus::Scheduled) {
+            return;
+        }
+
+        if ($appointment->close_job_id !== $this->jobId) {
+            return;
+        }
+
+        $appointment->forceFill([
+            'status'       => AppointmentStatus::Completed->value,
+            'close_job_id' => null,
+        ])->save();
     }
 }

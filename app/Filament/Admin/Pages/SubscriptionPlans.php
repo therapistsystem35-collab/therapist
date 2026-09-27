@@ -6,16 +6,17 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
 use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
-use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
+use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
+use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
-use App\Domains\Subscriptions\Services\SubscriptionPlanService;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -101,24 +102,143 @@ class SubscriptionPlans extends Page
         ],
     ];
 
-    protected SubscriptionPlanService $planService;
+    protected CreateSubscriptionPlanAction $createPlanAction;
 
-    protected SubscriptionPlanRepository $planRepository;
+    protected UpdateSubscriptionPlanAction $updatePlanAction;
 
-    protected AddonCatalogRepository $addonCatalogRepository;
+    protected ISubscriptionPlanRepository $planRepository;
+
+    protected IAddonCatalogRepository $addonCatalogRepository;
 
     protected UpdateAddonCatalogAction $updateAddonCatalogAction;
 
     public function boot(
-        SubscriptionPlanService $planService,
-        SubscriptionPlanRepository $planRepository,
-        AddonCatalogRepository $addonCatalogRepository,
+        CreateSubscriptionPlanAction $createPlanAction,
+        UpdateSubscriptionPlanAction $updatePlanAction,
+        ISubscriptionPlanRepository $planRepository,
+        IAddonCatalogRepository $addonCatalogRepository,
         UpdateAddonCatalogAction $updateAddonCatalogAction,
     ): void {
-        $this->planService = $planService;
+        $this->createPlanAction = $createPlanAction;
+        $this->updatePlanAction = $updatePlanAction;
         $this->planRepository = $planRepository;
         $this->addonCatalogRepository = $addonCatalogRepository;
         $this->updateAddonCatalogAction = $updateAddonCatalogAction;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function billingPeriodFieldNames(): array
+    {
+        return SubscriptionPlanFieldGuard::billingPeriodFieldNames();
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public static function billingPeriodDefaults(): array
+    {
+        return [
+            'has_1_month' => false,
+            'has_12_month' => false,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     automation_enabled: bool,
+     *     analytics_exports_enabled: bool,
+     *     analytics_metrics: list<string>,
+     * }
+     */
+    public static function featuresToEditFormData(?array $features): array
+    {
+        return SubscriptionPlanFeatureCatalog::normalizeForForm($features);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function planToEditFormData(SubscriptionPlan $plan): array
+    {
+        return [
+            'plan_id' => (int) $plan->id,
+            'name' => (string) $plan->name,
+            'price' => (string) $plan->price,
+            'max_patients' => (int) $plan->max_patients,
+            'max_storage_gb' => SubscriptionPlanFieldGuard::mbToFormGb((int) $plan->max_storage_mb),
+            'desc' => (string) ($plan->desc ?? ''),
+            'is_active' => (bool) $plan->is_active,
+            'has_1_month' => (bool) $plan->has_1_month,
+            'has_12_month' => (bool) $plan->has_12_month,
+            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
+            'features' => self::featuresToEditFormData($plan->features),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function planToRowPayload(SubscriptionPlan $plan): array
+    {
+        $data = self::planToEditFormData($plan);
+
+        return [
+            'id' => $data['plan_id'],
+            'name' => $data['name'],
+            'price' => $data['price'],
+            'max_patients' => $data['max_patients'],
+            'max_storage_gb' => $data['max_storage_gb'],
+            'desc' => $data['desc'],
+            'is_active' => $data['is_active'],
+            'has_1_month' => $data['has_1_month'],
+            'has_12_month' => $data['has_12_month'],
+            'duration_days' => $data['duration_days'],
+            'features' => $data['features'],
+        ];
+    }
+
+    /**
+     * Convert form GB fields to persistence MB before DTO mapping.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeStorageFields(array $data): array
+    {
+        if (array_key_exists('max_storage_gb', $data)) {
+            $data['max_storage_mb'] = SubscriptionPlanFieldGuard::formGbToMb((int) $data['max_storage_gb']);
+            unset($data['max_storage_gb']);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function addonToRowPayload(AddonCatalog $addon): array
+    {
+        return [
+            'id' => (int) $addon->id,
+            'addon_key' => (string) $addon->addon_key,
+            'name' => (string) $addon->name,
+            'price' => (string) $addon->price,
+            'is_active' => (bool) $addon->is_active,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function addonToEditFormData(AddonCatalog $addon): array
+    {
+        return [
+            'catalog_id' => (int) $addon->id,
+            'price' => (string) $addon->price,
+            'is_active' => (bool) $addon->is_active,
+        ];
     }
 
     /**
@@ -163,10 +283,7 @@ class SubscriptionPlans extends Page
             return;
         }
 
-        $addon = AddonCatalog::query()->findOrFail((int) $this->editingAddonId);
-        $this->authorize('update', $addon);
-
-        $c = SubscriptionPlanFormMapper::planFieldConstraints();
+        $c = self::planFieldConstraints();
 
         try {
             $this->validate([
@@ -198,9 +315,20 @@ class SubscriptionPlans extends Page
         $this->dispatch('close-edit-addon-catalog-modal');
     }
 
+    /**
+     * Shared numeric / textual constraints exposed to the UI hints
+     * and enforced by both rules() and the JS client-side validator.
+     *
+     * @return array<string, int|float|string>
+     */
+    public static function planFieldConstraints(): array
+    {
+        return SubscriptionPlanFieldGuard::constraints();
+    }
+
     protected function rules(): array
     {
-        $c = SubscriptionPlanFormMapper::planFieldConstraints();
+        $c = self::planFieldConstraints();
         $editingId = $this->editingPlanId !== null ? (int) $this->editingPlanId : 'NULL';
 
         $shared = [
@@ -212,7 +340,7 @@ class SubscriptionPlans extends Page
             'is_active' => ['boolean'],
         ];
 
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (self::billingPeriodFieldNames() as $field) {
             $shared[$field] = ['boolean'];
         }
 
@@ -244,9 +372,82 @@ class SubscriptionPlans extends Page
 
         return array_merge(
             $rules,
-            SubscriptionPlanFormMapper::durationDaysRulesFor('createData'),
-            SubscriptionPlanFormMapper::durationDaysRulesFor('editData'),
+            self::durationDaysRulesFor('createData'),
+            self::durationDaysRulesFor('editData'),
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function durationDaysFieldDefaults(): array
+    {
+        return [
+            'duration_days' => null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeDurationDaysFields(array $data): array
+    {
+        if (! array_key_exists('duration_days', $data) || $data['duration_days'] === '' || (int) $data['duration_days'] <= 0) {
+            $data['duration_days'] = null;
+        } else {
+            $data['duration_days'] = (int) $data['duration_days'];
+        }
+
+        unset($data['extra_days'], $data['extra_days_notes'], $data['therapist_profile_id'], $data['therapist_label']);
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeFeaturesFields(array $data): array
+    {
+        if (! array_key_exists('features', $data)) {
+            return $data;
+        }
+
+        $data['features'] = self::featuresToEditFormData(
+            is_array($data['features']) ? $data['features'] : null,
+        );
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function durationDaysRulesFor(string $prefix): array
+    {
+        $c = self::planFieldConstraints();
+
+        return [
+            $prefix.'.duration_days' => [
+                'nullable',
+                'integer',
+                'min:'.$c['duration_days_min'],
+                'max:'.$c['duration_days_max'],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function durationDaysMessagesFor(string $prefix): array
+    {
+        return [
+            $prefix.'.duration_days.integer' => 'Duration in days must be a whole number.',
+            $prefix.'.duration_days.min' => 'Duration in days must be at least 1.',
+            $prefix.'.duration_days.max' => 'Duration in days cannot exceed 1000.',
+        ];
     }
 
     /**
@@ -255,8 +456,8 @@ class SubscriptionPlans extends Page
     protected function messages(): array
     {
         return array_merge(
-            SubscriptionPlanFormMapper::durationDaysMessagesFor('createData'),
-            SubscriptionPlanFormMapper::durationDaysMessagesFor('editData'),
+            self::durationDaysMessagesFor('createData'),
+            self::durationDaysMessagesFor('editData'),
         );
     }
 
@@ -274,7 +475,7 @@ class SubscriptionPlans extends Page
             'is_active' => 'active flag',
         ];
 
-        foreach (SubscriptionPlanFormMapper::billingPeriodFieldNames() as $field) {
+        foreach (self::billingPeriodFieldNames() as $field) {
             $labels[$field] = str_replace('_', ' ', $field);
         }
 
@@ -316,8 +517,8 @@ class SubscriptionPlans extends Page
     {
         $this->authorize('create', SubscriptionPlan::class);
 
-        $this->createData = SubscriptionPlanFormMapper::normalizeDurationDaysFields($this->createData);
-        $this->createData = SubscriptionPlanFormMapper::normalizeFeaturesFields($this->createData);
+        $this->createData = self::normalizeDurationDaysFields($this->createData);
+        $this->createData = self::normalizeFeaturesFields($this->createData);
 
         try {
             $this->validate($this->createOnlyRules());
@@ -327,9 +528,9 @@ class SubscriptionPlans extends Page
             throw $e;
         }
 
-        $dto = CreateSubscriptionPlanDTO::fromArray(SubscriptionPlanFormMapper::normalizeStorageFields($this->createData));
+        $dto = CreateSubscriptionPlanDTO::fromArray(self::normalizeStorageFields($this->createData));
 
-        $this->planService->createPlan($dto);
+        $this->createPlanAction->execute($dto);
 
         $this->resetCreateData();
 
@@ -348,7 +549,7 @@ class SubscriptionPlans extends Page
         $this->authorize('update', $plan);
 
         $this->editingPlanId = (int) $plan->id;
-        $this->editData = SubscriptionPlanFormMapper::planToEditFormData($plan);
+        $this->editData = self::planToEditFormData($plan);
 
         $this->resetErrorBag();
     }
@@ -363,8 +564,8 @@ class SubscriptionPlans extends Page
 
         $this->authorize('update', $plan);
 
-        $this->editData = SubscriptionPlanFormMapper::normalizeDurationDaysFields($this->editData);
-        $this->editData = SubscriptionPlanFormMapper::normalizeFeaturesFields($this->editData);
+        $this->editData = self::normalizeDurationDaysFields($this->editData);
+        $this->editData = self::normalizeFeaturesFields($this->editData);
 
         try {
             $this->validate($this->editOnlyRules());
@@ -374,9 +575,9 @@ class SubscriptionPlans extends Page
             throw $e;
         }
 
-        $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlanFormMapper::normalizeStorageFields($this->editData));
+        $dto = UpdateSubscriptionPlanDTO::fromArray(self::normalizeStorageFields($this->editData));
 
-        $this->planService->updatePlan($this->editingPlanId, $dto);
+        $this->updatePlanAction->execute($this->editingPlanId, $dto);
 
         $this->editingPlanId = null;
         $this->resetEditData();
@@ -493,8 +694,8 @@ class SubscriptionPlans extends Page
             'max_storage_gb' => 1,
             'desc' => '',
             'is_active' => true,
-        ], SubscriptionPlanFormMapper::billingPeriodDefaults(), SubscriptionPlanFormMapper::durationDaysFieldDefaults(), [
-            'features' => SubscriptionPlanFormMapper::featuresToEditFormData(null),
+        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults(), [
+            'features' => self::featuresToEditFormData(null),
         ]);
     }
 
@@ -508,8 +709,8 @@ class SubscriptionPlans extends Page
             'max_storage_gb' => 0,
             'desc' => '',
             'is_active' => true,
-        ], SubscriptionPlanFormMapper::billingPeriodDefaults(), SubscriptionPlanFormMapper::durationDaysFieldDefaults(), [
-            'features' => SubscriptionPlanFormMapper::featuresToEditFormData(null),
+        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults(), [
+            'features' => self::featuresToEditFormData(null),
         ]);
     }
 }

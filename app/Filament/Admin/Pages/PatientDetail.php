@@ -6,19 +6,20 @@ namespace App\Filament\Admin\Pages;
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Core\Support\EncryptedId;
-use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
-use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Enums\BloodType;
+use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
+use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Support\PersonNameRules;
-use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use BackedEnum;
@@ -82,9 +83,9 @@ class PatientDetail extends Page
 
     public string $editPasswordConfirmation = '';
 
-    protected AdminPatientService $service;
+    protected IAdminPatientService $service;
 
-    public function boot(AdminPatientService $service): void
+    public function boot(IAdminPatientService $service): void
     {
         $this->service = $service;
     }
@@ -97,14 +98,11 @@ class PatientDetail extends Page
             abort(404);
         }
 
-        $patientId = EncryptedId::decode($encrypted);
-
-        $patient = Patient::query()->findOrFail($patientId);
-        $this->authorize('view', $patient);
+        EncryptedId::decode($encrypted);
 
         $this->encryptedPatientId = $encrypted;
 
-        $user = $this->service->find($patientId);
+        $user = $this->service->find(EncryptedId::decode($encrypted));
         $this->isAccountActive = (bool) $user->is_active;
 
         if (request()->query('edit') === 'identity') {
@@ -208,10 +206,6 @@ class PatientDetail extends Page
         if ($user === null) {
             return;
         }
-
-        $patientRecordId = EncryptedId::decode($this->encryptedPatientId);
-        $patient = Patient::query()->findOrFail($patientRecordId);
-        $this->authorize('update', $patient);
 
         $this->editPhone = app(PhoneE164Normalizer::class)->format($this->editPhone) ?? '';
 
@@ -317,10 +311,6 @@ class PatientDetail extends Page
             return;
         }
 
-        $patientId = EncryptedId::decode($this->encryptedPatientId);
-        $patient = Patient::query()->findOrFail($patientId);
-        $this->authorize('update', $patient);
-
         app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
             guardianPatientId: $this->pendingRemoveGuardianPatientId,
             actorUserId: (int) auth()->id(),
@@ -373,7 +363,10 @@ class PatientDetail extends Page
             : null;
 
         $guardianLinks = $contextPatient !== null
-            ? $this->service->listGuardianLinks((int) $contextPatient->id)
+            ? GuardianPatient::query()
+                ->where('patient_id', $contextPatient->id)
+                ->with('guardianUser')
+                ->get()
             : collect();
 
         $isAccountActive = (bool) ($user?->is_active);
@@ -420,8 +413,6 @@ class PatientDetail extends Page
         }
 
         $patientId = EncryptedId::decode($this->encryptedPatientId);
-        $patient = Patient::query()->findOrFail($patientId);
-        $this->authorize('update', $patient);
 
         $this->service->setActiveStatus($patientId, $active);
 

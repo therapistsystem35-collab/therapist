@@ -6,10 +6,11 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
+use App\Domains\Injuries\Interface\Services\ICaseReferralBackfillService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 
-final class CaseReferralBackfillService
+final class CaseReferralBackfillService implements ICaseReferralBackfillService
 {
     private const REPORT_DIR = 'app/reports/case-referral-backfill';
 

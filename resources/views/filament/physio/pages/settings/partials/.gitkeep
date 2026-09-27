@@ -1,4 +1,0 @@
-{{-- Shared Alpine helpers for physio settings save-confirm flow. Expects to be merged into an x-data object. --}}
-@php
-    // Intentionally empty: helpers are inlined in island x-data for clarity.
-@endphp

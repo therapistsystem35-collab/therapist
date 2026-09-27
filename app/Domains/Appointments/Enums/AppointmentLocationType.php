@@ -4,15 +4,15 @@ namespace App\Domains\Appointments\Enums;
 
 enum AppointmentLocationType: string
 {
-    case Clinic = 'clinic';
+    case Clinic  = 'clinic';
     case Private = 'private';
 
     // ─── Human-readable label ─────────────────────────────────────────────
 
     public function label(): string
     {
-        return match ($this) {
-            self::Clinic => 'Clinic',
+        return match($this) {
+            self::Clinic  => 'Clinic',
             self::Private => 'Private',
         };
     }
@@ -32,7 +32,6 @@ enum AppointmentLocationType: string
         foreach (self::cases() as $case) {
             $options[$case->value] = $case->label();
         }
-
         return $options;
     }
 }

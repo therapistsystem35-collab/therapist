@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Jobs;
 
-use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
-use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
+use App\Domains\Subscriptions\Services\SubscriptionExpiryWhatsAppSenderService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
@@ -28,18 +28,15 @@ final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
 
     public function __construct(public readonly int $deliveryId) {}
 
-    public function handle(SubscriptionExpiryService $expiryService): void
-    {
+    public function handle(SubscriptionExpiryWhatsAppSenderService $senderService): void {
         try {
-            $expiryService->sendWhatsAppIfStillDue($this->deliveryId);
+            $senderService->sendIfStillDue($this->deliveryId);
         } catch (Throwable $failure) {
             $this->markFailedBestEffort();
             $this->logFailureBestEffort(
                 'therapist.subscription_expiry_whatsapp_failed',
                 $failure,
             );
-
-            throw $failure;
         }
     }
 
@@ -69,11 +66,11 @@ final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
     private function logFailureBestEffort(string $event, Throwable $failure): void
     {
         try {
-            SystemErrorReporter::report($event, 'error', [
+            Log::channel('logbull')->error($event, [
                 'delivery_id' => $this->deliveryId,
                 'exception_class' => $failure::class,
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
-            ], $failure);
+            ]);
         } catch (Throwable) {
             // Logging must never escape the queued delivery boundary.
         }

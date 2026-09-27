@@ -4,37 +4,31 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Core\Audit\Events\LoginAccountBlocked;
-use App\Core\Audit\Events\LoginAccountLocked;
 use App\Core\Auth\Actions\NotifyAccountLockoutAction;
-use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\System_Loggings\Events\LoginAccountBlocked;
+use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use App\Core\Logging\LogRedactor;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class LoginAttemptService
 {
     public const int MAX_ATTEMPTS_STAGE1 = 5;
-
     public const int PUBLIC_ATTEMPT_TTL_MINUTES = 30;
-
     public const int PUBLIC_BLOCK_TTL_DAYS = 30;
 
     public static function genericFailureMessage(): string
     {
         return (string) trans('auth.failed');
     }
-
     public const int MAX_ATTEMPTS_STAGE2 = 8;
-
     public const int MAX_ATTEMPTS_STAGE3 = 9;
-
     public const int LOCKOUT_STAGE1_MINUTES = 5;
-
     public const int LOCKOUT_STAGE2_MINUTES = 10;
 
     public static function blockedMessage(): string

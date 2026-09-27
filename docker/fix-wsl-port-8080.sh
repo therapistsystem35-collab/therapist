@@ -34,7 +34,17 @@ sleep 5
 echo "Starting TheraLink stack on port 8080…"
 docker rm -f theralink-8888 2>/dev/null || true
 
-docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --remove-orphans --pull never
+if ! docker image inspect logbull/logbull:latest >/dev/null 2>&1; then
+  echo "Pulling logbull/logbull:latest (optional; skipped if offline)…"
+  docker pull logbull/logbull:latest || echo "WARN: Could not pull LogBull — starting without it."
+fi
+
+profile_args=()
+if docker image inspect logbull/logbull:latest >/dev/null 2>&1; then
+  profile_args=(--profile observability)
+fi
+
+docker compose -f docker-compose.yml -f docker-compose.local.yml "${profile_args[@]}" up -d --remove-orphans --pull never
 
 echo "Waiting for health…"
 for _ in $(seq 1 30); do

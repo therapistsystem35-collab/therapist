@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core\ExceptionHandling;
 
+use App\Core\Logging\LogRedactor;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Psy\Exception\BreakException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -13,8 +15,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 /**
- * Persists uncaught exceptions to system_errors so they are observable in the
- * Admin Errors page. Registered in `bootstrap/app.php` via
+ * Logs uncaught exceptions to LogBull so they are observable in the admin
+ * observability stack. Registered in `bootstrap/app.php` via
  * `->withExceptions(...)->report(...)`.
  *
  * Hard requirement: a failure inside this reporter MUST never replace or
@@ -29,14 +31,9 @@ final class UncaughtExceptionReporter
                 return;
             }
 
-            SystemErrorReporter::report(
+            Log::channel('logbull')->error(
                 'exception.uncaught',
-                'error',
-                [
-                    'url' => $this->resolveUrl(),
-                    'user_id' => $this->resolveUserId(),
-                ],
-                $e,
+                LogRedactor::exceptionContext($e, $this->resolveUrl(), $this->resolveUserId()),
             );
         } catch (Throwable) {
             // Logging MUST NOT mask the original exception or crash request handling.

@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\Exports\Support\PatientRecordExportLimits;
-use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Exports\Support\TherapistExportZipBuilder;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
+use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientDocumentService;
-use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -30,29 +30,31 @@ final class GenerateTherapistExportAction
 {
     private const int CHUNK_SIZE = 50;
 
+    private const int RETENTION_HOURS = 48;
+
     private const int PATIENT_LOOP_PROGRESS_CAP = 95;
 
     public function __construct(
-        private readonly PatientDocumentService $patientDocumentService,
+        private readonly IPatientDocumentService $patientDocumentService,
         private readonly ExportPatientRecordAction $exportPatientRecordAction,
         private readonly RenderTherapistExportCaseReportAction $renderCaseReportAction,
-        private readonly AuditLogService $auditLogService,
-        private readonly SharedExportLifecycle $exportLifecycle,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(TherapistExportRequest $request): void
     {
         $therapistId = (int) $request->therapist_id;
-        $generatedBy = ($request->requestedByUser?->fullName() ?? '') ?: 'Admin';
+        $generatedBy = $request->requestedByUser?->fullName() ?: 'Admin';
         $totalPatients = Patient::query()->where('therapist_id', $therapistId)->count();
 
-        $this->exportLifecycle->markGenerating($request, [
+        $request->forceFill([
+            'status' => TherapistExportStatus::Generating,
             'progress_percent' => 0,
             'current_step' => 'Starting export...',
             'total_patients' => $totalPatients,
             'patients_processed' => 0,
             'export_started_at' => now(),
-        ]);
+        ])->save();
 
         $zip = new TherapistExportZipBuilder;
         $zip->ensureCsvHeader('patients', [
@@ -77,43 +79,21 @@ final class GenerateTherapistExportAction
                 ->chunkById(self::CHUNK_SIZE, function (Collection $patients) use ($zip, $therapistId, $generatedBy, $totalPatients, $request, &$patientCount): void {
                     $patients->load([
                         'user',
-                        'medicationHistory' => static fn ($q) => $q
-                            ->orderByDesc('start_date')
-                            ->orderByDesc('id')
-                            ->limit(PatientRecordExportLimits::MAX_HISTORY_ROWS),
-                        'medicalHistory' => static fn ($q) => $q
-                            ->orderByDesc('id')
-                            ->limit(PatientRecordExportLimits::MAX_HISTORY_ROWS),
-                        'surgicalHistory' => static fn ($q) => $q
-                            ->orderByDesc('surgery_date')
-                            ->orderByDesc('id')
-                            ->limit(PatientRecordExportLimits::MAX_HISTORY_ROWS),
-                        'previousRehabilation' => static fn ($q) => $q
-                            ->orderByDesc('id')
-                            ->limit(PatientRecordExportLimits::MAX_HISTORY_ROWS),
+                        'medicationHistory' => static fn ($q) => $q->orderByDesc('start_date')->orderByDesc('id'),
+                        'medicalHistory' => static fn ($q) => $q->orderByDesc('id'),
+                        'surgicalHistory' => static fn ($q) => $q->orderByDesc('surgery_date')->orderByDesc('id'),
+                        'previousRehabilation' => static fn ($q) => $q->orderByDesc('id'),
                         'injuries' => static fn ($q) => $q
                             ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
-                            ->orderByDesc('id')
-                            ->limit(PatientRecordExportLimits::MAX_CASES),
+                            ->orderByDesc('id'),
+                        'injuries.workoutSessions' => static fn ($q) => $q->orderBy('session_date')->orderBy('id'),
+                        'injuries.workoutSessions.sessionExercises.exercise',
+                        'injuries.formEntries.template',
+                        'injuries.formEntries.answers.templateField',
+                        'injuries.lifestyles',
+                        'injuries.psychologicalRecords',
                         'injuries.painPoints',
                     ]);
-
-                    foreach ($patients as $patient) {
-                        foreach ($patient->injuries as $injury) {
-                            $injury->load([
-                                'workoutSessions' => static fn ($q) => $q
-                                    ->orderBy('session_date')
-                                    ->orderBy('id')
-                                    ->limit(PatientRecordExportLimits::MAX_SESSIONS_PER_CASE),
-                                'workoutSessions.sessionExercises.exercise',
-                                'formEntries' => static fn ($q) => $q
-                                    ->with(['template', 'answers.templateField'])
-                                    ->limit(PatientRecordExportLimits::MAX_FORM_ENTRIES_PER_CASE),
-                                'lifestyles',
-                                'psychologicalRecords',
-                            ]);
-                        }
-                    }
 
                     foreach ($patients as $patient) {
                         $patientCount++;
@@ -142,14 +122,35 @@ final class GenerateTherapistExportAction
         ])->save();
 
         $localZipPath = $zip->finish();
-        $timestamp = now()->format('Ymd_His');
-        $r2Path = R2PathBuilder::therapistExportPath($therapistId, $timestamp);
 
-        $this->exportLifecycle->completeWithLocalFile($request, $r2Path, $localZipPath, [
+        try {
+            $timestamp = now()->format('Ymd_His');
+            $r2Path = R2PathBuilder::therapistExportPath($therapistId, $timestamp);
+
+            $stream = fopen($localZipPath, 'r');
+
+            if ($stream === false) {
+                throw new RuntimeException('Could not open generated export zip for upload.');
+            }
+
+            PatientDocumentStorage::disk()->put($r2Path, $stream, 'private');
+
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        } finally {
+            @unlink($localZipPath);
+        }
+
+        $request->forceFill([
+            'status' => TherapistExportStatus::Ready,
+            'generated_at' => now(),
+            'expires_at' => now()->addHours(self::RETENTION_HOURS),
+            'r2_path' => $r2Path,
             'patient_count' => $patientCount,
             'progress_percent' => 100,
             'current_step' => null,
-        ]);
+        ])->save();
 
         $this->auditLogService->log(
             'therapist.export_generated',

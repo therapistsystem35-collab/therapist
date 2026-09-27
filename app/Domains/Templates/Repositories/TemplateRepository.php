@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Templates\Repositories;
 
 use App\Domains\Templates\Enums\TemplateType;
+use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
-class TemplateRepository
+class TemplateRepository implements ITemplateRepository
 {
     public function getSystemTemplates(string $context, int $therapistId): Collection
     {

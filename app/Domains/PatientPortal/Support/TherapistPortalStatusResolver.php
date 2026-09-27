@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Support;
 
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
 use App\Domains\PatientPortal\Services\PatientPortalActivationService;
 use App\Domains\Users\Models\User;
@@ -21,7 +22,7 @@ final class TherapistPortalStatusResolver
             return TherapistPortalStatus::NotActivated;
         }
 
-        return $patientUser->hasClaimedAccount()
+        return $this->activationService->resolvePortalAccessBadge($patientUser) === PortalAccessBadge::Active
             ? TherapistPortalStatus::Active
             : TherapistPortalStatus::NotActivated;
     }

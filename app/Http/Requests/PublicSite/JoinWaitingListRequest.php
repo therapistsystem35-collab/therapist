@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\PublicSite;
 
-use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
-use App\Domains\PublicIntake\Submissions\Support\WaitingListPhoneNormalizer;
-use App\Domains\PublicIntake\Submissions\Support\WaitingListVisibility;
+use App\Domains\Contact\Enums\ContactEnquiryType;
+use App\Domains\WaitingList\Support\WaitingListPhoneNormalizer;
+use App\Domains\WaitingList\Support\WaitingListVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;

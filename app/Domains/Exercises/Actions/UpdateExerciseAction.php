@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
+use App\Domains\Exercises\Events\ExerciseUpdated;
+use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Support\NameCasing;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class UpdateExerciseAction
 {
     public function __construct(
-        private readonly ExerciseRepository $exerciseRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly IExerciseRepository $exerciseRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(UpdateExerciseData $data): Exercise
@@ -49,13 +49,13 @@ class UpdateExerciseAction
             'is_default' => $data->isDefault,
         ]);
 
+        event(new ExerciseUpdated($updated));
+
         $this->auditLogService->log(
             'exercise.updated',
             $updated,
             auth()->id() !== null ? (int) auth()->id() : null,
         );
-
-        AdminExerciseLibraryStatsCache::forget();
 
         return $updated;
     }

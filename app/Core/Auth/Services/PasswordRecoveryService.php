@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
+use App\Core\Auth\Contracts\IPasswordRecoveryService;
 use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
-use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
-use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * Password recovery OTP delivery is intentionally never gated by subscription plan features.
  * Account access recovery must remain available regardless of automation_enabled on the plan.
  */
-final class PasswordRecoveryService
+final class PasswordRecoveryService implements IPasswordRecoveryService
 {
     public const int MAX_OTP_SENDS_PER_HOUR = 3;
 
@@ -47,14 +47,10 @@ final class PasswordRecoveryService
 
     private const string OTP_FORMAT_PATTERN = '/^\d{6}$/';
 
-    private readonly UserAccountStatusService $userAccountStatus;
-
     public function __construct(
         private readonly IMessageChannel $channel,
-        private readonly AuditLogService $auditLogService,
-        ?UserAccountStatusService $userAccountStatus = null,
+        private readonly IAuditLogService $auditLogService,
     ) {
-        $this->userAccountStatus = $userAccountStatus ?? app(UserAccountStatusService::class);
     }
 
     public function initiateRecovery(string $input): bool
@@ -137,7 +133,7 @@ final class PasswordRecoveryService
 
         $phone = trim((string) ($user->phone ?? ''));
 
-        if ($phone === '' || ! $this->userAccountStatus->canRequestPasswordReset($user)) {
+        if ($phone === '' || ! $user->canRequestPasswordReset()) {
             return true;
         }
 
@@ -195,7 +191,7 @@ final class PasswordRecoveryService
             return $this->skipRecoveryWithoutDeliverableEmail($user);
         }
 
-        if (! $this->userAccountStatus->canRequestPasswordReset($user)) {
+        if (! $user->canRequestPasswordReset()) {
             return true;
         }
 

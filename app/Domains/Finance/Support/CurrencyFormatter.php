@@ -20,7 +20,7 @@ class CurrencyFormatter
     public static function format(float $amount, string $currency, float $rate = 1.0): string
     {
         return match ($currency) {
-            'LBP' => number_format($amount * $rate, 0).' L.L',
+            'LBP'   => number_format($amount * $rate, 0).' L.L',
             default => '$'.number_format($amount, 2),
         };
     }

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Sessions\Repositories;
 
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
+use App\Domains\Sessions\Interface\Repositories\ISessionExerciseRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Repositories\Concerns\BuildsExerciseSessionUsageQuery;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
-class SessionExerciseRepository
+class SessionExerciseRepository implements ISessionExerciseRepository
 {
     use BuildsExerciseSessionUsageQuery;
 

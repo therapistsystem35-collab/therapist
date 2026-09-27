@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domains\Notifications\Models;
 
 use App\Domains\Users\Models\User;

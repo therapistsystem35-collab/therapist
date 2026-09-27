@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Support\NameCasing;
 
 final class UpdateCaseReferralBackgroundAction
 {
     public function __construct(
-        private readonly InjuryService $injuryService,
-        private readonly AuditLogService $auditLogService,
+        private readonly IInjuryService $injuryService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(Injury $injury, UpdateCaseReferralBackgroundData $data, ?int $actorUserId = null): Injury

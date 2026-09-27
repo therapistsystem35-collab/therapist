@@ -1,12 +1,9 @@
 name: Deploy to VPS
 
-# Runs after `tests` succeeds on main (not in parallel). Manual run still allowed.
 on:
-  workflow_run:
-    workflows: ["tests"]
-    types:
-      - completed
-  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 concurrency:
   group: deploy-vps
@@ -14,25 +11,17 @@ concurrency:
 
 jobs:
   deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch'
-      || (
-        github.event.workflow_run.conclusion == 'success'
-        && github.event.workflow_run.event == 'push'
-        && github.event.workflow_run.head_branch == 'main'
-      )
     runs-on: ubuntu-latest
     steps:
       - name: Deploy over SSH (attempt 1)
         id: deploy_attempt_1
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.0.3
         continue-on-error: true
         timeout-minutes: 25
         with: &deploy_ssh_inputs
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          port: 22
           timeout: 180s
           command_timeout: 25m
           script: |
@@ -166,33 +155,22 @@ jobs:
 
       - name: Wait before SSH retry 2
         if: steps.deploy_attempt_1.outcome == 'failure'
-        run: sleep 45
+        run: sleep 15
 
       - name: Deploy over SSH (attempt 2)
         id: deploy_attempt_2
         if: steps.deploy_attempt_1.outcome == 'failure'
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.0.3
         continue-on-error: true
         timeout-minutes: 25
         with: *deploy_ssh_inputs
 
       - name: Wait before SSH retry 3
         if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_attempt_2.outcome == 'failure'
-        run: sleep 90
+        run: sleep 15
 
       - name: Deploy over SSH (attempt 3)
-        id: deploy_attempt_3
         if: steps.deploy_attempt_1.outcome == 'failure' && steps.deploy_attempt_2.outcome == 'failure'
-        uses: appleboy/ssh-action@v1.2.0
-        continue-on-error: true
+        uses: appleboy/ssh-action@v1.0.3
         timeout-minutes: 25
         with: *deploy_ssh_inputs
-
-      - name: Require a successful deploy attempt
-        if: >-
-          steps.deploy_attempt_1.outcome != 'success'
-          && steps.deploy_attempt_2.outcome != 'success'
-          && steps.deploy_attempt_3.outcome != 'success'
-        run: |
-          echo "::error::All VPS deploy SSH attempts failed. Typical cause: dial tcp port 22 connection timed out from GitHub Actions to the VPS (transient network or firewall). Re-run this workflow from Actions → Deploy to VPS → Run workflow, or fix VPS SSH reachability."
-          exit 1

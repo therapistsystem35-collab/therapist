@@ -9,7 +9,7 @@ return [
     'twitter_title' => 'برنامج إدارة عيادات العلاج الفيزيائي | TheraLink',
     'twitter_description' => 'برنامج لإدارة عيادات العلاج الفيزيائي في لبنان. ينظّم TheraLink ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.',
     'schema_name' => 'TheraLink',
-    'schema_description' => 'برنامج لإدارة عيادات العلاج الفيزيائي في لبنان ينظّم ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.',
+    'schema_description' => 'برنامج لإدارة عيادات العلاج الفيزيائي ينظّم ملفات المرضى والمواعيد والجلسات والتقدّم العلاجي في مساحة عمل واحدة متكاملة.',
     'schema_application_category' => 'MedicalApplication',
     'schema_operating_system' => 'Web',
     'schema_in_language' => 'ar',

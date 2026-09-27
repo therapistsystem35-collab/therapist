@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Services;
 
+use App\Domains\Sessions\Interface\Services\IPainProgressionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Support\Collection;
 
 /**
- * Pain-progression chart payload for physio case detail and patient portal.
+ * Patient-side pain-progression service.
  *
- * Gate: hasChart is true when count($points) >= 2, where a point is a session
- * with at least one of pain_level_before / pain_level_after not null.
+ * Duplicates the gate logic from
+ * App\Filament\Physio\Patients\Pages\PatientCaseDetail::painChartPayload()
+ * exactly — gate is count($points) >= 2 where a point is a session with
+ * at least one of pain_level_before / pain_level_after not null.
  *
- * Do NOT alter the gate or thresholds without also updating CaseSessionEmbedTest
- * and CaseDetailProgressTest.
+ * Do NOT alter the gate or thresholds without also updating the physio page
+ * and the tests in CaseSessionEmbedTest.php.
  */
-class PainProgressionService
+class PainProgressionService implements IPainProgressionService
 {
     /**
      * @param  Collection<int, WorkoutSession>  $sessions
@@ -34,8 +37,8 @@ class PainProgressionService
             ['id', 'asc'],
         ])->values();
 
-        // Prefer case_ordinal when SessionRepository set it (physio); otherwise
-        // compute positional ordinals (patient portal eager-load).
+        // Compute positional ordinals — case_ordinal is only set by SessionRepository
+        // on the physio side; the patient-side eager-load does not include it.
         $ordinalMap = $sorted->mapWithKeys(
             static fn (WorkoutSession $session, int $index): array => [
                 (int) $session->id => $index + 1,
@@ -46,21 +49,17 @@ class PainProgressionService
 
         foreach ($sorted as $session) {
             $before = $session->pain_level_before;
-            $after = $session->pain_level_after;
+            $after  = $session->pain_level_after;
 
             if ($before === null && $after === null) {
-                continue;
+                continue; // skip sessions with no pain data — exact gate match
             }
 
-            $caseOrdinal = $session->getAttribute('case_ordinal');
-
             $points[] = [
-                'label' => $session->session_date?->format('M j') ?? '—',
-                'ordinal' => $caseOrdinal !== null
-                    ? (int) $caseOrdinal
-                    : (int) ($ordinalMap->get((int) $session->id) ?? 0),
-                'before' => $before !== null ? (int) $before : null,
-                'after' => $after !== null ? (int) $after : null,
+                'label'       => $session->session_date?->format('M j') ?? '—',
+                'ordinal'     => (int) ($ordinalMap->get((int) $session->id) ?? 0),
+                'before'      => $before !== null ? (int) $before : null,
+                'after'       => $after  !== null ? (int) $after  : null,
                 'progression' => filled($session->progression_evaluation)
                     ? (string) $session->progression_evaluation
                     : null,
@@ -68,9 +67,9 @@ class PainProgressionService
         }
 
         return [
-            'hasChart' => count($points) >= 2,
-            'points' => $points,
-            'totalSessions' => $sessions->count(),
+            'hasChart'             => count($points) >= 2,
+            'points'               => $points,
+            'totalSessions'        => $sessions->count(),
             'sessionsWithPainData' => count($points),
         ];
     }

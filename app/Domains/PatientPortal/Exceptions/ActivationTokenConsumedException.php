@@ -6,4 +6,6 @@ namespace App\Domains\PatientPortal\Exceptions;
 
 use RuntimeException;
 
-final class ActivationTokenConsumedException extends RuntimeException {}
+final class ActivationTokenConsumedException extends RuntimeException
+{
+}

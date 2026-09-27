@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
-use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -27,15 +26,15 @@ use Illuminate\Support\Facades\DB;
 class UnlinkPatientFromTherapistAction
 {
     public function __construct(
-        private readonly PatientRelationshipGuardRepository $guardRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
         private readonly CleanupOrphanedPatientUserAction $cleanupOrphanedPatientUserAction,
     ) {}
 
     /**
-     * @param  int  $patientId  Primary key on `patients.id`
+     * @param  int  $patientId   Primary key on `patients.id`
      * @param  int  $actorUserId  Authenticated user performing the unlink
-     * @param  bool  $asAdmin  When true, skips therapist ownership but requires admin role
+     * @param  bool  $asAdmin     When true, skips therapist ownership but requires admin role
      */
     public function execute(int $patientId, int $actorUserId, bool $asAdmin = false): void
     {
@@ -46,7 +45,7 @@ class UnlinkPatientFromTherapistAction
             ->where('user_id', $therapistUserId)
             ->value('id');
 
-        $this->guardRepository->assertUnlinkAllowed($patientId);
+        $this->patientRepository->assertUnlinkAllowed($patientId);
 
         $oldValues = [
             'patient_id' => (int) $patient->id,
@@ -56,7 +55,6 @@ class UnlinkPatientFromTherapistAction
         ];
 
         $userId = (int) $patient->user_id;
-        $wasPinned = (bool) $patient->is_pinned;
 
         DB::transaction(function () use ($patient, $therapistUserId): void {
             GuardianPatient::query()
@@ -71,10 +69,6 @@ class UnlinkPatientFromTherapistAction
                 ->delete();
         });
 
-        if ($wasPinned) {
-            PatientPinOrder::recompact($therapistUserId);
-        }
-
         $this->auditLogService->log(
             'patient.unlinked',
             $patient,
@@ -86,8 +80,9 @@ class UnlinkPatientFromTherapistAction
             ],
         );
 
-        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
-        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
+        Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
+        Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
         PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
 

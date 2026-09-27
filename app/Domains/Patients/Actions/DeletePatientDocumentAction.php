@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
+use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 final class DeletePatientDocumentAction
 {
     public function __construct(
-        private readonly PatientDocumentService $documentService,
+        private readonly IPatientDocumentService $documentService,
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}

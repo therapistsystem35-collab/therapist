@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Actions;
 
+use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Enums\TransactionType;
+use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Models\Transaction;
-use App\Domains\Finance\Services\TransactionCategoryService;
-use App\Domains\Finance\Services\TransactionService;
 
 class RecordSessionPaymentAction
 {
     private const SESSION_FEES_CATEGORY = 'Session Fees';
 
     public function __construct(
-        private readonly TransactionCategoryService $categoryService,
-        private readonly TransactionService $transactionService,
+        private readonly ITransactionCategoryService $categoryService,
+        private readonly CreateTransactionAction $createTransactionAction,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}
 
@@ -27,7 +27,7 @@ class RecordSessionPaymentAction
         $this->paymentMutationDedupGuard->guard(
             mutationType: 'session-payment',
             actorId: $data->therapistId,
-            targetKey: hash('sha256', $data->patientId.'|'.$data->sessionDate.'|'.$data->transactionDate),
+            targetKey: hash('sha256', $data->patientName.'|'.$data->sessionDate.'|'.$data->transactionDate),
             amount: $data->amount,
         );
 
@@ -39,7 +39,7 @@ class RecordSessionPaymentAction
             TransactionType::Income,
         );
 
-        return $this->transactionService->createTransaction(
+        return $this->createTransactionAction->execute(
             new CreateTransactionData(
                 transactionCategoryId: (int) $category->id,
                 type: TransactionType::Income,
@@ -50,8 +50,6 @@ class RecordSessionPaymentAction
                 ),
                 amount: $data->amount,
                 transactionDate: $data->transactionDate,
-                patientId: $data->patientId,
-                sessionDate: $data->sessionDate,
             ),
             $data->therapistId,
         );

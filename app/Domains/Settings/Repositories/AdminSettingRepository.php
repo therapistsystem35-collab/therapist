@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Settings\Repositories;
 
+use App\Domains\Settings\Interface\Repositories\IAdminSettingRepository;
 use App\Domains\Settings\Models\AdminSetting;
 
-class AdminSettingRepository
+class AdminSettingRepository implements IAdminSettingRepository
 {
     public function getOrCreateDefaults(array $defaults): AdminSetting
     {

@@ -4,25 +4,21 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
-use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Therapists\Enums\TherapistType;
-use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Services\UserService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DemoTherapistAccountSeeder extends Seeder
 {
     public const DEMO_THERAPIST_EMAIL = 'physio@example.com';
 
     /**
-     * Seed the default physio therapist account, profile, and 12-month subscription.
+     * Seed the default physio therapist account, profile, and starter subscription.
      *
      * Requires {@see SubscriptionPlanSeeder} to run first.
      */
@@ -40,22 +36,15 @@ class DemoTherapistAccountSeeder extends Seeder
             return;
         }
 
-        $therapist = User::query()->updateOrCreate(
+        $therapist = User::firstOrCreate(
             ['email' => self::DEMO_THERAPIST_EMAIL],
-            [
+            User::factory()->therapist()->raw([
                 'first_name' => 'Physio',
                 'middle_name' => null,
                 'last_name' => 'Demo',
-                'phone' => '+96171000000',
-                'date_of_birth' => '1985-05-20',
-                'gender' => 'male',
-                'email_verified_at' => now(),
-                'password' => Hash::make('password'),
-                'is_active' => true,
-            ],
+                'email' => self::DEMO_THERAPIST_EMAIL,
+            ]),
         );
-
-        app(UserService::class)->assignRole($therapist, UserRole::Therapist);
 
         $profile = TherapistProfile::query()->firstOrCreate(
             ['user_id' => $therapist->id],
@@ -66,37 +55,19 @@ class DemoTherapistAccountSeeder extends Seeder
             ],
         );
 
-        TherapistLocation::query()->firstOrCreate(
-            [
-                'therapist_profile_id' => $profile->id,
-                'name' => 'Main Clinic',
-            ],
-            [
-                'address' => 'Demo clinic address',
-                'phone' => '+96171000000',
-                'is_default' => true,
-            ],
-        );
+        $subscriptionRepository = app(ISubscriptionRepository::class);
 
-        $subscriptionRepository = app(SubscriptionRepository::class);
-
-        $latestSubscription = $subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapist->id);
-
-        if ($latestSubscription === null
-            || (int) $latestSubscription->duration !== SubscriptionPlanSeeder::DEFAULT_DEMO_THERAPIST_DURATION_MONTHS
-            || $profile->subscription_ends_at === null
-            || $profile->subscription_ends_at->isPast()
-        ) {
-            app(TherapistSubscriptionAssignmentService::class)->assignPlan(
-                new AssignPlanSubscriptionData(
-                    therapistProfileId: (int) $profile->id,
-                    therapistUserId: (int) $therapist->id,
-                    planId: (int) $plan->id,
-                    durationMonths: SubscriptionPlanSeeder::DEFAULT_DEMO_THERAPIST_DURATION_MONTHS,
-                ),
-            );
+        if ($subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapist->id) !== null) {
+            return;
         }
 
-        $this->command?->info('Seeded demo physio account: '.self::DEMO_THERAPIST_EMAIL.' (password: password, plan: '.$plan->name.', duration: '.SubscriptionPlanSeeder::DEFAULT_DEMO_THERAPIST_DURATION_MONTHS.' months).');
+        app(AssignPlanSubscriptionToTherapistAction::class)->execute(
+            new AssignPlanSubscriptionData(
+                therapistProfileId: (int) $profile->id,
+                therapistUserId: (int) $therapist->id,
+                planId: (int) $plan->id,
+                durationMonths: SubscriptionPlanSeeder::DEFAULT_DEMO_THERAPIST_DURATION_MONTHS,
+            ),
+        );
     }
 }

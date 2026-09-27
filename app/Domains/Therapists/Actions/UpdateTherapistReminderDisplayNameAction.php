@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistReminderDisplayNameAction
 {
     public function __construct(
-        private readonly TherapistRepository $therapistRepository,
-        private readonly AuditLogService $auditLogService,
+        private readonly ITherapistRepository $therapistRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(UpdateTherapistReminderDisplayNameData $data): TherapistProfile
@@ -60,7 +60,7 @@ final class UpdateTherapistReminderDisplayNameAction
             return null;
         }
 
-        $accountName = trim($user?->fullName() ?? '');
+        $accountName = trim((string) $user?->fullName());
 
         if ($accountName !== '' && $trimmed === $accountName) {
             return null;

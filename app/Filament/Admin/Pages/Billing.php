@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Subscriptions\Services\AdminBillingService;
+use App\Domains\Subscriptions\Interface\Services\IAdminBillingService;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -24,9 +24,9 @@ class Billing extends Page
 
     protected static ?int $navigationSort = 21;
 
-    protected AdminBillingService $billingService;
+    protected IAdminBillingService $billingService;
 
-    public function boot(AdminBillingService $billingService): void
+    public function boot(IAdminBillingService $billingService): void
     {
         $this->billingService = $billingService;
     }

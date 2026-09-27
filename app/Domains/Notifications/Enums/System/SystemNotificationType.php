@@ -25,8 +25,6 @@ enum SystemNotificationType: string implements NotificationType
     case EXPORT_READY = 'export_ready';
     case EXPORT_FAILED = 'export_failed';
     case BACKUP_FAILED = 'backup_failed';
-    case EXERCISE_LIBRARY_IMPORT_FINISHED = 'exercise_library_import_finished';
-    case EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED = 'exercise_library_images_backfill_finished';
     case AdminBroadcast = 'admin_broadcast';
 
     public function value(): string
@@ -54,8 +52,6 @@ enum SystemNotificationType: string implements NotificationType
             self::EXPORT_READY => 'Export Ready',
             self::EXPORT_FAILED => 'Export Failed',
             self::BACKUP_FAILED => 'Database Backup Failed',
-            self::EXERCISE_LIBRARY_IMPORT_FINISHED => 'Exercise Library Import Finished',
-            self::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => 'Exercise Library Images Backfill Finished',
             self::AdminBroadcast => 'Admin Broadcast',
         };
     }

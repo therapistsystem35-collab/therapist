@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use Illuminate\Support\Facades\Cache;
 
-final class FeatureAccessService
+final class FeatureAccessService implements IFeatureAccessService
 {
     public const PLAN_FEATURES_TTL_SECONDS = AnalyticsRepository::ANALYTICS_TTL_SECONDS;
 
@@ -20,7 +21,7 @@ final class FeatureAccessService
     private array $resolvedSubscriptions = [];
 
     public function __construct(
-        private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly ISubscriptionRepository $subscriptionRepository,
     ) {}
 
     public static function planFeaturesCacheKey(int $planId): string

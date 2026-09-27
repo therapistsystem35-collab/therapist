@@ -6,7 +6,7 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
-use App\Domains\Patients\Services\PatientService;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use Filament\Pages\Page;
 
 /**
@@ -43,7 +43,7 @@ class PatientCases extends Page
         $encryptedPatientId = $this->encryptedPatientIdFromRequest($patientId);
         $this->authorizePatientOwnership($patientId);
 
-        $patient = app(PatientService::class)
+        $patient = app(IPatientService::class)
             ->findForTherapist($patientId, $this->therapistUserId());
 
         if (! $patient) {

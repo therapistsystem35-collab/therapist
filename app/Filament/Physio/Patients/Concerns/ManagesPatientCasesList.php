@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Domains\Injuries\Actions\CreateCaseAction;
+use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Requests\StoreCaseRules;
-use App\Domains\Injuries\Requests\UpdateCaseRules;
-use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Injuries\Requests\StoreCaseRequest;
+use App\Domains\Injuries\Requests\UpdateCaseRequest;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Models\Patient;
 use Filament\Notifications\Notification;
@@ -70,7 +71,7 @@ trait ManagesPatientCasesList
             return new Collection;
         }
 
-        return app(InjuryService::class)
+        return app(IInjuryService::class)
             ->listForPatient((int) $patient->user_id, (int) auth()->id())
             ->sortBy(function ($case) {
                 return match ($case->status) {
@@ -143,7 +144,7 @@ trait ManagesPatientCasesList
     {
         $this->resetCaseForm();
         $this->caseForm['injury_date'] = now()->toDateString();
-        $this->resetErrorBag(array_keys(StoreCaseRules::rules()));
+        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
     }
 
     public function resetCaseForm(): void
@@ -168,7 +169,7 @@ trait ManagesPatientCasesList
     {
         $this->editingCaseId = null;
         $this->resetCaseForm();
-        $this->resetErrorBag(array_keys(UpdateCaseRules::rules()));
+        $this->resetErrorBag(array_keys(UpdateCaseRequest::rules()));
     }
 
     public function openEditCase(int $caseId): void
@@ -201,7 +202,7 @@ trait ManagesPatientCasesList
             'status' => $case->status ?? 'active',
             'end_date' => $case->end_date?->format('Y-m-d'),
         ];
-        $this->resetErrorBag(array_keys(UpdateCaseRules::rules()));
+        $this->resetErrorBag(array_keys(UpdateCaseRequest::rules()));
     }
 
     public function updateCase(): void
@@ -220,14 +221,12 @@ trait ManagesPatientCasesList
             $this->caseForm['end_date'] = now()->format('Y-m-d');
         }
 
-        $this->validate(UpdateCaseRules::rules());
+        $this->validate(UpdateCaseRequest::rules());
 
         $case = $this->findOwnedCase((int) $this->editingCaseId, $patient);
         if (! $case instanceof Injury) {
             abort(404);
         }
-
-        $this->authorize('update', $case);
 
         if (CaseMutationGuard::isClosed($case)) {
             $this->notifyError('This case is closed. Reopen the case to make changes.');
@@ -251,7 +250,7 @@ trait ManagesPatientCasesList
             dischargeSummary: $this->emptyCaseFormValue($this->caseForm['discharge_summary'] ?? null),
         );
 
-        app(InjuryService::class)->updateCase($case, $data);
+        app(UpdateCaseAction::class)->execute($case, $data);
 
         $this->editingCaseId = null;
         $this->resetCaseForm();
@@ -267,13 +266,12 @@ trait ManagesPatientCasesList
     {
         $patient = $this->ensureCasesListPatient();
         $this->authorize('update', $patient);
-        $this->authorize('create', Injury::class);
 
         if (($this->caseForm['severity'] ?? null) === '') {
             $this->caseForm['severity'] = null;
         }
 
-        $this->validate(StoreCaseRules::rules());
+        $this->validate(StoreCaseRequest::rules());
 
         app(CreateCaseAction::class)->execute(new CreateCaseData(
             patientUserId: (int) $patient->user_id,
@@ -321,7 +319,7 @@ trait ManagesPatientCasesList
 
     private function findOwnedCase(int $caseId, Patient $patient): ?Injury
     {
-        return app(InjuryService::class)
+        return app(IInjuryService::class)
             ->findForPatient($caseId, (int) $patient->user_id);
     }
 }

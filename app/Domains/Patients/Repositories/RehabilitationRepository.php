@@ -4,29 +4,66 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
 use App\Domains\Patients\Models\PreviousRehabilation;
-use App\Domains\Patients\Repositories\Concerns\PatientOwnedCrud;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
-/**
- * @phpstan-use PatientOwnedCrud<PreviousRehabilation>
- */
-class RehabilitationRepository
+class RehabilitationRepository implements IRehabilitationRepository
 {
-    /** @use PatientOwnedCrud<PreviousRehabilation> */
-    use PatientOwnedCrud;
-
-    protected function modelClass(): string
+    public function listForPatient(int $patientUserId): Collection
     {
-        return PreviousRehabilation::class;
+        return PreviousRehabilation::query()
+            ->where('user_id', $patientUserId)
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function countForPatient(int $patientUserId): int
+    {
+        return PreviousRehabilation::query()
+            ->where('user_id', $patientUserId)
+            ->count();
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        $safePage = max(1, $page);
+        $safePerPage = max(1, $perPage);
+        $offset = ($safePage - 1) * $safePerPage;
+
+        return PreviousRehabilation::query()
+            ->where('user_id', $patientUserId)
+            ->orderBy('id')
+            ->offset($offset)
+            ->limit($safePerPage)
+            ->get();
+    }
+
+    public function findById(int $id): ?PreviousRehabilation
+    {
+        return PreviousRehabilation::query()->find($id);
     }
 
     /**
-     * @param  Builder<PreviousRehabilation>  $query
-     * @return Builder<PreviousRehabilation>
+     * @param  array<string, mixed>  $attributes
      */
-    protected function applyDefaultOrder(Builder $query): Builder
+    public function create(array $attributes): PreviousRehabilation
     {
-        return $query->orderBy('id');
+        return PreviousRehabilation::query()->create($attributes);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function update(PreviousRehabilation $rehab, array $attributes): PreviousRehabilation
+    {
+        $rehab->update($attributes);
+
+        return $rehab->fresh() ?? $rehab;
+    }
+
+    public function delete(PreviousRehabilation $rehab): void
+    {
+        $rehab->delete();
     }
 }

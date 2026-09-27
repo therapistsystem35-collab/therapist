@@ -25,7 +25,8 @@ class CurrencyHelper
     }
 
     /**
-     * Same LBP→storage conversion used by Income Statement Quick Entry.
+     * Same LBP→storage conversion used by Income Statement Quick Entry
+     * (`IncomeStatement::resolveStorageAmount`).
      */
     public static function resolveStorageAmount(float $displayAmount, string $currency, float $lbpRate): float
     {
@@ -48,18 +49,6 @@ class CurrencyHelper
         }
 
         return $symbol.number_format($storageAmount, 2, '.', ',');
-    }
-
-    /**
-     * Storage → editable form amount (no currency symbol).
-     */
-    public static function formatAmountForEntry(float $storageAmount, string $currency, float $lbpRate): string
-    {
-        if ($currency === 'LBP' && $lbpRate > 0) {
-            return (string) (int) round($storageAmount * $lbpRate, 0);
-        }
-
-        return number_format($storageAmount, 2, '.', '');
     }
 
     /**

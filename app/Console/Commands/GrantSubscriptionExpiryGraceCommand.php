@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
+use App\Domains\Subscriptions\Services\SubscriptionExpiryGraceService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
@@ -16,7 +16,7 @@ class GrantSubscriptionExpiryGraceCommand extends Command
     protected $description = 'Grants 3-day subscription grace and renewal notice when expiry is today or tomorrow.';
 
     public function __construct(
-        private readonly SubscriptionExpiryService $expiryService,
+        private readonly SubscriptionExpiryGraceService $graceService,
     ) {
         parent::__construct();
     }
@@ -31,7 +31,7 @@ class GrantSubscriptionExpiryGraceCommand extends Command
             return self::SUCCESS;
         }
 
-        $result = $this->expiryService->processGrace((int) $adminUser->id);
+        $result = $this->graceService->process((int) $adminUser->id);
 
         $this->info("Granted grace for {$result['processed']} therapist(s), skipped {$result['skipped']}.");
 

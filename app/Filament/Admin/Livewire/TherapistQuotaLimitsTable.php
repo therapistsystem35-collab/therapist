@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Livewire;
 
+use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
 use App\Domains\Therapists\Models\QuotaLimit;
-use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Support\QuotaLimitRowFormatter;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -20,9 +20,9 @@ final class TherapistQuotaLimitsTable extends Component
 
     public ?int $therapistUserId = null;
 
-    private QuotaLimitRepository $quotaLimitRepository;
+    private IQuotaLimitRepository $quotaLimitRepository;
 
-    public function boot(QuotaLimitRepository $quotaLimitRepository): void
+    public function boot(IQuotaLimitRepository $quotaLimitRepository): void
     {
         $this->quotaLimitRepository = $quotaLimitRepository;
     }

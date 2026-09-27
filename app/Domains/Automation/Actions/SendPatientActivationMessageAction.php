@@ -4,25 +4,25 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Actions;
 
-use App\Core\ExceptionHandling\SystemErrorReporter;
-use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\PatientPortal\Services\AccountActivationService;
-use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 
 final class SendPatientActivationMessageAction
 {
     public function __construct(
-        private readonly NotificationDispatcher $dispatcher,
-        private readonly AccountActivationService $activationService,
-        private readonly AdminSettingService $adminSettingService,
+        private readonly INotificationDispatcher $dispatcher,
+        private readonly IAccountActivationService $activationService,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
     public function execute(User $patient): bool
     {
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             try {
-                SystemErrorReporter::report('notification.skipped_whatsapp_reminders_disabled', 'warning', [
+                Log::channel('logbull')->warning('notification.skipped_whatsapp_reminders_disabled', [
                     'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
                 ]);

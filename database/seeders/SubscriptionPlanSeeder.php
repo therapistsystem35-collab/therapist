@@ -12,7 +12,7 @@ class SubscriptionPlanSeeder extends Seeder
 {
     public const DEFAULT_DEMO_THERAPIST_PLAN_NAME = 'Starter';
 
-    public const DEFAULT_DEMO_THERAPIST_DURATION_MONTHS = 12;
+    public const DEFAULT_DEMO_THERAPIST_DURATION_MONTHS = 1;
 
     public const FREE_TRIAL_PLAN_NAME = 'Free Trial';
 

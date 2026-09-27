@@ -7,25 +7,30 @@ namespace App\Domains\Patients\Services;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
+use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
+use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Models\MedicationHistory;
-use App\Domains\Patients\Repositories\MedicationRepository;
-use App\Domains\Patients\Services\Concerns\ForwardsPatientOwnedCrud;
+use Illuminate\Database\Eloquent\Collection;
 
-/**
- * @phpstan-use ForwardsPatientOwnedCrud<MedicationHistory, MedicationRepository>
- */
-class MedicationService
+class MedicationService implements IMedicationService
 {
-    /** @use ForwardsPatientOwnedCrud<MedicationHistory, MedicationRepository> */
-    use ForwardsPatientOwnedCrud;
-
     public function __construct(
-        private readonly MedicationRepository $medicationRepository,
+        private readonly IMedicationRepository $medicationRepository,
     ) {}
 
-    protected function patientOwnedRepository(): MedicationRepository
+    public function listForPatient(int $patientUserId): Collection
     {
-        return $this->medicationRepository;
+        return $this->medicationRepository->listForPatient($patientUserId);
+    }
+
+    public function countForPatient(int $patientUserId): int
+    {
+        return $this->medicationRepository->countForPatient($patientUserId);
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->medicationRepository->paginateForPatient($patientUserId, $page, $perPage);
     }
 
     public function create(CreateMedicationData $data): MedicationHistory
@@ -55,6 +60,16 @@ class MedicationService
         ]);
     }
 
+    public function delete(MedicationHistory $medication): void
+    {
+        $this->medicationRepository->delete($medication);
+    }
+
+    public function findById(int $id): ?MedicationHistory
+    {
+        return $this->medicationRepository->findById($id);
+    }
+
     private function assertValidDateRange(?string $startDate, ?string $endDate): void
     {
         $start = trim((string) ($startDate ?? ''));
@@ -65,7 +80,7 @@ class MedicationService
         }
 
         if ($end < $start) {
-            throw new MedicationEndDateBeforeStartDateException;
+            throw new MedicationEndDateBeforeStartDateException();
         }
     }
 }

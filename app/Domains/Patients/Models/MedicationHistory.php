@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Domains\Patients\Models;
 
 use App\Domains\Users\Models\User;

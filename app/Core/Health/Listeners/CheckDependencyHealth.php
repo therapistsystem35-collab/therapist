@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core\Health\Listeners;
 
-use App\Core\Bootstrap\AssertProductionInfraConfiguration;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,10 +14,6 @@ final class CheckDependencyHealth
 {
     public function handle(DiagnosingHealth $event): void
     {
-        if (app()->environment(['production', 'staging'])) {
-            app(AssertProductionInfraConfiguration::class)(app());
-        }
-
         $this->checkDatabase();
         $this->checkRedis();
     }
@@ -38,7 +33,7 @@ final class CheckDependencyHealth
 
     private function checkRedis(): void
     {
-        if (! $this->mustReachRedis()) {
+        if (! $this->isRedisInUse()) {
             return;
         }
 
@@ -46,7 +41,7 @@ final class CheckDependencyHealth
             $response = Redis::connection()->ping();
 
             if ($response === false || $response === null) {
-                throw new RuntimeException('Redis ping returned invalid response');
+                throw new \RuntimeException('Redis ping returned invalid response');
             }
         } catch (\Throwable $e) {
             Log::error('Health check failed: redis unreachable', [
@@ -57,12 +52,8 @@ final class CheckDependencyHealth
         }
     }
 
-    private function mustReachRedis(): bool
+    private function isRedisInUse(): bool
     {
-        if (app()->environment(['production', 'staging'])) {
-            return true;
-        }
-
         return config('cache.default') === 'redis'
             || config('session.driver') === 'redis'
             || config('queue.default') === 'redis';

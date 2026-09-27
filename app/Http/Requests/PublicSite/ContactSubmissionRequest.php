@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\PublicSite;
 
-use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
+use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Support\Localization\PublicLocale;
 use App\Support\Localization\PublicTranslator;
 use Illuminate\Foundation\Http\FormRequest;

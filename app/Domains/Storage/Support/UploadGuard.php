@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Support;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
-use App\Domains\Storage\Repositories\StorageRepository;
+use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,7 +20,7 @@ final class UploadGuard
      * Short-lived marker so ReconcileStorageUsage does not stomp in-flight
      * optimistic reservations before file_usage catches up.
      *
-     * 300s: max upload is 20 MB; R2 disk has no HTTP timeout and AWS legacy
+     * 300s: max upload is 25 MB; R2 disk has no HTTP timeout and AWS legacy
      * retries up to 3 times — generous enough for R2 + retry, not forever.
      */
     public const int RESERVATION_PENDING_TTL_SECONDS = 300;
@@ -93,7 +92,7 @@ final class UploadGuard
         int $therapistProfileId,
         int $incomingFileBytes,
     ): StorageQuotaReservation {
-        $repository = app(StorageRepository::class);
+        $repository = app(IStorageRepository::class);
 
         if (! $repository->tryReserveBytes($therapistProfileId, $incomingFileBytes)) {
             $quotaMb = $repository->getQuotaMb($therapistProfileId);
@@ -121,7 +120,7 @@ final class UploadGuard
 
     public static function release(StorageQuotaReservation $reservation): void
     {
-        app(StorageRepository::class)->releaseReservedBytes(
+        app(IStorageRepository::class)->releaseReservedBytes(
             $reservation->therapistProfileId,
             $reservation->reservedBytes,
         );
@@ -178,7 +177,7 @@ final class UploadGuard
         int $incomingFileBytes,
     ): void {
         try {
-            app(AuditLogService::class)->log(
+            app(IAuditLogService::class)->log(
                 'storage.upload_blocked_quota',
                 actorId: auth()->id(),
                 newValues: [
@@ -190,11 +189,11 @@ final class UploadGuard
             );
         } catch (Throwable $exception) {
             try {
-                SystemErrorReporter::report('storage.upload_blocked_quota_audit_failed', 'error', [
+                Log::channel('logbull')->error('storage.upload_blocked_quota_audit_failed', [
                     'exception_class' => $exception::class,
                     'message' => $exception->getMessage(),
                     'therapist_id' => $therapistProfileId,
-                ], $exception);
+                ]);
             } catch (Throwable) {
                 // Logging must never hide the original quota exception.
             }

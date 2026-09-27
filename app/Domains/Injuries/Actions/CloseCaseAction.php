@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 class CloseCaseAction
 {
     public function __construct(
-        private readonly InjuryService $injuryService,
-        private readonly AuditLogService $auditLogService,
+        private readonly IInjuryService $injuryService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function execute(Injury $injury): Injury

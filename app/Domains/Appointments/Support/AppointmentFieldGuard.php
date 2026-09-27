@@ -8,7 +8,7 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 
 final class AppointmentFieldGuard
 {
@@ -39,7 +39,7 @@ final class AppointmentFieldGuard
     public static function resolveOwnedPatientForTypedGuestName(
         int $therapistUserId,
         string $typedName,
-        PhysioPatientListRepository $patients,
+        IPatientRepository $patients,
     ): AppointmentTypedPatientNameResolution {
         $trimmed = trim($typedName);
 

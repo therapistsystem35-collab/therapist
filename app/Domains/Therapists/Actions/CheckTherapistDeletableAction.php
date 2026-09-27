@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Domains\Therapists\DTO\TherapistDeletabilityResult;
-use App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository;
-use App\Domains\Therapists\Repositories\TherapistRepository;
+use App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 
 class CheckTherapistDeletableAction
 {
     public function __construct(
-        private readonly TherapistRepository $therapistRepository,
-        private readonly TherapistDeletionGuardRepository $deletionGuardRepository,
+        private readonly ITherapistRepository $therapistRepository,
+        private readonly ITherapistDeletionGuardRepository $deletionGuardRepository,
     ) {}
 
     public function execute(int $therapistProfileId): TherapistDeletabilityResult

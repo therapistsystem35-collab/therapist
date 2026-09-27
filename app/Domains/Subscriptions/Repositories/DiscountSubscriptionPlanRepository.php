@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Repositories;
 
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-class DiscountSubscriptionPlanRepository
+class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRepository
 {
-    /**
-     * Soft cap for plan discount tables in admin UI (catalogs stay tiny).
-     */
-    public const int MAX_LIST_ROWS = 200;
-
     public function create(array $data): DiscountSubscriptionPlan
     {
         return DiscountSubscriptionPlan::query()->create($data);
@@ -33,15 +29,9 @@ class DiscountSubscriptionPlanRepository
         return $discount->fresh();
     }
 
-    public function listForPlan(int $planId, array $filters, ?int $limit = self::MAX_LIST_ROWS): Collection
+    public function listForPlan(int $planId, array $filters): Collection
     {
-        $query = $this->filteredForPlanQuery($planId, $filters);
-
-        if ($limit !== null) {
-            $query->limit(max(1, $limit));
-        }
-
-        return $query->get();
+        return $this->filteredForPlanQuery($planId, $filters)->get();
     }
 
     public function paginateForPlan(int $planId, array $filters, int $perPage): LengthAwarePaginator
@@ -105,7 +95,7 @@ class DiscountSubscriptionPlanRepository
 
     /**
      * @param  list<int>  $planIds
-     * @return array<int, DiscountSubscriptionPlan> keyed by subscription_plan_id
+     * @return array<int, DiscountSubscriptionPlan>  keyed by subscription_plan_id
      */
     public function findActiveForPlanIds(array $planIds): array
     {

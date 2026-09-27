@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\Logging;
 
-use App\Core\ExceptionHandling\SystemErrorReporter;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Operational logging for Filament filter-apply query batches.
- * Persists to system_errors when queries exceed SLOW_QUERY_MS or the apply fails.
+ * Emits to LogBull only when queries exceed SLOW_QUERY_MS or the apply fails.
  */
 final class FilterApplyDebugLogger
 {
@@ -32,7 +32,7 @@ final class FilterApplyDebugLogger
             return false;
         }
 
-        SystemErrorReporter::report('Slow query detected', 'warning', [
+        Log::channel('logbull')->warning('Slow query detected', [
             'source' => 'filter_apply',
             ...$payload,
         ]);
@@ -55,7 +55,7 @@ final class FilterApplyDebugLogger
             $message = $exception::class;
         }
 
-        SystemErrorReporter::report('filter.apply.failed', 'error', [
+        Log::channel('logbull')->error('filter.apply.failed', [
             'source' => 'filter_apply',
             ...$payload,
             'exception_class' => $exception::class,

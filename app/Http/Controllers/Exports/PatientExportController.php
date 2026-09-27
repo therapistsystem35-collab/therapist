@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Export\ExportResponse;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
-use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
-use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
+use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
+use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -23,8 +23,8 @@ final class PatientExportController extends Controller
     public function caseReport(
         string $injuryId,
         RenderPatientCaseReportAction $action,
-        PatientPortalRepository $repository,
-        AuditLogService $auditLogService,
+        IPatientPortalRepository $repository,
+        IAuditLogService $auditLogService,
     ): StreamedResponse {
         $injuryId = EncryptedId::decode($injuryId);
 
@@ -59,8 +59,8 @@ final class PatientExportController extends Controller
     public function sessionReport(
         string $sessionId,
         RenderPatientSessionReportAction $action,
-        PatientPortalRepository $repository,
-        AuditLogService $auditLogService,
+        IPatientPortalRepository $repository,
+        IAuditLogService $auditLogService,
     ): StreamedResponse {
         $sessionId = EncryptedId::decode($sessionId);
 

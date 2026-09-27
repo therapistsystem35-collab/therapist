@@ -11,18 +11,6 @@ use InvalidArgumentException;
 final class ClinicalMessageBuilder
 {
     /**
-     * @return list<string>
-     */
-    public function roles(NotifiableEvent $event): array
-    {
-        if (! $event->getType() instanceof ClinicalNotificationType) {
-            return [];
-        }
-
-        return ['therapist'];
-    }
-
-    /**
      * @return array{title: string, message: string}
      */
     public function build(NotifiableEvent $event, string $recipientRole): array
@@ -40,27 +28,27 @@ final class ClinicalMessageBuilder
 
         return match ($type) {
             ClinicalNotificationType::PATIENT_CREATED => [
-                'title' => 'New Patient Added',
+                'title'   => 'New Patient Added',
                 'message' => "{$patientName} has been added to your patient list.",
             ],
             ClinicalNotificationType::PATIENT_PORTAL_ACTIVATED => [
-                'title' => 'Patient Portal Activated',
+                'title'   => 'Patient Portal Activated',
                 'message' => "{$patientName} has activated their patient portal.",
             ],
             ClinicalNotificationType::REPORTS_ACCESS_REQUESTED => [
-                'title' => 'Reports Access Requested',
+                'title'   => 'Reports Access Requested',
                 'message' => "{$patientName} has requested access to their reports.",
             ],
             ClinicalNotificationType::CASE_OPENED => [
-                'title' => 'New Case Opened',
+                'title'   => 'New Case Opened',
                 'message' => "A new case \"{$caseTitle}\" has been opened for {$patientName}.",
             ],
             ClinicalNotificationType::CASE_CLOSED => [
-                'title' => 'Case Closed',
+                'title'   => 'Case Closed',
                 'message' => "Case \"{$caseTitle}\" has been closed for {$patientName}.",
             ],
             ClinicalNotificationType::PATIENT_INACTIVITY => [
-                'title' => 'Inactive Patient',
+                'title'   => 'Inactive Patient',
                 'message' => "{$patientName} has not had a session in {$daysInactive} days.",
             ],
         };

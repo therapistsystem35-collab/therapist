@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Actions;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Log;
 
 final class SendLoginReadyMessageAction
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
-        private readonly AuditLogService $auditLogService,
-        private readonly AdminSettingService $adminSettingService,
+        private readonly IAuditLogService $auditLogService,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
     public function execute(User $user): void
@@ -60,10 +60,10 @@ final class SendLoginReadyMessageAction
             ));
         } catch (MessageDeliveryException $exception) {
             try {
-                SystemErrorReporter::report('patient.login_ready_message_failed', 'error', [
+                Log::channel('logbull')->error('patient.login_ready_message_failed', [
                     'user_id' => (int) $user->id,
                     'error' => $exception->getMessage(),
-                ], $exception);
+                ]);
             } catch (\Throwable) {
                 // Logging must never mask the original delivery failure.
             }

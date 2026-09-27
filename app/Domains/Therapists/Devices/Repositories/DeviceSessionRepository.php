@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Devices\Repositories;
 
 use App\Core\Auth\Models\DeviceFingerprint;
+use App\Domains\Therapists\Devices\Interface\Repositories\IDeviceSessionRepository;
 use Illuminate\Support\Collection;
 
-final class DeviceSessionRepository
+final class DeviceSessionRepository implements IDeviceSessionRepository
 {
     /**
      * Only live sessions. Revocability is decided from device_fingerprints.session_id

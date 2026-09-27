@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Responses;
 
-use App\Core\Audit\Services\AuditLogService;
+use App\Core\Logging\LogRedactor;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
-use App\Core\ExceptionHandling\SystemErrorReporter;
-use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
-use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -127,7 +127,7 @@ class LoginResponse implements LoginResponseContract
 
             if ($user->role === UserRole::Patient) {
                 try {
-                    app(PatientPortalService::class)
+                    app(IPatientPortalService::class)
                         ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
                 } catch (\Throwable) {
                     // Must never block the login redirect.
@@ -172,7 +172,7 @@ class LoginResponse implements LoginResponseContract
                 return;
             }
 
-            $auditLogService = app(AuditLogService::class);
+            $auditLogService = app(IAuditLogService::class);
 
             $auditLogService->log(
                 'patient.account_claimed',
@@ -194,7 +194,7 @@ class LoginResponse implements LoginResponseContract
 
             $this->revokeGuardianAccessOnPatientClaim($user, $claimedAt);
 
-            app(PatientPortalService::class)
+            app(IPatientPortalService::class)
                 ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
         } catch (\Throwable $exception) {
             $this->logFirstClaimSideEffectFailure($exception, $user);
@@ -204,7 +204,8 @@ class LoginResponse implements LoginResponseContract
     private function revokeGuardianAccessOnPatientClaim(
         User $patientUser,
         \Illuminate\Support\Carbon $claimedAt,
-    ): void {
+    ): void
+    {
         try {
             app(RevokeGuardianAccessAction::class)->executeForPatientUser(
                 $patientUser,
@@ -221,21 +222,16 @@ class LoginResponse implements LoginResponseContract
     private function logGuardianRevocationFailure(\Throwable $exception, User $patientUser): void
     {
         try {
-            SystemErrorReporter::report(
-                'patient.guardian_access_revocation_failed',
-                'critical',
-                array_merge(
-                    LogRedactor::exceptionContext(
-                        $exception,
-                        request()?->fullUrl(),
-                        (int) $patientUser->id,
-                    ),
-                    [
-                        'patient_user_id' => (int) $patientUser->id,
-                    ],
+            Log::channel('logbull')->critical('patient.guardian_access_revocation_failed', array_merge(
+                LogRedactor::exceptionContext(
+                    $exception,
+                    request()?->fullUrl(),
+                    (int) $patientUser->id,
                 ),
-                $exception,
-            );
+                [
+                    'patient_user_id' => (int) $patientUser->id,
+                ],
+            ));
         } catch (\Throwable) {
             // Logging failure must not block first login.
         }
@@ -244,21 +240,16 @@ class LoginResponse implements LoginResponseContract
     private function logFirstClaimSideEffectFailure(\Throwable $exception, User $patientUser): void
     {
         try {
-            SystemErrorReporter::report(
-                'patient.first_login_side_effects_failed',
-                'critical',
-                array_merge(
-                    LogRedactor::exceptionContext(
-                        $exception,
-                        request()?->fullUrl(),
-                        (int) $patientUser->id,
-                    ),
-                    [
-                        'patient_user_id' => (int) $patientUser->id,
-                    ],
+            Log::channel('logbull')->critical('patient.first_login_side_effects_failed', array_merge(
+                LogRedactor::exceptionContext(
+                    $exception,
+                    request()?->fullUrl(),
+                    (int) $patientUser->id,
                 ),
-                $exception,
-            );
+                [
+                    'patient_user_id' => (int) $patientUser->id,
+                ],
+            ));
         } catch (\Throwable) {
             // Logging failure must not block first login.
         }
@@ -274,7 +265,7 @@ class LoginResponse implements LoginResponseContract
             return;
         }
 
-        $notificationService = app(NotificationService::class);
+        $notificationService = app(INotificationService::class);
 
         Patient::query()
             ->where('user_id', $patientUser->id)
@@ -290,7 +281,7 @@ class LoginResponse implements LoginResponseContract
                 $notificationService->notify(new PatientPortalActivated(
                     therapistUserId: $therapistUserId,
                     fromUserId: (int) $fromUserId,
-                    patientName: $patient?->fullName() ?? '',
+                    patientName: $patient->fullName(),
                 ));
             });
     }

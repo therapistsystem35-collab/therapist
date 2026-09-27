@@ -4,19 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 
-/**
- * Login-time device fingerprinting and max concurrent device enforcement.
- *
- * Authoritative owner of device_fingerprints lifecycle at sign-in. Therapist
- * Settings list/revoke UX lives in Domains/Therapists/Devices and must call
- * Core revoke/stale-cleanup actions rather than reimplementing this logic.
- */
 class DeviceDetectionService
 {
     private const MAX_DEVICES = 3;
@@ -142,7 +135,7 @@ class DeviceDetectionService
             'last_seen_at' => now(),
         ]);
 
-        app(AuditLogService::class)->log(
+        app(IAuditLogService::class)->log(
             'device.new_login',
             $user,
             (int) $user->id,

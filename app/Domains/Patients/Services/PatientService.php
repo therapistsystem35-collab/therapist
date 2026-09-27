@@ -4,29 +4,27 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
-use App\Core\Support\RequestMemo;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
-use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
-use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IGuardianService;
+use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
-use App\Domains\Patients\Repositories\PatientFileNoRepository;
-use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PatientPinOrder;
+use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
+use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
+use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\PatientLimitNotificationService;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -36,17 +34,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-class PatientService
+class PatientService implements IPatientService
 {
     public function __construct(
-        private readonly PatientRepository $patientRepository,
-        private readonly PatientFileNoRepository $fileNoRepository,
-        private readonly PhysioPatientListRepository $listRepository,
-        private readonly PatientRelationshipGuardRepository $guardRepository,
-        private readonly AuditLogService $auditLogService,
-        private readonly GuardianService $guardianService,
-        private readonly NotificationService $notificationService,
+        private readonly IPatientRepository $patientRepository,
+        private readonly IAuditLogService $auditLogService,
+        private readonly IGuardianService $guardianService,
+        private readonly IPatientPortalService $patientPortalService,
+        private readonly INotificationService $notificationService,
         private readonly TherapistProfileUsageGuard $profileUsageGuard,
+        private readonly PatientLimitNotificationService $patientLimitNotificationService,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
@@ -87,7 +84,7 @@ class PatientService
                 $patientLimitContext = null;
 
                 // Serialize file_no generation for the full create transaction.
-                $this->fileNoRepository->acquireFileNoGenerationLock();
+                $this->patientRepository->acquireFileNoGenerationLock();
 
                 $resolvedTherapistUserId = $therapistId ?? $data->therapistUserId;
 
@@ -119,7 +116,7 @@ class PatientService
                 // withTrashed() so a previously-unlinked (soft-deleted) patients
                 // row is found: without it Patient::query() skips it, then the
                 // INSERT below hits the unique constraint and throws.
-                $previousPatientCount = $this->listRepository->countForTherapist($resolvedTherapistUserId);
+                $previousPatientCount = $this->patientRepository->countForTherapist($resolvedTherapistUserId);
 
                 $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
                     (int) $patientUser->id,
@@ -127,7 +124,7 @@ class PatientService
                 );
 
                 if ($alreadyLinked !== null) {
-                    $currentPatientCount = $this->listRepository->countForTherapist($resolvedTherapistUserId);
+                    $currentPatientCount = $this->patientRepository->countForTherapist($resolvedTherapistUserId);
 
                     if ($currentPatientCount > $previousPatientCount) {
                         $patientLimitContext = [
@@ -142,7 +139,7 @@ class PatientService
 
                 $this->profileUsageGuard->assertCanAddPatient($resolvedTherapistUserId);
 
-                $fileNo = $this->fileNoRepository->generateFileNo();
+                $fileNo = $this->patientRepository->generateFileNo();
 
                 // Capture first-relationship flag before the new row is inserted.
                 $isFirstRelationship = ! Patient::query()
@@ -175,7 +172,7 @@ class PatientService
                 $patientLimitContext = [
                     'therapist_user_id' => $resolvedTherapistUserId,
                     'previous_count' => $previousPatientCount,
-                    'current_count' => $this->listRepository->countForTherapist($resolvedTherapistUserId),
+                    'current_count' => $this->patientRepository->countForTherapist($resolvedTherapistUserId),
                 ];
 
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
@@ -212,11 +209,11 @@ class PatientService
         );
 
         if ($patientLimitContext !== null) {
-            event(new PatientTherapistCountIncreased(
-                therapistUserId: $patientLimitContext['therapist_user_id'],
-                previousCount: $patientLimitContext['previous_count'],
-                currentCount: $patientLimitContext['current_count'],
-            ));
+            $this->patientLimitNotificationService->notifyAfterCountIncrease(
+                $patientLimitContext['therapist_user_id'],
+                $patientLimitContext['previous_count'],
+                $patientLimitContext['current_count'],
+            );
         }
 
         if ($auditContext !== null) {
@@ -249,10 +246,10 @@ class PatientService
         }
 
         if ($linkNotificationContext !== null) {
-            event(new PatientLinkedToExistingTherapist(
-                patientUserId: $linkNotificationContext['patient_user_id'],
-                therapistUserId: $linkNotificationContext['therapist_user_id'],
-            ));
+            app(NotifyPatientTherapistLinkedAction::class)->execute(
+                $linkNotificationContext['patient_user_id'],
+                $linkNotificationContext['therapist_user_id'],
+            );
         }
 
         // Cache invalidation lives AFTER the transaction commits — a
@@ -265,10 +262,14 @@ class PatientService
         //     the patients list page can never disagree after a
         //     mutation, even though a newly created row only changes
         //     the active number.
+        //   * System-wide patient user list (2 min TTL) — any therapist
+        //     opening the Add Patient search modal must immediately see
+        //     a newly created user, not wait out the TTL.
         //   * Admin dashboard patient stats/total count (60s TTL) — keep
         //     admin list metrics in sync after physio-side creates.
-        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::openCaseCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::closedCaseCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
         PhysioPatientListCacheInvalidator::forgetForTherapist((int) $patient->therapist_id);
 
@@ -323,7 +324,6 @@ class PatientService
         ];
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
-        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         $this->auditPracticeSettingChangeIfNeeded(
             $updated,
@@ -418,7 +418,6 @@ class PatientService
         }
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $allowed);
-        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         if ($touchesPracticeSetting) {
             $this->auditPracticeSettingChangeIfNeeded(
@@ -441,7 +440,6 @@ class PatientService
         $updated = $this->patientRepository->updateProfileDetails($patient, [
             'sleep_pattern' => $normalized,
         ]);
-        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         $this->auditLogService->log(
             'patient.sleep_pattern.updated',
@@ -503,17 +501,7 @@ class PatientService
 
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
-        $memoKey = "patient.findForTherapist.{$patientId}.{$therapistUserId}";
-
-        return RequestMemo::remember(
-            $memoKey,
-            fn (): ?Patient => $this->patientRepository->findForTherapist($patientId, $therapistUserId),
-        );
-    }
-
-    public function forgetFindForTherapistMemo(int $patientId, int $therapistUserId): void
-    {
-        RequestMemo::forget("patient.findForTherapist.{$patientId}.{$therapistUserId}");
+        return $this->patientRepository->findForTherapist($patientId, $therapistUserId);
     }
 
     public function deactivatePatient(int $patientId, int $therapistUserId): void
@@ -523,11 +511,6 @@ class PatientService
 
         // Relationship flag (admin/physio relationship enablement).
         $patient->forceFill(['is_active' => false])->save();
-        $this->forgetFindForTherapistMemo((int) $patient->id, (int) $patient->therapist_id);
-
-        if ((bool) $patient->is_pinned) {
-            PatientPinOrder::clearAndRecompact($patient->fresh() ?? $patient);
-        }
 
         // Account flag — drives login, panel middleware, and admin Account status.
         // Mirrors TherapistService::toggleTherapistStatus().
@@ -552,7 +535,6 @@ class PatientService
             ['revoked_session_count' => $revokedSessionCount],
         );
 
-        PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 
     public function reactivatePatient(int $patientId, int $therapistUserId): void
@@ -561,24 +543,21 @@ class PatientService
         abort_unless($patient !== null, 403);
 
         $patient->forceFill(['is_active' => true])->save();
-        $this->forgetFindForTherapistMemo((int) $patient->id, (int) $patient->therapist_id);
 
         $patient->load('user');
         $patient->user?->update(['is_active' => true]);
 
         $this->auditLogService->log('patient.reactivated', $patient);
-
-        PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 
     public function hasClinicalData(int $patientId): bool
     {
-        return $this->guardRepository->hasClinicalData($patientId);
+        return $this->patientRepository->hasClinicalData($patientId);
     }
 
     public function describeRelationshipClinicalData(int $patientId): \App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts
     {
-        return $this->guardRepository->describeRelationshipClinicalData($patientId);
+        return $this->patientRepository->describeRelationshipClinicalData($patientId);
     }
 
     private function therapistProfileIdForUser(int $therapistUserId): int
@@ -590,7 +569,6 @@ class PatientService
 
     /**
      * @template TReturn
-     *
      * @param  callable(): TReturn  $callback
      * @return TReturn
      */
@@ -625,7 +603,7 @@ class PatientService
             return;
         }
 
-        throw new PatientContactRequiredException;
+        throw new PatientContactRequiredException();
     }
 
     private function hasPatientPhone(?string $phone): bool
@@ -724,7 +702,7 @@ class PatientService
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: $patient?->fullName() ?? '',
+            patientName: $patient->fullName(),
         ));
     }
 
