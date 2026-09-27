@@ -81,7 +81,6 @@ final class AppointmentDetailPayload
             'statusValue' => $appointment->status->value,
             'displayStatusValue' => $appointment->displayStatusValue(),
             'statusLabel' => $appointment->displayStatusLabel(),
-            'isUnconfirmed' => $appointment->isUnconfirmed(),
             'canRevertToScheduled' => ! $appointmentClock->endAt($appointment, $practiceTimezone)->isPast(),
             'phone' => $phone,
             'phoneDisplay' => filled($phone)

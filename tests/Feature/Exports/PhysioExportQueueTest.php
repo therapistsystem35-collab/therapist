@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
@@ -31,6 +34,84 @@ function physioExportTherapistWithBasicPlan(): User
     return $therapist;
 }
 
+/**
+ * @return array{path: string, payload: array<string, mixed>}
+ */
+function physioExportPostRequestFor(User $therapist, PhysioExportType $type): array
+{
+    return match ($type) {
+        PhysioExportType::AnalyticsPdf => [
+            'path' => '/physio-dashboard/exports/analytics/pdf',
+            'payload' => ['period' => 'monthly'],
+        ],
+        PhysioExportType::AnalyticsXlsx => [
+            'path' => '/physio-dashboard/exports/analytics/xlsx',
+            'payload' => ['period' => 'monthly'],
+        ],
+        PhysioExportType::UnbookedPatientsXlsx => [
+            'path' => '/physio-dashboard/exports/unbooked-patients',
+            'payload' => [],
+        ],
+        PhysioExportType::IncomeStatementPdf => [
+            'path' => '/physio-dashboard/exports/income-statement',
+            'payload' => ['period' => 'monthly', 'currency' => 'USD'],
+        ],
+        PhysioExportType::AppointmentsDayPdf => [
+            'path' => '/physio-dashboard/exports/appointments/day',
+            'payload' => ['year' => 2026, 'month' => 9, 'day' => 27],
+        ],
+        PhysioExportType::AppointmentsWeekPdf => [
+            'path' => '/physio-dashboard/exports/appointments/week',
+            'payload' => ['year' => 2026, 'month' => 9, 'day' => 27],
+        ],
+        PhysioExportType::AppointmentsMonthPdf => [
+            'path' => '/physio-dashboard/exports/appointments/month',
+            'payload' => ['year' => 2026, 'month' => 9],
+        ],
+        PhysioExportType::PatientRecordPdf,
+        PhysioExportType::CaseReportPdf => physioExportPatientRequestFor($therapist, $type),
+    };
+}
+
+/**
+ * @return array{path: string, payload: array<string, mixed>}
+ */
+function physioExportPatientRequestFor(User $therapist, PhysioExportType $type): array
+{
+    $patient = Patient::factory()->create([
+        'therapist_id' => $therapist->id,
+    ]);
+
+    if ($type === PhysioExportType::PatientRecordPdf) {
+        return [
+            'path' => '/physio-dashboard/exports/patient-record',
+            'payload' => [
+                'patient_id' => EncryptedId::encode((int) $patient->id),
+                'sections' => ['personal_info'],
+            ],
+        ];
+    }
+
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+    ]);
+
+    return [
+        'path' => '/physio-dashboard/exports/case-report',
+        'payload' => [
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+            'sections' => ['cases'],
+        ],
+    ];
+}
+
+function physioExportNotificationPayload(): array
+{
+    return collect(session('filament.notifications', []))
+        ->last() ?? [];
+}
+
 it('queues a physio analytics pdf export on POST', function (): void {
     Queue::fake();
 
@@ -48,6 +129,33 @@ it('queues a physio analytics pdf export on POST', function (): void {
     expect(PhysioExportRequest::query()->count())->toBe(1);
     expect(AuditLog::query()->where('action', 'physio.export_requested')->exists())->toBeTrue();
 });
+
+it('uses type-aware queued toast copy for physio exports', function (PhysioExportType $type): void {
+    Queue::fake();
+
+    $therapist = physioExportTherapistWithBasicPlan();
+    ['path' => $path, 'payload' => $payload] = physioExportPostRequestFor($therapist, $type);
+
+    $this->actingAs($therapist)
+        ->post($path, $payload)
+        ->assertRedirect();
+
+    $notification = physioExportNotificationPayload();
+
+    expect($notification['title'] ?? null)->toBe($type->label().' queued')
+        ->and($notification['body'] ?? null)->toBe("We'll add a Download notification to your bell menu when it's ready.")
+        ->and(PhysioExportRequest::query()->where('export_type', $type->value)->exists())->toBeTrue();
+})->with([
+    'analytics pdf' => [PhysioExportType::AnalyticsPdf],
+    'analytics excel' => [PhysioExportType::AnalyticsXlsx],
+    'mid-treatment patients excel' => [PhysioExportType::UnbookedPatientsXlsx],
+    'patient record pdf' => [PhysioExportType::PatientRecordPdf],
+    'case report pdf' => [PhysioExportType::CaseReportPdf],
+    'income statement pdf' => [PhysioExportType::IncomeStatementPdf],
+    'daily appointments pdf' => [PhysioExportType::AppointmentsDayPdf],
+    'weekly appointments pdf' => [PhysioExportType::AppointmentsWeekPdf],
+    'monthly appointments pdf' => [PhysioExportType::AppointmentsMonthPdf],
+]);
 
 it('rejects a second concurrent physio export for the same therapist', function (): void {
     Queue::fake();

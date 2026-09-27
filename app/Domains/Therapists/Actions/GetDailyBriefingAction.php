@@ -73,6 +73,8 @@ final class GetDailyBriefingAction
                 patientName: $row->patientName,
                 caseTitle: $row->caseTitle,
                 daysSinceLastSession: $row->daysSinceLastSession,
+                patientId: $row->patientId,
+                caseId: $row->caseId,
             ))
             ->values()
             ->all();

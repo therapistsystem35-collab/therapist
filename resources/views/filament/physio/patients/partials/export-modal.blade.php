@@ -56,16 +56,6 @@
         @endif
 
         <fieldset class="tm-form-body">
-            <div
-                class="tl-loading-section fixed z-[10050] rounded-none"
-                x-show="exporting"
-                x-cloak
-                aria-live="polite"
-            >
-                <span class="tl-loading-spinner" aria-hidden="true"></span>
-                <span>Export queued…</span>
-            </div>
-
             <p class="tm-export-hint">
                 @if (! empty($showScopeToggle))
                     Full record includes every section. Cases only exports sessions and clinical notes — uncheck anything you want omitted.

@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
-use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class AppointmentRepository
 {
-    public const THIS_WEEK_COUNT_TTL_SECONDS = 30;
-
     private readonly AppointmentStatusEventRepository $statusEvents;
 
     public function __construct(?AppointmentStatusEventRepository $statusEvents = null)
@@ -221,7 +217,6 @@ class AppointmentRepository
     {
         unset(
             $data['status'],
-            $data['status_source'],
             $data['therapist_id'],
             $data['workout_session_id'],
             $data['timezone'],
@@ -238,8 +233,8 @@ class AppointmentRepository
      * the enum — never the enum itself. The service layer is
      * responsible for verifying the transition is legal first.
      *
-     * Every status write goes through here, so it also records who set it
-     * (status_source) and appends an appointment_status_events row. Saved
+     * Every status write goes through here, so it also records who set it in
+     * appointment_status_events. Saved
      * through the model (not a builder update) so model observers fire —
      * the analytics caches are invalidated on every transition.
      */
@@ -260,7 +255,6 @@ class AppointmentRepository
 
             $appointment->forceFill([
                 'status' => $status->value,
-                'status_source' => $source->value,
             ])->save();
 
             $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
@@ -313,18 +307,15 @@ class AppointmentRepository
     }
 
     /**
-     * Stat-card count: total non-cancelled, non-missed appointments
-     * in the inclusive [$start, $end] window for the therapist.
+     * Appointments held in the inclusive [$start, $end] date window: completed
+     * appointments dated in the period.
      */
-    public function countForWeek(int $therapistId, string $start, string $end): int
+    public function countHeldInRange(int $therapistId, string $start, string $end): int
     {
         return AppointmentSchedule::query()
             ->where('therapist_id', $therapistId)
             ->whereBetween('date', [$start, $end])
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-                AppointmentStatus::Missed->value,
-            ])
+            ->where('status', AppointmentStatus::Completed->value)
             ->count();
     }
 
@@ -343,27 +334,6 @@ class AppointmentRepository
             ->where('status', $status->value)
             ->whereBetween('date', [$start, $end])
             ->count();
-    }
-
-    /**
-     * Stat-card count: number of DISTINCT patients with at least one
-     * non-cancelled, non-missed appointment in the inclusive
-     * [$start, $end] window for the therapist.
-     */
-    public function countUniquePatientsForWeek(
-        int $therapistId,
-        string $start,
-        string $end
-    ): int {
-        return AppointmentSchedule::query()
-            ->where('therapist_id', $therapistId)
-            ->whereBetween('date', [$start, $end])
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-                AppointmentStatus::Missed->value,
-            ])
-            ->distinct('patient_id')
-            ->count('patient_id');
     }
 
     /**
@@ -396,33 +366,6 @@ class AppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('status', $status))
             ->count();
-    }
-
-    /**
-     * Cache key for the Analytics / dashboard "Sessions this week" card.
-     * Distinct from `appt_remaining_week` (today→Sunday, Scheduled only).
-     */
-    public static function thisWeekCountKey(int $therapistUserId): string
-    {
-        return "therapist:{$therapistUserId}:appt_this_week_count";
-    }
-
-    /**
-     * Non-cancelled, non-missed appointments in the current Mon–Sun week.
-     * Cached 30s; busted via Appointments::invalidateCache() on writes.
-     */
-    public function countThisWeekCached(int $therapistUserId): int
-    {
-        [$weekStart, $weekEnd] = array_map(
-            static fn (Carbon $day): string => $day->format('Y-m-d'),
-            ResolvesPeriodDateRange::currentWeek(),
-        );
-
-        return (int) Cache::remember(
-            self::thisWeekCountKey($therapistUserId),
-            self::THIS_WEEK_COUNT_TTL_SECONDS,
-            fn (): int => $this->countForWeek($therapistUserId, $weekStart, $weekEnd),
-        );
     }
 
     public function visitNumberFor(

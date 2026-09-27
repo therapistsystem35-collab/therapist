@@ -185,7 +185,7 @@
             <button
                 type="button"
                 class="appt-detail-btn-complete"
-                x-show="detail?.statusValue !== 'completed' || detail?.isUnconfirmed"
+                x-show="detail?.statusValue !== 'completed'"
                 x-bind:disabled="appointmentActionSubmitting"
                 x-on:click="detailAction((id) => $wire.completeAppointment(id))"
             >

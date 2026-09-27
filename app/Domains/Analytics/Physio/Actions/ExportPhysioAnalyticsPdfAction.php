@@ -14,6 +14,33 @@ use Carbon\Carbon;
 
 final class ExportPhysioAnalyticsPdfAction
 {
+    /**
+     * The export contract: every plan-gated metric, and the payload keys it
+     * produces. A metric on the page but missing here is a metric the
+     * therapist can see and cannot export, which is the bug this map exists
+     * to prevent — PhysioAnalyticsExportCoverageTest asserts the two sides
+     * stay in step, so a new gate key fails the suite until it is exported.
+     *
+     * Appointments by status is absent on purpose: it has no gate and is
+     * always exported.
+     *
+     * @var array<string, list<string>>
+     */
+    public const array METRIC_PAYLOAD_KEYS = [
+        MetricGate::STAT_CARDS => ['statCards'],
+        MetricGate::CASE_OPENED_CLOSED => ['casesOpenedVsClosed'],
+        MetricGate::CASE_COMPLETION_RATE => ['caseCompletionRate'],
+        MetricGate::SESSION_BUSIEST_DAYS => ['busiestDays'],
+        MetricGate::SESSION_PEAK_HOURS => ['peakHours'],
+        MetricGate::UNBOOKED_PATIENTS_LIST => ['unbookedPatients'],
+        MetricGate::EXERCISE_USAGE => ['exerciseUsage'],
+        MetricGate::CASE_BODY_AREAS => ['bodyAreas'],
+        MetricGate::REMINDERS_SENT => ['remindersSentStat', 'remindersSent'],
+        MetricGate::NO_SHOW_BY_SLOT => ['noShowBySlot'],
+        MetricGate::BOOKING_LEAD_TIME => ['bookingLeadTime'],
+        MetricGate::CLINICAL_PAIN_CHANGE => ['clinicalPainChange'],
+    ];
+
     public function __construct(
         private readonly AnalyticsService $analyticsService,
         private readonly MetricGate $metricGate,
@@ -22,7 +49,7 @@ final class ExportPhysioAnalyticsPdfAction
     /**
      * Metrics the therapist's plan does not grant are null (never computed),
      * and the PDF / Excel renderers omit their sections entirely.
-     * Booked vs completed has no plan gate, matching the Analysis page.
+     * Appointments by status has no plan gate, matching the Analysis page.
      *
      * @return array<string, mixed>
      */
@@ -36,15 +63,19 @@ final class ExportPhysioAnalyticsPdfAction
             'from' => $filter->from,
             'to' => $filter->to,
             'statCards' => $when(MetricGate::STAT_CARDS, fn (): array => $service->getStatCards($filter)),
-            'bookedVsCompleted' => $service->getBookedVsCompleted($filter),
-            'appointmentStatus' => $when(MetricGate::SESSION_STATUS_BREAKDOWN, fn (): array => $service->getAppointmentStatusBreakdown($filter)),
+            'appointmentsByStatus' => $service->getAppointmentsByStatus($filter),
             'casesOpenedVsClosed' => $when(MetricGate::CASE_OPENED_CLOSED, fn (): array => $service->getCasesOpenedVsClosed($filter)),
-            'bodyAreas' => $when(MetricGate::CASE_BODY_AREAS, fn (): array => $service->getBodyAreas($filter)),
-            'caseSeverity' => $when(MetricGate::CASE_SEVERITY, fn (): array => $service->getCaseSeverity($filter)),
             'caseCompletionRate' => $when(MetricGate::CASE_COMPLETION_RATE, fn (): array => $service->getCaseCompletionRate($filter)),
             'busiestDays' => $when(MetricGate::SESSION_BUSIEST_DAYS, fn (): array => $service->getBusiestDays($filter)),
             'peakHours' => $when(MetricGate::SESSION_PEAK_HOURS, fn (): array => $service->getPeakHours($filter)),
-            'inactivePatients' => $when(MetricGate::INACTIVE_PATIENTS_LIST, fn (): array => $service->getInactivePatientsForExport($filter)),
+            'unbookedPatients' => $when(MetricGate::UNBOOKED_PATIENTS_LIST, fn (): array => $service->getUnbookedPatientsForExport($filter)),
+            'exerciseUsage' => $when(MetricGate::EXERCISE_USAGE, fn (): array => $service->getExerciseUsage($filter)),
+            'bodyAreas' => $when(MetricGate::CASE_BODY_AREAS, fn (): array => $service->getBodyAreas($filter)),
+            'remindersSentStat' => $when(MetricGate::REMINDERS_SENT, fn (): array => $service->getRemindersSentStat($filter)),
+            'remindersSent' => $when(MetricGate::REMINDERS_SENT, fn (): array => $service->getRemindersSentSeries($filter)),
+            'noShowBySlot' => $when(MetricGate::NO_SHOW_BY_SLOT, fn (): array => $service->getNoShowBySlot($filter)),
+            'bookingLeadTime' => $when(MetricGate::BOOKING_LEAD_TIME, fn (): array => $service->getBookingLeadTime($filter)),
+            'clinicalPainChange' => $when(MetricGate::CLINICAL_PAIN_CHANGE, fn (): array => $service->getClinicalPainChange($filter)),
         ];
     }
 
@@ -62,15 +93,19 @@ final class ExportPhysioAnalyticsPdfAction
             'therapistName' => $therapistName,
             'generatedAt' => Carbon::now()->format('M d, Y'),
             'statCards' => $data['statCards'],
-            'bookedVsCompleted' => $data['bookedVsCompleted'],
-            'appointmentStatus' => $data['appointmentStatus'],
+            'appointmentsByStatus' => $data['appointmentsByStatus'],
             'casesOpenedVsClosed' => $data['casesOpenedVsClosed'],
-            'bodyAreas' => $data['bodyAreas'],
-            'caseSeverity' => $data['caseSeverity'],
             'caseCompletionRate' => $data['caseCompletionRate'],
             'busiestDays' => $data['busiestDays'],
             'peakHours' => $data['peakHours'],
-            'inactivePatients' => $data['inactivePatients'] !== null ? ($data['inactivePatients']['patients'] ?? []) : null,
+            'unbookedPatients' => $data['unbookedPatients'] !== null ? ($data['unbookedPatients']['patients'] ?? []) : null,
+            'exerciseUsage' => $data['exerciseUsage'],
+            'bodyAreas' => $data['bodyAreas'],
+            'remindersSentStat' => $data['remindersSentStat'],
+            'remindersSent' => $data['remindersSent'],
+            'noShowBySlot' => $data['noShowBySlot'],
+            'bookingLeadTime' => $data['bookingLeadTime'],
+            'clinicalPainChange' => $data['clinicalPainChange'],
             'logoDataUri' => ExportLogoHelper::logoDataUri(),
         ])->setPaper('a4', 'portrait');
 

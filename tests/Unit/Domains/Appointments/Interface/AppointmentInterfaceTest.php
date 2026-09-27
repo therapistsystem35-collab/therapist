@@ -39,9 +39,8 @@ describe('AppointmentRepository', function () {
             'update',
             'updateStatus',
             'delete',
-            'countForWeek',
+            'countHeldInRange',
             'countByStatusForWeek',
-            'countUniquePatientsForWeek',
             'countForDate',
             'countForRange',
         ];
@@ -103,18 +102,13 @@ describe('AppointmentRepository', function () {
         expect((string) $m->getReturnType())->toBe('void');
     });
 
-    it('countForWeek returns int', function () {
-        $m = new ReflectionMethod(AppointmentRepository::class, 'countForWeek');
+    it('countHeldInRange returns int', function () {
+        $m = new ReflectionMethod(AppointmentRepository::class, 'countHeldInRange');
         expect((string) $m->getReturnType())->toBe('int');
     });
 
     it('countByStatusForWeek returns int', function () {
         $m = new ReflectionMethod(AppointmentRepository::class, 'countByStatusForWeek');
-        expect((string) $m->getReturnType())->toBe('int');
-    });
-
-    it('countUniquePatientsForWeek returns int', function () {
-        $m = new ReflectionMethod(AppointmentRepository::class, 'countUniquePatientsForWeek');
         expect((string) $m->getReturnType())->toBe('int');
     });
 

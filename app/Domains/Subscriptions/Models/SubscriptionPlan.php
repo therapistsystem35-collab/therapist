@@ -57,9 +57,33 @@ class SubscriptionPlan extends Model
         return (bool) (($this->features ?? [])['analytics_exports_enabled'] ?? false);
     }
 
+    /**
+     * Patient record, case report, income statement and appointment schedule
+     * exports. Absent means granted: the lever is new, every plan saved
+     * before it had these exports, and this release takes nothing away. So
+     * a deploy that runs ahead of its migration cannot switch them off.
+     */
+    public function documentExportsEnabled(): bool
+    {
+        return (bool) (($this->features ?? [])['document_exports_enabled'] ?? true);
+    }
+
+    /**
+     * Default-deny on a malformed list. A features JSON where
+     * analytics_metrics is a scalar rather than an array used to raise a
+     * TypeError out of in_array(), which 500s the Analysis page, every
+     * analytics export and the daily briefing. The admin form cannot produce
+     * that shape, but a direct write or a bad migration can.
+     */
     public function hasAnalyticsMetric(string $key): bool
     {
-        return in_array($key, ($this->features ?? [])['analytics_metrics'] ?? [], true);
+        $metrics = ($this->features ?? [])['analytics_metrics'] ?? [];
+
+        if (! is_array($metrics)) {
+            return false;
+        }
+
+        return in_array($key, $metrics, true);
     }
 
     public function subscriptions(): HasMany

@@ -21,7 +21,7 @@ final class BustAnalyticsOnPatientHardDeleted
             }
 
             AnalyticsRepository::bustAnalyticsCache($therapistUserId);
-            AnalyticsRepository::forgetInactivePatientsCache($therapistUserId);
+            AnalyticsRepository::forgetUnbookedPatientsCache($therapistUserId);
         }
     }
 }

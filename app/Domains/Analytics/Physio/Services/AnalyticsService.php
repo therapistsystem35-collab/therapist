@@ -4,14 +4,37 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Services;
 
+use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use Carbon\Carbon;
-use Carbon\CarbonPeriod;
 use Illuminate\Support\Str;
 
 class AnalyticsService
 {
+    /**
+     * Smallest completed-or-missed denominator that earns a published no-show
+     * percentage. Below it the raw counts are shown instead.
+     */
+    public const int NO_SHOW_MIN_SAMPLE = 10;
+
+    /**
+     * Pain metrics follow the same rule as the no-show rate: below the
+     * threshold the counts are shown and no figure is published. Each figure
+     * has its own denominator, so each has its own threshold — scored sessions
+     * for relief within a session, cases for change across a case.
+     */
+    public const int PAIN_MIN_SESSIONS = 10;
+
+    public const int PAIN_MIN_CASES = 5;
+
+    /**
+     * Points on the 0–10 scale by which change across a case must exceed
+     * relief within a session before the card says relief appears to carry
+     * over. A display threshold for choosing a sentence, not a clinical one.
+     */
+    public const float PAIN_CARRY_OVER_POINTS = 1.0;
+
     public function __construct(
         private readonly AnalyticsRepository $repository,
     ) {}
@@ -50,105 +73,11 @@ class AnalyticsService
             'sessions_in_period' => $current['sessions_in_period'],
             'sessions_in_period_trend' => $sessionsInPeriodTrend['label'],
             'sessions_in_period_trend_up' => $sessionsInPeriodTrend['positive'],
-            // Backward-compatible aliases for anything still reading the old keys.
-            'sessions_this_week' => $current['sessions_in_period'],
-            'sessions_this_week_trend' => $sessionsInPeriodTrend['label'],
-            'sessions_this_week_trend_up' => $sessionsInPeriodTrend['positive'],
-        ];
-    }
-
-    public function getSessionsOverTime(AnalyticsFilterData $filter): array
-    {
-        $from = $filter->from->copy()->startOfDay();
-        $to = $filter->to->copy()->startOfDay();
-        $groupByDay = $from->diffInDays($to) + 1 <= 31;
-
-        $rows = $this->repository->getSessionsOverTime(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
-        );
-
-        $hasData = collect($rows)->contains(
-            static fn (array $row): bool => ($row['completed'] + $row['cancelled'] + $row['noshow']) > 0,
-        );
-
-        if (! $hasData) {
-            return [
-                'has_data' => false,
-                'labels' => [],
-                'completed' => [],
-                'cancelled' => [],
-                'noshow' => [],
-            ];
-        }
-
-        $indexed = collect($rows)->keyBy('month_key');
-        $labels = [];
-        $completed = [];
-        $cancelled = [];
-        $noshow = [];
-
-        if ($groupByDay) {
-            $current = $from->copy();
-            while ($current->lte($to)) {
-                $periodKey = $current->format('Y-m-d');
-                $row = $indexed->get($periodKey);
-                $labels[] = $current->format('M d');
-                $completed[] = (int) ($row['completed'] ?? 0);
-                $cancelled[] = (int) ($row['cancelled'] ?? 0);
-                $noshow[] = (int) ($row['noshow'] ?? 0);
-                $current->addDay();
-            }
-        } else {
-            $current = $from->copy()->startOfMonth();
-            $end = $to->copy()->startOfMonth();
-            while ($current->lte($end)) {
-                $periodKey = $current->format('Y-m');
-                $row = $indexed->get($periodKey);
-                $labels[] = $current->format('M Y');
-                $completed[] = (int) ($row['completed'] ?? 0);
-                $cancelled[] = (int) ($row['cancelled'] ?? 0);
-                $noshow[] = (int) ($row['noshow'] ?? 0);
-                $current->addMonth();
-            }
-        }
-
-        return [
-            'has_data' => true,
-            'labels' => $labels,
-            'completed' => $completed,
-            'cancelled' => $cancelled,
-            'noshow' => $noshow,
-        ];
-    }
-
-    public function getBookedVsCompleted(AnalyticsFilterData $filter): array
-    {
-        $result = $this->repository->getBookedVsCompleted(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
-        );
-
-        $hasData = array_sum($result['booked']) + array_sum($result['completed']) > 0;
-
-        $trimmed = $this->trimPeriodSeries($result['labels'], [
-            'booked' => $result['booked'],
-            'completed' => $result['completed'],
-        ]);
-
-        return [
-            'has_data' => $hasData,
-            'labels' => $trimmed['labels'],
-            'booked' => $trimmed['datasets']['booked'],
-            'completed' => $trimmed['datasets']['completed'],
-            'sparse' => $trimmed['sparse'],
         ];
     }
 
     /**
-     * "Reminders sent" stat card: reminders for appointments dated in the
+     * "Reminders sent" stat card: reminders sent during the
      * period, with the same equal-length previous-period delta as the other
      * stat cards.
      *
@@ -189,39 +118,241 @@ class AnalyticsService
         ];
     }
 
-    public function getAppointmentStatusBreakdown(AnalyticsFilterData $filter): array
+    /**
+     * One chart for appointment volume and outcome: per bucket, appointments
+     * dated in the period split by status. Replaces the former "booked vs
+     * completed" line and the separate status donut.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     labels: list<string>,
+     *     completed: list<int>,
+     *     missed: list<int>,
+     *     cancelled: list<int>,
+     *     totals: array{completed: int, missed: int, cancelled: int, total: int},
+     *     sparse: bool,
+     * }
+     */
+    public function getAppointmentsByStatus(AnalyticsFilterData $filter): array
     {
-        $counts = $this->repository->getAppointmentStatusBreakdown(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
+        $result = $this->repository->getAppointmentsByStatus($filter->therapistId, $filter->from, $filter->to);
+        $keys = ['completed', 'missed', 'cancelled'];
+
+        $totals = [];
+        foreach ($keys as $key) {
+            $totals[$key] = array_sum($result[$key]);
+        }
+        $totals['total'] = array_sum($totals);
+
+        $trimmed = $this->trimPeriodSeries(
+            $result['labels'],
+            array_intersect_key($result, array_flip($keys)),
         );
+
+        return [
+            'has_data' => $totals['total'] > 0,
+            'labels' => $trimmed['labels'],
+            ...$trimmed['datasets'],
+            'totals' => $totals,
+            'sparse' => $trimmed['sparse'],
+        ];
+    }
+
+    /**
+     * No-show rate by weekday (rows, Monday first) and start hour (columns).
+     *
+     * rate = missed ÷ (missed + attended), where attended means completed.
+     * Hours span the earliest to latest hour with data.
+     *
+     * A rate is only reported once the denominator reaches
+     * {@see NO_SHOW_MIN_SAMPLE}, at every level: overall, per weekday row and
+     * per weekday/hour cell. Below it the counts stand on their own and the
+     * caller says so — one missed appointment out of one is not a 100%
+     * no-show rate.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     hours: list<array{hour: int, label: string}>,
+     *     rows: list<array{day: string, cells: list<array{rate: int|null, intensity_rate: int|null, missed: int, attended: int, rated: int, sparse: bool, level: int}>, rate: int|null, rated: int, sparse: bool}>,
+     *     overall_rate: int|null,
+     *     rated: int,
+     *     sparse: bool,
+     *     min_sample: int,
+     *     missed: int,
+     *     attended: int,
+     * }
+     */
+    public function getNoShowBySlot(AnalyticsFilterData $filter): array
+    {
+        $rows = $this->repository->getNoShowBySlot($filter->therapistId, $filter->from, $filter->to);
+
+        $missed = array_sum(array_column($rows, 'missed'));
+        $attended = array_sum(array_column($rows, 'attended'));
+
+        $rated = array_values(array_filter($rows, static fn (array $row): bool => ($row['missed'] + $row['attended']) > 0));
+
+        if ($rated === []) {
+            return [
+                'has_data' => false,
+                'hours' => [],
+                'rows' => [],
+                'overall_rate' => null,
+                'rated' => 0,
+                'sparse' => false,
+                'min_sample' => self::NO_SHOW_MIN_SAMPLE,
+                'missed' => $missed,
+                'attended' => $attended,
+            ];
+        }
+
+        $hourValues = array_column($rated, 'hour');
+        $hours = range(min($hourValues), max($hourValues));
+
+        $index = [];
+        foreach ($rated as $row) {
+            $index[$row['dow']][$row['hour']] = $row;
+        }
+
+        $dayLabels = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
+        $gridRows = [];
+
+        foreach ($dayLabels as $dow => $label) {
+            $cells = [];
+            $dayMissed = 0;
+            $dayAttended = 0;
+
+            foreach ($hours as $hour) {
+                $cellMissed = (int) ($index[$dow][$hour]['missed'] ?? 0);
+                $cellAttended = (int) ($index[$dow][$hour]['attended'] ?? 0);
+                $dayMissed += $cellMissed;
+                $dayAttended += $cellAttended;
+                $cellRated = $cellMissed + $cellAttended;
+                $rate = $this->rateAboveMinSample($cellMissed, $cellRated);
+                $intensityRate = $this->percentOrNull($cellMissed, $cellRated);
+
+                $cells[] = [
+                    'rate' => $rate,
+                    'intensity_rate' => $intensityRate,
+                    'missed' => $cellMissed,
+                    'attended' => $cellAttended,
+                    'rated' => $cellRated,
+                    'sparse' => $cellRated > 0 && $cellRated < self::NO_SHOW_MIN_SAMPLE,
+                    'level' => $this->noShowLevel($intensityRate),
+                ];
+            }
+
+            $dayRated = $dayMissed + $dayAttended;
+
+            $gridRows[] = [
+                'day' => $label,
+                'cells' => $cells,
+                'rate' => $this->rateAboveMinSample($dayMissed, $dayRated),
+                'rated' => $dayRated,
+                'sparse' => $dayRated > 0 && $dayRated < self::NO_SHOW_MIN_SAMPLE,
+            ];
+        }
+
+        $totalRated = $missed + $attended;
+
+        return [
+            'has_data' => true,
+            'hours' => array_map(fn (int $hour): array => ['hour' => $hour, 'label' => $this->formatHourLabel($hour)], $hours),
+            'rows' => $gridRows,
+            'overall_rate' => $this->rateAboveMinSample($missed, $totalRated),
+            'rated' => $totalRated,
+            'sparse' => $totalRated < self::NO_SHOW_MIN_SAMPLE,
+            'min_sample' => self::NO_SHOW_MIN_SAMPLE,
+            'missed' => $missed,
+            'attended' => $attended,
+        ];
+    }
+
+    /**
+     * Booking lead time distribution for appointments dated in the period.
+     * Backdated rows (created after the appointment date) are excluded and
+     * counted separately.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     labels: list<string>,
+     *     counts: list<int>,
+     *     total: int,
+     *     median_days: int|null,
+     *     same_day_share: int|null,
+     *     backdated: int,
+     * }
+     */
+    public function getBookingLeadTime(AnalyticsFilterData $filter): array
+    {
+        $byDays = $this->repository->getBookingLeadTimes($filter->therapistId, $filter->from, $filter->to);
+
+        $buckets = [
+            ['label' => 'Same day', 'min' => 0, 'max' => 0],
+            ['label' => '1 day', 'min' => 1, 'max' => 1],
+            ['label' => '2–3 days', 'min' => 2, 'max' => 3],
+            ['label' => '4–7 days', 'min' => 4, 'max' => 7],
+            ['label' => '8–14 days', 'min' => 8, 'max' => 14],
+            ['label' => '15–30 days', 'min' => 15, 'max' => 30],
+            ['label' => '31+ days', 'min' => 31, 'max' => PHP_INT_MAX],
+        ];
+
+        $counts = array_fill(0, count($buckets), 0);
+        $backdated = 0;
+        $valid = [];
+
+        foreach ($byDays as $days => $count) {
+            if ($days < 0) {
+                $backdated += $count;
+
+                continue;
+            }
+
+            $valid[$days] = $count;
+
+            foreach ($buckets as $i => $bucket) {
+                if ($days >= $bucket['min'] && $days <= $bucket['max']) {
+                    $counts[$i] += $count;
+
+                    break;
+                }
+            }
+        }
 
         $total = array_sum($counts);
 
-        $percentages = $total > 0
-            ? array_map(
-                static fn (int $count): int => (int) round(($count / $total) * 100),
-                $counts,
-            )
-            : array_fill_keys(array_keys($counts), 0);
-
         return [
             'has_data' => $total > 0,
+            'labels' => array_column($buckets, 'label'),
             'counts' => $counts,
-            'percentages' => $percentages,
-            'donut_data' => [
-                $percentages['completed'],
-                $percentages['noshow'],
-                $percentages['cancelled'],
-                $percentages['scheduled'],
-            ],
-            'legend' => [
-                ['label' => 'Completed', 'pct' => $percentages['completed'], 'color' => '#2db89a'],
-                ['label' => 'No-show', 'pct' => $percentages['noshow'], 'color' => '#e24b4a'],
-                ['label' => 'Cancelled', 'pct' => $percentages['cancelled'], 'color' => '#d1d5db'],
-                ['label' => 'Scheduled', 'pct' => $percentages['scheduled'], 'color' => '#378add'],
-            ],
+            'total' => $total,
+            'median_days' => $this->medianFromCounts($valid),
+            'same_day_share' => $this->percentOrNull($counts[0], $total),
+            'backdated' => $backdated,
+        ];
+    }
+
+    /**
+     * "Mid-treatment, nothing booked" list for the Analysis page (capped).
+     *
+     * @return array{patients: list<array<string, mixed>>, flagged_count: int, truncated: bool, list_limit: int}
+     */
+    public function getUnbookedPatients(AnalyticsFilterData $filter): array
+    {
+        $payload = $this->repository->getUnbookedOpenCasePatients($filter->therapistId);
+        $patients = collect($payload['patients'] ?? [])
+            ->map(static fn (array $patient): array => [
+                ...$patient,
+                'full_name' => Str::title($patient['full_name']),
+            ])
+            ->all();
+
+        $flaggedCount = (int) ($payload['flagged_count'] ?? count($patients));
+
+        return [
+            'patients' => $patients,
+            'flagged_count' => $flaggedCount,
+            'truncated' => count($patients) < $flaggedCount,
+            'list_limit' => AnalyticsRepository::UI_PATIENT_LIST_LIMIT,
         ];
     }
 
@@ -275,131 +406,6 @@ class AnalyticsService
         ];
     }
 
-    public function getBodyAreas(AnalyticsFilterData $filter): array
-    {
-        $rows = $this->repository->getBodyAreas(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
-        );
-
-        if ($rows === []) {
-            return [
-                'has_data' => false,
-                'labels' => [],
-                'counts' => [],
-            ];
-        }
-
-        return [
-            'has_data' => true,
-            'labels' => array_column($rows, 'body_area'),
-            'counts' => array_column($rows, 'count'),
-        ];
-    }
-
-    public function getCaseSeverity(AnalyticsFilterData $filter): array
-    {
-        $rows = $this->repository->getCaseSeverity(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
-        );
-
-        $normalized = [];
-        $colors = [
-            'mild' => '#2db89a',
-            'moderate' => '#f59e0b',
-            'severe' => '#e24b4a',
-        ];
-
-        foreach ($rows as $row) {
-            $key = strtolower((string) $row['severity']);
-            $normalized[$key] = ($normalized[$key] ?? 0) + (int) $row['count'];
-        }
-
-        $order = ['mild', 'moderate', 'severe'];
-        $labels = [];
-        $counts = [];
-
-        foreach ($order as $severity) {
-            if (! isset($normalized[$severity])) {
-                continue;
-            }
-            $labels[] = ucfirst($severity);
-            $counts[] = $normalized[$severity];
-        }
-
-        $total = array_sum($counts);
-
-        if ($total === 0) {
-            return [
-                'has_data' => false,
-                'labels' => [],
-                'counts' => [],
-                'percentages' => [],
-                'donut_data' => [],
-                'legend' => [],
-            ];
-        }
-
-        $percentages = array_map(
-            static fn (int $c): int => (int) round(($c / $total) * 100),
-            $counts,
-        );
-
-        $legend = [];
-        foreach ($labels as $index => $label) {
-            $legend[] = [
-                'label' => $label,
-                'pct' => $percentages[$index] ?? 0,
-                'color' => $colors[strtolower($label)] ?? '#9ca3af',
-            ];
-        }
-
-        return [
-            'has_data' => true,
-            'labels' => $labels,
-            'counts' => $counts,
-            'percentages' => $percentages,
-            'donut_data' => $percentages,
-            'legend' => $legend,
-        ];
-    }
-
-    public function getAvgSessionsPerCase(AnalyticsFilterData $filter): array
-    {
-        $result = $this->repository->getAvgSessionsPerCase(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
-        );
-
-        $indexed = collect($result['monthly'])->keyBy('month_key');
-        $labels = [];
-        $values = [];
-
-        $hasSparklineData = collect($result['monthly'])->contains(
-            static fn (array $row): bool => ($row['avg'] ?? 0) > 0,
-        );
-
-        if ($hasSparklineData) {
-            foreach ($this->monthKeysInRange($filter->from, $filter->to) as $monthKey => $label) {
-                $row = $indexed->get($monthKey);
-                $labels[] = $label;
-                $values[] = (float) ($row['avg'] ?? 0);
-            }
-        }
-
-        return [
-            'average' => $result['average'],
-            'average_display' => number_format((float) $result['average'], 1),
-            'has_sparkline_data' => $hasSparklineData,
-            'labels' => $labels,
-            'values' => $values,
-        ];
-    }
-
     public function getCaseCompletionRate(AnalyticsFilterData $filter): array
     {
         $data = $this->repository->getCaseCompletionRate(
@@ -418,7 +424,7 @@ class AnalyticsService
 
         $trend = $closed - $previousClosed;
         $trendLabel = ($trend > 0 ? '+' : '').$trend;
-        $trendComparisonLabel = $this->previousPeriodComparisonLabel($filter->from, $filter->to);
+        $trendComparisonLabel = ResolvesPeriodDateRange::comparisonLabel($filter->from, $filter->to);
         $trendDisplay = $trend === 0
             ? '0 vs '.$trendComparisonLabel
             : $trendLabel.' vs '.$trendComparisonLabel;
@@ -431,7 +437,6 @@ class AnalyticsService
 
         return [
             'closed_this_period' => $closed,
-            'total_active' => $data['total_active'],
             'caseload_in_period' => $caseloadInPeriod,
             'previous_closed' => $previousClosed,
             'rate' => $rate,
@@ -483,34 +488,15 @@ class AnalyticsService
         ];
     }
 
-    public function getInactivePatients(AnalyticsFilterData $filter): array
-    {
-        $payload = $this->repository->getInactivePatients($filter->therapistId);
-        $patients = collect($payload['patients'] ?? [])
-            ->map(static fn (array $patient): array => [
-                ...$patient,
-                'full_name' => Str::title($patient['full_name']),
-            ])
-            ->all();
-
-        $flaggedCount = (int) ($payload['flagged_count'] ?? count($patients));
-
-        return [
-            'patients' => $patients,
-            'flagged_count' => $flaggedCount,
-            'truncated' => count($patients) < $flaggedCount,
-            'list_limit' => AnalyticsRepository::UI_INACTIVE_LIST_LIMIT,
-        ];
-    }
-
     /**
-     * Full inactive list for multi-sheet analytics exports (not the Analysis UI cap).
+     * Full "mid-treatment, nothing booked" list for exports — the same
+     * definition as {@see getUnbookedPatients()} without the UI cap.
      *
      * @return array{patients: list<array<string, mixed>>, flagged_count: int, truncated: bool}
      */
-    public function getInactivePatientsForExport(AnalyticsFilterData $filter): array
+    public function getUnbookedPatientsForExport(AnalyticsFilterData $filter): array
     {
-        $patients = collect($this->repository->getInactivePatientsForExport($filter->therapistId))
+        $patients = collect($this->repository->getUnbookedOpenCasePatientsForExport($filter->therapistId))
             ->map(static fn (array $patient): array => [
                 ...$patient,
                 'full_name' => Str::title($patient['full_name']),
@@ -524,10 +510,92 @@ class AnalyticsService
         ];
     }
 
+    /**
+     * "Exercise library usage": the exercises prescribed most often over
+     * sessions dated in the period, as a share-of-top bar list rather than a
+     * chart. `share` is relative to the busiest row, so the longest bar is
+     * always full width.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     rows: list<array{exercise_id: int, name: string, times_prescribed: int, patients: int, share: int}>,
+     *     total_prescriptions: int,
+     *     limit: int,
+     * }
+     */
+    public function getExerciseUsage(AnalyticsFilterData $filter): array
+    {
+        $rows = $this->repository->getExerciseUsage(
+            $filter->therapistId,
+            $filter->from,
+            $filter->to,
+        );
+
+        $peak = $rows === [] ? 0 : max(array_column($rows, 'times_prescribed'));
+
+        return [
+            'has_data' => $rows !== [],
+            'rows' => array_map(
+                static fn (array $row): array => [
+                    ...$row,
+                    'share' => $peak > 0 ? (int) round(($row['times_prescribed'] / $peak) * 100) : 0,
+                ],
+                $rows,
+            ),
+            'total_prescriptions' => array_sum(array_column($rows, 'times_prescribed')),
+            'limit' => AnalyticsRepository::EXERCISE_USAGE_LIMIT,
+        ];
+    }
+
+    /**
+     * "Body areas treated": cases opened in the period grouped by body area.
+     *
+     * The column is free text, so the repository groups it case- and
+     * whitespace-insensitively and this method title-cases the result for
+     * display — "Knee" and "knee " are one bar labelled "Knee".
+     *
+     * @return array{
+     *     has_data: bool,
+     *     rows: list<array{body_area: string, count: int, share: int}>,
+     *     total_cases: int,
+     *     limit: int,
+     * }
+     */
+    public function getBodyAreas(AnalyticsFilterData $filter): array
+    {
+        $rows = $this->repository->getBodyAreas(
+            $filter->therapistId,
+            $filter->from,
+            $filter->to,
+        );
+
+        $peak = $rows === [] ? 0 : max(array_column($rows, 'count'));
+
+        return [
+            'has_data' => $rows !== [],
+            'rows' => array_map(
+                static fn (array $row): array => [
+                    'body_area' => Str::title($row['body_area']),
+                    'count' => $row['count'],
+                    'share' => $peak > 0 ? (int) round(($row['count'] / $peak) * 100) : 0,
+                ],
+                $rows,
+            ),
+            'total_cases' => array_sum(array_column($rows, 'count')),
+            'limit' => AnalyticsRepository::BODY_AREAS_LIMIT,
+        ];
+    }
+
+    /**
+     * The key-insight banner mixes two time bases: the busiest day and the
+     * session delta belong to the selected period, the mid-treatment count is
+     * as of today. Each clause now names its window, so the sentence can never
+     * read as if the count were scoped to the period too.
+     */
     public function getKeyInsight(AnalyticsFilterData $filter): array
     {
         $busiest = $this->getBusiestDays($filter);
-        $inactive = $this->getInactivePatients($filter);
+        $unbooked = $this->getUnbookedPatients($filter);
 
         $current = $this->repository->getStatCards(
             $filter->therapistId,
@@ -542,29 +610,31 @@ class AnalyticsService
             $prevTo,
         );
 
+        $window = ResolvesPeriodDateRange::describe($filter->from, $filter->to);
+        $comparison = ResolvesPeriodDateRange::comparisonLabel($filter->from, $filter->to);
         $sessionsDelta = $current['sessions_completed'] - $previous['sessions_completed'];
-        $inactiveCount = (int) $inactive['flagged_count'];
-        $sentences = [];
+        $unbookedCount = (int) $unbooked['flagged_count'];
+
+        $periodClauses = [];
 
         if (($busiest['peak_index'] ?? -1) >= 0) {
             $busiestDay = $this->expandWeekdayLabel($busiest['labels'][$busiest['peak_index']] ?? '');
             if ($busiestDay !== '') {
-                $sentences[] = "{$busiestDay} is your busiest day.";
+                $periodClauses[] = "{$busiestDay} is your busiest day";
             }
         }
 
-        if ($sessionsDelta > 0) {
-            $sentences[] = 'Completed sessions are up '.$sessionsDelta.' vs the previous period.';
-        } elseif ($sessionsDelta < 0) {
-            $sentences[] = 'Completed sessions are down '.abs($sessionsDelta).' vs the previous period.';
-        } else {
-            $sentences[] = 'Completed sessions are unchanged vs the previous period.';
-        }
+        $periodClauses[] = match (true) {
+            $sessionsDelta > 0 => 'confirmed sessions are up '.$sessionsDelta.' vs '.$comparison,
+            $sessionsDelta < 0 => 'confirmed sessions are down '.abs($sessionsDelta).' vs '.$comparison,
+            default => 'confirmed sessions are level with '.$comparison,
+        };
 
-        if ($inactiveCount > 0) {
-            $verb = $inactiveCount === 1 ? "hasn't" : "haven't";
-            $word = $inactiveCount === 1 ? 'patient' : 'patients';
-            $sentences[] = "{$inactiveCount} {$word} with open cases {$verb} visited in over 30 days.";
+        $sentences = [$window.': '.implode(', and ', $periodClauses).'.'];
+
+        if ($unbookedCount > 0) {
+            $word = $unbookedCount === 1 ? 'patient has' : 'patients have';
+            $sentences[] = "As of today, {$unbookedCount} mid-treatment {$word} nothing booked.";
         }
 
         return [
@@ -573,30 +643,89 @@ class AnalyticsService
     }
 
     /**
+     * "Pain relief vs lasting change" for the Clinical insights slot, on the
+     * 0–10 pain scale recorded at the start and end of every session.
+     *
+     * - relief: mean (before − after) over scored sessions dated in the period
+     * - lasting: median (first session's before − latest session's after) over
+     *   cases with at least two scored sessions in the period
+     *
+     * Lasting change includes the latest session's own relief, so when the two
+     * are close most of a case's drop is in-session relief that does not carry
+     * over; when lasting clearly exceeds relief, the drop appears to hold
+     * between visits. The card says "appears" on purpose: self-reported pain
+     * does not show function, recovery or what caused a change.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     relief: float|null,
+     *     relief_sessions: int,
+     *     relief_sparse: bool,
+     *     lasting: float|null,
+     *     lasting_cases: int,
+     *     lasting_sparse: bool,
+     *     min_sessions: int,
+     *     min_cases: int,
+     *     reading: string|null,
+     * }
+     */
+    public function getClinicalPainChange(AnalyticsFilterData $filter): array
+    {
+        $data = $this->repository->getPainChange($filter->therapistId, $filter->from, $filter->to);
+
+        $sessions = (int) $data['scored_sessions'];
+        $reliefSum = (float) $data['relief_sum'];
+        $caseDeltas = array_map('floatval', $data['case_deltas']);
+        $cases = count($caseDeltas);
+
+        $relief = $sessions >= self::PAIN_MIN_SESSIONS
+            ? round($reliefSum / $sessions, 1)
+            : null;
+        $lasting = $cases >= self::PAIN_MIN_CASES
+            ? round($this->medianOf($caseDeltas), 1)
+            : null;
+
+        $reading = null;
+        if ($relief !== null && $lasting !== null) {
+            $reading = $lasting - $relief >= self::PAIN_CARRY_OVER_POINTS
+                ? 'Pain falls further across a case than within a single session, so relief appears to carry over between visits.'
+                : 'Most of the drop across a case is the drop within one session, so pain appears to return between visits. Worth looking at what happens between sessions.';
+        }
+
+        return [
+            'has_data' => $sessions > 0,
+            'relief' => $relief,
+            'relief_sessions' => $sessions,
+            'relief_sparse' => $sessions > 0 && $sessions < self::PAIN_MIN_SESSIONS,
+            'lasting' => $lasting,
+            'lasting_cases' => $cases,
+            'lasting_sparse' => $cases > 0 && $cases < self::PAIN_MIN_CASES,
+            'min_sessions' => self::PAIN_MIN_SESSIONS,
+            'min_cases' => self::PAIN_MIN_CASES,
+            'reading' => $reading,
+        ];
+    }
+
+    /**
      * @return array{0: Carbon, 1: Carbon}
      */
     private function previousPeriod(Carbon $from, Carbon $to): array
     {
-        $days = $from->diffInDays($to) + 1;
-        $prevTo = $from->copy()->subDay()->endOfDay();
-        $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
-
-        return [$prevFrom, $prevTo];
+        return ResolvesPeriodDateRange::previous($from, $to);
     }
 
     /**
-     * Human label for the equal-length window immediately before the selected range.
+     * @param  list<float>  $values
      */
-    private function previousPeriodComparisonLabel(Carbon $from, Carbon $to): string
+    private function medianOf(array $values): float
     {
-        $days = $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
+        sort($values);
+        $count = count($values);
+        $middle = intdiv($count, 2);
 
-        return match (true) {
-            $days <= 8 => 'last week',
-            $days <= 32 => 'last month',
-            $days <= 370 => 'last year',
-            default => 'previous period',
-        };
+        return $count % 2 === 1
+            ? $values[$middle]
+            : ($values[$middle - 1] + $values[$middle]) / 2;
     }
 
     /**
@@ -642,25 +771,6 @@ class AnalyticsService
             'datasets' => $trimmedDatasets,
             'sparse' => count($trimmedLabels) < 4,
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function monthKeysInRange(Carbon $from, Carbon $to): array
-    {
-        $months = [];
-        $period = CarbonPeriod::create(
-            $from->copy()->startOfMonth(),
-            '1 month',
-            $to->copy()->startOfMonth(),
-        );
-
-        foreach ($period as $month) {
-            $months[$month->format('Y-m')] = $month->format('M');
-        }
-
-        return $months;
     }
 
     private function formatHourLabel(int $hour): string
@@ -725,5 +835,59 @@ class AnalyticsService
             'label' => $delta === 0 ? '0' : $sign.$delta,
             'positive' => $delta >= 0,
         ];
+    }
+
+    private function percentOrNull(int $part, int $whole): ?int
+    {
+        return $whole > 0 ? (int) round(($part / $whole) * 100) : null;
+    }
+
+    /**
+     * A no-show percentage, or null when the denominator is too small for one
+     * to mean anything (see {@see NO_SHOW_MIN_SAMPLE}).
+     */
+    private function rateAboveMinSample(int $missed, int $rated): ?int
+    {
+        return $rated >= self::NO_SHOW_MIN_SAMPLE ? $this->percentOrNull($missed, $rated) : null;
+    }
+
+    /**
+     * Heat level 0–4 for a no-show rate cell (null = no rated appointments).
+     */
+    private function noShowLevel(?int $rate): int
+    {
+        return match (true) {
+            $rate === null => 0,
+            $rate === 0 => 1,
+            $rate < 15 => 2,
+            $rate < 30 => 3,
+            default => 4,
+        };
+    }
+
+    /**
+     * @param  array<int, int>  $countsByValue  value => frequency
+     */
+    private function medianFromCounts(array $countsByValue): ?int
+    {
+        $total = array_sum($countsByValue);
+
+        if ($total === 0) {
+            return null;
+        }
+
+        ksort($countsByValue);
+        $midpoint = (int) ceil($total / 2);
+        $running = 0;
+
+        foreach ($countsByValue as $value => $count) {
+            $running += $count;
+
+            if ($running >= $midpoint) {
+                return (int) $value;
+            }
+        }
+
+        return null;
     }
 }

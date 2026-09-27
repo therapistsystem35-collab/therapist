@@ -273,10 +273,10 @@ describe('an unusable stored zone', function (): void {
 
         expect($events)->toHaveCount(1)
             ->and($events[0]['start'])->toBe('2026-07-22T09:00:00')
-            ->and($payload['timeLabel'])->toBe('9:00 AM GMT')
+            ->and($payload['timeLabel'])->toBe('9:00 AM')
             ->and($payload['timezoneIana'])->toBe('Africa/Freetown')
-            ->and(TherapistTimezone::formatClock24($appointment))->toBe('09:00 GMT')
-            ->and(TherapistTimezone::formatTimeRange($appointment))->toBe('09:00–09:45 GMT')
+            ->and(TherapistTimezone::formatClock24($appointment))->toBe('09:00')
+            ->and(TherapistTimezone::formatTimeRange($appointment))->toBe('09:00–09:45')
             ->and(TherapistTimezone::caption($appointment))->toBe('Freetown (GMT)')
             ->and($pdf->contents)->not->toBe('');
 

@@ -194,14 +194,12 @@ final class AuditLogRepository
 
     /**
      * `reminder.sent` audit rows for one therapist's appointments, bucketed by
-     * the APPOINTMENT date (not the audit row date): a reminder sent Monday
-     * for a Thursday appointment counts on Thursday. Only appointments dated
-     * inside [from, to] are included. "Sent" means handed to the provider —
+     * the audit row creation date. "Sent" means handed to the provider —
      * delivery receipts are not tracked.
      *
      * @return array<string, int> bucket key (Y-m-d when $groupByDay, else Y-m) => count
      */
-    public function reminderSentCountsByAppointmentDate(
+    public function reminderSentCountsBySentDate(
         int $therapistUserId,
         Carbon $from,
         Carbon $to,
@@ -214,8 +212,8 @@ final class AuditLogRepository
             ->where('audit_logs.action', 'reminder.sent')
             ->where('audit_logs.entity_type', AppointmentSchedule::class)
             ->where('appointment_schedules.therapist_id', $therapistUserId)
-            ->whereBetween('appointment_schedules.date', [$from->toDateString(), $to->toDateString()])
-            ->selectRaw("TO_CHAR(appointment_schedules.date, '{$bucketFormat}') AS bucket_key")
+            ->whereBetween('audit_logs.created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->selectRaw("TO_CHAR(audit_logs.created_at, '{$bucketFormat}') AS bucket_key")
             ->selectRaw('COUNT(*) AS aggregate')
             ->groupBy('bucket_key')
             ->pluck('aggregate', 'bucket_key')

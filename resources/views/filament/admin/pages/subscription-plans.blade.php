@@ -50,101 +50,26 @@
         wire:key="subscription-plans-rows-{{ $this->plans->pluck('id')->join('-') }}-{{ $this->plans->count() }}"
     >@json($subscriptionPlanRowsById)</script>
 
-    <div
-        class="subscription-plans-page"
-        x-data="{
-            createModalOpen: false,
-            editModalOpen: false,
-            addonEditModalOpen: false,
-            planCreateSubmitting: false,
-            planEditSubmitting: false,
-            addonEditSubmitting: false,
-            editingPlanIdLocal: null,
-            editingAddonIdLocal: null,
-            editAddonDraft: {
-                catalog_id: '',
-                name: '',
-                addon_key: '',
-                price: '',
-                is_active: true,
-            },
-            editPlanDraft: {
-                plan_id: '',
-                name: '',
-                price: '',
-                max_patients: 0,
-                max_storage_gb: 0,
-                desc: '',
-                is_active: true,
-                has_1_month: false,
-                has_12_month: false,
-                duration_days: '',
-                features: @js($defaultPlanFeatures),
-            },
-            plansById: @js($subscriptionPlanRowsById),
-            syncPlansById() {
-                var el = document.getElementById('subscription-plans-rows-payload');
-                if (!el || !el.textContent) {
-                    return;
-                }
-                try {
-                    this.plansById = JSON.parse(el.textContent);
-                } catch (error) {
-                    // keep existing map
-                }
-            },
-            mapRowToEditDraft(row) {
-                return {
-                    plan_id: Number(row.id),
-                    name: String(row.name ?? ''),
-                    price: String(row.price ?? ''),
-                    max_patients: Number(row.max_patients ?? 0),
-                    max_storage_gb: Number(row.max_storage_gb ?? 0),
-                    desc: String(row.desc ?? ''),
-                    is_active: !!row.is_active,
-                    has_1_month: !!row.has_1_month,
-                    has_12_month: !!row.has_12_month,
-                    duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
-                    features: this.normalizeFeatures(row.features),
-                };
-            },
-            defaultPlanFeatures() {
-                return @js($defaultPlanFeatures);
-            },
-            normalizeFeatures(raw) {
-                var defaults = this.defaultPlanFeatures();
-                var source = raw && typeof raw === 'object' ? raw : {};
-                var metrics = Array.isArray(source.analytics_metrics) ? source.analytics_metrics.slice() : [];
-
-                return {
-                    automation_enabled: !!source.automation_enabled,
-                    analytics_exports_enabled: !!source.analytics_exports_enabled,
-                    analytics_metrics: metrics.filter(function (key) {
-                        return typeof key === 'string' && key !== '';
-                    }),
-                };
-            },
-            isAnalyticsMetricSelected(key) {
-                var metrics = this.editPlanDraft.features?.analytics_metrics ?? [];
-                return metrics.includes(key);
-            },
-            toggleAnalyticsMetric(key) {
-                var metrics = Array.isArray(this.editPlanDraft.features.analytics_metrics)
-                    ? this.editPlanDraft.features.analytics_metrics.slice()
-                    : [];
-                var index = metrics.indexOf(key);
-
-                if (index >= 0) {
-                    metrics.splice(index, 1);
-                } else {
-                    metrics.push(key);
-                }
-
-                this.editPlanDraft.features.analytics_metrics = metrics;
-            },
-            resetEditPlanDraft() {
-                this.editingPlanIdLocal = null;
-                this.editPlanDraft = {
+    @script
+    <script>
+        window.subscriptionPlansPage = function subscriptionPlansPage(defaultPlanFeatures, initialPlansById, metricLabels, metricDependencyPairs, wire) {
+            return {
+                createModalOpen: false,
+                editModalOpen: false,
+                addonEditModalOpen: false,
+                planCreateSubmitting: false,
+                planEditSubmitting: false,
+                addonEditSubmitting: false,
+                editingPlanIdLocal: null,
+                editingAddonIdLocal: null,
+                editAddonDraft: {
+                    catalog_id: '',
+                    name: '',
+                    addon_key: '',
+                    price: '',
+                    is_active: true,
+                },
+                editPlanDraft: {
                     plan_id: '',
                     name: '',
                     price: '',
@@ -155,94 +80,203 @@
                     has_1_month: false,
                     has_12_month: false,
                     duration_days: '',
-                    features: this.defaultPlanFeatures(),
-                };
-            },
-            openEditPlanModal(plan) {
-                if (!plan || plan.id === null || plan.id === undefined || plan.id === '') {
-                    return;
-                }
+                    features: defaultPlanFeatures,
+                },
+                plansById: initialPlansById,
+                syncPlansById() {
+                    var el = document.getElementById('subscription-plans-rows-payload');
+                    if (!el || !el.textContent) {
+                        return;
+                    }
+                    try {
+                        this.plansById = JSON.parse(el.textContent);
+                    } catch (error) {
+                        // keep existing map
+                    }
+                },
+                mapRowToEditDraft(row) {
+                    return {
+                        plan_id: Number(row.id),
+                        name: String(row.name ?? ''),
+                        price: String(row.price ?? ''),
+                        max_patients: Number(row.max_patients ?? 0),
+                        max_storage_gb: Number(row.max_storage_gb ?? 0),
+                        desc: String(row.desc ?? ''),
+                        is_active: !!row.is_active,
+                        has_1_month: !!row.has_1_month,
+                        has_12_month: !!row.has_12_month,
+                        duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
+                        features: this.normalizeFeatures(row.features),
+                    };
+                },
+                defaultPlanFeatures() {
+                    return defaultPlanFeatures;
+                },
+                normalizeFeatures(raw) {
+                    var source = raw && typeof raw === 'object' ? raw : {};
+                    var metrics = Array.isArray(source.analytics_metrics) ? source.analytics_metrics.slice() : [];
 
-                this.editingPlanIdLocal = Number(plan.id);
-                this.editPlanDraft = this.mapRowToEditDraft(plan);
-                this.editModalOpen = true;
-            },
-            openEditPlanModalById(planId) {
-                var key = String(planId);
-                var plan = this.plansById[key] || this.plansById[planId] || null;
+                    return {
+                        automation_enabled: !!source.automation_enabled,
+                        analytics_exports_enabled: !!source.analytics_exports_enabled,
+                        // Absent means granted, matching SubscriptionPlanFeatureCatalog::normalizeForForm().
+                        document_exports_enabled: source.document_exports_enabled === undefined
+                            ? true
+                            : !!source.document_exports_enabled,
+                        analytics_metrics: metrics.filter(function (key) {
+                            return typeof key === 'string' && key !== '';
+                        }),
+                    };
+                },
+                planFeatureWarnings() {
+                    var features = this.editPlanDraft.features || {};
+                    var metrics = Array.isArray(features.analytics_metrics) ? features.analytics_metrics : [];
+                    var warnings = [];
 
-                this.openEditPlanModal(plan);
-            },
-            closeEditPlanModal() {
-                if (this.planEditSubmitting) return;
-                this.editModalOpen = false;
-                this.resetEditPlanDraft();
-                $wire.resetEditForm();
-            },
-            closeEditPlanModalFromServer() {
-                this.editModalOpen = false;
-                this.resetEditPlanDraft();
-            },
-            submitEditPlan(formEl) {
-                if (this.planEditSubmitting) return;
-                if (!formEl || !formEl.reportValidity()) return;
-                if (!this.editingPlanIdLocal) return;
-                this.planEditSubmitting = true;
-                $wire
-                    .submitEditPlanFromClient(Number(this.editingPlanIdLocal), this.editPlanDraft)
-                    .finally(() => { this.planEditSubmitting = false; });
-            },
-            mapAddonRowToEditDraft(row) {
-                return {
-                    catalog_id: Number(row.id),
-                    name: String(row.name ?? ''),
-                    addon_key: String(row.addon_key ?? ''),
-                    price: String(row.price ?? ''),
-                    is_active: !!row.is_active,
-                };
-            },
-            resetEditAddonDraft() {
-                this.editingAddonIdLocal = null;
-                this.editAddonDraft = {
-                    catalog_id: '',
-                    name: '',
-                    addon_key: '',
-                    price: '',
-                    is_active: true,
-                };
-            },
-            openEditAddonModal(addon) {
-                if (!addon || addon.id === null || addon.id === undefined || addon.id === '') {
-                    return;
-                }
+                    if (metrics.includes('reminders_sent') && !features.automation_enabled) {
+                        warnings.push('WhatsApp reminders sent is granted but automation is off, so no reminders are sent and the card and chart will always show zero.');
+                    }
 
-                this.editingAddonIdLocal = Number(addon.id);
-                this.editAddonDraft = this.mapAddonRowToEditDraft(addon);
-                this.addonEditModalOpen = true;
-            },
-            closeEditAddonModal() {
-                if (this.addonEditSubmitting) return;
-                this.addonEditModalOpen = false;
-                this.resetEditAddonDraft();
-                $wire.resetEditAddonForm();
-            },
-            closeEditAddonModalFromServer() {
-                this.addonEditModalOpen = false;
-                this.resetEditAddonDraft();
-            },
-            submitEditAddon(formEl) {
-                if (this.addonEditSubmitting) return;
-                if (!formEl || !formEl.reportValidity()) return;
-                if (!this.editingAddonIdLocal) return;
-                this.addonEditSubmitting = true;
-                $wire
-                    .submitEditAddonFromClient(Number(this.editingAddonIdLocal), {
-                        price: this.editAddonDraft.price,
-                        is_active: this.editAddonDraft.is_active,
-                    })
-                    .finally(() => { this.addonEditSubmitting = false; });
-            },
-        }"
+                    metricDependencyPairs.forEach(function (pair) {
+                        if (metrics.includes(pair[0]) !== metrics.includes(pair[1])) {
+                            warnings.push('The key insight needs both "' + metricLabels[pair[0]] + '" and "' + metricLabels[pair[1]] + '". With only one granted, the insight will not show.');
+                        }
+                    });
+
+                    return warnings;
+                },
+                isAnalyticsMetricSelected(key) {
+                    var metrics = this.editPlanDraft.features?.analytics_metrics ?? [];
+                    return metrics.includes(key);
+                },
+                toggleAnalyticsMetric(key) {
+                    var metrics = Array.isArray(this.editPlanDraft.features.analytics_metrics)
+                        ? this.editPlanDraft.features.analytics_metrics.slice()
+                        : [];
+                    var index = metrics.indexOf(key);
+
+                    if (index >= 0) {
+                        metrics.splice(index, 1);
+                    } else {
+                        metrics.push(key);
+                    }
+
+                    this.editPlanDraft.features.analytics_metrics = metrics;
+                },
+                resetEditPlanDraft() {
+                    this.editingPlanIdLocal = null;
+                    this.editPlanDraft = {
+                        plan_id: '',
+                        name: '',
+                        price: '',
+                        max_patients: 0,
+                        max_storage_gb: 0,
+                        desc: '',
+                        is_active: true,
+                        has_1_month: false,
+                        has_12_month: false,
+                        duration_days: '',
+                        features: this.defaultPlanFeatures(),
+                    };
+                },
+                openEditPlanModal(plan) {
+                    if (!plan || plan.id === null || plan.id === undefined || plan.id === '') {
+                        return;
+                    }
+
+                    this.editingPlanIdLocal = Number(plan.id);
+                    this.editPlanDraft = this.mapRowToEditDraft(plan);
+                    this.editModalOpen = true;
+                },
+                openEditPlanModalById(planId) {
+                    var key = String(planId);
+                    var plan = this.plansById[key] || this.plansById[planId] || null;
+
+                    this.openEditPlanModal(plan);
+                },
+                closeEditPlanModal() {
+                    if (this.planEditSubmitting) return;
+                    this.editModalOpen = false;
+                    this.resetEditPlanDraft();
+                    wire.resetEditForm();
+                },
+                closeEditPlanModalFromServer() {
+                    this.editModalOpen = false;
+                    this.resetEditPlanDraft();
+                },
+                submitEditPlan(formEl) {
+                    if (this.planEditSubmitting) return;
+                    if (!formEl || !formEl.reportValidity()) return;
+                    if (!this.editingPlanIdLocal) return;
+                    this.planEditSubmitting = true;
+                    wire
+                        .submitEditPlanFromClient(Number(this.editingPlanIdLocal), this.editPlanDraft)
+                        .finally(() => { this.planEditSubmitting = false; });
+                },
+                mapAddonRowToEditDraft(row) {
+                    return {
+                        catalog_id: Number(row.id),
+                        name: String(row.name ?? ''),
+                        addon_key: String(row.addon_key ?? ''),
+                        price: String(row.price ?? ''),
+                        is_active: !!row.is_active,
+                    };
+                },
+                resetEditAddonDraft() {
+                    this.editingAddonIdLocal = null;
+                    this.editAddonDraft = {
+                        catalog_id: '',
+                        name: '',
+                        addon_key: '',
+                        price: '',
+                        is_active: true,
+                    };
+                },
+                openEditAddonModal(addon) {
+                    if (!addon || addon.id === null || addon.id === undefined || addon.id === '') {
+                        return;
+                    }
+
+                    this.editingAddonIdLocal = Number(addon.id);
+                    this.editAddonDraft = this.mapAddonRowToEditDraft(addon);
+                    this.addonEditModalOpen = true;
+                },
+                closeEditAddonModal() {
+                    if (this.addonEditSubmitting) return;
+                    this.addonEditModalOpen = false;
+                    this.resetEditAddonDraft();
+                    wire.resetEditAddonForm();
+                },
+                closeEditAddonModalFromServer() {
+                    this.addonEditModalOpen = false;
+                    this.resetEditAddonDraft();
+                },
+                submitEditAddon(formEl) {
+                    if (this.addonEditSubmitting) return;
+                    if (!formEl || !formEl.reportValidity()) return;
+                    if (!this.editingAddonIdLocal) return;
+                    this.addonEditSubmitting = true;
+                    wire
+                        .submitEditAddonFromClient(Number(this.editingAddonIdLocal), {
+                            price: this.editAddonDraft.price,
+                            is_active: this.editAddonDraft.is_active,
+                        })
+                        .finally(() => { this.addonEditSubmitting = false; });
+                },
+            };
+        };
+    </script>
+    @endscript
+
+    <div
+        class="subscription-plans-page"
+        x-data="subscriptionPlansPage(
+            @js($defaultPlanFeatures),
+            @js($subscriptionPlanRowsById),
+            @js(collect(\App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog::analyticsMetricOptions())->pluck('label', 'key')),
+            @js(\App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog::METRIC_DEPENDENCY_PAIRS),
+            $wire
+        )"
         x-init="
             syncPlansById();
             const onPlansPayloadUpdated = () => syncPlansById();

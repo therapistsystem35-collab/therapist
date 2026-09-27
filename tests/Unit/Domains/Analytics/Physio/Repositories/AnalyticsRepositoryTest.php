@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
@@ -62,11 +63,17 @@ function analyticsMakeActiveInjury(
 }
 
 beforeEach(function () {
+    Carbon::setTestNow('2026-06-16 10:00:00');
+
     $this->repo = app(AnalyticsRepository::class);
 });
 
+afterEach(function (): void {
+    Carbon::setTestNow();
+});
+
 describe('getStatCards', function () {
-    it('returns correct session count scoped to therapist', function () {
+    it('counts only therapist-confirmed completions, scoped to the therapist', function () {
         [$t1] = analyticsMakeTherapist();
         [$t2] = analyticsMakeTherapist();
         $p1 = analyticsMakePatient($t1);
@@ -75,14 +82,23 @@ describe('getStatCards', function () {
         analyticsMakeAppointment($t1, $p1, [
             'date' => '2026-06-10',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
         analyticsMakeAppointment($t1, $p1, [
             'date' => '2026-06-12',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
+        ]);
+        // Auto-closed at end time: "unconfirmed", must not count as a session.
+        analyticsMakeAppointment($t1, $p1, [
+            'date' => '2026-06-13',
+            'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::System->value,
         ]);
         analyticsMakeAppointment($t2, $p2, [
             'date' => '2026-06-11',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
 
         $from = Carbon::parse('2026-06-01');
@@ -92,10 +108,49 @@ describe('getStatCards', function () {
 
         expect($stats['sessions_completed'])->toBe(2);
     });
+
+    it('counts every non-cancelled, non-missed appointment as held, confirmed or not', function () {
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist);
+
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-10',
+            'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-11',
+            'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::System->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-12',
+            'status' => AppointmentStatus::Scheduled->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-13',
+            'status' => AppointmentStatus::Cancelled->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-14',
+            'status' => AppointmentStatus::Missed->value,
+        ]);
+
+        $stats = $this->repo->getStatCards(
+            $therapist->user_id,
+            Carbon::parse('2026-06-01'),
+            Carbon::parse('2026-06-30'),
+        );
+
+        // 1 confirmed of the 3 held — the gap is what the two cards explain.
+        // Scheduled past appointments are held; cancelled and missed are not.
+        expect($stats['sessions_completed'])->toBe(1)
+            ->and($stats['sessions_in_period'])->toBe(3);
+    });
 });
 
-describe('getInactivePatients', function () {
-    it('returns only patients inactive more than 30 days with open cases', function () {
+describe('getUnbookedOpenCasePatients', function () {
+    it('flags an open case with no upcoming appointment', function () {
         [$therapist] = analyticsMakeTherapist();
         $patient = analyticsMakePatient($therapist);
 
@@ -103,72 +158,52 @@ describe('getInactivePatients', function () {
         analyticsMakeAppointment($therapist, $patient, [
             'date' => Carbon::today()->subDays(40)->toDateString(),
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
 
-        $inactive = $this->repo->getInactivePatients($therapist->user_id);
+        $unbooked = $this->repo->getUnbookedOpenCasePatients($therapist->user_id);
 
-        expect($inactive['flagged_count'])->toBe(1)
-            ->and($inactive['patients'])->toHaveCount(1)
-            ->and($inactive['patients'][0]['patient_id'])->toBe($patient->id)
-            ->and($inactive['patients'][0]['days_inactive'])->toBeGreaterThan(30)
-            ->and($inactive['patients'][0]['open_cases_count'])->toBeGreaterThan(0);
+        expect($unbooked['flagged_count'])->toBe(1)
+            ->and($unbooked['patients'])->toHaveCount(1)
+            ->and($unbooked['patients'][0]['patient_id'])->toBe($patient->id)
+            ->and($unbooked['patients'][0]['open_cases_count'])->toBeGreaterThan(0);
     });
 
-    it('uses created_at for days inactive when patient has no completed session', function () {
+    it('does not flag a patient who has an upcoming appointment', function () {
         [$therapist] = analyticsMakeTherapist();
         $patient = analyticsMakePatient($therapist);
 
         analyticsMakeActiveInjury($therapist, $patient);
         analyticsMakeAppointment($therapist, $patient, [
-            'date' => Carbon::today()->subDays(5)->toDateString(),
+            'date' => Carbon::today()->addDays(3)->toDateString(),
             'status' => AppointmentStatus::Scheduled->value,
         ]);
 
-        $patient->forceFill(['created_at' => Carbon::today()->subDays(40)])->save();
+        $unbooked = $this->repo->getUnbookedOpenCasePatients($therapist->user_id);
 
-        $inactive = $this->repo->getInactivePatients($therapist->user_id);
-
-        expect($inactive['flagged_count'])->toBe(1)
-            ->and($inactive['patients'])->toHaveCount(1)
-            ->and($inactive['patients'][0]['last_session_date'])->toBeNull()
-            ->and($inactive['patients'][0]['days_inactive'])->toBeGreaterThanOrEqual(40)
-            ->and($inactive['patients'][0]['open_cases_count'])->toBeGreaterThan(0);
+        expect($unbooked['flagged_count'])->toBe(0)
+            ->and($unbooked['patients'])->toBeEmpty();
     });
 
-    it('does not return a patient with a completed appointment within the last 30 days', function () {
-        [$therapist] = analyticsMakeTherapist();
-        $patient = analyticsMakePatient($therapist);
-
-        analyticsMakeActiveInjury($therapist, $patient);
-        analyticsMakeAppointment($therapist, $patient, [
-            'date' => Carbon::today()->subDays(10)->toDateString(),
-            'status' => AppointmentStatus::Completed->value,
-        ]);
-
-        $inactive = $this->repo->getInactivePatients($therapist->user_id);
-
-        expect($inactive['flagged_count'])->toBe(0)
-            ->and($inactive['patients'])->toBeEmpty();
-    });
-
-    it('excludes inactive patients with no open cases', function () {
+    it('excludes patients with no open cases', function () {
         [$therapist] = analyticsMakeTherapist();
         $patient = analyticsMakePatient($therapist);
 
         analyticsMakeAppointment($therapist, $patient, [
             'date' => Carbon::today()->subDays(40)->toDateString(),
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
 
-        $inactive = $this->repo->getInactivePatients($therapist->user_id);
+        $unbooked = $this->repo->getUnbookedOpenCasePatients($therapist->user_id);
 
-        expect($inactive['flagged_count'])->toBe(0)
-            ->and($inactive['patients'])->toBeEmpty();
+        expect($unbooked['flagged_count'])->toBe(0)
+            ->and($unbooked['patients'])->toBeEmpty();
     });
 
-    it('caps the UI list while keeping the full flagged count', function () {
+    it('caps the UI list while the export stays unbounded', function () {
         [$therapist] = analyticsMakeTherapist();
-        $limit = AnalyticsRepository::UI_INACTIVE_LIST_LIMIT;
+        $limit = AnalyticsRepository::UI_PATIENT_LIST_LIMIT;
 
         for ($i = 0; $i < $limit + 5; $i++) {
             $patient = analyticsMakePatient($therapist, [
@@ -177,24 +212,30 @@ describe('getInactivePatients', function () {
             analyticsMakeActiveInjury($therapist, $patient);
         }
 
-        $inactive = $this->repo->getInactivePatients($therapist->user_id);
+        $unbooked = $this->repo->getUnbookedOpenCasePatients($therapist->user_id);
 
-        expect($inactive['flagged_count'])->toBe($limit + 5)
-            ->and($inactive['patients'])->toHaveCount($limit);
+        expect($unbooked['flagged_count'])->toBe($limit + 5)
+            ->and($unbooked['patients'])->toHaveCount($limit);
 
-        $exported = $this->repo->getInactivePatientsForExport($therapist->user_id);
+        $exported = $this->repo->getUnbookedOpenCasePatientsForExport($therapist->user_id);
         expect($exported)->toHaveCount($limit + 5);
     });
 });
 
-describe('getBookedVsCompleted', function () {
-    it('counts booked and completed appointments with bound status filters', function () {
+describe('getAppointmentsByStatus', function () {
+    it('splits appointments by terminal outcome and excludes scheduled appointments', function () {
         [$therapist] = analyticsMakeTherapist();
         $patient = analyticsMakePatient($therapist);
 
         analyticsMakeAppointment($therapist, $patient, [
             'date' => '2026-06-10',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
+        ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-10',
+            'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::System->value,
         ]);
         analyticsMakeAppointment($therapist, $patient, [
             'date' => '2026-06-11',
@@ -204,16 +245,22 @@ describe('getBookedVsCompleted', function () {
             'date' => '2026-06-12',
             'status' => AppointmentStatus::Cancelled->value,
         ]);
+        analyticsMakeAppointment($therapist, $patient, [
+            'date' => '2026-06-13',
+            'status' => AppointmentStatus::Missed->value,
+        ]);
 
-        $result = $this->repo->getBookedVsCompleted(
+        $result = $this->repo->getAppointmentsByStatus(
             $therapist->user_id,
             Carbon::parse('2026-06-01'),
             Carbon::parse('2026-06-30'),
         );
 
         expect($result['labels'])->toHaveCount(30)
-            ->and(array_sum($result['booked']))->toBe(2)
-            ->and(array_sum($result['completed']))->toBe(1);
+            ->and(array_sum($result['completed']))->toBe(1)
+            ->and(array_sum($result['cancelled']))->toBe(1)
+            ->and(array_sum($result['missed']))->toBe(1)
+            ->and($result)->not->toHaveKey('scheduled');
     });
 });
 
@@ -289,6 +336,7 @@ describe('analytics cache', function () {
         analyticsMakeAppointment($therapist, $patient, [
             'date' => '2026-06-10',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
 
         $first = $this->repo->getStatCards($therapist->user_id, $from, $to);
@@ -297,6 +345,7 @@ describe('analytics cache', function () {
         analyticsMakeAppointment($therapist, $patient, [
             'date' => '2026-06-12',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
 
         // Creating an appointment bumps the analytics cache version via observer,
@@ -323,6 +372,7 @@ describe('analytics cache', function () {
             'duration' => 45,
             'type' => 'followup',
             'status' => AppointmentStatus::Completed->value,
+            'status_source' => AppointmentStatusSource::Therapist->value,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -336,15 +386,15 @@ describe('analytics cache', function () {
         expect($fresh['sessions_completed'])->toBe(3);
     });
 
-    it('keeps inactive patients cache when versioned analytics cache is busted', function () {
+    it('keeps the mid-treatment list cache when the versioned analytics cache is busted', function () {
         [$therapist] = analyticsMakeTherapist();
         $patient = analyticsMakePatient($therapist, [
             'created_at' => Carbon::today()->subDays(60),
         ]);
         analyticsMakeActiveInjury($therapist, $patient);
 
-        $key = AnalyticsRepository::inactivePatientsCacheKey($therapist->user_id);
-        $this->repo->getInactivePatients($therapist->user_id);
+        $key = AnalyticsRepository::unbookedPatientsCacheKey($therapist->user_id);
+        $this->repo->getUnbookedOpenCasePatients($therapist->user_id);
 
         expect(\Illuminate\Support\Facades\Cache::has($key))->toBeTrue();
 

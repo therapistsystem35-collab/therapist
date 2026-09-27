@@ -122,18 +122,6 @@ class Dashboard extends Page
     }
 
     /**
-     * Missed appointments in the current Mon–Sun week.
-     */
-    public function getMissedWeekCountProperty(): int
-    {
-        $therapistUserId = (int) (auth()->id() ?? 0);
-
-        return $therapistUserId === 0
-            ? 0
-            : app(GetTherapistAppointmentStatsAction::class)->missedWeekCount($therapistUserId);
-    }
-
-    /**
      * Today's appointments for the schedule panel — live query, not cached
      * (same pattern as recentForTherapist: small bounded list per request).
      *

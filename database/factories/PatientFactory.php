@@ -22,13 +22,13 @@ class PatientFactory extends Factory
     {
         return [
             'user_id' => User::factory()->patient()->state(fn (): array => [
-                'phone' => fake()->unique()->numerify('+96171######'),
+                'phone' => fake()->unique()->numerify('+9617#######'),
                 'nationality' => null,
                 'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
                 'address' => fake()->boolean(50) ? fake()->address() : null,
             ]),
             'therapist_id' => \App\Domains\Therapists\Models\TherapistProfile::factory()->create()->user_id,
-            'file_no' => 'P-'.fake()->unique()->numerify('####'),
+            'file_no' => 'P-'.fake()->unique()->numerify('########'),
             'mother_name' => null,
             'father_name' => null,
             'family_tel' => null,

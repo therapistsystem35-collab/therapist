@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Exports;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
@@ -47,16 +48,23 @@ final class PhysioExportController extends Controller
         );
     }
 
-    public function inactivePatients(): RedirectResponse
+    /**
+     * The only export whose whole payload is one gated panel, so it needs that
+     * panel's metric key as well as the exports flag — otherwise a plan with
+     * exports but without the metric could download a list it cannot see.
+     */
+    public function unbookedPatients(): RedirectResponse
     {
         $this->authorizePhysioAnalytics();
+        $this->authorizeAnalyticsMetric(PhysioAnalyticsMetricGate::UNBOOKED_PATIENTS_LIST);
 
-        return $this->queueExport(PhysioExportType::InactivePatientsXlsx, []);
+        return $this->queueExport(PhysioExportType::UnbookedPatientsXlsx, []);
     }
 
     public function patientRecord(Request $request): RedirectResponse
     {
         $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
 
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
         $this->authorizePatientOwnership($patientId);
@@ -74,6 +82,7 @@ final class PhysioExportController extends Controller
     public function caseReport(Request $request): RedirectResponse
     {
         $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
 
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
         $caseId = EncryptedId::decode((string) $request->input('case_id'));
@@ -94,6 +103,7 @@ final class PhysioExportController extends Controller
     public function incomeStatement(Request $request): RedirectResponse
     {
         $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
 
         $currency = (string) $request->input('currency', 'USD');
 
@@ -113,6 +123,7 @@ final class PhysioExportController extends Controller
     public function appointmentsDay(Request $request): RedirectResponse
     {
         $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
 
         return $this->queueExport(PhysioExportType::AppointmentsDayPdf, [
             'year' => (int) $request->input('year', now()->year),
@@ -124,6 +135,7 @@ final class PhysioExportController extends Controller
     public function appointmentsWeek(Request $request): RedirectResponse
     {
         $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
 
         return $this->queueExport(PhysioExportType::AppointmentsWeekPdf, [
             'year' => (int) $request->input('year', now()->year),
@@ -135,6 +147,7 @@ final class PhysioExportController extends Controller
     public function appointmentsMonth(Request $request): RedirectResponse
     {
         $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
 
         return $this->queueExport(PhysioExportType::AppointmentsMonthPdf, [
             'year' => (int) $request->input('year', now()->year),
@@ -187,8 +200,8 @@ final class PhysioExportController extends Controller
             ));
 
             Notification::make()
-                ->title('Export queued')
-                ->body('We will notify you when your file is ready.')
+                ->title($type->label().' queued')
+                ->body("We'll add a Download notification to your bell menu when it's ready.")
                 ->info()
                 ->send();
         } catch (PhysioExportAlreadyInProgressException $exception) {
@@ -211,6 +224,26 @@ final class PhysioExportController extends Controller
 
         abort_unless(
             app(FeatureAccessService::class)->analyticsExportsEnabled($therapistUserId),
+            403,
+        );
+    }
+
+    /**
+     * The six non-analytics exports. Granted to every tier in this release;
+     * the check exists so a plan can switch them off later.
+     */
+    private function authorizeDocumentExports(): void
+    {
+        abort_unless(
+            app(FeatureAccessService::class)->documentExportsEnabled((int) auth()->id()),
+            403,
+        );
+    }
+
+    private function authorizeAnalyticsMetric(string $metricKey): void
+    {
+        abort_unless(
+            app(PhysioAnalyticsMetricGate::class)->access((int) auth()->id())[$metricKey] ?? false,
             403,
         );
     }

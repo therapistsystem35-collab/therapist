@@ -93,32 +93,15 @@ it('counts only the therapist own cases in opened vs closed', function (): void 
         ->and(array_sum($result['closed']))->toBe(0);
 });
 
-it('lists only the therapist own body areas', function (): void {
-    ['filter' => $filter] = crossTherapistCaseFixture();
-
-    $result = app(AnalyticsService::class)->getBodyAreas($filter);
-
-    expect($result['labels'])->toBe(['Knee'])
-        ->and($result['counts'])->toBe([1]);
-});
-
-it('counts only the therapist own case severities', function (): void {
-    ['filter' => $filter] = crossTherapistCaseFixture();
-
-    $result = app(AnalyticsService::class)->getCaseSeverity($filter);
-
-    expect($result['labels'])->toBe(['Mild'])
-        ->and($result['counts'])->toBe([1]);
-});
-
 it('computes case completion from the therapist own cases only', function (): void {
     ['filter' => $filter] = crossTherapistCaseFixture();
 
     $result = app(AnalyticsService::class)->getCaseCompletionRate($filter);
 
+    // caseload_in_period is the scoping proof: therapist B's overlapping case
+    // must not be counted. (`total_active` was dropped — nothing read it.)
     expect($result['closed_this_period'])->toBe(0)
-        ->and($result['caseload_in_period'])->toBe(1)
-        ->and($result['total_active'])->toBe(1);
+        ->and($result['caseload_in_period'])->toBe(1);
 });
 
 it('keeps other therapists cases out of the export payload', function (): void {
@@ -131,8 +114,5 @@ it('keeps other therapists cases out of the export payload', function (): void {
 
     expect(array_sum($data['casesOpenedVsClosed']['opened']))->toBe(1)
         ->and(array_sum($data['casesOpenedVsClosed']['closed']))->toBe(0)
-        ->and($data['bodyAreas']['labels'])->toBe(['Knee'])
-        ->and($data['caseSeverity']['labels'])->toBe(['Mild'])
-        ->and($data['caseCompletionRate']['caseload_in_period'])->toBe(1)
-        ->and($data['caseCompletionRate']['total_active'])->toBe(1);
+        ->and($data['caseCompletionRate']['caseload_in_period'])->toBe(1);
 });
