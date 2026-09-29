@@ -43,11 +43,11 @@ final class SummarySheet extends AbstractAnalyticsSheet
      */
     public function array(): array
     {
-        // Labels match the page's stat cards. "Sessions confirmed" counts
-        // appointment records created in the period; "Appointments held" counts
+        // Labels match the page's stat cards. "Sessions completed" counts
+        // completed appointments in the period; "Appointments held" counts
         // completed appointments dated in the period.
         return [
-            ['Sessions confirmed', $this->statCards['sessions_completed'] ?? 0],
+            ['Sessions completed', $this->statCards['sessions_completed'] ?? 0],
             ['Active patients', $this->statCards['active_patients'] ?? 0],
             ['New patients', $this->statCards['new_patients'] ?? 0],
             ['Appointments held', $this->statCards['sessions_in_period'] ?? 0],
