@@ -31,7 +31,7 @@
                         <strong>{{ $noShowBySlot['overall_rate'] }}%</strong> overall
                         · {{ $noShowBySlot['missed'] }} missed of {{ $noShowBySlot['rated'] }}
                     @else
-                        <strong>Not enough confirmed appointments to calculate</strong>
+                        <strong>Not enough completed or missed appointments to calculate</strong>
                         · {{ $noShowBySlot['missed'] }} missed of {{ $noShowBySlot['rated'] }}
                         (a rate needs {{ $noShowBySlot['min_sample'] }})
                     @endif
@@ -78,9 +78,9 @@
                                     @endforeach
                                     <td
                                         @class(['analytics-heat-total', 'analytics-heat--sparse' => $row['sparse']])
-                                        aria-label="{{ $row['day'] }} total: {{ $row['rated'] > 0 ? $row['rated'].' confirmed or missed'.($row['rate'] !== null ? ', '.$row['rate'].'% no-show' : ', too few for a rate') : 'no appointments' }}"
+                                        aria-label="{{ $row['day'] }} total: {{ $row['rated'] > 0 ? $row['rated'].' completed or missed'.($row['rate'] !== null ? ', '.$row['rate'].'% no-show' : ', too few for a rate') : 'no appointments' }}"
                                         @if ($row['rated'] > 0)
-                                            title="{{ $row['rated'] }} confirmed or missed this day"
+                                            title="{{ $row['rated'] }} completed or missed this day"
                                         @endif
                                     >
                                         @if ($row['rate'] !== null)

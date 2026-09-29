@@ -127,17 +127,16 @@ class AnalyticsService
      *     has_data: bool,
      *     labels: list<string>,
      *     completed: list<int>,
-     *     unconfirmed: list<int>,
      *     missed: list<int>,
      *     cancelled: list<int>,
-     *     totals: array{completed: int, unconfirmed: int, missed: int, cancelled: int, total: int},
+     *     totals: array{completed: int, missed: int, cancelled: int, total: int},
      *     sparse: bool,
      * }
      */
     public function getAppointmentsByStatus(AnalyticsFilterData $filter): array
     {
         $result = $this->repository->getAppointmentsByStatus($filter->therapistId, $filter->from, $filter->to);
-        $keys = ['completed', 'unconfirmed', 'missed', 'cancelled'];
+        $keys = ['completed', 'missed', 'cancelled'];
 
         $totals = [];
         foreach ($keys as $key) {
@@ -162,9 +161,8 @@ class AnalyticsService
     /**
      * No-show rate by weekday (rows, Monday first) and start hour (columns).
      *
-     * rate = missed ÷ (missed + attended), where attended means a completed
-     * session the therapist confirmed. Auto-closed (unconfirmed) rows are
-     * reported separately and stay out of the denominator.
+     * rate = missed ÷ (missed + attended), where attended means any completed
+     * appointment, including appointments closed automatically at end time.
      * Hours span the earliest to latest hour with data.
      *
      * A rate is only reported once the denominator reaches
@@ -183,7 +181,6 @@ class AnalyticsService
      *     min_sample: int,
      *     missed: int,
      *     attended: int,
-     *     unconfirmed: int,
      * }
      */
     public function getNoShowBySlot(AnalyticsFilterData $filter): array
@@ -192,7 +189,6 @@ class AnalyticsService
 
         $missed = array_sum(array_column($rows, 'missed'));
         $attended = array_sum(array_column($rows, 'attended'));
-        $unconfirmed = array_sum(array_column($rows, 'unconfirmed'));
 
         $rated = array_values(array_filter($rows, static fn (array $row): bool => ($row['missed'] + $row['attended']) > 0));
 
@@ -207,7 +203,6 @@ class AnalyticsService
                 'min_sample' => self::NO_SHOW_MIN_SAMPLE,
                 'missed' => $missed,
                 'attended' => $attended,
-                'unconfirmed' => $unconfirmed,
             ];
         }
 
@@ -270,7 +265,6 @@ class AnalyticsService
             'min_sample' => self::NO_SHOW_MIN_SAMPLE,
             'missed' => $missed,
             'attended' => $attended,
-            'unconfirmed' => $unconfirmed,
         ];
     }
 
@@ -632,9 +626,9 @@ class AnalyticsService
         }
 
         $periodClauses[] = match (true) {
-            $sessionsDelta > 0 => 'confirmed sessions are up '.$sessionsDelta.' vs '.$comparison,
-            $sessionsDelta < 0 => 'confirmed sessions are down '.abs($sessionsDelta).' vs '.$comparison,
-            default => 'confirmed sessions are level with '.$comparison,
+            $sessionsDelta > 0 => 'completed sessions are up '.$sessionsDelta.' vs '.$comparison,
+            $sessionsDelta < 0 => 'completed sessions are down '.abs($sessionsDelta).' vs '.$comparison,
+            default => 'completed sessions are level with '.$comparison,
         };
 
         $sentences = [$window.': '.implode(', and ', $periodClauses).'.'];

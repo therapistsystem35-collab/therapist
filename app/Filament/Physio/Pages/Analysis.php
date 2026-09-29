@@ -10,7 +10,6 @@ use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Analytics\Physio\Support\AnalyticsUpgradeHints;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -101,13 +100,6 @@ class Analysis extends Page
     /** @var array<string, mixed>|null */
     public ?array $bodyAreas = null;
 
-    /**
-     * One-time note telling the therapist that completed sessions now need
-     * confirming. Retired per therapist — once dismissed, or once they have
-     * confirmed a completion themselves, it never comes back.
-     */
-    public bool $showConfirmationNote = false;
-
     public bool $chartsLoaded = false;
 
     public int $chartsRevision = 0;
@@ -151,33 +143,7 @@ class Analysis extends Page
     {
         $this->period = PhysioUiPrefs::defaultPeriod('monthly');
 
-        $this->showConfirmationNote = $this->resolveShowConfirmationNote();
-
         $this->loadAnalytics();
-    }
-
-    public function dismissConfirmationNote(): void
-    {
-        $this->showConfirmationNote = false;
-
-        auth()->user()?->therapistProfile?->forceFill([
-            'analytics_confirmation_note_dismissed_at' => now(),
-        ])->save();
-    }
-
-    private function resolveShowConfirmationNote(): bool
-    {
-        $therapistId = $this->resolveTherapistId();
-
-        if ($therapistId === 0) {
-            return false;
-        }
-
-        if (auth()->user()?->therapistProfile?->analytics_confirmation_note_dismissed_at !== null) {
-            return false;
-        }
-
-        return ! app(AppointmentRepository::class)->hasTherapistConfirmedCompletion($therapistId);
     }
 
     public function getTitle(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
@@ -54,34 +55,33 @@ afterEach(function (): void {
 
 // ── No-show rate by weekday and hour ─────────────────────────────────────────
 
-it('rates no-shows per weekday and hour and excludes unconfirmed completions', function (): void {
+it('rates no-shows per weekday and hour and counts auto-closed completions as attended', function (): void {
     // All Mondays at 10:00, so one weekday/hour cell carries the whole sample.
-    // 5 missed + 5 confirmed = 10, exactly the minimum for a published rate.
+    // 5 missed + 6 completed = 11, including one auto-closed completion.
     $mondays = ['2026-06-01', '2026-06-08', '2026-06-15', '2026-06-22', '2026-06-29'];
 
     foreach ($mondays as $date) {
         newMetricsAppointment($this->therapist, $this->patient, ['date' => $date, 'status' => 'missed']);
-        newMetricsAppointment($this->therapist, $this->patient, ['date' => $date, 'status' => 'completed', 'status_source' => 'therapist']);
+        newMetricsAppointment($this->therapist, $this->patient, ['date' => $date, 'status' => 'completed']);
     }
 
-    // Same slot, auto-closed: must not count as attended and must not pad the sample.
-    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-01', 'status' => 'completed', 'status_source' => 'system']);
+    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-01', 'status' => 'completed']);
 
     $result = $this->service->getNoShowBySlot(newMetricsFilter($this->therapist));
 
     $monday = collect($result['rows'])->firstWhere('day', 'Mon');
 
     expect($result['has_data'])->toBeTrue()
-        ->and($result['overall_rate'])->toBe(50)
-        ->and($result['rated'])->toBe(10)
+        ->and($result['overall_rate'])->toBe(45)
+        ->and($result['rated'])->toBe(11)
         ->and($result['sparse'])->toBeFalse()
         ->and($result['missed'])->toBe(5)
-        ->and($result['attended'])->toBe(5)
-        ->and($result['unconfirmed'])->toBe(1)
-        ->and($monday['rate'])->toBe(50)
+        ->and($result['attended'])->toBe(6)
+        ->and(array_keys($result))->not->toContain('un'.'confirmed')
+        ->and($monday['rate'])->toBe(45)
         ->and($monday['sparse'])->toBeFalse()
-        ->and($monday['cells'][0]['rate'])->toBe(50)
-        ->and($monday['cells'][0]['rated'])->toBe(10)
+        ->and($monday['cells'][0]['rate'])->toBe(45)
+        ->and($monday['cells'][0]['rated'])->toBe(11)
         ->and($monday['cells'][0]['sparse'])->toBeFalse()
         ->and($result['hours'][0]['label'])->toBe('10am');
 });
@@ -92,7 +92,7 @@ it('publishes no percentage below the minimum sample, at any level', function ()
 
     foreach ($dates as $date) {
         newMetricsAppointment($this->therapist, $this->patient, ['date' => $date, 'status' => 'missed']);
-        newMetricsAppointment($this->therapist, $this->patient, ['date' => $date, 'status' => 'completed', 'status_source' => 'therapist']);
+        newMetricsAppointment($this->therapist, $this->patient, ['date' => $date, 'status' => 'completed']);
     }
     newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-29', 'status' => 'missed']);
 
@@ -144,14 +144,37 @@ it('distinguishes an empty cell from one with too few appointments', function ()
         ->and($tuesday['sparse'])->toBeFalse();
 });
 
-it('reports no rate when only unconfirmed completions exist', function (): void {
-    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-02', 'status' => 'completed', 'status_source' => 'system']);
+it('counts auto-closed completions as attended when no missed appointments exist', function (): void {
+    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-02', 'status' => 'completed']);
 
     $result = $this->service->getNoShowBySlot(newMetricsFilter($this->therapist));
 
-    expect($result['has_data'])->toBeFalse()
+    expect($result['has_data'])->toBeTrue()
         ->and($result['overall_rate'])->toBeNull()
-        ->and($result['unconfirmed'])->toBe(1);
+        ->and($result['attended'])->toBe(1)
+        ->and($result['rated'])->toBe(1)
+        ->and(array_keys($result))->not->toContain('un'.'confirmed');
+});
+
+it('shows a 3pm 30 minute auto-closed appointment as completed and counts it in stat cards', function (): void {
+    $appointment = newMetricsAppointment($this->therapist, $this->patient, [
+        'date' => '2026-06-16',
+        'time' => '15:00:00',
+        'duration' => 30,
+        'status' => 'scheduled',
+        'close_job_id' => 'close-3pm',
+    ]);
+
+    Carbon::setTestNow('2026-06-16 15:30:00');
+
+    app(CloseAppointmentAtEndTimeAction::class)->execute($appointment->id, 'close-3pm');
+
+    $fresh = $appointment->fresh();
+    $cards = $this->service->getStatCards(newMetricsFilter($this->therapist));
+
+    expect($fresh->displayStatusValue())->toBe('completed')
+        ->and($fresh->displayStatusLabel())->toBe('Completed')
+        ->and($cards['sessions_completed'])->toBe(1);
 });
 
 it('ignores scheduled and cancelled appointments in the no-show rate', function (): void {
@@ -292,9 +315,8 @@ it('renders the new metrics with patient links and a book action on the Basic pl
         ->assertSeeHtml('physio-dashboard/patients/profile?patient_id=')
         ->assertSet('unbookedPatients.flagged_count', 1)
         // Item 1: the card labels the page now uses.
-        ->assertSee('Sessions confirmed')
+        ->assertSee('Sessions completed')
         ->assertSee('Appointments held')
-        ->assertDontSee('Sessions completed')
         // Items 5 and 6: the reference panels.
         ->assertSee('Exercise library usage')
         ->assertSee('Body areas of new cases')
@@ -530,11 +552,11 @@ it('ignores cases with a blank body area and cases opened outside the period', f
         ->toMatchArray(['has_data' => false, 'rows' => [], 'total_cases' => 0]);
 });
 
-// ── Confirmed sessions vs appointments held ──────────────────────────────────
+// ── Completed sessions vs appointments held ──────────────────────────────────
 
-it('separates confirmed sessions from appointments held', function (): void {
-    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-02', 'status' => 'completed', 'status_source' => 'therapist']);
-    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-03', 'status' => 'completed', 'status_source' => 'system']);
+it('counts auto-closed sessions as completed sessions', function (): void {
+    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-02', 'status' => 'completed']);
+    newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-03', 'status' => 'completed']);
     newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-04', 'status' => 'scheduled']);
     newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-05', 'status' => 'cancelled']);
     newMetricsAppointment($this->therapist, $this->patient, ['date' => '2026-06-06', 'status' => 'missed']);
@@ -542,10 +564,10 @@ it('separates confirmed sessions from appointments held', function (): void {
     $cards = $this->service->getStatCards(newMetricsFilter($this->therapist));
     $byStatus = $this->service->getAppointmentsByStatus(newMetricsFilter($this->therapist));
 
-    // Held counts every past non-cancelled, non-missed appointment; the gap to
-    // confirmed includes the auto-closed and still-scheduled past rows.
-    expect($cards['sessions_completed'])->toBe(1)
+    // Held also includes the past scheduled row; completed sessions include
+    // both therapist-completed and auto-closed completed rows.
+    expect($cards['sessions_completed'])->toBe(2)
         ->and($cards['sessions_in_period'])->toBe(3)
         ->and($byStatus['totals']['completed'])->toBe($cards['sessions_completed'])
-        ->and($byStatus['totals']['unconfirmed'])->toBe(1);
+        ->and(array_keys($byStatus['totals']))->toBe(['completed', 'missed', 'cancelled', 'total']);
 });

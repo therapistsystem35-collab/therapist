@@ -338,14 +338,6 @@ final class AppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
-        if ($appointment->isUnconfirmed()) {
-            $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
-
-            $this->reminderService->invalidate($id);
-
-            return;
-        }
-
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);

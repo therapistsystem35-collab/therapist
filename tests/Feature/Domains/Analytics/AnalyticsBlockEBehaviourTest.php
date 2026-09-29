@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Patients\Models\Patient;
@@ -61,8 +60,8 @@ afterEach(function (): void {
 it('counts past non-cancelled non-missed appointments as held', function (): void {
     $therapist = User::factory()->therapist()->create();
 
-    blockEAppointment($therapist, ['date' => '2026-06-05', 'status' => AppointmentStatus::Completed, 'status_source' => AppointmentStatusSource::Therapist]);
-    blockEAppointment($therapist, ['date' => '2026-06-06', 'status' => AppointmentStatus::Completed, 'status_source' => AppointmentStatusSource::System]);
+    blockEAppointment($therapist, ['date' => '2026-06-05', 'status' => AppointmentStatus::Completed]);
+    blockEAppointment($therapist, ['date' => '2026-06-06', 'status' => AppointmentStatus::Completed]);
     blockEAppointment($therapist, ['date' => '2026-06-10', 'status' => AppointmentStatus::Scheduled]);
     // Upcoming in the same month: still excluded from "held".
     blockEAppointment($therapist, ['date' => '2026-06-25', 'status' => AppointmentStatus::Scheduled]);
@@ -76,14 +75,14 @@ it('counts past non-cancelled non-missed appointments as held', function (): voi
     ));
 
     expect($cards['sessions_in_period'])->toBe(3)
-        ->and($cards['sessions_completed'])->toBe(1);
+        ->and($cards['sessions_completed'])->toBe(2);
 });
 
 // ── 2.5.6 the key insight names every window ──
 
 it('names the period and marks the mid-treatment count as of today', function (): void {
     $therapist = User::factory()->therapist()->create();
-    blockEAppointment($therapist, ['date' => '2026-06-09', 'status' => AppointmentStatus::Completed, 'status_source' => AppointmentStatusSource::Therapist]);
+    blockEAppointment($therapist, ['date' => '2026-06-09', 'status' => AppointmentStatus::Completed]);
 
     $message = app(AnalyticsService::class)->getKeyInsight(new AnalyticsFilterData(
         (int) $therapist->id,
@@ -154,42 +153,6 @@ it('renders locked exports as focusable buttons that explain the lock', function
         ->and($html)->toContain('id="analytics-export-pdf-lock"')
         // A native `disabled` would drop it from the tab order.
         ->and($html)->not->toMatch('/<button[^>]*analytics-export-btn--locked[^>]*\sdisabled[\s>]/');
-});
-
-// ── 2.6 one-time note about confirming appointments ──
-
-it('shows the confirmation note until the therapist dismisses it, on every device', function (): void {
-    $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::basicFeatures());
-    $this->actingAs($therapist);
-
-    Livewire::test(Analysis::class)
-        ->assertSet('showConfirmationNote', true)
-        ->assertSee('Appointments now need confirming')
-        ->call('dismissConfirmationNote')
-        ->assertSet('showConfirmationNote', false);
-
-    expect($therapist->therapistProfile->fresh()->analytics_confirmation_note_dismissed_at)->not->toBeNull();
-
-    // Persisted per therapist, not per browser: a fresh page stays dismissed.
-    Livewire::test(Analysis::class)
-        ->assertSet('showConfirmationNote', false)
-        ->assertDontSee('Appointments now need confirming');
-});
-
-it('never shows the confirmation note once the therapist has confirmed a completion', function (): void {
-    $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::basicFeatures());
-    blockEAppointment($therapist, ['date' => '2026-06-05', 'status' => AppointmentStatus::Completed, 'status_source' => AppointmentStatusSource::Therapist]);
-    $this->actingAs($therapist);
-
-    Livewire::test(Analysis::class)->assertSet('showConfirmationNote', false);
-});
-
-it('keeps showing the note while every completion is only auto-closed', function (): void {
-    $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::basicFeatures());
-    blockEAppointment($therapist, ['date' => '2026-06-05', 'status' => AppointmentStatus::Completed, 'status_source' => AppointmentStatusSource::System]);
-    $this->actingAs($therapist);
-
-    Livewire::test(Analysis::class)->assertSet('showConfirmationNote', true);
 });
 
 // ── 4 document exports lever ──

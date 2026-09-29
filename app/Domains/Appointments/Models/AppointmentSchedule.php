@@ -6,7 +6,6 @@ namespace App\Domains\Appointments\Models;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Injuries\Models\Injury;
@@ -45,7 +44,6 @@ class AppointmentSchedule extends Model
         'location_type',
         'therapist_location_id',
         'status',
-        'status_source',
         'notes',
         'workout_session_id',
     ];
@@ -56,7 +54,6 @@ class AppointmentSchedule extends Model
     {
         return [
             'status' => AppointmentStatus::class,
-            'status_source' => AppointmentStatusSource::class,
             'type' => AppointmentType::class,
             'location_type' => AppointmentLocationType::class,
             'date' => 'date',
@@ -69,18 +66,12 @@ class AppointmentSchedule extends Model
 
     public function displayStatusValue(): string
     {
-        return $this->isUnconfirmed() ? 'unconfirmed' : $this->status->value;
+        return $this->status->value;
     }
 
     public function displayStatusLabel(): string
     {
-        return $this->isUnconfirmed() ? __('Unconfirmed') : $this->status->label();
-    }
-
-    public function isUnconfirmed(): bool
-    {
-        return $this->status === AppointmentStatus::Completed
-            && $this->status_source === AppointmentStatusSource::System;
+        return $this->status->label();
     }
 
     // ─── Relationships ────────────────────────────────────────────────────────

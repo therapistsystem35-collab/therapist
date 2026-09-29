@@ -65,7 +65,7 @@
             <tr>
                 <td>
                     <div class="summary-value">{{ $statCards['sessions_completed'] ?? 0 }}</div>
-                    <div class="summary-label">Sessions confirmed</div>
+                    <div class="summary-label">Sessions completed</div>
                 </td>
                 <td>
                     <div class="summary-value">{{ $statCards['active_patients'] ?? 0 }}</div>
@@ -82,7 +82,7 @@
             </tr>
         </table>
         <p class="completion-line">
-            Sessions confirmed counts appointment records created in the period.
+            Sessions completed counts completed appointments in the period.
             Appointments held counts appointments dated in the period that were marked completed.
         </p>
     </div>

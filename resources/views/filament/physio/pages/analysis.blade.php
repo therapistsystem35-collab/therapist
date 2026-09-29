@@ -107,28 +107,6 @@
             </div>
         </header>
 
-        {{-- One-time note: completed sessions now need confirming --}}
-        @if ($showConfirmationNote)
-            <div class="analytics-release-note" role="status">
-                <x-heroicon-o-information-circle class="analytics-release-note__icon" />
-                <div class="analytics-release-note__body">
-                    <p class="analytics-release-note__title">Appointments now need confirming</p>
-                    <p class="analytics-release-note__text">
-                        Sessions that pass their end time are closed automatically and shown as
-                        <strong>Unconfirmed</strong>. Confirm them from the appointment so they count
-                        towards your completed sessions here.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    class="analytics-btn-outline analytics-release-note__dismiss"
-                    wire:click="dismissConfirmationNote"
-                >
-                    Got it
-                </button>
-            </div>
-        @endif
-
         {{-- Toolbar --}}
         <div class="analytics-card analytics-toolbar">
             <div class="analytics-toolbar__groups">
@@ -193,12 +171,12 @@
                     </div>
                     <div>
                         <p class="analytics-stat-label">
-                            Sessions confirmed
+                            Sessions completed
                             @component('filament.physio.pages.partials.analytics-info-tip', [
                                 'tipId' => 'analytics-sessions-confirmed-tip',
-                                'label' => 'About sessions confirmed',
+                                'label' => 'About sessions completed',
                             ])
-                                Appointments added in this period.
+                                Completed appointments in this period.
                             @endcomponent
                         </p>
                         <p class="analytics-stat-value">{{ $statCards['sessions_completed'] ?? 0 }}</p>
