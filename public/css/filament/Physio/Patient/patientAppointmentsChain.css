@@ -441,11 +441,6 @@
     box-shadow: 0 0 0 2px #a7f3d0;
 }
 
-.pac-node__dot--unconfirmed {
-    background: var(--appt-status-unconfirmed-accent, #d97706);
-    box-shadow: 0 0 0 2px #fde68a;
-}
-
 .pac-node__dot--missed {
     background: var(--appt-status-missed-accent, #dc2626);
     box-shadow: 0 0 0 2px #fecaca;

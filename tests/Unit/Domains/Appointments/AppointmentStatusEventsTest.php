@@ -7,7 +7,6 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
@@ -30,7 +29,7 @@ function statusEventsFixture(): array
     return [(int) $user->id, $patient];
 }
 
-function statusEventsAppointment(int $therapistId, Patient $patient, string $status, string $source = 'therapist'): AppointmentSchedule
+function statusEventsAppointment(int $therapistId, Patient $patient, string $status): AppointmentSchedule
 {
     return AppointmentSchedule::factory()->create([
         'therapist_id' => $therapistId,
@@ -39,7 +38,6 @@ function statusEventsAppointment(int $therapistId, Patient $patient, string $sta
         'time' => '10:00:00',
         'duration' => 45,
         'status' => $status,
-        'status_source' => $source,
         'close_job_id' => 'close-job-1',
     ]);
 }
@@ -79,7 +77,7 @@ it('records one therapist event per explicit status action', function (string $s
 
     expect(statusEventsFor($appointment->id))->toBe([
         ['from' => $start, 'to' => $to, 'source' => 'therapist', 'actor' => $therapistId],
-    ])->and($appointment->fresh()->status_source)->toBe(AppointmentStatusSource::Therapist);
+    ]);
 })->with([
     'complete' => ['scheduled', 'complete', 'completed'],
     'cancel' => ['scheduled', 'cancel', 'cancelled'],
@@ -99,10 +97,8 @@ it('records a system event when the end-time job auto-closes', function (): void
     expect(statusEventsFor($appointment->id))->toBe([
         ['from' => 'scheduled', 'to' => 'completed', 'source' => 'system', 'actor' => null],
     ])
-        ->and($fresh->status_source)->toBe(AppointmentStatusSource::System)
-        ->and($fresh->isUnconfirmed())->toBeTrue()
-        ->and($fresh->displayStatusLabel())->toBe('Unconfirmed')
-        ->and($fresh->displayStatusValue())->toBe('unconfirmed');
+        ->and($fresh->displayStatusLabel())->toBe('Completed')
+        ->and($fresh->displayStatusValue())->toBe('completed');
 });
 
 it('records the final status and a deleted event on hard delete', function (): void {
@@ -136,7 +132,7 @@ it('records the initial status on create, then a system event for a past-dated b
     expect(statusEventsFor($appointment->id))->toBe([
         ['from' => null, 'to' => 'scheduled', 'source' => 'therapist', 'actor' => $therapistId],
         ['from' => 'scheduled', 'to' => 'completed', 'source' => 'system', 'actor' => null],
-    ])->and($appointment->fresh()->isUnconfirmed())->toBeTrue();
+    ])->and($appointment->fresh()->displayStatusLabel())->toBe('Completed');
 });
 
 it('records a therapist-sourced booking for a future appointment', function (): void {
@@ -157,7 +153,7 @@ it('records a therapist-sourced booking for a future appointment', function (): 
 
     expect(statusEventsFor($appointment->id))->toBe([
         ['from' => null, 'to' => 'scheduled', 'source' => 'therapist', 'actor' => $therapistId],
-    ])->and($appointment->fresh()->status_source)->toBe(AppointmentStatusSource::Therapist);
+    ]);
 });
 
 it('records a system event when an edit moves the appointment into the past', function (): void {
@@ -180,13 +176,14 @@ it('records a system event when an edit moves the appointment into the past', fu
     ])->and($appointment->fresh()->status)->toBe(AppointmentStatus::Completed);
 });
 
-it('keeps unconfirmed out of the display for therapist-completed and other statuses', function (): void {
+it('displays the real status for completed and missed appointments', function (): void {
     [$therapistId, $patient] = statusEventsFixture();
 
-    $confirmed = statusEventsAppointment($therapistId, $patient, 'completed', 'therapist');
-    $missed = statusEventsAppointment($therapistId, $patient, 'missed', 'system');
+    $confirmed = statusEventsAppointment($therapistId, $patient, 'completed');
+    $missed = statusEventsAppointment($therapistId, $patient, 'missed');
 
     expect($confirmed->fresh()->displayStatusLabel())->toBe('Completed')
+        ->and($confirmed->fresh()->displayStatusValue())->toBe('completed')
         ->and($missed->fresh()->displayStatusLabel())->toBe('Missed')
-        ->and($missed->fresh()->isUnconfirmed())->toBeFalse();
+        ->and($missed->fresh()->displayStatusValue())->toBe('missed');
 });

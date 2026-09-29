@@ -1252,7 +1252,6 @@ html[data-theme='dark'] .fi-panel-physio .analytics-info-tip__bubble {
 }
 
 .analytics-legend-swatch--completed { background: #155a7f; }
-.analytics-legend-swatch--unconfirmed { background: #f59e0b; }
 .analytics-legend-swatch--missed { background: #e24b4a; }
 .analytics-legend-swatch--cancelled { background: #cbd5e1; }
 

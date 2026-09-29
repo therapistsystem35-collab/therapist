@@ -288,11 +288,6 @@
     color: var(--dash-green-text);
 }
 
-.physio-dashboard__badge--unconfirmed {
-    background: #fef3c7;
-    color: #92400e;
-}
-
 .physio-dashboard__badge--cancelled {
     background: #f3f4f6;
     color: #4b5563;

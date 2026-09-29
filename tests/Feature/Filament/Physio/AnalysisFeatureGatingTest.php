@@ -148,7 +148,7 @@ it('renders every analytics panel without locked states on the basic plan', func
         ->and($html)->toContain('Exercise library usage')
         ->and($html)->toContain('Body areas of new cases')
         ->and($html)->toContain('Pain relief vs lasting change')
-        ->and($html)->toContain('Sessions confirmed')
+        ->and($html)->toContain('Sessions completed')
         ->and($html)->toContain('Appointments held')
         ->and($html)->toContain('Active patients')
         ->and($html)->not->toContain('Total patients')

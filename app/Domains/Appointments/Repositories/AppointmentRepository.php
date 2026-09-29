@@ -255,7 +255,6 @@ class AppointmentRepository
 
             $appointment->forceFill([
                 'status' => $status->value,
-                'status_source' => $source->value,
             ])->save();
 
             $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
@@ -270,10 +269,6 @@ class AppointmentRepository
         AppointmentStatusSource $source,
         ?int $actorId,
     ): void {
-        $appointment->forceFill([
-            'status_source' => $source->value,
-        ])->save();
-
         $this->statusEvents->record($appointment, null, $appointment->status, $source, $actorId);
     }
 
@@ -328,26 +323,6 @@ class AppointmentRepository
                 AppointmentStatus::Missed->value,
             ])
             ->count();
-    }
-
-    /**
-     * Stat-card count: appointments matching $status inside the
-     * inclusive [$start, $end] window for the therapist.
-     */
-    /**
-     * Has this therapist ever confirmed a completion themselves?
-     *
-     * Drives the one-time "appointments now need confirming" note: once the
-     * therapist has confirmed one session, they have learned the flow and the
-     * note is retired. Auto-closed (system-sourced) rows do not count.
-     */
-    public function hasTherapistConfirmedCompletion(int $therapistId): bool
-    {
-        return AppointmentSchedule::query()
-            ->where('therapist_id', $therapistId)
-            ->where('status', AppointmentStatus::Completed->value)
-            ->where('status_source', AppointmentStatusSource::Therapist->value)
-            ->exists();
     }
 
     public function countByStatusForWeek(

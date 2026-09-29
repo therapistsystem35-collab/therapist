@@ -24,9 +24,6 @@
     --appt-status-completed-bg: #d1fae5;
     --appt-status-completed-text: #065f46;
     --appt-status-completed-accent: #1a6b9e;
-    --appt-status-unconfirmed-bg: #fef3c7;
-    --appt-status-unconfirmed-text: #92400e;
-    --appt-status-unconfirmed-accent: #d97706;
     --appt-status-missed-bg: #fecaca;
     --appt-status-missed-text: #991b1b;
     --appt-status-missed-accent: #dc2626;
@@ -78,9 +75,6 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --appt-status-completed-bg: rgba(26, 107, 158, 0.28);
     --appt-status-completed-text: #a7f3d0;
     --appt-status-completed-accent: #1a6b9e;
-    --appt-status-unconfirmed-bg: rgba(217, 119, 6, 0.22);
-    --appt-status-unconfirmed-text: #fcd34d;
-    --appt-status-unconfirmed-accent: #f59e0b;
     --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
     --appt-status-missed-text: #fecaca;
     --appt-status-missed-accent: #f87171;
@@ -651,7 +645,6 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
 /* Status legend dots — same accents as calendar left border */
 .leg-dot--scheduled { background: var(--appt-status-scheduled-accent, #1a6b9e); }
 .leg-dot--completed { background: var(--appt-status-completed-accent, #1a6b9e); }
-.leg-dot--unconfirmed { background: var(--appt-status-unconfirmed-accent, #d97706); }
 .leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
 .leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
 
@@ -683,10 +676,6 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
 .d-status-pill.completed {
     background: var(--appt-status-completed-bg, #d1fae5);
     color: var(--appt-status-completed-text, #065f46);
-}
-.d-status-pill.unconfirmed {
-    background: var(--appt-status-unconfirmed-bg, #fef3c7);
-    color: var(--appt-status-unconfirmed-text, #92400e);
 }
 .d-status-pill.missed {
     background: var(--appt-status-missed-bg, #fecaca);
@@ -829,11 +818,6 @@ html[data-theme='dark'] .fi-panel-physio :is(.d-status-pill.scheduled, .d-type-b
 html[data-theme='dark'] .fi-panel-physio .d-status-pill.completed {
     background: rgba(52, 211, 153, 0.12);
     color: #86efac;
-}
-
-html[data-theme='dark'] .fi-panel-physio .d-status-pill.unconfirmed {
-    background: rgba(217, 119, 6, 0.16);
-    color: #fcd34d;
 }
 
 html[data-theme='dark'] .fi-panel-physio .d-status-pill.missed {

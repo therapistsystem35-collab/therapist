@@ -10,7 +10,10 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Support\AppointmentDetailPayload;
 
-uses(Tests\TestCase::class);
+// This file lives outside the Feature, Unit/Domains and Unit/Core paths that
+// tests/Pest.php binds RefreshDatabase to, so the rows it creates would commit
+// and leak into every later run's count assertions. Bind the trait explicitly.
+uses(Tests\TestCase::class, Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 it('keeps appointment time labels free of timezone abbreviations', function (): void {
     $therapist = TherapistProfile::factory()->create();

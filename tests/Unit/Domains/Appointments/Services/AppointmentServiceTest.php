@@ -8,7 +8,6 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
@@ -652,30 +651,23 @@ describe('complete', function () {
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
-            'status_source' => AppointmentStatusSource::Therapist->value,
         ]);
 
         expect(fn () => $this->service->complete($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);
     });
 
-    it('confirms an unconfirmed (system-completed) appointment', function () {
+    it('throws InvalidStatusTransitionException when already completed by the system', function () {
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
-            'status_source' => AppointmentStatusSource::System->value,
         ]);
 
-        expect($appt->fresh()->isUnconfirmed())->toBeTrue();
+        expect($appt->fresh()->displayStatusLabel())->toBe('Completed');
 
-        $this->service->complete($appt->id, $therapist->user_id);
-
-        $fresh = $appt->fresh();
-        expect($fresh->status)->toBe(AppointmentStatus::Completed)
-            ->and($fresh->status_source)->toBe(AppointmentStatusSource::Therapist)
-            ->and($fresh->isUnconfirmed())->toBeFalse()
-            ->and($fresh->displayStatusLabel())->toBe('Completed');
+        expect(fn () => $this->service->complete($appt->id, $therapist->user_id))
+            ->toThrow(InvalidStatusTransitionException::class);
     });
 
     it('allows transitioning cancelled → completed', function () {

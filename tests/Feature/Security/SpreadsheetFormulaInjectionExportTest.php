@@ -106,7 +106,6 @@ it('escapes a formula payload that reaches a no-show heatmap label', function ()
         'rated' => 12,
         'missed' => 3,
         'attended' => 9,
-        'unconfirmed' => 0,
         'overall_rate' => 25,
         'hours' => [['hour' => 9, 'label' => '=cmd|calc!A1']],
         'rows' => [[

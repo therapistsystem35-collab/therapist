@@ -517,14 +517,12 @@ describe('updateStatus', function () {
         expect($result)->toBeNull();
     });
 
-    it('records the status source and appends a status event', function () {
+    it('records the status source on the status event', function () {
         [$t] = repoMakeTherapist();
         $p = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p, ['status' => AppointmentStatus::Scheduled->value]);
 
         $this->repo->updateStatus($appt->id, AppointmentStatus::Completed, AppointmentStatusSource::System);
-
-        expect($appt->fresh()->status_source)->toBe(AppointmentStatusSource::System);
 
         $event = AppointmentStatusEvent::query()->where('appointment_schedule_id', $appt->id)->sole();
 
@@ -592,7 +590,6 @@ describe('countHeldInRange', function () {
             'date' => '2026-06-02',
             'time' => '09:00:00',
             'status' => 'completed',
-            'status_source' => 'system',
         ]);
 
         // An auto-closed completion is still held.

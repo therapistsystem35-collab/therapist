@@ -23,9 +23,6 @@
     --appt-status-completed-bg: #d1fae5;
     --appt-status-completed-text: #065f46;
     --appt-status-completed-accent: #1a6b9e;
-    --appt-status-unconfirmed-bg: #fef3c7;
-    --appt-status-unconfirmed-text: #92400e;
-    --appt-status-unconfirmed-accent: #d97706;
 
     --appt-status-missed-bg: #fecaca;
     --appt-status-missed-text: #991b1b;
@@ -56,9 +53,6 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --appt-status-completed-bg: rgba(26, 107, 158, 0.28);
     --appt-status-completed-text: #a7f3d0;
     --appt-status-completed-accent: #1a6b9e;
-    --appt-status-unconfirmed-bg: rgba(217, 119, 6, 0.22);
-    --appt-status-unconfirmed-text: #fcd34d;
-    --appt-status-unconfirmed-accent: #f59e0b;
 
     --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
     --appt-status-missed-text: #fecaca;
@@ -259,12 +253,6 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     background-color: var(--appt-status-completed-bg) !important;
     border-left-color: var(--appt-status-completed-accent) !important;
     color: var(--appt-status-completed-text) !important;
-}
-
-.appointments-page .appt-fc-root .fc-event.appt-fc-event--unconfirmed {
-    background-color: var(--appt-status-unconfirmed-bg) !important;
-    border-left-color: var(--appt-status-unconfirmed-accent) !important;
-    color: var(--appt-status-unconfirmed-text) !important;
 }
 
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--missed {
