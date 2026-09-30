@@ -1,7 +1,7 @@
 @php
     $patient = $this->patient;
 @endphp
-@if ($patient)
+{{-- Unconditional single root so Livewire can stamp wire:id on this element. --}}
 <div
     x-data="{
         guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
@@ -21,7 +21,8 @@
     }"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('subjective-overview-island', guardianHandoffModalOpen)"
 >
-    @include('filament.physio.patients.partials.subjective.overview-body', ['patient' => $patient])
-    @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
+    @if ($patient)
+        @include('filament.physio.patients.partials.subjective.overview-body', ['patient' => $patient])
+        @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
+    @endif
 </div>
-@endif
