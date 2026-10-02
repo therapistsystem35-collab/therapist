@@ -545,7 +545,7 @@ html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
     background: var(--physio-table-hover);
 }
 
-/* ── Session "Add exercise" picker: "Find by" filters (body area + muscle) ── */
+/* ── Session "Add exercise" picker: search + body area / muscle chips inside the dropdown ── */
 
 .at-exercise-finder {
     display: flex;
@@ -553,82 +553,127 @@ html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
     gap: 0.3rem;
 }
 
-.at-exercise-finder__filters {
+.at-exercise-finder__label-row {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 10px;
-    padding: 12px;
-    border: 1px solid #e5eaf1;
-    border-radius: 12px;
-    background: #f8fafc;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
 }
 
-.at-exercise-finder__filters--active {
-    border-color: var(--tm-brand, #3e6ab3);
-    box-shadow: 0 0 0 1px var(--tm-brand-soft-border, rgba(62, 106, 179, 0.22));
+/* Shown next to the label while filters are set and the list is closed. */
+.at-exercise-finder__tag {
+    min-width: 0;
+    max-width: 65%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--tm-brand-soft-bg, rgba(62, 106, 179, 0.08));
+    color: var(--tm-brand-soft-text, #1e3a66);
+    font-size: 0.72rem;
+    font-weight: 600;
 }
 
-.at-exercise-finder__head {
+.at-exercise-finder__value {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
 }
 
-.at-exercise-finder__title {
-    margin: 0;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #374151;
+.at-exercise-finder__value .at-template-combobox__value {
+    flex: 0 1 auto;
 }
 
-.at-exercise-finder__hint {
-    margin: 0;
+.at-exercise-finder__value-meta {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.75rem;
     color: #6b7280;
 }
 
-.at-exercise-finder__row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.at-exercise-finder__field {
+.at-exercise-finder__chips {
     display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
 }
 
-.at-exercise-finder__select {
+.at-exercise-finder__chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
     min-width: 0;
+    max-width: 100%;
+}
+
+.at-exercise-finder__chip-select {
+    max-width: 13rem;
+    height: 32px;
+    padding: 0 28px 0 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px;
+    appearance: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #374151;
     text-overflow: ellipsis;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.at-exercise-finder__select--active {
+.at-exercise-finder__chip-select:focus-visible {
     border-color: var(--tm-brand, #3e6ab3);
+    box-shadow: 0 0 0 3px var(--tm-brand-soft-border, rgba(62, 106, 179, 0.22));
+}
+
+.at-exercise-finder__chip--active .at-exercise-finder__chip-select {
+    padding-right: 32px;
+    border-color: var(--tm-brand, #3e6ab3);
+    background-color: var(--tm-brand-soft-bg, rgba(62, 106, 179, 0.08));
+    background-image: none;
     color: var(--tm-brand-soft-text, #1e3a66);
     font-weight: 600;
 }
 
-.at-exercise-finder__foot {
-    display: flex;
+/* × replaces the chevron on an active chip. */
+.at-exercise-finder__chip-clear {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 1.5rem;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tm-brand-soft-text, #1e3a66);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
 }
 
-.at-exercise-finder__count {
-    margin: 0;
-    font-size: 0.75rem;
-    color: #6b7280;
+.at-exercise-finder__chip-clear:hover,
+.at-exercise-finder__chip-clear:focus-visible {
+    background: var(--tm-brand-soft-border, rgba(62, 106, 179, 0.22));
 }
 
 .at-exercise-finder__clear {
-    flex-shrink: 0;
+    margin-left: auto;
     border: none;
     background: transparent;
     padding: 4px 2px;
@@ -643,8 +688,8 @@ html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
     text-decoration: underline;
 }
 
-.at-exercise-finder__label {
-    margin-top: 2px;
+.at-exercise-finder__option--active {
+    background: #f1f5f9;
 }
 
 .at-exercise-finder__option-meta {
@@ -657,6 +702,14 @@ html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
     white-space: nowrap;
 }
 
+.at-exercise-finder__count {
+    margin: 0;
+    padding: 8px 16px 10px;
+    border-top: 1px solid #eef2f7;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
 .at-exercise-finder__list--loading {
     opacity: 0.55;
     pointer-events: none;
@@ -664,46 +717,80 @@ html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
 }
 
 @media (max-width: 767px) {
-    .at-exercise-finder__select,
-    .at-exercise-finder .at-template-combobox__trigger {
+    /* Taller sheet so the search + chips header never squeezes the list. */
+    .at-exercise-finder .at-template-combobox__panel {
+        max-height: min(80dvh, 40rem);
+    }
+
+    .at-exercise-finder .at-template-combobox__trigger,
+    .at-exercise-finder .at-template-combobox__option {
         min-height: 44px;
+    }
+
+    .at-exercise-finder__chip-select {
+        height: 44px;
+    }
+
+    .at-exercise-finder__chip-clear {
+        width: 36px;
+        height: 36px;
     }
 
     .at-exercise-finder__clear {
         min-height: 44px;
         padding: 0 4px;
     }
-
-    .at-exercise-finder .at-template-combobox__option {
-        min-height: 44px;
-    }
 }
 
 @media (max-width: 480px) {
-    .at-exercise-finder__row {
-        grid-template-columns: 1fr;
+    .at-exercise-finder__chip {
+        flex: 1 1 0;
+    }
+
+    .at-exercise-finder__chip-select {
+        width: 100%;
+        max-width: none;
+    }
+
+    .at-exercise-finder__clear {
+        flex-basis: 100%;
+        margin-left: 0;
+        text-align: left;
+    }
+
+    /* Keep the trigger to one line: the meta moves out of the way on phones. */
+    .at-exercise-finder__value-meta {
+        display: none;
     }
 }
 
-html[data-theme='dark'] .at-exercise-finder__filters {
-    background: var(--physio-table-head);
-    border-color: var(--physio-border);
-}
-
-html[data-theme='dark'] .at-exercise-finder__filters--active {
-    border-color: var(--tm-brand, #3e6ab3);
-}
-
-html[data-theme='dark'] .at-exercise-finder__title {
+html[data-theme='dark'] .at-exercise-finder__tag {
+    background: var(--tm-brand-soft-border, rgba(62, 106, 179, 0.22));
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] :is(.at-exercise-finder__hint, .at-exercise-finder__count, .at-exercise-finder__option-meta) {
+html[data-theme='dark'] :is(.at-exercise-finder__value-meta, .at-exercise-finder__count, .at-exercise-finder__option-meta) {
     color: var(--physio-muted);
 }
 
-html[data-theme='dark'] .at-exercise-finder__select--active {
+html[data-theme='dark'] .at-exercise-finder__chip-select {
+    background-color: var(--physio-surface);
+    border-color: var(--physio-border);
     color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-exercise-finder__chip--active .at-exercise-finder__chip-select {
+    background-color: var(--tm-brand-soft-border, rgba(62, 106, 179, 0.22));
+    border-color: var(--tm-brand, #3e6ab3);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-exercise-finder__chip-clear {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-exercise-finder__count {
+    border-top-color: rgba(148, 163, 184, 0.14);
 }
 
 html[data-theme='dark'] .at-exercise-finder .at-template-combobox__panel {
@@ -720,6 +807,6 @@ html[data-theme='dark'] .at-exercise-finder .at-template-combobox__option {
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .at-exercise-finder .at-template-combobox__option:hover {
+html[data-theme='dark'] .at-exercise-finder :is(.at-template-combobox__option:hover, .at-exercise-finder__option--active) {
     background: var(--physio-table-hover);
 }

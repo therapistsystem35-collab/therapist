@@ -272,7 +272,7 @@ it('labels each picker row with body area and muscle', function (): void {
         ->and($rows['Untagged Stretch']['meta'])->toBe('');
 });
 
-it('renders the Find by filters inside the add form', function (): void {
+it('renders the filter chips inside the exercise dropdown, not as form fields', function (): void {
     $user = pickerFilterTherapist();
     $fixture = pickerFilterFixture($user);
     $this->actingAs($user);
@@ -280,8 +280,28 @@ it('renders the Find by filters inside the add form', function (): void {
     pickerFilterExercise('Glute Bridge', 'hip', 'gluteus_maximus');
     pickerFilterExercise('Wall Angels', 'shoulder', 'rhomboids');
 
+    $html = pickerFilterModal($fixture)
+        ->assertSeeHtml('aria-label="Filter by body area"')
+        ->assertSeeHtml('aria-label="Filter by muscle"')
+        ->assertDontSee('Find by')
+        ->html();
+
+    // Search box, then chips, then the list: all inside the dropdown panel.
+    $panelAt = strpos($html, 'class="at-template-combobox__panel"');
+    expect($panelAt)->not->toBeFalse()
+        ->and(strpos($html, 'id="session-exercise-filter-body-area"'))->toBeGreaterThan($panelAt)
+        ->and(strpos($html, 'id="session-exercise-listbox"'))->toBeGreaterThan(strpos($html, 'id="session-exercise-filter-muscle"'));
+});
+
+it('hides the filter chips when they could not narrow anything', function (): void {
+    $user = pickerFilterTherapist();
+    $fixture = pickerFilterFixture($user);
+    $this->actingAs($user);
+
+    pickerFilterExercise('Glute Bridge', 'hip', 'gluteus_maximus');
+    pickerFilterExercise('Hip Thrust', 'hip', 'gluteus_maximus');
+
     pickerFilterModal($fixture)
-        ->assertSeeHtml('id="session-exercise-filter-body-area"')
-        ->assertSeeHtml('id="session-exercise-filter-muscle"')
-        ->assertSee('Find by');
+        ->assertDontSeeHtml('id="session-exercise-filter-body-area"')
+        ->assertSeeHtml('id="session-exercise-listbox"');
 });
