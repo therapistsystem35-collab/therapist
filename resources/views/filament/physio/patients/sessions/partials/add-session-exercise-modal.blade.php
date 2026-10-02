@@ -393,9 +393,9 @@
                                         aria-label="Exercises"
                                         x-bind:class="{ 'at-exercise-finder__list--loading': searching }"
                                         x-bind:aria-busy="searching.toString()"
-                                        x-show="matches().length > 0"
+                                        x-show="options.length > 0"
                                     >
-                                        <template x-for="(row, index) in matches()" :key="row.id">
+                                        <template x-for="(row, index) in options" :key="row.id">
                                             <li role="presentation">
                                                 <button
                                                     type="button"
@@ -418,17 +418,17 @@
                                     <p
                                         class="at-exercise-finder__count"
                                         aria-live="polite"
-                                        x-show="matches().length > 0"
+                                        x-show="options.length > 0"
                                         x-text="resultSummary"
                                     ></p>
 
                                     <p
                                         class="at-template-combobox__empty"
-                                        x-show="!searching && matches().length === 0"
+                                        x-show="!searching && options.length === 0"
                                         x-cloak
                                         x-text="hasActiveFilters ? 'No exercises match these filters.' : 'No exercises match that name.'"
                                     ></p>
-                                    <div class="px-3 pb-3" x-show="!searching && matches().length === 0" x-cloak>
+                                    <div class="px-3 pb-3" x-show="!searching && options.length === 0" x-cloak>
                                         <button
                                             type="button"
                                             class="tm-btn tm-btn--ghost w-full"
