@@ -544,3 +544,182 @@ html[data-theme='dark'] .at-assign-modal .at-template-combobox__option {
 html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
     background: var(--physio-table-hover);
 }
+
+/* ── Session "Add exercise" picker: "Find by" filters (body area + muscle) ── */
+
+.at-exercise-finder {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.at-exercise-finder__filters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    background: #f8fafc;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.at-exercise-finder__filters--active {
+    border-color: var(--tm-brand, #3e6ab3);
+    box-shadow: 0 0 0 1px var(--tm-brand-soft-border, rgba(62, 106, 179, 0.22));
+}
+
+.at-exercise-finder__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.at-exercise-finder__title {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #374151;
+}
+
+.at-exercise-finder__hint {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.at-exercise-finder__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.at-exercise-finder__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.at-exercise-finder__select {
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+
+.at-exercise-finder__select--active {
+    border-color: var(--tm-brand, #3e6ab3);
+    color: var(--tm-brand-soft-text, #1e3a66);
+    font-weight: 600;
+}
+
+.at-exercise-finder__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 1.5rem;
+}
+
+.at-exercise-finder__count {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.at-exercise-finder__clear {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    padding: 4px 2px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--tm-brand, #3e6ab3);
+    cursor: pointer;
+}
+
+.at-exercise-finder__clear:hover,
+.at-exercise-finder__clear:focus-visible {
+    text-decoration: underline;
+}
+
+.at-exercise-finder__label {
+    margin-top: 2px;
+}
+
+.at-exercise-finder__option-meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: #6b7280;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.at-exercise-finder__list--loading {
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+@media (max-width: 767px) {
+    .at-exercise-finder__select,
+    .at-exercise-finder .at-template-combobox__trigger {
+        min-height: 44px;
+    }
+
+    .at-exercise-finder__clear {
+        min-height: 44px;
+        padding: 0 4px;
+    }
+
+    .at-exercise-finder .at-template-combobox__option {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+    .at-exercise-finder__row {
+        grid-template-columns: 1fr;
+    }
+}
+
+html[data-theme='dark'] .at-exercise-finder__filters {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .at-exercise-finder__filters--active {
+    border-color: var(--tm-brand, #3e6ab3);
+}
+
+html[data-theme='dark'] .at-exercise-finder__title {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] :is(.at-exercise-finder__hint, .at-exercise-finder__count, .at-exercise-finder__option-meta) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .at-exercise-finder__select--active {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-exercise-finder .at-template-combobox__panel {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: 0 24px 40px rgba(2, 6, 23, 0.42);
+}
+
+html[data-theme='dark'] .at-exercise-finder .at-template-combobox__search {
+    border-bottom-color: rgba(148, 163, 184, 0.14);
+}
+
+html[data-theme='dark'] .at-exercise-finder .at-template-combobox__option {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-exercise-finder .at-template-combobox__option:hover {
+    background: var(--physio-table-hover);
+}

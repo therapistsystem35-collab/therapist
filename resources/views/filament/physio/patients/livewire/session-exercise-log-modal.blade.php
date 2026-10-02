@@ -5,7 +5,6 @@
 --}}
 @php
     $sessionExerciseSessionId = (int) $this->sessionId;
-    $availableExercisesForCreate = $this->availableExercisesForCreate;
     $isCaseClosed = ($this->case?->status ?? '') === 'closed';
 @endphp
 <div

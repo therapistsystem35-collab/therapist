@@ -149,14 +149,12 @@ trait ManagesSessionPanelExercises
         }
 
         $repo = app(ExerciseRepository::class);
-        $results = $repo
-            ->paginateOrSearchForPhysioSessionPicker(
-                $this->therapistUserId(),
-                $this->exercisePickerSearch,
-                self::EXERCISE_PICKER_LIMIT,
-            )
-            ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
-            ->values();
+        $results = $repo->paginateOrSearchForPhysioSessionPicker(
+            $this->therapistUserId(),
+            $this->exercisePickerSearch,
+            self::EXERCISE_PICKER_LIMIT,
+            excludeIds: $assignedIds->values()->all(),
+        );
 
         if ($keepExerciseId !== null && ! $results->contains(
             static fn ($exercise): bool => (int) $exercise->id === $keepExerciseId

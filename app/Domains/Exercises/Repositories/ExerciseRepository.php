@@ -8,6 +8,7 @@ use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
+use App\Domains\Exercises\Support\ExercisePickerFilterOptions;
 use App\Domains\Exercises\Support\ExerciseVisibilityResolver;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -281,21 +282,36 @@ class ExerciseRepository
      * Search under 2 characters is ignored (pins + first N by name).
      * Only exercises effectively active for this therapist are offered.
      *
+     * Body area / target muscle filters and the excluded ids (exercises already
+     * on the session) narrow the scoped query before the LIMIT, so the cap is
+     * spent on rows the therapist can actually pick.
+     *
+     * @param  list<int>  $excludeIds
      * @return Collection<int, Exercise>
      */
     public function paginateOrSearchForPhysioSessionPicker(
         int $therapistUserId,
         string $search = '',
         int $limit = 40,
+        string $bodyArea = '',
+        string $targetMuscle = '',
+        array $excludeIds = [],
     ): Collection {
         $limit = max(1, min(100, $limit));
         $search = trim($search);
 
         $builder = $this->physioLibraryBaseQuery($therapistUserId)
-            ->select(['id', 'name']);
+            ->select(['id', 'name', 'body_area', 'target_munscle']);
 
         ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId);
         $this->applyTherapistPinExists($builder, $therapistUserId);
+
+        if ($excludeIds !== []) {
+            $builder->whereNotIn('exercise.id', $excludeIds);
+        }
+
+        $this->applyPickerTaxonomyFilter($builder, 'body_area', $bodyArea);
+        $this->applyPickerTaxonomyFilter($builder, 'target_munscle', $targetMuscle);
 
         if (strlen($search) >= 2) {
             $builder->where('name', 'ilike', '%'.$search.'%');
@@ -378,6 +394,31 @@ class ExerciseRepository
             'myActive' => (int) $row->my_active,
             'myInactive' => (int) $row->my_inactive,
         ];
+    }
+
+    /**
+     * Distinct (body_area, target_munscle) pairs among the exercises the session
+     * picker can offer this therapist. Unlike physioTargetMuscleMap() it keeps
+     * NULL / blank sides, which the picker exposes as "Not specified".
+     *
+     * @return list<array{body_area: ?string, target_munscle: ?string}>
+     */
+    public function physioSessionPickerTaxonomyPairs(int $therapistUserId): array
+    {
+        $builder = $this->physioLibraryBaseQuery($therapistUserId);
+        ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId);
+
+        return $builder
+            ->toBase()
+            ->selectRaw('body_area, target_munscle')
+            ->distinct()
+            ->get()
+            ->map(static fn (object $row): array => [
+                'body_area' => $row->body_area,
+                'target_munscle' => $row->target_munscle,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -639,6 +680,30 @@ class ExerciseRepository
         } elseif ($activeStatus === 'inactive') {
             ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId, false);
         }
+    }
+
+    /**
+     * Case- and whitespace-insensitive match, so "Shoulder" and "shoulder" are one
+     * option. The UNSPECIFIED key matches NULL or blank values.
+     *
+     * @param  Builder<Exercise>  $builder
+     * @param  'body_area'|'target_munscle'  $column
+     */
+    private function applyPickerTaxonomyFilter(Builder $builder, string $column, string $value): void
+    {
+        if ($value === '') {
+            return;
+        }
+
+        if ($value === ExercisePickerFilterOptions::UNSPECIFIED) {
+            $builder->where(static function (Builder $query) use ($column): void {
+                $query->whereNull($column)->orWhereRaw("TRIM({$column}) = ''");
+            });
+
+            return;
+        }
+
+        $builder->whereRaw("LOWER(TRIM({$column})) = ?", [ExercisePickerFilterOptions::key($value)]);
     }
 
     /**
