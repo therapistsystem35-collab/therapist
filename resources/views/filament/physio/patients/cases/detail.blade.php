@@ -1397,6 +1397,48 @@
                 chartInstance.destroy();
                 chartInstance = null;
             }
+
+            // A chart left on this canvas by an earlier run of this script (or any
+            // other owner) would make new Chart() throw "Canvas is already in use".
+            var canvas = document.getElementById('pcd-pain-chart-canvas');
+            var orphan = canvas && typeof Chart !== 'undefined' ? Chart.getChart(canvas) : null;
+            if (orphan) {
+                orphan.destroy();
+            }
+        }
+
+        /**
+         * Run callback once Chart.js is available. On a wire:navigate visit the
+         * data-navigate-once Chart.js script tag is injected dynamically (async),
+         * so Chart can still be undefined here and window "load" never fires
+         * again — wait on the script element itself instead.
+         */
+        function ensureChartJs(callback) {
+            if (typeof Chart !== 'undefined') {
+                callback();
+
+                return;
+            }
+
+            var script = document.querySelector('script[src*="chart.umd.js"]');
+
+            if (!script) {
+                var csp = window.__theralinkCsp || {};
+                var chartJs = csp.chartJs || {};
+
+                script = document.createElement('script');
+                script.src = chartJs.url || @js(asset(config('vendor-assets.chart_js')));
+                script.setAttribute('data-navigate-once', '');
+                script.async = true;
+
+                if (csp.nonce) {
+                    script.nonce = csp.nonce;
+                }
+
+                document.head.appendChild(script);
+            }
+
+            script.addEventListener('load', callback, { once: true });
         }
 
         function parsePayload() {
@@ -1614,26 +1656,33 @@
         }
 
         function scheduleBuild() {
-            setTimeout(buildPainChart, 30);
+            setTimeout(function () {
+                ensureChartJs(buildPainChart);
+            }, 30);
         }
 
-        if (typeof Chart !== 'undefined') {
-            buildPainChart();
-        } else {
-            window.addEventListener('load', buildPainChart, { once: true });
+        function onPainChartResize() {
+            if (chartInstance) {
+                chartInstance.resize();
+            } else {
+                ensureChartJs(buildPainChart);
+            }
         }
+
+        ensureChartJs(buildPainChart);
 
         $wire.on('pain-chart-updated', scheduleBuild);
 
         document.addEventListener('physio-theme-applied', scheduleBuild);
+        window.addEventListener('pain-chart-resize', onPainChartResize);
 
-        window.addEventListener('pain-chart-resize', function () {
-            if (chartInstance) {
-                chartInstance.resize();
-            } else {
-                buildPainChart();
-            }
-        });
+        // This script re-runs on every wire:navigate visit; drop this visit's
+        // global listeners and chart on the way out so they cannot pile up.
+        document.addEventListener('livewire:navigating', function () {
+            document.removeEventListener('physio-theme-applied', scheduleBuild);
+            window.removeEventListener('pain-chart-resize', onPainChartResize);
+            destroyPainChart();
+        }, { once: true });
     })();
     </script>
     @endscript

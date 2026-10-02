@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Patients\Livewire;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\ExercisePickerFilterOptions;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Models\Patient;
@@ -26,6 +27,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -68,7 +70,17 @@ final class SessionExerciseLogModal extends Component
 
     public string $exercisePickerSearch = '';
 
-    private const int EXERCISE_PICKER_LIMIT = 40;
+    /**
+     * "Find by" filters for the picker. Always stored sanitized against
+     * exercisePickerFilterOptions (unknown value => ''). They survive a
+     * successful save so several exercises from one area can be added in a
+     * row; resetExercisePickerFilters() clears them when the modal is closed.
+     */
+    public string $exercisePickerBodyArea = '';
+
+    public string $exercisePickerTargetMuscle = '';
+
+    public const int EXERCISE_PICKER_LIMIT = 40;
 
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
@@ -158,66 +170,105 @@ final class SessionExerciseLogModal extends Component
             ->listForSession($this->sessionId);
     }
 
-    public function getAvailableExercisesForCreateProperty(): Collection
-    {
-        return $this->availableExercisesForSelect();
-    }
-
     /**
-     * Exercises not yet assigned to this session. When editing, pass the
-     * current library exercise id so it remains selectable.
+     * Exercises not yet assigned to this session, narrowed by the picker's
+     * search and "Find by" filters. Assigned ids are excluded in SQL, before
+     * the cap.
      */
-    public function availableExercisesForSelect(?int $keepExerciseId = null): Collection
+    public function availableExercisesForSelect(): Collection
     {
         $assignedIds = $this->exercises
             ->pluck('exercise_id')
             ->filter(static fn ($id): bool => $id !== null)
             ->map(static fn ($id): int => (int) $id)
             ->unique()
-            ->values();
+            ->values()
+            ->all();
 
-        if ($keepExerciseId !== null) {
-            $assignedIds = $assignedIds->filter(
-                static fn (int $id): bool => $id !== $keepExerciseId
-            );
-        }
+        return app(ExerciseRepository::class)->paginateOrSearchForPhysioSessionPicker(
+            $this->therapistUserId(),
+            $this->exercisePickerSearch,
+            self::EXERCISE_PICKER_LIMIT,
+            $this->exercisePickerBodyArea,
+            $this->exercisePickerTargetMuscle,
+            $assignedIds,
+        );
+    }
 
-        $repo = app(ExerciseRepository::class);
-        $results = $repo
-            ->paginateOrSearchForPhysioSessionPicker(
-                $this->therapistUserId(),
-                $this->exercisePickerSearch,
-                self::EXERCISE_PICKER_LIMIT,
-            )
-            ->filter(static fn ($exercise): bool => ! $assignedIds->contains((int) $exercise->id))
-            ->values();
-
-        if ($keepExerciseId !== null && ! $results->contains(
-            static fn ($exercise): bool => (int) $exercise->id === $keepExerciseId
-        )) {
-            $kept = $repo->findById($keepExerciseId);
-            if ($kept !== null) {
-                $results->prepend($kept);
-            }
-        }
-
-        return $results;
+    public function getExercisePickerFilterOptionsProperty(): ExercisePickerFilterOptions
+    {
+        return ExercisePickerFilterOptions::fromPairs(
+            app(ExerciseRepository::class)->physioSessionPickerTaxonomyPairs($this->therapistUserId())
+        );
     }
 
     /**
-     * @return list<array{id: int, name: string}>
+     * Rows for the combobox: id, name and the muted "Body area · Muscle" line.
+     *
+     * @return list<array{id: int, name: string, meta: string}>
      */
-    public function searchSessionExerciseOptions(string $search = ''): array
+    public function exercisePickerRows(): array
     {
-        $this->exercisePickerSearch = $search;
-
         return $this->availableExercisesForSelect()
             ->map(static fn ($exercise): array => [
                 'id' => (int) $exercise->id,
                 'name' => (string) $exercise->name,
+                'meta' => ExercisePickerFilterOptions::rowMeta($exercise->body_area, $exercise->target_munscle),
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Search + "Find by" filters. Filters are sanitized against the
+     * therapist's own option lists; an unknown value is treated as no filter.
+     *
+     * @return list<array{id: int, name: string, meta: string}>
+     */
+    #[Renderless]
+    public function searchSessionExerciseOptions(string $search = '', string $bodyArea = '', string $targetMuscle = ''): array
+    {
+        $options = $this->exercisePickerFilterOptions;
+
+        $this->exercisePickerSearch = $search;
+        $this->exercisePickerBodyArea = $options->sanitizeBodyArea($bodyArea);
+        $this->exercisePickerTargetMuscle = $options->sanitizeTargetMuscle($this->exercisePickerBodyArea, $targetMuscle);
+
+        return $this->exercisePickerRows();
+    }
+
+    /**
+     * Called by the modal when the therapist closes it (not after a save).
+     * Returns the unfiltered rows so the next open starts clean.
+     *
+     * @return list<array{id: int, name: string, meta: string}>
+     */
+    #[Renderless]
+    public function resetExercisePickerFilters(): array
+    {
+        $this->exercisePickerSearch = '';
+        $this->exercisePickerBodyArea = '';
+        $this->exercisePickerTargetMuscle = '';
+
+        return $this->exercisePickerRows();
+    }
+
+    /**
+     * Label for a selected id that is not in the combobox's current option
+     * list (draft restore, create-exercise cascade). Only exercises this
+     * therapist may assign resolve, so the id cannot be used to read names
+     * from another therapist's library.
+     */
+    #[Renderless]
+    public function sessionExerciseOptionLabel(int $exerciseId): ?string
+    {
+        $repo = app(ExerciseRepository::class);
+
+        if (! $repo->isAssignableByPhysio($this->therapistUserId(), $exerciseId)) {
+            return null;
+        }
+
+        return $repo->findById($exerciseId)?->name;
     }
 
     /**
