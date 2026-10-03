@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Audit\Services;
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Presentation\ActivityPresenterRegistry;
+use App\Core\Audit\Presentation\ActivityResolutionContext;
 use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Support\EncryptedId;
@@ -31,7 +33,7 @@ final class SystemActivityAdminService
     public function __construct(
         private readonly AuditLogRepository $auditLogRepository,
         private readonly ActivityLabels $activityLabels,
-        private readonly ActivityDescriptionResolver $descriptionResolver,
+        private readonly ActivityPresenterRegistry $presenterRegistry,
     ) {}
 
     public function actionOptions(?string $panelCategory = null): array
@@ -100,13 +102,16 @@ final class SystemActivityAdminService
     {
         $log = $this->auditLogRepository->find($id);
 
-        return $log !== null ? $this->present($log) : null;
+        if ($log === null) {
+            return null;
+        }
+
+        return $this->present($log, ActivityResolutionContext::forPage(collect([$log])));
     }
 
     public function paginate(
         int $page,
         int $perPage,
-        int $maxPages,
         ?string $search,
         string $panelCategory,
         string $action,
@@ -125,7 +130,6 @@ final class SystemActivityAdminService
             return $this->presentPaginator($this->auditLogRepository->paginateForAdminTable(
                 $page,
                 $perPage,
-                $maxPages,
                 $search,
                 null,
                 $action !== 'all' ? $action : null,
@@ -138,7 +142,6 @@ final class SystemActivityAdminService
         return $this->presentPaginator($this->paginateAdvanced(
             $page,
             $perPage,
-            $maxPages,
             $search,
             $panelCategory,
             $action,
@@ -153,7 +156,6 @@ final class SystemActivityAdminService
     private function paginateAdvanced(
         int $page,
         int $perPage,
-        int $maxPages,
         ?string $search,
         string $panelCategory,
         string $action,
@@ -164,15 +166,13 @@ final class SystemActivityAdminService
         ?string $dateTo,
     ): LengthAwarePaginator {
         $perPage = max(1, $perPage);
-        $maxPages = max(1, $maxPages);
-        $cap = $perPage * $maxPages;
 
-        $query = AuditLog::query()->with(['user:id,first_name,middle_name,last_name,email,role']);
+        $query = AuditLog::query();
         $this->applyFilters($query, $search, $panelCategory, $action, $actorId, $entityType, $datePreset, $dateFrom, $dateTo);
         $query->orderByDesc($query->qualifyColumn('created_at'))
             ->orderByDesc($query->qualifyColumn('id'));
 
-        $total = min((clone $query)->count(), $cap);
+        $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $lastPage));
 
@@ -274,10 +274,11 @@ final class SystemActivityAdminService
     private function presentPaginator(LengthAwarePaginator $paginator): LengthAwarePaginator
     {
         $paginator->setPageName('systemActivityPage');
-        $firstItem = $paginator->firstItem() ?? 1;
+        $logs = $paginator->getCollection();
+        $context = ActivityResolutionContext::forPage($logs);
 
-        $paginator->setCollection($paginator->getCollection()->map(
-            fn (AuditLog $log, int $index): array => $this->present($log, $firstItem + $index),
+        $paginator->setCollection($logs->map(
+            fn (AuditLog $log): array => $this->present($log, $context),
         ));
 
         return $paginator;
@@ -286,31 +287,28 @@ final class SystemActivityAdminService
     /**
      * @return array<string, mixed>
      */
-    private function present(AuditLog $log, ?int $rowNumber = null): array
+    private function present(AuditLog $log, ActivityResolutionContext $context): array
     {
-        $actor = $log->user !== null ? $this->formatActor($log->user) : 'System';
+        $presentation = $this->presenterRegistry->present($log, $context);
         $entityType = (string) ($log->entity_type ?? '');
         $entityTypeLabel = $this->activityLabels->entityLabel($entityType);
         $entityId = $log->entity_id !== null ? (string) $log->entity_id : '-';
-        $entityLabel = $entityId !== '-' ? "{$entityTypeLabel} #{$entityId}" : $entityTypeLabel;
 
         return [
             'id' => (int) $log->id,
-            'row_number' => $rowNumber,
             'timestamp' => $log->created_at?->format('Y-m-d H:i') ?? '-',
-            'actor' => $actor,
+            'actor' => $presentation['actor_name'],
+            'actor_role' => $presentation['actor_role'],
             'action' => (string) $log->action,
-            'action_label' => $this->activityLabels->actionLabel((string) $log->action),
-            'description' => $this->descriptionResolver->describe($log, $actor),
+            'action_label' => $presentation['badge_label'],
+            'description' => $presentation['headline'],
+            'about' => $presentation['about'],
+            'details' => $presentation['details'],
+            'changes' => $presentation['changes'],
             'entity_type' => $entityType !== '' ? $entityType : '-',
             'entity_type_label' => $entityTypeLabel,
             'entity_id' => $entityId,
-            'entity_label' => $entityLabel,
             'entity_url' => $this->entityUrl($entityType, $log->entity_id),
-            'old_values' => $this->formatJson($log->old_values),
-            'new_values' => $this->formatJson($log->new_values),
-            'old_values_summary' => $this->summarizeJson($log->old_values),
-            'new_values_summary' => $this->summarizeJson($log->new_values),
         ];
     }
 
@@ -341,26 +339,10 @@ final class SystemActivityAdminService
 
     private function formatActor(User $user): string
     {
-        $name = trim($user?->fullName() ?? '');
+        $name = trim($user->fullName());
         $role = $user->role !== null ? Str::headline($user->role->value) : 'User';
 
         return ($name !== '' ? $name : (string) $user->email).' ('.$role.')';
-    }
-
-    private function formatJson(mixed $value): string
-    {
-        if (! is_array($value) || $value === []) {
-            return '-';
-        }
-
-        return json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '-';
-    }
-
-    private function summarizeJson(mixed $value): string
-    {
-        $formatted = $this->formatJson($value);
-
-        return Str::limit(preg_replace('/\s+/', ' ', $formatted) ?? $formatted, 96);
     }
 
     private function escapeLike(string $value): string
