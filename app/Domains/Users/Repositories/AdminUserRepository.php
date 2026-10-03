@@ -32,10 +32,12 @@ final class AdminUserRepository
     }
 
     /**
+     * Online panel accounts (admins + therapists) for the admin dashboard sheet.
+     *
      * @param  list<int|string>  $ids
-     * @return list<string>
+     * @return list<array{id: int, name: string, role: string, is_you: bool}>
      */
-    public function listTherapistNamesByIds(array $ids): array
+    public function listOnlineAccountsByIds(array $ids, ?int $viewerId = null): array
     {
         $normalized = array_values(array_unique(array_filter(
             array_map(static fn (mixed $id): int => (int) $id, $ids),
@@ -46,15 +48,34 @@ final class AdminUserRepository
             return [];
         }
 
-        return User::query()
-            ->where('role', UserRole::Therapist)
+        $viewer = $viewerId !== null && $viewerId > 0 ? $viewerId : null;
+
+        $rows = User::query()
+            ->whereIn('role', [UserRole::Admin, UserRole::Therapist])
             ->whereIn('id', $normalized)
-            ->select(['id', 'first_name', 'middle_name', 'last_name'])
+            ->select(['id', 'first_name', 'middle_name', 'last_name', 'role'])
+            ->orderByRaw('CASE WHEN role = ? THEN 0 ELSE 1 END', [UserRole::Admin->value])
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get()
-            ->map(static fn (User $user): string => $user->fullName() ?? '')
-            ->filter(static fn (string $name): bool => $name !== '')
+            ->map(static function (User $user) use ($viewer): array {
+                return [
+                    'id' => (int) $user->id,
+                    'name' => $user->fullName() ?? '',
+                    'role' => $user->role->value,
+                    'is_you' => $viewer !== null && (int) $user->id === $viewer,
+                ];
+            })
+            ->filter(static fn (array $row): bool => $row['name'] !== '')
+            ->values();
+
+        // Viewer first, then remaining admins, then therapists (already role-ordered).
+        return $rows
+            ->sortBy(static fn (array $row): array => [
+                $row['is_you'] ? 0 : 1,
+                $row['role'] === UserRole::Admin->value ? 0 : 1,
+                $row['name'],
+            ])
             ->values()
             ->all();
     }

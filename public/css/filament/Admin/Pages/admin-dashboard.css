@@ -292,6 +292,23 @@
     color: var(--admin-dash-muted);
 }
 
+.admin-dashboard__online-account-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.admin-dashboard__online-account-role {
+    text-transform: capitalize;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.dark .admin-dashboard__online-account-role {
+    color: #94a3b8;
+}
+
 .admin-dashboard__online-table th:first-child,
 .admin-dashboard__online-table td:first-child {
     width: 3.25rem;

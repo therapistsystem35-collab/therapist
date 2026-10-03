@@ -60,13 +60,16 @@ class Dashboard extends Page
 
     /**
      * @param  list<int|string>  $ids
-     * @return list<string>
+     * @return list<array{id: int, name: string, role: string, is_you: bool}>
      */
-    public function resolveOnlineTherapistNames(array $ids = []): array
+    public function resolveOnlineAccounts(array $ids = []): array
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        return app(AdminUserRepository::class)->listTherapistNamesByIds($ids);
+        return app(AdminUserRepository::class)->listOnlineAccountsByIds(
+            $ids,
+            (int) auth()->id(),
+        );
     }
 
     /**
