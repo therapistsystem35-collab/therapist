@@ -9,11 +9,13 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\PublicSite\BookingPublicController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Whish\WhishCallbackController;
+use App\Http\Middleware\BookingPublicPage;
 use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
@@ -127,4 +129,28 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->middleware('throttle:exercises-api')
             ->whereNumber('exercise')
             ->name('admin.api.exercises.session-usage');
+    });
+
+// Online booking, public flow (spec 7). Outside the {locale} prefix: the language comes from the
+// tl_locale cookie. 404 while BOOKING_ENABLED is off.
+Route::middleware(['web', BookingPublicPage::class])
+    ->prefix('book/{slug}')
+    ->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
+    ->name('booking.public.')
+    ->group(function (): void {
+        Route::get('/', [BookingPublicController::class, 'landing'])->name('landing');
+        Route::post('/type', [BookingPublicController::class, 'chooseType'])->name('type');
+        Route::get('/location', [BookingPublicController::class, 'location'])->name('location');
+        Route::post('/location', [BookingPublicController::class, 'chooseLocation'])->name('location.choose');
+        Route::get('/time', [BookingPublicController::class, 'time'])->name('time');
+        Route::post('/time', [BookingPublicController::class, 'chooseSlot'])->name('time.choose');
+        Route::get('/phone', [BookingPublicController::class, 'phone'])->name('phone');
+        Route::post('/phone', [BookingPublicController::class, 'sendCode'])->name('phone.send');
+        Route::post('/phone/verify', [BookingPublicController::class, 'verifyCode'])->name('phone.verify');
+        Route::post('/phone/change', [BookingPublicController::class, 'changePhone'])->name('phone.change');
+        Route::get('/identity', [BookingPublicController::class, 'identity'])->name('identity');
+        Route::post('/identity', [BookingPublicController::class, 'saveIdentity'])->name('identity.save');
+        Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
+        Route::post('/review', [BookingPublicController::class, 'submit'])->name('submit');
+        Route::get('/done', [BookingPublicController::class, 'done'])->name('done');
     });

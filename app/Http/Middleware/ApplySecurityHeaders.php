@@ -23,7 +23,10 @@ final class ApplySecurityHeaders
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // A page may choose a stricter policy first (the booking pages send no-referrer, spec 15.4.8).
+        if (! $response->headers->has('Referrer-Policy')) {
+            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        }
         $response->headers->set('Permissions-Policy', sprintf(
             'camera=(), microphone=(), geolocation=%s',
             $request->routeIs(...self::GEOLOCATION_ROUTES) ? '(self)' : '()',
