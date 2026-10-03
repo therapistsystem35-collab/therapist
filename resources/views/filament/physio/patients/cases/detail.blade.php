@@ -338,10 +338,6 @@
                 returnFocus?.focus?.({ preventScroll: true });
             });
         },
-        submitCaseExport() {
-            this.caseExportSubmitting = true;
-            setTimeout(() => { this.caseExportSubmitting = false }, 6000);
-        },
         /**
          * Nested PatientCaseFieldModals owns case field modal state.
          * Mounted on first open (B1) via ensureCaseFieldModalsMounted.
@@ -857,7 +853,20 @@
                     <form
                         method="POST"
                         action="{{ route('filament.physio.exports.case-report') }}"
-                        x-on:submit="open = false; submitCaseExport()"
+                        x-on:submit.prevent="
+                            if (caseExportSubmitting) return;
+                            open = false;
+                            caseExportSubmitting = true;
+                            const queue = window.__theralinkQueueExportForm;
+                            if (typeof queue !== 'function') {
+                                $el.submit();
+                                return;
+                            }
+                            queue($el, {
+                                title: 'Case report PDF queued',
+                                body: 'We\'ll add a Download notification to your bell menu when it\'s ready.',
+                            }).finally(() => { caseExportSubmitting = false; });
+                        "
                     >
                         @csrf
                         <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
@@ -869,7 +878,7 @@
                             x-bind:disabled="caseExportSubmitting"
                         >
                             <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Exporting..." />
+                            <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Queuing…" />
                         </button>
                     </form>
 

@@ -27,8 +27,9 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
 
     const PENDING_CLASS = 'tl-css-pending';
     const HARD_TIMEOUT_MS = 2500;
-    const FADE_MS = 280;
-    const MIN_VISIBLE_MS = 320;
+    const FADE_MS = 180;
+    /** Below this, hide instantly (cached / already-ready CSS — no floor, no fade). */
+    const FAST_RESOLVE_MS = 160;
     const NAV_SHOW_DELAY_MS = 140;
     const LOGIN_PENDING_KEY = 'tl-login-pending';
     const DEFER_ATTR = 'data-tl-css-defer';
@@ -52,8 +53,6 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     };
 
     const fadeMs = () => (reducedMotion() ? 0 : FADE_MS);
-
-    const minVisibleMs = () => (reducedMotion() ? 0 : MIN_VISIBLE_MS);
 
     const storage = {
         get: (key) => {
@@ -115,41 +114,34 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             return;
         }
 
-        const finish = () => {
-            const duration = fadeMs();
-            el.classList.add('is-active');
-            document.documentElement.classList.remove(PENDING_CLASS);
+        const visibleFor = shownAt ? Date.now() - shownAt : 0;
 
-            const startFade = () => {
-                el.classList.add('is-leaving');
-                el.setAttribute('aria-busy', 'false');
-                hideTimer = setTimeout(() => {
-                    el.classList.remove('is-active', 'is-leaving');
-                    shownAt = 0;
-                    hideTimer = null;
-                }, duration);
-            };
+        // Cached / already-ready: clear immediately — no min floor, no fade.
+        if (force || ! shownAt || visibleFor < FAST_RESOLVE_MS || reducedMotion()) {
+            hideNow();
+            return;
+        }
 
-            if (duration === 0) {
-                startFade();
-                return;
-            }
+        const duration = fadeMs();
+        el.classList.add('is-active');
+        document.documentElement.classList.remove(PENDING_CLASS);
 
-            requestAnimationFrame(() => requestAnimationFrame(startFade));
+        const startFade = () => {
+            el.classList.add('is-leaving');
+            el.setAttribute('aria-busy', 'false');
+            hideTimer = setTimeout(() => {
+                el.classList.remove('is-active', 'is-leaving');
+                shownAt = 0;
+                hideTimer = null;
+            }, duration);
         };
 
-        if (force || ! shownAt) {
-            finish();
+        if (duration === 0) {
+            startFade();
             return;
         }
 
-        const wait = Math.max(0, minVisibleMs() - (Date.now() - shownAt));
-        if (wait === 0) {
-            finish();
-            return;
-        }
-
-        hideTimer = setTimeout(finish, wait);
+        requestAnimationFrame(() => requestAnimationFrame(startFade));
     };
 
     const show = ({ immediate = false } = {}) => {

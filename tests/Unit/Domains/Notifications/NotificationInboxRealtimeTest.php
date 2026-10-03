@@ -154,7 +154,7 @@ it('adds a safe bell-menu hint to export ready realtime toasts', function (): vo
             && is_array($event->notification)
             && $event->notification['type'] === SystemNotificationType::EXPORT_READY->value
             && $event->notification['title'] === 'Export Ready'
-            && $event->notification['body'] === 'Your export is ready. Open the bell menu to download it.';
+            && $event->notification['body'] === 'Your export is ready. Download starts in this tab, or use the bell menu.';
     });
 });
 

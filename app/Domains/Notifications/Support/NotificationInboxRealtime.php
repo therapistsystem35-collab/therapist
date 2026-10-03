@@ -316,7 +316,7 @@ final class NotificationInboxRealtime
     private function safeRealtimeBody(string $type): string
     {
         return match ($type) {
-            SystemNotificationType::EXPORT_READY->value => 'Your export is ready. Open the bell menu to download it.',
+            SystemNotificationType::EXPORT_READY->value => 'Your export is ready. Download starts in this tab, or use the bell menu.',
             SystemNotificationType::EXPORT_FAILED->value => 'Your export failed. Open the bell menu for details.',
             default => '',
         };

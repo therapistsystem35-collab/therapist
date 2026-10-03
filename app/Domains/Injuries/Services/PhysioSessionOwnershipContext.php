@@ -6,8 +6,8 @@ namespace App\Domains\Injuries\Services;
 
 use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\DTO\ResolvedPhysioSessionOwnership;
-use App\Domains\Patients\Services\PatientService;
-use App\Domains\Sessions\Services\SessionService;
+use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Sessions\Repositories\SessionRepository;
 
 /**
  * Request-scoped authorize+load for patient → case → session.
@@ -18,9 +18,9 @@ final class PhysioSessionOwnershipContext
 {
     public function __construct(
         private readonly PhysioCaseSessionGuard $guard,
-        private readonly PatientService $patientService,
+        private readonly PatientRepository $patientRepository,
         private readonly InjuryService $injuryService,
-        private readonly SessionService $sessionService,
+        private readonly SessionRepository $sessionRepository,
     ) {}
 
     public function resolve(
@@ -36,7 +36,7 @@ final class PhysioSessionOwnershipContext
             function () use ($patientId, $caseId, $sessionId, $therapistUserId): ResolvedPhysioSessionOwnership {
                 $this->guard->authorizePatientOwnership($patientId, $therapistUserId);
 
-                $patient = $this->patientService->findForTherapist($patientId, $therapistUserId);
+                $patient = $this->patientRepository->findForTherapist($patientId, $therapistUserId);
                 if ($patient === null) {
                     abort(404);
                 }
@@ -50,7 +50,7 @@ final class PhysioSessionOwnershipContext
 
                 $this->guard->authorizeSessionBelongsToCase($sessionId, $caseId);
 
-                $session = $this->sessionService->findById($sessionId);
+                $session = $this->sessionRepository->findById($sessionId);
                 if ($session === null || (int) $session->injury_id !== (int) $case->id) {
                     abort(404);
                 }
