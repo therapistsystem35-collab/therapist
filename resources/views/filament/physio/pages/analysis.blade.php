@@ -637,29 +637,14 @@
         @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal-analytics'))
     </div>
 
-    @php
-        $embeddedChartPayload = $chartsReady
-            ? ($chartPayload ?? [])
-            : [
-                'period' => $period,
-                'dateFrom' => $dateFrom,
-                'dateTo' => $dateTo,
-                'appointmentsByStatus' => ['has_data' => false],
-                'casesOpenedVsClosed' => ['has_data' => false],
-                'peakHours' => ['has_data' => false],
-                'busiestDays' => ['has_data' => false],
-                'remindersSent' => ['has_data' => false],
-                'noShowBySlot' => ['has_data' => false],
-                'bookingLeadTime' => ['has_data' => false],
-            ];
-    @endphp
+    {{-- Full series embed once per loadChartSeries (wire:ignore keeps it across later round-trips). --}}
     <script
         type="application/json"
         id="analytics-chart-payload"
         wire:ignore
         wire:key="analytics-charts-{{ $chartsRevision }}"
     >
-        @json($embeddedChartPayload)
+        @json($embeddedChartPayload ?? new \stdClass())
     </script>
 
     <x-chart-js-script :dataAttributes="['analytics-chartjs' => '1']" async />
@@ -1111,7 +1096,7 @@
                     return typeof Chart !== 'undefined';
                 }
 
-                Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+                Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
                 Chart.defaults.font.size = 12;
                 Chart.defaults.color = '#888780';
 

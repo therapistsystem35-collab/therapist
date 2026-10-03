@@ -27,9 +27,7 @@ final class AuditLogRepository
 
     public function find(int $id): ?AuditLog
     {
-        return AuditLog::query()
-            ->with(['user:id,first_name,middle_name,last_name,email,role'])
-            ->find($id);
+        return AuditLog::query()->find($id);
     }
 
     /**
@@ -91,7 +89,6 @@ final class AuditLogRepository
     public function paginateForAdminTable(
         int $page,
         int $perPage,
-        int $maxPages,
         ?string $search,
         ?string $roleFilter,
         ?string $actionKey,
@@ -100,16 +97,13 @@ final class AuditLogRepository
         ?string $dateTo,
     ): LengthAwarePaginator {
         $perPage = max(1, $perPage);
-        $maxPages = max(1, $maxPages);
-        $cap = $perPage * $maxPages;
 
-        $query = AuditLog::query()->with(['user:id,first_name,middle_name,last_name,email,role']);
+        $query = AuditLog::query();
         $this->applyAdminFilters($query, $search, $roleFilter, $actionKey, $datePreset, $dateFrom, $dateTo);
         $query->orderByDesc($query->qualifyColumn('created_at'))
             ->orderByDesc($query->qualifyColumn('id'));
 
-        $fullCount = (clone $query)->count();
-        $total = min($fullCount, $cap);
+        $total = (clone $query)->count();
 
         $lastPage = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $lastPage));

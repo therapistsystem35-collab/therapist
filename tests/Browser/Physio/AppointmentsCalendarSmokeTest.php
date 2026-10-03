@@ -109,8 +109,8 @@ test('appointments calendar paints and opens detail for today', function (): voi
 
     $page->resize(1280, 900)
         ->assertPresent('#appt-fullcalendar')
-        ->assertSee('Appointments')
-        ->assertSee($patientName);
+        ->assertSee('Appointments');
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 
     DomClick::selector($page, '.fc-event');
     $page->assertSee('Follow-up')
@@ -124,8 +124,8 @@ test('appointment detail shows Paid badge for day session fees when visible', fu
     $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
 
     $page->resize(1280, 900)
-        ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName);
+        ->assertPresent('#appt-fullcalendar');
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 
     DomClick::selector($page, '.fc-event');
     $page->assertSee('Sessions this day')
@@ -137,7 +137,7 @@ test('physio opens appointment booking modal from patient profile', function ():
     ['therapist' => $therapist] = physioAppointmentCalendarFixture();
     $patient = makePatient((int) $therapist->id);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(PhysioPatientsBrowser::profilePath((int) $patient->id))
         ->assertSee('Schedule');
 
@@ -192,8 +192,8 @@ test('appointment detail shows Not paid badge for unpaid day session when visibl
 
     $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
     $page->resize(1280, 900)
-        ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName);
+        ->assertPresent('#appt-fullcalendar');
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 
     DomClick::selector($page, '.fc-event');
     $page->assertSee('Sessions this day')
@@ -206,8 +206,8 @@ test('physio completes a scheduled appointment from calendar detail', function (
 
     $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
     $page->resize(1280, 900)
-        ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName);
+        ->assertPresent('#appt-fullcalendar');
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 
     DomClick::selector($page, '.fc-event');
     $page->assertSee('Scheduled');
@@ -255,8 +255,8 @@ test('physio cancels a scheduled appointment from calendar detail', function ():
 
     $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
     $page->resize(1280, 900)
-        ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName);
+        ->assertPresent('#appt-fullcalendar');
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 
     DomClick::selector($page, '.fc-event');
     $page->assertSee('Scheduled');
@@ -291,7 +291,7 @@ test('physio books appointment from patient profile and event appears on calenda
     $patientName = $patient?->fullName() ?? '';
     $bookDate = now()->format('Y-m-d');
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(PhysioPatientsBrowser::profilePath((int) $patient->id))
         ->resize(1280, 900)
         ->assertSee('Schedule');
@@ -305,13 +305,12 @@ test('physio books appointment from patient profile and event appears on calenda
         ->fill('#booking-time-minute', '15');
 
     DomClick::text($page, 'Save appointment');
-    $page->wait(2);
     $page->assertSee('Appointment booked successfully')
         ->assertDontSee('New appointment');
 
     expect(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
 
-    $page->navigate(PhysioAppointmentsBrowser::appointmentsPath())
-        ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName);
+    // Fresh auth + calendar load avoids stale Livewire/page state after booking.
+    $page = AuthBrowser::openAs($therapist, PhysioAppointmentsBrowser::appointmentsPath());
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 })->group('e2e', 'e2e-phase-5');

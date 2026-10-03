@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
+use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
@@ -62,7 +62,7 @@ it('persists prompt and completion tokens for a traced response', function (): v
         [['role' => 'user', 'content' => 'ping']],
         null,
         'request_1',
-        new OpenAiRequestTrace(
+        new CaseAgentBriefRequestTrace(
             briefId: (int) $brief->id,
             injuryId: (int) $case->id,
             patientId: (int) $patient->id,

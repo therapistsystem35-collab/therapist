@@ -305,7 +305,7 @@ it('renders the new metrics with patient links and a book action on the Basic pl
 
     $this->actingAs($user);
 
-    Livewire::test(Analysis::class)
+    $page = Livewire::test(Analysis::class)
         ->assertSee('Mid-treatment, nothing booked')
         ->assertSee('Appointments by status')
         ->assertSee('No-show rate by weekday and hour')
@@ -313,7 +313,6 @@ it('renders the new metrics with patient links and a book action on the Basic pl
         ->assertSeeHtml('analytics-row-book')
         // Encrypted ids are random per call, so assert the profile route itself.
         ->assertSeeHtml('physio-dashboard/patients/profile?patient_id=')
-        ->assertSet('unbookedPatients.flagged_count', 1)
         // Item 1: the card labels the page now uses.
         ->assertSee('Sessions completed')
         ->assertSee('Appointments held')
@@ -327,7 +326,10 @@ it('renders the new metrics with patient links and a book action on the Basic pl
         ->assertDontSee('currently active')
         // Cut in Block D.
         ->assertDontSee('Case severity')
-        ->assertDontSee('Appointment status</h2>');
+        ->assertDontSee('Appointment status</h2>')
+        ->instance();
+
+    expect($page->resolvedUnbookedPatients()['flagged_count'] ?? null)->toBe(1);
 });
 
 /*
@@ -347,22 +349,26 @@ it('locks the metrics the starter plan does not grant', function (): void {
 
     $this->actingAs($user);
 
-    Livewire::test(Analysis::class)
-        ->assertSet('chartPayload.locked.noShowBySlot', true)
-        ->assertSet('chartPayload.locked.bookingLeadTime', true)
-        ->assertSet('chartPayload.locked.peakHours', true)
-        ->assertSet('exerciseUsage', null)
-        ->assertSet('bodyAreas', null)
-        ->assertSet('clinicalPainChange', null)
-        // Granted on Starter, together, because the key insight needs both.
-        ->assertSet('chartPayload.locked.busiestDays', false)
+    $page = Livewire::test(Analysis::class)
         ->assertSee('Mid-treatment, nothing booked')
         // Omitted outright rather than shown as a locked zero state.
         ->assertDontSee('Exercise library usage')
         ->assertDontSee('Body areas of new cases')
         ->assertDontSee('For reference')
         // Ungated, so every plan keeps the appointments chart.
-        ->assertSee('Appointments by status');
+        ->assertSee('Appointments by status')
+        ->instance();
+
+    $payload = $page->resolvedChartPayload();
+
+    expect($payload['locked']['noShowBySlot'] ?? null)->toBeTrue()
+        ->and($payload['locked']['bookingLeadTime'] ?? null)->toBeTrue()
+        ->and($payload['locked']['peakHours'] ?? null)->toBeTrue()
+        // Granted on Starter, together, because the key insight needs both.
+        ->and($payload['locked']['busiestDays'] ?? null)->toBeFalse()
+        ->and($page->resolvedExerciseUsage())->toBeNull()
+        ->and($page->resolvedBodyAreas())->toBeNull()
+        ->and($page->resolvedClinicalPainChange())->toBeNull();
 });
 
 it('locks the mid-treatment list on a plan that grants no metrics', function (): void {
@@ -377,9 +383,11 @@ it('locks the mid-treatment list on a plan that grants no metrics', function ():
 
     $this->actingAs($user);
 
-    Livewire::test(Analysis::class)
-        ->assertSet('unbookedPatients', null)
-        ->assertDontSee('Mid-treatment, nothing booked');
+    $page = Livewire::test(Analysis::class)
+        ->assertDontSee('Mid-treatment, nothing booked')
+        ->instance();
+
+    expect($page->resolvedUnbookedPatients())->toBeNull();
 });
 
 // ── Exercise library usage ───────────────────────────────────────────────────

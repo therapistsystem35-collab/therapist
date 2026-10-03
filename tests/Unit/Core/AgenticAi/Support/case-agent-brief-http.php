@@ -5,19 +5,6 @@ declare(strict_types=1);
 /**
  * @return array<string, mixed>
  */
-function caseAgentResponsesFunctionCall(string $name, string $reason, string $callId): array
-{
-    return [
-        'type' => 'function_call',
-        'call_id' => $callId,
-        'name' => $name,
-        'arguments' => json_encode(['reason' => $reason], JSON_THROW_ON_ERROR),
-    ];
-}
-
-/**
- * @return array<string, mixed>
- */
 function caseAgentResponsesMessage(string $text): array
 {
     return [
@@ -40,6 +27,42 @@ function caseAgentResponsesBody(array $output, array $usage = [], string $id = '
         'output' => $output,
         'usage' => $usage,
     ];
+}
+
+/**
+ * @param  array<string, array<string, mixed>>  $answers
+ * @param  array<string, int>  $usage
+ * @return array<string, mixed>
+ */
+function caseAgentTypeSafeBody(array $answers, array $usage = []): array
+{
+    return [
+        'model' => 'jev-latest',
+        'answers' => $answers,
+        'usage' => $usage !== [] ? $usage : [
+            'input_tokens' => 111,
+            'output_tokens' => 22,
+        ],
+    ];
+}
+
+/**
+ * @return array<string, array<string, mixed>>
+ */
+function caseAgentBriefRouteAnswers(bool $selectCondition = true): array
+{
+    $answers = [
+        'serious_pathology' => ['type' => 'noul', 'noul' => 0.1],
+    ];
+
+    foreach (array_keys(App\Core\AgenticAi\Services\CaseAgentBriefTypeSafeQuestions::optionalToolCriteria()) as $name) {
+        $answers['need_'.$name] = [
+            'type' => 'noul',
+            'noul' => ($selectCondition && $name === 'get_doc_01_conditions_general') ? 0.9 : 0.1,
+        ];
+    }
+
+    return $answers;
 }
 
 function caseAgentBriefDefaultMarkdown(): string
@@ -88,37 +111,25 @@ Proposal only. Confidence: moderate.
 MD;
 }
 
-/**
- * @return list<array<string, mixed>>
- */
-function caseAgentBriefRequestOneOutput(): array
-{
-    return [
-        caseAgentResponsesFunctionCall('get_doc_07_red_flags_and_precautions_general', 'safety', 'call_07'),
-        caseAgentResponsesFunctionCall('get_doc_12_ai_rules', 'scope', 'call_12a'),
-        caseAgentResponsesFunctionCall('get_doc_12_clinical_rules', 'gates', 'call_12c'),
-        caseAgentResponsesFunctionCall('get_doc_10_assessment_reasoning', 'findings', 'call_10'),
-        caseAgentResponsesFunctionCall('get_doc_unknown_skip_me', 'nope', 'call_unknown'),
-    ];
-}
-
 function caseAgentBriefHttpFakes(): void
 {
     config()->set('services.openai.key', 'test-openai-key');
     config()->set('services.openai.base_url', 'https://api.openai.com/v1');
     config()->set('services.openai.model', 'gpt-5.4-mini');
+    config()->set('services.typesafe.key', 'test-typesafe-key');
+    config()->set('services.typesafe.base_url', 'https://api.typesafe.ai/v1');
+    config()->set('services.typesafe.model', 'jev-latest');
 
     Illuminate\Support\Facades\Http::fake([
+        'https://api.typesafe.ai/v1/systemone' => Illuminate\Support\Facades\Http::sequence()
+            ->push(caseAgentTypeSafeBody(caseAgentBriefRouteAnswers(), [
+                'input_tokens' => 111,
+                'output_tokens' => 22,
+            ]))
+            ->whenEmpty(Illuminate\Support\Facades\Http::response(
+                caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()),
+            )),
         'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
-            ->push(caseAgentResponsesBody(
-                caseAgentBriefRequestOneOutput(),
-                [
-                    'prompt_tokens' => 111,
-                    'completion_tokens' => 22,
-                    'total_tokens' => 133,
-                ],
-                'resp_request_1',
-            ))
             ->push(caseAgentResponsesBody(
                 [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
                 [
@@ -127,6 +138,13 @@ function caseAgentBriefHttpFakes(): void
                     'total_tokens' => 499,
                 ],
                 'resp_request_2',
+            ))
+            ->whenEmpty(Illuminate\Support\Facades\Http::response(
+                caseAgentResponsesBody(
+                    [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
+                    [],
+                    'resp_request_2_extra',
+                ),
             )),
     ]);
 }
@@ -144,25 +162,5 @@ function grantCaseAgentBriefAccess(int $therapistUserId, int $limit = 40, bool $
 
 function fakeCaseAgentBriefCompletions(): void
 {
-    config()->set('services.openai.key', 'test-openai-key');
-    config()->set('services.openai.base_url', 'https://api.openai.com/v1');
-
-    Illuminate\Support\Facades\Http::fake([
-        'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
-            ->push(caseAgentResponsesBody(
-                [
-                    caseAgentResponsesFunctionCall('get_doc_07_red_flags_and_precautions_general', 'safety', 'call_07'),
-                    caseAgentResponsesFunctionCall('get_doc_12_ai_rules', 'scope', 'call_12a'),
-                    caseAgentResponsesFunctionCall('get_doc_12_clinical_rules', 'gates', 'call_12c'),
-                    caseAgentResponsesFunctionCall('get_doc_10_assessment_reasoning', 'findings', 'call_10'),
-                ],
-                [],
-                'resp_request_1',
-            ))
-            ->push(caseAgentResponsesBody(
-                [caseAgentResponsesMessage("## EN\n### Do now\nTreat as routine.\n\n### Picture\nKnee pain after walking.\n\n### Say\n- This is a load-sensitive knee, not a dangerous one.\n\n## AR\n### افعل الآن\nعلاج روتيني.\n### قل للمريض\n- هذه ركبة حساسة للحمل وليست خطرة.\n")],
-                [],
-                'resp_request_2',
-            )),
-    ]);
+    caseAgentBriefHttpFakes();
 }

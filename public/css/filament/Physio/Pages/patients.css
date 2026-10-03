@@ -638,8 +638,8 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-card > .tl-pagin
 }
 
 .physio-patients-name-text {
-    font-size: 0.9375rem;
-    font-weight: 500;
+    font-size: var(--tl-type-name-size, 16px);
+    font-weight: var(--tl-type-name-weight, 600);
     color: var(--physio-text, #111827);
     white-space: nowrap;
     overflow: hidden;
@@ -1552,8 +1552,8 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-card > .tl-pagin
 
 .page-title {
     margin: 0;
-    font-size: 28px;
-    font-weight: 600;
+    font-size: var(--tl-type-dashboard-size, 28px);
+    font-weight: var(--tl-type-dashboard-weight, 700);
     color: #0f172a;
 }
 
@@ -1610,8 +1610,8 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-card > .tl-pagin
 
 .patient-name {
     margin: 0;
-    font-size: 26px;
-    font-weight: 700;
+    font-size: var(--tl-type-name-size, 16px);
+    font-weight: var(--tl-type-name-weight, 600);
 }
 
 .patient-basic-line {

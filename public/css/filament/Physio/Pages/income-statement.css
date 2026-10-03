@@ -1,6 +1,6 @@
 /* Income Statement page — scoped with .is-page prefix */
 .is-page {
-    font-family: Inter, system-ui, sans-serif;
+    font-family: var(--tl-font-sans, "Manrope", system-ui, sans-serif);
     --is-space: 16px;
     --is-chart-series-h: 220px;
     --is-chart-donut-h: 180px;

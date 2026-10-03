@@ -65,7 +65,8 @@
     @json($usageTrendPayload)
 </script>
 
-<x-chart-js-script />
+{{-- Chart.js async + visible-gate (same pattern as Analysis / income statement). --}}
+<x-chart-js-script :dataAttributes="['subscription-chartjs' => '1']" async />
 @script
 <script nonce="{{ $cspNonce }}">
     (function () {
@@ -76,6 +77,29 @@
                 chartInstance.destroy();
                 chartInstance = null;
             }
+        }
+
+        function ensureChartJs(callback) {
+            if (typeof Chart !== 'undefined') {
+                callback();
+
+                return;
+            }
+
+            var script = document.querySelector('script[data-subscription-chartjs]')
+                || document.querySelector('script[src*="chart.umd.js"]');
+
+            if (! script) {
+                return;
+            }
+
+            script.addEventListener('load', callback, { once: true });
+        }
+
+        function scheduleBuild() {
+            setTimeout(function () {
+                ensureChartJs(buildChart);
+            }, 30);
         }
 
         function readPayload() {
@@ -181,7 +205,31 @@
             });
         }
 
-        buildChart();
+        function observeUsageChart() {
+            var canvas = document.getElementById('physio-usage-patients-chart');
+            if (! canvas) {
+                return;
+            }
+
+            if (! ('IntersectionObserver' in window)) {
+                scheduleBuild();
+
+                return;
+            }
+
+            var observer = new IntersectionObserver(function (entries) {
+                if (! entries.some(function (entry) { return entry.isIntersecting; })) {
+                    return;
+                }
+
+                observer.disconnect();
+                scheduleBuild();
+            }, { rootMargin: '160px 0px' });
+
+            observer.observe(canvas);
+        }
+
+        observeUsageChart();
     })();
 </script>
 @endscript

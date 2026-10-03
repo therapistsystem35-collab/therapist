@@ -39,10 +39,6 @@
     {{-- Favicon --}}
     @include('partials.favicon')
 
-    {{-- Literata — light-academia display face for Getting started (Bunny; CSP allowlisted). --}}
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=literata:400,400i,600,700" rel="stylesheet" />
-
     {{-- Manrope — self-hosted WOFF2, single face for headings + body. --}}
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
@@ -57,10 +53,8 @@
     {{-- Feature wheel default preview — the remaining screenshots lazy-load. --}}
     <link rel="preload" href="{{ asset('Images/spin-images/patient records.webp') }}" as="image" type="image/webp">
 
-
-    {{-- Shared nav / footer / .tl-btn tokens from home.css --}}
+    {{-- Shared nav / footer / .tl-btn tokens + self-hosted Literata (@font-face in home.css). --}}
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/shared/nationality-select.css') }}?v={{ filemtime(public_path('css/filament/shared/nationality-select.css')) }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
     <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">

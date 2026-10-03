@@ -42,5 +42,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="OPENAI_LOG_ENABLED" value="false" force="true"/>
+        <env name="THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT" value="10" force="true"/>
+        <env name="THERALINK_EXERCISE_API_RATE_LIMIT" value="10" force="true"/>
+        <env name="THERALINK_LIVEWIRE_RATE_LIMIT_CAP" value="10" force="true"/>
     </php>
 </phpunit>

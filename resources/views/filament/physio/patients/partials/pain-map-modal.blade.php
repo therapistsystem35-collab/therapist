@@ -40,41 +40,46 @@
             </p>
         @endif
 
-        <div class="pcd-pain-map-editor">
-            @unless ($painMapIsCaseClosed)
-                <div class="pcd-pain-map-editor__severities">
-                    @foreach ($painMapSeverities as $value => $label)
-                        <button
-                            type="button"
-                            class="pcd-pain-map-severity-btn pcd-pain-map-severity-btn--{{ $value }}{{ $value === 'mild' ? ' is-active' : '' }}"
-                            data-pain-severity="{{ $value }}"
-                            data-severity="{{ $value }}"
-                        >
-                            <span class="pcd-pain-map-severity-btn__dot"></span>
-                            {{ $label }}
-                        </button>
-                    @endforeach
-                </div>
-            @endunless
+        {{-- Pattern A shell stays mounted; heavy artwork mounts on first open (B1). --}}
+        @if ($painMapBodyMounted)
+            <div class="pcd-pain-map-editor">
+                @unless ($painMapIsCaseClosed)
+                    <div class="pcd-pain-map-editor__severities">
+                        @foreach ($painMapSeverities as $value => $label)
+                            <button
+                                type="button"
+                                class="pcd-pain-map-severity-btn pcd-pain-map-severity-btn--{{ $value }}{{ $value === 'mild' ? ' is-active' : '' }}"
+                                data-pain-severity="{{ $value }}"
+                                data-severity="{{ $value }}"
+                            >
+                                <span class="pcd-pain-map-severity-btn__dot"></span>
+                                {{ $label }}
+                            </button>
+                        @endforeach
+                    </div>
+                @endunless
 
-            <div class="pcd-pain-map-editor__canvas-wrap">
-                <div
-                    id="pain-map-overlay"
-                    class="pcd-pain-map-editor__canvas{{ $painMapIsCaseClosed ? ' is-readonly' : '' }}"
-                    wire:ignore
-                    data-readonly="{{ $painMapIsCaseClosed ? '1' : '' }}"
-                >
-                    @include('filament.physio.patients.partials.pain-map-artwork', [
-                        'id' => 'pain-map-image',
-                        'class' => 'pcd-pain-map-editor__image',
-                        'alt' => 'Pain map body chart',
-                        'loading' => 'eager',
-                        'variant' => 'full',
-                    ])
-                    <div class="pcd-pain-map-editor__markers" aria-hidden="true"></div>
+                <div class="pcd-pain-map-editor__canvas-wrap">
+                    <div
+                        id="pain-map-overlay"
+                        class="pcd-pain-map-editor__canvas{{ $painMapIsCaseClosed ? ' is-readonly' : '' }}"
+                        wire:ignore
+                        data-readonly="{{ $painMapIsCaseClosed ? '1' : '' }}"
+                    >
+                        @include('filament.physio.patients.partials.pain-map-artwork', [
+                            'id' => 'pain-map-image',
+                            'class' => 'pcd-pain-map-editor__image',
+                            'alt' => 'Pain map body chart',
+                            'loading' => 'lazy',
+                            'variant' => 'full',
+                        ])
+                        <div class="pcd-pain-map-editor__markers" aria-hidden="true"></div>
+                    </div>
                 </div>
             </div>
-        </div>
+        @else
+            <div class="pcd-pain-map-editor pcd-pain-map-editor--deferred" aria-hidden="true"></div>
+        @endif
 
         <div class="tm-footer tm-footer--split">
             <span class="pcd-pain-map-editor__count" wire:key="pain-map-count-{{ count($painMapPoints) }}">

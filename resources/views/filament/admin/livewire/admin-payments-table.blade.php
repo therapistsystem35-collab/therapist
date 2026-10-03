@@ -97,12 +97,107 @@
                 })
                 .finally(() => { this.amountEditSubmitting = false; });
         },
+        // Row action menus: one delegated scroll/resize listener, rAF-throttled, only while open.
+        openActionsMenu: null,
+        _actionsListening: false,
+        _actionsRaf: null,
+        _tableWrapEl: null,
+        _onActionsTableScroll: null,
+        _onActionsWinScrollOrResize: null,
+        placeOpenActionsPanel() {
+            const menu = this.openActionsMenu;
+            if (! menu || ! menu.open) {
+                return;
+            }
+
+            const panel = menu.querySelector('.billing-page__actions-panel');
+            const trigger = menu.querySelector('summary');
+            if (! panel || ! trigger) {
+                return;
+            }
+
+            const rect = trigger.getBoundingClientRect();
+            const gap = 6;
+            panel.style.position = 'fixed';
+            panel.style.top = `${Math.round(rect.bottom + gap)}px`;
+            panel.style.right = `${Math.round(window.innerWidth - rect.right)}px`;
+            panel.style.left = 'auto';
+            panel.style.zIndex = '80';
+        },
+        schedulePlaceOpenActionsPanel() {
+            if (this._actionsRaf != null) {
+                return;
+            }
+
+            this._actionsRaf = window.requestAnimationFrame(() => {
+                this._actionsRaf = null;
+                this.placeOpenActionsPanel();
+            });
+        },
+        bindActionsReposition() {
+            if (this._actionsListening) {
+                return;
+            }
+
+            this._actionsListening = true;
+            this._tableWrapEl = this.$el.querySelector('.billing-page__table-wrap');
+            this._onActionsTableScroll = () => {
+                if (this.openActionsMenu?.open) {
+                    this.openActionsMenu.removeAttribute('open');
+                }
+                this.openActionsMenu = null;
+                this.unbindActionsReposition();
+            };
+            this._onActionsWinScrollOrResize = () => this.schedulePlaceOpenActionsPanel();
+
+            this._tableWrapEl?.addEventListener('scroll', this._onActionsTableScroll, { passive: true });
+            window.addEventListener('scroll', this._onActionsWinScrollOrResize, { passive: true });
+            window.addEventListener('resize', this._onActionsWinScrollOrResize, { passive: true });
+        },
+        unbindActionsReposition() {
+            if (! this._actionsListening) {
+                return;
+            }
+
+            this._actionsListening = false;
+            this._tableWrapEl?.removeEventListener('scroll', this._onActionsTableScroll);
+            window.removeEventListener('scroll', this._onActionsWinScrollOrResize);
+            window.removeEventListener('resize', this._onActionsWinScrollOrResize);
+            this._onActionsTableScroll = null;
+            this._onActionsWinScrollOrResize = null;
+            this._tableWrapEl = null;
+
+            if (this._actionsRaf != null) {
+                window.cancelAnimationFrame(this._actionsRaf);
+                this._actionsRaf = null;
+            }
+        },
+        onActionsMenuToggle(detailsEl) {
+            if (detailsEl.open) {
+                this.$el.querySelectorAll('details.billing-page__actions[open]').forEach((menu) => {
+                    if (menu !== detailsEl) {
+                        menu.removeAttribute('open');
+                    }
+                });
+                this.openActionsMenu = detailsEl;
+                this.$nextTick(() => this.placeOpenActionsPanel());
+                this.bindActionsReposition();
+
+                return;
+            }
+
+            if (this.openActionsMenu === detailsEl) {
+                this.openActionsMenu = null;
+                this.unbindActionsReposition();
+            }
+        },
     }"
     x-init="
         syncRowsById();
         const onPayloadUpdated = () => syncRowsById();
         document.addEventListener('livewire:morph.updated', onPayloadUpdated);
         document.addEventListener('livewire:navigated', onPayloadUpdated);
+        document.addEventListener('livewire:navigating', () => unbindActionsReposition(), { once: true });
     "
     x-on:close-edit-payment-amount-modal.window="closeEditAmountModalFromServer()"
     x-on:billing-edit-amount="openEditAmountById($event.detail)"
@@ -248,51 +343,9 @@
                             <td class="billing-page__actions-col">
                                 <details
                                     class="billing-page__actions"
-                                    x-data="{
-                                        placePanel() {
-                                            const panel = this.$refs.panel;
-                                            const trigger = this.$refs.trigger;
-                                            if (! panel || ! trigger) {
-                                                return;
-                                            }
-
-                                            const rect = trigger.getBoundingClientRect();
-                                            const gap = 6;
-                                            panel.style.position = 'fixed';
-                                            panel.style.top = `${Math.round(rect.bottom + gap)}px`;
-                                            panel.style.right = `${Math.round(window.innerWidth - rect.right)}px`;
-                                            panel.style.left = 'auto';
-                                            panel.style.zIndex = '80';
-                                        },
-                                        onTableScroll() {
-                                            if (this.$root.open) {
-                                                this.$root.removeAttribute('open');
-                                            }
-                                        },
-                                    }"
-                                    x-init="
-                                        const wrap = $el.closest('.billing-page__table-wrap');
-                                        if (wrap) {
-                                            wrap.addEventListener('scroll', () => onTableScroll(), { passive: true });
-                                        }
-                                    "
-                                    x-on:toggle="
-                                        if ($el.open) {
-                                            $el.closest('.billing-page')?.querySelectorAll('details.billing-page__actions[open]').forEach((menu) => {
-                                                if (menu !== $el) {
-                                                    menu.removeAttribute('open');
-                                                }
-                                            });
-                                            $nextTick(() => placePanel());
-                                        }
-                                    "
-                                    x-on:scroll.window="if ($el.open) { placePanel(); }"
-                                    x-on:resize.window="if ($el.open) { placePanel(); }"
+                                    x-on:toggle="onActionsMenuToggle($el)"
                                 >
-                                    <summary
-                                        x-ref="trigger"
-                                        aria-label="Actions for {{ $row['therapist_name'] }}"
-                                    >
+                                    <summary aria-label="Actions for {{ $row['therapist_name'] }}">
                                         <span class="billing-page__actions-trigger">
                                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                                 <circle cx="5" cy="12" r="1.75"/>
@@ -302,7 +355,6 @@
                                         </span>
                                     </summary>
                                     <div
-                                        x-ref="panel"
                                         class="billing-page__actions-panel"
                                         role="menu"
                                         aria-label="Billing actions"

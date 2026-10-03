@@ -11,8 +11,10 @@ export default defineConfig({
                 'resources/css/filament-panel.css',
                 'resources/js/filament/appointments-calendar.js',
                 'resources/js/filament/physio/template-survey-preview.js',
-                'resources/js/filament/notification-inbox.js',
+                'resources/js/filament/filament-realtime.js',
             ],
+
+
             refresh: true,
         }),
         tailwindcss(),

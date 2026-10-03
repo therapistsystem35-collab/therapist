@@ -2,7 +2,7 @@
     'dashboardUrl',
     'panelLabel',
     'tooltip' => null,
-    'logoAsset' => 'Images/Logo-dashboards.png',
+    'logoAsset' => 'Images/Logo-dashboards.webp',
     'lightThemeLogoAsset' => null,
     'iconAsset' => 'Images/icon.png',
     'lightThemeIconAsset' => null,
@@ -27,6 +27,9 @@
     }
 
     $tooltipLabel = $tooltip ?? 'TheraLink · '.$panelLabel;
+    // Intrinsic WebP size (703×497); CSS sets display height — attributes prevent CLS.
+    $logoWidth = 703;
+    $logoHeight = 497;
 @endphp
 
 <x-laralcn.sidebar.menu-item>
@@ -43,20 +46,31 @@
                     src="{{ $logoUrl }}"
                     alt="TheraLink"
                     class="laralcn-sidebar-brand-logo laralcn-sidebar-brand-logo--on-dark"
+                    width="{{ $logoWidth }}"
+                    height="{{ $logoHeight }}"
                     loading="eager"
+                    fetchpriority="high"
+                    decoding="async"
                 >
                 <img
                     src="{{ $lightThemeLogoUrl }}"
                     alt="TheraLink"
                     class="laralcn-sidebar-brand-logo laralcn-sidebar-brand-logo--on-light"
-                    loading="eager"
+                    width="{{ $logoWidth }}"
+                    height="{{ $logoHeight }}"
+                    loading="lazy"
+                    decoding="async"
                 >
             @else
                 <img
                     src="{{ $logoUrl }}"
                     alt="TheraLink"
                     class="laralcn-sidebar-brand-logo"
+                    width="{{ $logoWidth }}"
+                    height="{{ $logoHeight }}"
                     loading="eager"
+                    fetchpriority="high"
+                    decoding="async"
                 >
             @endif
             @if ($lightThemeIconUrl)
@@ -65,14 +79,20 @@
                     alt=""
                     aria-hidden="true"
                     class="laralcn-sidebar-brand-icon laralcn-sidebar-brand-icon--on-dark"
-                    loading="eager"
+                    width="32"
+                    height="32"
+                    loading="lazy"
+                    decoding="async"
                 >
                 <img
                     src="{{ $lightThemeIconUrl }}"
                     alt=""
                     aria-hidden="true"
                     class="laralcn-sidebar-brand-icon laralcn-sidebar-brand-icon--on-light"
-                    loading="eager"
+                    width="32"
+                    height="32"
+                    loading="lazy"
+                    decoding="async"
                 >
             @else
                 <img
@@ -80,7 +100,10 @@
                     alt=""
                     aria-hidden="true"
                     class="laralcn-sidebar-brand-icon"
-                    loading="eager"
+                    width="32"
+                    height="32"
+                    loading="lazy"
+                    decoding="async"
                 >
             @endif
         </div>

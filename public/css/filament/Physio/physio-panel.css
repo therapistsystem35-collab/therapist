@@ -41,14 +41,14 @@
     --tl-loading-primary: var(--physio-primary);
     --tl-loading-primary-soft: var(--tl-panel-loading-track);
     --tl-loading-accent: var(--tl-panel-accent-hover);
-    /* Type scale — covers the panel's highest-frequency literal font-size values.
-       Lower-frequency one-offs (e.g. 10px, 0.8125rem, 0.72rem) are not mapped here;
-       migrate them to this scale opportunistically as pages are touched. */
+    /* Type scale — aligned to shared Manrope roles (see shared/manrope.css).
+       Lower-frequency one-offs migrate opportunistically as pages are touched. */
     --physio-font-2xs: 11px;
-    --physio-font-xs: 12px;
+    --physio-font-xs: var(--tl-type-label-size, 12px);
     --physio-font-sm: 13px;
-    --physio-font-base: 14px;
-    --physio-font-lg: 16px;
+    --physio-font-base: var(--tl-type-body-size, 14px);
+    --physio-font-lg: var(--tl-type-name-size, 16px);
+    --physio-font-dashboard: var(--tl-type-dashboard-size, 28px);
     /* Spacing scale — for new/touched components to reference going forward.
        Not a retrofit: existing one-off padding/margin values are left as-is. */
     --physio-space-1: 4px;
@@ -171,7 +171,7 @@
     }
 }
 
-/* Shared page title typography */
+/* Shared page title typography (size/weight from shared/manrope.css roles) */
 .fi-panel-physio :is(
         .physio-dashboard__title,
         .patients-page__heading,
@@ -188,10 +188,10 @@
         .template-details-title
     ) {
     margin: 0;
-    font-size: 1.55rem;
-    font-weight: 700;
+    font-size: var(--tl-type-dashboard-size, 28px);
+    font-weight: var(--tl-type-dashboard-weight, 700);
     letter-spacing: -0.03em;
-    line-height: 1.15;
+    line-height: 1.25;
     color: var(--physio-text);
 }
 
@@ -377,8 +377,8 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 
 .fi-panel-physio .physio-section-card__title {
     margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: var(--tl-type-section-size, 15px);
+    font-weight: var(--tl-type-section-weight, 600);
     letter-spacing: -0.01em;
     color: var(--physio-text);
 }

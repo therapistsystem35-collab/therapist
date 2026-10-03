@@ -40,6 +40,9 @@ services:
       OPENAI_LOG_ENABLED: "${OPENAI_LOG_ENABLED:-true}"
       OPENAI_LOG_DAYS: "${OPENAI_LOG_DAYS:-14}"
       OPENAI_BRIEF_REQUEST_LIMIT: "${OPENAI_BRIEF_REQUEST_LIMIT:-40}"
+      TYPESAFE_API_KEY: "${TYPESAFE_API_KEY}"
+      TYPESAFE_MODEL: "${TYPESAFE_MODEL:-jev-latest}"
+      TYPESAFE_BASE_URL: "${TYPESAFE_BASE_URL:-https://api.typesafe.ai/v1}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,6 +89,9 @@ services:
       OPENAI_LOG_ENABLED: "${OPENAI_LOG_ENABLED:-true}"
       OPENAI_LOG_DAYS: "${OPENAI_LOG_DAYS:-14}"
       OPENAI_BRIEF_REQUEST_LIMIT: "${OPENAI_BRIEF_REQUEST_LIMIT:-40}"
+      TYPESAFE_API_KEY: "${TYPESAFE_API_KEY}"
+      TYPESAFE_MODEL: "${TYPESAFE_MODEL:-jev-latest}"
+      TYPESAFE_BASE_URL: "${TYPESAFE_BASE_URL:-https://api.typesafe.ai/v1}"
       BROADCAST_CONNECTION: reverb
       REVERB_BROADCAST_HOST: reverb
       REVERB_BROADCAST_PORT: 8080

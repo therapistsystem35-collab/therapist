@@ -80,9 +80,7 @@
                     closeFilterBulkConfirm() {},
                     confirmFilterBulk() {},
                     pluralExercises(n) { return String(n); },
-                    init() {
-                        console.warn('[TheraLink] physioExercisesPage missing on boot — hard refresh if the library looks empty.');
-                    },
+                    init() {},
                 }),
             {
                 createModalOpen: false,
