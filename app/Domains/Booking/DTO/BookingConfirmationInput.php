@@ -40,5 +40,7 @@ final readonly class BookingConfirmationInput
         public ?array $utm = null,
         /** Null for submit (insert path). Set by T7 accept (update path, not built yet). */
         public ?int $existingRequestId = null,
+        /** The uuid the manage token was derived from. Generated here when absent. */
+        public ?string $requestUuid = null,
     ) {}
 }

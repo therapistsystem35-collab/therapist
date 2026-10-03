@@ -16,6 +16,8 @@ use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Events\BookingConfirmedDirectly;
+use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
@@ -186,7 +188,8 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::LINK_PAUSED);
         }
 
-        $token = $this->tokens->generate();
+        $uuid = (string) Str::uuid();
+        $token = $this->tokens->forRequest($uuid);
         $duration = $data->patientType === BookingPatientType::Returning
             ? (int) $settings->returning_duration_min
             : (int) $settings->new_duration_min;
@@ -208,11 +211,15 @@ final class CreateBookingRequestAction
                 storedIdempotencyKey: $storedKey,
                 manageTokenHash: $this->tokens->hash($token),
                 consent: $data->consent,
+                requestUuid: $uuid,
                 source: BookingRequestSource::PublicLink,
                 utm: $data->utm,
             ));
 
             if ($result->status === BookingConfirmationResult::CONFIRMED) {
+                $confirmedId = (int) $result->request->id;
+                DB::afterCommit(fn () => BookingConfirmedDirectly::dispatch($confirmedId));
+
                 return new CreateBookingRequestResult(
                     CreateBookingRequestResult::CONFIRMED,
                     request: $result->request,
@@ -238,7 +245,7 @@ final class CreateBookingRequestAction
             return $this->slotUnavailable($data);
         }
 
-        return $this->createPending($data, $settings, $phone, $storedKey, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash);
+        return $this->createPending($data, $settings, $phone, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash);
     }
 
     private function createPending(
@@ -246,6 +253,7 @@ final class CreateBookingRequestAction
         BookingSettings $settings,
         BookingPhone $phone,
         string $storedKey,
+        string $uuid,
         string $token,
         int $duration,
         ?int $ownerId,
@@ -259,7 +267,7 @@ final class CreateBookingRequestAction
         $expiresAt = $slotStart->lt($windowEnd) ? $slotStart : $windowEnd;
 
         $request = $this->requests->create([
-            'uuid' => (string) Str::uuid(),
+            'uuid' => $uuid,
             'therapist_id' => $data->therapistId,
             'therapist_location_id' => $data->therapistLocationId,
             'patient_id' => $data->patientType === BookingPatientType::Returning ? $data->patientId : null,
@@ -300,6 +308,9 @@ final class CreateBookingRequestAction
             actorType: AuditActorType::Patient,
             withoutActor: true,
         );
+
+        $createdId = (int) $request->id;
+        DB::afterCommit(fn () => BookingRequestCreated::dispatch($createdId));
 
         return new CreateBookingRequestResult(CreateBookingRequestResult::PENDING, request: $request, plainToken: $token);
     }

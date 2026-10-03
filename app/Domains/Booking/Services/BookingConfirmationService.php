@@ -83,7 +83,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
 
         // Step 7: the request is created already accepted and never sits in pending (spec 9.2).
         $request = $this->requests->create([
-            'uuid' => (string) Str::uuid(),
+            'uuid' => $input->requestUuid ?? (string) Str::uuid(),
             'therapist_id' => $input->therapistId,
             'therapist_location_id' => $input->therapistLocationId,
             'patient_id' => $input->patientId,

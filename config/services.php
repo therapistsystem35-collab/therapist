@@ -62,6 +62,15 @@ return [
         // the password reset template above.
         'whatsapp_booking_otp_template_en' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_EN', ''),
         'whatsapp_booking_otp_template_ar' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_AR', ''),
+        // Online booking patient messages (spec 12.1). One template per message and language, env driven and
+        // empty by default: nothing is sent until Meta approves the templates and the SIDs are set. With
+        // MESSAGE_CHANNEL=log the messages are only logged, so staging works without them.
+        'whatsapp_booking_request_received_template_en' => env('TWILIO_WHATSAPP_BOOKING_REQUEST_RECEIVED_TEMPLATE_SID_EN', ''),
+        'whatsapp_booking_request_received_template_ar' => env('TWILIO_WHATSAPP_BOOKING_REQUEST_RECEIVED_TEMPLATE_SID_AR', ''),
+        'whatsapp_booking_accepted_template_en' => env('TWILIO_WHATSAPP_BOOKING_ACCEPTED_TEMPLATE_SID_EN', ''),
+        'whatsapp_booking_accepted_template_ar' => env('TWILIO_WHATSAPP_BOOKING_ACCEPTED_TEMPLATE_SID_AR', ''),
+        'whatsapp_booking_rejected_template_en' => env('TWILIO_WHATSAPP_BOOKING_REJECTED_TEMPLATE_SID_EN', ''),
+        'whatsapp_booking_rejected_template_ar' => env('TWILIO_WHATSAPP_BOOKING_REJECTED_TEMPLATE_SID_AR', ''),
         'whatsapp_account_locked_template' => env('TWILIO_WHATSAPP_ACCOUNT_LOCKED_TEMPLATE_SID', ''),
         'whatsapp_appointment_reminder_template' => env(
             'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',
