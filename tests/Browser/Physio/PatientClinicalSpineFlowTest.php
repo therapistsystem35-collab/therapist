@@ -157,7 +157,8 @@ test('physio logs session records payment adds exercise and closes case', functi
             btn.click();
         })()
     JS);
-    $page->assertSee('This case is closed. Data is read-only.');
+    $page->waitForEvent('networkidle')
+        ->assertSee('This case is closed. Data is read-only.');
 
     $page->navigate(PhysioPatientsBrowser::caseDetailPath(
         (int) $patient->id,
