@@ -25,6 +25,12 @@ Use this for a full manual pass before release (or after large clinical/finance/
 - [ ] True empty list copy differs from “no results for these filters / search”.
 - [ ] With subscription fully expired (past grace), Clinical / Business list pages are not usable from the nav.
 
+### Exports (patient record / case PDF, and any other physio export)
+
+- [ ] On **Export** (start) a **yellow** toast appears right away (queued / generating).
+- [ ] When the export finishes, the file **downloads automatically** to the device (no extra click).
+- [ ] The same completed export also shows up normally in **Notifications** (inbox) for this therapist.
+
 ---
 
 ## 1. Patients — `/physio-dashboard/patients`
@@ -259,4 +265,4 @@ Compare by **Input / Output / Total** tokens (there is no cost column on this pa
 | Result (Pass / Fail / Blocked) | |
 | Bugs filed | |
 
-**Suggested order for one sitting:** Patients → Cases (on a patient) → Appointments → Exercises → Templates (list + designer save/sections) → Income → Analytics unbooked list → Notifications → Case brief → Admin Users online → Admin AI Usage → (optional) Subscription + Dashboard.
+**Suggested order for one sitting:** Patients → Cases (on a patient) → Export (yellow toast → auto-download → notification) → Appointments → Exercises → Templates (list + designer save/sections) → Income → Analytics unbooked list → Notifications → Case brief → Admin Users online → Admin AI Usage → (optional) Subscription + Dashboard.
