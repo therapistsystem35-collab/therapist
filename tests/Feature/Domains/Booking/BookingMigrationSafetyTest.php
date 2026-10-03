@@ -39,6 +39,31 @@ function t1MigrationNames(): array
     ];
 }
 
+/**
+ * Rolls back exactly the named migrations, newest first, by running each one's
+ * down() and removing its row from the migrations table. Never by step count:
+ * a newer unrelated migration in the same batch would otherwise be rolled back
+ * instead. A following `migrate` re-applies only these, since nothing else is
+ * pending.
+ *
+ * @param  list<string>  $names  newest first
+ */
+function rollbackBookingMigrations(array $names): void
+{
+    foreach ($names as $name) {
+        $migration = require database_path("migrations/{$name}.php");
+        $migration->down();
+
+        DB::table('migrations')->where('migration', $name)->delete();
+    }
+}
+
+/** The two T1 migrations that alter existing tables, newest first. */
+function t1ColumnMigrationNames(): array
+{
+    return array_slice(t1MigrationNames(), 0, 2);
+}
+
 /** @return list<string> */
 function t1BookingTables(): array
 {
@@ -70,7 +95,7 @@ it('has already dropped status_source, the precondition for adding source', func
 });
 
 it('rolls the booking migrations back and forward again without error', function (): void {
-    Artisan::call('migrate:rollback', ['--step' => count(t1MigrationNames())]);
+    rollbackBookingMigrations(t1MigrationNames());
 
     foreach (t1BookingTables() as $table) {
         expect(Schema::hasTable($table))->toBeFalse("{$table} should be gone after rollback");
@@ -102,7 +127,7 @@ it('leaves every existing appointment column untouched except the new source def
     $columnsBeforeDrop = array_keys((array) DB::table('appointment_schedules')->where('id', $id)->first());
 
     // Simulate the pre-migration world.
-    Artisan::call('migrate:rollback', ['--step' => 2]); // actor_type + source
+    rollbackBookingMigrations(t1ColumnMigrationNames()); // actor_type + source
     expect(Schema::hasColumn('appointment_schedules', 'source'))->toBeFalse();
 
     $before = (array) DB::table('appointment_schedules')->where('id', $id)->first();
@@ -140,7 +165,7 @@ it('counts no appointment rows lost across a rollback and re-migrate', function 
         ->get(['id', 'date', 'time', 'status', 'patient_id', 'therapist_location_id', 'timezone'])
         ->toJson();
 
-    Artisan::call('migrate:rollback', ['--step' => 2]);
+    rollbackBookingMigrations(t1ColumnMigrationNames());
     Artisan::call('migrate');
 
     expect(DB::table('appointment_schedules')->count())->toBe($countBefore)

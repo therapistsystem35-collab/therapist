@@ -5,6 +5,9 @@
     @push('styles')
         <link href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/settings.css')) }}" rel="stylesheet">
+        @if ($bookingTabEnabled ?? false)
+            <link href="{{ asset('css/filament/Physio/Pages/booking-settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/booking-settings.css')) }}" rel="stylesheet">
+        @endif
     @endpush
 
     @php
@@ -15,6 +18,10 @@
             'security' => 'Security',
         ];
         $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
+        $bookingTabEnabled = (bool) ($bookingTabEnabled ?? false);
+        if ($bookingTabEnabled) {
+            $tabs = array_slice($tabs, 0, 2, true) + ['booking' => 'Booking'] + array_slice($tabs, 2, null, true);
+        }
     @endphp
 
     <div
@@ -61,6 +68,12 @@
                 @livewire(\App\Filament\Physio\Livewire\PhysioSettingsLocationsTab::class, key('physio-settings-locations'))
             </div>
         </div>
+
+        @if ($bookingTabEnabled)
+            <div class="tm-settings-panel" x-show="activeTab === 'booking'" x-cloak>
+                @livewire(\App\Filament\Physio\Livewire\PhysioSettingsBookingTab::class, key('physio-settings-booking'))
+            </div>
+        @endif
 
         @livewire(\App\Filament\Physio\Livewire\PhysioSettingsExerciseLibraryTab::class, key('physio-settings-exercise-library'))
         <div class="tm-settings-panel" x-show="activeTab === 'security'" x-cloak>

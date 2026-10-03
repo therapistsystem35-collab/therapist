@@ -28,6 +28,8 @@ return [
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Services/AppointmentReminderService.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Support/AppointmentReminderEligibility.php',
     'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Services/AppointmentReminderService.php',
+    // booking T3: the availability engine reads appointment instants through the clock port (spec 6.3.1).
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/AvailabilityService.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',

@@ -656,7 +656,7 @@ Every interface bound in `BookingServiceProvider`.
 
 ## 24. Delivery plan
 
-Each task follows the usual workflow: scoped implementation, two identical Pest runs on the isolated test database, STOP gate, Najdi reviews the diff and commits. Work happens on `feature/online-booking`, branched from `dev`. The feature branch is merged into `dev` and `play` separately. Never `main`, never `play` into `dev`.
+Each task follows the usual workflow: scoped implementation, two identical Pest runs on the isolated test database, STOP gate, Najdi reviews the diff and commits. Work happens on `booking-appointment`. The branch stays isolated and is never merged into `play` or `dev` until Najdi decides to release. `dev` is merged into it periodically with a merge, never a rebase. Never `main`, never `play` into `dev`.
 
 | Task | Scope | Done when |
 |---|---|---|
@@ -696,3 +696,4 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 12. Precondition: `2026_09_29_000001` applied before any booking migration.
 13. STOP gate runs use an isolated test database. Work branches from `dev`.
 14. `booking_requests.therapist_location_id` is SET NULL, not CASCADE, so a hard location delete never erases request history.
+15. Branching: work happens on `booking-appointment`. The branch stays isolated and is never merged into `play` or `dev` until Najdi decides to release. `dev` is merged into it periodically with a merge, never a rebase.
