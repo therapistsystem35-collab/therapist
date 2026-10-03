@@ -20,6 +20,19 @@
     overflow: hidden;
 }
 
+/* Faded base uses the same cached asset via CSS var — one <img> decode for the wipe. */
+.tl-brand-mark__frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: var(--tl-brand-mark-src);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    opacity: 0.14;
+    pointer-events: none;
+}
+
 .tl-brand-mark__img {
     position: absolute;
     inset: 0;
@@ -31,10 +44,6 @@
     object-position: center;
     pointer-events: none;
     user-select: none;
-}
-
-.tl-brand-mark__img--base {
-    opacity: 0.14;
 }
 
 .tl-brand-mark__img--reveal {
@@ -116,7 +125,7 @@ html.dark .tl-page-loader {
         clip-path: inset(0 0 0 0);
     }
 
-    .tl-brand-mark__img--base {
+    .tl-brand-mark__frame::before {
         opacity: 0;
     }
 }
