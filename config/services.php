@@ -42,6 +42,13 @@ return [
         'short_link_redirects' => (int) env('MAPS_SHORT_LINK_REDIRECTS', 3),
     ],
 
+    /*
+    | How app messages leave the system: "whatsapp" sends through Twilio, "log"
+    | writes them to the "messages" log channel (staging only, refused in
+    | production by AutomationServiceProvider). Spec 12.3.2.
+    */
+    'message_channel' => env('MESSAGE_CHANNEL', 'whatsapp'),
+
     'twilio' => [
         'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
@@ -50,6 +57,11 @@ return [
         'whatsapp_activation_template' => env('TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID'),
         'whatsapp_login_ready_template' => env('TWILIO_WHATSAPP_LOGIN_READY_TEMPLATE_SID', ''),
         'whatsapp_otp_template' => env('TWILIO_WHATSAPP_OTP_TEMPLATE_SID'),
+        // Online booking phone verification: WhatsApp Authentication templates,
+        // {{1}} = the code (body and copy code button). One per language; never
+        // the password reset template above.
+        'whatsapp_booking_otp_template_en' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_EN', ''),
+        'whatsapp_booking_otp_template_ar' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_AR', ''),
         'whatsapp_account_locked_template' => env('TWILIO_WHATSAPP_ACCOUNT_LOCKED_TEMPLATE_SID', ''),
         'whatsapp_appointment_reminder_template' => env(
             'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',

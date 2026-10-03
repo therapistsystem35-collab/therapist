@@ -78,6 +78,16 @@ return [
             ],
         ],
 
+        // MESSAGE_CHANNEL=log output (LogMessageChannel). Kept apart from
+        // laravel.log on purpose: off production it holds OTP codes for testers.
+        'messages' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/messages.log'),
+            'level' => 'info',
+            'days' => env('LOG_MESSAGES_DAYS', 7),
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
