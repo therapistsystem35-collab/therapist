@@ -38,7 +38,10 @@ final class ActivityPresenterRegistry
         'system.backup_' => ['filename', 'status'],
     ];
 
-    public function __construct(private readonly ActivityLabels $labels) {}
+    public function __construct(
+        private readonly ActivityLabels $labels,
+        private readonly ActivityEntityResolverRegistry $entityResolverRegistry,
+    ) {}
 
     /** @return list<string> */
     public function registeredActions(): array
@@ -55,7 +58,7 @@ final class ActivityPresenterRegistry
         $actorName = $actor === null ? 'TheraLink' : $actor['name'].($actor['deleted'] ? ' (deleted)' : '');
         $actorRole = $actor === null ? 'Automatic' : $actor['role'];
         $about = $this->about($log, $subject);
-        $headline = $this->headline($log, $actorName, $subject, $about);
+        $headline = $this->headline($log, $actorName, $subject, $about, $context);
 
         return [
             'headline' => $headline,
@@ -73,7 +76,7 @@ final class ActivityPresenterRegistry
     }
 
     /** @param array<string, mixed>|null $subject */
-    private function headline(AuditLog $log, string $actor, ?array $subject, string $about): string
+    private function headline(AuditLog $log, string $actor, ?array $subject, string $about, ActivityResolutionContext $context): string
     {
         $action = (string) $log->action;
         $new = is_array($log->new_values) ? $log->new_values : [];
@@ -109,6 +112,7 @@ final class ActivityPresenterRegistry
             'physio.export_failed' => 'A physiotherapy data export could not be prepared.',
             'therapist.panel_theme_updated' => $actor.' changed '.$person."'s panel from ".$this->plainValue($old['panel_theme'] ?? null).' to '.$this->theme($new['panel_theme'] ?? null).'.',
             'therapist.timezone_updated' => $actor.' changed '.$person."'s time zone".$this->fromToSuffix($old, $new, 'timezone').'.',
+            'therapist.subscription_assigned' => $actor.' assigned the '.$this->assignedPlanName($new, $context).' plan to '.$person.'.',
             'patient.created' => $actor.' added '.$person.' as a patient.',
             'patient.identity_updated', 'patient.identity_field_updated' => $actor.' updated '.$person."'s profile.",
             'patient.reports_access_approved', 'patient.reports_access_auto_approved' => $actor.' approved report access for '.$person.'.',
@@ -121,8 +125,20 @@ final class ActivityPresenterRegistry
             'exercise.created' => $actor.' created '.$about.'.',
             'exercise.updated' => $actor.' updated '.$about.'.',
             'exercise.deleted' => $actor.' deleted '.$about.'.',
+            'password_recovery.no_email_on_file' => 'Password recovery could not continue because no email was on file.',
+            'patient.user_orphan_cleanup' => $actor.' cleaned up an orphaned patient account.',
+            'therapist.subscription_manual_days' => $actor.' added manual validity days for '.$person.'.',
             default => $this->genericHeadline($actor, $action, $about),
         };
+    }
+
+    /** @param array<string, mixed> $new */
+    private function assignedPlanName(array $new, ActivityResolutionContext $context): string
+    {
+        $plan = $context->reference('plan', isset($new['plan_id']) ? (int) $new['plan_id'] : null);
+        $name = trim((string) ($plan['name'] ?? $new['plan_name'] ?? 'subscription'));
+
+        return $name !== '' ? $name : 'subscription';
     }
 
     /** @param array<string, mixed>|null $subject @param array<string, mixed> $new */
@@ -243,6 +259,43 @@ final class ActivityPresenterRegistry
         $words = Str::of($action)->afterLast('.')->replace('_', ' ')->lower()->toString();
         $verb = match (true) {
             str_contains($words, 'failed') => 'could not complete',
+            str_contains($words, 'uploaded') => 'uploaded',
+            str_contains($words, 'exported') => 'exported',
+            str_contains($words, 'viewed') => 'viewed',
+            str_contains($words, 'claimed') => 'claimed',
+            str_contains($words, 'skipped') => 'skipped',
+            str_contains($words, 'deactivated') => 'deactivated',
+            str_contains($words, 'reactivated') => 'reactivated',
+            str_contains($words, 'activated') => 'activated',
+            str_contains($words, 'unlinked') => 'unlinked',
+            str_contains($words, 'linked') => 'linked',
+            str_contains($words, 'unassigned') => 'unassigned',
+            str_contains($words, 'removed') => 'removed',
+            str_contains($words, 'added') => 'added',
+            str_contains($words, 'reset') => 'reset',
+            str_contains($words, 'saved') => 'saved',
+            str_contains($words, 'initiated') => 'started',
+            str_contains($words, 'revoked') => 'revoked',
+            str_contains($words, 'rearmed') => 'rescheduled',
+            str_contains($words, 'armed') => 'scheduled',
+            str_contains($words, 'suppressed') => 'suppressed',
+            str_contains($words, 'cleared') => 'cleared',
+            str_contains($words, 'resolved') => 'resolved',
+            str_contains($words, 'blocked') => 'blocked',
+            str_contains($words, 'fulfilled') => 'fulfilled',
+            str_contains($words, 'completed') => 'completed',
+            str_ends_with($words, 'run') => 'ran',
+            str_contains($words, 'assigned') => 'assigned',
+            str_contains($words, 'cancelled') => 'cancelled',
+            str_contains($words, 'subscribed') => 'started a subscription for',
+            str_contains($words, 'suspended') => 'suspended',
+            str_contains($words, 'notified') => 'notified',
+            str_contains($words, 'backfilled') => 'backfilled',
+            str_contains($words, 'generated') => 'generated',
+            str_contains($words, 'retried'), str_contains($words, 'retry') => 'retried',
+            str_contains($words, 'ended') => 'ended',
+            str_contains($words, 'unhidden') => 'made visible',
+            str_contains($words, 'hidden') => 'hid',
             str_contains($words, 'deleted') => 'deleted',
             str_contains($words, 'created') => 'created',
             str_contains($words, 'updated'), str_contains($words, 'changed') => 'updated',
@@ -275,7 +328,7 @@ final class ActivityPresenterRegistry
 
     private function deletedNoun(AuditLog $log): string
     {
-        $type = ActivityResolutionContext::canonicalType((string) $log->entity_type);
+        $type = $this->entityResolverRegistry->canonicalType((string) $log->entity_type);
         $noun = match ($type) {
             'appointment' => 'appointment',
             'injury' => 'case',
@@ -356,6 +409,7 @@ final class ActivityPresenterRegistry
     {
         $browser = trim((string) ($new['browser_name'] ?? ''));
         $os = trim((string) ($new['os_name'] ?? ''));
+
         return $browser !== '' && $os !== '' ? " ({$browser} on {$os})" : '';
     }
 
@@ -380,6 +434,7 @@ final class ActivityPresenterRegistry
     {
         $from = $this->humanDateTime($old['date'] ?? null, $old['time'] ?? null);
         $to = $this->humanDateTime($new['date'] ?? null, $new['time'] ?? null);
+
         return $from !== null && $to !== null ? " from {$from} to {$to}" : '';
     }
 
@@ -398,6 +453,7 @@ final class ActivityPresenterRegistry
         if (! isset($old[$field], $new[$field])) {
             return '';
         }
+
         return ' from '.$this->plainValue($old[$field]).' to '.$this->plainValue($new[$field]);
     }
 
@@ -412,6 +468,7 @@ final class ActivityPresenterRegistry
     {
         $audience = isset($new['audience']) ? ' to '.Str::lower(Str::headline((string) $new['audience'])) : '';
         $count = isset($new['recipient_count']) ? ' for '.(int) $new['recipient_count'].' recipients' : '';
+
         return $audience.$count;
     }
 
@@ -456,6 +513,7 @@ final class ActivityPresenterRegistry
         if (is_bool($value)) {
             return $value ? 'Yes' : 'No';
         }
+
         return is_scalar($value) ? $this->plainValue($value) : '';
     }
 
@@ -467,6 +525,7 @@ final class ActivityPresenterRegistry
     private function maskPhone(string $phone): string
     {
         $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
         return 'Phone ending in '.substr($digits, -4);
     }
 

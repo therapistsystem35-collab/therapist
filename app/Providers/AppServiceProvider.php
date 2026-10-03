@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(\App\Core\Audit\Presentation\ActivityPresenterRegistry::class);
+        $this->app->singleton(\App\Core\Audit\Presentation\ActivityEntityResolverRegistry::class);
 
         // Scoped: its report-once memo resets per request / queued job.
         $this->app->scoped(

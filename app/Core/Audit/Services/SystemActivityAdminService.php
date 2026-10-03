@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace App\Core\Audit\Services;
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
 use App\Core\Audit\Presentation\ActivityPresenterRegistry;
 use App\Core\Audit\Presentation\ActivityResolutionContext;
 use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Core\Audit\Support\ActivityLabels;
-use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -34,6 +29,7 @@ final class SystemActivityAdminService
         private readonly AuditLogRepository $auditLogRepository,
         private readonly ActivityLabels $activityLabels,
         private readonly ActivityPresenterRegistry $presenterRegistry,
+        private readonly ActivityEntityResolverRegistry $entityResolverRegistry,
     ) {}
 
     public function actionOptions(?string $panelCategory = null): array
@@ -106,7 +102,7 @@ final class SystemActivityAdminService
             return null;
         }
 
-        return $this->present($log, ActivityResolutionContext::forPage(collect([$log])));
+        return $this->present($log, ActivityResolutionContext::forPage(collect([$log]), $this->entityResolverRegistry));
     }
 
     public function paginate(
@@ -125,19 +121,6 @@ final class SystemActivityAdminService
         $action = $action !== '' ? $action : 'all';
         $actorId = $actorId !== '' ? $actorId : 'all';
         $entityType = $entityType !== '' ? $entityType : 'all';
-
-        if ($panelCategory === 'all' && $actorId === 'all' && $entityType === 'all') {
-            return $this->presentPaginator($this->auditLogRepository->paginateForAdminTable(
-                $page,
-                $perPage,
-                $search,
-                null,
-                $action !== 'all' ? $action : null,
-                $datePreset,
-                $dateFrom,
-                $dateTo,
-            ));
-        }
 
         return $this->presentPaginator($this->paginateAdvanced(
             $page,
@@ -209,6 +192,7 @@ final class SystemActivityAdminService
                             ->orWhere('first_name', 'like', $term)
                             ->orWhere('last_name', 'like', $term);
                     });
+                $this->entityResolverRegistry->applySearch($q, $term);
             });
         }
 
@@ -275,7 +259,7 @@ final class SystemActivityAdminService
     {
         $paginator->setPageName('systemActivityPage');
         $logs = $paginator->getCollection();
-        $context = ActivityResolutionContext::forPage($logs);
+        $context = ActivityResolutionContext::forPage($logs, $this->entityResolverRegistry);
 
         $paginator->setCollection($logs->map(
             fn (AuditLog $log): array => $this->present($log, $context),
@@ -308,7 +292,9 @@ final class SystemActivityAdminService
             'entity_type' => $entityType !== '' ? $entityType : '-',
             'entity_type_label' => $entityTypeLabel,
             'entity_id' => $entityId,
-            'entity_url' => $this->entityUrl($entityType, $log->entity_id),
+            'entity_url' => $log->entity_id !== null && $log->entity_id > 0
+                ? $this->entityResolverRegistry->url($entityType, (int) $log->entity_id)
+                : null,
         ];
     }
 
@@ -324,20 +310,7 @@ final class SystemActivityAdminService
             ->all();
     }
 
-    private function entityUrl(string $entityType, ?int $entityId): ?string
-    {
-        if ($entityId === null || $entityId <= 0) {
-            return null;
-        }
-
-        return match ($entityType) {
-            'patient', Patient::class => PatientDetail::getUrl(['patient' => EncryptedId::encode($entityId)], panel: 'admin'),
-            'therapist_profile', TherapistProfile::class => TherapistDetails::getUrl(['therapist_id' => encrypt($entityId)], panel: 'admin'),
-            default => null,
-        };
-    }
-
-    private function formatActor(User $user): string
+    private function formatActor(object $user): string
     {
         $name = trim($user->fullName());
         $role = $user->role !== null ? Str::headline($user->role->value) : 'User';

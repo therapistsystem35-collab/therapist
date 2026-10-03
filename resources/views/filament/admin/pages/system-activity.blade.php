@@ -6,6 +6,11 @@
             return [(string) $row['id'] => SystemActivityDetailsPayload::fromPresentedRow($row)];
         })
         ->all();
+    $currentActivityPage = $activity->currentPage();
+    $lastActivityPage = $activity->lastPage();
+    $pageWindowStart = max(1, min($currentActivityPage - 2, $lastActivityPage - 4));
+    $pageWindowEnd = min($lastActivityPage, $pageWindowStart + 4);
+    $activityPages = $lastActivityPage > 1 ? range($pageWindowStart, $pageWindowEnd) : [];
 @endphp
 
 <x-filament::page>
@@ -48,6 +53,10 @@
                 this.detailsModalOpen = false;
                 this.viewingActivity = null;
             },
+            scrollFeedTop() {
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                this.$refs.feedCard?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+            },
         }"
         x-init="
             syncRowsById();
@@ -55,14 +64,14 @@
             document.addEventListener('livewire:morph.updated', onActivityRowsUpdated);
             document.addEventListener('livewire:navigated', onActivityRowsUpdated);
         "
-        x-effect="document.body.style.overflow = detailsModalOpen ? 'hidden' : ''"
+        x-on:system-activity-scroll-top.window="scrollFeedTop()"
     >
         <x-ui.admin-page-header
             title="System Activity"
             subtitle="Readable business and security events, with technical audit details one click away."
         />
 
-        <section class="system-activity-page__panel" aria-label="System activity">
+        <section class="system-activity-page__panel" aria-label="System activity" x-ref="feedCard">
             <div class="system-activity-page__toolbar" role="search" aria-label="System activity filters">
                 <div class="system-activity-page__search">
                     <label for="system-activity-search">Search activity</label>
@@ -230,17 +239,18 @@
             </div>
 
             <div class="system-activity-page__feed-heading">
-                <div>
-                    <h2>Activity feed</h2>
-                    <p class="system-activity-page__summary" aria-live="polite">
-                        @if ($activity->total() > 0)
-                            {{ number_format($activity->firstItem()) }}–{{ number_format($activity->lastItem()) }} of
-                        @endif
-                        {{ number_format($activity->total()) }} {{ \Illuminate\Support\Str::plural('event', $activity->total()) }}
-                        {{ $this->hasActiveFilters() ? 'matching your filters' : '' }}
-                    </p>
+                <h2>Activity feed</h2>
+                <div class="system-activity-page__feed-controls">
+                    <span class="system-activity-page__feed-order"><x-filament::icon icon="heroicon-o-bars-arrow-down" aria-hidden="true" />Newest first</span>
+                    <label class="system-activity-page__per-page">
+                        <span>Per page</span>
+                        <select wire:model.live="perPage" aria-label="Events per page">
+                            @foreach (\App\Filament\Admin\Pages\SystemActivity::PER_PAGE_OPTIONS as $option)
+                                <option value="{{ $option }}">{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                 </div>
-                <span class="system-activity-page__feed-order"><x-filament::icon icon="heroicon-o-bars-arrow-down" aria-hidden="true" />Newest first</span>
             </div>
             <div class="system-activity-page__loading" wire:loading.delay role="status">Updating activity…</div>
 
@@ -268,15 +278,19 @@
                         <caption class="system-activity-page__sr-only">System activity, newest first. Open View details to compare recorded values.</caption>
                         <thead>
                             <tr>
+                                <th scope="col">No.</th>
                                 <th scope="col">Time</th>
                                 <th scope="col">Who</th>
                                 <th scope="col">What happened</th>
                                 <th scope="col">About</th>
+                                <th scope="col"><span class="system-activity-page__sr-only">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($activity as $row)
+                                @php($rowNumber = (($activity->currentPage() - 1) * $activity->perPage()) + $loop->index + 1)
                                 <tr wire:key="system-activity-{{ $row['id'] }}">
+                                    <td data-label="No." data-row-number="{{ $rowNumber }}" class="system-activity-page__row-number">{{ number_format($rowNumber) }}</td>
                                     <td data-label="Time">
                                         <div class="system-activity-page__time">
                                             @if ($row['timestamp'] !== '-')
@@ -294,11 +308,13 @@
                                             <span class="system-activity-page__actor">{{ $row['actor'] }}<small class="system-activity-page__metadata">{{ $row['actor_role'] }}</small></span>
                                         </div>
                                     </td>
-                                    <td data-label="What happened">
+                                    <td data-label="Sentence">
                                         <x-ui.system-activity-event :row="$row" />
                                     </td>
                                     <td data-label="About">
                                         <x-ui.system-activity-event :row="$row" mode="entity" />
+                                    </td>
+                                    <td data-label="View details" class="system-activity-page__row-action">
                                         <button
                                             type="button"
                                             class="system-activity-page__details-button"
@@ -314,15 +330,28 @@
                     </table>
                 </div>
 
-                @if ($activity->hasPages())
-                    <div class="system-activity-page__pagination">
-                        {{ $activity->links() }}
-                    </div>
-                @endif
+                <nav class="system-activity-page__pagination" aria-label="Activity pagination">
+                    <p class="system-activity-page__pagination-summary" aria-live="polite">
+                        Showing {{ number_format($activity->firstItem()) }} to {{ number_format($activity->lastItem()) }} of {{ number_format($activity->total()) }} events
+                    </p>
+                    @if ($activity->hasPages())
+                        <div class="system-activity-page__pagination-controls">
+                            <button type="button" wire:click="goToActivityPage({{ max(1, $currentActivityPage - 1) }})" @disabled($activity->onFirstPage()) aria-label="Previous page">Previous</button>
+                            @foreach ($activityPages as $page)
+                                <button
+                                    type="button"
+                                    wire:click="goToActivityPage({{ $page }})"
+                                    @if ($page === $currentActivityPage) aria-current="page" @endif
+                                >{{ $page }}</button>
+                            @endforeach
+                            <button type="button" wire:click="goToActivityPage({{ min($lastActivityPage, $currentActivityPage + 1) }})" @disabled(! $activity->hasMorePages()) aria-label="Next page">Next</button>
+                        </div>
+                    @endif
+                </nav>
             @endif
         </section>
 
-        <div wire:ignore x-trap.inert.noscroll="detailsModalOpen">
+        <div wire:ignore>
             @include('filament.admin.pages.partials.system-activity-details-modal')
         </div>
     </div>
