@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Services;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -20,11 +21,16 @@ final class AuditLogService
         array $newValues = [],
         ?string $entityType = null,
         ?int $entityId = null,
+        // What kind of actor this was (spec 16.9.2). Trailing + nullable so every
+        // existing caller is unchanged and their rows stay null, which reads as
+        // "recorded before actor kinds existed" rather than as System.
+        ?AuditActorType $actorType = null,
     ): AuditLog {
         $resolvedActorId = $this->resolveActorId($actorId);
 
         return AuditLog::query()->create([
             'user_id' => $resolvedActorId,
+            'actor_type' => $actorType,
             'action' => $action,
             'entity_type' => $target !== null ? $target->getMorphClass() : $entityType,
             'entity_id' => $target !== null ? (int) $target->getKey() : $entityId,

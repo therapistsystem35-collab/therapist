@@ -7,6 +7,8 @@ namespace App\Domains\Therapists\Models;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Users\Models\User;
+use Database\Factories\TherapistLocationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +16,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class TherapistLocation extends Model
 {
+    /** @use HasFactory<TherapistLocationFactory> */
+    use HasFactory;
+
     use SoftDeletes;
+
+    // Explicit resolution: the model lives under App\Domains, so Laravel's
+    // convention-based factory discovery cannot find Database\Factories.
+    protected static function newFactory(): TherapistLocationFactory
+    {
+        return TherapistLocationFactory::new();
+    }
 
     protected $fillable = [
         'therapist_profile_id',
