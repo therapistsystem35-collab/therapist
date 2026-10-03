@@ -32,7 +32,7 @@ Confirmed by grep: no T1 file imports any of them.
 | `2026_10_03_000003_create_booking_location_settings_table.php` | `booking_location_settings` (16.2b) + capacity 1–10 CHECK |
 | `2026_10_03_000004_create_booking_working_hours_table.php` | `booking_working_hours` (16.3) + weekday 0–6 and `start < end` CHECKs |
 | `2026_10_03_000005_create_booking_blocks_table.php` | `booking_blocks` (16.4) + date-order, times-both-or-neither, time-order CHECKs |
-| `2026_10_03_000006_create_booking_requests_table.php` | `booking_requests` (16.5) + status/source/patient_type/duration CHECKs, 3 indexes |
+| `2026_10_03_000006_create_booking_requests_table.php` | `booking_requests` (16.5) + status/source/patient_type/duration CHECKs, 3 indexes. `therapist_location_id` nullable + ON DELETE SET NULL |
 | `2026_10_03_000007_create_booking_strikes_table.php` | `booking_strikes` (16.6) |
 | `2026_10_03_000008_create_booking_blocklist_table.php` | `booking_blocklist` (16.7) |
 | `2026_10_03_000009_create_booking_otps_table.php` | `booking_otps` (16.8) |
@@ -72,9 +72,10 @@ Confirmed by grep: no T1 file imports any of them.
 `tests/Feature/Domains/Booking/BookingModelRelationsTest.php`
 `tests/Feature/Domains/Booking/AuditActorTypeTest.php`
 
-### Docs (1)
+### Docs (2)
 
 `docs/najdi/specs/online-booking-t1-manifest.md` (this file)
+`docs/najdi/specs/online-booking-spec.md` (spec v1.1 + the 16.5 SET NULL amendment and changelog item 14; was not previously on this branch)
 
 ---
 

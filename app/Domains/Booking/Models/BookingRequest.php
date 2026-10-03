@@ -106,6 +106,10 @@ class BookingRequest extends Model
      * withTrashed: a soft-deleted location is "inactive", and a pending request
      * pointing at one must still render so the therapist can reject it
      * (spec 5.4.5, edge case 9).
+     *
+     * Nullable: the FK is ON DELETE SET NULL so a hard location delete releases the
+     * link rather than erasing the request. Every request is created with a
+     * location, so null here means "the location was hard deleted", not "never set".
      */
     public function therapistLocation(): BelongsTo
     {
