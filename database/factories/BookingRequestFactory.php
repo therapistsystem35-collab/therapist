@@ -182,6 +182,17 @@ class BookingRequestFactory extends Factory
         ]);
     }
 
+    /**
+     * Location hard deleted out from under the request: the FK released the link.
+     * Never a creation state — requests are always created with a location.
+     */
+    public function withoutLocation(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'therapist_location_id' => null,
+        ]);
+    }
+
     public function forPair(int $therapistUserId, int $therapistLocationId): static
     {
         return $this->state(fn (array $attributes): array => [

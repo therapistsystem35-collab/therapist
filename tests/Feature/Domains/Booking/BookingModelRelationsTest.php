@@ -134,6 +134,66 @@ it('still exposes a soft deleted location on the request', function (): void {
     expect($request->fresh()->therapistLocation)->not->toBeNull();
 });
 
+it('nulls therapist_location_id when the location is hard deleted, keeping the request', function (): void {
+    // Spec 16.5: SET NULL, not CASCADE. A hard location delete must never erase
+    // request history — strikes, stats and the audit trail all read these rows.
+    $location = TherapistLocation::factory()->create();
+    $request = BookingRequest::factory()->create([
+        'therapist_location_id' => $location->id,
+        'status' => 'accepted',
+    ]);
+
+    DB::table('therapist_locations')->where('id', $location->id)->delete();
+
+    $fresh = $request->fresh();
+
+    expect($fresh)->not->toBeNull('the request row must survive the location delete')
+        ->and($fresh->therapist_location_id)->toBeNull()
+        // Releasing the link is not a status transition.
+        ->and($fresh->status->value)->toBe('accepted')
+        // Identity and audit columns are untouched.
+        ->and($fresh->phone_hash)->toBe($request->phone_hash)
+        ->and($fresh->uuid)->toBe($request->uuid);
+});
+
+it('keeps the request when a soft deleted location is later hard deleted', function (): void {
+    // Deactivation is a soft delete; a hard delete may still follow.
+    $location = TherapistLocation::factory()->create();
+    $request = BookingRequest::factory()->create(['therapist_location_id' => $location->id]);
+
+    $location->delete();
+    expect($request->fresh()->therapist_location_id)->toBe((int) $location->id);
+
+    DB::table('therapist_locations')->where('id', $location->id)->delete();
+
+    expect($request->fresh())->not->toBeNull()
+        ->and($request->fresh()->therapist_location_id)->toBeNull();
+});
+
+it('still cascades the settings children when a location is hard deleted', function (): void {
+    // Only booking_requests is SET NULL. The configuration children carry no
+    // history worth keeping once their location is gone.
+    $location = TherapistLocation::factory()->create();
+
+    $locationSettings = BookingLocationSettings::factory()
+        ->forPair((int) \App\Domains\Users\Models\User::factory()->therapist()->create()->id, (int) $location->id)
+        ->create();
+    $workingHours = BookingWorkingHours::factory()
+        ->forPair((int) \App\Domains\Users\Models\User::factory()->therapist()->create()->id, (int) $location->id)
+        ->create();
+    $block = BookingBlock::factory()->forLocation((int) $location->id)->create();
+
+    DB::table('therapist_locations')->where('id', $location->id)->delete();
+
+    expect(BookingLocationSettings::query()->whereKey($locationSettings->id)->exists())->toBeFalse()
+        ->and(BookingWorkingHours::query()->whereKey($workingHours->id)->exists())->toBeFalse()
+        ->and(BookingBlock::query()->whereKey($block->id)->exists())->toBeFalse();
+});
+
+it('builds a request with no location through the factory state', function (): void {
+    expect(BookingRequest::factory()->withoutLocation()->create()->therapist_location_id)->toBeNull();
+});
+
 it('scopes requests that hold a slot to pending only', function (): void {
     BookingRequest::factory()->pending()->create();
     BookingRequest::factory()->rejected()->create();

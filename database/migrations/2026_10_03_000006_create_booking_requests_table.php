@@ -28,6 +28,10 @@ use Illuminate\Support\Facades\Schema;
  * requests that may never become a patient. Patient matching still goes through
  * `users.phone_normalized`.
  *
+ * `therapist_location_id` is nullable only so the FK can release on a hard
+ * location delete; every request is created with one. Deactivating a location is a
+ * soft delete, which leaves the column intact.
+ *
  * `date` + `start_time` are practice-local wall clocks, exactly like
  * `appointment_schedules.date` + `time`. `timezone_snapshot` is display-only and
  * is never rewritten by a practice zone change (spec rule 2.4, 6.3.4).
@@ -41,7 +45,10 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
 
             $table->foreignId('therapist_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('therapist_location_id')->constrained('therapist_locations')->cascadeOnDelete();
+            // SET NULL, not CASCADE: a hard location delete must never erase request
+            // history (strikes, stats and the audit trail all read these rows). Required
+            // at creation — enforced in CreateBookingRequestAction, not by the column.
+            $table->foreignId('therapist_location_id')->nullable()->constrained('therapist_locations')->nullOnDelete();
             $table->foreignId('patient_id')->nullable()->constrained('patients')->nullOnDelete();
 
             // Hint only: which existing user already owns this phone. Never an
