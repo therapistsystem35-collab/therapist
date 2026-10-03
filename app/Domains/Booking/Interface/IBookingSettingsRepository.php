@@ -18,6 +18,11 @@ interface IBookingSettingsRepository
     public function findForTherapist(int $therapistId): ?BookingSettings;
 
     /**
+     * The row whose live slug is exactly `$slug`. Retired slugs are in the slug history, not here.
+     */
+    public function findBySlug(string $slug): ?BookingSettings;
+
+    /**
      * Returns the therapist's row, creating it with the spec defaults on first
      * access. `$initialSlug` is only used when the row is created. Safe under a
      * concurrent first access: the unique `therapist_id` makes the loser re-read.
