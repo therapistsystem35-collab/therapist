@@ -92,6 +92,12 @@ return [
         'brief_request_limit' => max(1, (int) env('OPENAI_BRIEF_REQUEST_LIMIT', 40)),
     ],
 
+    'typesafe' => [
+        'key' => env('TYPESAFE_API_KEY'),
+        'model' => env('TYPESAFE_MODEL', 'jev-latest'),
+        'base_url' => env('TYPESAFE_BASE_URL', 'https://api.typesafe.ai/v1'),
+    ],
+
     'google' => [
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
     ],

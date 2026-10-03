@@ -37,6 +37,8 @@ it('renders admin dashboard for admins with live stat cards', function (): void 
     $response->assertSee('Total therapists', false);
     $response->assertSee('Total patients', false);
     $response->assertSee('Users online', false);
+    $response->assertSee('Connecting', false);
+    $response->assertDontSee('Last 5 minutes', false);
     $response->assertSee('Total storage used', false);
 });
 

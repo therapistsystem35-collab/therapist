@@ -29,6 +29,50 @@ it('does not mount case field modals until ensureCaseFieldModalsMounted', functi
         ->assertSet('caseFieldModalsMounted', true);
 });
 
+it('defers pain-map artwork until the modal is opened', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('painMapBodyMounted', false)
+        ->assertDontSee('id="pain-map-image"', false)
+        ->assertSee('pcd-pain-map-editor--deferred', false)
+        ->call('openPainMapModal')
+        ->assertSet('painMapBodyMounted', true)
+        ->assertSet('showPainMapModal', true)
+        ->assertSeeHtml('id="pain-map-image"');
+});
+
+it('defers case agent brief sheet until ensureCaseAgentBriefMounted', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('canUseCaseBrief', true)
+        ->assertSet('caseAgentBriefMounted', false)
+        ->assertDontSee('data-case-agent-brief', false)
+        ->call('ensureCaseAgentBriefMounted')
+        ->assertSet('caseAgentBriefMounted', true)
+        ->assertSee('data-case-agent-brief', false);
+});
+
 it('mounts session exercise and payment modal islands with the session panel', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);

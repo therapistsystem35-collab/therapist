@@ -27,7 +27,7 @@ function caseAgentBriefData(int $patientId, int $caseId, int $therapistUserId): 
     );
 }
 
-it('generates and stores a ready brief from two OpenAI requests', function (): void {
+it('generates and stores a ready brief from Jev routing plus OpenAI write', function (): void {
     caseAgentBriefHttpFakes();
 
     $therapist = makeTherapistProfile();
@@ -52,6 +52,7 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
     expect($brief)->not->toBeNull()
         ->and($brief->status)->toBe(CaseAgentBriefStatus::Ready)
         ->and($brief->attached_document_names)->toContain('get_doc_07_red_flags_and_precautions_general')
+        ->and($brief->attached_document_names)->toContain('get_doc_01_conditions_general')
         ->and($brief->attached_document_names)->not->toContain('get_doc_unknown_skip_me')
         ->and($brief->brief_sections['en'][0]['heading'])->toBe('Do now')
         ->and($brief->brief_sections['ar'][0]['heading'])->toBe('افعل الآن')
@@ -81,45 +82,53 @@ it('generates and stores a ready brief from two OpenAI requests', function (): v
         ->and($rows[1]->total_tokens)->toBe(499);
 
     $bodies = Http::recorded();
-    $first = $bodies[0][0]->data();
-    $second = $bodies[1][0]->data();
-    $secondInput = json_encode($second['input'] ?? []);
+    $typesafe = collect($bodies)->first(fn (array $pair): bool => str_ends_with($pair[0]->url(), '/systemone'));
+    $openai = collect($bodies)->first(fn (array $pair): bool => str_ends_with($pair[0]->url(), '/responses'));
+    $openaiData = $openai[0]->data();
+    $openaiInput = json_encode($openaiData['input'] ?? []);
 
-    expect($bodies)->toHaveCount(2)
-        ->and($first['store'] ?? false)->toBeTrue()
-        ->and($first['tools'][0]['name'] ?? null)->toStartWith('get_doc_')
-        ->and($first['tools'][0] ?? [])->not->toHaveKey('function')
-        ->and($first['input'][1]['content'] ?? '')->toContain('task: prepare_document_tools')
-        ->and($first['input'][1]['content'] ?? '')->not->toContain('request_n')
-        ->and($first['input'][1]['content'] ?? '')->not->toContain('"task":')
-        ->and($second['previous_response_id'] ?? null)->toBe('resp_request_1')
-        ->and($second['store'] ?? false)->toBeTrue()
-        ->and($second['input'][0]['type'] ?? null)->toBe('function_call_output')
-        ->and($second['input'][0]['call_id'] ?? null)->toBe('call_07')
-        ->and($second['input'][array_key_last($second['input'])]['content'] ?? '')->toContain('Write the clinic card now')
-        ->and($secondInput)->not->toContain('task: therapist_case_brief')
-        ->and($secondInput)->not->toContain('attached_documents')
-        ->and($bodies[1][0]->url())->toEndWith('/responses');
+    expect($typesafe)->not->toBeNull()
+        ->and($openai)->not->toBeNull()
+        ->and($typesafe[0]->data()['questions'] ?? [])->toHaveKey('serious_pathology')
+        ->and($openaiData['previous_response_id'] ?? null)->toBeNull()
+        ->and($openaiData['store'] ?? false)->toBeTrue()
+        ->and($openaiData['tools'] ?? null)->toBeNull()
+        ->and($openaiInput)->toContain('CASE PAYLOAD (TOON):')
+        ->and($openaiInput)->toContain('ATTACHED KNOWLEDGE DOCUMENTS:')
+        ->and($openaiInput)->toContain('Write the clinic card now')
+        ->and($openaiInput)->toContain('task: write_clinic_card')
+        ->and($openaiInput)->not->toContain('task: therapist_case_brief');
 });
 
-it('writes a live checklist step before each openai request', function (): void {
+it('writes a live checklist step before each remote request', function (): void {
     config()->set('services.openai.key', 'test-openai-key');
     config()->set('services.openai.base_url', 'https://api.openai.com/v1');
     config()->set('services.openai.model', 'gpt-5.4-mini');
+    config()->set('services.typesafe.key', 'test-typesafe-key');
+    config()->set('services.typesafe.base_url', 'https://api.typesafe.ai/v1');
+    config()->set('services.typesafe.model', 'jev-latest');
 
     $seen = [];
 
-    Http::fake(function () use (&$seen) {
+    Http::fake(function (\Illuminate\Http\Client\Request $request) use (&$seen) {
+        $url = $request->url();
+
+        if (str_ends_with($url, '/systemone')) {
+            $payload = $request->data();
+            $questions = is_array($payload['questions'] ?? null) ? $payload['questions'] : [];
+
+            if (array_key_exists('usable', $questions)) {
+                return Http::response(caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)));
+            }
+
+            $brief = CaseAgentBrief::query()->latest('id')->first();
+            $seen[] = (int) ($brief?->step_index ?? -1);
+
+            return Http::response(caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()));
+        }
+
         $brief = CaseAgentBrief::query()->latest('id')->first();
         $seen[] = (int) ($brief?->step_index ?? -1);
-
-        if (count($seen) === 1) {
-            return Http::response(caseAgentResponsesBody(
-                caseAgentBriefRequestOneOutput(),
-                [],
-                'resp_request_1',
-            ));
-        }
 
         return Http::response(caseAgentResponsesBody(
             [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
@@ -150,10 +159,18 @@ it('retries the clinic-card turn when request 2 returns empty text', function ()
     config()->set('services.openai.key', 'test-openai-key');
     config()->set('services.openai.base_url', 'https://api.openai.com/v1');
     config()->set('services.openai.model', 'gpt-5.4-mini');
+    config()->set('services.typesafe.key', 'test-typesafe-key');
+    config()->set('services.typesafe.base_url', 'https://api.typesafe.ai/v1');
+    config()->set('services.typesafe.model', 'jev-latest');
 
     Illuminate\Support\Facades\Http::fake([
+        'https://api.typesafe.ai/v1/systemone' => Illuminate\Support\Facades\Http::sequence()
+            ->push(caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()))
+            ->push(caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)))
+            ->whenEmpty(Illuminate\Support\Facades\Http::response(
+                caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)),
+            )),
         'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
-            ->push(caseAgentResponsesBody(caseAgentBriefRequestOneOutput(), [], 'resp_request_1'))
             ->push(caseAgentResponsesBody([], ['output_tokens' => 4], 'resp_request_2_empty'))
             ->push(caseAgentResponsesBody(
                 [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "root": "docs/[13] Agentic AI/[13.1] Documents Structure/physio-knowledge",
-  "note": "Request 1 must emit function.name values from this map only. Request 2 loads path and attaches file contents.",
+  "note": "Request 1 (TypeSafe/Jev) selects function names from this map only. Request 2 loads path and attaches file contents in one OpenAI write turn.",
   "tools": [
     {
       "name": "get_doc_01_conditions_general",

@@ -82,6 +82,9 @@
                 alpineShow: 'editSessionModalOpen',
                 wireResetMethod: 'resetEditSessionForm',
                 isSubmitting: (c) => c.editSessionSubmitting,
+                onAfterRestore() {
+                    window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                },
             }));
 
             const prefs = window.theralinkPhysioUiPrefs;
@@ -192,9 +195,12 @@
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
             $wire.editSession().then(() => {
                 this.editSessionModalOpen = true;
-                if (hasDraft) {
-                    this.$nextTick(() => this.editSessionDraftRestore($wire));
-                }
+                this.$nextTick(() => {
+                    if (hasDraft) {
+                        this.editSessionDraftRestore($wire);
+                    }
+                    window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                });
             });
         },
     });

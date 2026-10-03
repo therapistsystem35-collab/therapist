@@ -66,6 +66,9 @@ class Patients extends Page
 
     private const int PER_PAGE = 25;
 
+    /** B1: mount AdminPatientModal only after first add / unlink / hard-delete open. */
+    public bool $adminPatientModalMounted = false;
+
     /** @var list<array{encrypted_id: string, name: string, type: ?string}> */
     public array $therapistSuggestions = [];
 
@@ -89,6 +92,11 @@ class Patients extends Page
     public function handleAdminPatientDirectoryChanged(): void
     {
         $this->resetPage();
+    }
+
+    public function ensureAdminPatientModalMounted(): void
+    {
+        $this->adminPatientModalMounted = true;
     }
 
     public function applyFilters(

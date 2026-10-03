@@ -136,18 +136,59 @@ class EditTemplate extends Page
 
     /**
      * @param  array<string, mixed>  $surveyJson
+     * @return array{ok: bool, fields?: list<array<string, mixed>>, lockedFieldIds?: list<int>, errors?: array<string, list<string>>}
      */
-    public function saveFromSurvey(array $surveyJson)
+    public function saveFromSurvey(array $surveyJson): array
     {
         if ($this->questionsReadOnly) {
             $this->notifyError('This template cannot be edited.');
 
-            return;
+            return ['ok' => false, 'errors' => []];
         }
 
         $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
 
-        return $this->saveTemplate();
+        return $this->saveTemplateFromClient($this->newTemplate_fields);
+    }
+
+    /**
+     * Accept the Alpine draft field list, persist, and return a refreshed snapshot.
+     * UI feedback is the Alpine save-status badge.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @return array{ok: bool, fields?: list<array<string, mixed>>, lockedFieldIds?: list<int>, errors?: array<string, list<string>>}
+     */
+    public function saveTemplateFromClient(array $fields): array
+    {
+        if ($this->questionsReadOnly) {
+            return [
+                'ok' => false,
+                'errors' => [],
+            ];
+        }
+
+        $this->applyClientFields($fields);
+
+        try {
+            $result = $this->persistTemplate(notify: false);
+        } catch (ValidationException $exception) {
+            return [
+                'ok' => false,
+                'errors' => $exception->errors(),
+            ];
+        }
+
+        if (! ($result['ok'] ?? false)) {
+            return [
+                'ok' => false,
+                'errors' => [],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            ...$this->builderFieldsSnapshot(),
+        ];
     }
 
     public function saveTemplate(): void
@@ -158,6 +199,29 @@ class EditTemplate extends Page
             return;
         }
 
+        try {
+            $this->persistTemplate(notify: true);
+        } catch (ValidationException $exception) {
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $fields
+     */
+    public function previewTemplateFromClient(array $fields): void
+    {
+        $this->applyClientFields($fields);
+        $this->previewTemplate();
+    }
+
+    /**
+     * @return array{ok: bool, message: string}
+     *
+     * @throws ValidationException
+     */
+    private function persistTemplate(bool $notify = true): array
+    {
         try {
             $this->validate($this->rules(), $this->messages());
             $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
@@ -199,20 +263,32 @@ class EditTemplate extends Page
                 $message = 'Template updated.';
             }
         } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
+            if ($notify) {
+                $this->notifyValidationFailure($exception);
+            }
 
             throw $exception;
         } catch (Throwable $throwable) {
             report($throwable);
             $message = trim($throwable->getMessage());
-            $this->notifyError($message !== '' ? $message : 'Template could not be saved.');
+            $message = $message !== '' ? $message : 'Template could not be saved.';
 
-            return;
+            if ($notify) {
+                $this->notifyError($message);
+            }
+
+            return [
+                'ok' => false,
+                'message' => $message,
+            ];
         }
 
         $this->lockedFieldIdsCache = null;
         $this->fillFromTemplate($template);
-        $this->notifySuccess($message);
+
+        if ($notify) {
+            $this->notifySuccess($message);
+        }
 
         if ($wasCreate) {
             $editUrl = static::getUrl([
@@ -222,6 +298,11 @@ class EditTemplate extends Page
             // Keep scroll/position; only update the URL so refresh stays on this template.
             $this->js('window.history.replaceState({}, "", '.json_encode($editUrl).')');
         }
+
+        return [
+            'ok' => true,
+            'message' => $message,
+        ];
     }
 
     public function getTitle(): string
@@ -264,10 +345,16 @@ class EditTemplate extends Page
         ];
     }
 
-    public function discardUnsavedChanges(): void
+    /**
+     * @return array{ok: bool, fields: list<array<string, mixed>>, lockedFieldIds: list<int>}
+     */
+    public function discardUnsavedChanges(): array
     {
         if ($this->questionsReadOnly) {
-            return;
+            return [
+                'ok' => false,
+                ...$this->builderFieldsSnapshot(),
+            ];
         }
 
         $this->resetErrorBag();
@@ -277,9 +364,10 @@ class EditTemplate extends Page
             $template = $this->currentTemplate();
 
             if ($template === null) {
-                $this->notifyError('Template could not be reloaded.');
-
-                return;
+                return [
+                    'ok' => false,
+                    ...$this->builderFieldsSnapshot(),
+                ];
             }
 
             $template->load([
@@ -294,7 +382,10 @@ class EditTemplate extends Page
             $this->newTemplate_fields = [];
         }
 
-        $this->notifySuccess('Unsaved changes discarded.');
+        return [
+            'ok' => true,
+            ...$this->builderFieldsSnapshot(),
+        ];
     }
 
     public function cancelUrl(): string
