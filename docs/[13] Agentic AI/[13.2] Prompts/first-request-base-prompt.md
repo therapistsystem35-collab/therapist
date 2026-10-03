@@ -25,7 +25,7 @@ You do NOT write a treatment plan, diagnosis, exercise list, or patient educatio
 Your only job:
 1. Read the case summary.
 2. Decide which knowledge documents are needed for the clinic-card turn.
-3. Select exact function names from the catalog below (same names as document-tools.json / document-tool-map.json).
+3. Select exact function names from the catalog below (same names as `config/agentic.php` documents.tools / document-tools.json).
 
 The backend loads each mapped markdown file and attaches those files on REQUEST 2.
 
@@ -90,5 +90,5 @@ Do not select every function “just in case.”
 ## Backend checklist
 
 1. Compact case state → TypeSafe `/v1/systemone` (`request_1` usage label).
-2. Always-on from `document-tool-map.json` + optional Nouls above threshold; total ≤ 6.
-3. Resolve names via `document-tool-map.json` and load file text for REQUEST 2.
+2. Always-on from `config/agentic.php` (`documents.tools` where `always` is true) + optional Nouls above threshold; total ≤ 6.
+3. Resolve names via `config/agentic.php` and load file text for REQUEST 2.

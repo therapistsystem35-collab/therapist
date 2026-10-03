@@ -133,7 +133,7 @@ test('patient opens and closes session exercises modal', function (): void {
 test('patient profile renders identity fields and contact information', function (): void {
     ['patientUser' => $patientUser] = patientPaymentBadgeFixture();
 
-    $page = \Tests\Browser\Support\AuthBrowser::loginToDashboard($patientUser);
+    $page = \Tests\Browser\Support\AuthBrowser::openDashboard($patientUser);
     $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Profile::getUrl(panel: 'patient')))
         ->assertSee('Profile')
         ->assertSee('Identity & Contact')
@@ -156,7 +156,7 @@ test('patient notifications page renders and displays unread notification', func
         'severity' => 'info',
     ]);
 
-    $page = \Tests\Browser\Support\AuthBrowser::loginToDashboard($patientUser);
+    $page = \Tests\Browser\Support\AuthBrowser::openDashboard($patientUser);
     $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Notifications::getUrl(panel: 'patient')))
         ->assertSee('E2e Patient Notice');
 })->group('e2e', 'e2e-phase-3');

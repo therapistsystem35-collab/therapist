@@ -2,7 +2,7 @@
     $cspNonce = \Illuminate\Support\Facades\Vite::cspNonce() ?? \Illuminate\Support\Facades\Vite::useCspNonce();
 @endphp
 
-<script nonce="{{ $cspNonce }}">
+<script nonce="{{ $cspNonce }}" data-navigate-once>
 (() => {
     const registerFormDraftsStore = () => {
         if (window.__theralinkFormDraftsStoreReady) {
@@ -40,9 +40,8 @@
     };
 
     /**
-     * Livewire persist keeps the LaralCN sidebar DOM across SPA navigations.
-     * Sync data-active (and patient-flow) from the URL so nested pages stay
-     * correct without remorphing the sidebar.
+     * Livewire persist keeps LaralCN sidebar + mobile bottom bar across SPA
+     * navigations. Sync desktop data-active and mobile aria-current from the URL.
      */
     const registerPhysioSidebarActiveSync = () => {
         if (window.__theralinkPhysioSidebarActiveSyncReady) {
@@ -60,13 +59,20 @@
             return path || '/';
         };
 
-        const sync = () => {
-            const shell = document.querySelector('[data-physio-laralcn-shell]');
-            if (! shell) {
-                return;
+        const pickBest = (items, path) => {
+            let best = null;
+            for (const item of items) {
+                if (path === item.path || path.startsWith(`${item.path}/`)) {
+                    if (! best || item.path.length > best.path.length) {
+                        best = item;
+                    }
+                }
             }
 
-            const path = normalizePath(window.location.pathname);
+            return best;
+        };
+
+        const syncDesktopSidebar = (shell, path) => {
             const buttons = Array.from(
                 shell.querySelectorAll('[data-sidebar="menu-button"][href]'),
             );
@@ -80,14 +86,7 @@
                 }
             }).filter(Boolean);
 
-            let best = null;
-            for (const item of items) {
-                if (path === item.path || path.startsWith(`${item.path}/`)) {
-                    if (! best || item.path.length > best.path.length) {
-                        best = item;
-                    }
-                }
-            }
+            const best = pickBest(items, path);
 
             for (const item of items) {
                 item.btn.setAttribute(
@@ -106,6 +105,73 @@
                     inset.removeAttribute('data-physio-patient-flow');
                 }
             }
+        };
+
+        const syncMobileBottomBar = (shell, path) => {
+            const nav = shell.querySelector('.physio-mobile-nav');
+            if (! nav) {
+                return;
+            }
+
+            const links = Array.from(nav.querySelectorAll('a.physio-mobile-nav__item[href]'));
+            const items = links.map((link) => {
+                try {
+                    const url = new URL(link.getAttribute('href') || '', window.location.origin);
+
+                    return { link, path: normalizePath(url.pathname) };
+                } catch (err) {
+                    return null;
+                }
+            }).filter(Boolean);
+
+            const best = pickBest(items, path);
+
+            for (const item of items) {
+                const active = Boolean(best && best.path === item.path);
+                if (active) {
+                    item.link.setAttribute('aria-current', 'page');
+                    item.link.classList.add('is-active');
+                } else {
+                    item.link.removeAttribute('aria-current');
+                    item.link.classList.remove('is-active');
+                }
+            }
+
+            const moreLinks = Array.from(
+                shell.querySelectorAll('.physio-mobile-more__link[href]'),
+            );
+            let moreActive = false;
+            for (const link of moreLinks) {
+                try {
+                    const url = new URL(link.getAttribute('href') || '', window.location.origin);
+                    const linkPath = normalizePath(url.pathname);
+                    const active = path === linkPath || path.startsWith(`${linkPath}/`);
+                    if (active) {
+                        link.setAttribute('aria-current', 'page');
+                        moreActive = true;
+                    } else {
+                        link.removeAttribute('aria-current');
+                    }
+                } catch (err) {
+                    link.removeAttribute('aria-current');
+                }
+            }
+
+            const moreBtn = nav.querySelector('button.physio-mobile-nav__item');
+            if (moreBtn) {
+                moreBtn.classList.toggle('is-active', moreActive);
+            }
+        };
+
+        const sync = () => {
+            const shell = document.querySelector('[data-physio-laralcn-shell]');
+            if (! shell) {
+                return;
+            }
+
+            const path = normalizePath(window.location.pathname);
+            syncDesktopSidebar(shell, path);
+            syncMobileBottomBar(shell, path);
         };
 
         document.addEventListener('livewire:navigating', () => {

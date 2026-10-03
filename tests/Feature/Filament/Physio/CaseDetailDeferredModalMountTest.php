@@ -44,11 +44,16 @@ it('defers pain-map artwork until the modal is opened', function (): void {
         ->test(PatientCaseDetail::class)
         ->assertSet('painMapBodyMounted', false)
         ->assertDontSee('id="pain-map-image"', false)
+        ->assertDontSee('Images/pain_image.png', false)
         ->assertSee('pcd-pain-map-editor--deferred', false)
         ->call('openPainMapModal')
         ->assertSet('painMapBodyMounted', true)
         ->assertSet('showPainMapModal', true)
-        ->assertSeeHtml('id="pain-map-image"');
+        ->assertSeeHtml('id="pain-map-image"')
+        ->assertSeeHtml('Images/pain_image.png')
+        ->assertSeeHtml('Images/pain_image.avif')
+        ->assertSeeHtml('Images/pain_image.webp')
+        ->assertSeeHtml('loading="lazy"');
 });
 
 it('defers case agent brief sheet until ensureCaseAgentBriefMounted', function (): void {
@@ -73,7 +78,7 @@ it('defers case agent brief sheet until ensureCaseAgentBriefMounted', function (
         ->assertSee('data-case-agent-brief', false);
 });
 
-it('mounts session exercise and payment modal islands with the session panel', function (): void {
+it('defers session exercise and payment modal islands until first open', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
     $patient = makePatient((int) $user->id);
@@ -90,7 +95,15 @@ it('mounts session exercise and payment modal islands with the session panel', f
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,
     ])
+        ->assertSet('sessionExerciseLogModalMounted', false)
+        ->assertSet('sessionPaymentModalMounted', false)
+        ->assertDontSee('data-session-exercise-log-modal="'.(int) $session->id.'"', false)
+        ->assertDontSee('data-tl-session-payment="'.(int) $session->id.'"', false)
+        ->call('ensureSessionExerciseLogModalMounted')
+        ->assertSet('sessionExerciseLogModalMounted', true)
         ->assertSee('data-session-exercise-log-modal="'.(int) $session->id.'"', false)
+        ->call('ensureSessionPaymentModalMounted')
+        ->assertSet('sessionPaymentModalMounted', true)
         ->assertSee('data-tl-session-payment="'.(int) $session->id.'"', false);
 });
 

@@ -16,6 +16,7 @@ use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesTemplateFillModal;
+use App\Filament\Physio\Patients\Concerns\MountsAuthorizedSessionContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
@@ -31,6 +32,7 @@ final class SessionAssignedTemplates extends Component
     use GuardsClosedPhysioCase;
     use ManagesAssignedTemplates;
     use ManagesTemplateFillModal;
+    use MountsAuthorizedSessionContext;
     use NotifiesWithFilament;
 
     #[Locked]
@@ -44,38 +46,7 @@ final class SessionAssignedTemplates extends Component
 
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = app(PatientService::class)
-            ->findForTherapist($patientId, $this->therapistUserId());
-
-        if (! $patient) {
-            abort(404);
-        }
-
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
-
-        $case = app(InjuryService::class)
-            ->findForPatient($caseId, $patient->user_id);
-
-        if (! $case) {
-            abort(404);
-        }
-
-        $this->authorizeSessionBelongsToCase($sessionId, $caseId);
-
-        $session = app(SessionService::class)
-            ->findById($sessionId);
-
-        if (! $session || $session->injury_id !== $case->id) {
-            abort(404);
-        }
-
-        $this->patientId = (int) $patient->id;
-        $this->caseId = (int) $case->id;
-        $this->sessionId = (int) $session->id;
+        $this->mountAuthorizedSessionContext($patientId, $caseId, $sessionId);
 
         $this->initializeAssignedTemplateSupport();
     }

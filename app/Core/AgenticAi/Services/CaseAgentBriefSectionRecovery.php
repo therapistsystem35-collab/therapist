@@ -4,23 +4,11 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
+use App\Core\AgenticAi\Support\ClinicCardSchema;
+
 final class CaseAgentBriefSectionRecovery
 {
-    private const HEADINGS = [
-        'en_do_now' => 'Do now',
-        'en_picture' => 'Picture',
-        'en_plan' => 'Plan',
-        'en_gaps' => 'Gaps',
-        'en_call' => 'Call',
-        'ar_do_now' => 'افعل الآن',
-        'ar_picture' => 'الصورة',
-        'ar_plan' => 'الخطة',
-        'ar_gaps' => 'النواقص',
-        'ar_call' => 'القرار',
-    ];
-
     public function __construct(
-        private readonly TypeSafeSystemOneClient $typeSafeClient,
         private readonly CaseAgentBriefParser $parser,
     ) {}
 
@@ -55,31 +43,13 @@ final class CaseAgentBriefSectionRecovery
             return $this->parser->localizedSections($markdown);
         }
 
-        $tagged = [];
-        $questions = [];
-
-        foreach ($blocks as $index => $block) {
-            $id = 'B'.str_pad((string) $index, 3, '0', STR_PAD_LEFT);
-            $tagged[] = $id.'| '.$block;
-            $questions['slot_'.$id] = CaseAgentBriefTypeSafeQuestions::sectionSlotChoice($id);
-        }
-
-        $response = $this->typeSafeClient->decide(
-            implode("\n\n", $tagged),
-            $questions,
-            'section_recovery',
-            null,
-        );
-
-        $answers = is_array($response['answers'] ?? null) ? $response['answers'] : [];
         $buckets = [];
+        $slotHeadings = ClinicCardSchema::slotHeadings();
 
-        foreach ($blocks as $index => $block) {
-            $id = 'B'.str_pad((string) $index, 3, '0', STR_PAD_LEFT);
-            $answer = $answers['slot_'.$id] ?? null;
-            $slot = is_array($answer) ? (string) ($answer['choice'] ?? 'noise') : 'noise';
+        foreach ($blocks as $block) {
+            $slot = $this->classifyBlock($block);
 
-            if ($slot === 'noise' || ! isset(self::HEADINGS[$slot])) {
+            if ($slot === null || ! isset($slotHeadings[$slot])) {
                 continue;
             }
 
@@ -89,7 +59,7 @@ final class CaseAgentBriefSectionRecovery
         $en = [];
         $ar = [];
 
-        foreach (self::HEADINGS as $slot => $heading) {
+        foreach ($slotHeadings as $slot => $heading) {
             $body = trim($buckets[$slot] ?? '');
 
             if ($body === '') {
@@ -110,6 +80,72 @@ final class CaseAgentBriefSectionRecovery
         }
 
         return ['en' => $en, 'ar' => $ar];
+    }
+
+    private function classifyBlock(string $block): ?string
+    {
+        $firstLine = $this->firstContentLine($block);
+
+        if ($firstLine === '') {
+            return null;
+        }
+
+        if (ClinicCardSchema::isNoiseHeading($firstLine)) {
+            return null;
+        }
+
+        $normalized = mb_strtolower($firstLine);
+
+        foreach (ClinicCardSchema::recoveryPrefixes() as $prefix => $slot) {
+            $prefixNorm = mb_strtolower($prefix);
+
+            if (str_starts_with($normalized, $prefixNorm)) {
+                return $slot;
+            }
+        }
+
+        return $this->classifyByKeywords($block);
+    }
+
+    private function classifyByKeywords(string $block): ?string
+    {
+        $haystack = mb_strtolower($block);
+        $bestSlot = null;
+        $bestScore = 0;
+
+        foreach (ClinicCardSchema::recoveryKeywords() as $slot => $words) {
+            $score = 0;
+
+            foreach ($words as $word) {
+                if (str_contains($haystack, mb_strtolower($word))) {
+                    $score++;
+                }
+            }
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $bestSlot = $slot;
+            }
+        }
+
+        return $bestScore > 0 ? $bestSlot : null;
+    }
+
+    private function firstContentLine(string $block): string
+    {
+        $lines = preg_split('/\R/u', trim($block)) ?: [];
+
+        foreach ($lines as $line) {
+            $trimmed = trim((string) $line);
+
+            if ($trimmed === '') {
+                continue;
+            }
+
+            return trim((string) preg_replace('/^#{1,3}\s+/u', '', $trimmed));
+        }
+
+        return '';
     }
 
     /**

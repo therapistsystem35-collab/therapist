@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
+use App\Core\AgenticAi\Support\ClinicCardSchema;
+
 final class CaseAgentBriefQualityGate
 {
-    public function __construct(
-        private readonly TypeSafeSystemOneClient $typeSafeClient,
-    ) {}
-
     /**
      * @param  array{en: list<array{heading: string, body: string}>, ar: list<array{heading: string, body: string}>}  $sections
      */
@@ -19,30 +17,43 @@ final class CaseAgentBriefQualityGate
             return false;
         }
 
-        $state = [
-            'markdown_preview' => mb_substr($markdown, 0, 4000),
-            'en_headings' => array_values(array_map(
-                static fn (array $card): string => (string) ($card['heading'] ?? ''),
-                $sections['en'],
-            )),
-            'ar_headings' => array_values(array_map(
-                static fn (array $card): string => (string) ($card['heading'] ?? ''),
-                $sections['ar'],
-            )),
-            'en_count' => count($sections['en']),
-            'ar_count' => count($sections['ar']),
-        ];
+        if ($sections['en'] === [] || $sections['ar'] === []) {
+            return false;
+        }
 
-        $response = $this->typeSafeClient->decide(
-            $state,
-            ['usable' => CaseAgentBriefTypeSafeQuestions::qualityGateNoul()],
-            'quality_gate',
-            null,
-        );
+        return $this->localePasses($sections['en'], ClinicCardSchema::EN)
+            && $this->localePasses($sections['ar'], ClinicCardSchema::AR);
+    }
 
-        $answer = $response['answers']['usable'] ?? null;
-        $noul = is_array($answer) ? (float) ($answer['noul'] ?? 0.0) : 0.0;
+    /**
+     * @param  list<array{heading: string, body: string}>  $cards
+     * @param  list<string>  $required
+     */
+    private function localePasses(array $cards, array $required): bool
+    {
+        $byHeading = [];
 
-        return $noul >= CaseAgentBriefTypeSafeQuestions::QUALITY_GATE_THRESHOLD;
+        foreach ($cards as $card) {
+            $heading = trim((string) ($card['heading'] ?? ''));
+            $body = trim((string) ($card['body'] ?? ''));
+
+            if ($heading === '') {
+                return false;
+            }
+
+            if (ClinicCardSchema::isForbiddenHeading($heading)) {
+                return false;
+            }
+
+            $byHeading[$heading] = $body;
+        }
+
+        foreach ($required as $heading) {
+            if (! isset($byHeading[$heading]) || $byHeading[$heading] === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

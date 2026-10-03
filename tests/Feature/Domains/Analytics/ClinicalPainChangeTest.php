@@ -304,8 +304,10 @@ it('locks the pain card on a plan that does not grant it', function (): void {
 
     $this->actingAs($this->therapist);
 
-    Livewire::test(Analysis::class)
-        ->assertSet('clinicalPainChange', null)
+    $page = Livewire::test(Analysis::class)
         ->assertSee('Pain relief vs lasting change')
-        ->assertDontSee('Within a session');
+        ->assertDontSee('Within a session')
+        ->instance();
+
+    expect($page->resolvedClinicalPainChange())->toBeNull();
 });

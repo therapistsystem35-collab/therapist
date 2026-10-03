@@ -56,8 +56,7 @@ final class GenerateCaseAgentBriefAction
             );
             $this->briefRepository->markReady(
                 $brief,
-                $result->attachedDocumentNames,
-                $result->toolCalls,
+                $result->selectedDocumentNames,
                 $result->markdown,
                 $result->sections,
                 $result->context,
@@ -66,7 +65,7 @@ final class GenerateCaseAgentBriefAction
                 'brief' => (int) $brief->id,
                 'case' => $data->caseId,
                 'section_count' => count($result->sections['en'] ?? []) + count($result->sections['ar'] ?? []),
-                'document_count' => count($result->attachedDocumentNames),
+                'document_count' => count($result->selectedDocumentNames),
             ]);
         } catch (Throwable $exception) {
             $message = $exception instanceof CaseAgentBriefCannotGenerateException

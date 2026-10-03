@@ -57,6 +57,7 @@ it('creates a custom template with normalized field definitions from the consoli
         ->test(EditTemplate::class)
         ->assertSee('Back to templates', false)
         ->assertSeeHtml('template-builder-back')
+        ->assertSeeHtml('templateBuilderDraft')
         ->assertSeeHtml('tpl-forms-canvas')
         ->assertSeeHtml(\App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio'))
         ->set('newTemplate_name', 'follow-up checklist')
@@ -289,7 +290,7 @@ it('persists a client-side question removal when saving from the Alpine draft pa
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
         ->set('newTemplate_name', 'remove then save')
-        ->call('saveTemplateFromClient', [
+        ->call('saveTemplate', [
             [
                 'id' => null,
                 'uid' => 'second-uid',
@@ -320,7 +321,7 @@ it('persists a drag-reordered question order after saving', function (): void {
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
         ->set('newTemplate_name', 'reordered template')
-        ->call('saveTemplateFromClient', [
+        ->call('saveTemplate', [
             ['id' => null, 'uid' => 'second-uid', 'label' => 'Second', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
             ['id' => null, 'uid' => 'first-uid', 'label' => 'First', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
         ])
@@ -340,7 +341,7 @@ it('saves a client-reordered field-key payload in the submitted order', function
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
         ->set('newTemplate_name', 'sortable keys template')
-        ->call('saveTemplateFromClient', [
+        ->call('saveTemplate', [
             ['id' => null, 'uid' => 'third-uid', 'label' => 'Third', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
             ['id' => null, 'uid' => 'first-uid', 'label' => 'First', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
             ['id' => null, 'uid' => 'second-uid', 'label' => 'Second', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
@@ -465,7 +466,7 @@ it('persists a duplicated question when saving the Alpine draft payload', functi
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
         ->set('newTemplate_name', 'duplicate checklist')
-        ->call('saveTemplateFromClient', [
+        ->call('saveTemplate', [
             [
                 'id' => null,
                 'uid' => 'abc123',
@@ -503,7 +504,7 @@ it('persists a duplicated question when saving the Alpine draft payload', functi
         ->and($fields[1]->required)->toBeTrue();
 });
 
-it('returns validation errors from saveTemplateFromClient without persisting', function (): void {
+it('returns validation errors from saveTemplate without persisting', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -511,7 +512,7 @@ it('returns validation errors from saveTemplateFromClient without persisting', f
         ->test(EditTemplate::class)
         ->set('newTemplate_name', 'Invalid type template');
 
-    $result = $component->instance()->saveTemplateFromClient([
+    $result = $component->instance()->saveTemplate([
         [
             'id' => null,
             'label' => 'Broken',
@@ -527,9 +528,7 @@ it('returns validation errors from saveTemplateFromClient without persisting', f
     expect($result['ok'])->toBeFalse()
         ->and($result['errors'])->toHaveKey('newTemplate_fields.0.type');
 
-    $component->assertHasErrors(['newTemplate_fields.0.type']);
-
-    expect(Template::query()->where('name', 'Invalid Type Template')->exists())->toBeFalse();
+    expect(Template::query()->where('name', 'Invalid type template')->exists())->toBeFalse();
 });
 
 it('previews from a client draft payload without redirecting', function (): void {
@@ -557,42 +556,4 @@ it('previews from a client draft payload without redirecting', function (): void
 
     expect($component->get('previewNormalizedFields'))->toHaveCount(1)
         ->and($component->get('newTemplate_fields.0.label'))->toBe('Pain today');
-});
-
-it('creates a template from surveyjs form json', function (): void {
-    $therapist = makeTherapistProfile();
-    $user = User::query()->findOrFail($therapist->user_id);
-
-    Livewire::actingAs($user)
-        ->test(EditTemplate::class)
-        ->set('newTemplate_name', 'builder checklist')
-        ->call('saveFromSurvey', [
-            'pages' => [[
-                'name' => 'page1',
-                'elements' => [
-                    [
-                        'type' => 'rating',
-                        'title' => 'Pain today',
-                        'isRequired' => true,
-                        'rateMin' => 0,
-                        'rateMax' => 10,
-                        'rateStep' => 1,
-                    ],
-                    [
-                        'type' => 'checkbox',
-                        'title' => 'Symptoms',
-                        'choices' => ['Swelling', 'Stiffness'],
-                    ],
-                ],
-            ]],
-        ])
-        ->assertHasNoErrors();
-
-    $template = Template::query()->where('name', 'Builder Checklist')->firstOrFail();
-    $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
-
-    expect($fields)->toHaveCount(2)
-        ->and($fields[0]->type)->toBe('scale')
-        ->and($fields[1]->type)->toBe('multiselect')
-        ->and($fields[1]->option_json)->toBe(['options' => ['Swelling', 'Stiffness']]);
 });

@@ -1,6 +1,6 @@
 /**
- * Physio-only extract of shared .pcd-btn and clinical chrome.
- * Admin still uses full patientCaseDetail.css — do not remove rules from that file.
+ * Shared .pcd-btn / clinical chrome extract (Physio + Admin via style registries).
+ * Full case layout stays in patientCaseDetail.css (Physio case-flow only).
  */
 /* —— Buttons —— */
 .pcd-btn {

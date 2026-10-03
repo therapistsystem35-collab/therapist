@@ -23,9 +23,6 @@ final class PhysioAppointmentsBrowser
 
     public static function loginAndOpen(User $therapist): mixed
     {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::appointmentsPath());
-
-        return $page;
+        return AuthBrowser::openAs($therapist, self::appointmentsPath());
     }
 }

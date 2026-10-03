@@ -6,9 +6,11 @@ namespace Tests\Browser;
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 use Throwable;
@@ -18,11 +20,14 @@ use Throwable;
  *
  * Pest Browser serves HTTP in-process (often a second PDO). Feature-style
  * per-test transactions leave idle-in-transaction locks that deadlock the next
- * migrate:fresh, so Browser tests migrate:fresh per test with committed data.
+ * migrate:fresh, so Browser tests keep committed data visible to Playwright.
+ *
+ * Performance: migrate:fresh once per process, then truncate tables between
+ * tests (same isolation, far cheaper than 161 migrations × ~90 tests).
  *
  * Local Docker often has concurrent Feature pest on therapist_testing. We
- * terminate other backends in a short loop, set a lock_timeout, and retry
- * migrate:fresh so we fail/retry instead of hanging forever on DROP.
+ * terminate other backends before migrate:fresh, set a lock_timeout, and retry
+ * so we fail/retry instead of hanging forever on DROP.
  *
  * Important: do NOT also `->use(RefreshDatabase::class)` in Pest.php for Browser.
  * A trait on the generated Pest child class would override these methods and
@@ -30,10 +35,13 @@ use Throwable;
  */
 abstract class PestBrowserTestCase extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTruncation;
+    use RefreshDatabase {
+        refreshDatabase as private unusedRefreshDatabaseWithTransactions;
+    }
 
     /**
-     * Define hooks to migrate the database before and after each test.
+     * Define hooks to migrate / truncate the database before each test.
      *
      * @return void
      */
@@ -43,15 +51,8 @@ abstract class PestBrowserTestCase extends TestCase
 
         while (true) {
             try {
-                $this->clearOtherTestingDatabaseBackends();
                 $this->beforeRefreshingDatabase();
-
-                if ($this->usingInMemoryDatabases()) {
-                    $this->restoreInMemoryDatabase();
-                }
-
-                $this->refreshTestDatabase();
-
+                $this->refreshBrowserDatabase();
                 $this->afterRefreshingDatabase();
 
                 return;
@@ -62,6 +63,8 @@ abstract class PestBrowserTestCase extends TestCase
                     throw $exception;
                 }
 
+                // Schema may be half-applied — force a fresh migrate on retry.
+                RefreshDatabaseState::$migrated = false;
                 $this->recoverTestingDatabaseConnection();
                 usleep(300_000 * $attempts);
             }
@@ -69,27 +72,50 @@ abstract class PestBrowserTestCase extends TestCase
     }
 
     /**
+     * Migrate once per process, then truncate for subsequent tests.
+     *
      * @return void
      */
-    protected function refreshTestDatabase()
+    protected function refreshBrowserDatabase(): void
     {
-        RefreshDatabaseState::$migrated = false;
+        if (! RefreshDatabaseState::$migrated) {
+            $this->clearOtherTestingDatabaseBackends();
+            $this->migrateDatabases();
 
-        $this->migrateDatabases();
+            $this->app[Kernel::class]->setArtisan(null);
 
-        $this->app[Kernel::class]->setArtisan(null);
+            RefreshDatabaseState::$migrated = true;
 
-        RefreshDatabaseState::$migrated = true;
+            $this->reconnectTestingDatabase();
 
-        DB::purge((string) config('database.default'));
-        DB::reconnect((string) config('database.default'));
+            if (! Schema::connection((string) config('database.default'))->hasTable('users')) {
+                throw new \RuntimeException('Database reconnect after migrate:fresh failed to find users table.');
+            }
 
-        // Verify users table exists on the active connection after reconnect.
-        if (! Schema::connection((string) config('database.default'))->hasTable('users')) {
-            throw new \RuntimeException('Database reconnect after migrate:fresh failed to find users table.');
+            $this->clearBrowserSessionFiles();
+
+            return;
         }
 
-        // Do not beginDatabaseTransaction(): Playwright HTTP must see committed rows.
+        $this->truncateTablesForAllConnections();
+        $this->reconnectTestingDatabase();
+        $this->clearBrowserSessionFiles();
+    }
+
+    /**
+     * File-session leftovers can outlive truncated users and confuse the next test.
+     */
+    private function clearBrowserSessionFiles(): void
+    {
+        $path = storage_path('framework/sessions');
+
+        if (! is_dir($path)) {
+            return;
+        }
+
+        foreach (File::files($path) as $file) {
+            File::delete($file->getPathname());
+        }
     }
 
     /**
@@ -111,8 +137,7 @@ abstract class PestBrowserTestCase extends TestCase
 
                 $this->artisan('migrate:fresh', $this->migrateFreshUsing());
 
-                DB::purge((string) config('database.default'));
-                DB::reconnect((string) config('database.default'));
+                $this->reconnectTestingDatabase();
 
                 if (! Schema::connection((string) config('database.default'))->hasTable('users')) {
                     throw new QueryException(
@@ -135,6 +160,14 @@ abstract class PestBrowserTestCase extends TestCase
                 usleep(300_000 * $attempts);
             }
         }
+    }
+
+    private function reconnectTestingDatabase(): void
+    {
+        $connection = (string) config('database.default');
+
+        DB::purge($connection);
+        DB::reconnect($connection);
     }
 
     private function isRetryableBrowserDatabaseException(Throwable $exception): bool
@@ -178,7 +211,9 @@ abstract class PestBrowserTestCase extends TestCase
         $connection = (string) config('database.default');
         $database = (string) config("database.connections.{$connection}.database");
 
-        if (! in_array($database, ['therapist_testing', 'therapist_testing_iso', 'theralink_test'], true)) {
+        if (! in_array($database, ['therapist_testing', 'therapist_testing_iso', 'theralink_test'], true)
+            && preg_match('/^therapist_testing(_iso)?_test_\d+$/', $database) !== 1
+            && preg_match('/^theralink_test_test_\d+$/', $database) !== 1) {
             return;
         }
 

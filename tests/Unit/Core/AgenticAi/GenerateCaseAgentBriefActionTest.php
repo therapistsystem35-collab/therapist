@@ -114,13 +114,6 @@ it('writes a live checklist step before each remote request', function (): void 
         $url = $request->url();
 
         if (str_ends_with($url, '/systemone')) {
-            $payload = $request->data();
-            $questions = is_array($payload['questions'] ?? null) ? $payload['questions'] : [];
-
-            if (array_key_exists('usable', $questions)) {
-                return Http::response(caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)));
-            }
-
             $brief = CaseAgentBrief::query()->latest('id')->first();
             $seen[] = (int) ($brief?->step_index ?? -1);
 
@@ -166,9 +159,8 @@ it('retries the clinic-card turn when request 2 returns empty text', function ()
     Illuminate\Support\Facades\Http::fake([
         'https://api.typesafe.ai/v1/systemone' => Illuminate\Support\Facades\Http::sequence()
             ->push(caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()))
-            ->push(caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)))
             ->whenEmpty(Illuminate\Support\Facades\Http::response(
-                caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)),
+                caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()),
             )),
         'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
             ->push(caseAgentResponsesBody([], ['output_tokens' => 4], 'resp_request_2_empty'))

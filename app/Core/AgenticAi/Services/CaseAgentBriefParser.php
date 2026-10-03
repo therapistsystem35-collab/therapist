@@ -4,49 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
+use App\Core\AgenticAi\Support\ClinicCardSchema;
+
 final class CaseAgentBriefParser
 {
-    /**
-     * @param  array<string, mixed>  $apiJson
-     * @return list<array{call_id: string, name: string, arguments: array<string, mixed>}>
-     */
-    public function functionCallsFromResponse(array $apiJson): array
-    {
-        $calls = [];
-        $output = is_array($apiJson['output'] ?? null) ? $apiJson['output'] : [];
-
-        foreach ($output as $item) {
-            if (! is_array($item) || ($item['type'] ?? '') !== 'function_call') {
-                continue;
-            }
-
-            $name = trim((string) ($item['name'] ?? ''));
-
-            if ($name === '') {
-                continue;
-            }
-
-            $arguments = $item['arguments'] ?? [];
-
-            if (is_string($arguments)) {
-                $decoded = json_decode($arguments, true);
-                $arguments = is_array($decoded) ? $decoded : ['reason' => $arguments];
-            }
-
-            if (! is_array($arguments)) {
-                $arguments = [];
-            }
-
-            $calls[] = [
-                'call_id' => (string) ($item['call_id'] ?? $item['id'] ?? ''),
-                'name' => $name,
-                'arguments' => $arguments,
-            ];
-        }
-
-        return $calls;
-    }
-
     /**
      * @param  array<string, mixed>  $apiJson
      */
@@ -147,9 +108,7 @@ final class CaseAgentBriefParser
 
     private function isSayHeading(string $heading): bool
     {
-        $normalized = mb_strtolower(trim($heading));
-
-        return in_array($normalized, ['say', 'قل للمريض'], true);
+        return ClinicCardSchema::isForbiddenHeading($heading);
     }
 
     /**

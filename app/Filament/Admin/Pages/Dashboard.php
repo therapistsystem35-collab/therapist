@@ -10,7 +10,7 @@ use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Therapists\Services\TherapistService;
-use App\Domains\Users\Repositories\UserPresenceRepository;
+use App\Domains\Users\Repositories\AdminUserRepository;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -66,7 +66,7 @@ class Dashboard extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        return app(UserPresenceRepository::class)->listTherapistNamesByIds($ids);
+        return app(AdminUserRepository::class)->listTherapistNamesByIds($ids);
     }
 
     /**

@@ -55,7 +55,7 @@ test('physio calendar week view paints editable events with resize handles', fun
         ->assertSee($patientName);
 
     DomClick::text($page, 'Week');
-    $page->wait(2);
+    $page->assertPresent('.fc-timeGridWeek-view');
 
     $page->script(<<<'JS'
         (() => {

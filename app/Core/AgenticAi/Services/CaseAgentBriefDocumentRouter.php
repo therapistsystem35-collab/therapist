@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
-use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
+use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 
 final class CaseAgentBriefDocumentRouter
 {
@@ -15,9 +15,9 @@ final class CaseAgentBriefDocumentRouter
 
     /**
      * @param  array<string, mixed>  $context
-     * @return list<array{call_id: string, name: string, arguments: array<string, mixed>}>
+     * @return list<string>
      */
-    public function route(array $context, ?OpenAiRequestTrace $trace = null): array
+    public function route(array $context, ?CaseAgentBriefRequestTrace $trace = null): array
     {
         $alwaysOn = $this->alwaysOnNames();
         $optional = CaseAgentBriefTypeSafeQuestions::optionalToolCriteria();
@@ -67,24 +67,16 @@ final class CaseAgentBriefDocumentRouter
             array_unshift($selected, 'get_doc_07_red_flags_and_precautions_general');
         }
 
-        $toolCalls = [];
-
-        foreach (array_values($selected) as $index => $name) {
-            $toolCalls[] = [
-                'call_id' => 'call_jev_'.($index + 1),
-                'name' => $name,
-                'arguments' => ['reason' => 'jev_route'],
-            ];
-        }
+        $names = array_values($selected);
 
         $this->debugLogger->event('request_1.routed', [
-            'tool_call_count' => count($toolCalls),
+            'document_count' => count($names),
             'optional_selected' => count($optionalScores) > 0
                 ? implode(',', array_slice(array_keys($optionalScores), 0, $maxOptionals))
                 : '-',
         ]);
 
-        return $toolCalls;
+        return $names;
     }
 
     /**
@@ -92,21 +84,20 @@ final class CaseAgentBriefDocumentRouter
      */
     private function alwaysOnNames(): array
     {
-        $path = base_path('docs/[13] Agentic AI/[13.3] Tools/document-tool-map.json');
-        $raw = is_file($path) ? file_get_contents($path) : false;
-        $decoded = is_string($raw) ? json_decode($raw, true) : null;
-        $tools = is_array($decoded) && is_array($decoded['tools'] ?? null) ? $decoded['tools'] : [];
+        $tools = config('agentic.documents.tools', []);
         $names = [];
 
-        foreach ($tools as $tool) {
-            if (! is_array($tool) || ! ($tool['always'] ?? false)) {
-                continue;
-            }
+        if (is_array($tools)) {
+            foreach ($tools as $tool) {
+                if (! is_array($tool) || ! ($tool['always'] ?? false)) {
+                    continue;
+                }
 
-            $name = trim((string) ($tool['name'] ?? ''));
+                $name = trim((string) ($tool['name'] ?? ''));
 
-            if ($name !== '') {
-                $names[] = $name;
+                if ($name !== '') {
+                    $names[] = $name;
+                }
             }
         }
 

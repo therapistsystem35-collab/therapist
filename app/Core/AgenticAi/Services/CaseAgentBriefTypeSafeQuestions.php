@@ -12,8 +12,6 @@ final class CaseAgentBriefTypeSafeQuestions
 {
     public const DOC_NEED_THRESHOLD = 0.55;
 
-    public const QUALITY_GATE_THRESHOLD = 0.55;
-
     public const MAX_TOTAL_DOCUMENTS = 6;
 
     /**
@@ -69,53 +67,6 @@ final class CaseAgentBriefTypeSafeQuestions
                 'true' => 'Serious or urgent pathology is suggested by the recorded facts.',
                 'false' => 'No serious pathology signal in the recorded facts.',
             ],
-        ];
-    }
-
-    /**
-     * @return array{type: string, instructions: string, criteria: array{true: string, false: string}}
-     */
-    public static function qualityGateNoul(): array
-    {
-        return [
-            'type' => 'noul',
-            'instructions' => 'Is this a usable bilingual physiotherapy clinic card with EN and AR sections covering Do now, Picture, Plan, Gaps, and Call (or Arabic equivalents), without a patient-script Say card?',
-            'criteria' => [
-                'true' => 'Therapist can use it in clinic; both languages and the five cards are present enough.',
-                'false' => 'Empty, missing languages/cards, or not a clinic card.',
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function sectionSlotCriteria(): array
-    {
-        return [
-            'en_do_now' => 'English Do now / safety and today actions card',
-            'en_picture' => 'English Picture / working idea card',
-            'en_plan' => 'English Plan card',
-            'en_gaps' => 'English Gaps card',
-            'en_call' => 'English Call / decision card',
-            'ar_do_now' => 'Arabic افعل الآن card',
-            'ar_picture' => 'Arabic الصورة card',
-            'ar_plan' => 'Arabic الخطة card',
-            'ar_gaps' => 'Arabic النواقص card',
-            'ar_call' => 'Arabic القرار card',
-            'noise' => 'Locale marker, title, Say/قل للمريض script, or unrelated text',
-        ];
-    }
-
-    /**
-     * @return array{type: string, instructions: string, criteria: array<string, string>}
-     */
-    public static function sectionSlotChoice(string $blockId): array
-    {
-        return [
-            'type' => 'choice',
-            'instructions' => 'Which clinic-card slot does block '.$blockId.' belong to?',
-            'criteria' => self::sectionSlotCriteria(),
         ];
     }
 }

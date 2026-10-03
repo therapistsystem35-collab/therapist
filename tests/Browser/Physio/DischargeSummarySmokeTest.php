@@ -38,7 +38,6 @@ test('physio edits discharge summary from open case detail', function (): void {
         ->assertSee('Discharge summary');
 
     DomClick::selector($page, '[aria-label="Edit discharge summary"]');
-    $page->wait(0.5);
     $page->assertSee('Edit Discharge Summary')
         ->assertPresent('#edit-case-field-discharge');
 
@@ -56,10 +55,8 @@ test('physio edits discharge summary from open case detail', function (): void {
             JS,
         json_encode($summary, JSON_THROW_ON_ERROR),
     ));
-    $page->wait(0.5);
 
     DomClick::text($page, 'Save summary');
-    $page->wait(2);
     $page->assertSee($summary);
 
     expect($case->fresh()->discharge_summary)->toBe($summary);

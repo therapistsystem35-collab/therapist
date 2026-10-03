@@ -96,7 +96,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Sync load of SurveyJS core (~1.4MB) + UI (~218KB) + CSS (~329KB) with no `async`/`defer` on a list page that may never open the builder. |
 | **Suggested fix** | Load on first “Create from Survey” / preview open (`import()` or dynamic script inject). At minimum mark scripts `defer`. |
 
-### P2-02 · Chart.js sync on case detail & income statement
+### P2-02 · Chart.js sync on case detail & income statement ✅
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -114,7 +114,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 
 *Prompts 25–35.*
 
-### P3-01 · Dashboard logos still PNG (~96KB) vs WebP (~10KB)
+### P3-01 · Dashboard logos still PNG (~96KB) vs WebP (~10KB) ✅
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -123,7 +123,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Admin (and shared default) serve PNG. Shared brand `<img>` lacks explicit width/height (CLS risk). Physio light theme already has a WebP path. |
 | **Suggested fix** | Prefer `Logo-dashboards.webp` everywhere; add width/height; keep LCP logo eager once only. |
 
-### P3-02 · Public home: render-blocking Bunny Literata CSS
+### P3-02 · Public home: render-blocking Bunny Literata CSS ✅
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -132,7 +132,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Manrope is self-hosted with `font-display: swap` (good); Literata comes from `fonts.bunny.net` as a blocking stylesheet. Home may also pull unused shared CSS (e.g. nationality-select) in panel chrome patterns — verify head. |
 | **Suggested fix** | Self-host a Literata subset with `font-display: swap`, or load Bunny CSS non-blocking. Drop unused CSS from the marketing head. |
 
-### P3-03 · Pain-map PNG fallback downloaded eagerly
+### P3-03 · Pain-map PNG fallback downloaded eagerly ✅
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -147,7 +147,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 
 *Prompts 36–46.*
 
-### P4-01 · Admin shell ships case-detail CSS on every page
+### P4-01 · Admin shell ships case-detail CSS on every page ✅
 | | |
 |--|--|
 | **Severity** | High |
@@ -156,7 +156,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Every Admin page loads `patientCaseDetail.css` (~68KB) + `admin-dashboard.css` + `form-modal.css` (~68KB) in head chrome. Case-detail CSS is not needed for Therapists / Payments / Analytics / etc. |
 | **Suggested fix** | Page-scope via a registry (mirror `PhysioStyleRegistry`). Keep only true global chrome in the panel head. |
 
-### P4-02 · Physio patient list loads full case-detail CSS bundle
+### P4-02 · Physio patient list loads full case-detail CSS bundle ✅
 | | |
 |--|--|
 | **Severity** | High |
@@ -165,7 +165,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | List/profile pay for ~68KB case-detail + PCD components + modals even before opening a case. |
 | **Suggested fix** | Thin “patient chrome” bundle for list/profile; `BUNDLE_CASE_FULL` only on case detail; move `mobile-flow.css` onto mobile patient routes. |
 
-### P4-03 · Admin panel-wide exercise + therapist-create JS
+### P4-03 · Admin panel-wide exercise + therapist-create JS ✅
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -174,7 +174,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Exercise library scripts (~9–15KB each ×3) and therapist-create form JS load on every Admin visit via HEAD/SCRIPTS hooks. |
 | **Suggested fix** | Register only on Exercises / ExerciseDetails / Therapist create pages. |
 
-### P4-04 · Dead vendor weight still shipped in `public/`
+### P4-04 · Dead vendor weight still shipped in `public/` ✅
 | | |
 |--|--|
 | **Severity** | Low |
@@ -189,7 +189,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 
 *Prompts 47–59.*
 
-### P5-01 · Case session panel: nested Livewire ownership waterfall
+### P5-01 · Case session panel: nested Livewire ownership waterfall ✅
 | | |
 |--|--|
 | **Severity** | High |
@@ -198,7 +198,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Selecting a session mounts parent + four children. Each child repeats `authorizePatientOwnership` → `findForTherapist` → `findForPatient` → `authorizeSessionBelongsToCase` → `findById` — roughly 5× the same ownership DB work per selection. Exercise-log / payment modals need not mount until opened. |
 | **Suggested fix** | Authorize once in parent; pass `#[Locked]` IDs; lazy-mount modal islands; optional request-scoped resolved context if children must re-check. |
 
-### P5-02 · Analysis / Admin Analytics keep large series in public Livewire state
+### P5-02 · Analysis / Admin Analytics keep large series in public Livewire state ✅
 | | |
 |--|--|
 | **Severity** | High |
@@ -207,7 +207,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Public props (`statCards`, `unbookedPatients`, `exerciseUsage`, `bodyAreas`, `chartPayload`, …) dehydrate/rehydrate on every Livewire round-trip after charts load — even for unrelated interactions. |
 | **Suggested fix** | Keep series server-side (cache keyed by therapist+period) or one-shot JSON into Chart.js with `wire:ignore`; clear/`unset` heavy props after client paint; avoid public arrays for series. |
 
-### P5-03 · Patient PDF routes lack expensive-endpoint throttle
+### P5-03 · Patient PDF routes lack expensive-endpoint throttle ✅
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -419,7 +419,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Problem** | Each resolve builds a new channel; `new Client(sid, token)` per send. Reminder fan-out and sync admin sends pay setup repeatedly. |
 | **Suggested fix** | `singleton` for `IMessageChannel` / share one `Twilio\Rest\Client`. |
 
-### P8-06 · Patient PDF routes lack rate limits
+### P8-06 · Patient PDF routes lack rate limits ✅
 | | |
 |--|--|
 | **Severity** | Medium |

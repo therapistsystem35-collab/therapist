@@ -52,7 +52,6 @@ test('physio creates a patient from the add-patient modal', function (): void {
         ->fill('#ap-last-name', $lastName);
 
     DomClick::text($page, '+ Create patient');
-    $page->wait(2);
     $page->assertSee($fullName);
 })->group('e2e', 'e2e-phase-4');
 
@@ -107,7 +106,6 @@ test('physio logs session records payment adds exercise and closes case', functi
         ->fill('#pcd-session-duration', '45');
 
     DomClick::text($page, 'Save session');
-    $page->wait(2);
     $page->assertSee($sessionDateLabel);
 
     $sessionId = (int) WorkoutSession::query()
@@ -121,7 +119,6 @@ test('physio logs session records payment adds exercise and closes case', functi
         (int) $case->id,
         $sessionId,
     ));
-    $page->wait(1);
     $page->assertSee('Add Payment')
         ->assertSee('Not paid yet');
 
@@ -131,7 +128,6 @@ test('physio logs session records payment adds exercise and closes case', functi
         ->fill('#session-payment-date', $sessionDate);
 
     DomClick::text($page, 'Save payment');
-    $page->wait(1);
     $page->assertSee('Paid:');
 
     DomClick::text($page, 'Add Exercise');
@@ -139,10 +135,10 @@ test('physio logs session records payment adds exercise and closes case', functi
         ->assertPresent('#session-exercise-select');
 
     DomClick::text($page, 'Cancel', '.tm-overlay.is-open');
-    $page->wait(0.3);
+    $page->assertDontSee('Assign an exercise to this session.');
 
     DomClick::selector($page, '[aria-label="Case actions"]');
-    $page->wait(0.3);
+    $page->assertSee('Close Case');
     $page->script(<<<'JS'
         (() => {
             const items = [...document.querySelectorAll('button.pcd-dropdown-item')];
@@ -161,7 +157,6 @@ test('physio logs session records payment adds exercise and closes case', functi
             btn.click();
         })()
     JS);
-    $page->wait(2);
     $page->assertSee('This case is closed. Data is read-only.');
 
     $page->navigate(PhysioPatientsBrowser::caseDetailPath(
@@ -169,7 +164,6 @@ test('physio logs session records payment adds exercise and closes case', functi
         (int) $case->id,
         $sessionId,
     ));
-    $page->wait(1);
     $page->assertSee('This case is closed. Data is read-only.')
         ->assertDontSee('Add Payment')
         ->assertDontSee('New Session');
@@ -207,7 +201,7 @@ test('physio reopens a closed case from case actions menu', function (): void {
         ->assertSee('This case is closed. Data is read-only.');
 
     DomClick::selector($page, '[aria-label="Case actions"]');
-    $page->wait(0.3);
+    $page->assertSee('Reopen Case');
     $page->script(<<<'JS'
         (() => {
             const items = [...document.querySelectorAll('button.pcd-dropdown-item')];
@@ -216,7 +210,6 @@ test('physio reopens a closed case from case actions menu', function (): void {
             reopen.click();
         })()
     JS);
-    $page->wait(2);
     $page->assertDontSee('This case is closed. Data is read-only.')
         ->assertSee('New Session');
 })->group('e2e', 'e2e-phase-4');

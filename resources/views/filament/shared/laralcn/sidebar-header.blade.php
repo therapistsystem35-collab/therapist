@@ -1,7 +1,7 @@
 @props([
     'dashboardUrl',
     'panelLabel',
-    'logoAsset' => 'Images/Logo-dashboards.png',
+    'logoAsset' => 'Images/Logo-dashboards.webp',
     'lightThemeLogoAsset' => null,
     'iconAsset' => 'Images/icon.png',
     'lightThemeIconAsset' => null,

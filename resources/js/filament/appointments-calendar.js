@@ -768,6 +768,11 @@ async function initCalendar($wire) {
 }
 
 function bindWireEvents($wire) {
+    // Mid-navigate body swaps can surface a proxy before Livewire wires `.on`.
+    if (! $wire || typeof $wire.on !== 'function') {
+        return;
+    }
+
     if (wireEventsBoundFor === $wire) {
         return;
     }
@@ -827,6 +832,17 @@ function findAppointmentsWire() {
 function apptCalendarInstall($wire) {
     if (!$wire || !document.getElementById('appt-fullcalendar')) {
         return;
+    }
+
+    // Prefer a fully wired component when the Vite chunk re-runs mid-swap.
+    if (typeof $wire.on !== 'function') {
+        const resolved = findAppointmentsWire();
+        if (resolved && typeof resolved.on === 'function') {
+            $wire = resolved;
+        } else {
+            window.__apptCalendarPendingWire = $wire;
+            return;
+        }
     }
 
     bindCalendarNavHandlers();
@@ -922,14 +938,25 @@ function onAppointmentsNavigating() {
 bindCalendarNavHandlers();
 
 window.__apptCalendarModuleReady = true;
-drainPendingWire();
 
-if (document.getElementById('appt-fullcalendar')) {
+const bootWhenLivewireReady = () => {
+    if (! document.getElementById('appt-fullcalendar')) {
+        drainPendingWire();
+
+        return;
+    }
+
     const $wire = findAppointmentsWire();
 
-    if ($wire) {
+    if ($wire && typeof $wire.on === 'function') {
         window.__apptCalendarInstall($wire);
     } else if (window.__apptCalendarPendingWire) {
         drainPendingWire();
     }
+};
+
+if (window.Livewire) {
+    bootWhenLivewireReady();
+} else {
+    document.addEventListener('livewire:init', bootWhenLivewireReady, { once: true });
 }
