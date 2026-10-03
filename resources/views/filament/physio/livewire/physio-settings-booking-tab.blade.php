@@ -448,6 +448,43 @@
         </div>
     </section>
 
+    {{-- Blocked numbers --}}
+    <section class="tm-settings-card bkset__card" aria-labelledby="bkset-blocked-heading">
+        <header class="tm-settings-card__head">
+            <h3 id="bkset-blocked-heading" class="tm-settings-card__title">Blocked numbers</h3>
+        </header>
+        <div class="tm-settings-card__body bkset__form">
+            <p class="bkset__hint">A blocked number cannot book online with you and is never told why. It also stops numbers that missed too many online bookings. You can still book them yourself. The number itself is not shown again, so add a note to remember who it is.</p>
+
+            <form wire:submit="addBlockedNumber" class="bkset__form" novalidate>
+                <label class="bkset__label" for="bkset-blocked-phone">Mobile number</label>
+                <input id="bkset-blocked-phone" type="tel" class="bkset__input" wire:model="blockedPhone" placeholder="71 123 456 or +961 71 123 456" dir="ltr">
+                @error('phone') <p class="bkset__error">{{ $message }}</p> @enderror
+
+                <label class="bkset__label" for="bkset-blocked-note">Note (optional)</label>
+                <input id="bkset-blocked-note" type="text" class="bkset__input" wire:model="blockedNote" maxlength="200" placeholder="Who this is, or why">
+                @error('note') <p class="bkset__error">{{ $message }}</p> @enderror
+
+                <div class="bkset__actions">
+                    <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="addBlockedNumber">Block number</button>
+                </div>
+            </form>
+
+            @if ($blocklist->isEmpty())
+                <p class="bkset__hint">No blocked numbers.</p>
+            @else
+                <ul class="bkset__warning-list">
+                    @foreach ($blocklist as $entry)
+                        <li wire:key="blocked-{{ $entry->id }}">
+                            {{ $entry->note ?: 'Blocked number' }} · {{ $entry->created_at?->format('j M Y') }}
+                            <button type="button" class="tm-btn bkset__btn-quiet" wire:click="removeBlockedNumber({{ $entry->id }})">Unblock</button>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+
     {{-- Link --}}
     <section class="tm-settings-card bkset__card" aria-labelledby="bkset-link-heading">
         <header class="tm-settings-card__head">

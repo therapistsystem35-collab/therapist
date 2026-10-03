@@ -60,3 +60,10 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - Decisions to review first: (1) manage token is now derived from the request uuid with an HMAC under the app key so messages after an accept can carry the link, replaces the random token from T6; (2) patient message language is chosen from the name script (no language column exists), therapist email language is the app locale (no user locale column); (3) booking feature tests run with MESSAGE_CHANNEL=log via a beforeEach in tests/Pest.php, because the sync queue runs message jobs inline.
 - Not done by design: no real Twilio template exists yet, so nothing is sent for real until SIDs are set (all empty). The Arabic copy needs a native read.
 - Test counts, full suite excluding Browser: run A 4916 passed, 8 skipped, 0 failed (20731 assertions); run B identical.
+- 11:15 T8 committed: 1828d32a T8(booking): notifications, shared WhatsApp sanitizer, reminder window rule. Finished.
+
+## T11 strikes and blocklist
+- 11:16 T11 started.
+- 12:40 T11: built. AppointmentStatusChanged event (Appointments domain, after commit from updateStatus), SyncStrikeForAppointmentAction and listener (7 day window to the minute, removal when moved off missed, edge 40), ResetStrikesAction, BlockPhoneAction, UnblockPhoneAction, repositories extended, 5 audit events registered, UI in the pending sheet, a Blocked numbers card on the Booking tab, and PatientBookingStrikes on the patient profile. 30 tests.
+- Decision to review: the blocklist cannot show a number again (only the HMAC is stored), so the card asks for a note. Strike management lives in the patient profile and the sheet; a number at the limit cannot submit so the profile is where it is found.
+- Test counts, full suite excluding Browser: run A 4956 passed, 8 skipped, 0 failed (20872 assertions); run B identical.

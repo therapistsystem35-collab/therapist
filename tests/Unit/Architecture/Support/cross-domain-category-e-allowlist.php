@@ -44,6 +44,8 @@ return [
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/CancelAppointmentByPatientAction.php',
     // booking T8: the confirmation message follows the reminder window rule (spec 12.2).
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentReminderService|Booking/Services/BookingPatientMessageService.php',
+    // booking T11: the strike window counts from the appointment end on the practice clock.
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Actions/SyncStrikeForAppointmentAction.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',

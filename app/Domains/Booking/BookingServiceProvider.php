@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking;
 
+use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
@@ -22,6 +23,7 @@ use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Interface\Services\IVerifiedPhoneResolver;
 use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
+use App\Domains\Booking\Listeners\SyncBookingStrikeListener;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
 use App\Domains\Booking\Repositories\BlocklistRepository;
@@ -99,6 +101,9 @@ final class BookingServiceProvider extends ServiceProvider
 
         // T8: booking events to patient messages, therapist emails and in-app notices.
         Event::subscribe(BookingNotificationSubscriber::class);
+
+        // T11: no-show strikes follow appointment status changes (spec 14.2).
+        Event::listen(AppointmentStatusChanged::class, SyncBookingStrikeListener::class);
 
         $this->defineRateLimiters();
     }
