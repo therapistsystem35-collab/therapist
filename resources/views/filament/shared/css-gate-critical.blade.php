@@ -14,6 +14,20 @@
 
 {!! $pageLoaderCss !!}
 </style>
+{{-- Safety net below: if loading-actions.js never boots, drop the FOUC curtain. --}}
 <script nonce="{{ $cspNonce ?? '' }}" data-navigate-once>
     document.documentElement.classList.add('tl-css-pending');
+    window.setTimeout(function () {
+        if (! document.documentElement.classList.contains('tl-css-pending')) {
+            return;
+        }
+
+        document.documentElement.classList.remove('tl-css-pending');
+
+        var gate = document.getElementById('tl-css-gate');
+        if (gate) {
+            gate.classList.remove('is-active', 'is-leaving');
+            gate.setAttribute('aria-busy', 'false');
+        }
+    }, 4000);
 </script>
