@@ -159,7 +159,6 @@ class PhysioPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('filament.physio.daily-briefing-mount')->render(),
             )
-            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.physio.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.physio.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.physio.laralcn.shell-close')->render())

@@ -120,7 +120,6 @@ class AdminPanelProvider extends PanelProvider
                     ])->render();
                 },
             )
-            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.admin.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.admin.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.admin.laralcn.shell-close')->render())
