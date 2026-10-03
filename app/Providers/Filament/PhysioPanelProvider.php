@@ -133,7 +133,7 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.theme-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.sidebar-store-script')->render())
-            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.css-gate-critical')->render())
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.shared.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
@@ -159,7 +159,7 @@ class PhysioPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('filament.physio.daily-briefing-mount')->render(),
             )
-            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.physio.css-gate-body')->render())
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('components.loading.css-gate')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.physio.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.physio.laralcn.shell-close')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.laralcn.collapsed-groups-script', [

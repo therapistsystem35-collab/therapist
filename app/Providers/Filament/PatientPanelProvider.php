@@ -117,7 +117,7 @@ class PatientPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
-                fn (): string => view('filament.patient.css-gate-critical')->render(),
+                fn (): string => view('filament.shared.css-gate-critical')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
@@ -125,7 +125,7 @@ class PatientPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_START,
-                fn (): string => view('filament.patient.css-gate-body')->render(),
+                fn (): string => view('components.loading.css-gate')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::LAYOUT_START,

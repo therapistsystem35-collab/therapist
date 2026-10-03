@@ -99,7 +99,7 @@ class AdminPanelProvider extends PanelProvider
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
-            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.admin.css-gate-critical')->render())
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.shared.css-gate-critical')->render())
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 function (array $data = []): string {
@@ -120,7 +120,7 @@ class AdminPanelProvider extends PanelProvider
                     ])->render();
                 },
             )
-            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.admin.css-gate-body')->render())
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('components.loading.css-gate')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.admin.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.admin.laralcn.shell-close')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.laralcn.collapsed-groups-script', [

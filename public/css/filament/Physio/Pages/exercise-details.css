@@ -906,10 +906,6 @@ html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__bod
     opacity: 0;
 }
 
-.exercise-attachment-preview-modal__image-wrap .tl-loading-img__skeleton {
-    border-radius: var(--physio-radius-sm);
-}
-
 .exercise-attachment-preview-modal__image {
     display: block;
     max-width: 100%;
