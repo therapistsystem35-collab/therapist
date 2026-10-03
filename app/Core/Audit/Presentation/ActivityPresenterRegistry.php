@@ -36,6 +36,13 @@ final class ActivityPresenterRegistry
         'admin.analytics_' => ['format'],
         'admin.broadcast_' => ['audience', 'recipient_count', 'title', 'plan_name'],
         'system.backup_' => ['filename', 'status'],
+        'booking_settings.' => [
+            'enabled', 'new_duration_min', 'returning_duration_min', 'buffer_min', 'slot_step_min',
+            'min_notice_hours', 'horizon_days', 'daily_cap', 'approval_mode', 'response_window_hours',
+            'cancel_cutoff_hours', 'strike_limit', 'max_upcoming_per_phone', 'intake_enabled', 'section',
+        ],
+        'booking_link.' => ['slug'],
+        'booking_block.' => ['start_date', 'end_date', 'start_time', 'end_time', 'label'],
     ];
 
     public function __construct(
@@ -99,6 +106,11 @@ final class ActivityPresenterRegistry
             'auth.login.failed' => 'A login attempt failed for '.$this->loginIdentifier($new).'.',
             'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginIdentifier($new).'.',
             'auth.login.locked' => 'Login access was temporarily locked for '.$this->loginIdentifier($new).'.',
+            'booking_settings.updated' => $actor.' updated their online booking settings.',
+            'booking_link.slug_changed' => $actor.' changed their booking link. The old link now redirects to the new one.',
+            'booking_link.reset' => $actor.' reset their booking link. Links shared earlier no longer work.',
+            'booking_block.created' => $actor.' blocked time from online booking.',
+            'booking_block.deleted' => $actor.' removed a blocked time from online booking.',
             'appointment.datetime.changed' => $actor.' rescheduled '.$person.$this->dateChangeSuffix($old, $new).'.',
             'appointment.location_type.changed' => $actor.' changed '.$person."'s session location".$this->fromToSuffix($old, $new, 'location_type').'.',
             'appointment.location_type.set' => $actor.' set '.$person."'s session location".$this->valueSuffix($new, 'location_type', ' to ').'.',
@@ -498,7 +510,8 @@ final class ActivityPresenterRegistry
 
     private function displayValue(string $field, mixed $value): string
     {
-        if (str_contains($field, 'phone')) {
+        // `max_upcoming_per_phone` is a count, not a phone number.
+        if (str_contains($field, 'phone') && $field !== 'max_upcoming_per_phone') {
             return $this->maskPhone((string) $value);
         }
         if ($field === 'channel') {

@@ -1,0 +1,484 @@
+/* Booking tab (Physio Settings). All classes are prefixed `bkset-`. Panel CSS: raw @media / @container only. */
+
+.bkset {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    container-type: inline-size;
+    container-name: bkset;
+}
+
+.bkset__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.bkset__heading {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--physio-text, #0f172a);
+}
+
+.bkset__lede,
+.bkset__hint,
+.bkset__empty {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--physio-muted, #64748b);
+}
+
+.bkset__notice {
+    padding: 0.75rem 1rem;
+    border: 1px solid #f3c969;
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    background: #fff8e6;
+    color: #7a5200;
+    font-size: 0.875rem;
+}
+
+.bkset__card {
+    margin-top: 0;
+}
+
+.bkset__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.bkset__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.bkset__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.bkset__field--switch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.bkset__switch-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.bkset__label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--physio-text, #0f172a);
+}
+
+.bkset__error {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #b42318;
+}
+
+.bkset__switch {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 2.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border-radius: 999px;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.bkset__switch::after {
+    content: '';
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+}
+
+.bkset__switch:checked {
+    background: var(--physio-primary, #1a6b9e);
+}
+
+.bkset__switch:checked::after {
+    transform: translateX(1rem);
+}
+
+.bkset__switch:focus-visible {
+    outline: 2px solid var(--physio-primary, #1a6b9e);
+    outline-offset: 2px;
+}
+
+.bkset__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.bkset__actions--start {
+    justify-content: flex-start;
+}
+
+.bkset__btn-quiet {
+    border: 1px solid var(--physio-border, #d6dce5);
+    background: transparent;
+    color: var(--physio-text, #0f172a);
+}
+
+.bkset__btn-danger {
+    border: 1px solid #f1b5ae;
+    background: transparent;
+    color: #b42318;
+}
+
+/* Locations */
+
+.bkset__loc-list,
+.bkset__block-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bkset__loc,
+.bkset__block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--physio-border, #e2e8f0);
+    border-radius: var(--physio-radius-sm, 0.5rem);
+}
+
+.bkset__loc-main,
+.bkset__block-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.bkset__loc-name,
+.bkset__block-when {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--physio-text, #0f172a);
+    overflow-wrap: anywhere;
+}
+
+.bkset__loc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.bkset__inline-switch,
+.bkset__capacity {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    color: var(--physio-text, #0f172a);
+}
+
+.bkset__capacity {
+    justify-content: space-between;
+}
+
+.bkset__capacity-input {
+    width: 5rem;
+}
+
+/* Weekly hours */
+
+.bkset__hours {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--physio-border, #e2e8f0);
+    border-radius: var(--physio-radius-sm, 0.5rem);
+}
+
+.bkset__hours-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bkset__hours-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--physio-text, #0f172a);
+}
+
+.bkset__day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--physio-border, #eef1f5);
+}
+
+.bkset__day-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--physio-text, #0f172a);
+}
+
+.bkset__ranges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.bkset__range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bkset__range .tm-input {
+    width: 7.5rem;
+}
+
+.bkset__to,
+.bkset__closed {
+    font-size: 0.875rem;
+    color: var(--physio-muted, #64748b);
+}
+
+.bkset__add,
+.bkset__icon-btn {
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--physio-primary, #1a6b9e);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.bkset__icon-btn {
+    color: #b42318;
+}
+
+/* Blocks */
+
+.bkset__block-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--physio-border, #e2e8f0);
+}
+
+.bkset__warning {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #f3c969;
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    background: #fff8e6;
+    color: #7a5200;
+}
+
+.bkset__warning .bkset__hint {
+    color: inherit;
+}
+
+.bkset__warning-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.bkset__warning-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 0.8125rem;
+}
+
+/* Link */
+
+.bkset__link-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bkset__link {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--physio-border, #d6dce5);
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    background: var(--physio-surface-muted, #f6f8fb);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.875rem;
+    color: var(--physio-text, #0f172a);
+    overflow-wrap: anywhere;
+}
+
+.bkset__slug-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bkset__slug-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bkset__slug-prefix {
+    font-size: 0.875rem;
+    color: var(--physio-muted, #64748b);
+    overflow-wrap: anywhere;
+}
+
+.bkset__slug-input .tm-input {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+/* Wider containers */
+
+@container bkset (min-width: 40rem) {
+    .bkset__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bkset__loc,
+    .bkset__block {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .bkset__loc-controls {
+        flex-direction: row;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .bkset__hours-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .bkset__day {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    .bkset__day-name {
+        flex: 0 0 7rem;
+        padding-top: 0.5rem;
+    }
+
+    .bkset__link-row {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .bkset__link {
+        flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .bkset__actions .tm-btn,
+    .bkset__link-row .tm-btn {
+        flex: 1 1 100%;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .bkset__range .tm-input {
+        flex: 1 1 6rem;
+    }
+}
+
+/* Dark mode follows the panel */
+
+html[data-theme='dark'] .fi-panel-physio .bkset__heading,
+html[data-theme='dark'] .fi-panel-physio .bkset__label,
+html[data-theme='dark'] .fi-panel-physio .bkset__loc-name,
+html[data-theme='dark'] .fi-panel-physio .bkset__block-when,
+html[data-theme='dark'] .fi-panel-physio .bkset__hours-title,
+html[data-theme='dark'] .fi-panel-physio .bkset__day-name,
+html[data-theme='dark'] .fi-panel-physio .bkset__inline-switch,
+html[data-theme='dark'] .fi-panel-physio .bkset__capacity,
+html[data-theme='dark'] .fi-panel-physio .bkset__link {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bkset__lede, .bkset__hint, .bkset__empty, .bkset__to, .bkset__closed, .bkset__slug-prefix) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bkset__loc, .bkset__block, .bkset__hours, .bkset__day, .bkset__block-form, .bkset__link, .bkset__btn-quiet) {
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__link {
+    background: var(--physio-surface-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__btn-quiet {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bkset__notice, .bkset__warning) {
+    background: rgba(243, 201, 105, 0.12);
+    border-color: rgba(243, 201, 105, 0.4);
+    color: #f3d98a;
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__switch {
+    background: #475569;
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__switch:checked {
+    background: var(--physio-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bkset__error, .bkset__icon-btn, .bkset__btn-danger) {
+    color: #f87171;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bkset__switch,
+    .bkset__switch::after {
+        transition: none;
+    }
+}
