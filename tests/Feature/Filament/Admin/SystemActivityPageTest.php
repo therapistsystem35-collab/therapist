@@ -84,7 +84,7 @@ it('renders system activity and filters by panel category, action, actor, and en
 
     Livewire::test(SystemActivity::class)
         ->assertSuccessful()
-        ->assertDontSee('<th scope="col">#</th>', false)
+        ->assertSee('<th scope="col">No.</th>', false)
         ->assertSee('Analytics Exported (1)')
         ->assertSee('Case Report Viewed (1)')
         ->assertSee('Password Recovery Code Sent (1)')
@@ -99,6 +99,9 @@ it('renders system activity and filters by panel category, action, actor, and en
         ->assertSee('openDetailsById('.$analyticsLog->id.')', false)
         ->assertSee('openDetailsById('.$patientLog->id.')', false)
         ->assertSee('system-activity-rows-payload', false)
+        ->assertSee('x-trap.noscroll="detailsModalOpen"', false)
+        ->assertDontSee('x-trap.inert.noscroll="detailsModalOpen"', false)
+        ->assertDontSee('document.body.style.overflow = detailsModalOpen', false)
         ->assertSee('admin.analytics_exported', false)
         ->assertDontSee('"row_number":', false)
         ->assertSee($patientUrlPrefix, false)
@@ -123,4 +126,60 @@ it('renders system activity and filters by panel category, action, actor, and en
         ->call('selectEntityType', 'patient')
         ->assertSee('Case Report Viewed (1)')
         ->assertDontSee('Maya Admin exported admin analytics');
+
+    expect(substr_count(Livewire::test(SystemActivity::class)->html(), 'x-trap.noscroll="detailsModalOpen"'))
+        ->toBe(1);
+});
+
+it('normalizes and persists only supported per-page query values and resets the page when changed', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['perPage' => '200'])
+        ->test(SystemActivity::class)
+        ->assertSet('perPage', 200)
+        ->call('goToActivityPage', 2)
+        ->set('perPage', 500)
+        ->assertSet('perPage', 500)
+        ->assertSet('paginators.systemActivityPage', 1)
+        ->assertDispatched('system-activity-scroll-top');
+
+    Livewire::test(SystemActivity::class)
+        ->set('perPage', 999)
+        ->assertSet('perPage', 100);
+
+    foreach (['99', '201', 'all', '', '-1'] as $invalid) {
+        Livewire::withQueryParams(['perPage' => $invalid])
+            ->test(SystemActivity::class)
+            ->assertSet('perPage', 100);
+    }
+});
+
+it('numbers rows across pages at every supported page size and renders one custom paginator', function (): void {
+    $admin = User::factory()->admin()->create();
+    $now = now();
+    AuditLog::query()->insert(array_map(static fn (int $index): array => [
+        'user_id' => null,
+        'action' => 'settings.updated',
+        'entity_type' => 'settings',
+        'entity_id' => $index,
+        'old_values' => null,
+        'new_values' => null,
+        'ip_address' => null,
+        'user_agent' => null,
+        'created_at' => $now->copy()->subSeconds($index),
+        'updated_at' => $now->copy()->subSeconds($index),
+    ], range(1, 501)));
+    $this->actingAs($admin);
+
+    foreach (SystemActivity::PER_PAGE_OPTIONS as $perPage) {
+        $component = Livewire::withQueryParams(['perPage' => (string) $perPage])->test(SystemActivity::class);
+        $component->assertSee('data-row-number="1"', false)
+            ->call('goToActivityPage', 2)
+            ->assertSee('data-row-number="'.($perPage + 1).'"', false)
+            ->assertDispatched('system-activity-scroll-top');
+
+        expect(substr_count($component->html(), 'aria-label="Activity pagination"'))->toBe(1)
+            ->and(substr_count($component->html(), 'Showing '))->toBe(1);
+    }
 });

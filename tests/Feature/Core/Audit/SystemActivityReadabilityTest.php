@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -64,6 +64,24 @@ it('uses a safe noun when a hard-deleted subject cannot be resolved', function (
         ->and($row['description'])->not->toContain('987654');
 });
 
+it('renders an assigned subscription as a complete business sentence', function (): void {
+    $admin = User::factory()->admin()->create(['first_name' => 'Admin', 'middle_name' => null, 'last_name' => 'User']);
+    $therapistUser = User::factory()->therapist()->create(['first_name' => 'Ali', 'middle_name' => null, 'last_name' => 'Hassan']);
+    $therapist = TherapistProfile::factory()->create(['user_id' => $therapistUser->id]);
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Starter']);
+    $log = AuditLog::query()->create([
+        'user_id' => $admin->id,
+        'action' => 'therapist.subscription_assigned',
+        'entity_type' => TherapistProfile::class,
+        'entity_id' => $therapist->id,
+        'new_values' => ['plan_id' => $plan->id],
+    ]);
+
+    $row = app(SystemActivityAdminService::class)->findPresented($log->id);
+
+    expect($row['description'])->toBe('Admin User assigned the Starter plan to Ali Hassan.');
+});
+
 it('keeps mixed-type resolution query count constant from 20 to 500 rows', function (): void {
     $actor = User::factory()->admin()->create();
     $patient = Patient::factory()->create();
@@ -108,4 +126,40 @@ it('keeps mixed-type resolution query count constant from 20 to 500 rows', funct
     };
 
     expect($countFor(20))->toBe($countFor(500));
+});
+
+it('searches resolved entity fields in the database with correct totals beyond page one', function (): void {
+    $patientUser = User::factory()->patient()->create(['first_name' => 'PatientNeedle', 'last_name' => 'Person']);
+    $patient = Patient::factory()->create(['user_id' => $patientUser->id]);
+    $therapistUser = User::factory()->therapist()->create(['first_name' => 'TherapistNeedle', 'last_name' => 'Person']);
+    $therapist = TherapistProfile::factory()->create(['user_id' => $therapistUser->id]);
+    $injury = Injury::factory()->create(['title' => 'InjuryNeedle recovery']);
+    $plan = SubscriptionPlan::factory()->create(['name' => 'PlanNeedle']);
+    $old = now()->subDay();
+
+    foreach ([
+        [Patient::class, $patient->id, 'patient.created'],
+        [TherapistProfile::class, $therapist->id, 'therapist.profile_updated'],
+        [Injury::class, $injury->id, 'injury.opened'],
+        [SubscriptionPlan::class, $plan->id, 'subscription_plan.updated'],
+    ] as [$type, $id, $action]) {
+        AuditLog::query()->create([
+            'action' => $action, 'entity_type' => $type, 'entity_id' => $id,
+            'created_at' => $old, 'updated_at' => $old,
+        ]);
+    }
+
+    $now = now();
+    AuditLog::query()->insert(array_map(static fn (int $index): array => [
+        'user_id' => null, 'action' => 'settings.updated', 'entity_type' => 'settings', 'entity_id' => $index + 1,
+        'old_values' => null, 'new_values' => null, 'ip_address' => null, 'user_agent' => null,
+        'created_at' => $now, 'updated_at' => $now,
+    ], range(1, 120)));
+
+    $service = app(SystemActivityAdminService::class);
+    foreach (['PatientNeedle', 'TherapistNeedle', 'InjuryNeedle', 'PlanNeedle'] as $term) {
+        $results = $service->paginate(1, 100, $term, 'all', 'all', 'all', 'all', 'all', null, null);
+        expect($results->total())->toBe(1)
+            ->and($results->count())->toBe(1);
+    }
 });

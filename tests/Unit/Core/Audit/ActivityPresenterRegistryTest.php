@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
 use App\Core\Audit\Presentation\ActivityPresenterRegistry;
 use App\Core\Audit\Presentation\ActivityResolutionContext;
 use App\Core\Audit\Support\AuditActionCatalog;
@@ -26,7 +27,7 @@ it('presents every canonical action without technical identifiers', function (st
     ]);
     $presented = app(ActivityPresenterRegistry::class)->present(
         $log,
-        ActivityResolutionContext::forPage(collect([$log])),
+        ActivityResolutionContext::forPage(collect([$log]), app(ActivityEntityResolverRegistry::class)),
     );
 
     foreach (['headline', 'about'] as $field) {
@@ -37,9 +38,19 @@ it('presents every canonical action without technical identifiers', function (st
     }
 })->with(AuditActionCatalog::all());
 
+it('never uses generic fallback wording for a canonical action', function (string $action): void {
+    $log = new AuditLog(['action' => $action, 'entity_type' => 'unknown_record', 'entity_id' => 472]);
+    $presented = app(ActivityPresenterRegistry::class)->present(
+        $log,
+        ActivityResolutionContext::forPage(collect([$log]), app(ActivityEntityResolverRegistry::class)),
+    );
+
+    expect($presented['headline'])->not->toContain('recorded an update for');
+})->with(AuditActionCatalog::all());
+
 it('uses a safe generic sentence for an unknown action', function (): void {
     $log = new AuditLog(['action' => 'custom.deep_audit_event', 'entity_type' => 'App\\Domains\\Example\\Models\\TechnicalRecord', 'entity_id' => 84]);
-    $presented = app(ActivityPresenterRegistry::class)->present($log, ActivityResolutionContext::forPage(collect([$log])));
+    $presented = app(ActivityPresenterRegistry::class)->present($log, ActivityResolutionContext::forPage(collect([$log]), app(ActivityEntityResolverRegistry::class)));
 
     expect($presented['headline'])->not->toContain('custom.deep_audit_event')
         ->and($presented['headline'])->not->toContain('App\\')
@@ -58,7 +69,7 @@ it('allows only approved detail fields and always hides sensitive metadata', fun
             'ip_address' => '203.0.113.10', 'clinical_note' => 'clinical-secret',
         ],
     ]);
-    $presented = app(ActivityPresenterRegistry::class)->present($log, ActivityResolutionContext::forPage(collect([$log])));
+    $presented = app(ActivityPresenterRegistry::class)->present($log, ActivityResolutionContext::forPage(collect([$log]), app(ActivityEntityResolverRegistry::class)));
     $rendered = json_encode($presented['details']);
 
     expect($rendered)->toContain('WhatsApp')
