@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Services;
+
+use App\Domains\Booking\Interface\IBookingSettingsRepository;
+use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
+use App\Domains\Users\Models\User;
+
+/**
+ * Whether a therapist's link accepts anything right now: feature flag on,
+ * booking enabled, subscription not locked out (spec 6.1.1, 15.3.4). The
+ * post expiry grace window still counts as open.
+ */
+final class BookingOpenGate
+{
+    public function __construct(private readonly IBookingSettingsRepository $settings) {}
+
+    /**
+     * The settings when open, null when closed. Read only: never creates a row.
+     */
+    public function openSettingsFor(int $therapistId): ?BookingSettings
+    {
+        if (! (bool) config('booking.enabled')) {
+            return null;
+        }
+
+        $settings = $this->settings->findForTherapist($therapistId);
+
+        if ($settings === null || ! $settings->enabled) {
+            return null;
+        }
+
+        $therapist = User::query()->find($therapistId);
+
+        if ($therapist === null || TherapistSubscriptionGuard::isLockedOut($therapist)) {
+            return null;
+        }
+
+        return $settings;
+    }
+}

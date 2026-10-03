@@ -54,4 +54,24 @@ return [
 
     'phone_hash_key' => env('BOOKING_PHONE_HASH_KEY'),
 
+    /*
+    |---------------------------------------------------------------------------
+    | Phone verification (spec 7.2 step 4, 16.8)
+    |---------------------------------------------------------------------------
+    |
+    | One-time codes are 6 digits, stored hashed, and die after the TTL or the
+    | attempt limit. A verified phone stays verified for this many minutes in
+    | the patient's session, bound to one therapist. The resend cooldown is per
+    | phone, on top of the hourly send limits in BookingRateLimits.
+    |
+    */
+
+    'otp_ttl_minutes' => 5,
+
+    'otp_max_attempts' => 5,
+
+    'verified_session_minutes' => 30,
+
+    'otp_resend_cooldown_seconds' => 60,
+
 ];

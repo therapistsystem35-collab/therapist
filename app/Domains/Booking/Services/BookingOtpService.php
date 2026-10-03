@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Services;
+
+use App\Domains\Booking\DTO\SendBookingOtpResult;
+use App\Domains\Booking\DTO\VerifyBookingOtpResult;
+use App\Domains\Booking\Interface\IBlocklistRepository;
+use App\Domains\Booking\Interface\IBookingOtpRepository;
+use App\Domains\Booking\Interface\IStrikeRepository;
+use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Support\BookingOtpTemplate;
+use App\Domains\Booking\Support\BookingPhone;
+use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Booking\Support\VerifiedPhone;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+/**
+ * One-time codes for the public booking flow (spec 7.2 step 4, 16.8). Same
+ * shape as PasswordRecoveryService: random_int, Hash::make, TTL, attempts.
+ *
+ * The plain code exists only in this process and in the encrypted queued job.
+ * It is never logged, audited or put in an exception message.
+ */
+final class BookingOtpService
+{
+    public const string SESSION_PREFIX = 'booking.verified.';
+
+    public function __construct(
+        private readonly BookingOpenGate $gate,
+        private readonly IBookingOtpRepository $otps,
+        private readonly IBlocklistRepository $blocklist,
+        private readonly IStrikeRepository $strikes,
+    ) {}
+
+    /**
+     * Everything after the bot checks and phone parsing, in spec order:
+     * booking open (including a booking OTP template for the patient's
+     * language), blocklist and strikes, rate limits, invalidate, create,
+     * dispatch. Shared by SendBookingOtpAction and the booking:test-otp command.
+     */
+    public function issue(int $therapistId, BookingPhone $phone, string $ipHash): SendBookingOtpResult
+    {
+        $settings = $this->gate->openSettingsFor($therapistId);
+
+        if ($settings === null) {
+            return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);
+        }
+
+        // Chosen here, in the patient's request, where the app locale is theirs.
+        // No booking template for this language: closed, never the password one.
+        $contentSid = BookingOtpTemplate::sid();
+
+        if ($contentSid === null && config('services.message_channel') !== 'log') {
+            BookingOtpTemplate::reportMissing();
+
+            return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);
+        }
+
+        if ($this->blocklist->isBlocked($therapistId, $phone->hash)
+            || $this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
+            return new SendBookingOtpResult(SendBookingOtpResult::BLOCKED);
+        }
+
+        $wait = BookingRateLimits::otpRetryAfter($phone->hash, $ipHash);
+
+        if ($wait > 0) {
+            return new SendBookingOtpResult(SendBookingOtpResult::RATE_LIMITED, $wait);
+        }
+
+        BookingRateLimits::hitOtp($phone->hash, $ipHash);
+
+        $code = (string) random_int(100000, 999999);
+        $now = CarbonImmutable::now();
+
+        DB::transaction(function () use ($therapistId, $phone, $code, $now, $contentSid): void {
+            $this->otps->invalidateActive($therapistId, $phone->hash, $now);
+            $this->otps->create(
+                $therapistId,
+                $phone->hash,
+                Hash::make($code),
+                $now->addMinutes($this->ttlMinutes()),
+                $now,
+            );
+
+            SendBookingOtpJob::dispatch($phone->e164, $code, $contentSid)->afterCommit();
+        });
+
+        return SendBookingOtpResult::sent();
+    }
+
+    public function verify(int $therapistId, BookingPhone $phone, string $code): VerifyBookingOtpResult
+    {
+        $code = trim($code);
+
+        $result = DB::transaction(function () use ($therapistId, $phone, $code): VerifyBookingOtpResult {
+            $now = CarbonImmutable::now();
+            $otp = $this->otps->newestActiveForUpdate($therapistId, $phone->hash, $now);
+
+            if ($otp === null) {
+                return new VerifyBookingOtpResult(VerifyBookingOtpResult::EXPIRED_OR_MISSING);
+            }
+
+            $max = $this->maxAttempts();
+
+            if ((int) $otp->attempts >= $max) {
+                $otp->invalidated_at = $now->setTimezone((string) config('app.timezone'));
+                $this->otps->save($otp);
+
+                return new VerifyBookingOtpResult(VerifyBookingOtpResult::LOCKED);
+            }
+
+            if (preg_match('/^\d{6}$/', $code) === 1 && Hash::check($code, (string) $otp->code_hash)) {
+                $otp->verified_at = $now->setTimezone((string) config('app.timezone'));
+                $this->otps->save($otp);
+
+                return new VerifyBookingOtpResult(VerifyBookingOtpResult::VERIFIED);
+            }
+
+            $otp->attempts = (int) $otp->attempts + 1;
+
+            if ($otp->attempts >= $max) {
+                $otp->invalidated_at = $now->setTimezone((string) config('app.timezone'));
+                $this->otps->save($otp);
+
+                return new VerifyBookingOtpResult(VerifyBookingOtpResult::LOCKED);
+            }
+
+            $this->otps->save($otp);
+
+            return new VerifyBookingOtpResult(VerifyBookingOtpResult::WRONG_CODE, $max - $otp->attempts);
+        });
+
+        if ($result->isVerified()) {
+            $this->rememberVerified($therapistId, $phone);
+        }
+
+        return $result;
+    }
+
+    // ─── Verified session (spec 7.2 step 4.7) ────────────────────────────────
+
+    public function isVerified(int $therapistId): ?VerifiedPhone
+    {
+        $stored = session()->get($this->sessionKey($therapistId));
+
+        if (! is_array($stored) || ! isset($stored['phone_hash'], $stored['e164'], $stored['expires_at'])) {
+            return null;
+        }
+
+        $expiresAt = CarbonImmutable::createFromTimestamp((int) $stored['expires_at']);
+
+        if ($expiresAt->lte(CarbonImmutable::now())) {
+            $this->forgetVerified($therapistId);
+
+            return null;
+        }
+
+        return new VerifiedPhone($therapistId, (string) $stored['phone_hash'], (string) $stored['e164'], $expiresAt);
+    }
+
+    public function forgetVerified(int $therapistId): void
+    {
+        session()->forget($this->sessionKey($therapistId));
+    }
+
+    private function rememberVerified(int $therapistId, BookingPhone $phone): void
+    {
+        session()->put($this->sessionKey($therapistId), [
+            'phone_hash' => $phone->hash,
+            'e164' => $phone->e164,
+            'expires_at' => CarbonImmutable::now()->addMinutes(max(1, (int) config('booking.verified_session_minutes')))->getTimestamp(),
+        ]);
+    }
+
+    private function sessionKey(int $therapistId): string
+    {
+        return self::SESSION_PREFIX.$therapistId;
+    }
+
+    private function ttlMinutes(): int
+    {
+        return max(1, (int) config('booking.otp_ttl_minutes'));
+    }
+
+    private function maxAttempts(): int
+    {
+        return max(1, (int) config('booking.otp_max_attempts'));
+    }
+}

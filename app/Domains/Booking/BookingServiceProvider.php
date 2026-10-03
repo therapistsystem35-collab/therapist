@@ -4,23 +4,35 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking;
 
+use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
+use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\IBookingOccupancyRepository;
+use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\IBookingSlugRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
+use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
+use App\Domains\Booking\Repositories\BlocklistRepository;
 use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Repositories\BookingOccupancyRepository;
+use App\Domains\Booking\Repositories\BookingOtpRepository;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
+use App\Domains\Booking\Repositories\StrikeRepository;
 use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Services\AvailabilityService;
+use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Support\BookingRateLimits;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -51,10 +63,46 @@ final class BookingServiceProvider extends ServiceProvider
         // T3: availability engine (spec 6).
         $this->app->bind(IBookingOccupancyRepository::class, BookingOccupancyRepository::class);
         $this->app->bind(IAvailabilityService::class, AvailabilityService::class);
+
+        // T4: phone verification and abuse checks (spec 7.2 step 4, 15).
+        $this->app->bind(IBookingOtpRepository::class, BookingOtpRepository::class);
+        $this->app->bind(IStrikeRepository::class, StrikeRepository::class);
+        $this->app->bind(IBlocklistRepository::class, BlocklistRepository::class);
     }
 
     public function boot(): void
     {
         Gate::policy(BookingRequest::class, BookingRequestPolicy::class);
+
+        $this->defineRateLimiters();
+    }
+
+    /**
+     * Named limiters for any booking route (spec 15.2), same numbers and key
+     * ingredients as BookingRateLimits. The Actions enforce the limits
+     * themselves, because Livewire calls never pass through route throttles.
+     */
+    private function defineRateLimiters(): void
+    {
+        RateLimiter::for('booking-otp-send', function (Request $request): array {
+            $ipHash = BookingRateLimits::ipHash($request->ip());
+            $limits = [Limit::perHour(BookingRateLimits::OTP_PER_IP_PER_HOUR)->by(BookingRateLimits::otpIpKey($ipHash))];
+
+            try {
+                $phoneHash = app(BookingPhoneService::class)->parse((string) $request->input('phone', ''))->hash;
+                $limits[] = Limit::perHour(BookingRateLimits::OTP_PER_PHONE_PER_HOUR)->by(BookingRateLimits::otpPhoneKey($phoneHash));
+                $limits[] = Limit::perMinutes(max(1, intdiv(BookingRateLimits::cooldownSeconds(), 60)), 1)->by(BookingRateLimits::otpCooldownKey($phoneHash));
+            } catch (InvalidBookingPhoneException) {
+                // An unparseable phone is refused by the Action; only the IP limit applies here.
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('booking-slots', fn (Request $request): Limit => Limit::perMinute(BookingRateLimits::SLOTS_PER_IP_PER_MINUTE)
+            ->by(BookingRateLimits::slotsKey(BookingRateLimits::ipHash($request->ip()))));
+
+        RateLimiter::for('booking-submit', fn (Request $request): Limit => Limit::perHour(BookingRateLimits::SUBMIT_PER_IP_PER_HOUR)
+            ->by(BookingRateLimits::submitKey(BookingRateLimits::ipHash($request->ip()))));
     }
 }
