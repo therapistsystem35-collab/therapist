@@ -2,6 +2,12 @@
 
 return [
     App\Providers\AppServiceProvider::class,
+    App\Domains\Users\Providers\UsersServiceProvider::class,
+    App\Domains\Patients\Providers\PatientsServiceProvider::class,
+    App\Domains\Therapists\Providers\TherapistsServiceProvider::class,
+    App\Domains\Injuries\Providers\InjuriesServiceProvider::class,
+    App\Domains\Appointments\Providers\AppointmentsServiceProvider::class,
+    App\Domains\Subscriptions\Providers\SubscriptionsServiceProvider::class,
     App\Providers\FilamentLivewireServiceProvider::class,
     App\Providers\BackupServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,

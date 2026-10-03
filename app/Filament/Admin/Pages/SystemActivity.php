@@ -9,6 +9,7 @@ use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use UnitEnum;
 
@@ -17,7 +18,8 @@ final class SystemActivity extends Page
     use ValidatesCustomDateRangeApply;
     use WithPagination;
 
-    private const int PER_PAGE = 15;
+    /** @var list<int> */
+    public const array PER_PAGE_OPTIONS = [100, 200, 500];
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
@@ -55,11 +57,36 @@ final class SystemActivity extends Page
 
     public string $appliedDateTo = '';
 
+    #[Url(as: 'perPage', except: 100)]
+    public $perPage = 100;
+
     private SystemActivityAdminService $systemActivityService;
 
     public function boot(SystemActivityAdminService $systemActivityService): void
     {
         $this->systemActivityService = $systemActivityService;
+    }
+
+    public function mount(): void
+    {
+        $this->perPage = $this->normalizePerPage($this->perPage);
+    }
+
+    public function updatedPerPage(mixed $value): void
+    {
+        $normalized = $this->normalizePerPage($value);
+        if ($this->perPage !== $normalized) {
+            $this->perPage = $normalized;
+        }
+
+        $this->resetPage('systemActivityPage');
+        $this->dispatch('system-activity-scroll-top');
+    }
+
+    public function goToActivityPage(int $page): void
+    {
+        $this->setPage(max(1, $page), 'systemActivityPage');
+        $this->dispatch('system-activity-scroll-top');
     }
 
     public function getHeading(): string|Htmlable|null
@@ -329,7 +356,7 @@ final class SystemActivity extends Page
     {
         $activity = $this->systemActivityService->paginate(
             page: $this->getPage('systemActivityPage'),
-            perPage: self::PER_PAGE,
+            perPage: $this->normalizePerPage($this->perPage),
             search: $this->search,
             panelCategory: $this->panelCategory,
             action: $this->action,
@@ -345,7 +372,7 @@ final class SystemActivity extends Page
 
             $activity = $this->systemActivityService->paginate(
                 page: $this->getPage('systemActivityPage'),
-                perPage: self::PER_PAGE,
+                perPage: $this->normalizePerPage($this->perPage),
                 search: $this->search,
                 panelCategory: $this->panelCategory,
                 action: $this->action,
@@ -360,5 +387,12 @@ final class SystemActivity extends Page
         return [
             'activity' => $activity,
         ];
+    }
+
+    private function normalizePerPage(mixed $value): int
+    {
+        $candidate = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($candidate) && in_array($candidate, self::PER_PAGE_OPTIONS, true) ? $candidate : 100;
     }
 }
