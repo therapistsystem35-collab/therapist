@@ -79,7 +79,7 @@ Each finding lists: **problem**, **where**, **suggested fix**, and the related p
 | **Suggested fix** | One delegated listener; `requestAnimationFrame` throttle `placePanel`; attach only while a menu is open. |
 
 ### Phase 1 — already in good shape (not findings)
-Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalendar dynamic import, analytics chart IntersectionObserver.
+Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` / `tlPageLoader`, FullCalendar dynamic import, analytics chart IntersectionObserver.
 
 ---
 
@@ -106,7 +106,7 @@ Paginated / JSON load-more lists (exercises, patients), nav-progress, FullCalend
 | **Suggested fix** | Use `<x-chart-js-script async />` everywhere; gate until chart section is visible (Analysis pattern). |
 
 ### Phase 2 — already in good shape
-`nav-progress`, `busy-button`, table/section overlays present via shared loading components. No separate skeleton gap called out beyond deferred-mount items in Phase 1.
+`#tl-css-gate` / `tlPageLoader`, `busy-button`, table/section overlays present via shared loading components. No separate skeleton gap called out beyond deferred-mount items in Phase 1.
 
 ---
 

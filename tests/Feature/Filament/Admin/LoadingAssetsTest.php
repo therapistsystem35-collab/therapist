@@ -24,7 +24,8 @@ it('injects shared loading assets on admin panel pages', function () {
         ->toContain('Images/icon.svg')
         ->toContain('tl-brand-mark')
         ->toContain('loading-actions.js')
-        ->toContain('wire:navigate');
+        ->toContain('wire:navigate')
+        ->not->toContain('tl-nav-progress');
 });
 
 it('renders admin dashboard page content without legacy page shell wrappers', function () {
