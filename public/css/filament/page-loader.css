@@ -1,7 +1,7 @@
 /* TheraLink page loader + brand mark — single source for FOUC gate, nav, login */
 
 .tl-brand-mark {
-    --tl-brand-mark-width: 4.5rem;
+    --tl-brand-mark-width: 9rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -9,14 +9,14 @@
     line-height: 0;
 }
 
-.tl-brand-mark--sm { --tl-brand-mark-width: 2.75rem; }
-.tl-brand-mark--md { --tl-brand-mark-width: 4.5rem; }
-.tl-brand-mark--lg { --tl-brand-mark-width: 7.25rem; }
+.tl-brand-mark--sm { --tl-brand-mark-width: 5.5rem; }
+.tl-brand-mark--md { --tl-brand-mark-width: 9rem; }
+.tl-brand-mark--lg { --tl-brand-mark-width: 13rem; }
 
 .tl-brand-mark__frame {
     position: relative;
     width: var(--tl-brand-mark-width);
-    aspect-ratio: 1808 / 1348;
+    aspect-ratio: 1400 / 371;
     overflow: hidden;
 }
 
@@ -60,6 +60,10 @@
 
 .tl-page-loader {
     --tl-page-loader-bg: #ffffff;
+    --tl-page-loader-top: 0px;
+    --tl-page-loader-left: 0px;
+    --tl-page-loader-width: 100%;
+    --tl-page-loader-height: 100%;
     position: fixed;
     inset: 0;
     z-index: 100000;
@@ -75,6 +79,19 @@
     visibility: hidden;
     pointer-events: none;
     transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+/*
+  Panel SPA: pin to *.laralcn-shell__body only (sidebar + header stay put).
+  Geometry comes from JS (--tl-page-loader-*). Login / no shell = full viewport.
+*/
+.tl-page-loader.tl-page-loader--content {
+    inset: auto;
+    top: var(--tl-page-loader-top);
+    left: var(--tl-page-loader-left);
+    width: var(--tl-page-loader-width);
+    height: var(--tl-page-loader-height);
+    z-index: 40;
 }
 
 html.tl-css-pending .tl-page-loader#tl-css-gate,
