@@ -19,6 +19,16 @@ interface IBookingRequestRepository
     public function findByIdempotencyKey(string $storedKey): ?BookingRequest;
 
     /**
+     * Row lock for a decision (spec 11.1.2, 11.3). Call inside a transaction.
+     */
+    public function findForUpdate(int $id): ?BookingRequest;
+
+    /**
+     * Eloquent save, so the encrypted casts apply.
+     */
+    public function save(BookingRequest $request): BookingRequest;
+
+    /**
      * Pending requests that still hold a slot (`expires_at` in the future) for one phone.
      */
     public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int;

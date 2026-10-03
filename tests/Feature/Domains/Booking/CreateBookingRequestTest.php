@@ -501,6 +501,16 @@ it('rolls everything back when the insert fails after the lock', function (): vo
             return null;
         }
 
+        public function findForUpdate(int $id): ?BookingRequest
+        {
+            return null;
+        }
+
+        public function save(BookingRequest $request): BookingRequest
+        {
+            return $request;
+        }
+
         public function countLivePendingForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $now): int
         {
             return 0;

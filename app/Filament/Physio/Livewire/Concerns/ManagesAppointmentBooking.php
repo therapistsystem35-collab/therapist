@@ -21,6 +21,7 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
+use App\Domains\Booking\Services\BookingCapacityProbeService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use Carbon\Carbon;
@@ -44,6 +45,17 @@ trait ManagesAppointmentBooking
 
     // ─── Slide-over state ─────────────────────────────────────────────────────
     public bool $showSlideover = false;
+
+    /**
+     * Set when saving would take a place that online booking counts on (spec 10.12). The modal then
+     * asks "Save anyway". Never a hard block.
+     *
+     * @var array{capacity: int, appointments: int, holds: int, peak: int}|null
+     */
+    public ?array $capacityWarning = null;
+
+    /** True for the one save that follows "Save anyway". */
+    protected bool $capacityConfirmed = false;
 
     public string $newPatient = '';
 
@@ -455,6 +467,7 @@ trait ManagesAppointmentBooking
 
     public function resetAppointmentForm(): void
     {
+        $this->capacityWarning = null;
         $this->resetValidation();
         $this->closeSlideover();
     }
@@ -468,6 +481,7 @@ trait ManagesAppointmentBooking
         $this->editingApptId = '';
         $this->editingInjuryId = 0;
         $this->applyClientAppointmentDraft($clientData);
+        $this->capacityWarning = null;
         $this->saveAppointment();
     }
 
@@ -483,7 +497,50 @@ trait ManagesAppointmentBooking
         $this->isEditing = true;
         $this->editingApptId = $encryptedId;
         $this->applyClientAppointmentDraft($clientData);
+        $this->capacityWarning = null;
         $this->saveAppointment();
+    }
+
+    /**
+     * "Save anyway" after the capacity warning. The draft is still in the component's properties.
+     */
+    public function saveAppointmentAnyway(): void
+    {
+        $this->capacityWarning = null;
+        $this->capacityConfirmed = true;
+
+        try {
+            $this->saveAppointment();
+        } finally {
+            $this->capacityConfirmed = false;
+        }
+    }
+
+    public function dismissCapacityWarning(): void
+    {
+        $this->capacityWarning = null;
+    }
+
+    /**
+     * Spec 10.12: probe capacity and pending holds before saving. Returns true when the save
+     * should stop for the warning.
+     */
+    protected function stopForCapacityWarning(?int $excludeAppointmentId): bool
+    {
+        if ($this->capacityConfirmed || AppointmentLocationType::tryFrom($this->newLocationType) !== AppointmentLocationType::Clinic) {
+            return false;
+        }
+
+        $this->capacityWarning = app(BookingCapacityProbeService::class)->probe(
+            $this->bookingTherapistId(),
+            $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
+            $this->newDate,
+            $this->newTime,
+            (int) $this->newDuration,
+            $excludeAppointmentId,
+        );
+
+        return $this->capacityWarning !== null;
     }
 
     /**
@@ -628,6 +685,10 @@ trait ManagesAppointmentBooking
 
                 $this->authorize('update', $existing);
 
+                if ($this->stopForCapacityWarning($apptId)) {
+                    return;
+                }
+
                 $data = new UpdateAppointmentData(
                     appointmentId: $apptId,
                     date: $this->newDate,
@@ -655,6 +716,10 @@ trait ManagesAppointmentBooking
             }
 
             $this->authorize('create', AppointmentSchedule::class);
+
+            if ($this->stopForCapacityWarning(null)) {
+                return;
+            }
 
             $data = new CreateAppointmentData(
                 therapistId: $this->bookingTherapistId(),

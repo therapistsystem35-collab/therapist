@@ -85,7 +85,8 @@ $app->bind(
     },
 );
 
-$phone = $app->make(BookingPhoneService::class)->parse($job['phone']);
+// Decision workers (accept, reject) have no patient phone. The resolver is only used by submit.
+$phone = $app->make(BookingPhoneService::class)->parse($job['phone'] ?? '71 000 000');
 
 $app->bind(IVerifiedPhoneResolver::class, fn () => new class($phone) implements IVerifiedPhoneResolver
 {
@@ -153,6 +154,16 @@ if (($job['fail_insert'] ?? false) === true) {
             return $this->inner->findByIdempotencyKey($storedKey);
         }
 
+        public function findForUpdate(int $id): ?App\Domains\Booking\Models\BookingRequest
+        {
+            return $this->inner->findForUpdate($id);
+        }
+
+        public function save(App\Domains\Booking\Models\BookingRequest $request): App\Domains\Booking\Models\BookingRequest
+        {
+            return $this->inner->save($request);
+        }
+
         public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int
         {
             return $this->inner->countLivePendingForPhone($therapistId, $phoneHash, $now);
@@ -180,6 +191,29 @@ while (! is_file($job['gate_file'])) {
         exit(4);
     }
     usleep(1000);
+}
+
+if (in_array($job['mode'] ?? 'submit', ['accept', 'reject'], true)) {
+    // A therapist decision racing another one. The session user is the therapist.
+    Illuminate\Support\Facades\Auth::setUser(App\Domains\Users\Models\User::query()->findOrFail((int) $job['therapist_id']));
+
+    try {
+        if ($job['mode'] === 'accept') {
+            $r = $app->make(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)
+                ->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData((int) $job['request_id']));
+            $out = ['status' => $r->status];
+        } else {
+            $r = $app->make(App\Domains\Booking\Actions\RejectBookingRequestAction::class)
+                ->execute(new App\Domains\Booking\DTO\RejectBookingRequestData([(int) $job['request_id']], 'time_unavailable'));
+            $out = ['status' => $r->rejectedIds !== [] ? 'rejected' : 'skipped'];
+        }
+    } catch (Throwable $e) {
+        $out = ['status' => 'exception', 'message' => $e->getMessage()];
+    }
+
+    DB::disconnect();
+    echo 'RESULT:'.json_encode($out)."\n";
+    exit(0);
 }
 
 $data = new CreateBookingRequestData(

@@ -128,6 +128,10 @@
                         ></span>
                     </td>
                 </tr>
+                <tr x-show="detail?.isOnlineBooked">
+                    <th scope="row">Source</th>
+                    <td><span class="appt-online-pill">Online booked</span></td>
+                </tr>
                 <tr x-show="detail?.phoneDisplay">
                     <th scope="row">Phone</th>
                     <td>

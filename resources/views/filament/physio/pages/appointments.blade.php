@@ -10,6 +10,12 @@
     rel="stylesheet"
     href="{{ asset('css/filament/Physio/Pages/appointments-fullcalendar.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments-fullcalendar.css')) }}"
 >
+@if (config('booking.enabled'))
+<link
+    rel="stylesheet"
+    href="{{ asset('css/filament/Physio/Pages/booking-requests.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/booking-requests.css')) }}"
+>
+@endif
 @endpush
 {{-- ═══════════════════════════════════════════════════════════════
      ROOT ALPINE COMPONENT — all UI state lives here
@@ -689,6 +695,10 @@
                     </div>
                 </x-laralcn.dropdown-menu>
 
+                @if (config('booking.enabled'))
+                    @livewire(\App\Filament\Physio\Livewire\BookingRequestsSheet::class, key('booking-requests-sheet'))
+                @endif
+
                 <button
                     type="button"
                     class="appt-icon-btn"
@@ -891,6 +901,9 @@
                     <div class="leg"><div class="leg-dot leg-dot--completed"></div> Completed</div>
                     <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
                     <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
+                    @if (config('booking.enabled'))
+                        <div class="leg"><div class="leg-dot leg-dot--pending"></div> Booking request waiting (faded, not an appointment)</div>
+                    @endif
                 </div>
             </section>
 
@@ -903,6 +916,15 @@
                     <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-discharge"></div> Discharge</div>
                 </div>
             </section>
+
+            @if (config('booking.enabled'))
+                <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-online-heading">
+                    <h3 id="appt-legends-online-heading" class="appt-legends-dialog__title">Source</h3>
+                    <div class="appt-legends-dialog__items">
+                        <div class="leg"><span class="appt-online-pill">Online booked</span> Booked by the patient through your booking link</div>
+                    </div>
+                </section>
+            @endif
 
             <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-location-heading">
                 <h3 id="appt-legends-location-heading" class="appt-legends-dialog__title">Location</h3>

@@ -367,3 +367,62 @@ it('pushes no job when a direct confirm rolls back, and pushes jobs only after a
     expect($ok[0]['status'])->toBe('confirmed')
         ->and(DB::table('jobs')->count())->toBeGreaterThan(0);
 });
+
+// ─── Therapist decisions racing (edges 5 and 6) ────────────────────────────
+
+/**
+ * A committed pending request, made through the real action in this process.
+ */
+function concurrencyPendingRequest(User $therapist, TherapistLocation $location, string $date, string $phone): BookingRequest
+{
+    $worker = concurrencyRun([concurrencyJob($therapist, $location, $date, $phone, ['sleep_ms' => 0])]);
+    expect($worker[0]['status'])->toBe('pending');
+
+    return BookingRequest::query()->findOrFail($worker[0]['request_id']);
+}
+
+it('lets exactly one of several parallel accepts win and creates one appointment and one patient', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $request = concurrencyPendingRequest($therapist, $location, $date, concurrencyPhone(1));
+
+    $jobs = array_map(fn () => ['mode' => 'accept', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0], range(1, 4));
+    $counts = concurrencyCounts(concurrencyRun($jobs));
+
+    expect($counts)->toBe(['accepted' => 1, 'already_handled' => 3])
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe(1)
+        ->and(App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->count())->toBe(1)
+        ->and($request->refresh()->status)->toBe(BookingRequestStatus::Accepted);
+});
+
+it('lets exactly one of an accept and a reject on the same request win', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $request = concurrencyPendingRequest($therapist, $location, $date, concurrencyPhone(1));
+
+    $results = concurrencyRun([
+        ['mode' => 'accept', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0],
+        ['mode' => 'reject', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0],
+    ]);
+    $statuses = array_column($results, 'status');
+    sort($statuses);
+
+    $accepted = in_array('accepted', $statuses, true);
+
+    expect($statuses)->toBeIn([['accepted', 'skipped'], ['already_handled', 'rejected']])
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe($accepted ? 1 : 0)
+        ->and($request->refresh()->status)->toBe($accepted ? BookingRequestStatus::Accepted : BookingRequestStatus::Rejected);
+});
+
+it('never fills a slot past capacity when an accept races a new submit for the same place', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+    $request = concurrencyPendingRequest($therapist, $location, $date, concurrencyPhone(1));
+
+    $results = concurrencyRun([
+        ['mode' => 'accept', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0],
+        concurrencyJob($therapist, $location, $date, concurrencyPhone(2)),
+        concurrencyJob($therapist, $location, $date, concurrencyPhone(3)),
+    ]);
+
+    expect(concurrencyCounts($results)['accepted'])->toBe(1)
+        ->and(concurrencyCounts($results)['slot_unavailable'])->toBe(2)
+        ->and(concurrencyOccupancy($therapist))->toBe(1);
+});

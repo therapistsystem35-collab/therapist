@@ -36,6 +36,9 @@ return [
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Services/BookingConfirmationService.php',
     'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingConfirmationService.php',
     'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Actions/CreateBookingRequestAction.php',
+    // booking T7: accept creates the patients row through the normal patient service (spec 11.1 step 4).
+    'Booking|App\\Domains\\Patients\\Services\\PatientService|Booking/Services/BookingPatientResolver.php',
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingCapacityProbeService.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',

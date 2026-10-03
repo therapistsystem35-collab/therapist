@@ -128,7 +128,7 @@ it('refuses direct confirm that does not hold the lock', function (): void {
         ->toThrow(LogicException::class, 'lock');
 });
 
-it('does not build the accept update path yet', function (): void {
+it('refuses the accept update path when the therapist lock is not held', function (): void {
     $input = new App\Domains\Booking\DTO\BookingConfirmationInput(
         therapistId: 12345, therapistLocationId: 1, date: '2026-11-04', startTime: '10:00',
         patientType: App\Domains\Booking\Enums\BookingPatientType::Returning, patientId: 1, durationMin: 45,
@@ -137,6 +137,6 @@ it('does not build the accept update path yet', function (): void {
         existingRequestId: 77,
     );
 
-    expect(fn () => app(App\Domains\Booking\Interface\Services\IBookingConfirmationService::class)->confirm($input))
-        ->toThrow(LogicException::class, 'T7');
+    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Interface\Services\IBookingConfirmationService::class)->confirm($input)))
+        ->toThrow(LogicException::class, 'lock');
 });
