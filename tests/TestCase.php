@@ -54,6 +54,12 @@ abstract class TestCase extends BaseTestCase
             VerifyCsrfToken::class,
         ]);
 
+        // Unit/Feature CI and local Pest often have no Vite manifest; skip asset
+        // resolution globally so HTTP panel hits do not spend time on ViteException.
+        if ($this->app->environment('testing')) {
+            $this->withoutVite();
+        }
+
         // Prevent real Twilio SDK calls in tests.
         // Tests that assert activation message behaviour mock NotificationDispatcher directly,
         // which overrides this binding. All other tests get a no-op channel

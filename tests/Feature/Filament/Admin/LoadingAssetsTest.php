@@ -19,6 +19,10 @@ it('injects shared loading assets on admin panel pages', function () {
         ->toContain('loading.css')
         ->toContain('scrollbar.css')
         ->toContain('id="tl-nav-progress"')
+        ->toContain('id="tl-css-gate"')
+        ->toContain('tl-page-loader')
+        ->toContain('Images/icon.svg')
+        ->toContain('tl-brand-mark')
         ->toContain('loading-actions.js')
         ->toContain('wire:navigate');
 });

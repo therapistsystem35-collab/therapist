@@ -36,6 +36,8 @@
             return;
         }
 
+        var loginLoader = document.getElementById('tl-login-loader');
+
         if (active) {
             loginBtn.classList.add('is-loading');
             loginBtn.setAttribute('aria-busy', 'true');
@@ -46,6 +48,16 @@
 
             if (loginButtonLoader) {
                 loginButtonLoader.hidden = false;
+            }
+
+            try {
+                sessionStorage.setItem('tl-login-pending', '1');
+            } catch (e) {}
+
+            if (loginLoader) {
+                loginLoader.hidden = false;
+                loginLoader.classList.add('is-active');
+                loginLoader.setAttribute('aria-busy', 'true');
             }
 
             return;
@@ -60,6 +72,16 @@
 
         if (loginButtonLoader) {
             loginButtonLoader.hidden = true;
+        }
+
+        try {
+            sessionStorage.removeItem('tl-login-pending');
+        } catch (e) {}
+
+        if (loginLoader) {
+            loginLoader.classList.remove('is-active');
+            loginLoader.setAttribute('aria-busy', 'false');
+            loginLoader.hidden = true;
         }
     }
 

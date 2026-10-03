@@ -18,17 +18,47 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     return window.tlRunWire(ctx, 'filterClearSubmitting', callback);
 };
 
-(function initTheraLinkCssGate() {
-    if (window.__tlCssGateInitialized) {
+(function initTheraLinkPageLoader() {
+    if (window.__tlPageLoaderInitialized) {
         return;
     }
 
-    window.__tlCssGateInitialized = true;
+    window.__tlPageLoaderInitialized = true;
 
     const PENDING_CLASS = 'tl-css-pending';
-    const HARD_TIMEOUT_MS = 1500;
+    const HARD_TIMEOUT_MS = 2500;
+    const FADE_MS = 280;
+    const MIN_VISIBLE_MS = 320;
+    const NAV_SHOW_DELAY_MS = 140;
+    const NAV_PENDING_KEY = 'tl-nav-pending';
+    const LOGIN_PENDING_KEY = 'tl-login-pending';
+
     let releaseTimer = null;
     let releaseGeneration = 0;
+    let gateShownAt = 0;
+    let gateHideTimer = null;
+    let navShowTimer = null;
+    let navSafetyTimer = null;
+    let navBarHideTimer = null;
+
+    const getGate = () => document.getElementById('tl-css-gate');
+    const getNavBar = () => document.getElementById('tl-nav-progress');
+
+    const prefersReducedMotion = () => {
+        try {
+            return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (error) {
+            return false;
+        }
+    };
+
+    const fadeDuration = () => (prefersReducedMotion() ? 0 : FADE_MS);
+
+    const markGateShown = () => {
+        if (! gateShownAt) {
+            gateShownAt = Date.now();
+        }
+    };
 
     const clearReleaseTimer = () => {
         if (releaseTimer !== null) {
@@ -37,17 +67,136 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         }
     };
 
-    const releaseGate = (generation) => {
-        if (generation !== releaseGeneration) {
+    const clearGateHideTimer = () => {
+        if (gateHideTimer !== null) {
+            clearTimeout(gateHideTimer);
+            gateHideTimer = null;
+        }
+    };
+
+    const clearNavTimers = () => {
+        clearTimeout(navShowTimer);
+        clearTimeout(navSafetyTimer);
+        clearTimeout(navBarHideTimer);
+        navShowTimer = null;
+        navSafetyTimer = null;
+        navBarHideTimer = null;
+    };
+
+    const setStorageFlag = (key, value) => {
+        try {
+            if (value === null) {
+                sessionStorage.removeItem(key);
+            } else {
+                sessionStorage.setItem(key, value);
+            }
+        } catch (error) {
+            // ignore storage failures
+        }
+    };
+
+    const hasStorageFlag = (key) => {
+        try {
+            return sessionStorage.getItem(key) === '1';
+        } catch (error) {
+            return false;
+        }
+    };
+
+    const hideNavBar = () => {
+        const bar = getNavBar();
+        if (bar) {
+            bar.classList.remove('is-active');
+        }
+    };
+
+    const showNavBar = () => {
+        const bar = getNavBar();
+        if (bar) {
+            bar.classList.add('is-active');
+        }
+    };
+
+    const hideGateNow = () => {
+        const gate = getGate();
+        clearGateHideTimer();
+        gateShownAt = 0;
+
+        if (! gate) {
+            document.documentElement.classList.remove(PENDING_CLASS);
             return;
         }
 
-        clearReleaseTimer();
+        gate.classList.remove('is-active', 'is-leaving');
+        gate.setAttribute('aria-busy', 'false');
         document.documentElement.classList.remove(PENDING_CLASS);
+    };
 
-        const gate = document.getElementById('tl-css-gate');
-        if (gate) {
-            gate.setAttribute('aria-busy', 'false');
+    const hideGate = ({ force = false } = {}) => {
+        const gate = getGate();
+        clearGateHideTimer();
+
+        if (! gate) {
+            document.documentElement.classList.remove(PENDING_CLASS);
+            return;
+        }
+
+        const finish = () => {
+            const duration = fadeDuration();
+
+            // Keep overlay painted while content is revealed, then fade out.
+            gate.classList.add('is-active');
+            document.documentElement.classList.remove(PENDING_CLASS);
+
+            const startFade = () => {
+                gate.classList.add('is-leaving');
+                gate.setAttribute('aria-busy', 'false');
+
+                gateHideTimer = setTimeout(() => {
+                    gate.classList.remove('is-active', 'is-leaving');
+                    gateShownAt = 0;
+                    gateHideTimer = null;
+                }, duration);
+            };
+
+            if (duration === 0) {
+                startFade();
+                return;
+            }
+
+            requestAnimationFrame(() => requestAnimationFrame(startFade));
+        };
+
+        if (force || ! gateShownAt) {
+            finish();
+            return;
+        }
+
+        const elapsed = Date.now() - gateShownAt;
+        const wait = Math.max(0, MIN_VISIBLE_MS - elapsed);
+
+        if (wait === 0) {
+            finish();
+            return;
+        }
+
+        gateHideTimer = setTimeout(finish, wait);
+    };
+
+    const showGate = ({ immediate = false } = {}) => {
+        const gate = getGate();
+        if (! gate) {
+            return;
+        }
+
+        clearGateHideTimer();
+        gate.classList.remove('is-leaving');
+        gate.classList.add('is-active');
+        gate.setAttribute('aria-busy', 'true');
+        markGateShown();
+
+        if (immediate) {
+            document.documentElement.classList.add(PENDING_CLASS);
         }
     };
 
@@ -61,7 +210,6 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
                 return Promise.resolve();
             }
         } catch (error) {
-            // Cross-origin sheet access can throw; treat as loaded.
             return Promise.resolve();
         }
 
@@ -93,108 +241,111 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         return false;
     };
 
-    const armGate = ({ forcePending = false } = {}) => {
+    const armCssGate = ({ forcePending = false } = {}) => {
         const generation = ++releaseGeneration;
         clearReleaseTimer();
 
-        if (forcePending || hasPendingStylesheets()) {
-            document.documentElement.classList.add(PENDING_CLASS);
+        const shouldHold = forcePending
+            || hasPendingStylesheets()
+            || hasStorageFlag(LOGIN_PENDING_KEY)
+            || document.documentElement.classList.contains(PENDING_CLASS);
 
-            const gate = document.getElementById('tl-css-gate');
-            if (gate) {
-                gate.setAttribute('aria-busy', 'true');
-            }
+        if (! shouldHold) {
+            setStorageFlag(LOGIN_PENDING_KEY, null);
+            return;
+        }
+
+        document.documentElement.classList.add(PENDING_CLASS);
+        markGateShown();
+
+        const gate = getGate();
+        if (gate) {
+            gate.classList.remove('is-leaving');
+            gate.setAttribute('aria-busy', 'true');
         }
 
         const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
         const waitAll = Promise.all(links.map(waitForStylesheet));
 
-        releaseTimer = setTimeout(() => releaseGate(generation), HARD_TIMEOUT_MS);
+        const release = () => {
+            if (generation !== releaseGeneration) {
+                return;
+            }
 
-        waitAll.finally(() => releaseGate(generation));
+            clearReleaseTimer();
+            setStorageFlag(LOGIN_PENDING_KEY, null);
+            hideGate();
+        };
+
+        releaseTimer = setTimeout(release, HARD_TIMEOUT_MS);
+        waitAll.finally(release);
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => armGate());
-    } else {
-        armGate();
-    }
+    const stopNavigationLoader = () => {
+        clearNavTimers();
+        hideNavBar();
+        setStorageFlag(NAV_PENDING_KEY, null);
 
-    document.addEventListener('livewire:navigated', () => {
-        // SPA navigations may inject body <link> tags late — briefly re-gate if needed.
-        armGate({ forcePending: hasPendingStylesheets() });
-    });
-})();
+        const gate = getGate();
+        const pendingCss = document.documentElement.classList.contains(PENDING_CLASS);
 
-(function initTheraLinkNavProgress() {
-    if (window.__tlNavProgressInitialized) {
-        return;
-    }
-
-    window.__tlNavProgressInitialized = true;
-
-    const NAV_PENDING_KEY = 'tl-nav-pending';
-    let hideFallbackTimer = null;
-    let safetyTimer = null;
-
-    const getBar = () => document.getElementById('tl-nav-progress');
-
-    const clearTimers = () => {
-        clearTimeout(hideFallbackTimer);
-        clearTimeout(safetyTimer);
-        hideFallbackTimer = null;
-        safetyTimer = null;
-    };
-
-    const hide = () => {
-        const bar = getBar();
-        if (bar) {
-            bar.classList.remove('is-active');
-        }
-
-        clearTimers();
-
-        try {
-            sessionStorage.removeItem(NAV_PENDING_KEY);
-        } catch (error) {
-            // ignore storage failures
-        }
-    };
-
-    const show = () => {
-        const bar = getBar();
-        if (! bar) {
+        // If the css gate is still holding the overlay, let armCssGate finish it.
+        if (pendingCss) {
             return;
         }
 
-        bar.classList.add('is-active');
-
-        clearTimeout(safetyTimer);
-        safetyTimer = setTimeout(hide, 12000);
+        if (gate && (gate.classList.contains('is-active') || gateShownAt)) {
+            hideGate();
+        }
     };
 
-    const scheduleHideFallback = (delayMs = 400) => {
-        clearTimeout(hideFallbackTimer);
-        hideFallbackTimer = setTimeout(hide, delayMs);
+    const startNavigationLoader = () => {
+        clearNavTimers();
+        setStorageFlag(NAV_PENDING_KEY, '1');
+        showNavBar();
+
+        navShowTimer = setTimeout(() => {
+            showGate();
+        }, NAV_SHOW_DELAY_MS);
+
+        navSafetyTimer = setTimeout(() => {
+            stopNavigationLoader();
+        }, 12000);
     };
 
-    try {
-        sessionStorage.removeItem(NAV_PENDING_KEY);
-    } catch (error) {
-        // ignore storage failures
+    window.tlPageLoader = {
+        show: showGate,
+        hide: hideGate,
+        hideNow: hideGateNow,
+    };
+
+    if (document.documentElement.classList.contains(PENDING_CLASS) || hasStorageFlag(LOGIN_PENDING_KEY)) {
+        markGateShown();
     }
 
-    hide();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => armCssGate());
+    } else {
+        armCssGate();
+    }
 
-    document.addEventListener('livewire:navigated', hide);
-    document.addEventListener('livewire:navigate-error', hide);
-
-    window.addEventListener('popstate', () => {
-        hide();
-        scheduleHideFallback(400);
+    document.addEventListener('livewire:navigated', () => {
+        stopNavigationLoader();
+        armCssGate({ forcePending: hasPendingStylesheets() });
     });
 
-    window.addEventListener('pageshow', hide);
+    document.addEventListener('livewire:navigate', startNavigationLoader);
+    document.addEventListener('livewire:navigate-error', stopNavigationLoader);
+
+    window.addEventListener('popstate', () => {
+        stopNavigationLoader();
+        navBarHideTimer = setTimeout(hideNavBar, 400);
+    });
+
+    window.addEventListener('pageshow', () => {
+        setStorageFlag(NAV_PENDING_KEY, null);
+        hideNavBar();
+    });
 
     const isSameOriginNavigation = (anchor) => {
         if (! anchor || anchor.hasAttribute('download')) {
@@ -252,6 +403,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         );
     };
 
+    // Fallback for full-page (non-SPA) panel links and older Livewire builds.
     document.addEventListener(
         'click',
         (event) => {
@@ -268,13 +420,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
                 return;
             }
 
-            try {
-                sessionStorage.setItem(NAV_PENDING_KEY, '1');
-            } catch (error) {
-                // ignore storage failures
-            }
-
-            show();
+            startNavigationLoader();
         },
         true,
     );

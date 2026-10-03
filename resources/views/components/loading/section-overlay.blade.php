@@ -31,7 +31,7 @@
     aria-live="polite"
 >
     @if ($variant === 'spinner')
-        <span class="tl-loading-spinner" aria-hidden="true"></span>
+        <x-loading.brand-mark size="sm" class="tl-loading-section__brand" />
         @if ($message)
             <span>{{ $message }}</span>
         @endif

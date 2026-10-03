@@ -28,6 +28,10 @@ $testEnv = [
     'WHISH_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
+    // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.
+    'THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT' => '5',
+    'THERALINK_EXERCISE_API_RATE_LIMIT' => '5',
+    'THERALINK_LIVEWIRE_RATE_LIMIT_CAP' => '5',
 ];
 
 // Local Docker Compose: force host, database, and credentials that match the
