@@ -23,6 +23,8 @@ interface IBookingRequestRepository
      */
     public function findByTokenHash(string $tokenHash): ?BookingRequest;
 
+    public function findById(int $id): ?BookingRequest;
+
     /**
      * Row lock for a decision (spec 11.1.2, 11.3). Call inside a transaction.
      */

@@ -501,6 +501,11 @@ it('rolls everything back when the insert fails after the lock', function (): vo
             return null;
         }
 
+        public function findById(int $id): ?BookingRequest
+        {
+            return null;
+        }
+
         public function findByTokenHash(string $tokenHash): ?BookingRequest
         {
             return null;

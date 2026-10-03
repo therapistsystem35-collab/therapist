@@ -44,3 +44,11 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - Decisions: see the T9 recon. Notably: no new migration (source column is varchar(20) no check), a "passed" appointment page shows no actions but never 404s, a cancelled appointment link lasts 7 days.
 - Test counts, full suite excluding Browser: run A 4837 passed, 8 skipped, 0 failed (20293 assertions); run B identical.
 - Review first: the cancel actions (they change appointment status without a logged in user), the claim behavior change in AppointmentService::cancel for therapists (spec 13.8 says it applies there too), Arabic copy.
+- 08:25 T9 committed: df009afa T9(booking): manage link page, patient cancel paths, reminder claim fix. Finished.
+
+## T10 expiry, void sweep, purge
+- 08:26 T10 started.
+- 09:00 T10: built. ExpireBookingRequestsAction and job (expiry filters expires_at IS NOT NULL, void sweep for locked out therapists, per request lock and row lock, event after commit once), PurgeBookingRequestDataAction and job (30 days, name and intake, OTPs older than 24h), IBookingRequestSweepRepository, scheduler entries (every 5 minutes, daily 03:15, withoutOverlapping, onOneServer), 3 audit events registered, events BookingRequestExpired and BookingRequestVoided for T8, 21 time travel tests.
+- Decisions and a flag for review: phone_e164 stays after a purge (spec only names name and intake, and removing it needs a schema change that was not made). Purge keeps updated_at so the manage link window does not reopen.
+- Test counts, full suite excluding Browser: run A 4864 passed, 8 skipped, 0 failed (20417 assertions); run B identical.
+- Review first: whether phone_e164 should be purged too.
