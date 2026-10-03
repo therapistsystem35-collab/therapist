@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Interface;
+
+use App\Domains\Booking\Models\BookingRequest;
+use Carbon\CarbonImmutable;
+
+interface IBookingRequestRepository
+{
+    /**
+     * Eloquent create, so the encrypted casts apply (spec 15.5.1).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function create(array $attributes): BookingRequest;
+
+    public function findByIdempotencyKey(string $storedKey): ?BookingRequest;
+
+    /**
+     * Pending requests that still hold a slot (`expires_at` in the future) for one phone.
+     */
+    public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int;
+
+    /**
+     * Pending requests that still hold a slot, on one therapist's link.
+     */
+    public function countLivePendingForTherapist(int $therapistId, CarbonImmutable $now): int;
+
+    /**
+     * Accepted online bookings of this phone whose appointment is still scheduled and starts
+     * after $nowLocal (practice local wall clock). Direct confirms and accepts count alike.
+     */
+    public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int;
+}

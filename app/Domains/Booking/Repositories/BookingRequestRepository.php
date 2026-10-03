@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Repositories;
+
+use App\Domains\Appointments\Enums\AppointmentSource;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
+use App\Domains\Booking\Models\BookingRequest;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+
+final class BookingRequestRepository implements IBookingRequestRepository
+{
+    public function create(array $attributes): BookingRequest
+    {
+        return BookingRequest::query()->create($attributes);
+    }
+
+    public function findByIdempotencyKey(string $storedKey): ?BookingRequest
+    {
+        return BookingRequest::query()->where('idempotency_key', $storedKey)->first();
+    }
+
+    public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int
+    {
+        return $this->livePending($therapistId, $now)->where('phone_hash', $phoneHash)->count();
+    }
+
+    public function countLivePendingForTherapist(int $therapistId, CarbonImmutable $now): int
+    {
+        return $this->livePending($therapistId, $now)->count();
+    }
+
+    public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int
+    {
+        return BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->where('phone_hash', $phoneHash)
+            ->where('status', BookingRequestStatus::Accepted->value)
+            ->whereHas('appointmentSchedule', function (Builder $q) use ($nowLocal): void {
+                $q->where('status', AppointmentStatus::Scheduled->value)
+                    ->where('source', AppointmentSource::OnlineBooking->value)
+                    ->where(function (Builder $when) use ($nowLocal): void {
+                        $when->whereDate('date', '>', $nowLocal->toDateString())
+                            ->orWhere(function (Builder $today) use ($nowLocal): void {
+                                $today->whereDate('date', $nowLocal->toDateString())
+                                    ->where('time', '>', $nowLocal->format('H:i:s'));
+                            });
+                    });
+            })
+            ->count();
+    }
+
+    /**
+     * expires_at is a naive timestamp stored in the app zone, so compare in that zone.
+     * Expired but not yet swept rows do not count, the same rule the engine uses.
+     *
+     * @return Builder<BookingRequest>
+     */
+    private function livePending(int $therapistId, CarbonImmutable $now): Builder
+    {
+        return BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->where('status', BookingRequestStatus::Pending->value)
+            ->where('expires_at', '>', $now->setTimezone((string) config('app.timezone')));
+    }
+}

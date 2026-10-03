@@ -76,6 +76,10 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
+// Real commits across several database sessions (online booking concurrency, spec 22.3).
+pest()->extend(Tests\Concurrency\ConcurrencyTestCase::class)
+    ->in('Concurrency');
+
 // RefreshDatabase is used on PestBrowserTestCase itself (committed migrate:fresh).
 // Do not ->use(RefreshDatabase) here — a child trait would override and wrap tests
 // in beginDatabaseTransaction(), which Playwright HTTP cannot see.

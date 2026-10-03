@@ -25,8 +25,12 @@ final class AuditLogService
         // existing caller is unchanged and their rows stay null, which reads as
         // "recorded before actor kinds existed" rather than as System.
         ?AuditActorType $actorType = null,
+        // True stores a null user id even when someone is signed in. Public booking
+        // events (patient, system) must not be attributed to a therapist or patient
+        // who happens to be testing the link in the same browser (spec 21.1).
+        bool $withoutActor = false,
     ): AuditLog {
-        $resolvedActorId = $this->resolveActorId($actorId);
+        $resolvedActorId = $withoutActor ? null : $this->resolveActorId($actorId);
 
         return AuditLog::query()->create([
             'user_id' => $resolvedActorId,

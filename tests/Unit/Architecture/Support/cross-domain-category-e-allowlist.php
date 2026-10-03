@@ -30,6 +30,12 @@ return [
     'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Services/AppointmentReminderService.php',
     // booking T3: the availability engine reads appointment instants through the clock port (spec 6.3.1).
     'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/AvailabilityService.php',
+    // booking T6: direct confirm creates the appointment through the normal service (spec 11.1 step 5),
+    // reads the practice clock for the hold expiry, and the matcher reads Patient and
+    // GuardianPatient (models, scanner excluded, listed here for the record).
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Services/BookingConfirmationService.php',
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingConfirmationService.php',
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Actions/CreateBookingRequestAction.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',
