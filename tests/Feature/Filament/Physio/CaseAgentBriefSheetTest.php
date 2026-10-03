@@ -30,7 +30,8 @@ it('renders the case brief header button on case detail', function (): void {
     ])
         ->test(PatientCaseDetail::class)
         ->assertSee('Case brief', false)
-        ->assertSee('open-case-agent-brief', false);
+        ->assertSee('data-open-case-agent-brief', false)
+        ->assertSet('caseAgentBriefMounted', false);
 });
 
 it('starts a brief and shows do now and picture cards', function (): void {
@@ -296,7 +297,7 @@ it('hides the case brief button when the therapist has no active brief access', 
     ])
         ->test(PatientCaseDetail::class)
         ->assertSet('canUseCaseBrief', false)
-        ->assertDontSee('open-case-agent-brief', false);
+        ->assertDontSee('data-open-case-agent-brief', false);
 });
 
 it('forbids another therapist from opening the sheet', function (): void {

@@ -18,6 +18,7 @@
     --sa-purple-soft: #f2edfa;
     --sa-radius: 0.75rem;
     --sa-focus: 0 0 0 3px rgb(32 95 160 / 0.22);
+    --sa-panel-topbar-offset: 0px;
     display: grid;
     gap: 1.5rem;
     min-width: 0;
@@ -28,6 +29,10 @@
 .system-activity-page *::before,
 .system-activity-page *::after {
     box-sizing: border-box;
+}
+
+.fi-body:not(:has([data-admin-laralcn-shell])) .system-activity-page {
+    --sa-panel-topbar-offset: 4rem;
 }
 
 .system-activity-page [x-cloak] {
@@ -338,6 +343,28 @@
     height: 1rem;
 }
 
+.system-activity-page__feed-controls,
+.system-activity-page__per-page {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.system-activity-page__per-page {
+    color: var(--sa-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.system-activity-page__per-page select {
+    min-height: 2.75rem;
+    border: 1px solid var(--sa-border);
+    border-radius: 0.625rem;
+    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    color: var(--sa-ink);
+    background-color: var(--sa-surface);
+}
+
 .system-activity-page__loading {
     padding: 0.5rem 1.5rem;
     color: var(--sa-blue);
@@ -346,9 +373,8 @@
 }
 
 .system-activity-page__table-wrap {
-    max-height: 70vh;
-    overflow: auto;
     border-radius: 0 0 1rem 1rem;
+    touch-action: pan-y;
 }
 
 .system-activity-page__table {
@@ -369,11 +395,12 @@
 
 .system-activity-page__table th {
     position: sticky;
-    top: 0;
-    z-index: 1;
+    top: var(--sa-panel-topbar-offset);
+    z-index: 5;
     padding-block: 0.75rem;
     color: var(--sa-ink-muted);
     background: var(--sa-surface-soft);
+    box-shadow: 0 1px 0 var(--sa-border);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -390,6 +417,10 @@
 .system-activity-page__table tbody tr:hover,
 .system-activity-page__table tbody tr:focus-within {
     background: var(--sa-surface-soft);
+}
+
+.system-activity-page__table tbody tr {
+    scroll-margin-top: calc(var(--sa-panel-topbar-offset) + 3rem);
 }
 
 .system-activity-page__table th:nth-child(1) {
@@ -409,17 +440,11 @@
 }
 
 .system-activity-page__table th:nth-child(5) {
-    width: 12rem;
+    width: 14rem;
 }
 
 .system-activity-page__table th:nth-child(6) {
-    width: 7.5rem;
-}
-
-.system-activity-page__row-number {
-    color: var(--sa-ink-muted);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
+    width: 8rem;
 }
 
 .system-activity-page__time {
@@ -730,8 +755,50 @@
 }
 
 .system-activity-page__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
     padding: 1rem 1.5rem;
     border-top: 1px solid var(--sa-border);
+}
+
+.system-activity-page__pagination-summary {
+    margin: 0;
+    color: var(--sa-ink-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.system-activity-page__pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.system-activity-page__pagination-controls button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--sa-border);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--sa-blue);
+    background: var(--sa-surface);
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.system-activity-page__pagination-controls button[aria-current="page"] {
+    color: #fff;
+    border-color: var(--sa-blue);
+    background: var(--sa-blue);
+}
+
+.system-activity-page__pagination-controls button:disabled {
+    color: var(--sa-ink-muted);
+    cursor: default;
 }
 
 .system-activity-page__sr-only {
@@ -763,15 +830,10 @@
     }
 }
 
-@media (max-width: 767px) {
+@container main (max-width: 52rem) {
     .system-activity-page__toolbar,
     .system-activity-page__feed-heading {
         padding: 1rem;
-    }
-
-    .system-activity-page__table-wrap {
-        max-height: none;
-        overflow: visible;
     }
 
     .system-activity-page__table {
@@ -794,49 +856,31 @@
 
     .system-activity-page__table tr {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0.875rem;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+        margin: 0 1rem 1rem;
         padding: 1.25rem 1rem;
-        border-top: 1px solid var(--sa-border);
+        border: 1px solid var(--sa-border);
+        border-radius: var(--sa-radius);
+        background: var(--sa-surface);
     }
 
     .system-activity-page__table td {
-        display: block;
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr);
+        gap: 0.75rem;
         min-width: 0;
         padding: 0;
         border: 0;
     }
 
-    .system-activity-page__table td:nth-child(1) {
-        grid-column: 2;
-        grid-row: 1;
-        text-align: end;
-    }
-
-    .system-activity-page__table td:nth-child(2) {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    .system-activity-page__table td:nth-child(3) {
-        grid-column: 1 / -1;
-        grid-row: 3;
-    }
-
-    .system-activity-page__table td:nth-child(4) {
-        grid-column: 1 / -1;
-        grid-row: 2;
-    }
-
-    .system-activity-page__table td:nth-child(5) {
-        grid-column: 1;
-        grid-row: 4;
-    }
-
-    .system-activity-page__table td:nth-child(6) {
-        grid-column: 2;
-        grid-row: 4;
-        align-self: end;
+    .system-activity-page__table td::before {
+        content: attr(data-label);
+        color: var(--sa-ink-muted);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
 
     .system-activity-page__time {
@@ -866,6 +910,24 @@
 
     .system-activity-page__details-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .system-activity-page__pagination {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 1rem;
+    }
+}
+
+@media (pointer: coarse), (any-pointer: coarse) {
+    .fi-body:has(.system-activity-page) .admin-laralcn-shell,
+    .fi-body:has(.system-activity-page) .admin-laralcn-shell__provider,
+    .fi-body:has(.system-activity-page) .fi-layout {
+        background-attachment: scroll !important;
+    }
+
+    .system-activity-page__table-wrap {
+        touch-action: pan-y;
     }
 }
 

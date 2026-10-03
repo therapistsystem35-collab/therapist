@@ -82,6 +82,9 @@
                 alpineShow: 'editSessionModalOpen',
                 wireResetMethod: 'resetEditSessionForm',
                 isSubmitting: (c) => c.editSessionSubmitting,
+                onAfterRestore() {
+                    window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                },
             }));
 
             const prefs = window.theralinkPhysioUiPrefs;
@@ -167,9 +170,17 @@
             throw new Error(`Session child Livewire not found: ${selector}`);
         },
         async ensureExerciseLogReady() {
+            if (! $wire.sessionExerciseLogModalMounted) {
+                await $wire.ensureSessionExerciseLogModalMounted();
+            }
+
             return this.waitForSessionChildWire(`[data-session-exercise-log-modal="${sessionId}"]`);
         },
         async ensurePaymentModalReady() {
+            if (! $wire.sessionPaymentModalMounted) {
+                await $wire.ensureSessionPaymentModalMounted();
+            }
+
             return this.waitForSessionChildWire(`[data-tl-session-payment="${sessionId}"]`);
         },
         async openAddExerciseFromToolbar() {
@@ -192,9 +203,12 @@
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
             $wire.editSession().then(() => {
                 this.editSessionModalOpen = true;
-                if (hasDraft) {
-                    this.$nextTick(() => this.editSessionDraftRestore($wire));
-                }
+                this.$nextTick(() => {
+                    if (hasDraft) {
+                        this.editSessionDraftRestore($wire);
+                    }
+                    window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                });
             });
         },
     });
@@ -657,21 +671,24 @@
   </div>
 
   @unless ($isCaseClosed)
-  {{-- Always mount with the panel. Deferred first-open mount remorphs nested
-       wire:id placeholders into visible text and drops sibling sections. --}}
+  {{-- B1: Pattern A shells mount on first open (ensure*Ready → ensure*Mounted). --}}
   <div wire:key="session-exercise-log-modal-host-{{ $this->sessionId }}">
-  @livewire(\App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class, [
-      'patientId' => $this->patientId,
-      'caseId' => $this->caseId,
-      'sessionId' => $this->sessionId,
-  ], key('session-exercise-log-modal-'.$this->sessionId))
+    @if ($this->sessionExerciseLogModalMounted)
+      @livewire(\App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class, [
+          'patientId' => $this->patientId,
+          'caseId' => $this->caseId,
+          'sessionId' => $this->sessionId,
+      ], key('session-exercise-log-modal-'.$this->sessionId))
+    @endif
   </div>
   <div wire:key="session-payment-modal-host-{{ $this->sessionId }}">
-  @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
-      'patientId' => $this->patientId,
-      'caseId' => $this->caseId,
-      'sessionId' => $this->sessionId,
-  ], key('session-payment-modal-'.$this->sessionId))
+    @if ($this->sessionPaymentModalMounted)
+      @livewire(\App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class, [
+          'patientId' => $this->patientId,
+          'caseId' => $this->caseId,
+          'sessionId' => $this->sessionId,
+      ], key('session-payment-modal-'.$this->sessionId))
+    @endif
   </div>
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
   @endunless

@@ -68,18 +68,12 @@ final class PhysioPatientsBrowser
 
     public static function loginAndOpenPatientsList(User $therapist): mixed
     {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::patientsListPath());
-
-        return $page;
+        return AuthBrowser::openAs($therapist, self::patientsListPath());
     }
 
     public static function loginAndOpenProfile(User $therapist, int $patientId): mixed
     {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::profilePath($patientId));
-
-        return $page;
+        return AuthBrowser::openAs($therapist, self::profilePath($patientId));
     }
 
     public static function loginAndOpenCase(
@@ -88,34 +82,25 @@ final class PhysioPatientsBrowser
         int $caseId,
         ?int $sessionId = null,
     ): mixed {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::caseDetailPath($patientId, $caseId, $sessionId));
-
-        return $page;
+        return AuthBrowser::openAs(
+            $therapist,
+            self::caseDetailPath($patientId, $caseId, $sessionId),
+        );
     }
 
     public static function loginAndOpenMedicalHistory(User $therapist, int $patientId): mixed
     {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::medicalHistoryPath($patientId));
-
-        return $page;
+        return AuthBrowser::openAs($therapist, self::medicalHistoryPath($patientId));
     }
 
     public static function loginAndOpenSubjectiveInfo(User $therapist, int $patientId): mixed
     {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::subjectiveInfoPath($patientId));
-
-        return $page;
+        return AuthBrowser::openAs($therapist, self::subjectiveInfoPath($patientId));
     }
 
     public static function loginAndOpenCaseDocuments(User $therapist, int $patientId, int $caseId): mixed
     {
-        $page = AuthBrowser::loginToDashboard($therapist);
-        $page->navigate(self::caseDocumentsPath($patientId, $caseId));
-
-        return $page;
+        return AuthBrowser::openAs($therapist, self::caseDocumentsPath($patientId, $caseId));
     }
 
     private static function pathFromUrl(string $url): string

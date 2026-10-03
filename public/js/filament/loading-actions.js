@@ -18,50 +18,172 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     return window.tlRunWire(ctx, 'filterClearSubmitting', callback);
 };
 
-(function initTheraLinkCssGate() {
-    if (window.__tlCssGateInitialized) {
+(function initTheraLinkPageLoader() {
+    if (window.__tlPageLoaderInitialized) {
         return;
     }
 
-    window.__tlCssGateInitialized = true;
+    window.__tlPageLoaderInitialized = true;
 
     const PENDING_CLASS = 'tl-css-pending';
-    const HARD_TIMEOUT_MS = 1500;
+    const HARD_TIMEOUT_MS = 2500;
+    const FADE_MS = 180;
+    /** Below this, hide instantly (cached / already-ready CSS — no floor, no fade). */
+    const FAST_RESOLVE_MS = 160;
+    const NAV_SHOW_DELAY_MS = 140;
+    const LOGIN_PENDING_KEY = 'tl-login-pending';
+    const DEFER_ATTR = 'data-tl-css-defer';
+
     let releaseTimer = null;
     let releaseGeneration = 0;
+    let shownAt = 0;
+    let hideTimer = null;
+    let navShowTimer = null;
+    let navSafetyTimer = null;
+    const knownSheetHrefs = new Set();
 
-    const clearReleaseTimer = () => {
-        if (releaseTimer !== null) {
-            clearTimeout(releaseTimer);
-            releaseTimer = null;
+    const gate = () => document.getElementById('tl-css-gate');
+
+    const reducedMotion = () => {
+        try {
+            return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (error) {
+            return false;
         }
     };
 
-    const releaseGate = (generation) => {
-        if (generation !== releaseGeneration) {
+    const fadeMs = () => (reducedMotion() ? 0 : FADE_MS);
+
+    const storage = {
+        get: (key) => {
+            try {
+                return sessionStorage.getItem(key) === '1';
+            } catch (error) {
+                return false;
+            }
+        },
+        set: (key, on) => {
+            try {
+                if (on) {
+                    sessionStorage.setItem(key, '1');
+                } else {
+                    sessionStorage.removeItem(key);
+                }
+            } catch (error) {
+                // ignore
+            }
+        },
+    };
+
+    const markShown = () => {
+        if (! shownAt) {
+            shownAt = Date.now();
+        }
+    };
+
+    const clearHideTimer = () => {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+    };
+
+    const clearNavTimers = () => {
+        clearTimeout(navShowTimer);
+        clearTimeout(navSafetyTimer);
+        navShowTimer = null;
+        navSafetyTimer = null;
+    };
+
+    const hideNow = () => {
+        clearHideTimer();
+        shownAt = 0;
+        document.documentElement.classList.remove(PENDING_CLASS);
+
+        const el = gate();
+        if (el) {
+            el.classList.remove('is-active', 'is-leaving');
+            el.setAttribute('aria-busy', 'false');
+        }
+    };
+
+    const hide = ({ force = false } = {}) => {
+        const el = gate();
+        clearHideTimer();
+
+        if (! el) {
+            document.documentElement.classList.remove(PENDING_CLASS);
             return;
         }
 
-        clearReleaseTimer();
+        const visibleFor = shownAt ? Date.now() - shownAt : 0;
+
+        // Cached / already-ready: clear immediately — no min floor, no fade.
+        if (force || ! shownAt || visibleFor < FAST_RESOLVE_MS || reducedMotion()) {
+            hideNow();
+            return;
+        }
+
+        const duration = fadeMs();
+        el.classList.add('is-active');
         document.documentElement.classList.remove(PENDING_CLASS);
 
-        const gate = document.getElementById('tl-css-gate');
-        if (gate) {
-            gate.setAttribute('aria-busy', 'false');
+        const startFade = () => {
+            el.classList.add('is-leaving');
+            el.setAttribute('aria-busy', 'false');
+            hideTimer = setTimeout(() => {
+                el.classList.remove('is-active', 'is-leaving');
+                shownAt = 0;
+                hideTimer = null;
+            }, duration);
+        };
+
+        if (duration === 0) {
+            startFade();
+            return;
+        }
+
+        requestAnimationFrame(() => requestAnimationFrame(startFade));
+    };
+
+    const show = ({ immediate = false } = {}) => {
+        const el = gate();
+        if (! el) {
+            return;
+        }
+
+        clearHideTimer();
+        el.classList.remove('is-leaving');
+        el.classList.add('is-active');
+        el.setAttribute('aria-busy', 'true');
+        markShown();
+
+        if (immediate) {
+            document.documentElement.classList.add(PENDING_CLASS);
+        }
+    };
+
+    const sheetHref = (link) => {
+        try {
+            return link.href || link.getAttribute('href') || '';
+        } catch (error) {
+            return link.getAttribute('href') || '';
+        }
+    };
+
+    const rememberSheets = () => {
+        for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+            const href = sheetHref(link);
+            if (href) {
+                knownSheetHrefs.add(href);
+            }
         }
     };
 
     const waitForStylesheet = (link) => {
-        if (! link) {
-            return Promise.resolve();
-        }
-
         try {
-            if (link.sheet) {
+            if (! link || link.sheet) {
                 return Promise.resolve();
             }
         } catch (error) {
-            // Cross-origin sheet access can throw; treat as loaded.
             return Promise.resolve();
         }
 
@@ -71,132 +193,172 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
                 link.removeEventListener('error', done);
                 resolve();
             };
-
             link.addEventListener('load', done);
             link.addEventListener('error', done);
         });
     };
 
-    const hasPendingStylesheets = () => {
-        const links = document.querySelectorAll('link[rel="stylesheet"]');
+    /**
+     * Gate sheets: shell/critical CSS only.
+     * Skip data-tl-css-defer (page/Survey/optional).
+     * When onlyNew, skip hrefs already seen (SPA re-entry must not re-block).
+     */
+    const collectGateStylesheets = ({ onlyNew = false } = {}) => {
+        const links = [];
 
-        for (const link of links) {
+        for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+            if (link.hasAttribute(DEFER_ATTR)) {
+                continue;
+            }
+
+            const href = sheetHref(link);
+            if (onlyNew && href && knownSheetHrefs.has(href)) {
+                continue;
+            }
+
+            links.push(link);
+        }
+
+        return links;
+    };
+
+    const collectPendingGateStylesheets = ({ onlyNew = false } = {}) => {
+        const pending = [];
+
+        for (const link of collectGateStylesheets({ onlyNew })) {
             try {
                 if (! link.sheet) {
-                    return true;
+                    pending.push(link);
                 }
             } catch (error) {
-                // Ignore cross-origin access errors.
+                // ignore cross-origin / inaccessible sheets
             }
         }
 
-        return false;
+        return pending;
     };
 
-    const armGate = ({ forcePending = false } = {}) => {
+    const hasPendingGateStylesheets = ({ onlyNew = false } = {}) =>
+        collectPendingGateStylesheets({ onlyNew }).length > 0;
+
+    const armCssGate = ({ forcePending = false, onlyNew = false } = {}) => {
         const generation = ++releaseGeneration;
-        clearReleaseTimer();
+        clearTimeout(releaseTimer);
+        releaseTimer = null;
+        // Cancel an in-flight fade so a re-arm cannot race hideTimer stripping classes
+        // while PENDING is put back on (that left the white curtain up for Playwright).
+        clearHideTimer();
 
-        if (forcePending || hasPendingStylesheets()) {
-            document.documentElement.classList.add(PENDING_CLASS);
+        const pending = collectPendingGateStylesheets({ onlyNew });
+        const shouldHold = forcePending
+            || pending.length > 0
+            || storage.get(LOGIN_PENDING_KEY)
+            || document.documentElement.classList.contains(PENDING_CLASS);
 
-            const gate = document.getElementById('tl-css-gate');
-            if (gate) {
-                gate.setAttribute('aria-busy', 'true');
-            }
-        }
-
-        const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
-        const waitAll = Promise.all(links.map(waitForStylesheet));
-
-        releaseTimer = setTimeout(() => releaseGate(generation), HARD_TIMEOUT_MS);
-
-        waitAll.finally(() => releaseGate(generation));
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => armGate());
-    } else {
-        armGate();
-    }
-
-    document.addEventListener('livewire:navigated', () => {
-        // SPA navigations may inject body <link> tags late — briefly re-gate if needed.
-        armGate({ forcePending: hasPendingStylesheets() });
-    });
-})();
-
-(function initTheraLinkNavProgress() {
-    if (window.__tlNavProgressInitialized) {
-        return;
-    }
-
-    window.__tlNavProgressInitialized = true;
-
-    const NAV_PENDING_KEY = 'tl-nav-pending';
-    let hideFallbackTimer = null;
-    let safetyTimer = null;
-
-    const getBar = () => document.getElementById('tl-nav-progress');
-
-    const clearTimers = () => {
-        clearTimeout(hideFallbackTimer);
-        clearTimeout(safetyTimer);
-        hideFallbackTimer = null;
-        safetyTimer = null;
-    };
-
-    const hide = () => {
-        const bar = getBar();
-        if (bar) {
-            bar.classList.remove('is-active');
-        }
-
-        clearTimers();
-
-        try {
-            sessionStorage.removeItem(NAV_PENDING_KEY);
-        } catch (error) {
-            // ignore storage failures
-        }
-    };
-
-    const show = () => {
-        const bar = getBar();
-        if (! bar) {
+        if (! shouldHold) {
+            storage.set(LOGIN_PENDING_KEY, false);
+            rememberSheets();
+            hideNow();
             return;
         }
 
-        bar.classList.add('is-active');
+        document.documentElement.classList.add(PENDING_CLASS);
+        markShown();
 
-        clearTimeout(safetyTimer);
-        safetyTimer = setTimeout(hide, 12000);
+        const el = gate();
+        if (el) {
+            el.classList.remove('is-leaving');
+            el.setAttribute('aria-busy', 'true');
+        }
+
+        const release = ({ force = false } = {}) => {
+            if (generation !== releaseGeneration) {
+                return;
+            }
+
+            clearTimeout(releaseTimer);
+            releaseTimer = null;
+            storage.set(LOGIN_PENDING_KEY, false);
+            rememberSheets();
+
+            if (force) {
+                hideNow();
+                return;
+            }
+
+            hide();
+        };
+
+        releaseTimer = setTimeout(() => release({ force: true }), HARD_TIMEOUT_MS);
+        Promise.all(pending.map(waitForStylesheet)).finally(() => release());
     };
 
-    const scheduleHideFallback = (delayMs = 400) => {
-        clearTimeout(hideFallbackTimer);
-        hideFallbackTimer = setTimeout(hide, delayMs);
+    const stopNav = () => {
+        clearNavTimers();
+
+        if (document.documentElement.classList.contains(PENDING_CLASS)) {
+            return;
+        }
+
+        const el = gate();
+        if (el && (el.classList.contains('is-active') || shownAt)) {
+            hide();
+        }
     };
 
-    try {
-        sessionStorage.removeItem(NAV_PENDING_KEY);
-    } catch (error) {
-        // ignore storage failures
+    const startNav = () => {
+        clearNavTimers();
+        navShowTimer = setTimeout(() => show(), NAV_SHOW_DELAY_MS);
+        navSafetyTimer = setTimeout(() => {
+            stopNav();
+            // Last resort: never leave the nav curtain covering assertSee targets.
+            const el = gate();
+            if (document.documentElement.classList.contains(PENDING_CLASS)
+                || (el && el.classList.contains('is-active'))) {
+                hideNow();
+            }
+        }, 12000);
+    };
+
+    window.tlPageLoader = { show, hide, hideNow };
+
+    const isPanelShell = () => document.querySelector('.fi-body') !== null;
+
+    if (document.documentElement.classList.contains(PENDING_CLASS) || storage.get(LOGIN_PENDING_KEY)) {
+        markShown();
     }
 
-    hide();
+    const bootCssGate = () => {
+        if (! isPanelShell() && ! storage.get(LOGIN_PENDING_KEY) && ! document.documentElement.classList.contains(PENDING_CLASS)) {
+            return;
+        }
 
-    document.addEventListener('livewire:navigated', hide);
-    document.addEventListener('livewire:navigate-error', hide);
+        armCssGate({ onlyNew: false });
+    };
 
-    window.addEventListener('popstate', () => {
-        hide();
-        scheduleHideFallback(400);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootCssGate);
+    } else {
+        bootCssGate();
+    }
+
+    document.addEventListener('livewire:navigated', () => {
+        stopNav();
+        armCssGate({
+            forcePending: hasPendingGateStylesheets({ onlyNew: true }),
+            onlyNew: true,
+        });
+    });
+    document.addEventListener('livewire:navigate', startNav);
+    document.addEventListener('livewire:navigate-error', stopNav);
+    window.addEventListener('popstate', stopNav);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            hideNow();
+        }
     });
 
-    window.addEventListener('pageshow', hide);
-
-    const isSameOriginNavigation = (anchor) => {
+    const shouldTrackNavigation = (anchor) => {
         if (! anchor || anchor.hasAttribute('download')) {
             return false;
         }
@@ -218,7 +380,6 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         }
 
         let url;
-
         try {
             url = new URL(href, window.location.href);
         } catch (error) {
@@ -234,14 +395,6 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             && url.search === window.location.search
             && ! url.hash
         ) {
-            return false;
-        }
-
-        return true;
-    };
-
-    const shouldTrackNavigation = (anchor) => {
-        if (! isSameOriginNavigation(anchor)) {
             return false;
         }
 
@@ -264,17 +417,9 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             }
 
             const anchor = event.target.closest('a[href]');
-            if (! shouldTrackNavigation(anchor)) {
-                return;
+            if (shouldTrackNavigation(anchor)) {
+                startNav();
             }
-
-            try {
-                sessionStorage.setItem(NAV_PENDING_KEY, '1');
-            } catch (error) {
-                // ignore storage failures
-            }
-
-            show();
         },
         true,
     );

@@ -25,6 +25,22 @@
         restored: false,
         submitting: false,
         saveTimer: null,
+        /**
+         * Prefer the nearest nested Livewire island (overview / clinical), not the
+         * parent PatientSubjectiveInfo page — draft fields live on the child.
+         */
+        resolveWire() {
+            const root = this.$el?.closest?.('[wire\\:id]');
+            const id = root?.getAttribute?.('wire:id');
+            if (id && window.Livewire && typeof window.Livewire.find === 'function') {
+                const found = window.Livewire.find(id);
+                if (found) {
+                    return found;
+                }
+            }
+
+            return this.$wire ?? null;
+        },
         init() {
             const draft = Alpine.store('formDrafts')?.get(config.key);
 
@@ -33,17 +49,25 @@
             }
 
             this.$nextTick(() => {
+                const wire = this.resolveWire();
+                if (!wire) {
+                    return;
+                }
+
                 for (const field of config.fields) {
                     if (!Object.prototype.hasOwnProperty.call(draft, field)) {
                         continue;
                     }
 
-                    if (typeof this.$wire?.set === 'function') {
-                        this.$wire.set(field, draft[field], false);
-                        continue;
+                    try {
+                        if (typeof wire.set === 'function') {
+                            wire.set(field, draft[field], false);
+                        } else {
+                            wire[field] = draft[field];
+                        }
+                    } catch (error) {
+                        // Wrong wire scope or missing prop — leave server state authoritative.
                     }
-
-                    this.$wire[field] = draft[field];
                 }
 
                 this.dirty = true;
@@ -59,12 +83,18 @@
             this.saveTimer = window.setTimeout(() => this.persistDraft(), 400);
         },
         persistDraft() {
+            const wire = this.resolveWire();
             Alpine.store('formDrafts')?.save(
                 config.key,
                 Object.fromEntries(config.fields.map((field) => {
-                    const value = typeof this.$wire?.get === 'function'
-                        ? this.$wire.get(field)
-                        : this.$wire[field];
+                    let value = null;
+                    try {
+                        value = typeof wire?.get === 'function'
+                            ? wire.get(field)
+                            : wire?.[field];
+                    } catch (error) {
+                        value = null;
+                    }
 
                     return [field, value ?? null];
                 })),
@@ -84,7 +114,10 @@
             }
 
             this.clearDraft();
-            this.$wire.cancelPatientInfo();
+            const wire = this.resolveWire();
+            if (typeof wire?.cancelPatientInfo === 'function') {
+                wire.cancelPatientInfo();
+            }
             this.resetDirty();
         },
         saveForm() {
@@ -92,9 +125,15 @@
                 return;
             }
 
+            const wire = this.resolveWire();
+            const submit = wire?.[config.submitMethod];
+            if (typeof submit !== 'function') {
+                return;
+            }
+
             this.submitting = true;
             this.persistDraft();
-            this.$wire[config.submitMethod]().finally(() => {
+            Promise.resolve(submit.call(wire)).finally(() => {
                 this.submitting = false;
             });
         },

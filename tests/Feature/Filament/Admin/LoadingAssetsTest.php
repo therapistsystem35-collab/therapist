@@ -18,9 +18,18 @@ it('injects shared loading assets on admin panel pages', function () {
         ->toContain('subscription-plans-page')
         ->toContain('loading.css')
         ->toContain('scrollbar.css')
-        ->toContain('id="tl-nav-progress"')
+        ->toContain('id="tl-css-gate"')
+        ->toContain('tl-page-loader')
+        ->toContain('tl-brand-mark-wipe')
+        ->toContain('Images/icon.svg')
+        ->toContain('tl-brand-mark')
+        ->toContain('--tl-brand-mark-src')
         ->toContain('loading-actions.js')
-        ->toContain('wire:navigate');
+        ->toContain('data-tl-css-defer')
+        ->toContain('wire:navigate')
+        ->not->toContain('tl-nav-progress')
+        // Panels inline page-loader via css-gate-critical; no second linked copy.
+        ->not->toMatch('/<link[^>]+page-loader\.css/');
 });
 
 it('renders admin dashboard page content without legacy page shell wrappers', function () {

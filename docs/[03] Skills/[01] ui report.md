@@ -483,7 +483,7 @@ flowchart TB
 
 #### 59. Implement Smooth Page Transitions
 - **Status:** Partial
-- **Evidence:** Filament SPA + `<x-loading.nav-progress />` provides navigation feedback. No custom page enter/exit animations.
+- **Evidence:** Filament SPA + delayed `#tl-css-gate` / `tlPageLoader` provides navigation feedback. No custom page enter/exit animations.
 - **Fix:** Accept Filament default or add subtle fade via SPA hook if desired.
 - **Priority:** P3
 

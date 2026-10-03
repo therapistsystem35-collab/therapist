@@ -78,12 +78,10 @@ test('physio opens fill template modal for an assigned case assessment', functio
         ->assertSee('Fill');
 
     DomClick::text($page, 'Fill');
-    $page->wait(1);
     $page->assertSee('Review answers and edit directly')
         ->assertPresent('[aria-label="Assigned template form"]');
 
     DomClick::text($page, 'Close', '.tm-overlay.is-open');
-    $page->wait(0.5);
     $page->assertSee('Not yet filled');
 })->group('e2e', 'e2e-phase-4');
 
@@ -111,7 +109,6 @@ test('physio opens assign template modal from case assessment column', function 
         ->assertSee('Assign template');
 
     DomClick::text($page, 'Assign template');
-    $page->wait(0.5);
     $page->assertSee('Assign template');
 
     DomClick::text($page, 'Cancel', '.tm-overlay.is-open');

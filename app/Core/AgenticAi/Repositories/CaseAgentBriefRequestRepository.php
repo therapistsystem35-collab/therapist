@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core\AgenticAi\Repositories;
 
 use App\Core\AgenticAi\DTO\AiUsageFilterData;
-use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
+use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Support\AiUsageAdminCache;
@@ -22,7 +22,7 @@ class CaseAgentBriefRequestRepository
      * @param  array<string, mixed>|null  $response
      */
     public function record(
-        OpenAiRequestTrace $trace,
+        CaseAgentBriefRequestTrace $trace,
         string $model,
         CaseAgentBriefRequestStatus $status,
         int $durationMs,
@@ -246,6 +246,15 @@ class CaseAgentBriefRequestRepository
     {
         if ($response === null) {
             return null;
+        }
+
+        if (is_array($response['answers'] ?? null)) {
+            return [
+                'model' => $response['model'] ?? null,
+                'answers' => $response['answers'],
+                'usage' => is_array($response['usage'] ?? null) ? $response['usage'] : [],
+                'error' => $response['error'] ?? null,
+            ];
         }
 
         $output = is_array($response['output'] ?? null) ? $response['output'] : [];

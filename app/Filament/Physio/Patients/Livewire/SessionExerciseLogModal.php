@@ -22,6 +22,7 @@ use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Patients\Concerns\GuardsAssignableExercise;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
+use App\Filament\Physio\Patients\Concerns\MountsAuthorizedSessionContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +39,7 @@ final class SessionExerciseLogModal extends Component
     use GuardsClosedPhysioCase;
     use HandlesPhysioExerciseWrite;
     use ManagesPhysioExerciseCreateForm;
+    use MountsAuthorizedSessionContext;
     use NotifiesWithFilament;
     use WithFileUploads;
 
@@ -84,38 +86,7 @@ final class SessionExerciseLogModal extends Component
 
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = app(PatientService::class)
-            ->findForTherapist($patientId, $this->therapistUserId());
-
-        if (! $patient) {
-            abort(404);
-        }
-
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
-
-        $case = app(InjuryService::class)
-            ->findForPatient($caseId, $patient->user_id);
-
-        if (! $case) {
-            abort(404);
-        }
-
-        $this->authorizeSessionBelongsToCase($sessionId, $caseId);
-
-        $session = app(SessionService::class)
-            ->findById($sessionId);
-
-        if (! $session || $session->injury_id !== $case->id) {
-            abort(404);
-        }
-
-        $this->patientId = (int) $patient->id;
-        $this->caseId = (int) $case->id;
-        $this->sessionId = (int) $session->id;
+        $this->mountAuthorizedSessionContext($patientId, $caseId, $sessionId);
 
         $this->resetCreateExerciseForm();
     }

@@ -66,26 +66,41 @@
         </div>
 
         <div class="pcd-modal-field">
-            <div class="pcd-pain-slider">
+            <div
+                class="pcd-pain-slider"
+                x-data="{
+                    v: Number(@js($sessionForm_pain_before ?? 0)),
+                    pullFromWire() {
+                        const n = Number($wire.sessionForm_pain_before ?? 0);
+                        this.v = Number.isFinite(n) ? n : 0;
+                    },
+                    pushToWire() {
+                        $wire.set('sessionForm_pain_before', Number(this.v), false);
+                    },
+                }"
+                x-init="$watch(() => $wire.showSessionModal, (open) => { if (open) pullFromWire(); })"
+                x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
+            >
                 <div class="pcd-pain-slider__head">
                     <label class="pcd-label" for="pcd-session-pain-before">Pain level before</label>
-                    <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_before ?? 0 }}</span>
+                    <span class="pcd-pain-slider__value" aria-live="polite" x-text="v"></span>
                 </div>
                 <input
                     id="pcd-session-pain-before"
                     class="pcd-pain-slider__input @error('sessionForm_pain_before') is-invalid @enderror"
                     type="range"
-                    wire:model.live="sessionForm_pain_before"
+                    x-model.number="v"
+                    x-on:input="pushToWire()"
                     min="0"
                     max="10"
                     step="1"
                     aria-valuemin="0"
                     aria-valuemax="10"
-                    aria-valuenow="{{ $sessionForm_pain_before ?? 0 }}"
+                    x-bind:aria-valuenow="v"
                 >
                 <div class="pcd-pain-slider__ticks" aria-hidden="true">
                     @foreach (range(0, 10) as $tick)
-                        <span @class(['is-active' => (int) ($sessionForm_pain_before ?? 0) === $tick])>{{ $tick }}</span>
+                        <span x-bind:class="{ 'is-active': Number(v) === {{ $tick }} }">{{ $tick }}</span>
                     @endforeach
                 </div>
                 @error('sessionForm_pain_before')
@@ -95,26 +110,41 @@
         </div>
 
         <div class="pcd-modal-field">
-            <div class="pcd-pain-slider">
+            <div
+                class="pcd-pain-slider"
+                x-data="{
+                    v: Number(@js($sessionForm_pain_after ?? 0)),
+                    pullFromWire() {
+                        const n = Number($wire.sessionForm_pain_after ?? 0);
+                        this.v = Number.isFinite(n) ? n : 0;
+                    },
+                    pushToWire() {
+                        $wire.set('sessionForm_pain_after', Number(this.v), false);
+                    },
+                }"
+                x-init="$watch(() => $wire.showSessionModal, (open) => { if (open) pullFromWire(); })"
+                x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
+            >
                 <div class="pcd-pain-slider__head">
                     <label class="pcd-label" for="pcd-session-pain-after">Pain level after</label>
-                    <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_after ?? 0 }}</span>
+                    <span class="pcd-pain-slider__value" aria-live="polite" x-text="v"></span>
                 </div>
                 <input
                     id="pcd-session-pain-after"
                     class="pcd-pain-slider__input @error('sessionForm_pain_after') is-invalid @enderror"
                     type="range"
-                    wire:model.live="sessionForm_pain_after"
+                    x-model.number="v"
+                    x-on:input="pushToWire()"
                     min="0"
                     max="10"
                     step="1"
                     aria-valuemin="0"
                     aria-valuemax="10"
-                    aria-valuenow="{{ $sessionForm_pain_after ?? 0 }}"
+                    x-bind:aria-valuenow="v"
                 >
                 <div class="pcd-pain-slider__ticks" aria-hidden="true">
                     @foreach (range(0, 10) as $tick)
-                        <span @class(['is-active' => (int) ($sessionForm_pain_after ?? 0) === $tick])>{{ $tick }}</span>
+                        <span x-bind:class="{ 'is-active': Number(v) === {{ $tick }} }">{{ $tick }}</span>
                     @endforeach
                 </div>
                 @error('sessionForm_pain_after')

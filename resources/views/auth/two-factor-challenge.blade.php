@@ -18,10 +18,13 @@
             <header class="login-card__header">
                 <div class="login-card__logo-wrap">
                     <img
-                        src="{{ asset('Images/Logo-dashboards.png') }}"
+                        src="{{ asset('Images/Logo-dashboards.webp') }}"
                         alt="TheraLink Logo"
                         class="login-card__logo"
+                        width="703"
+                        height="497"
                         loading="eager"
+                        decoding="async"
                     >
                 </div>
                 <h1 class="login-card__title" data-2fa-title-code @if ($useRecovery) hidden @endif>Authentication Code</h1>

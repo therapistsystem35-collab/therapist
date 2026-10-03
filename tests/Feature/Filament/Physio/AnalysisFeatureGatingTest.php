@@ -104,15 +104,16 @@ it('does not serialize locked analytics datasets for Starter therapists, even af
         ->assertSet('metricAccess.clinical_pain_change', false)
         // Granted on Starter, paired with the mid-treatment list.
         ->assertSet('metricAccess.session_busiest_days', true)
-        ->assertSet('metricAccess.unbooked_patients_list', true)
-        ->assertSet('exerciseUsage', null)
-        ->assertSet('bodyAreas', null)
-        ->assertSet('clinicalPainChange', null);
+        ->assertSet('metricAccess.unbooked_patients_list', true);
 
-    $payload = $component->get('chartPayload');
+    $page = $component->instance();
+    $payload = $page->resolvedChartPayload();
 
-    expect($component->get('statCards'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty()
+    expect($page->resolvedExerciseUsage())->toBeNull()
+        ->and($page->resolvedBodyAreas())->toBeNull()
+        ->and($page->resolvedClinicalPainChange())->toBeNull()
+        ->and($page->resolvedStatCards())->toBeArray()->not->toBeEmpty()
+        ->and($page->resolvedCaseCompletionRate())->toBeArray()->not->toBeEmpty()
         ->and($payload['locked']['peakHours'] ?? null)->toBeTrue()
         ->and($payload['locked']['busiestDays'] ?? null)->toBeFalse()
         ->and($payload['locked']['casesOpenedVsClosed'] ?? null)->toBeTrue()
@@ -125,8 +126,9 @@ it('does not serialize locked analytics datasets for Starter therapists, even af
         ->call('loadAnalytics')
         ->assertSet('metricAccess.session_peak_hours', false)
         ->assertSet('metricAccess.case_opened_closed', false)
-        ->assertSet('metricAccess.clinical_pain_change', false)
-        ->assertSet('clinicalPainChange', null);
+        ->assertSet('metricAccess.clinical_pain_change', false);
+
+    expect($component->instance()->resolvedClinicalPainChange())->toBeNull();
 });
 
 it('renders every analytics panel without locked states on the basic plan', function (): void {
@@ -176,14 +178,15 @@ it('populates summary props and the deferred chart pack for Basic therapists and
         ->update(['plan_id' => $basicPlan->id]);
 
     $component = Livewire::test(Analysis::class);
+    $page = $component->instance();
 
-    expect($component->get('statCards'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('caseCompletionRate'))->toBeArray()->not->toBeEmpty()
-        ->and($component->get('exerciseUsage'))->toBeArray()
-        ->and($component->get('bodyAreas'))->toBeArray()
+    expect($page->resolvedStatCards())->toBeArray()->not->toBeEmpty()
+        ->and($page->resolvedCaseCompletionRate())->toBeArray()->not->toBeEmpty()
+        ->and($page->resolvedExerciseUsage())->toBeArray()
+        ->and($page->resolvedBodyAreas())->toBeArray()
         ->and($component->get('chartsLoaded'))->toBeTrue();
 
-    $payload = $component->get('chartPayload');
+    $payload = $page->resolvedChartPayload();
     foreach ([
         'appointmentsByStatus',
         'casesOpenedVsClosed',
@@ -201,7 +204,7 @@ it('populates summary props and the deferred chart pack for Basic therapists and
     Carbon::setTestNow();
 });
 
-it('keeps chart series in a single chartPayload bag instead of per-chart Livewire props', function (): void {
+it('keeps chart series off the Livewire snapshot (request bag + one-shot JSON)', function (): void {
     [$user] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
 
     $this->actingAs($user);
@@ -210,12 +213,19 @@ it('keeps chart series in a single chartPayload bag instead of per-chart Livewir
         ->assertSuccessful()
         ->assertSet('chartsLoaded', true);
 
-    expect($component->get('chartPayload'))->toBeArray()
-        ->and($component->get('chartPayload')['appointmentsByStatus'] ?? null)->toBeArray()
-        ->and(property_exists($component->instance(), 'peakHours'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'busiestDays'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'appointmentStatus'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'noShowBySlot'))->toBeFalse();
+    $page = $component->instance();
+
+    expect($page->resolvedChartPayload())->toBeArray()
+        ->and($page->resolvedChartPayload()['appointmentsByStatus'] ?? null)->toBeArray()
+        ->and(property_exists($page, 'chartPayload'))->toBeFalse()
+        ->and(property_exists($page, 'statCards'))->toBeFalse()
+        ->and(property_exists($page, 'unbookedPatients'))->toBeFalse()
+        ->and(property_exists($page, 'exerciseUsage'))->toBeFalse()
+        ->and(property_exists($page, 'bodyAreas'))->toBeFalse()
+        ->and(property_exists($page, 'peakHours'))->toBeFalse()
+        ->and(property_exists($page, 'busiestDays'))->toBeFalse()
+        ->and(property_exists($page, 'appointmentStatus'))->toBeFalse()
+        ->and(property_exists($page, 'noShowBySlot'))->toBeFalse();
 });
 
 it('disables analytics export buttons in the header for starter-plan therapists', function (): void {

@@ -518,11 +518,12 @@
             @json($chartPayload)
         </script>
 
-        <x-chart-js-script />
+        {{-- Chart.js loads async on first visible analytics build (see ensureChartJs). --}}
         @script
         <script nonce="{{ $cspNonce }}">
         (function () {
             var chartInstances = {};
+            var chartsObserved = false;
             var PALETTE = [
                 '#1a6b9e','#155a7f','#f59e0b','#e07b54',
                 '#8b5cf6','#ec4899','#14b8a6','#6366f1',
@@ -536,6 +537,42 @@
                     }
                 });
                 chartInstances = {};
+            }
+
+            function ensureChartJs(callback) {
+                if (typeof Chart !== 'undefined') {
+                    callback();
+
+                    return;
+                }
+
+                var script = document.querySelector('script[data-income-chartjs]')
+                    || document.querySelector('script[src*="chart.umd.js"]');
+
+                if (! script) {
+                    var csp = window.__theralinkCsp || {};
+                    var chartJs = csp.chartJs || {};
+
+                    script = document.createElement('script');
+                    script.src = chartJs.url || @js(asset(config('vendor-assets.chart_js')));
+                    script.dataset.incomeChartjs = '1';
+                    script.setAttribute('data-navigate-once', '');
+                    script.async = true;
+
+                    if (csp.nonce) {
+                        script.nonce = csp.nonce;
+                    }
+
+                    document.head.appendChild(script);
+                }
+
+                script.addEventListener('load', callback, { once: true });
+            }
+
+            function scheduleBuild() {
+                setTimeout(function () {
+                    ensureChartJs(buildCharts);
+                }, 30);
             }
 
             function formatChartAmount(value, displayCurrency, lbpRate) {
@@ -697,29 +734,53 @@
                 window.dispatchEvent(new CustomEvent('is-charts-mounted'));
             }
 
-            // ── Guaranteed post-mount init (Livewire 3 runs after component mount)
-            // Chart.js loads synchronously above this block, but guard anyway.
-            if (typeof Chart !== 'undefined') {
-                buildCharts();
-            } else {
-                // Script not yet parsed (should not happen with sync tag, but be safe)
-                window.addEventListener('load', buildCharts, { once: true });
+            function observeAnalyticsCharts() {
+                var root = document.querySelector('.is-two-col.tl-chart-skeleton-anchor');
+                if (! root) {
+                    window.dispatchEvent(new CustomEvent('is-charts-mounted'));
+
+                    return;
+                }
+
+                if (chartsObserved) {
+                    return;
+                }
+
+                chartsObserved = true;
+
+                if (! ('IntersectionObserver' in window)) {
+                    scheduleBuild();
+
+                    return;
+                }
+
+                var observer = new IntersectionObserver(function (entries) {
+                    if (! entries.some(function (entry) { return entry.isIntersecting; })) {
+                        return;
+                    }
+
+                    observer.disconnect();
+                    scheduleBuild();
+                }, { rootMargin: '160px 0px', threshold: 0.01 });
+
+                observer.observe(root);
             }
 
+            observeAnalyticsCharts();
+
             // ── Filter changes / period switches ────────────────────────────────────
-            // $wire.on fires after each Livewire update
-            // that dispatches 'finance-charts-updated' from loadStatement()
             $wire.on('finance-charts-updated', function () {
-                // Small tick to let Livewire morph #is-chart-payload before we read it
-                setTimeout(buildCharts, 30);
+                scheduleBuild();
             });
 
             $wire.on('finance-display-currency-changed', function () {
-                setTimeout(buildCharts, 30);
+                scheduleBuild();
             });
 
             window.addEventListener('is-charts-resize', function () {
                 if (typeof Chart === 'undefined') {
+                    scheduleBuild();
+
                     return;
                 }
 
@@ -731,7 +792,7 @@
                         }
                     });
                 } else {
-                    buildCharts();
+                    scheduleBuild();
                 }
             });
 
