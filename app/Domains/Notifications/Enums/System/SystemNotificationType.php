@@ -28,6 +28,10 @@ enum SystemNotificationType: string implements NotificationType
     case EXERCISE_LIBRARY_IMPORT_FINISHED = 'exercise_library_import_finished';
     case EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED = 'exercise_library_images_backfill_finished';
     case AdminBroadcast = 'admin_broadcast';
+    case BOOKING_REQUEST = 'booking_request';
+    case BOOKING_CONFIRMED = 'booking_confirmed';
+    case BOOKING_CANCELLED = 'booking_cancelled';
+    case BOOKING_MESSAGE_FAILED = 'booking_message_failed';
 
     public function value(): string
     {
@@ -57,6 +61,10 @@ enum SystemNotificationType: string implements NotificationType
             self::EXERCISE_LIBRARY_IMPORT_FINISHED => 'Exercise Library Import Finished',
             self::EXERCISE_LIBRARY_IMAGES_BACKFILL_FINISHED => 'Exercise Library Images Backfill Finished',
             self::AdminBroadcast => 'Admin Broadcast',
+            self::BOOKING_REQUEST => 'Booking Request',
+            self::BOOKING_CONFIRMED => 'Online Booking',
+            self::BOOKING_CANCELLED => 'Booking Cancelled',
+            self::BOOKING_MESSAGE_FAILED => 'Booking Message Not Sent',
         };
     }
 

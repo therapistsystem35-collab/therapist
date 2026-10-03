@@ -11,6 +11,7 @@ use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Events\BookingRequestAccepted;
 use App\Domains\Booking\Exceptions\BookingAcceptStopped;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
@@ -112,7 +113,7 @@ final class AcceptBookingRequestAction
                 ));
 
                 return match ($confirmed->status) {
-                    BookingConfirmationResult::CONFIRMED => new R(R::ACCEPTED, 'Appointment booked.', $confirmed->request, $confirmed->appointment),
+                    BookingConfirmationResult::CONFIRMED => $this->accepted($confirmed),
                     BookingConfirmationResult::SLOT_FULL => throw new BookingAcceptStopped(new R(R::SLOT_FULL, 'This time is now full.', $confirmed->request)),
                     BookingConfirmationResult::NOT_PENDING => throw new BookingAcceptStopped(new R(R::ALREADY_HANDLED, 'This request was already handled.', $confirmed->request)),
                     default => throw new BookingAcceptStopped(new R(R::PATIENT_UNRESOLVABLE, 'This patient file is no longer available. Reject the request or create a new file.', $confirmed->request)),
@@ -122,5 +123,13 @@ final class AcceptBookingRequestAction
             // A stop after a patient file was created rolls that file back too, so nothing is kept.
             return $stopped->result;
         }
+    }
+
+    private function accepted(BookingConfirmationResult $confirmed): R
+    {
+        $id = (int) $confirmed->request->id;
+        DB::afterCommit(fn () => BookingRequestAccepted::dispatch($id));
+
+        return new R(R::ACCEPTED, 'Appointment booked.', $confirmed->request, $confirmed->appointment);
     }
 }

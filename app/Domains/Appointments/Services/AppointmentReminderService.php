@@ -19,6 +19,7 @@ use App\Domains\Appointments\Support\AppointmentReminderWindow;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
@@ -50,6 +51,7 @@ class AppointmentReminderService
         private readonly TherapistLocationService $therapistLocationService,
         private readonly IAppointmentClock $clock,
         private readonly IClinicLocationLinkResolver $clinicLocationLinkResolver,
+        private readonly WhatsAppVariableSanitizer $variableSanitizer,
     ) {}
 
     public function arm(
@@ -137,6 +139,151 @@ class AppointmentReminderService
             $actorId,
             auditAction: 'reminder.armed',
         );
+    }
+
+    /**
+     * The instant the reminder for this appointment would be sent, or null when it would not be sent at
+     * all (reminders off for the therapist, subscription locked out, WhatsApp reminders switched off
+     * globally, no patient or contact, not scheduled, already sent, fixed time with no time or already
+     * passed). Read only: it follows the branching of arm() and armFixedTime() but writes, audits and
+     * dispatches nothing. Online booking uses it to decide between a confirmation message and the
+     * reminder itself (spec 12.2).
+     */
+    public function reminderSendTime(AppointmentSchedule $appointment): ?CarbonImmutable
+    {
+        $therapistId = (int) $appointment->therapist_id;
+
+        if (! $this->reminderEligibility->sendsReminders($therapistId)) {
+            return null;
+        }
+
+        $therapist = User::query()->with('therapistProfile')->find($therapistId);
+
+        if ($therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($therapist)) {
+            return null;
+        }
+
+        if ($appointment->patient_id === null
+            || $appointment->status !== AppointmentStatus::Scheduled
+            || $appointment->reminder_sent_at !== null
+            || ! $this->adminSettingService->areWhatsAppRemindersEnabled()
+            || $this->recipientResolver->resolve($appointment) === null) {
+            return null;
+        }
+
+        $now = $this->clock->nowFor($therapistId);
+        $startAt = $this->clock->startAt($appointment);
+
+        if ($this->reminderMode($therapist) !== ReminderMode::FixedTime) {
+            return AppointmentReminderSendInstantResolver::resolve($startAt, ReminderMode::Relative, $now);
+        }
+
+        $rawTime = $therapist?->therapistProfile?->reminder_time;
+        $time = match (true) {
+            is_string($rawTime) => trim($rawTime),
+            $rawTime instanceof Carbon => $rawTime->format('H:i:s'),
+            default => '',
+        };
+
+        if ($time === '') {
+            return null;
+        }
+
+        $practiceZone = $now->getTimezone()->getName();
+        $appointmentDate = $startAt->setTimezone($practiceZone)->toDateString();
+        $today = $now->toDateString();
+
+        // A later day belongs to that day's batch, at the therapist's reminder time.
+        if ($appointmentDate > $today) {
+            return $this->clock->localToInstant($appointmentDate, $time, $practiceZone);
+        }
+
+        if ($appointmentDate < $today || $startAt->lte($now)) {
+            return null;
+        }
+
+        $todaysCutoff = $this->clock->localToInstant($today, $time, $practiceZone);
+
+        // Same day, before the therapist's batch time: left for the scheduler.
+        if ($now->lt($todaysCutoff)) {
+            return $todaysCutoff;
+        }
+
+        return AppointmentReminderSendInstantResolver::resolve($startAt, ReminderMode::FixedTime, $now);
+    }
+
+    /**
+     * Sends the reminder right now and marks it sent, through the same claim mechanism as the delayed
+     * job (spec 12.2.1): set a job id, claim the row, send, mark sent if the claim is still current.
+     * Because arm(), queueForFixedTimeBatch(), claimForSend() and markSentIfCurrent() all skip rows with
+     * reminder_sent_at set, the fallback delay and the fixed time batch then skip this appointment on their
+     * own: one appointment, one reminder.
+     *
+     * Returns false when nothing was sent (no recipient, switched off, already sent, claim lost). If the
+     * send itself fails the reminder is re-armed through the normal path and the failure is rethrown.
+     */
+    public function sendNowAndMarkSent(int $appointmentId): bool
+    {
+        $appointment = $this->repository->findForExecution($appointmentId);
+
+        if ($appointment === null
+            || $appointment->status !== AppointmentStatus::Scheduled
+            || $appointment->patient_id === null
+            || $appointment->reminder_sent_at !== null
+            || ! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            return false;
+        }
+
+        $recipient = $this->recipientResolver->resolve($appointment);
+
+        if ($recipient === null) {
+            return false;
+        }
+
+        $template = $this->templateResolver->resolve($appointment->location_type);
+        $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
+        $jobId = (string) Str::uuid();
+        $claimToken = AppointmentReminderClaimToken::mint();
+
+        // The delayed job armed at create now finds a different job id and steps aside.
+        $this->repository->setJobId($appointmentId, $jobId);
+
+        if (! $this->repository->claimForSend($appointmentId, $jobId, $claimToken)) {
+            return false;
+        }
+
+        try {
+            $this->messageChannel->send(new MessageData(
+                to: $recipient->phone,
+                body: '',
+                variables: $variables,
+                contentSid: $template->contentSid,
+            ));
+        } catch (Throwable $failure) {
+            $this->repository->clearJobIdIfMatches($appointmentId, $claimToken);
+
+            $fresh = $this->repository->findForExecution($appointmentId);
+
+            if ($fresh !== null) {
+                $this->arm($fresh, 'send_now_failed');
+            }
+
+            throw $failure;
+        }
+
+        $this->persistSentStateOrFailAfterDelivery(
+            $appointment,
+            $appointmentId,
+            $jobId,
+            $claimToken,
+            1,
+            $recipient->recipientKind,
+            $template->templateName,
+            $template->contentSid,
+            $variables,
+        );
+
+        return true;
     }
 
     public function invalidate(int $appointmentId): void
@@ -841,33 +988,20 @@ class AppointmentReminderService
     }
 
     /**
-     * WhatsApp Content Variables must be single-line strings without tabs.
-     *
      * @param  array<string, string>  $variables
      * @return array<string, string>
      */
     private function sanitizeReminderVariables(array $variables, bool $clinic): array
     {
-        $fallbacks = [
+        // No length cap: reminder output stays byte for byte what it was before the shared sanitizer.
+        return $this->variableSanitizer->sanitize($variables, [
             '1' => 'Patient',
             '2' => 'soon',
             '3' => 'soon',
             '4' => 'Therapist',
             '5' => $clinic ? 'Clinic location' : 'Contact your clinic',
             '6' => 'Contact your clinic',
-        ];
-
-        $clean = [];
-
-        foreach ($variables as $key => $value) {
-            $key = (string) $key;
-            $text = trim(str_replace(["\r", "\n", "\t"], ' ', (string) $value));
-            $collapsed = preg_replace('/ {5,}/', '    ', $text);
-            $text = is_string($collapsed) ? $collapsed : $text;
-            $clean[$key] = $text !== '' ? $text : ($fallbacks[$key] ?? 'n/a');
-        }
-
-        return $clean;
+        ], maxLength: null);
     }
 
     private function resolveClinicLocation(AppointmentSchedule $appointment): ?TherapistLocation

@@ -10,6 +10,7 @@ use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\RejectBookingRequestResult;
 use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Events\BookingRequestRejected;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Support\BookingText;
@@ -75,6 +76,8 @@ final class RejectBookingRequestAction
                     entityId: (int) $request->id,
                     actorType: AuditActorType::Therapist,
                 );
+
+                DB::afterCommit(fn () => BookingRequestRejected::dispatch($id));
 
                 return true;
             });

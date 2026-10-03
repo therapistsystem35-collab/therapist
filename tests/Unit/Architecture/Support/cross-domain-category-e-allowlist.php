@@ -42,6 +42,8 @@ return [
     // booking T9: the manage link reads the practice clock and the patient cancel runs the appointment cancel path.
     'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingManageLinkService.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/CancelAppointmentByPatientAction.php',
+    // booking T8: the confirmation message follows the reminder window rule (spec 12.2).
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentReminderService|Booking/Services/BookingPatientMessageService.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',

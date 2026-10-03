@@ -52,3 +52,11 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - Decisions and a flag for review: phone_e164 stays after a purge (spec only names name and intake, and removing it needs a schema change that was not made). Purge keeps updated_at so the manage link window does not reopen.
 - Test counts, full suite excluding Browser: run A 4864 passed, 8 skipped, 0 failed (20417 assertions); run B identical.
 - Review first: whether phone_e164 should be purged too.
+- 09:05 T10 committed: 3138f706 T10(booking): expiry, void sweep and purge jobs with scheduler entries. Finished.
+
+## T8 notifications
+- 09:06 T8 started.
+- 11:10 T8: built. WhatsAppVariableSanitizer (reminders switched, byte identical proven against the old code), AppointmentReminderService::reminderSendTime() and sendNowAndMarkSent(), BookingPatientMessageService and SendBookingPatientMessageJob (received, confirmation with the window rule, rejected, expired and void texts), BookingTherapistNotifier (in-app always, 3 queued Mailables en and ar when notify_email is on), BookingNotificationService and subscriber, events dispatched after commit by the Actions, template SIDs env driven and empty by default, 4 new in-app notification types, 29 booking notification tests and 23 reminder window and sanitizer tests.
+- Decisions to review first: (1) manage token is now derived from the request uuid with an HMAC under the app key so messages after an accept can carry the link, replaces the random token from T6; (2) patient message language is chosen from the name script (no language column exists), therapist email language is the app locale (no user locale column); (3) booking feature tests run with MESSAGE_CHANNEL=log via a beforeEach in tests/Pest.php, because the sync queue runs message jobs inline.
+- Not done by design: no real Twilio template exists yet, so nothing is sent for real until SIDs are set (all empty). The Arabic copy needs a native read.
+- Test counts, full suite excluding Browser: run A 4916 passed, 8 skipped, 0 failed (20731 assertions); run B identical.

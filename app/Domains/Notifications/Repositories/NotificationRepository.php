@@ -345,6 +345,7 @@ final class NotificationRepository
             'export_ready' => 'success',
             'export_failed' => 'danger',
             'backup_failed' => 'danger',
+            'booking_message_failed' => 'warning',
             default => null,
         };
     }

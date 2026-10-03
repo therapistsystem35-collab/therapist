@@ -76,6 +76,13 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
+// Online booking: the sync queue runs the patient message jobs inline, and no booking WhatsApp template
+// SID is configured in tests. The log channel mode lets those messages go to the log instead of failing.
+// Tests of the real send path set the channel and the SIDs themselves.
+pest()->beforeEach(function (): void {
+    config(['services.message_channel' => 'log']);
+})->in('Feature/Domains/Booking');
+
 // Real commits across several database sessions (online booking concurrency, spec 22.3).
 pest()->extend(Tests\Concurrency\ConcurrencyTestCase::class)
     ->in('Concurrency');

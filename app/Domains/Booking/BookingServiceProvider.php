@@ -21,6 +21,7 @@ use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Interface\Services\IVerifiedPhoneResolver;
+use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
 use App\Domains\Booking\Repositories\BlocklistRepository;
@@ -43,6 +44,7 @@ use App\Domains\Booking\Services\SessionVerifiedPhoneResolver;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -94,6 +96,9 @@ final class BookingServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(BookingRequest::class, BookingRequestPolicy::class);
+
+        // T8: booking events to patient messages, therapist emails and in-app notices.
+        Event::subscribe(BookingNotificationSubscriber::class);
 
         $this->defineRateLimiters();
     }
