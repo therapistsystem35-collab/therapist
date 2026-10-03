@@ -119,7 +119,8 @@ final class ApplyContentSecurityPolicy
 
     private function fontSrc(): string
     {
-        return "font-src 'self' https://cdn.jsdelivr.net https://fonts.bunny.net";
+        // data: covers FullCalendar / icon-font base64 faces used by calendar UI.
+        return "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.bunny.net";
     }
 
     private function imgSrc(): string

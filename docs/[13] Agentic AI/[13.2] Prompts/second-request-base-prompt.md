@@ -130,7 +130,7 @@ Do **not** add guideline, outcome-measure, or anatomy chapters. One line under P
 
 ## Backend checklist
 
-1. REQUEST 1 selects documents via TypeSafe; resolve paths with `document-tool-map.json`.
+1. REQUEST 1 selects documents via TypeSafe; resolve paths with `config/agentic.php` (`documents.tools`).
 2. Send this prompt as `instructions` with case TOON + document bodies in the user message.
 3. No `previous_response_id` / `function_call_output` chain.
 4. Show the model output to the therapist as a **draft**.

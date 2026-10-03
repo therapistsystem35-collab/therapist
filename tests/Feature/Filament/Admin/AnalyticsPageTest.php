@@ -53,10 +53,11 @@ it('updates analytics data when period filter changes', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::test(Analytics::class)
+    $component = Livewire::test(Analytics::class)
         ->call('setPeriod', 'weekly')
-        ->assertSet('period', 'weekly')
-        ->assertSet('summary.new_therapists', 1);
+        ->assertSet('period', 'weekly');
+
+    expect($component->instance()->resolvedSummary()['new_therapists'] ?? null)->toBe(1);
 
     Carbon::setTestNow();
 });
@@ -100,14 +101,15 @@ it('applies a complete custom date range and labels the subscription donut as al
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    Livewire::test(Analytics::class)
+    $component = Livewire::test(Analytics::class)
         ->assertSee('All time')
         ->set('dateFrom', '2026-01-01')
         ->set('dateTo', '2026-01-31')
         ->call('applyFilters')
         ->assertSet('dateFrom', '2026-01-01')
-        ->assertSet('dateTo', '2026-01-31')
-        ->assertSet('summary.new_therapists', 0);
+        ->assertSet('dateTo', '2026-01-31');
+
+    expect($component->instance()->resolvedSummary()['new_therapists'] ?? null)->toBe(0);
 });
 
 it('rejects an incomplete custom date range and clears lying inputs', function (): void {
@@ -138,18 +140,23 @@ it('clears custom dates when switching period pills', function (): void {
         ->assertSet('period', 'weekly');
 });
 
-it('keeps chart series in a single chartPayload bag instead of per-chart Livewire props', function (): void {
+it('keeps chart series off the Livewire snapshot (request bag + one-shot JSON)', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     $component = Livewire::test(Analytics::class)->assertSuccessful();
+    $page = $component->instance();
+    $payload = $page->resolvedChartPayload();
 
-    expect($component->get('chartPayload'))->toBeArray()
-        ->and($component->get('chartPayload')['therapistGrowth'] ?? null)->toBeArray()
-        ->and($component->get('chartPayload')['patientGrowth'] ?? null)->toBeArray()
-        ->and($component->get('chartPayload')['subscriptionBreakdown'] ?? null)->toBeArray()
+    expect($payload)->toBeArray()
+        ->and($payload['therapistGrowth'] ?? null)->toBeArray()
+        ->and($payload['patientGrowth'] ?? null)->toBeArray()
+        ->and($payload['subscriptionBreakdown'] ?? null)->toBeArray()
         ->and($component->get('chartsLoaded'))->toBeTrue()
-        ->and(property_exists($component->instance(), 'therapistGrowth'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'patientGrowth'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'subscriptionBreakdown'))->toBeFalse();
+        ->and(property_exists($page, 'chartPayload'))->toBeFalse()
+        ->and(property_exists($page, 'summary'))->toBeFalse()
+        ->and(property_exists($page, 'therapistLimits'))->toBeFalse()
+        ->and(property_exists($page, 'therapistGrowth'))->toBeFalse()
+        ->and(property_exists($page, 'patientGrowth'))->toBeFalse()
+        ->and(property_exists($page, 'subscriptionBreakdown'))->toBeFalse();
 });

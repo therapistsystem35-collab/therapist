@@ -25,8 +25,8 @@
     --admin-content-inset-bottom: 1.25rem;
 
     /*
-     * Shared .pcd-btn system lives in patientCaseDetail.css and defaults to physio
-     * blue. Remap those tokens so every Admin page button matches admin primary.
+     * Shared .pcd-btn system lives in physio-pcd-components.css and defaults to
+     * physio green. Remap those tokens so every Admin page button matches admin primary.
      */
     --physio-primary: var(--admin-primary);
     --physio-primary-hover: var(--admin-primary-hover);

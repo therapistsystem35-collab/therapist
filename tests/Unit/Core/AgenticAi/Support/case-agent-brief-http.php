@@ -5,19 +5,6 @@ declare(strict_types=1);
 /**
  * @return array<string, mixed>
  */
-function caseAgentResponsesFunctionCall(string $name, string $reason, string $callId): array
-{
-    return [
-        'type' => 'function_call',
-        'call_id' => $callId,
-        'name' => $name,
-        'arguments' => json_encode(['reason' => $reason], JSON_THROW_ON_ERROR),
-    ];
-}
-
-/**
- * @return array<string, mixed>
- */
 function caseAgentResponsesMessage(string $text): array
 {
     return [
@@ -78,13 +65,6 @@ function caseAgentBriefRouteAnswers(bool $selectCondition = true): array
     return $answers;
 }
 
-function caseAgentBriefQualityAnswers(float $noul = 0.9): array
-{
-    return [
-        'usable' => ['type' => 'noul', 'noul' => $noul],
-    ];
-}
-
 function caseAgentBriefDefaultMarkdown(): string
 {
     return <<<'MD'
@@ -131,20 +111,6 @@ Proposal only. Confidence: moderate.
 MD;
 }
 
-/**
- * @return list<array<string, mixed>>
- */
-function caseAgentBriefRequestOneOutput(): array
-{
-    return [
-        caseAgentResponsesFunctionCall('get_doc_07_red_flags_and_precautions_general', 'safety', 'call_07'),
-        caseAgentResponsesFunctionCall('get_doc_12_ai_rules', 'scope', 'call_12a'),
-        caseAgentResponsesFunctionCall('get_doc_12_clinical_rules', 'gates', 'call_12c'),
-        caseAgentResponsesFunctionCall('get_doc_10_assessment_reasoning', 'findings', 'call_10'),
-        caseAgentResponsesFunctionCall('get_doc_unknown_skip_me', 'nope', 'call_unknown'),
-    ];
-}
-
 function caseAgentBriefHttpFakes(): void
 {
     config()->set('services.openai.key', 'test-openai-key');
@@ -160,9 +126,8 @@ function caseAgentBriefHttpFakes(): void
                 'input_tokens' => 111,
                 'output_tokens' => 22,
             ]))
-            ->push(caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)))
             ->whenEmpty(Illuminate\Support\Facades\Http::response(
-                caseAgentTypeSafeBody(caseAgentBriefQualityAnswers(0.9)),
+                caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()),
             )),
         'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
             ->push(caseAgentResponsesBody(

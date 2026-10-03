@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
+use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\DTO\CaseAgentBriefResult;
-use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 
 final class CaseAgentBriefGenerator
@@ -42,7 +42,7 @@ final class CaseAgentBriefGenerator
 
         $advance(1);
 
-        $routeTrace = new OpenAiRequestTrace(
+        $routeTrace = new CaseAgentBriefRequestTrace(
             briefId: $briefId,
             injuryId: (int) ($context['case_id'] ?? 0),
             patientId: (int) ($context['patient_id'] ?? 0),
@@ -50,21 +50,25 @@ final class CaseAgentBriefGenerator
             label: 'request_1',
         );
 
-        $toolCalls = $this->documentRouter->route($context, $routeTrace);
+        $documentNames = $this->documentRouter->route($context, $routeTrace);
         $advance(2);
-        $documents = $this->documentResolver->resolve($toolCalls);
+        $documents = $this->documentResolver->resolve($documentNames);
 
-        $this->debugLogger->event('request_1.parsed', [
-            'tool_call_count' => count($toolCalls),
+        $this->debugLogger->event('request_1.selected', [
+            'document_count' => count($documentNames),
         ]);
         $this->debugLogger->documents('documents.attached', $documents);
 
-        if ($toolCalls === [] || $documents === []) {
+        if ($documentNames === [] || $documents === []) {
             throw new CaseAgentBriefCannotGenerateException;
         }
 
+        $selectedNames = array_values(array_map(
+            static fn (array $document): string => $document['name'],
+            $documents,
+        ));
         $writeInput = $this->writeInput($context, $documents);
-        $writeTrace = new OpenAiRequestTrace(
+        $writeTrace = new CaseAgentBriefRequestTrace(
             briefId: $briefId,
             injuryId: (int) ($context['case_id'] ?? 0),
             patientId: (int) ($context['patient_id'] ?? 0),
@@ -96,7 +100,7 @@ final class CaseAgentBriefGenerator
                 $writeInput,
                 null,
                 'request_2',
-                new OpenAiRequestTrace(
+                new CaseAgentBriefRequestTrace(
                     briefId: $briefId,
                     injuryId: $writeTrace->injuryId,
                     patientId: $writeTrace->patientId,
@@ -124,11 +128,7 @@ final class CaseAgentBriefGenerator
         ]);
 
         return new CaseAgentBriefResult(
-            toolCalls: $toolCalls,
-            attachedDocumentNames: array_values(array_map(
-                static fn (array $document): string => $document['name'],
-                $documents,
-            )),
+            selectedDocumentNames: $selectedNames,
             markdown: $markdown,
             sections: $sections,
             context: $context,

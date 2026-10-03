@@ -41,8 +41,7 @@ test('patients list search narrows visible rows after Apply', function (): void 
     $page->resize(1280, 900)
         ->assertSee('E2eMatch Alpha')
         ->assertSee('E2eOther Beta')
-        ->fill('#patient-filter', 'E2eMatch')
-        ->wait(1);
+        ->fill('#patient-filter', 'E2eMatch');
 
     DomClick::selector($page, '.physio-patients-filterbar__actions button.physio-patients-filterbar__btn--white');
 

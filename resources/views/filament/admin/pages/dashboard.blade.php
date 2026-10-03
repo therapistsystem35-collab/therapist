@@ -16,33 +16,15 @@
             onlineTherapistIds: [],
             onlineTherapistNames: [],
             onlineNamesLoading: false,
-            applyPresence(members) {
-                const list = Array.isArray(members) ? members : [];
-                let therapists = 0;
-                let patients = 0;
-                let admins = 0;
-                const therapistIds = [];
-                list.forEach((m) => {
-                    const role = m && m.role != null ? String(m.role) : '';
-                    const id = Number(m && m.id);
-                    if (role === 'therapist') {
-                        therapists++;
-                        if (Number.isFinite(id) && id > 0) {
-                            therapistIds.push(id);
-                        }
-                    } else if (role === 'patient') {
-                        patients++;
-                    } else if (role === 'admin') {
-                        admins++;
-                    }
-                });
+            applyPresence(detail) {
+                const d = detail && typeof detail === 'object' ? detail : {};
                 this.onlineStats = {
-                    total: therapists + patients + admins,
-                    therapists,
-                    patients,
-                    admins,
+                    total: Number(d.total) || 0,
+                    therapists: Number(d.therapists) || 0,
+                    patients: Number(d.patients) || 0,
+                    admins: Number(d.admins) || 0,
                 };
-                this.onlineTherapistIds = therapistIds;
+                this.onlineTherapistIds = Array.isArray(d.therapistIds) ? d.therapistIds : [];
                 this.presenceConnected = true;
                 if (this.onlineTherapistsOpen) {
                     this.refreshOnlineTherapistNames();
@@ -64,12 +46,8 @@
                 }
             },
         }"
-        x-init="
-            if (window.__theralinkPresenceOnline) {
-                applyPresence((window.__theralinkPresenceOnline.members) || []);
-            }
-        "
-        x-on:theralink:presence-online.window="applyPresence(($event.detail && $event.detail.members) || [])"
+        x-init="if (window.__theralinkPresenceOnline) { applyPresence(window.__theralinkPresenceOnline); }"
+        x-on:theralink:presence-online.window="applyPresence($event.detail || {})"
         x-on:keydown.escape.window="onlineTherapistsOpen = false"
     >
         <x-ui.admin-page-header

@@ -327,6 +327,17 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
+        // Patient portal DomPDF view/download routes (PatientPanelProvider).
+        // 10/min/user — expensive DomPDF renders must not be hammered.
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'pdf-exports',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
+
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by($key);
+            },
+        );
+
         Event::listen(
             \Illuminate\Auth\Events\Logout::class,
             function (\Illuminate\Auth\Events\Logout $event): void {

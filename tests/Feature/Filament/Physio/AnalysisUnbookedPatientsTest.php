@@ -101,7 +101,8 @@ it('caps the Analysis mid-treatment table while preserving the flagged count', f
 
     $unbooked = Livewire::test(Analysis::class)
         ->assertSuccessful()
-        ->get('unbookedPatients');
+        ->instance()
+        ->resolvedUnbookedPatients();
 
     expect($unbooked['flagged_count'])->toBe($limit + 3)
         ->and($unbooked['patients'])->toHaveCount($limit)
@@ -166,7 +167,8 @@ it('exports mid-treatment patients from live data independent of the widget cach
 
     $cachedUnbooked = Livewire::test(Analysis::class)
         ->assertSuccessful()
-        ->get('unbookedPatients');
+        ->instance()
+        ->resolvedUnbookedPatients();
 
     expect($cachedUnbooked['flagged_count'])->toBe(99)
         ->and($cachedUnbooked['patients'])->toHaveCount(0);

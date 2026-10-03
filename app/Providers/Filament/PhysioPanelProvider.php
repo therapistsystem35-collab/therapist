@@ -41,7 +41,7 @@ class PhysioPanelProvider extends PanelProvider
             ->path('physio-dashboard')
             ->login(false)
             ->brandName('TheraLink')
-            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->brandLogo(asset('Images/Logo-dashboards.webp').'?v='.filemtime(public_path('Images/Logo-dashboards.webp')))
             ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
@@ -171,7 +171,6 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.physio.first-letter-capitalize-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.physio.panel-scripts')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.notification-inbox-echo')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.presence-online-echo')->render());
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.filament-realtime-echo')->render());
     }
 }

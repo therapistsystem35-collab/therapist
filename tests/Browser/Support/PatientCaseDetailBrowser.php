@@ -15,16 +15,11 @@ use App\Filament\Patient\Pages\TherapistDetail;
 final class PatientCaseDetailBrowser
 {
     /**
-     * Open a case detail page after logging in as the patient.
+     * Open a case detail page after authenticating as the patient.
      */
     public static function openCase(User $patientUser, int $injuryId): mixed
     {
-        $path = self::caseDetailPath($injuryId);
-
-        $page = AuthBrowser::loginToDashboard($patientUser);
-        $page->navigate($path);
-
-        return $page;
+        return AuthBrowser::openAs($patientUser, self::caseDetailPath($injuryId));
     }
 
     public static function caseDetailPath(int $injuryId): string

@@ -41,6 +41,8 @@ it('serves the body chart through a picture element with modern sources', functi
         ->toContain('type="image/avif"')
         ->toContain('type="image/webp"')
         ->toContain("asset('Images/pain_image.png')")
+        ->toContain("asset(\$modernBase.'.webp')")
+        ->toContain('$isThumb')
         ->toContain('decoding="async"');
 });
 

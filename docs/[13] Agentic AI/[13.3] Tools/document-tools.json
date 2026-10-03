@@ -1,7 +1,7 @@
 {
   "version": 2,
   "api": "openai.responses.tools",
-  "usage": "Pass the tools array to REQUEST 1. Model must call these function names. Backend loads document-tool-map.json and returns each file as function_call_output on the follow-up turn.",
+  "usage": "Catalog of OpenAI function schemas (legacy / unit helpers). Production REQUEST 1 uses TypeSafe routing; paths and always-on flags live in config/agentic.php documents.tools.",
   "tools": [
     {
       "type": "function",

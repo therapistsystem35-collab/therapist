@@ -49,7 +49,7 @@ test('physio cancel unlocks subscribe and opens confirm modal without refresh', 
         'max_storage_mb' => 512,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(SubscriptionPage::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('Compare plans and manage your TheraLink subscription.')
@@ -61,7 +61,6 @@ test('physio cancel unlocks subscribe and opens confirm modal without refresh', 
         ->assertSee('Confirm cancellation');
 
     DomClick::text($page, 'Confirm cancellation');
-    $page->wait(1);
     $page->assertSee('Subscribe')
         ->assertDontSee('Renewal locked');
 
@@ -91,7 +90,7 @@ test('physio demo subscribe from unlocked plan shows thank you chrome', function
         'max_storage_mb' => 1024,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(SubscriptionPage::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('E2e Demo Checkout Plan')
@@ -100,6 +99,5 @@ test('physio demo subscribe from unlocked plan shows thank you chrome', function
     DomClick::selector($page, 'article[aria-label="E2e Demo Checkout Plan plan card"] button.plans-view-mode__subscribe-btn');
     $page->assertSee('Confirm subscription');
     DomClick::text($page, 'Confirm & subscribe');
-    $page->wait(2);
     $page->assertSee('Thank you!');
 })->group('e2e', 'e2e-phase-9');

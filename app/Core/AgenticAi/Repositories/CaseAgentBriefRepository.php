@@ -125,23 +125,21 @@ class CaseAgentBriefRepository
     }
 
     /**
-     * @param  list<string>  $attachedDocumentNames
-     * @param  list<array<string, mixed>>  $toolCalls
+     * @param  list<string>  $selectedDocumentNames
      * @param  array{en: list<array{heading: string, body: string}>, ar: list<array{heading: string, body: string}>}|list<array{heading: string, body: string}>  $sections
      * @param  array<string, mixed>  $requestContext
      */
     public function markReady(
         CaseAgentBrief $brief,
-        array $attachedDocumentNames,
-        array $toolCalls,
+        array $selectedDocumentNames,
         string $markdown,
         array $sections,
         array $requestContext = [],
     ): CaseAgentBrief {
         $brief->update([
             'status' => CaseAgentBriefStatus::Ready,
-            'attached_document_names' => $attachedDocumentNames,
-            'request1_tool_calls' => $toolCalls,
+            'attached_document_names' => $selectedDocumentNames,
+            'request1_tool_calls' => $selectedDocumentNames,
             'brief_markdown' => $markdown,
             'brief_sections' => $sections,
             'request_context' => $requestContext,

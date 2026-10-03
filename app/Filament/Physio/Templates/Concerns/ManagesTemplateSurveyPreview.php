@@ -24,15 +24,6 @@ trait ManagesTemplateSurveyPreview
     /** @var array<string, string> */
     public array $previewFillErrors = [];
 
-    /**
-     * @param  array<string, mixed>  $surveyJson
-     */
-    public function previewFromSurvey(array $surveyJson): void
-    {
-        $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
-        $this->previewTemplate();
-    }
-
     public function previewTemplate(): void
     {
         try {

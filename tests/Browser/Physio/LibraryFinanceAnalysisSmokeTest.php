@@ -58,7 +58,7 @@ test('physio exercises list opens exercise details', function (): void {
         'is_active' => true,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(Exercises::getUrl(panel: 'physio')))
         ->assertSee('E2e Band Pull')
         ->navigate(BrowserPath::fromUrl(ExerciseDetails::getUrl([
@@ -82,7 +82,7 @@ test('physio templates list opens edit template', function (): void {
         'is_active' => true,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(TemplatesList::getUrl(panel: 'physio')))
         ->assertSee('E2e Knee Intake')
         ->navigate(BrowserPath::fromUrl(EditTemplate::getUrl([
@@ -94,7 +94,6 @@ test('physio templates list opens edit template', function (): void {
         ->assertSee('Settings');
 
     DomClick::selector($page, 'button.tpl-forms-settings-toggle');
-    $page->wait(0.3);
     $page->assertSee('Case');
 })->group('e2e', 'e2e-phase-6');
 
@@ -102,7 +101,7 @@ test('physio income statement renders without Whish checkout', function (): void
     (new TransactionCategorySeeder)->run();
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-income@example.com');
 
-    AuthBrowser::loginToDashboard($therapist)
+    AuthBrowser::openDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(IncomeStatement::getUrl(panel: 'physio')))
         ->assertSee('Income Statement')
         ->assertDontSee('Whish');
@@ -118,7 +117,7 @@ test('physio creates an income row from quick entry', function (): void {
     $desc = 'E2e Quick Income '.random_int(1000, 9999);
     $today = now()->format('Y-m-d');
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(IncomeStatement::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('Income Statement');
@@ -132,7 +131,7 @@ test('physio creates an income row from quick entry', function (): void {
         ->fill('#is-create-date', $today);
 
     DomClick::selector($page, '.is-entry-card__form button[type="submit"]');
-    $page->wait(2);
+    $page->assertSee($desc);
 
     expect(
         \App\Domains\Finance\Models\Transaction::query()
@@ -145,7 +144,7 @@ test('physio creates an income row from quick entry', function (): void {
 test('physio analysis period pills switch weekly monthly yearly', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-analysis@example.com');
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
         ->assertSee('Weekly')
         ->assertSee('Monthly')
@@ -191,7 +190,7 @@ test('physio analysis inactive patients shows flagged list chrome', function ():
         'status' => AppointmentStatus::Completed->value,
     ]);
 
-    AuthBrowser::loginToDashboard($therapist)
+    AuthBrowser::openDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('Inactive patients')
@@ -207,7 +206,7 @@ test('physio analysis inactive patients empty state when none flagged', function
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-inactive-empty@example.com');
     assignTherapistBasicAutomationPlan($therapist);
 
-    AuthBrowser::loginToDashboard($therapist)
+    AuthBrowser::openDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('Inactive patients')
@@ -218,7 +217,7 @@ test('physio analysis inactive patients empty state when none flagged', function
 test('physio settings page renders with tabs and profile details', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-settings@example.com');
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(Settings::getUrl(panel: 'physio')))
         ->assertSee('Profile')
         ->assertSee('Appointment')
@@ -230,7 +229,7 @@ test('physio settings page renders with tabs and profile details', function (): 
 test('physio settings profile form exposes save control', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-settings-save@example.com');
 
-    AuthBrowser::loginToDashboard($therapist)
+    AuthBrowser::openDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(Settings::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertPresent('#profile-last-name')
@@ -254,7 +253,7 @@ test('physio notifications list opens detail modal', function (): void {
         'severity' => 'success',
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'physio')))
         ->assertSee('E2e Physio Notification');
 
@@ -280,7 +279,7 @@ test('physio marks all notifications as read from inbox', function (): void {
         'severity' => 'success',
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'physio')))
         ->resize(1280, 900)
         ->assertSee('E2e Mark All Read');
@@ -288,7 +287,6 @@ test('physio marks all notifications as read from inbox', function (): void {
     DomClick::selector($page, '[data-notifications-mark-all-read]');
     $page->assertSee('Mark all as read?');
     DomClick::text($page, 'Mark all as read', '.tm-overlay.is-open');
-    $page->wait(1);
     $page->assertDontSee('Mark all as read?');
 
     expect(
@@ -302,7 +300,7 @@ test('physio marks all notifications as read from inbox', function (): void {
 test('physio template builder page renders create form', function (): void {
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-tpl-builder@example.com');
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(EditTemplate::getUrl(panel: 'physio')))
         ->assertPresent('#template-name');
 })->group('e2e', 'e2e-phase-6');
