@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -201,13 +202,14 @@ class AppointmentRepository
     {
         $data['status'] = AppointmentStatus::Scheduled->value;
         $data['workout_session_id'] = null;
+        $data['source'] = $data['source'] ?? AppointmentSource::Manual->value;
 
         return AppointmentSchedule::query()->create($data);
     }
 
     /**
      * Update mutable fields on an existing appointment.
-     * Status, therapist_id, and workout_session_id are stripped —
+     * Status, therapist_id, workout_session_id, timezone and source are stripped —
      * each has its own dedicated mutation path. patient_id may be
      * rewritten when the service explicitly reassigns the booking.
      *
@@ -220,6 +222,7 @@ class AppointmentRepository
             $data['therapist_id'],
             $data['workout_session_id'],
             $data['timezone'],
+            $data['source'],
         );
 
         $appointment = AppointmentSchedule::query()->findOrFail($id);

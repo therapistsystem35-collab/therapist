@@ -85,6 +85,7 @@ final class AppointmentService
                 'location_type' => $data->locationType->value,
                 'therapist_location_id' => $data->therapistLocationId,
                 'notes' => $data->notes,
+                'source' => $data->source->value,
             ]);
 
             $this->repository->recordInitialStatus($appointment, AppointmentStatusSource::Therapist, $data->therapistId);
@@ -538,6 +539,7 @@ final class AppointmentService
             notes: $data->notes,
             locationType: $data->locationType,
             therapistLocationId: $data->therapistLocationId,
+            source: $data->source,
         );
     }
 

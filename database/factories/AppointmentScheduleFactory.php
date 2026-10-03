@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -37,6 +38,7 @@ class AppointmentScheduleFactory extends Factory
             'type' => fake()->randomElement(AppointmentType::cases())->value,
             'location_type' => fake()->randomElement(AppointmentLocationType::cases())->value,
             'status' => fake()->randomElement(AppointmentStatus::cases())->value,
+            'source' => AppointmentSource::Manual->value,
             'notes' => fake()->optional(0.3)->sentence(5),
             'workout_session_id' => null,
         ];
@@ -62,6 +64,17 @@ class AppointmentScheduleFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => AppointmentStatus::Completed->value,
+        ]);
+    }
+
+    /**
+     * An appointment created by accepting a booking request. Strikes and the
+     * per-phone upcoming limit only count these.
+     */
+    public function onlineBooking(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'source' => AppointmentSource::OnlineBooking->value,
         ]);
     }
 

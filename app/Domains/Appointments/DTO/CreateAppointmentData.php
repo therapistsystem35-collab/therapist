@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\DTO;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 
 readonly class CreateAppointmentData
@@ -24,5 +25,8 @@ readonly class CreateAppointmentData
         public ?string $notes,     // nullable — scheduling notes only, NOT clinical
         public AppointmentLocationType $locationType,
         public ?int $therapistLocationId = null, // nullable — set for Clinic, null for Private
+        // Provenance (spec 16.9.1). Trailing + defaulted so every existing caller
+        // keeps working unchanged; only the booking accept path passes OnlineBooking.
+        public AppointmentSource $source = AppointmentSource::Manual,
     ) {}
 }
