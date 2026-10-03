@@ -23,18 +23,10 @@
         'tl-brand-mark',
         'tl-brand-mark--'.$sizeKey => $sizeKey !== null,
     ]) }}
-    style="--tl-brand-mark-width: {{ $width }};"
+    style="--tl-brand-mark-width: {{ $width }}; --tl-brand-mark-src: url('{{ $iconUrl }}');"
     aria-hidden="true"
 >
     <div class="tl-brand-mark__frame">
-        <img
-            class="tl-brand-mark__img tl-brand-mark__img--base"
-            src="{{ $iconUrl }}"
-            alt=""
-            width="1808"
-            height="1348"
-            decoding="async"
-        >
         <img
             class="tl-brand-mark__img tl-brand-mark__img--reveal"
             src="{{ $iconUrl }}"

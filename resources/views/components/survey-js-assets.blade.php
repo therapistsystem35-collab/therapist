@@ -115,8 +115,8 @@
     })();
     </script>
 @else
-    <link href="{{ $surveyCssUrl }}" rel="stylesheet">
-    <link href="{{ $surveyPhysioCssUrl }}" rel="stylesheet">
+    <link href="{{ $surveyCssUrl }}" rel="stylesheet" data-tl-css-defer>
+    <link href="{{ $surveyPhysioCssUrl }}" rel="stylesheet" data-tl-css-defer>
 
     <script src="{{ $surveyCoreUrl }}" nonce="{{ $cspNonce ?? '' }}" defer></script>
     <script src="{{ $surveyUiUrl }}" nonce="{{ $cspNonce ?? '' }}" defer></script>

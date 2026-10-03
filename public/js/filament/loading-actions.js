@@ -31,6 +31,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     const MIN_VISIBLE_MS = 320;
     const NAV_SHOW_DELAY_MS = 140;
     const LOGIN_PENDING_KEY = 'tl-login-pending';
+    const DEFER_ATTR = 'data-tl-css-defer';
 
     let releaseTimer = null;
     let releaseGeneration = 0;
@@ -38,6 +39,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     let hideTimer = null;
     let navShowTimer = null;
     let navSafetyTimer = null;
+    const knownSheetHrefs = new Set();
 
     const gate = () => document.getElementById('tl-css-gate');
 
@@ -50,6 +52,8 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     };
 
     const fadeMs = () => (reducedMotion() ? 0 : FADE_MS);
+
+    const minVisibleMs = () => (reducedMotion() ? 0 : MIN_VISIBLE_MS);
 
     const storage = {
         get: (key) => {
@@ -139,7 +143,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             return;
         }
 
-        const wait = Math.max(0, MIN_VISIBLE_MS - (Date.now() - shownAt));
+        const wait = Math.max(0, minVisibleMs() - (Date.now() - shownAt));
         if (wait === 0) {
             finish();
             return;
@@ -165,6 +169,23 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         }
     };
 
+    const sheetHref = (link) => {
+        try {
+            return link.href || link.getAttribute('href') || '';
+        } catch (error) {
+            return link.getAttribute('href') || '';
+        }
+    };
+
+    const rememberSheets = () => {
+        for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+            const href = sheetHref(link);
+            if (href) {
+                knownSheetHrefs.add(href);
+            }
+        }
+    };
+
     const waitForStylesheet = (link) => {
         try {
             if (! link || link.sheet) {
@@ -185,32 +206,63 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         });
     };
 
-    const hasPendingStylesheets = () => {
+    /**
+     * Gate sheets: shell/critical CSS only.
+     * Skip data-tl-css-defer (page/Survey/optional).
+     * When onlyNew, skip hrefs already seen (SPA re-entry must not re-block).
+     */
+    const collectGateStylesheets = ({ onlyNew = false } = {}) => {
+        const links = [];
+
         for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+            if (link.hasAttribute(DEFER_ATTR)) {
+                continue;
+            }
+
+            const href = sheetHref(link);
+            if (onlyNew && href && knownSheetHrefs.has(href)) {
+                continue;
+            }
+
+            links.push(link);
+        }
+
+        return links;
+    };
+
+    const collectPendingGateStylesheets = ({ onlyNew = false } = {}) => {
+        const pending = [];
+
+        for (const link of collectGateStylesheets({ onlyNew })) {
             try {
                 if (! link.sheet) {
-                    return true;
+                    pending.push(link);
                 }
             } catch (error) {
-                // ignore
+                // ignore cross-origin / inaccessible sheets
             }
         }
 
-        return false;
+        return pending;
     };
 
-    const armCssGate = ({ forcePending = false } = {}) => {
+    const hasPendingGateStylesheets = ({ onlyNew = false } = {}) =>
+        collectPendingGateStylesheets({ onlyNew }).length > 0;
+
+    const armCssGate = ({ forcePending = false, onlyNew = false } = {}) => {
         const generation = ++releaseGeneration;
         clearTimeout(releaseTimer);
         releaseTimer = null;
 
+        const pending = collectPendingGateStylesheets({ onlyNew });
         const shouldHold = forcePending
-            || hasPendingStylesheets()
+            || pending.length > 0
             || storage.get(LOGIN_PENDING_KEY)
             || document.documentElement.classList.contains(PENDING_CLASS);
 
         if (! shouldHold) {
             storage.set(LOGIN_PENDING_KEY, false);
+            rememberSheets();
             return;
         }
 
@@ -231,12 +283,12 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             clearTimeout(releaseTimer);
             releaseTimer = null;
             storage.set(LOGIN_PENDING_KEY, false);
+            rememberSheets();
             hide();
         };
 
         releaseTimer = setTimeout(release, HARD_TIMEOUT_MS);
-        Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map(waitForStylesheet))
-            .finally(release);
+        Promise.all(pending.map(waitForStylesheet)).finally(release);
     };
 
     const stopNav = () => {
@@ -271,7 +323,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             return;
         }
 
-        armCssGate();
+        armCssGate({ onlyNew: false });
     };
 
     if (document.readyState === 'loading') {
@@ -282,7 +334,10 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
 
     document.addEventListener('livewire:navigated', () => {
         stopNav();
-        armCssGate({ forcePending: hasPendingStylesheets() });
+        armCssGate({
+            forcePending: hasPendingGateStylesheets({ onlyNew: true }),
+            onlyNew: true,
+        });
     });
     document.addEventListener('livewire:navigate', startNav);
     document.addEventListener('livewire:navigate-error', stopNav);
