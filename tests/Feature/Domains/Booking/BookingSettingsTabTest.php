@@ -101,7 +101,6 @@ it('saves general settings from the tab and reports a blocked enable as an error
 
     Livewire::test(PhysioSettingsBookingTab::class)
         ->set('form.buffer_min', 15)
-        ->set('form.approval_mode', 'auto_all')
         ->call('saveGeneral')
         ->assertHasNoErrors();
 
@@ -186,4 +185,31 @@ it('deletes a block from the tab and cannot delete another therapist\'s block', 
 
     expect(BookingBlock::query()->whereKey($foreign->id)->exists())->toBeTrue()
         ->and(BookingBlock::query()->whereKey($mine->id)->exists())->toBeFalse();
+});
+
+it('saves only the booking email toggle from the Notifications card', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSee('Notifications')
+        ->assertSee('Email me about online bookings')
+        ->assertSet('form.notify_email', true)
+        // An unsaved edit in the General card must not be saved by the toggle.
+        ->set('form.buffer_min', 25)
+        ->set('form.notify_email', false)
+        ->call('saveNotifications')
+        ->assertHasNoErrors();
+
+    $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
+    expect($settings->notify_email)->toBeFalse()
+        ->and($settings->buffer_min)->toBe(0);
+});
+
+it('no longer offers an approval mode choice', function (): void {
+    config()->set('booking.enabled', true);
+    bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertDontSee('When a request comes in');
 });

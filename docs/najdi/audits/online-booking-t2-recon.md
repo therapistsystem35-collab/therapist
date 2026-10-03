@@ -13,6 +13,6 @@ Date: 2026-10-03. Branch: booking-appointment. Read only findings before the bui
 9. `config('booking.enabled')` already exists (env `BOOKING_ENABLED`, default false). `.env` has `BOOKING_ENABLED=false`; it will be set to true locally (`.env` is not committed).
 10. Test DB `therapist_testing_booking` exists. Tests run inside `myproject-app-1` via `php artisan test` (see memory: full-suite invocation).
 11. Discrepancy, not blocking: the spec and task cite `docs/najdi/audits/online-booking-recon.md` (T0 recon, "section 7.3 / 3"), but that file is not in the repo on this branch. The spec itself carries every rule needed (sections 2, 4, 5, 16, 17, 21), so the build follows the spec. Flagged in the report.
-12. Spec section 24 still says work happens on `feature/online-booking`; updated in this task per instructions, with changelog item 15.
+12. Spec section 24 named the wrong branch; corrected in this task per instructions, with changelog item 15.
 13. Untracked `docs/najdi/audits/admin-analytics-page-audit.md` was present before the task and is unrelated; left untouched (user approved continuing).
 14. Nothing found contradicts the spec, so the build proceeds.

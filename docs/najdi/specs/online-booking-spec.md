@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.2, October 2026 (flow update after review, see section 25)
+Version 1.2.1, October 2026 (flow update after review and spec text fixes, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -507,7 +507,7 @@ Production sending depends on Meta business verification and template approval. 
 
 Precondition: migration `2026_09_29_000001_drop_appointment_confirmation_columns` is applied in every environment before any booking migration runs, so `appointment_schedules` never carries both `status_source` and `source`.
 
-All `therapist_id` columns below are FK `users.id` ON DELETE CASCADE. All `therapist_location_id` columns are FK `therapist_locations.id` ON DELETE CASCADE, with ownership validated in Actions (section 5.4.6).
+All `therapist_id` columns below are FK `users.id` ON DELETE CASCADE. All `therapist_location_id` columns are FK `therapist_locations.id` ON DELETE CASCADE, with ownership validated in Actions (section 5.4.6) — **except `booking_requests.therapist_location_id`, which is nullable and ON DELETE SET NULL** (see 16.5).
 
 ### 16.1 `booking_settings` (one per therapist)
 
@@ -531,9 +531,11 @@ All `therapist_id` columns below are FK `users.id` ON DELETE CASCADE. All `thera
 
 ### 16.5 `booking_requests`
 
-`id`, `uuid` (unique), `therapist_id`, `therapist_location_id`, `patient_id` (nullable, FK `patients.id` ON DELETE SET NULL), `phone_owner_user_id` (nullable, FK `users.id` ON DELETE SET NULL, hint only), `source` (`public_link`, `patient_portal`), `patient_type` (`new`, `returning`), `confirmed_directly` (bool, default false), `date`, `start_time`, `duration_min`, `timezone_snapshot`, `status`, `phone_e164` (encrypted text), `phone_hash` (char 64), `full_name` (encrypted text, nullable after purge), `intake` (encrypted JSON, nullable), `utm` (JSON, nullable), `reject_reason` (nullable, 200), `manage_token_hash` (unique), `idempotency_key` (unique), `expires_at` (nullable, null for direct confirm), `decided_by` (nullable, FK `users.id` ON DELETE SET NULL), `decided_at` (nullable), `appointment_schedule_id` (nullable, unique, FK ON DELETE SET NULL), `purged_at` (nullable), `ip_hash`, timestamps.
+`id`, `uuid` (unique), `therapist_id`, `therapist_location_id` (nullable, FK `therapist_locations.id` ON DELETE SET NULL), `patient_id` (nullable, FK `patients.id` ON DELETE SET NULL), `phone_owner_user_id` (nullable, FK `users.id` ON DELETE SET NULL, hint only), `source` (`public_link`, `patient_portal`), `patient_type` (`new`, `returning`), `confirmed_directly` (bool, default false), `date`, `start_time`, `duration_min`, `timezone_snapshot`, `status`, `phone_e164` (encrypted text), `phone_hash` (char 64), `full_name` (encrypted text, nullable after purge), `intake` (encrypted JSON, nullable), `utm` (JSON, nullable), `reject_reason` (nullable, 200), `manage_token_hash` (unique), `idempotency_key` (unique), `expires_at` (nullable, null for direct confirm), `decided_by` (nullable, FK `users.id` ON DELETE SET NULL), `decided_at` (nullable), `appointment_schedule_id` (nullable, unique, FK ON DELETE SET NULL), `purged_at` (nullable), `ip_hash`, timestamps.
 
 Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `status`), (`expires_at`, `status`).
+
+`therapist_location_id` is SET NULL rather than CASCADE because a hard location delete must never erase request history — strikes, stats and the audit trail all read these rows. The column is nullable only so the FK can release; **a location is required at creation**, enforced in `CreateBookingRequestAction`, not by the column. Null therefore means "the location was hard deleted", never "never set". Deactivating a location is a soft delete (decision 9), which leaves the column intact. The `booking_settings` children — `booking_location_settings`, `booking_working_hours`, `booking_blocks` — stay CASCADE: they are configuration, not history.
 
 ### 16.6 `booking_strikes`
 
@@ -713,7 +715,7 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 
 | Task | Scope | Done when |
 |---|---|---|
-| T0 Recon (read only) | Done, `docs/najdi/audits/online-booking-recon.md` | Closed |
+| T0 Recon (read only) | Done, findings folded into v1.1 | Closed |
 | T1 Data model and foundations | Section 16 migrations (incl. `notify_email`, `confirmed_directly`), models, enums, factories (incl. `TherapistLocationFactory`), `source` plumbing, `audit_logs.actor_type`, `config/booking.php` flag, Booking domain skeleton and provider | Migrations up and down cleanly, no existing rows changed, suite baseline unchanged |
 | T2 Booking tab UI | Settings, per location offered and capacity, working hours, blocks, link management, notification toggle (section 5) | All section 5.4 cases handled, toggle saves and audits |
 | T3 Availability engine | `AvailabilityService` (section 6) | Unit tests green incl. DST and capacity |
@@ -732,6 +734,13 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.2.1 (spec text fixes)
+
+1. Section 16 intro restored: `booking_requests.therapist_location_id` is nullable and ON DELETE SET NULL, every other `therapist_location_id` column is CASCADE.
+2. Section 16.5 marks `therapist_location_id` as nullable, FK SET NULL, with the explanation paragraph restored.
+3. Section 25 restores v1.1 items 14 and 15, which v1.2 had dropped.
+4. Section 24, T0 row now says the findings were folded into v1.1.
 
 ### v1.2 (flow update)
 
@@ -759,3 +768,5 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 11. Plan patient limit, pre existing overlaps, cancel vs reminder race, appointment hard delete and late missed marks added as edge cases 36 to 40.
 12. Precondition: `2026_09_29_000001` applied before any booking migration.
 13. STOP gate runs use an isolated test database. Work branches from `dev`.
+14. `booking_requests.therapist_location_id` is SET NULL, not CASCADE, so a hard location delete never erases request history.
+15. Branching: work happens on `booking-appointment`. The branch stays isolated and is never merged into `play` or `dev` until Najdi decides to release. `dev` is merged into it periodically with a merge, never a rebase.

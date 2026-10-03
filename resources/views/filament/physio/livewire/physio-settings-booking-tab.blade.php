@@ -155,17 +155,6 @@
                     <span id="bkset-daily_cap-hint" class="bkset__hint">Most online bookings per day. Leave empty for no limit. 1 to 30.</span>
                     @error('daily_cap')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
                 </div>
-
-                <div class="bkset__field">
-                    <label class="bkset__label" for="bkset-approval_mode">When a request comes in</label>
-                    <select id="bkset-approval_mode" class="tm-input" wire:model="form.approval_mode" aria-describedby="bkset-approval_mode-hint">
-                        @foreach ($approvalModes as $mode)
-                            <option value="{{ $mode->value }}">{{ $mode->label() }}</option>
-                        @endforeach
-                    </select>
-                    <span id="bkset-approval_mode-hint" class="bkset__hint">Choose which requests are accepted for you.</span>
-                    @error('approval_mode')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
-                </div>
             </div>
 
             <div class="bkset__field bkset__field--switch">
@@ -180,6 +169,30 @@
                 <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="saveGeneral">
                     <span wire:loading.remove wire:target="saveGeneral">Save general settings</span>
                     <span wire:loading wire:target="saveGeneral">Saving…</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    {{-- Notifications (spec 5.5) --}}
+    <section class="tm-settings-card bkset__card" aria-labelledby="bkset-notifications-heading">
+        <header class="tm-settings-card__head">
+            <h3 id="bkset-notifications-heading" class="tm-settings-card__title">Notifications</h3>
+        </header>
+        <form class="tm-settings-card__body bkset__form" wire:submit="saveNotifications">
+            <div class="bkset__field bkset__field--switch">
+                <label class="bkset__switch-label" for="bkset-notify_email">
+                    <span class="bkset__label">Email me about online bookings</span>
+                    <span class="bkset__hint">We email you when a returning patient books, when a new patient asks to book, and when a patient cancels. You always see these in the app.</span>
+                </label>
+                <input id="bkset-notify_email" type="checkbox" role="switch" class="bkset__switch" wire:model="form.notify_email">
+            </div>
+            @error('notify_email')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
+
+            <div class="bkset__actions">
+                <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="saveNotifications">
+                    <span wire:loading.remove wire:target="saveNotifications">Save notification setting</span>
+                    <span wire:loading wire:target="saveNotifications">Saving…</span>
                 </button>
             </div>
         </form>

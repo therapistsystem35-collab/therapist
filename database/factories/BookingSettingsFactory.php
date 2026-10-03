@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Domains\Booking\Enums\ApprovalMode;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -36,12 +35,12 @@ class BookingSettingsFactory extends Factory
             'min_notice_hours' => 3,
             'horizon_days' => 30,
             'daily_cap' => null,
-            'approval_mode' => ApprovalMode::Manual->value,
             'response_window_hours' => 24,
             'cancel_cutoff_hours' => 12,
             'strike_limit' => 2,
             'max_upcoming_per_phone' => 2,
             'intake_enabled' => true,
+            'notify_email' => true,
         ];
     }
 
@@ -50,18 +49,9 @@ class BookingSettingsFactory extends Factory
         return $this->state(fn (array $attributes): array => ['enabled' => true]);
     }
 
-    public function autoAcceptReturning(): static
+    public function emailsOff(): static
     {
-        return $this->state(fn (array $attributes): array => [
-            'approval_mode' => ApprovalMode::AutoReturning->value,
-        ]);
-    }
-
-    public function autoAcceptAll(): static
-    {
-        return $this->state(fn (array $attributes): array => [
-            'approval_mode' => ApprovalMode::AutoAll->value,
-        ]);
+        return $this->state(fn (array $attributes): array => ['notify_email' => false]);
     }
 
     public function forTherapist(int $therapistUserId): static

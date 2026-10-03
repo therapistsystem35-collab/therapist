@@ -13,8 +13,8 @@ use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
-use App\Domains\Booking\Enums\ApprovalMode;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
+use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Models\BookingSettings;
@@ -89,7 +89,6 @@ final class PhysioSettingsBookingTab extends Component
         return view('filament.physio.livewire.physio-settings-booking-tab', [
             'weekdayOrder' => self::WEEKDAY_ORDER,
             'dayNames' => array_map(fn (int $d): string => SaveWorkingHoursAction::dayName($d), range(0, 6)),
-            'approvalModes' => ApprovalMode::cases(),
             'blocks' => $this->upcomingBlocks($therapist),
             'locationNames' => collect($this->locationRows)->pluck('name', 'location_id')->all(),
             'phoneMissing' => trim((string) $therapist->phone) === '',
@@ -119,6 +118,38 @@ final class PhysioSettingsBookingTab extends Component
         $this->fillForm($settings);
 
         Notification::make()->title('Booking settings saved')->success()->send();
+    }
+
+    // ─── Notifications (spec 5.5) ────────────────────────────────────────────
+
+    /**
+     * Saves only the booking email toggle. Everything else is sent as it is
+     * stored, so unsaved edits in the General card are not saved by accident.
+     */
+    public function saveNotifications(UpdateBookingSettingsAction $action): void
+    {
+        $this->resetErrorBag();
+
+        $stored = app(IBookingSettingsRepository::class)->findForTherapist($this->therapist()->id);
+
+        if ($stored === null) {
+            $stored = app(BookingSetupService::class)->bootstrap($this->therapist());
+        }
+
+        try {
+            $settings = $action->execute(
+                UpdateBookingSettingsData::fromSettings($stored, (bool) ($this->form['notify_email'] ?? true)),
+            );
+        } catch (ValidationException $e) {
+            $this->form['notify_email'] = (bool) $stored->notify_email;
+            $this->surface($e);
+
+            return;
+        }
+
+        $this->form['notify_email'] = (bool) $settings->notify_email;
+
+        Notification::make()->title('Notification setting saved')->success()->send();
     }
 
     // ─── Locations ───────────────────────────────────────────────────────────
@@ -366,12 +397,12 @@ final class PhysioSettingsBookingTab extends Component
             'min_notice_hours' => $settings->min_notice_hours,
             'horizon_days' => $settings->horizon_days,
             'daily_cap' => $settings->daily_cap === null ? '' : $settings->daily_cap,
-            'approval_mode' => $settings->approval_mode->value,
             'response_window_hours' => $settings->response_window_hours,
             'cancel_cutoff_hours' => $settings->cancel_cutoff_hours,
             'strike_limit' => $settings->strike_limit,
             'max_upcoming_per_phone' => $settings->max_upcoming_per_phone,
             'intake_enabled' => (bool) $settings->intake_enabled,
+            'notify_email' => (bool) $settings->notify_email,
         ];
     }
 
@@ -432,12 +463,12 @@ final class PhysioSettingsBookingTab extends Component
             minNoticeHours: $this->int($f['min_notice_hours'] ?? null),
             horizonDays: $this->int($f['horizon_days'] ?? null),
             dailyCap: $this->nullableInt($f['daily_cap'] ?? null),
-            approvalMode: (string) ($f['approval_mode'] ?? ''),
             responseWindowHours: $this->int($f['response_window_hours'] ?? null),
             cancelCutoffHours: $this->int($f['cancel_cutoff_hours'] ?? null),
             strikeLimit: $this->int($f['strike_limit'] ?? null),
             maxUpcomingPerPhone: $this->int($f['max_upcoming_per_phone'] ?? null),
             intakeEnabled: (bool) ($f['intake_enabled'] ?? false),
+            notifyEmail: (bool) ($f['notify_email'] ?? true),
         );
     }
 

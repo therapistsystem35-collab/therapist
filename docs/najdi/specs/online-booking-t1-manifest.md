@@ -2,7 +2,7 @@
 
 Every file T1 creates, modifies or deletes. **This list is exactly what to stage, nothing else.**
 
-Status: **COMPLETE** — awaiting STOP-gate runs on `feature/online-booking`.
+Status: **COMPLETE**, committed on `booking-appointment`.
 
 ## Context for staging
 
@@ -42,7 +42,7 @@ Confirmed by grep: no T1 file imports any of them.
 ### Booking domain (15) — `app/Domains/Booking/`
 
 `BookingServiceProvider.php`
-`Enums/BookingRequestStatus.php`, `Enums/ApprovalMode.php`, `Enums/BookingRequestSource.php`, `Enums/BookingPatientType.php`
+`Enums/BookingRequestStatus.php`, `Enums/BookingRequestSource.php`, `Enums/BookingPatientType.php`
 `Models/BookingSettings.php`, `Models/BookingSlugHistory.php`, `Models/BookingLocationSettings.php`, `Models/BookingWorkingHours.php`, `Models/BookingBlock.php`, `Models/BookingRequest.php`, `Models/BookingStrike.php`, `Models/BookingBlocklistEntry.php`, `Models/BookingOtp.php`
 `Policies/BookingRequestPolicy.php`
 

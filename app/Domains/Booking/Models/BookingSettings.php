@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Models;
 
-use App\Domains\Booking\Enums\ApprovalMode;
 use App\Domains\Users\Models\User;
 use Database\Factories\BookingSettingsFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -38,12 +37,12 @@ class BookingSettings extends Model
         'min_notice_hours',
         'horizon_days',
         'daily_cap',
-        'approval_mode',
         'response_window_hours',
         'cancel_cutoff_hours',
         'strike_limit',
         'max_upcoming_per_phone',
         'intake_enabled',
+        'notify_email',
     ];
 
     protected function casts(): array
@@ -51,7 +50,7 @@ class BookingSettings extends Model
         return [
             'enabled' => 'boolean',
             'intake_enabled' => 'boolean',
-            'approval_mode' => ApprovalMode::class,
+            'notify_email' => 'boolean',
             'new_duration_min' => 'integer',
             'returning_duration_min' => 'integer',
             'buffer_min' => 'integer',
