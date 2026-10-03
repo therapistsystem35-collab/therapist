@@ -356,6 +356,7 @@ final class ActivityPresenterRegistry
     {
         $browser = trim((string) ($new['browser_name'] ?? ''));
         $os = trim((string) ($new['os_name'] ?? ''));
+
         return $browser !== '' && $os !== '' ? " ({$browser} on {$os})" : '';
     }
 
@@ -380,6 +381,7 @@ final class ActivityPresenterRegistry
     {
         $from = $this->humanDateTime($old['date'] ?? null, $old['time'] ?? null);
         $to = $this->humanDateTime($new['date'] ?? null, $new['time'] ?? null);
+
         return $from !== null && $to !== null ? " from {$from} to {$to}" : '';
     }
 
@@ -398,6 +400,7 @@ final class ActivityPresenterRegistry
         if (! isset($old[$field], $new[$field])) {
             return '';
         }
+
         return ' from '.$this->plainValue($old[$field]).' to '.$this->plainValue($new[$field]);
     }
 
@@ -412,6 +415,7 @@ final class ActivityPresenterRegistry
     {
         $audience = isset($new['audience']) ? ' to '.Str::lower(Str::headline((string) $new['audience'])) : '';
         $count = isset($new['recipient_count']) ? ' for '.(int) $new['recipient_count'].' recipients' : '';
+
         return $audience.$count;
     }
 
@@ -456,6 +460,7 @@ final class ActivityPresenterRegistry
         if (is_bool($value)) {
             return $value ? 'Yes' : 'No';
         }
+
         return is_scalar($value) ? $this->plainValue($value) : '';
     }
 
@@ -467,6 +472,7 @@ final class ActivityPresenterRegistry
     private function maskPhone(string $phone): string
     {
         $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
         return 'Phone ending in '.substr($digits, -4);
     }
 

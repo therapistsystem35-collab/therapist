@@ -245,6 +245,9 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         const generation = ++releaseGeneration;
         clearTimeout(releaseTimer);
         releaseTimer = null;
+        // Cancel an in-flight fade so a re-arm cannot race hideTimer stripping classes
+        // while PENDING is put back on (that left the white curtain up for Playwright).
+        clearHideTimer();
 
         const pending = collectPendingGateStylesheets({ onlyNew });
         const shouldHold = forcePending
@@ -255,6 +258,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         if (! shouldHold) {
             storage.set(LOGIN_PENDING_KEY, false);
             rememberSheets();
+            hideNow();
             return;
         }
 
@@ -267,7 +271,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             el.setAttribute('aria-busy', 'true');
         }
 
-        const release = () => {
+        const release = ({ force = false } = {}) => {
             if (generation !== releaseGeneration) {
                 return;
             }
@@ -276,11 +280,17 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             releaseTimer = null;
             storage.set(LOGIN_PENDING_KEY, false);
             rememberSheets();
+
+            if (force) {
+                hideNow();
+                return;
+            }
+
             hide();
         };
 
-        releaseTimer = setTimeout(release, HARD_TIMEOUT_MS);
-        Promise.all(pending.map(waitForStylesheet)).finally(release);
+        releaseTimer = setTimeout(() => release({ force: true }), HARD_TIMEOUT_MS);
+        Promise.all(pending.map(waitForStylesheet)).finally(() => release());
     };
 
     const stopNav = () => {
@@ -299,7 +309,15 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     const startNav = () => {
         clearNavTimers();
         navShowTimer = setTimeout(() => show(), NAV_SHOW_DELAY_MS);
-        navSafetyTimer = setTimeout(stopNav, 12000);
+        navSafetyTimer = setTimeout(() => {
+            stopNav();
+            // Last resort: never leave the nav curtain covering assertSee targets.
+            const el = gate();
+            if (document.documentElement.classList.contains(PENDING_CLASS)
+                || (el && el.classList.contains('is-active'))) {
+                hideNow();
+            }
+        }, 12000);
     };
 
     window.tlPageLoader = { show, hide, hideNow };
@@ -334,6 +352,11 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     document.addEventListener('livewire:navigate', startNav);
     document.addEventListener('livewire:navigate-error', stopNav);
     window.addEventListener('popstate', stopNav);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            hideNow();
+        }
+    });
 
     const shouldTrackNavigation = (anchor) => {
         if (! anchor || anchor.hasAttribute('download')) {

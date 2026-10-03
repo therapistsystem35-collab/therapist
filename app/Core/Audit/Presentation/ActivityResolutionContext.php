@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 final readonly class ActivityResolutionContext
 {
     /**
-     * @param array<int, array{name: string, role: string, deleted: bool}> $actors
-     * @param array<string, array<int, array<string, mixed>>> $subjects
+     * @param  array<int, array{name: string, role: string, deleted: bool}>  $actors
+     * @param  array<string, array<int, array<string, mixed>>>  $subjects
      */
     private function __construct(
         private array $actors,

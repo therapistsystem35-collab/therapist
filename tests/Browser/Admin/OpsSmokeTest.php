@@ -116,6 +116,7 @@ test('admin system activity opens details modal', function (): void {
     $admin = User::factory()->admin()->create([
         'email' => 'e2e-admin-activity@example.com',
         'first_name' => 'E2e',
+        'middle_name' => null,
         'last_name' => 'Ops',
         'is_active' => true,
     ]);
@@ -136,7 +137,9 @@ test('admin system activity opens details modal', function (): void {
         ->assertSee('System activity');
 
     DomClick::text($page, 'View details');
-    $page->assertSee('admin.analytics_exported');
+    $page->assertSee('E2e Ops exported admin analytics as csv.')
+        ->assertSee('Analytics Exported')
+        ->assertSee('Developer details');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin contact inbox renders', function (): void {
