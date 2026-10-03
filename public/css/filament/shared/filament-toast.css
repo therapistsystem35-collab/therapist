@@ -133,26 +133,45 @@
     height: 1rem;
 }
 
-html:has(.fi-panel-physio) .tl-inbox-toast {
+/* Default / success — panel accent (export_ready and generic inbox toasts). */
+html:has(.fi-panel-physio) .tl-inbox-toast:not(.tl-inbox-toast--pending) {
     border-color: color-mix(in srgb, #1a6b9e 20%, #e5e7eb);
 }
 
-html:has(.fi-panel-physio) .tl-inbox-toast__icon {
+html:has(.fi-panel-physio) .tl-inbox-toast:not(.tl-inbox-toast--pending) .tl-inbox-toast__icon {
     color: #1a6b9e;
 }
 
-html:has(.fi-panel-admin) .tl-inbox-toast {
+html:has(.fi-panel-admin) .tl-inbox-toast:not(.tl-inbox-toast--pending) {
     border-color: color-mix(in srgb, #3e6ab3 20%, #e5e7eb);
 }
 
-html:has(.fi-panel-admin) .tl-inbox-toast__icon {
+html:has(.fi-panel-admin) .tl-inbox-toast:not(.tl-inbox-toast--pending) .tl-inbox-toast__icon {
     color: #3e6ab3;
 }
 
-html:has(.fi-panel-patient) .tl-inbox-toast {
+html:has(.fi-panel-patient) .tl-inbox-toast:not(.tl-inbox-toast--pending) {
     border-color: color-mix(in srgb, #0ea5e9 20%, #e5e7eb);
 }
 
-html:has(.fi-panel-patient) .tl-inbox-toast__icon {
+html:has(.fi-panel-patient) .tl-inbox-toast:not(.tl-inbox-toast--pending) .tl-inbox-toast__icon {
     color: #0ea5e9;
+}
+
+/* Pending / queued — amber (status still in progress). */
+.tl-inbox-toast--pending {
+    border-color: color-mix(in srgb, #d97706 28%, #e5e7eb);
+    background: #fffbeb;
+}
+
+.tl-inbox-toast--pending .tl-inbox-toast__icon {
+    color: #d97706;
+}
+
+.tl-inbox-toast--pending .tl-inbox-toast__title {
+    color: #92400e;
+}
+
+.tl-inbox-toast--pending .tl-inbox-toast__body {
+    color: #a16207;
 }

@@ -44,7 +44,7 @@ describe('Pain map thumbnail', function (): void {
             ->test(PatientCaseDetail::class)
             ->assertSuccessful()
             ->assertSee('Not yet assessed')
-            ->assertSeeHtml('Images/pain_image.png')
+            ->assertDontSee('Images/pain_image.png', false)
             ->assertSeeHtml('Images/pain_image-thumb.avif')
             ->assertSeeHtml('Images/pain_image-thumb.webp')
             ->assertSeeHtml('type="image/avif"')

@@ -29,7 +29,7 @@ test('physio medical history loads chronic and mounts allergy tab on first open'
         'last_name' => 'Patient',
     ]);
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(PatientMedicalHistory::getUrl([
         'patient_id' => EncryptedId::encode((int) $patient->id),
     ], panel: 'physio')))

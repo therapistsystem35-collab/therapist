@@ -7,12 +7,23 @@
     $createExerciseDraftRestoredVar = $createExerciseDraftRestoredVar ?? 'createExerciseDraftRestored';
     $createExerciseDraftHadAttachmentsVar = $createExerciseDraftHadAttachmentsVar ?? 'createExerciseDraftHadAttachments';
     $createExerciseTeleport = $createExerciseTeleport ?? false;
+    $createExerciseFormSyncMap = [
+        '#'.$createExerciseFieldIdPrefix.'-name' => 'createData.name',
+        '#'.$createExerciseFieldIdPrefix.'-desc' => 'createData.desc',
+        '#'.$createExerciseFieldIdPrefix.'-target' => 'createData.target_munscle',
+        '#'.$createExerciseFieldIdPrefix.'-equipment' => 'createData.equipment_needed',
+        '#'.$createExerciseFieldIdPrefix.'-body' => 'createData.body_area',
+        '#'.$createExerciseFieldIdPrefix.'-difficulty' => 'createData.difficulety_klevel',
+        '#'.$createExerciseFieldIdPrefix.'-instructions' => 'createData.instructions',
+        '#'.$createExerciseFieldIdPrefix.'-video-url' => 'createData.video_url',
+        '#'.$createExerciseFieldIdPrefix.'-active' => 'createData.is_active',
+    ];
 @endphp
 <x-form-modal
     title="Create exercise"
     subtitle="Create and organize exercises for your therapist library."
     alpine-show="{{ $createExerciseModalShow }}"
-    alpine-close-method="{{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire)"
+    alpine-close-method="(window.theralinkSyncMappedFormToWire?.($wire, $el.querySelector('form')), {{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire))"
     lock-when="{{ $createExerciseModalSubmitting }}"
     dialog-id="{{ $createExerciseDialogId }}"
     overlay-class="exercise-create-overlay"
@@ -21,9 +32,11 @@
 >
     <form
         wire:ignore
+        data-wire-sync-map="{{ json_encode($createExerciseFormSyncMap, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) }}"
         x-on:submit.prevent="
             if ({{ $createExerciseModalSubmitting }}) return;
             if (! $el.reportValidity()) return;
+            window.theralinkSyncMappedFormToWire?.($wire, $el);
             {{ $createExerciseModalSubmitting }} = true;
             $wire.submitCreateExercise().finally(() => { {{ $createExerciseModalSubmitting }} = false; });
         "
@@ -45,7 +58,7 @@
                             type="text"
                             maxlength="255"
                             required
-                            wire:model.live.debounce.400ms="createData.name"
+                            wire:model.blur="createData.name"
                             class="tm-input @error('createData.name') is-invalid @enderror"
                             placeholder="Exercise name"
                             x-name-capitalize
@@ -59,7 +72,7 @@
                             id="{{ $createExerciseFieldIdPrefix }}-desc"
                             rows="3"
                             maxlength="5000"
-                            wire:model.live.debounce.400ms="createData.desc"
+                            wire:model.blur="createData.desc"
                             class="tm-input @error('createData.desc') is-invalid @enderror"
                             placeholder="Short description"
                         ></textarea>
@@ -70,7 +83,7 @@
                         <label for="{{ $createExerciseFieldIdPrefix }}-target" class="tm-label">Target muscle</label>
                         <select
                             id="{{ $createExerciseFieldIdPrefix }}-target"
-                            wire:model.live.debounce.400ms="createData.target_munscle"
+                            wire:model.blur="createData.target_munscle"
                             class="tm-input @error('createData.target_munscle') is-invalid @enderror"
                         >
                             <option value="Not specified">Not specified</option>
@@ -87,7 +100,7 @@
                             id="{{ $createExerciseFieldIdPrefix }}-equipment"
                             type="text"
                             maxlength="255"
-                            wire:model.live.debounce.400ms="createData.equipment_needed"
+                            wire:model.blur="createData.equipment_needed"
                             class="tm-input @error('createData.equipment_needed') is-invalid @enderror"
                             placeholder="e.g. Resistance band"
                         />
@@ -98,7 +111,7 @@
                         <label for="{{ $createExerciseFieldIdPrefix }}-body" class="tm-label">Body area</label>
                         <select
                             id="{{ $createExerciseFieldIdPrefix }}-body"
-                            wire:model.live.debounce.400ms="createData.body_area"
+                            wire:model.blur="createData.body_area"
                             class="tm-input @error('createData.body_area') is-invalid @enderror"
                         >
                             <option value="Not specified">Not specified</option>
@@ -114,7 +127,7 @@
                         <select
                             id="{{ $createExerciseFieldIdPrefix }}-difficulty"
                             required
-                            wire:model.live.debounce.400ms="createData.difficulety_klevel"
+                            wire:model.blur="createData.difficulety_klevel"
                             class="tm-input @error('createData.difficulety_klevel') is-invalid @enderror"
                         >
                             <option value="Not specified">Not specified</option>
@@ -131,7 +144,7 @@
                             id="{{ $createExerciseFieldIdPrefix }}-instructions"
                             rows="5"
                             maxlength="65000"
-                            wire:model.live.debounce.400ms="createData.instructions"
+                            wire:model.blur="createData.instructions"
                             class="tm-input @error('createData.instructions') is-invalid @enderror"
                             placeholder="Therapist instructions"
                         ></textarea>
@@ -144,7 +157,7 @@
                             id="{{ $createExerciseFieldIdPrefix }}-video-url"
                             type="url"
                             maxlength="2048"
-                            wire:model.live.debounce.400ms="createData.video_url"
+                            wire:model.blur="createData.video_url"
                             class="tm-input @error('createData.video_url') is-invalid @enderror"
                             placeholder="https://…"
                         />
@@ -178,9 +191,12 @@
                     <div class="tm-field tm-field--full">
                         <label class="tm-label" for="{{ $createExerciseFieldIdPrefix }}-active">Status</label>
                         <label class="exercise-toggle" for="{{ $createExerciseFieldIdPrefix }}-active">
-                            <input id="{{ $createExerciseFieldIdPrefix }}-active" type="checkbox" wire:model.live.debounce.400ms="createData.is_active" />
+                            <input id="{{ $createExerciseFieldIdPrefix }}-active" type="checkbox" wire:model.live="createData.is_active" />
                             <span class="exercise-toggle-track" aria-hidden="true"></span>
-                            <span class="exercise-toggle-label">{{ $createData['is_active'] ? 'Active' : 'Inactive' }}</span>
+                            <span
+                                class="exercise-toggle-label"
+                                x-text="!!$wire.createData.is_active ? 'Active' : 'Inactive'"
+                            ></span>
                         </label>
                         @error('createData.is_active') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>

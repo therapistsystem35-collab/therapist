@@ -178,6 +178,46 @@ it('rejects a second concurrent physio export for the same therapist', function 
     Queue::assertPushed(GeneratePhysioExportJob::class, 0);
 });
 
+it('returns json when a physio export is queued over xhr', function (): void {
+    Queue::fake();
+
+    $therapist = physioExportTherapistWithBasicPlan();
+
+    $this->actingAs($therapist)
+        ->postJson('/physio-dashboard/exports/analytics/pdf', ['period' => 'monthly'])
+        ->assertOk()
+        ->assertJson([
+            'status' => 'queued',
+            'title' => 'Analytics PDF queued',
+            'body' => "We'll add a Download notification to your bell menu when it's ready.",
+        ]);
+
+    Queue::assertPushed(GeneratePhysioExportJob::class);
+});
+
+it('returns json already_in_progress without queueing a second xhr export', function (): void {
+    Queue::fake();
+
+    $therapist = physioExportTherapistWithBasicPlan();
+
+    PhysioExportRequest::create([
+        'therapist_id' => $therapist->id,
+        'requested_by' => $therapist->id,
+        'export_type' => PhysioExportType::AnalyticsPdf,
+        'payload' => ['period' => 'monthly'],
+        'status' => TherapistExportStatus::Generating,
+        'requested_at' => now(),
+    ]);
+
+    $this->actingAs($therapist)
+        ->postJson('/physio-dashboard/exports/analytics/pdf', ['period' => 'monthly'])
+        ->assertOk()
+        ->assertJsonPath('status', 'already_in_progress')
+        ->assertJsonPath('title', 'Export already in progress');
+
+    Queue::assertPushed(GeneratePhysioExportJob::class, 0);
+});
+
 it('rejects GET requests to physio export routes', function (): void {
     $therapist = physioExportTherapistWithBasicPlan();
 

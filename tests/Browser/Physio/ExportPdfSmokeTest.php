@@ -31,11 +31,9 @@ test('physio opens export record modal from patient profile', function (): void 
     $page->resize(1280, 900);
 
     DomClick::selector($page, '[aria-label="More actions"]');
-    $page->wait(0.3);
     $page->assertSee('Export record');
 
     DomClick::text($page, 'Export record');
-    $page->wait(0.8);
     $page->assertPresent('.tm-overlay.is-open')
         ->assertSee('Export patient record')
         ->assertSee('Export PDF');
@@ -66,6 +64,5 @@ test('physio case actions menu exposes export case control', function (): void {
     $page->resize(1280, 900);
 
     DomClick::selector($page, '[aria-label="Case actions"]');
-    $page->wait(0.3);
     $page->assertSee('Export case');
 })->group('e2e', 'e2e-phase-4');

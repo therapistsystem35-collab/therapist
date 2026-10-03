@@ -6,6 +6,8 @@
    gradient via body.auth-theme-gradient (see "Gradient theme" section below).
 */
 
+@import url('/css/filament/shared/manrope.css');
+
 :root {
     --color-primary: #207FBF;
     --color-primary-hover: #1a6b9e;
@@ -89,7 +91,7 @@ body {
     min-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--tl-font-sans, "Manrope", "Segoe UI", system-ui, sans-serif);
     font-size: 16px;
     line-height: 1.5;
     color: var(--color-text);

@@ -12,6 +12,7 @@ use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -25,7 +26,7 @@ final class AdminExportController extends Controller
         private readonly RequestAdminExportAction $requestExportAction,
     ) {}
 
-    public function analytics(Request $request): RedirectResponse
+    public function analytics(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'period' => ['nullable', 'string', 'max:32'],
@@ -40,7 +41,7 @@ final class AdminExportController extends Controller
         ]);
     }
 
-    public function patients(Request $request): RedirectResponse
+    public function patients(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:254'],
@@ -57,7 +58,7 @@ final class AdminExportController extends Controller
         ]);
     }
 
-    public function contactSubmissions(Request $request): RedirectResponse
+    public function contactSubmissions(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:254'],
@@ -83,13 +84,14 @@ final class AdminExportController extends Controller
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function queueExport(AdminExportType $type, array $payload): RedirectResponse
+    private function queueExport(AdminExportType $type, array $payload): RedirectResponse|JsonResponse
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->authorize('create', AdminExportRequest::class);
 
         $adminId = (int) auth()->id();
+        $wantsJson = request()->expectsJson() || request()->wantsJson();
 
         try {
             $this->requestExportAction->execute(new RequestAdminExportData(
@@ -99,15 +101,37 @@ final class AdminExportController extends Controller
                 payload: $payload,
             ));
 
+            $title = 'Export queued';
+            $body = 'We will notify you when your file is ready.';
+
+            if ($wantsJson) {
+                return response()->json([
+                    'status' => 'queued',
+                    'title' => $title,
+                    'body' => $body,
+                ]);
+            }
+
             Notification::make()
-                ->title('Export queued')
-                ->body('We will notify you when your file is ready.')
+                ->title($title)
+                ->body($body)
                 ->info()
                 ->send();
         } catch (AdminExportAlreadyInProgressException $exception) {
+            $title = 'Export already in progress';
+            $body = $exception->getMessage();
+
+            if ($wantsJson) {
+                return response()->json([
+                    'status' => 'already_in_progress',
+                    'title' => $title,
+                    'body' => $body,
+                ]);
+            }
+
             Notification::make()
-                ->title('Export already in progress')
-                ->body($exception->getMessage())
+                ->title($title)
+                ->body($body)
                 ->warning()
                 ->send();
         }

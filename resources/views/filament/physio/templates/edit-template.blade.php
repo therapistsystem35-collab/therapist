@@ -1,5 +1,6 @@
 @php
-    use App\Domains\Templates\Enums\TemplateFieldType;
+    $questionsReadOnly = $this->questionsReadOnly;
+    $showBuilderTabs = $this->isEditing();
 @endphp
 
 <x-filament::page>
@@ -12,13 +13,15 @@
     @php
         $surveyPreviewJs = public_path('js/filament/physio/template-survey-preview.js');
         $questionsSortableJs = public_path('js/filament/physio/template-questions-sortable.js');
-        $questionsReadOnly = $this->questionsReadOnly;
-        $showBuilderTabs = $this->isEditing();
+        $templateBuilderJs = public_path('js/filament/physio/template-builder.js');
     @endphp
     @if (file_exists($surveyPreviewJs))
         <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyPreviewJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @else
         @vite(['resources/js/filament/physio/template-survey-preview.js'])
+    @endif
+    @if (file_exists($templateBuilderJs))
+        <script data-navigate-once src="{{ asset('js/filament/physio/template-builder.js') }}?v={{ filemtime($templateBuilderJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @endif
     @if (file_exists($questionsSortableJs))
         <script data-navigate-once src="{{ asset('js/filament/physio/template-questions-sortable.js') }}?v={{ filemtime($questionsSortableJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
@@ -26,139 +29,7 @@
 
     <div
         class="templates-page template-builder-page"
-        x-data="{
-            saveSubmitting: false,
-            discardSubmitting: false,
-            removeSubmitting: false,
-            previewModalOpen: false,
-            previewFillSubmitting: false,
-            patientView: {{ $questionsReadOnly ? 'true' : 'false' }},
-            settingsOpen: false,
-            questionsReadOnly: {{ $questionsReadOnly ? 'true' : 'false' }},
-            activeIndex: {{ count($this->newTemplate_fields) > 0 ? 0 : 'null' }},
-            saveStatus: 'idle',
-            savedTimer: null,
-            markDirty() {
-                if (this.questionsReadOnly) return;
-                if (this.saveSubmitting || this.discardSubmitting) return;
-                if (this.saveStatus === 'saving') return;
-                this.saveStatus = 'dirty';
-            },
-            statusLabel() {
-                return ({
-                    idle: '',
-                    dirty: 'Unsaved changes',
-                    saving: 'Saving…',
-                    saved: 'Saved',
-                    error: 'Could not save',
-                })[this.saveStatus] || '';
-            },
-            saveTemplate() {
-                if (this.questionsReadOnly) return;
-                if (this.saveSubmitting || this.discardSubmitting) return;
-                this.saveSubmitting = true;
-                this.saveStatus = 'saving';
-                if (this.savedTimer) {
-                    clearTimeout(this.savedTimer);
-                    this.savedTimer = null;
-                }
-                $wire.saveTemplate().then(() => {
-                    this.saveStatus = 'saved';
-                    this.savedTimer = setTimeout(() => {
-                        if (this.saveStatus === 'saved') this.saveStatus = 'idle';
-                    }, 2200);
-                }).catch(() => {
-                    this.saveStatus = 'error';
-                }).finally(() => {
-                    this.saveSubmitting = false;
-                });
-            },
-            discardChanges() {
-                if (this.questionsReadOnly) return;
-                if (this.saveSubmitting || this.discardSubmitting) return;
-                if (this.saveStatus === 'dirty' || this.saveStatus === 'error') {
-                    const ok = window.confirm(
-                        'Discard unsaved edits to this template? Question order, wording, and details changes on this page will be lost.',
-                    );
-                    if (!ok) return;
-                }
-                this.discardSubmitting = true;
-                this.saveStatus = 'idle';
-                $wire.discardUnsavedChanges().finally(() => {
-                    this.discardSubmitting = false;
-                    this.activeIndex = ($wire.newTemplate_fields || []).length > 0 ? 0 : null;
-                });
-            },
-            openPreview() {
-                if (this.saveSubmitting || this.discardSubmitting || this.previewFillSubmitting) return;
-                $wire.previewTemplate().then(() => {
-                    this.previewModalOpen = true;
-                }).catch(() => {});
-            },
-            closePreviewModal() {
-                if (this.previewFillSubmitting) return;
-                this.previewModalOpen = false;
-                $wire.resetPreviewFill();
-            },
-            submitPreviewFill() {
-                if (this.previewFillSubmitting) return;
-                this.previewFillSubmitting = true;
-                const data = window.TheraLinkTemplateSurvey?.getData?.() || {};
-                $wire.completePreviewFill(data).finally(() => {
-                    this.previewFillSubmitting = false;
-                });
-            },
-            addQuestion(type) {
-                if (this.questionsReadOnly) return;
-                const promise = type
-                    ? $wire.addFieldOfType(type)
-                    : $wire.addField();
-                promise.then(() => {
-                    this.markDirty();
-                    this.activeIndex = ($wire.newTemplate_fields || []).length - 1;
-                    this.patientView = false;
-                });
-            },
-            addAfterActive() {
-                if (this.questionsReadOnly) return;
-                if (this.activeIndex === null || this.activeIndex === undefined) {
-                    this.addQuestion(null);
-                    return;
-                }
-                $wire.addFieldAfter(this.activeIndex).then(() => {
-                    this.markDirty();
-                    this.activeIndex = this.activeIndex + 1;
-                    this.patientView = false;
-                });
-            },
-            duplicateActive(index) {
-                if (this.questionsReadOnly) return;
-                $wire.duplicateField(index).then(() => {
-                    this.markDirty();
-                    this.activeIndex = index + 1;
-                });
-            },
-            persistQuestionOrder(keys, draggedKey) {
-                if (this.questionsReadOnly || this.patientView) return;
-                if (!Array.isArray(keys) || keys.length === 0) return;
-                $wire.reorderFieldsByKeys(keys).then(() => {
-                    this.markDirty();
-                    const idx = keys.indexOf(draggedKey);
-                    if (idx >= 0) this.activeIndex = idx;
-                });
-            },
-            init() {
-                if (this.questionsReadOnly) {
-                    this.patientView = true;
-                }
-                window.addEventListener('theralink-template-designer-changed', () => this.markDirty());
-                if (window.Livewire) {
-                    Livewire.on('close-template-survey-preview', () => {
-                        this.previewModalOpen = false;
-                    });
-                }
-            },
-        }"
+        x-data="templateBuilderDraft(@js($this->builderAlpineConfig()))"
         x-on:keydown.window="
             if (questionsReadOnly) return;
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -343,34 +214,29 @@
                     </div>
                 @endif
 
-                @error('newTemplate_fields')
-                    <p class="builder-field-error builder-field-error--spaced">{{ $message }}</p>
-                @enderror
+                <p
+                    class="builder-field-error builder-field-error--spaced"
+                    x-cloak
+                    x-show="fieldsBagError"
+                    x-text="fieldsBagError"
+                ></p>
 
-                {{-- Question cards --}}
+                {{-- Question cards (Alpine draft island) --}}
                 <div
                     class="tpl-forms-questions"
                     role="list"
                     aria-label="Questions"
                     data-tpl-sortable
+                    wire:ignore
                     x-init="if (!questionsReadOnly) window.theralinkBindTemplateQuestionsSortable?.($el, (keys, draggedKey) => persistQuestionOrder(keys, draggedKey))"
                 >
-                    @forelse ($this->newTemplate_fields as $index => $field)
-                        @php
-                            $fieldType = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
-                            $locked = $this->fieldContentIsLocked($field);
-                            $isSection = $fieldType === TemplateFieldType::Section;
-                            $bearsOptions = $fieldType?->bearsOptions() ?? false;
-                            $bearsScale = $fieldType?->bearsScaleConfig() ?? false;
-                            $fieldKey = $this->fieldWireKey($index);
-                        @endphp
+                    <template x-for="(field, index) in fields" :key="fieldKey(field)">
                         <article
-                            wire:key="{{ $fieldKey }}"
-                            data-field-key="{{ $fieldKey }}"
+                            x-bind:data-field-key="fieldKey(field)"
                             class="tpl-forms-card tpl-forms-q"
                             role="listitem"
-                            x-bind:class="{ 'is-active': activeIndex === {{ $index }} && !patientView }"
-                            x-on:click="if (!patientView) activeIndex = {{ $index }}"
+                            x-bind:class="{ 'is-active': activeIndex === index && !patientView }"
+                            x-on:click="if (!patientView) activeIndex = index"
                         >
                             <div
                                 class="tpl-forms-q__handle"
@@ -384,243 +250,249 @@
                             <div class="tpl-forms-q__main">
                                 <div class="tpl-forms-q__top" x-show="!patientView">
                                     <div class="builder-field tpl-forms-q__title-wrap">
-                                        <label class="sr-only" for="field-label-{{ $index }}">Question title</label>
+                                        <label class="sr-only" x-bind:for="'field-label-' + index">Question title</label>
                                         <input
-                                            id="field-label-{{ $index }}"
+                                            x-bind:id="'field-label-' + index"
                                             type="text"
-                                            wire:model.blur="newTemplate_fields.{{ $index }}.label"
-                                            @disabled($locked)
-                                            placeholder="{{ $isSection ? 'Section title' : 'Untitled question' }}"
-                                            class="tpl-forms-q__title-input @error('newTemplate_fields.'.$index.'.label') is-invalid @enderror"
+                                            x-model="field.label"
+                                            x-bind:disabled="isLocked(field)"
+                                            x-bind:placeholder="isSection(field.type) ? 'Section title' : 'Untitled question'"
+                                            class="tpl-forms-q__title-input"
+                                            x-bind:class="{ 'is-invalid': fieldError(index, 'label') }"
                                         >
-                                        @error('newTemplate_fields.'.$index.'.label')
-                                            <p class="builder-field-error">{{ $message }}</p>
-                                        @enderror
+                                        <p
+                                            class="builder-field-error"
+                                            x-cloak
+                                            x-show="fieldError(index, 'label')"
+                                            x-text="fieldError(index, 'label')"
+                                        ></p>
                                     </div>
 
-                                    @unless ($isSection)
-                                        <div class="tpl-forms-q__type">
-                                            <label class="sr-only" for="field-type-{{ $index }}">Question type</label>
-                                            @if ($fieldType === TemplateFieldType::Grid)
-                                                <span class="tpl-forms-q__type-static">{{ $fieldType->builderMenuLabel() }}</span>
-                                            @else
-                                                <select
-                                                    id="field-type-{{ $index }}"
-                                                    wire:model.live="newTemplate_fields.{{ $index }}.type"
-                                                    @disabled($locked)
-                                                    class="tpl-forms-q__type-select @error('newTemplate_fields.'.$index.'.type') is-invalid @enderror"
-                                                >
-                                                    @foreach (TemplateFieldType::creatable() as $optionType)
-                                                        @continue($optionType === TemplateFieldType::Section)
-                                                        <option value="{{ $optionType->value }}">{{ $optionType->builderMenuLabel() }}</option>
-                                                    @endforeach
-                                                </select>
-                                                @error('newTemplate_fields.'.$index.'.type')
-                                                    <p class="builder-field-error">{{ $message }}</p>
-                                                @enderror
-                                            @endif
-                                        </div>
-                                    @endunless
+                                    <div class="tpl-forms-q__type" x-show="!isSection(field.type)">
+                                        <label class="sr-only" x-bind:for="'field-type-' + index">Question type</label>
+                                        <span
+                                            class="tpl-forms-q__type-static"
+                                            x-show="field.type === gridType"
+                                            x-text="creatableTypeOptions.find((t) => t.value === field.type)?.label || 'Grid'"
+                                        ></span>
+                                        <select
+                                            x-bind:id="'field-type-' + index"
+                                            x-show="field.type !== gridType"
+                                            x-model="field.type"
+                                            x-on:change="onTypeChange(index)"
+                                            x-bind:disabled="isLocked(field)"
+                                            class="tpl-forms-q__type-select"
+                                            x-bind:class="{ 'is-invalid': fieldError(index, 'type') }"
+                                        >
+                                            <template x-for="opt in creatableTypeOptions" :key="opt.value">
+                                                <option x-bind:value="opt.value" x-text="opt.label"></option>
+                                            </template>
+                                        </select>
+                                        <p
+                                            class="builder-field-error"
+                                            x-cloak
+                                            x-show="fieldError(index, 'type')"
+                                            x-text="fieldError(index, 'type')"
+                                        ></p>
+                                    </div>
                                 </div>
 
-                                {{-- Compact title in patient view when not focusing edit chrome --}}
                                 <p class="tpl-forms-q__patient-title" x-show="patientView" x-cloak>
-                                    {{ ($field['label'] ?? '') !== '' ? $field['label'] : 'Untitled question' }}
-                                    @if (! empty($field['required']))
-                                        <span class="tpl-forms-required-star" aria-hidden="true">*</span>
-                                    @endif
+                                    <span x-text="(field.label || '') !== '' ? field.label : 'Untitled question'"></span>
+                                    <span class="tpl-forms-required-star" aria-hidden="true" x-show="field.required">*</span>
                                 </p>
 
                                 <div class="tpl-forms-q__body">
-                                    @if ($isSection)
-                                        <p class="tpl-forms-q__hint">Section divider — patients see this as a heading.</p>
-                                    @elseif ($bearsOptions)
-                                        <ul class="tpl-forms-options" x-show="!patientView">
-                                            @foreach (($field['options'] ?? ['']) as $optionIndex => $option)
-                                                <li class="tpl-forms-options__row" wire:key="{{ $this->fieldWireKey($index) }}-opt-{{ $optionIndex }}">
-                                                    <span
-                                                        @class([
-                                                            'tpl-forms-options__bullet',
-                                                            'tpl-forms-options__bullet--check' => $fieldType === TemplateFieldType::Multiselect,
-                                                        ])
-                                                        aria-hidden="true"
-                                                    ></span>
-                                                    <input
-                                                        type="text"
-                                                        wire:model.blur="newTemplate_fields.{{ $index }}.options.{{ $optionIndex }}"
-                                                        @disabled($locked)
-                                                        placeholder="Option {{ $optionIndex + 1 }}"
-                                                        class="tpl-forms-options__input"
-                                                    >
-                                                    @unless ($locked)
+                                    <p class="tpl-forms-q__hint" x-show="isSection(field.type)">
+                                        Section divider — patients see this as a heading.
+                                    </p>
+
+                                    <template x-if="bearsOptions(field.type)">
+                                        <div>
+                                            <ul class="tpl-forms-options" x-show="!patientView">
+                                                <template x-for="(option, optionIndex) in (field.options || [''])" :key="fieldKey(field) + '-opt-' + optionIndex">
+                                                    <li class="tpl-forms-options__row">
+                                                        <span
+                                                            class="tpl-forms-options__bullet"
+                                                            x-bind:class="{ 'tpl-forms-options__bullet--check': field.type === multiselectType }"
+                                                            aria-hidden="true"
+                                                        ></span>
+                                                        <input
+                                                            type="text"
+                                                            x-model="field.options[optionIndex]"
+                                                            x-bind:disabled="isLocked(field)"
+                                                            x-bind:placeholder="'Option ' + (optionIndex + 1)"
+                                                            class="tpl-forms-options__input"
+                                                        >
                                                         <button
                                                             type="button"
                                                             class="tpl-forms-icon-btn"
                                                             title="Remove option"
-                                                            x-on:click.stop="$wire.removeFieldOption({{ $index }}, {{ $optionIndex }}).then(() => markDirty())"
-                                                            @disabled(count($field['options'] ?? []) <= 1)
+                                                            x-show="!isLocked(field)"
+                                                            x-on:click.stop="removeOption(index, optionIndex)"
+                                                            x-bind:disabled="(field.options || []).length <= 1"
                                                         >
                                                             <x-heroicon-o-x-mark class="size-4" />
                                                             <span class="sr-only">Remove option</span>
                                                         </button>
-                                                    @endunless
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                        @unless ($locked)
+                                                    </li>
+                                                </template>
+                                            </ul>
                                             <button
                                                 type="button"
                                                 class="tpl-forms-add-option"
-                                                x-show="!patientView"
-                                                x-on:click.stop="$wire.addFieldOption({{ $index }}).then(() => markDirty())"
+                                                x-show="!patientView && !isLocked(field)"
+                                                x-on:click.stop="addOption(index)"
                                             >
                                                 Add option
                                             </button>
-                                        @endunless
-                                        @error('newTemplate_fields.'.$index.'.options')
-                                            <p class="builder-field-error">{{ $message }}</p>
-                                        @enderror
-                                        <div class="tpl-forms-patient-control" x-show="patientView" x-cloak>
-                                            @if ($fieldType === TemplateFieldType::Multiselect)
-                                                @foreach (($field['options'] ?? []) as $opt)
-                                                    <label class="tpl-forms-patient-choice">
-                                                        <input type="checkbox" disabled>
-                                                        <span>{{ $opt !== '' ? $opt : 'Option' }}</span>
-                                                    </label>
-                                                @endforeach
-                                            @else
-                                                <select disabled class="tpl-forms-patient-select">
-                                                    <option>Choose…</option>
-                                                    @foreach (($field['options'] ?? []) as $opt)
-                                                        <option>{{ $opt !== '' ? $opt : 'Option' }}</option>
-                                                    @endforeach
-                                                </select>
-                                            @endif
+                                            <p
+                                                class="builder-field-error"
+                                                x-cloak
+                                                x-show="fieldError(index, 'options')"
+                                                x-text="fieldError(index, 'options')"
+                                            ></p>
+                                            <div class="tpl-forms-patient-control" x-show="patientView" x-cloak>
+                                                <template x-if="field.type === multiselectType">
+                                                    <div>
+                                                        <template x-for="(opt, oi) in (field.options || [])" :key="'pv-ms-' + index + '-' + oi">
+                                                            <label class="tpl-forms-patient-choice">
+                                                                <input type="checkbox" disabled>
+                                                                <span x-text="opt !== '' ? opt : 'Option'"></span>
+                                                            </label>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                                <template x-if="field.type !== multiselectType">
+                                                    <select disabled class="tpl-forms-patient-select">
+                                                        <option>Choose…</option>
+                                                        <template x-for="(opt, oi) in (field.options || [])" :key="'pv-sel-' + index + '-' + oi">
+                                                            <option x-text="opt !== '' ? opt : 'Option'"></option>
+                                                        </template>
+                                                    </select>
+                                                </template>
+                                            </div>
                                         </div>
-                                    @elseif ($bearsScale)
-                                        @php
-                                            $scaleMin = (int) ($field['scale_min'] ?? 0);
-                                            $scaleMax = (int) ($field['scale_max'] ?? 10);
-                                            $scaleStep = max(1, (int) ($field['scale_step'] ?? 1));
-                                            if ($scaleMax < $scaleMin) {
-                                                $scaleMax = $scaleMin;
-                                            }
-                                            $scaleTicks = [];
-                                            for ($tick = $scaleMin; $tick <= $scaleMax && count($scaleTicks) < 11; $tick += $scaleStep) {
-                                                $scaleTicks[] = $tick;
-                                            }
-                                            $scaleHasMore = ($scaleMin + ($scaleStep * 10)) < $scaleMax;
-                                        @endphp
+                                    </template>
+
+                                    <template x-if="bearsScale(field.type)">
                                         <div class="tpl-forms-scale">
                                             <div class="tpl-forms-scale__controls" x-show="!patientView">
                                                 <label class="tpl-forms-scale__field">
                                                     <span>From</span>
                                                     <input
                                                         type="number"
-                                                        wire:model.blur="newTemplate_fields.{{ $index }}.scale_min"
-                                                        min="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MIN }}"
-                                                        max="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MAX }}"
-                                                        @disabled($locked)
+                                                        x-model.number="field.scale_min"
+                                                        x-bind:min="scaleValueMin"
+                                                        x-bind:max="scaleValueMax"
+                                                        x-bind:disabled="isLocked(field)"
                                                     >
                                                 </label>
                                                 <label class="tpl-forms-scale__field">
                                                     <span>To</span>
                                                     <input
                                                         type="number"
-                                                        wire:model.blur="newTemplate_fields.{{ $index }}.scale_max"
-                                                        min="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MIN }}"
-                                                        max="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_VALUE_MAX }}"
-                                                        @disabled($locked)
+                                                        x-model.number="field.scale_max"
+                                                        x-bind:min="scaleValueMin"
+                                                        x-bind:max="scaleValueMax"
+                                                        x-bind:disabled="isLocked(field)"
                                                     >
                                                 </label>
                                                 <label class="tpl-forms-scale__field">
                                                     <span>Step</span>
                                                     <input
                                                         type="number"
-                                                        wire:model.blur="newTemplate_fields.{{ $index }}.scale_step"
-                                                        min="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_STEP_MIN }}"
-                                                        max="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::SCALE_STEP_MAX }}"
-                                                        @disabled($locked)
+                                                        x-model.number="field.scale_step"
+                                                        x-bind:min="scaleStepMin"
+                                                        x-bind:max="scaleStepMax"
+                                                        x-bind:disabled="isLocked(field)"
                                                     >
                                                 </label>
                                             </div>
                                             <div class="tpl-forms-scale__track" role="presentation">
-                                                @foreach ($scaleTicks as $tick)
+                                                <template x-for="tick in scaleTicks(field)" :key="'tick-' + index + '-' + tick">
                                                     <div class="tpl-forms-scale__tick">
-                                                        <span class="tpl-forms-scale__value">{{ $tick }}</span>
+                                                        <span class="tpl-forms-scale__value" x-text="tick"></span>
                                                         <span class="tpl-forms-scale__dot" aria-hidden="true"></span>
                                                     </div>
-                                                @endforeach
+                                                </template>
                                             </div>
-                                            @if ($scaleHasMore)
-                                                <p class="tpl-forms-scale__more">Showing the first 11 points. Patients will still use {{ $scaleMin }}–{{ $scaleMax }}.</p>
-                                            @endif
+                                            <p
+                                                class="tpl-forms-scale__more"
+                                                x-show="scaleHasMore(field)"
+                                                x-text="'Showing the first 11 points. Patients will still use ' + Number(field.scale_min ?? 0) + '–' + Number(field.scale_max ?? 10) + '.'"
+                                            ></p>
                                         </div>
-                                    @elseif ($fieldType === TemplateFieldType::Boolean)
-                                        <div class="tpl-forms-patient-control">
-                                            <label class="tpl-forms-patient-choice"><input type="radio" disabled name="yn-{{ $index }}"><span>Yes</span></label>
-                                            <label class="tpl-forms-patient-choice"><input type="radio" disabled name="yn-{{ $index }}"><span>No</span></label>
-                                        </div>
-                                    @elseif ($fieldType === TemplateFieldType::Textarea)
-                                        <div class="tpl-forms-patient-control tpl-forms-underline tpl-forms-underline--long" aria-hidden="true"></div>
-                                    @elseif ($fieldType === TemplateFieldType::Date)
-                                        <div class="tpl-forms-patient-control">
-                                            <input type="date" disabled class="tpl-forms-patient-select">
-                                        </div>
-                                    @elseif ($fieldType === TemplateFieldType::Number)
-                                        <div class="tpl-forms-patient-control tpl-forms-underline" aria-hidden="true"></div>
-                                    @elseif ($fieldType === TemplateFieldType::Grid)
-                                        @php
-                                            $gridRows = is_array($field['grid_rows'] ?? null) ? $field['grid_rows'] : [];
-                                            $gridColumns = is_array($field['grid_columns'] ?? null) ? $field['grid_columns'] : [];
-                                            $gridInput = is_array($field['grid_input'] ?? null) ? $field['grid_input'] : [];
-                                            $gridSuffix = isset($gridInput['suffix']) ? (string) $gridInput['suffix'] : '';
-                                            $gridMin = $gridInput['min'] ?? 0;
-                                            $gridMax = $gridInput['max'] ?? 100;
-                                        @endphp
+                                    </template>
+
+                                    <div class="tpl-forms-patient-control" x-show="field.type === booleanType">
+                                        <label class="tpl-forms-patient-choice">
+                                            <input type="radio" disabled x-bind:name="'yn-' + index"><span>Yes</span>
+                                        </label>
+                                        <label class="tpl-forms-patient-choice">
+                                            <input type="radio" disabled x-bind:name="'yn-' + index"><span>No</span>
+                                        </label>
+                                    </div>
+                                    <div
+                                        class="tpl-forms-patient-control tpl-forms-underline tpl-forms-underline--long"
+                                        aria-hidden="true"
+                                        x-show="field.type === textareaType"
+                                    ></div>
+                                    <div class="tpl-forms-patient-control" x-show="field.type === dateType">
+                                        <input type="date" disabled class="tpl-forms-patient-select">
+                                    </div>
+                                    <div
+                                        class="tpl-forms-patient-control tpl-forms-underline"
+                                        aria-hidden="true"
+                                        x-show="field.type === numberType"
+                                    ></div>
+                                    <template x-if="field.type === gridType">
                                         <div class="tpl-forms-grid tpl-fillout-grid-wrap">
                                             <table class="tpl-fillout-grid-table">
                                                 <thead>
                                                     <tr>
                                                         <th></th>
-                                                        @foreach ($gridColumns as $column)
-                                                            <th>{{ $column['label'] ?? '' }}</th>
-                                                        @endforeach
+                                                        <template x-for="(column, ci) in (field.grid_columns || [])" :key="'gc-' + index + '-' + ci">
+                                                            <th x-text="column.label || ''"></th>
+                                                        </template>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    @foreach ($gridRows as $gridRow)
+                                                    <template x-for="(gridRow, ri) in (field.grid_rows || [])" :key="'gr-' + index + '-' + ri">
                                                         <tr>
-                                                            <td>{{ $gridRow['label'] ?? '' }}</td>
-                                                            @foreach ($gridColumns as $column)
-                                                                <td data-label="{{ $column['label'] ?? '' }}">
+                                                            <td x-text="gridRow.label || ''"></td>
+                                                            <template x-for="(column, ci) in (field.grid_columns || [])" :key="'gcell-' + index + '-' + ri + '-' + ci">
+                                                                <td x-bind:data-label="column.label || ''">
                                                                     <input
                                                                         type="number"
                                                                         class="tpl-fillout-grid-input"
-                                                                        min="{{ $gridMin }}"
-                                                                        max="{{ $gridMax }}"
-                                                                        placeholder="{{ $gridSuffix }}"
+                                                                        x-bind:min="field.grid_input?.min ?? 0"
+                                                                        x-bind:max="field.grid_input?.max ?? 100"
+                                                                        x-bind:placeholder="field.grid_input?.suffix || ''"
                                                                         disabled
                                                                     >
                                                                 </td>
-                                                            @endforeach
+                                                            </template>
                                                         </tr>
-                                                    @endforeach
+                                                    </template>
                                                 </tbody>
                                             </table>
                                         </div>
-                                    @else
-                                        <div class="tpl-forms-patient-control tpl-forms-underline" aria-hidden="true"></div>
-                                    @endif
+                                    </template>
+                                    <div
+                                        class="tpl-forms-patient-control tpl-forms-underline"
+                                        aria-hidden="true"
+                                        x-show="!isSection(field.type) && !bearsOptions(field.type) && !bearsScale(field.type) && field.type !== booleanType && field.type !== textareaType && field.type !== dateType && field.type !== numberType && field.type !== gridType"
+                                    ></div>
                                 </div>
 
-                                <div class="tpl-forms-q__footer" x-show="activeIndex === {{ $index }} && !patientView" x-cloak>
+                                <div class="tpl-forms-q__footer" x-show="activeIndex === index && !patientView" x-cloak>
                                     <div class="tpl-forms-q__footer-actions">
                                         <button
                                             type="button"
                                             class="tpl-forms-icon-btn"
                                             title="Duplicate"
-                                            x-on:click.stop="duplicateActive({{ $index }})"
+                                            x-on:click.stop="duplicateActive(index)"
                                         >
                                             <x-heroicon-o-document-duplicate class="size-5" />
                                             <span class="sr-only">Duplicate</span>
@@ -629,54 +501,51 @@
                                             type="button"
                                             class="tpl-forms-icon-btn"
                                             title="Delete"
-                                            x-on:click.stop="$wire.confirmRemoveField({{ $index }})"
+                                            x-on:click.stop="removeField(index)"
                                         >
                                             <x-heroicon-o-trash class="size-5" />
                                             <span class="sr-only">Delete</span>
                                         </button>
                                     </div>
-                                    @unless ($isSection)
-                                        <label class="tpl-forms-required">
-                                            <span>Required</span>
-                                            <input
-                                                type="checkbox"
-                                                wire:model.live="newTemplate_fields.{{ $index }}.required"
-                                                @disabled($locked)
-                                            >
-                                        </label>
-                                    @endunless
+                                    <label class="tpl-forms-required" x-show="!isSection(field.type)">
+                                        <span>Required</span>
+                                        <input
+                                            type="checkbox"
+                                            x-model="field.required"
+                                            x-bind:disabled="isLocked(field)"
+                                        >
+                                    </label>
                                 </div>
                             </div>
                         </article>
-                    @empty
-                        <div class="tpl-forms-empty">
-                            <x-ui.empty-state
-                                title="No questions yet"
-                                description="{{ $questionsReadOnly ? 'This template has no questions.' : 'Add a short answer, paragraph, or other question type to start building this template.' }}"
-                            >
-                                @unless ($questionsReadOnly)
-                                    <x-slot:actions>
-                                        <button type="button" class="create-template-btn" x-on:click="addQuestion(null)">
-                                            Add question
-                                        </button>
-                                    </x-slot:actions>
-                                @endunless
-                            </x-ui.empty-state>
+                    </template>
+
+                    <div class="tpl-forms-empty" x-show="fields.length === 0" x-cloak>
+                        <x-ui.empty-state
+                            title="No questions yet"
+                            description="{{ $questionsReadOnly ? 'This template has no questions.' : 'Add a short answer, paragraph, or other question type to start building this template.' }}"
+                        >
                             @unless ($questionsReadOnly)
-                                <div class="tpl-forms-empty__types">
-                                    @foreach (TemplateFieldType::creatable() as $chipType)
-                                        <button
-                                            type="button"
-                                            class="tpl-forms-type-chip"
-                                            x-on:click="addQuestion({{ json_encode($chipType->value) }})"
-                                        >
-                                            {{ $chipType->builderMenuLabel() }}
-                                        </button>
-                                    @endforeach
-                                </div>
+                                <x-slot:actions>
+                                    <button type="button" class="create-template-btn" x-on:click="addQuestion(null)">
+                                        Add question
+                                    </button>
+                                </x-slot:actions>
                             @endunless
-                        </div>
-                    @endforelse
+                        </x-ui.empty-state>
+                        @unless ($questionsReadOnly)
+                            <div class="tpl-forms-empty__types">
+                                <template x-for="chip in typeChipOptions" :key="'chip-' + chip.value">
+                                    <button
+                                        type="button"
+                                        class="tpl-forms-type-chip"
+                                        x-on:click="addQuestion(chip.value)"
+                                        x-text="chip.label"
+                                    ></button>
+                                </template>
+                            </div>
+                        @endunless
+                    </div>
                 </div>
             </div>
 
@@ -696,7 +565,7 @@
                         type="button"
                         class="tpl-forms-fab__btn"
                         title="Add section"
-                        x-on:click="addQuestion({{ json_encode(TemplateFieldType::Section->value) }})"
+                        x-on:click="addQuestion(sectionType)"
                     >
                         <x-heroicon-o-bars-3 class="size-5" />
                         <span class="sr-only">Add section</span>
@@ -747,50 +616,6 @@
         @if ($showBuilderTabs && $this->builderTab === 'responses')
             @include('filament.physio.templates.partials.template-responses-panel')
         @endif
-
-        @unless ($questionsReadOnly)
-        <x-confirm-modal
-            title="Delete question?"
-            subtitle="Removing a question that already has answers archives it so history is kept."
-            alpine-show="$wire.showRemoveFieldModal"
-            lock-when="removeSubmitting"
-            dialog-id="physio-remove-template-field-modal"
-        >
-            <p class="tm-confirm-text">Remove this question from the template?</p>
-            <p class="tm-confirm-name tm-confirm-name--block" title="{{ $this->pendingRemoveFieldLabel() }}">
-                {{ $this->pendingRemoveFieldLabel() }}
-            </p>
-
-            <x-slot:footer>
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--cancel"
-                    x-bind:disabled="removeSubmitting"
-                    x-on:click="$wire.closeRemoveFieldModal()"
-                >
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--danger"
-                    x-bind:disabled="removeSubmitting"
-                    x-on:click="
-                        removeSubmitting = true;
-                        $wire.performRemoveField().then(() => {
-                            markDirty();
-                            if (activeIndex !== null && activeIndex >= ($wire.newTemplate_fields || []).length) {
-                                activeIndex = ($wire.newTemplate_fields || []).length > 0
-                                    ? ($wire.newTemplate_fields || []).length - 1
-                                    : null;
-                            }
-                        }).finally(() => { removeSubmitting = false; })
-                    "
-                >
-                    <x-loading.busy-button alpine-busy="removeSubmitting" idle-label="Delete question" busy-label="Deleting…" />
-                </button>
-            </x-slot:footer>
-        </x-confirm-modal>
-        @endunless
 
         @include('filament.physio.templates.partials.template-survey-preview-modal')
     </div>

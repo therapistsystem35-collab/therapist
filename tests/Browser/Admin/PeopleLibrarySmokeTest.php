@@ -32,7 +32,7 @@ test('admin dashboard shows key metrics shell', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Dashboard::getUrl(panel: 'admin')))
         ->assertSee('Total therapists')
         ->assertSee('Key metrics');
@@ -53,7 +53,7 @@ test('admin therapists list opens therapist details', function (): void {
         'user_id' => $therapist->id,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Therapists::getUrl(panel: 'admin')))
         ->assertSee('E2eAdmin')
         ->assertSee('Therapist')
@@ -84,7 +84,7 @@ test('admin therapist hard-delete blocked path shows guard message', function ()
         'therapist_id' => (int) $therapist->id,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($admin);
+    $page = AuthBrowser::openDashboard($admin);
     $page->navigate(BrowserPath::fromUrl(Therapists::getUrl(panel: 'admin')))
         ->assertSee('E2eBlocked Delete');
 
@@ -114,7 +114,7 @@ test('admin patients list opens patient detail', function (): void {
     ]);
     $patient = Patient::factory()->create(['user_id' => $patientUser->id]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Patients::getUrl(panel: 'admin')))
         ->assertSee('E2eAdmin Patient')
         ->navigate(BrowserPath::fromUrl(PatientDetail::getUrl([
@@ -140,7 +140,7 @@ test('admin exercises list opens exercise details', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Exercises::getUrl(panel: 'admin')))
         ->assertSee('E2e Admin Squat')
         ->navigate(BrowserPath::fromUrl(ExerciseDetails::getUrl([
@@ -165,7 +165,7 @@ test('admin templates list shows seeded template', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Templates::getUrl(panel: 'admin')))
         ->assertSee('E2e Admin Template');
 })->group('e2e', 'e2e-phase-7');
@@ -179,7 +179,7 @@ test('admin subscription plans list opens plan details', function (): void {
         'name' => 'E2e Starter Plan',
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(SubscriptionPlans::getUrl(panel: 'admin')))
         ->assertSee('E2e Starter Plan')
         ->navigate(BrowserPath::fromUrl(PlanDetails::getUrl([

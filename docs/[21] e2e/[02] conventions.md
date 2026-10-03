@@ -76,11 +76,17 @@ Priority:
 
 One helper class per area under `tests/Browser/Support/`:
 
-- `AuthBrowser.php` — login as role
+- `AuthBrowser.php` — session auth (`openAs`) or UI login (`loginToDashboard`)
 - `PatientCaseDetailBrowser.php` — therapists → cases → session table
 - `PhysioPatientsBrowser.php`
 
 Helpers click and assert. They must not call domain Actions.
+
+## Auth setup
+
+- Prefer `AuthBrowser::openAs` / `openDashboard` (in-process `actingAs`) for journey setup.
+- Keep `AuthBrowser::loginToDashboard` (real `/login` UI) only for auth-routing coverage.
+- Factory data in the test; do not create patients/cases through the UI unless that UI is the behavior under test.
 
 ## Waiting
 
@@ -88,7 +94,7 @@ Filament/Livewire: wait for network idle **and** a known heading/badge, not `sle
 
 Alpine modals: assert `x-show` content visible, then interact.
 
-FullCalendar: wait for `.fc-event` or empty-state copy after `wire` refresh.
+FullCalendar: wait for `.fc-event` or empty-state copy after `wire` refresh; `waitForEvent('networkidle')` after calendar navigation is OK.
 
 ## Flake policy
 

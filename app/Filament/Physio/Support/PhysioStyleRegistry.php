@@ -38,6 +38,9 @@ final class PhysioStyleRegistry
 
     private const BUNDLE_MODALS = 'modals';
 
+    /** List/profile/folder chrome — PCD + mobile patient journey (not case layout). */
+    private const BUNDLE_MOBILE_FLOW = 'mobile-flow';
+
     private const BUNDLE_CASE_FULL = 'case-full';
 
     /**
@@ -103,19 +106,19 @@ final class PhysioStyleRegistry
             Analysis::class => [
                 self::BUNDLE_PCD,
             ],
-            // Keep patient-flow CSS stable across list → profile → case so SPA
-            // head morph does not add/remove stylesheets (sidebar FOUC).
+            // Thin patient chrome: list → profile → folders share PCD + mobile-flow
+            // without paying for ~68KB case-detail layout until a case is opened.
             PatientsList::class,
             PatientProfile::class,
             PatientCases::class,
             PatientSubjectiveInfo::class,
             PatientMedicalHistory::class,
-            PatientAppointmentsChain::class,
+            PatientAppointmentsChain::class => self::patientChromeBundles(),
+            // Case workspace: full case layout + agent brief (stable across case hops).
             PatientCaseDetail::class,
             PatientCaseDocuments::class,
             PatientSessionDetail::class => [
-                self::BUNDLE_PCD,
-                self::BUNDLE_MODALS,
+                ...self::patientChromeBundles(),
                 self::BUNDLE_CASE_FULL,
             ],
             Appointments::class,
@@ -135,6 +138,20 @@ final class PhysioStyleRegistry
     }
 
     /**
+     * Shared styles for the Physio patient journey (list/profile/folders/case).
+     *
+     * @return list<string>
+     */
+    private static function patientChromeBundles(): array
+    {
+        return [
+            self::BUNDLE_PCD,
+            self::BUNDLE_MODALS,
+            self::BUNDLE_MOBILE_FLOW,
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     private static function defaultBundles(): array
@@ -151,6 +168,7 @@ final class PhysioStyleRegistry
             self::BUNDLE_DASHBOARD => 'css/filament/Physio/Pages/dashboard.css',
             self::BUNDLE_PCD => 'css/filament/Physio/physio-pcd-components.css',
             self::BUNDLE_MODALS => self::FORM_MODAL_CSS,
+            self::BUNDLE_MOBILE_FLOW => 'css/filament/Physio/Patient/mobile-flow.css',
             self::BUNDLE_CASE_FULL => 'css/filament/Physio/Patient/patientCaseDetail.css',
             default => null,
         };

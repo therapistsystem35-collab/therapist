@@ -104,12 +104,12 @@ Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
     ->group(function (): void {
         Route::get('/exercises', ExerciseLibraryJsonController::class)
             ->defaults('panel', ExerciseApiPanel::Physio->value)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:exercises-api')
             ->name('physio.api.exercises');
 
         Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
             ->defaults('panel', ExerciseApiPanel::Physio->value)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:exercises-api')
             ->whereNumber('exercise')
             ->name('physio.api.exercises.session-usage');
     });
@@ -119,12 +119,12 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
     ->group(function (): void {
         Route::get('/exercises', ExerciseLibraryJsonController::class)
             ->defaults('panel', ExerciseApiPanel::Admin->value)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:exercises-api')
             ->name('admin.api.exercises');
 
         Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
             ->defaults('panel', ExerciseApiPanel::Admin->value)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:exercises-api')
             ->whereNumber('exercise')
             ->name('admin.api.exercises.session-usage');
     });

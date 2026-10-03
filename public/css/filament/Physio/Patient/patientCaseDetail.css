@@ -1009,7 +1009,9 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
 }
 
 .pcd-section__titles .pcd-section-label {
-    letter-spacing: 0.06em;
+    font-size: var(--tl-type-section-size, 15px);
+    font-weight: var(--tl-type-section-weight, 600);
+    letter-spacing: 0.04em;
     color: #0f172a;
 }
 

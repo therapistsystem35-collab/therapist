@@ -44,7 +44,6 @@ test('physio subjective info opens overview and mounts dymographic tab', functio
         ->assertSee('Dymographic');
 
     DomClick::text($page, 'Dymographic');
-    $page->wait(1);
     $page->assertSee('Dymographic');
 })->group('e2e', 'e2e-phase-4');
 
@@ -67,12 +66,10 @@ test('physio medical history lists chronic row with edit and delete controls', f
         ->assertSee('+ Add condition');
 
     DomClick::selector($page, '[aria-label="Edit '.$condition.'"]');
-    $page->wait(0.8);
     $page->assertSee('Save')
         ->assertSee('Cancel');
 
     DomClick::text($page, 'Cancel');
-    $page->wait(0.5);
     $page->assertSee($condition)
         ->assertPresent('[aria-label="Edit '.$condition.'"]');
 })->group('e2e', 'e2e-phase-4');

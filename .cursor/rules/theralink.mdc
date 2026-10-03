@@ -85,18 +85,18 @@ Validate → DTO → Action. Page stays thin.
 | Action | Use |
 |--------|-----|
 | Save / delete / confirm | `busy-button` + Alpine `*Submitting` |
-| Nav | `nav-progress` |
+| Nav | delayed `#tl-css-gate` / `tlPageLoader` |
 | Filter / search / paginate | `table-overlay` |
 | Async section | `section-overlay` |
 | Upload | `upload-progress` |
 | Export / PDF | busy-button (`Generating…`) |
 | Toggle / status switch | inline control loader |
 | Prefetch then open modal | busy on **trigger** |
-| Auth POST | login CSS only |
+| Auth POST | login CSS + `tlPageLoader` handoff |
 | Wizard / 2FA panel | `section-overlay` `pulse` |
-| First paint FOUC | `css-gate` via PanelProvider only |
+| First paint FOUC | `#tl-css-gate` via PanelProvider (`css-gate-critical`) |
 
-Components under `resources/views/components/loading/`. CSS: `loading.css` only.
+Components under `resources/views/components/loading/`. CSS: `page-loader.css` (gate) + `loading.css` (Pattern A cases).
 
 ### Filters
 

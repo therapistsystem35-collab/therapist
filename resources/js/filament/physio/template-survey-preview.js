@@ -1844,6 +1844,11 @@ function bootDesigner() {
     renderDesigner();
 }
 
+function bootPageSurveys() {
+    bootDesigner();
+    bootDetailsPreview();
+}
+
 window.TheraLinkTemplateSurvey = {
     mount: mountPreview,
     destroy: destroyPreview,
@@ -1853,6 +1858,7 @@ window.TheraLinkTemplateSurvey = {
     undoDelete,
     duplicateSelected,
     applyPatientView,
+    boot: bootPageSurveys,
 };
 
 let livewireBound = false;
@@ -1934,11 +1940,6 @@ document.addEventListener('livewire:navigating', () => {
     destroyDetails();
     destroyFill();
 });
-
-function bootPageSurveys() {
-    bootDesigner();
-    bootDetailsPreview();
-}
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bootPageSurveys);

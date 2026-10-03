@@ -567,7 +567,7 @@
         </x-form-modal>
         </div>
 
-        <x-chart-js-script />
+        {{-- Chart.js loads async on first visible pain-chart build. --}}
         @script
         <script>
         (function () {
@@ -578,6 +578,40 @@
                     cdChartInstance.destroy();
                     cdChartInstance = null;
                 }
+            }
+
+            function ensureChartJs(callback) {
+                if (typeof Chart !== 'undefined') {
+                    callback();
+
+                    return;
+                }
+
+                var script = document.querySelector('script[src*="chart.umd.js"]');
+
+                if (! script) {
+                    var csp = window.__theralinkCsp || {};
+                    var chartJs = csp.chartJs || {};
+
+                    script = document.createElement('script');
+                    script.src = chartJs.url || @js(asset(config('vendor-assets.chart_js')));
+                    script.setAttribute('data-navigate-once', '');
+                    script.async = true;
+
+                    if (csp.nonce) {
+                        script.nonce = csp.nonce;
+                    }
+
+                    document.head.appendChild(script);
+                }
+
+                script.addEventListener('load', callback, { once: true });
+            }
+
+            function scheduleBuild() {
+                setTimeout(function () {
+                    ensureChartJs(buildCdPainChart);
+                }, 30);
             }
 
             function parseCdPayload() {
@@ -748,11 +782,31 @@
                 });
             }
 
-            if (typeof Chart !== 'undefined') {
-                buildCdPainChart();
-            } else {
-                window.addEventListener('load', buildCdPainChart, { once: true });
+            function observeCdPainChart() {
+                var canvas = document.getElementById('cd-pain-chart-canvas');
+                if (! canvas) {
+                    return;
+                }
+
+                if (! ('IntersectionObserver' in window)) {
+                    scheduleBuild();
+
+                    return;
+                }
+
+                var observer = new IntersectionObserver(function (entries) {
+                    if (! entries.some(function (entry) { return entry.isIntersecting; })) {
+                        return;
+                    }
+
+                    observer.disconnect();
+                    scheduleBuild();
+                }, { rootMargin: '120px 0px' });
+
+                observer.observe(canvas);
             }
+
+            observeCdPainChart();
         })();
         </script>
         @endscript

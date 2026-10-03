@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
-use App\Core\Logging\FilterApplyBrowserDebug;
 use App\Core\Logging\FilterApplyDebugLogger;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Debug helper for Apply-filters: captures query batches for operational
- * logging (slow/error only via FilterApplyDebugLogger) and optional
- * browser DevTools output when APP_DEBUG is true.
+ * Apply-filters query capture for operational logging
+ * (slow/error only via FilterApplyDebugLogger).
  *
  * Query capture is enabled when either:
  * - `config('app.debug')` is true (local/dev), or
@@ -126,20 +124,11 @@ trait LogsFilterApplyDebug
         } else {
             $logger->logIfSlow($payload);
         }
-
-        if ($this->isFilterApplyBrowserDebugEnabled()) {
-            $this->js(FilterApplyBrowserDebug::script($payload));
-        }
     }
 
     protected function isFilterApplyDebugEnabled(): bool
     {
         return (bool) config('app.debug') || (bool) config('app.filter_debug_logging');
-    }
-
-    protected function isFilterApplyBrowserDebugEnabled(): bool
-    {
-        return (bool) config('app.debug');
     }
 
     /**

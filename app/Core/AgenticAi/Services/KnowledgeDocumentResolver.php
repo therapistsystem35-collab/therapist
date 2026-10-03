@@ -17,36 +17,28 @@ final class KnowledgeDocumentResolver
     ) {}
 
     /**
-     * @return list<array<string, mixed>>
-     */
-    public function tools(): array
-    {
-        $path = base_path('docs/[13] Agentic AI/[13.3] Tools/document-tools.json');
-        $decoded = $this->readJson($path);
-        $tools = $decoded['tools'] ?? [];
-
-        return is_array($tools) ? array_values($tools) : [];
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $toolCalls
+     * @param  list<string>  $documentNames
      * @return list<array{name: string, path: string, content: string}>
      */
-    public function resolve(array $toolCalls): array
+    public function resolve(array $documentNames): array
     {
         $map = $this->toolMap();
-        $root = realpath(base_path('docs/[13] Agentic AI/[13.1] Documents Structure'));
+        $structureRoot = (string) config(
+            'agentic.documents.structure_root',
+            'docs/[13] Agentic AI/[13.1] Documents Structure',
+        );
+        $root = realpath(base_path($structureRoot));
         $attached = [];
         $seen = [];
 
-        foreach ($toolCalls as $call) {
+        foreach ($documentNames as $rawName) {
             if (count($attached) >= self::MAX_DOCUMENTS) {
                 break;
             }
 
-            $name = $this->functionName($call);
+            $name = trim((string) $rawName);
 
-            if ($name === null || isset($seen[$name])) {
+            if ($name === '' || isset($seen[$name])) {
                 continue;
             }
 
@@ -110,9 +102,7 @@ final class KnowledgeDocumentResolver
      */
     private function toolMap(): array
     {
-        $path = base_path('docs/[13] Agentic AI/[13.3] Tools/document-tool-map.json');
-        $decoded = $this->readJson($path);
-        $tools = $decoded['tools'] ?? [];
+        $tools = config('agentic.documents.tools', []);
 
         if (! is_array($tools)) {
             return [];
@@ -199,16 +189,6 @@ final class KnowledgeDocumentResolver
         return substr($content, 0, self::CHAR_LIMIT_PER_DOC);
     }
 
-    /**
-     * @param  array<string, mixed>  $call
-     */
-    private function functionName(array $call): ?string
-    {
-        $name = trim((string) ($call['name'] ?? ''));
-
-        return $name !== '' ? $name : null;
-    }
-
     private function absolutePath(?string $root, string $relative): ?string
     {
         if ($root === false || $root === null) {
@@ -222,25 +202,5 @@ final class KnowledgeDocumentResolver
         }
 
         return $candidate;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function readJson(string $path): array
-    {
-        if (! is_file($path)) {
-            return [];
-        }
-
-        $raw = file_get_contents($path);
-
-        if ($raw === false) {
-            return [];
-        }
-
-        $decoded = json_decode($raw, true);
-
-        return is_array($decoded) ? $decoded : [];
     }
 }
