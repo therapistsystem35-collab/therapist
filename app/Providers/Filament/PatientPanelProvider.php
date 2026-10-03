@@ -125,10 +125,6 @@ class PatientPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_START,
-                fn (): string => view('filament.shared.loading-body')->render(),
-            )
-            ->renderHook(
-                PanelsRenderHook::BODY_START,
                 fn (): string => view('filament.patient.css-gate-body')->render(),
             )
             ->renderHook(

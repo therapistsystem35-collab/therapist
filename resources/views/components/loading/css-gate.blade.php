@@ -1,7 +1,7 @@
 <div
     id="tl-css-gate"
     class="tl-page-loader"
-    aria-busy="true"
+    aria-busy="false"
     aria-live="polite"
     role="status"
 >
