@@ -97,11 +97,9 @@ test('physio session payment appears as Paid on patient case detail', function (
     $page->fill('#session-payment-amount', '75')
         ->fill('#session-payment-date', '2026-07-15');
     DomClick::text($page, 'Save payment');
-    $page->wait(1);
     $page->assertSee('Paid:');
 
     DomClick::selector($page, '[aria-label="Sign out"]');
-    $page->wait(1);
     $page->assertPresent('#email');
 
     PatientCaseDetailBrowser::openCase($patientUser, (int) $injury->id)
@@ -168,7 +166,7 @@ test('approved reports access shows cases; pending and declined do not', functio
         'reports_access_status' => PatientReportsAccessStatus::Declined->value,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($patientUser);
+    $page = AuthBrowser::openDashboard($patientUser);
     $page->assertSee('ApprovedDoc')
         ->assertSee('View treatment')
         ->assertSee('PendingDoc')
@@ -208,7 +206,7 @@ test('tampered patient case encrypted id shows 404 not 500', function (): void {
     $tamperedPath = preg_replace('#/case/.*$#', '/case/not-a-valid-encrypted-id', $validPath)
         ?: '/patient-dashboard/case/not-a-valid-encrypted-id';
 
-    AuthBrowser::loginToDashboard($patientUser)
+    AuthBrowser::openDashboard($patientUser)
         ->navigate($tamperedPath)
         ->assertDontSee('Tamper Case')
         ->assertDontSee('Session history')
@@ -227,7 +225,7 @@ test('hard-locked expired subscription shows renew chrome not patients', functio
     ]);
     $therapist->unsetRelation('therapistProfile');
 
-    AuthBrowser::loginToDashboard($therapist)
+    AuthBrowser::openDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(PatientsList::getUrl(panel: 'physio')))
         ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
         ->assertSee('Compare plans and manage your TheraLink subscription.');
@@ -248,7 +246,7 @@ test('therapist cannot see another therapists patient profile URL', function ():
 
     $patientA = makePatient((int) $therapistA->id);
 
-    AuthBrowser::loginToDashboard($therapistB)
+    AuthBrowser::openDashboard($therapistB)
         ->navigate(PhysioPatientsBrowser::profilePath((int) $patientA->id))
         ->assertSee('403')
         ->assertSee('Forbidden');
@@ -283,13 +281,12 @@ test('patient approves pending reports access and then sees therapist cases', fu
         'status' => 'active',
     ]);
 
-    $page = AuthBrowser::loginToDashboard($patientUser);
+    $page = AuthBrowser::openDashboard($patientUser);
     $page->assertSee('Grant Doc')
         ->assertSee('Pending approval')
         ->assertSee('Approve');
 
     DomClick::text($page, 'Approve');
-    $page->wait(1);
     $page->assertSee('Access approved')
         ->assertSee('View treatment')
         ->assertDontSee('Pending approval');
@@ -314,7 +311,7 @@ test('subscription grace period shows expiry notice chrome on physio dashboard',
     ]);
     $therapist->unsetRelation('therapistProfile');
 
-    $page = AuthBrowser::loginToDashboard($therapist);
+    $page = AuthBrowser::openDashboard($therapist);
     $page->assertSee('Plan expired')
         ->assertSee('Action required on your account')
         ->assertSee('Go to Subscription')

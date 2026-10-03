@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
+use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\DTO\CaseAgentBriefResult;
-use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 
 final class CaseAgentBriefGenerator
@@ -15,6 +15,9 @@ final class CaseAgentBriefGenerator
         private readonly KnowledgePromptReader $promptReader,
         private readonly KnowledgeDocumentResolver $documentResolver,
         private readonly CaseAgentBriefParser $briefParser,
+        private readonly CaseAgentBriefDocumentRouter $documentRouter,
+        private readonly CaseAgentBriefSectionRecovery $sectionRecovery,
+        private readonly CaseAgentBriefQualityGate $qualityGate,
         private readonly CaseAgentBriefDebugLogger $debugLogger,
         private readonly ToonPayloadEncoder $toonEncoder,
     ) {}
@@ -39,7 +42,7 @@ final class CaseAgentBriefGenerator
 
         $advance(1);
 
-        $trace = new OpenAiRequestTrace(
+        $routeTrace = new CaseAgentBriefRequestTrace(
             briefId: $briefId,
             injuryId: (int) ($context['case_id'] ?? 0),
             patientId: (int) ($context['patient_id'] ?? 0),
@@ -47,87 +50,73 @@ final class CaseAgentBriefGenerator
             label: 'request_1',
         );
 
-        $requestOne = $this->openAiResponsesClient->respond(
-            [
-                ['role' => 'system', 'content' => $this->promptReader->firstRequestPrompt()],
-                ['role' => 'user', 'content' => $this->toonEncoder->encode($this->requestOnePayload($context))],
-            ],
-            $this->documentResolver->tools(),
-            'request_1',
-            $trace,
-        );
-
-        $toolCalls = $this->briefParser->functionCallsFromResponse($requestOne);
+        $documentNames = $this->documentRouter->route($context, $routeTrace);
         $advance(2);
-        $documents = $this->documentResolver->resolve($toolCalls);
+        $documents = $this->documentResolver->resolve($documentNames);
 
-        $this->debugLogger->event('request_1.parsed', [
-            'tool_call_count' => count($toolCalls),
+        $this->debugLogger->event('request_1.selected', [
+            'document_count' => count($documentNames),
         ]);
         $this->debugLogger->documents('documents.attached', $documents);
 
-        if ($toolCalls === [] || $documents === []) {
+        if ($documentNames === [] || $documents === []) {
             throw new CaseAgentBriefCannotGenerateException;
         }
 
-        $previousResponseId = trim((string) ($requestOne['id'] ?? ''));
-        $outputs = $this->functionOutputs($toolCalls, $documents);
-
-        if ($previousResponseId === '' || $outputs === []) {
-            throw new CaseAgentBriefCannotGenerateException;
-        }
-
-        $writeTurn = [
-            'role' => 'user',
-            'content' => 'Write the clinic card now. Use only the documents that were returned. Skip any that were not available.',
-        ];
+        $selectedNames = array_values(array_map(
+            static fn (array $document): string => $document['name'],
+            $documents,
+        ));
+        $writeInput = $this->writeInput($context, $documents);
+        $writeTrace = new CaseAgentBriefRequestTrace(
+            briefId: $briefId,
+            injuryId: (int) ($context['case_id'] ?? 0),
+            patientId: (int) ($context['patient_id'] ?? 0),
+            therapistId: $actingTherapistId,
+            label: 'request_2',
+        );
+        $instructions = $this->promptReader->secondRequestPrompt();
 
         $advance(3);
 
         $requestTwo = $this->openAiResponsesClient->respond(
-            [...$outputs, $writeTurn],
+            $writeInput,
             null,
             'request_2',
-            new OpenAiRequestTrace(
-                briefId: $briefId,
-                injuryId: $trace->injuryId,
-                patientId: $trace->patientId,
-                therapistId: $actingTherapistId,
-                label: 'request_2',
-            ),
-            $previousResponseId,
-            $this->promptReader->secondRequestPrompt(),
+            $writeTrace,
+            null,
+            $instructions,
         );
 
         $advance(4);
 
-        $markdown = $this->briefParser->markdownFromResponse($requestTwo);
-        $sections = $this->briefParser->localizedSections($markdown);
+        [$markdown, $sections] = $this->parseClinicCard(
+            $this->briefParser->markdownFromResponse($requestTwo),
+        );
+        $accepted = $this->qualityGate->passes($markdown, $sections);
 
-        if ($markdown === '' || ($sections['en'] === [] && $sections['ar'] === [])) {
-            $retryId = trim((string) ($requestTwo['id'] ?? ''));
-
-            if ($retryId !== '') {
-                $retry = $this->openAiResponsesClient->respond(
-                    [$writeTurn],
-                    null,
-                    'request_2',
-                    new OpenAiRequestTrace(
-                        briefId: $briefId,
-                        injuryId: $trace->injuryId,
-                        patientId: $trace->patientId,
-                        therapistId: $actingTherapistId,
-                        label: 'request_2',
-                    ),
-                    $retryId,
-                    $this->promptReader->secondRequestPrompt(),
-                );
-                $markdown = $this->briefParser->markdownFromResponse($retry);
-                $sections = $this->briefParser->localizedSections($markdown);
-            }
+        if (! $accepted) {
+            $retry = $this->openAiResponsesClient->respond(
+                $writeInput,
+                null,
+                'request_2',
+                new CaseAgentBriefRequestTrace(
+                    briefId: $briefId,
+                    injuryId: $writeTrace->injuryId,
+                    patientId: $writeTrace->patientId,
+                    therapistId: $actingTherapistId,
+                    label: 'request_2',
+                ),
+                null,
+                $instructions,
+            );
+            [$markdown, $sections] = $this->parseClinicCard(
+                $this->briefParser->markdownFromResponse($retry),
+            );
+            $accepted = $this->qualityGate->passes($markdown, $sections);
         }
 
-        if ($markdown === '' || ($sections['en'] === [] && $sections['ar'] === [])) {
+        if ($markdown === '' || ($sections['en'] === [] && $sections['ar'] === []) || ! $accepted) {
             throw new CaseAgentBriefCannotGenerateException('The model returned an empty brief. Try again.');
         }
 
@@ -139,11 +128,7 @@ final class CaseAgentBriefGenerator
         ]);
 
         return new CaseAgentBriefResult(
-            toolCalls: $toolCalls,
-            attachedDocumentNames: array_values(array_map(
-                static fn (array $document): string => $document['name'],
-                $documents,
-            )),
+            selectedDocumentNames: $selectedNames,
             markdown: $markdown,
             sections: $sections,
             context: $context,
@@ -151,50 +136,53 @@ final class CaseAgentBriefGenerator
     }
 
     /**
-     * @param  list<array{call_id?: string, name?: string, arguments?: array<string, mixed>}>  $toolCalls
-     * @param  list<array{name: string, path: string, content: string}>  $documents
-     * @return list<array{type: string, call_id: string, output: string}>
+     * @return array{0: string, 1: array{en: list<array{heading: string, body: string}>, ar: list<array{heading: string, body: string}>}}
      */
-    private function functionOutputs(array $toolCalls, array $documents): array
+    private function parseClinicCard(string $markdown): array
     {
-        $byName = [];
+        $sections = $this->briefParser->localizedSections($markdown);
+
+        if ($this->sectionRecovery->needsRecovery($sections, $markdown)) {
+            $sections = $this->sectionRecovery->recover($markdown);
+        }
+
+        return [$markdown, $sections];
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @param  list<array{name: string, path: string, content: string}>  $documents
+     * @return list<array{role: string, content: string}>
+     */
+    private function writeInput(array $context, array $documents): array
+    {
+        $docParts = [];
 
         foreach ($documents as $document) {
-            $byName[$document['name']] = $document['content'];
+            $docParts[] = '### '.$document['name']."\n".$document['content'];
         }
 
-        $outputs = [];
+        $user = implode("\n\n", [
+            'CASE PAYLOAD (TOON):',
+            $this->toonEncoder->encode($this->writePayload($context)),
+            'ATTACHED KNOWLEDGE DOCUMENTS:',
+            implode("\n\n", $docParts),
+            'Write the clinic card now. Use only the documents that were returned. Skip any that were not available.',
+        ]);
 
-        foreach ($toolCalls as $call) {
-            if (! is_array($call)) {
-                continue;
-            }
-
-            $callId = trim((string) ($call['call_id'] ?? ''));
-            $name = trim((string) ($call['name'] ?? ''));
-
-            if ($callId === '') {
-                continue;
-            }
-
-            $outputs[] = [
-                'type' => 'function_call_output',
-                'call_id' => $callId,
-                'output' => $byName[$name] ?? 'Skipped. Use the documents that were returned.',
-            ];
-        }
-
-        return $outputs;
+        return [
+            ['role' => 'user', 'content' => $user],
+        ];
     }
 
     /**
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */
-    private function requestOnePayload(array $context): array
+    private function writePayload(array $context): array
     {
         return [
-            'task' => 'prepare_document_tools',
+            'task' => 'write_clinic_card',
             'locale' => 'en',
             ...$context,
         ];

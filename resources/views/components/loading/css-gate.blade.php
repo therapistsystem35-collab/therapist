@@ -1,9 +1,12 @@
 <div
     id="tl-css-gate"
-    aria-busy="true"
+    class="tl-page-loader"
+    aria-busy="false"
     aria-live="polite"
     role="status"
 >
-    <span class="tl-css-gate__spinner" aria-hidden="true"></span>
-    <span class="tl-css-gate__label">Loading styles…</span>
+    <div class="tl-page-loader__inner">
+        <x-loading.brand-mark size="lg" />
+        <span class="tl-page-loader__label">Loading…</span>
+    </div>
 </div>

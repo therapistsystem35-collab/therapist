@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Services;
 
+use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
@@ -33,7 +34,10 @@ class SessionService
 
     public function findById(int $id): ?WorkoutSession
     {
-        return $this->sessionRepository->findById($id);
+        return RequestMemo::remember(
+            "session.findById.{$id}",
+            fn (): ?WorkoutSession => $this->sessionRepository->findById($id),
+        );
     }
 
     public function findDaySessionsForPatient(

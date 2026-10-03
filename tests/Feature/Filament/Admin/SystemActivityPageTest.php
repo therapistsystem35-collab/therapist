@@ -84,46 +84,102 @@ it('renders system activity and filters by panel category, action, actor, and en
 
     Livewire::test(SystemActivity::class)
         ->assertSuccessful()
-        ->assertSee('#1')
-        ->assertSee('#2')
+        ->assertSee('<th scope="col">No.</th>', false)
         ->assertSee('Analytics Exported (1)')
         ->assertSee('Case Report Viewed (1)')
         ->assertSee('Password Recovery Code Sent (1)')
         ->assertSee('Patient (1)')
         ->assertSee('Therapist Profile (1)')
-        ->assertSee('Maya Admin (Admin) exported admin analytics as csv.')
-        ->assertSee('Omar Patient (Patient) viewed a case report for Patient #'.$patientRecord->id.'.')
-        ->assertSee('A password recovery code was sent by email for User #10.')
-        ->assertSee('Maya Admin (Admin)')
-        ->assertSee('Patient #'.$patientRecord->id)
-        ->assertSee('Therapist Profile #'.$therapistProfile->id)
+        ->assertSee('Maya Admin exported admin analytics as csv.')
+        ->assertSee('Maya Admin')
+        ->assertSee('Omar Patient')
+        ->assertDontSee('Patient #'.$patientRecord->id)
+        ->assertDontSee('Therapist Profile #'.$therapistProfile->id)
         ->assertSee('View details')
         ->assertSee('openDetailsById('.$analyticsLog->id.')', false)
         ->assertSee('openDetailsById('.$patientLog->id.')', false)
         ->assertSee('system-activity-rows-payload', false)
+        ->assertSee('x-trap.noscroll="detailsModalOpen"', false)
+        ->assertDontSee('x-trap.inert.noscroll="detailsModalOpen"', false)
+        ->assertDontSee('document.body.style.overflow = detailsModalOpen', false)
         ->assertSee('admin.analytics_exported', false)
-        ->assertSee('"row_number":1', false)
-        ->assertSee('"row_number":2', false)
+        ->assertDontSee('"row_number":', false)
         ->assertSee($patientUrlPrefix, false)
         ->assertSee($therapistUrlPrefix, false)
         ->assertDontSee('wire:click="viewDetails', false)
         ->assertDontSee('Delete')
         ->assertDontSee('Create')
         ->assertDontSee('Edit')
-        ->assertSee('System')
+        ->assertSee('TheraLink (automatic)')
         ->call('selectPanelCategory', 'auth')
         ->assertSee('Password Recovery Code Sent (1)')
-        ->assertDontSee('Patient #'.$patientRecord->id)
+        ->assertDontSee('viewed a case report for Omar Patient')
         ->call('selectPanelCategory', 'all')
         ->call('selectAction', 'patient.case_report_viewed')
         ->assertSee('Case Report Viewed (1)')
-        ->assertDontSee('Admin Analytics #42')
+        ->assertDontSee('Maya Admin exported admin analytics')
         ->call('selectAction', 'all')
         ->call('selectActorId', (string) $admin->id)
         ->assertSee('Analytics Exported (1)')
-        ->assertDontSee('Patient #'.$patientRecord->id)
+        ->assertDontSee('viewed a case report for Omar Patient')
         ->call('selectActorId', 'all')
         ->call('selectEntityType', 'patient')
         ->assertSee('Case Report Viewed (1)')
-        ->assertDontSee('Admin Analytics #42');
+        ->assertDontSee('Maya Admin exported admin analytics');
+
+    expect(substr_count(Livewire::test(SystemActivity::class)->html(), 'x-trap.noscroll="detailsModalOpen"'))
+        ->toBe(1);
+});
+
+it('normalizes and persists only supported per-page query values and resets the page when changed', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['perPage' => '200'])
+        ->test(SystemActivity::class)
+        ->assertSet('perPage', 200)
+        ->call('goToActivityPage', 2)
+        ->set('perPage', 500)
+        ->assertSet('perPage', 500)
+        ->assertSet('paginators.systemActivityPage', 1)
+        ->assertDispatched('system-activity-scroll-top');
+
+    Livewire::test(SystemActivity::class)
+        ->set('perPage', 999)
+        ->assertSet('perPage', 100);
+
+    foreach (['99', '201', 'all', '', '-1'] as $invalid) {
+        Livewire::withQueryParams(['perPage' => $invalid])
+            ->test(SystemActivity::class)
+            ->assertSet('perPage', 100);
+    }
+});
+
+it('numbers rows across pages at every supported page size and renders one custom paginator', function (): void {
+    $admin = User::factory()->admin()->create();
+    $now = now();
+    AuditLog::query()->insert(array_map(static fn (int $index): array => [
+        'user_id' => null,
+        'action' => 'settings.updated',
+        'entity_type' => 'settings',
+        'entity_id' => $index,
+        'old_values' => null,
+        'new_values' => null,
+        'ip_address' => null,
+        'user_agent' => null,
+        'created_at' => $now->copy()->subSeconds($index),
+        'updated_at' => $now->copy()->subSeconds($index),
+    ], range(1, 501)));
+    $this->actingAs($admin);
+
+    foreach (SystemActivity::PER_PAGE_OPTIONS as $perPage) {
+        $component = Livewire::withQueryParams(['perPage' => (string) $perPage])->test(SystemActivity::class);
+        $component->assertSee('data-row-number="1"', false)
+            ->call('goToActivityPage', 2)
+            ->assertSee('data-row-number="'.($perPage + 1).'"', false)
+            ->assertDispatched('system-activity-scroll-top');
+
+        expect(substr_count($component->html(), 'aria-label="Activity pagination"'))->toBe(1)
+            ->and(substr_count($component->html(), 'Showing '))->toBe(1);
+    }
 });

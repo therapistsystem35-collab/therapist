@@ -1,18 +1,33 @@
 @php
-    $spinnerColor = $spinnerColor ?? '#3E6AB3';
-    $spinnerTrackColor = $spinnerTrackColor ?? '#eaf0f8';
+    $iconPath = public_path('Images/icon.svg');
+    $iconUrl = asset('Images/icon.svg').(is_file($iconPath) ? '?v='.filemtime($iconPath) : '');
+    $pageLoaderCssPath = public_path('css/filament/page-loader.css');
+    $pageLoaderCss = is_file($pageLoaderCssPath) ? (string) file_get_contents($pageLoaderCssPath) : '';
 @endphp
-{{-- Inline critical CSS for FOUC gate — keeps unstyled main content hidden without a full-screen white curtain. --}}
+{{-- FOUC gate: hide unstyled main; inline page-loader.css so the brand mark paints before sheets load. --}}
+<link rel="preload" as="image" href="{{ $iconUrl }}" type="image/svg+xml">
 <style>
     html.tl-css-pending .fi-main,
     html.tl-css-pending .fi-main-ctn {
         visibility: hidden !important;
     }
 
-    #tl-css-gate {
-        display: none !important;
-    }
+{!! $pageLoaderCss !!}
 </style>
+{{-- Safety net below: if loading-actions.js never boots, drop the FOUC curtain. --}}
 <script nonce="{{ $cspNonce ?? '' }}" data-navigate-once>
     document.documentElement.classList.add('tl-css-pending');
+    window.setTimeout(function () {
+        if (! document.documentElement.classList.contains('tl-css-pending')) {
+            return;
+        }
+
+        document.documentElement.classList.remove('tl-css-pending');
+
+        var gate = document.getElementById('tl-css-gate');
+        if (gate) {
+            gate.classList.remove('is-active', 'is-leaving');
+            gate.setAttribute('aria-busy', 'false');
+        }
+    }, 4000);
 </script>

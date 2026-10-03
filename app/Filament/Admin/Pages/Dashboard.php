@@ -10,6 +10,7 @@ use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Services\AdminBillingService;
 use App\Domains\Subscriptions\Support\AdminDashboardMetricFormatter;
 use App\Domains\Therapists\Services\TherapistService;
+use App\Domains\Users\Repositories\AdminUserRepository;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -58,6 +59,20 @@ class Dashboard extends Page
     }
 
     /**
+     * @param  list<int|string>  $ids
+     * @return list<array{id: int, name: string, role: string, is_you: bool}>
+     */
+    public function resolveOnlineAccounts(array $ids = []): array
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        return app(AdminUserRepository::class)->listOnlineAccountsByIds(
+            $ids,
+            (int) auth()->id(),
+        );
+    }
+
+    /**
      * @return array{
      *     therapistStats: array{total: int, active: int, expiring_soon: int},
      *     patientStats: array{total: int, active: int, disabled: int},
@@ -78,8 +93,6 @@ class Dashboard extends Page
      *         high_storage_users: int,
      *         pending_activations: int,
      *     },
-     *     onlineStats: array{total: int, therapists: int, patients: int, admins: int},
-     *     onlineTherapistNames: list<string>,
      *     whatsappStats: array{activation: int, reminders: int, total: int},
      *     recentActivity: list<array{
      *         text: string,
@@ -107,8 +120,6 @@ class Dashboard extends Page
             'subscriptionStats' => app(TherapistService::class)->subscriptionDashboardStats(),
             'monthlyRevenue' => app(AdminBillingService::class)->monthlyRevenueDashboardStats(),
             'attentionStats' => app(AdminDashboardService::class)->attentionStats(),
-            'onlineStats' => app(AdminDashboardService::class)->onlineStats(),
-            'onlineTherapistNames' => app(AdminDashboardService::class)->onlineTherapistNames(),
             'whatsappStats' => app(AdminDashboardService::class)->whatsappMessagesLast24h(),
             'recentActivity' => app(AdminDashboardService::class)->recentActivity(),
             'storageLabels' => [

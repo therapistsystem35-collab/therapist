@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\Services;
 
-use App\Core\AgenticAi\DTO\OpenAiRequestTrace;
+use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
@@ -30,7 +30,7 @@ final class OpenAiResponsesClient
         array $input,
         ?array $tools = null,
         string $label = 'respond',
-        ?OpenAiRequestTrace $trace = null,
+        ?CaseAgentBriefRequestTrace $trace = null,
         ?string $previousResponseId = null,
         ?string $instructions = null,
     ): array {
@@ -143,7 +143,7 @@ final class OpenAiResponsesClient
      * @param  array<string, mixed>|null  $response
      */
     private function persistTrace(
-        ?OpenAiRequestTrace $trace,
+        ?CaseAgentBriefRequestTrace $trace,
         string $model,
         int $durationMs,
         array $input,

@@ -23,31 +23,17 @@
         $category === 'update' => 'heroicon-o-pencil-square',
         default => 'heroicon-o-clipboard-document-list',
     };
-    $snapshot = json_decode($row['new_values'], true);
-    $snapshot = is_array($snapshot) ? $snapshot : [];
-    $name = null;
-    $description = $row['description'];
-    if ($action === 'patient.document_uploaded' && is_string($snapshot['file_name'] ?? null) && trim($snapshot['file_name']) !== '') {
-        $name = trim($snapshot['file_name']);
-        $description = $row['actor'].' uploaded a patient document: '.$name.'.';
-    } elseif ($action === 'appointment.patient.changed' && is_string($snapshot['guest_patient_name'] ?? null) && trim($snapshot['guest_patient_name']) !== '') {
-        $name = trim($snapshot['guest_patient_name']);
-        $description = $row['actor'].' changed the appointment patient to '.$name.'.';
-    }
 @endphp
 
 @if ($mode === 'entity')
     <div class="system-activity-page__entity">
         @if ($row['entity_url'] !== null)
             <a class="system-activity-page__entity-link" href="{{ $row['entity_url'] }}">
-                {{ $name ?? $row['entity_type_label'] }}
+                {{ $row['about'] }}
                 <x-filament::icon icon="heroicon-o-arrow-up-right" aria-hidden="true" />
             </a>
         @else
-            <span class="system-activity-page__entity-type">{{ $name ?? $row['entity_type_label'] }}</span>
-        @endif
-        @if ($row['entity_id'] !== '-')
-            <span class="system-activity-page__metadata">{{ $row['entity_label'] }}</span>
+            <span class="system-activity-page__entity-type">{{ $row['about'] }}</span>
         @endif
     </div>
 @elseif ($mode === 'badge')
@@ -61,7 +47,7 @@
             <x-filament::icon :icon="$icon" />
         </span>
         <div class="system-activity-page__event-content">
-            <span class="system-activity-page__activity">{{ $description }}</span>
+            <span class="system-activity-page__activity">{{ $row['description'] }}</span>
             <span class="system-activity-page__badge system-activity-page__badge--{{ $category }}">{{ $row['action_label'] }}</span>
         </div>
     </div>

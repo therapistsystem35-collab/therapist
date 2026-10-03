@@ -1,3 +1,7 @@
+@php
+    $logoPath = public_path('Images/Logo-dashboards.webp');
+    $logoUrl = asset('Images/Logo-dashboards.webp').(is_file($logoPath) ? '?v='.filemtime($logoPath) : '');
+@endphp
 <div
     class="admin-sidebar-brand"
     x-show="$store.sidebar.isOpen"
@@ -5,10 +9,14 @@
 >
     <div class="admin-sidebar-brand-inner">
         <img
-            src="{{ asset('Images/Logo-dashboards.png') }}?v={{ filemtime(public_path('Images/Logo-dashboards.png')) }}"
+            src="{{ $logoUrl }}"
             alt="TheraLink"
             class="admin-sidebar-brand-logo"
-            loading="lazy"
+            width="703"
+            height="497"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
         >
         <p class="admin-sidebar-brand-kicker">Console</p>
         <p class="admin-sidebar-brand-title">System administration</p>

@@ -13,5 +13,5 @@
 <link rel="stylesheet" href="{{ asset('css/filament/Patient/laralcn-sidebar.css') }}?v={{ file_exists(public_path('css/filament/Patient/laralcn-sidebar.css')) ? filemtime(public_path('css/filament/Patient/laralcn-sidebar.css')) : 1 }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Patient/treatment-experience.css') }}?v={{ filemtime(public_path('css/filament/Patient/treatment-experience.css')) }}">
 @include('filament.shared.scrollbar-styles')
-@include('filament.shared.loading-styles')
+@include('filament.shared.loading-styles', ['includePageLoaderCss' => false])
 <link rel="stylesheet" href="{{ asset('css/filament/shared/filament-toast.css') }}?v={{ filemtime(public_path('css/filament/shared/filament-toast.css')) }}">

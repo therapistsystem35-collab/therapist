@@ -43,11 +43,9 @@ test('physio opens case documents page and upload panel then cancels', function 
         ->assertSee('Upload doc');
 
     DomClick::text($page, 'Upload doc');
-    $page->wait(0.5);
     $page->assertSee('PDF, JPG, PNG');
 
     DomClick::text($page, 'Cancel');
-    $page->wait(0.5);
     $page->assertSee('Upload doc');
 })->group('e2e', 'e2e-phase-4');
 
@@ -75,7 +73,6 @@ test('physio case detail opens upload doc modal chrome', function (): void {
         ->assertSee('Upload doc');
 
     DomClick::text($page, 'Upload doc');
-    $page->wait(0.5);
     $page->assertSee('PDF, JPG, PNG, WebP — max 20MB');
 
     DomClick::text($page, 'Cancel', '.tm-overlay.is-open');

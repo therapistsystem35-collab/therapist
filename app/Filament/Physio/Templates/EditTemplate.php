@@ -12,7 +12,7 @@ use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
-use App\Domains\Templates\Support\SurveyJsTemplateMapper;
+use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Pages\TemplatesList;
@@ -119,100 +119,163 @@ class EditTemplate extends Page
     }
 
     /**
+     * Single seed object for the Alpine template builder.
+     *
      * @return array<string, mixed>
      */
-    public function designerSurveySchema(): array
+    public function builderAlpineConfig(): array
     {
-        return (new SurveyJsTemplateMapper)->forDesigner($this->newTemplate_fields);
+        $fields = $this->newTemplate_fields;
+
+        return [
+            'patientView' => $this->questionsReadOnly,
+            'questionsReadOnly' => $this->questionsReadOnly,
+            'activeIndex' => count($fields) > 0 ? 0 : null,
+            'fields' => $fields,
+            'lockedFieldIds' => $this->lockedFieldIds(),
+            'emptyFieldRow' => $this->templateService->emptyBuilderFieldRow(),
+            'creatableTypeOptions' => collect(TemplateFieldType::creatable())
+                ->reject(static fn (TemplateFieldType $type): bool => $type === TemplateFieldType::Section)
+                ->map(static fn (TemplateFieldType $type): array => [
+                    'value' => $type->value,
+                    'label' => $type->builderMenuLabel(),
+                ])
+                ->values()
+                ->all(),
+            'typeChipOptions' => collect(TemplateFieldType::creatable())
+                ->map(static fn (TemplateFieldType $type): array => [
+                    'value' => $type->value,
+                    'label' => $type->builderMenuLabel(),
+                ])
+                ->values()
+                ->all(),
+            'optionBearingTypes' => TemplateFieldType::optionBearingValues(),
+            'scaleType' => TemplateFieldType::Scale->value,
+            'sectionType' => TemplateFieldType::Section->value,
+            'gridType' => TemplateFieldType::Grid->value,
+            'booleanType' => TemplateFieldType::Boolean->value,
+            'textareaType' => TemplateFieldType::Textarea->value,
+            'dateType' => TemplateFieldType::Date->value,
+            'numberType' => TemplateFieldType::Number->value,
+            'multiselectType' => TemplateFieldType::Multiselect->value,
+            'scaleValueMin' => TemplateAnswerValidator::SCALE_VALUE_MIN,
+            'scaleValueMax' => TemplateAnswerValidator::SCALE_VALUE_MAX,
+            'scaleStepMin' => TemplateAnswerValidator::SCALE_STEP_MIN,
+            'scaleStepMax' => TemplateAnswerValidator::SCALE_STEP_MAX,
+        ];
     }
 
     /**
-     * @return list<int>
+     * Persist the template. Pass $fields from the Alpine draft; omit when
+     * Livewire already holds the field state (feature tests).
+     *
+     * UI feedback is the Alpine save-status badge (no Filament toast).
+     *
+     * @param  list<array<string, mixed>>|null  $fields
+     * @return array{ok: bool, fields?: list<array<string, mixed>>, lockedFieldIds?: list<int>, errors?: array<string, list<string>>}
      */
-    public function designerLockedFieldIds(): array
+    public function saveTemplate(?array $fields = null): array
     {
-        return $this->lockedFieldIds();
-    }
+        $fromClient = $fields !== null;
 
-    /**
-     * @param  array<string, mixed>  $surveyJson
-     */
-    public function saveFromSurvey(array $surveyJson)
-    {
         if ($this->questionsReadOnly) {
-            $this->notifyError('This template cannot be edited.');
+            if (! $fromClient) {
+                $this->notifyError('This template cannot be edited.');
+            }
 
-            return;
+            return [
+                'ok' => false,
+                'errors' => [],
+            ];
         }
 
-        $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
-
-        return $this->saveTemplate();
-    }
-
-    public function saveTemplate(): void
-    {
-        if ($this->questionsReadOnly) {
-            $this->notifyError('This template cannot be edited.');
-
-            return;
+        if ($fromClient) {
+            $this->applyClientFields($fields);
         }
 
         try {
-            $this->validate($this->rules(), $this->messages());
-            $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
-
-            $wasCreate = $this->templateId === null;
-
-            if ($wasCreate) {
-                $this->authorize('create', Template::class);
-
-                $template = $this->templateService->createCustomTemplate(new CreateCustomTemplateData(
-                    therapistId: (int) auth()->id(),
-                    name: trim($this->newTemplate_name),
-                    description: $this->normalizedDescription(),
-                    appliesToCase: $this->newTemplate_appliesToCase,
-                    appliesToSession: $this->newTemplate_appliesToSession,
-                    fields: $fields,
-                ));
-
-                $message = 'Template created.';
-            } else {
-                $existingTemplate = $this->templateService->findVisibleToTherapist(
-                    (int) $this->templateId,
-                    (int) auth()->id(),
-                );
-
-                abort_unless($existingTemplate !== null, 404);
-                $this->authorize('update', $existingTemplate);
-
-                $template = $this->templateService->updateCustomTemplate(new UpdateCustomTemplateData(
-                    templateId: $this->templateId,
-                    therapistId: (int) auth()->id(),
-                    name: trim($this->newTemplate_name),
-                    description: $this->normalizedDescription(),
-                    appliesToCase: $this->newTemplate_appliesToCase,
-                    appliesToSession: $this->newTemplate_appliesToSession,
-                    fields: $fields,
-                ));
-
-                $message = 'Template updated.';
-            }
+            $this->persistTemplate();
         } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
+            if ($fromClient) {
+                return [
+                    'ok' => false,
+                    'errors' => $exception->errors(),
+                ];
+            }
 
             throw $exception;
         } catch (Throwable $throwable) {
             report($throwable);
-            $message = trim($throwable->getMessage());
-            $this->notifyError($message !== '' ? $message : 'Template could not be saved.');
 
-            return;
+            if (! $fromClient) {
+                $message = trim($throwable->getMessage());
+                $this->notifyError($message !== '' ? $message : 'Template could not be saved.');
+            }
+
+            return [
+                'ok' => false,
+                'errors' => [],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            ...$this->builderFieldsSnapshot(),
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $fields
+     */
+    public function previewTemplateFromClient(array $fields): void
+    {
+        $this->applyClientFields($fields);
+        $this->previewTemplate();
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function persistTemplate(): void
+    {
+        $this->validate($this->rules(), $this->messages());
+        $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
+
+        $wasCreate = $this->templateId === null;
+
+        if ($wasCreate) {
+            $this->authorize('create', Template::class);
+
+            $template = $this->templateService->createCustomTemplate(new CreateCustomTemplateData(
+                therapistId: (int) auth()->id(),
+                name: trim($this->newTemplate_name),
+                description: $this->normalizedDescription(),
+                appliesToCase: $this->newTemplate_appliesToCase,
+                appliesToSession: $this->newTemplate_appliesToSession,
+                fields: $fields,
+            ));
+        } else {
+            $existingTemplate = $this->templateService->findVisibleToTherapist(
+                (int) $this->templateId,
+                (int) auth()->id(),
+            );
+
+            abort_unless($existingTemplate !== null, 404);
+            $this->authorize('update', $existingTemplate);
+
+            $template = $this->templateService->updateCustomTemplate(new UpdateCustomTemplateData(
+                templateId: $this->templateId,
+                therapistId: (int) auth()->id(),
+                name: trim($this->newTemplate_name),
+                description: $this->normalizedDescription(),
+                appliesToCase: $this->newTemplate_appliesToCase,
+                appliesToSession: $this->newTemplate_appliesToSession,
+                fields: $fields,
+            ));
         }
 
         $this->lockedFieldIdsCache = null;
         $this->fillFromTemplate($template);
-        $this->notifySuccess($message);
 
         if ($wasCreate) {
             $editUrl = static::getUrl([
@@ -264,10 +327,16 @@ class EditTemplate extends Page
         ];
     }
 
-    public function discardUnsavedChanges(): void
+    /**
+     * @return array{ok: bool, fields: list<array<string, mixed>>, lockedFieldIds: list<int>}
+     */
+    public function discardUnsavedChanges(): array
     {
         if ($this->questionsReadOnly) {
-            return;
+            return [
+                'ok' => false,
+                ...$this->builderFieldsSnapshot(),
+            ];
         }
 
         $this->resetErrorBag();
@@ -277,9 +346,10 @@ class EditTemplate extends Page
             $template = $this->currentTemplate();
 
             if ($template === null) {
-                $this->notifyError('Template could not be reloaded.');
-
-                return;
+                return [
+                    'ok' => false,
+                    ...$this->builderFieldsSnapshot(),
+                ];
             }
 
             $template->load([
@@ -294,7 +364,10 @@ class EditTemplate extends Page
             $this->newTemplate_fields = [];
         }
 
-        $this->notifySuccess('Unsaved changes discarded.');
+        return [
+            'ok' => true,
+            ...$this->builderFieldsSnapshot(),
+        ];
     }
 
     public function cancelUrl(): string

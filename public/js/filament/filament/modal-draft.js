@@ -361,6 +361,31 @@
     };
 
     /**
+     * Read a JSON selector→property map from a form data attribute, then sync.
+     *
+     * @param {object} wire Livewire component proxy
+     * @param {HTMLFormElement|null|undefined} formEl
+     * @param {string} [attrName='data-wire-sync-map']
+     */
+    window.theralinkSyncMappedFormToWire = (wire, formEl, attrName = 'data-wire-sync-map') => {
+        if (wire == null || formEl == null) {
+            return;
+        }
+
+        const raw = formEl.getAttribute(attrName);
+
+        if (!raw) {
+            return;
+        }
+
+        try {
+            window.theralinkSyncFormFieldsToWire(wire, formEl, JSON.parse(raw));
+        } catch (error) {
+            // Invalid map — leave Livewire state unchanged.
+        }
+    };
+
+    /**
      * Push Livewire values into a wire:ignore form after openEdit / openSlideover.
      *
      * @param {object} wire Livewire component proxy

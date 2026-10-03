@@ -17,8 +17,9 @@ describe('admin patients list filter search — rate limiting', function (): voi
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
         $component = Livewire::test(Patients::class);
+        $maxAttempts = AdminPatientSearchRateLimiter::maxAttempts();
 
-        for ($i = 0; $i < AdminPatientSearchRateLimiter::MAX_ATTEMPTS; $i++) {
+        for ($i = 0; $i < $maxAttempts; $i++) {
             $component
                 ->set('draftSearch', "FilterTerm{$i}")
                 ->call('applyFilters')
@@ -44,8 +45,9 @@ describe('admin patients list filter search — rate limiting', function (): voi
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
         $component = Livewire::test(Patients::class);
+        $underLimit = max(1, AdminPatientSearchRateLimiter::maxAttempts() - 1);
 
-        foreach (range(1, 5) as $i) {
+        foreach (range(1, min(5, $underLimit)) as $i) {
             $component
                 ->set('draftSearch', "NormalUsage{$i}")
                 ->call('applyFilters')
@@ -63,8 +65,9 @@ describe('admin add patient modal search — rate limiting', function (): void {
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
         $component = Livewire::test(AdminPatientModal::class)->call('resetAddModal');
+        $maxAttempts = AdminPatientSearchRateLimiter::maxAttempts();
 
-        for ($i = 0; $i < AdminPatientSearchRateLimiter::MAX_ATTEMPTS; $i++) {
+        for ($i = 0; $i < $maxAttempts; $i++) {
             $component
                 ->set('addForm_firstName', 'Rate')
                 ->set('addForm_lastName', "Limit{$i}")
@@ -93,8 +96,9 @@ describe('admin add patient modal search — rate limiting', function (): void {
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
         $component = Livewire::test(AdminPatientModal::class)->call('resetAddModal');
+        $underLimit = max(1, AdminPatientSearchRateLimiter::maxAttempts() - 1);
 
-        foreach (range(1, 5) as $i) {
+        foreach (range(1, min(5, $underLimit)) as $i) {
             $component
                 ->set('addForm_firstName', 'Normal')
                 ->set('addForm_lastName', "Search{$i}")
@@ -112,8 +116,11 @@ describe('admin add patient modal search — rate limiting', function (): void {
         AdminPatientSearchRateLimiter::clear((int) $admin->id);
 
         $list = Livewire::test(Patients::class);
+        $maxAttempts = AdminPatientSearchRateLimiter::maxAttempts();
+        $listHits = intdiv($maxAttempts, 2);
+        $modalHits = $maxAttempts - $listHits;
 
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < $listHits; $i++) {
             $list
                 ->set('draftSearch', "SharedList{$i}")
                 ->call('applyFilters')
@@ -122,7 +129,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
 
         $modal = Livewire::test(AdminPatientModal::class);
 
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < $modalHits; $i++) {
             $modal
                 ->call('resetAddModal')
                 ->set('addForm_firstName', 'Shared')

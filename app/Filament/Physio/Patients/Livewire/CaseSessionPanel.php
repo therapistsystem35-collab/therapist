@@ -19,6 +19,7 @@ use App\Domains\Sessions\Services\SessionService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesSessionPanelExercises;
+use App\Filament\Physio\Patients\Concerns\MountsAuthorizedSessionContext;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,6 +30,7 @@ class CaseSessionPanel extends Component
     use AuthorizesPhysioPatientAccess;
     use GuardsClosedPhysioCase;
     use ManagesSessionPanelExercises;
+    use MountsAuthorizedSessionContext;
     use NotifiesWithFilament;
 
     public string $encryptedPatientId = '';
@@ -74,48 +76,32 @@ class CaseSessionPanel extends Component
 
     public string $deleteSessionConfirmText = '';
 
+    /** B1 — exercise-log / payment modals mount on first open. */
+    public bool $sessionExerciseLogModalMounted = false;
+
+    public bool $sessionPaymentModalMounted = false;
+
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = app(PatientService::class)
-            ->findForTherapist($patientId, $this->therapistUserId());
-
-        if (! $patient) {
-            abort(404);
-        }
-
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
-
-        $case = app(InjuryService::class)
-            ->findForPatient($caseId, $patient->user_id);
-
-        if (! $case) {
-            abort(404);
-        }
-
-        $this->authorizeSessionBelongsToCase($sessionId, $caseId);
-
-        $session = app(SessionService::class)
-            ->findById($sessionId);
-
-        if (! $session || $session->injury_id !== $case->id) {
-            abort(404);
-        }
-
-        $this->patientId = (int) $patient->id;
-        $this->caseId = (int) $case->id;
-        $this->sessionId = (int) $session->id;
+        $resolved = $this->mountAuthorizedSessionContext($patientId, $caseId, $sessionId);
 
         $this->encryptedPatientId = EncryptedId::encode($this->patientId);
         $this->encryptedCaseId = EncryptedId::encode($this->caseId);
         $this->encryptedSessionId = EncryptedId::encode($this->sessionId);
 
-        $this->initSessionEditFields($session);
+        $this->initSessionEditFields($resolved->session);
 
         $this->dispatch('session-panel-mounted', sessionId: $this->sessionId);
+    }
+
+    public function ensureSessionExerciseLogModalMounted(): void
+    {
+        $this->sessionExerciseLogModalMounted = true;
+    }
+
+    public function ensureSessionPaymentModalMounted(): void
+    {
+        $this->sessionPaymentModalMounted = true;
     }
 
     /**

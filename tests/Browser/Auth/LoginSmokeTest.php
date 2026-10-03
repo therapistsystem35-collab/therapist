@@ -59,7 +59,6 @@ test('account activation page renders and activates account with password', func
         ->type('#password_confirmation', 'ValidSecretPass123!');
 
     DomClick::selector($page, 'button[type="submit"]');
-    $page->wait(2);
     $page->assertPathIs('/login')
         ->assertSee('Log in');
 
