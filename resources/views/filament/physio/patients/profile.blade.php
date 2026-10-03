@@ -400,6 +400,10 @@
                 ],
             ])
 
+            @if (config('booking.enabled'))
+                @livewire(\App\Filament\Physio\Livewire\PatientBookingStrikes::class, ['patientId' => (int) $patient->id], key('patient-booking-strikes-'.$patient->id))
+            @endif
+
             {{-- Cases --}}
             <div id="section-cases" class="pp-card pp-card--cases mb-4">
                 <div class="cl-card border-0 shadow-none p-0">

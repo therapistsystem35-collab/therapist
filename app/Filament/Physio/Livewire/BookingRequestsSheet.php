@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Livewire;
 
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\BlockPhoneAction;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
+use App\Domains\Booking\Actions\ResetStrikesAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
@@ -233,8 +235,78 @@ final class BookingRequestsSheet extends Component
         $this->refreshCalendar();
     }
 
+    // ─── No-shows and blocking (spec 14.4, 14.5) ─────────────────────────────
+
+    public ?int $blockId = null;
+
+    public string $blockNote = '';
+
+    public function resetStrikes(int $id): void
+    {
+        $request = $this->decidableRequest($id);
+
+        if ($request === null) {
+            return;
+        }
+
+        $removed = app(ResetStrikesAction::class)->execute((string) $request->phone_hash);
+
+        $removed > 0
+            ? $this->notifySuccess('No-shows reset. This number can book online again.')
+            : $this->notifyWarning('This number has no no-shows.');
+    }
+
+    public function startBlock(int $id): void
+    {
+        if ($this->decidableRequest($id) === null) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->blockId = $id;
+        $this->blockNote = '';
+    }
+
+    public function confirmBlock(): void
+    {
+        $request = $this->blockId !== null ? $this->decidableRequest($this->blockId) : null;
+
+        if ($request === null) {
+            $this->blockId = null;
+
+            return;
+        }
+
+        try {
+            app(BlockPhoneAction::class)->executeForHash((string) $request->phone_hash, $this->blockNote);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $key => $messages) {
+                $this->addError($key, (string) $messages[0]);
+            }
+
+            return;
+        }
+
+        $this->blockId = null;
+        $this->notifySuccess('Number blocked from online booking. Reject this request if you do not want it.');
+    }
+
+    private function decidableRequest(int $id): ?BookingRequest
+    {
+        $request = BookingRequest::query()->find($id);
+
+        if ($request === null || (int) $request->therapist_id !== (int) auth()->id()) {
+            return null;
+        }
+
+        Gate::authorize('decide', $request);
+
+        return $request;
+    }
+
     public function closeDialogs(): void
     {
+        $this->blockId = null;
         $this->rejectOpen = false;
         $this->rejectIds = [];
         $this->acceptId = null;

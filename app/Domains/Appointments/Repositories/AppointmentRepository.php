@@ -7,6 +7,7 @@ namespace App\Domains\Appointments\Repositories;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use Carbon\Carbon;
@@ -261,6 +262,9 @@ class AppointmentRepository
             ])->save();
 
             $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
+
+            $therapistId = (int) $appointment->therapist_id;
+            DB::afterCommit(fn () => AppointmentStatusChanged::dispatch($id, $therapistId, $from, $status));
         });
     }
 
