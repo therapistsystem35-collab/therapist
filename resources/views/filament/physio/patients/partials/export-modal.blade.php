@@ -47,7 +47,21 @@
             },
         }"
         x-on:reset-export-modal.window="resetScope()"
-        x-on:submit="exporting = true; setTimeout(() => $dispatch('close-export-modal'), 1200)"
+        x-on:submit.prevent="
+            if (exporting) return;
+            exporting = true;
+            const queue = window.__theralinkQueueExportForm;
+            if (typeof queue !== 'function') {
+                $el.submit();
+                return;
+            }
+            queue($el, {
+                title: 'Export PDF queued',
+                body: 'We\'ll add a Download notification to your bell menu when it\'s ready.',
+            })
+                .then(() => { $dispatch('close-export-modal'); })
+                .finally(() => { exporting = false; });
+        "
     >
         @csrf
         <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">

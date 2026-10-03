@@ -15,6 +15,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -28,7 +29,7 @@ final class PhysioExportController extends Controller
         private readonly RequestPhysioExportAction $requestExportAction,
     ) {}
 
-    public function analyticsPdf(Request $request): RedirectResponse
+    public function analyticsPdf(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizePhysioAnalytics();
 
@@ -38,7 +39,7 @@ final class PhysioExportController extends Controller
         );
     }
 
-    public function analyticsXlsx(Request $request): RedirectResponse
+    public function analyticsXlsx(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizePhysioAnalytics();
 
@@ -53,7 +54,7 @@ final class PhysioExportController extends Controller
      * panel's metric key as well as the exports flag — otherwise a plan with
      * exports but without the metric could download a list it cannot see.
      */
-    public function unbookedPatients(): RedirectResponse
+    public function unbookedPatients(): RedirectResponse|JsonResponse
     {
         $this->authorizePhysioAnalytics();
         $this->authorizeAnalyticsMetric(PhysioAnalyticsMetricGate::UNBOOKED_PATIENTS_LIST);
@@ -61,7 +62,7 @@ final class PhysioExportController extends Controller
         return $this->queueExport(PhysioExportType::UnbookedPatientsXlsx, []);
     }
 
-    public function patientRecord(Request $request): RedirectResponse
+    public function patientRecord(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizeTherapistProfile();
         $this->authorizeDocumentExports();
@@ -79,7 +80,7 @@ final class PhysioExportController extends Controller
         ]);
     }
 
-    public function caseReport(Request $request): RedirectResponse
+    public function caseReport(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizeTherapistProfile();
         $this->authorizeDocumentExports();
@@ -100,7 +101,7 @@ final class PhysioExportController extends Controller
         ]);
     }
 
-    public function incomeStatement(Request $request): RedirectResponse
+    public function incomeStatement(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizeTherapistProfile();
         $this->authorizeDocumentExports();
@@ -120,7 +121,7 @@ final class PhysioExportController extends Controller
         ]);
     }
 
-    public function appointmentsDay(Request $request): RedirectResponse
+    public function appointmentsDay(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizeTherapistProfile();
         $this->authorizeDocumentExports();
@@ -132,7 +133,7 @@ final class PhysioExportController extends Controller
         ]);
     }
 
-    public function appointmentsWeek(Request $request): RedirectResponse
+    public function appointmentsWeek(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizeTherapistProfile();
         $this->authorizeDocumentExports();
@@ -144,7 +145,7 @@ final class PhysioExportController extends Controller
         ]);
     }
 
-    public function appointmentsMonth(Request $request): RedirectResponse
+    public function appointmentsMonth(Request $request): RedirectResponse|JsonResponse
     {
         $this->authorizeTherapistProfile();
         $this->authorizeDocumentExports();
@@ -185,11 +186,12 @@ final class PhysioExportController extends Controller
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function queueExport(PhysioExportType $type, array $payload): RedirectResponse
+    private function queueExport(PhysioExportType $type, array $payload): RedirectResponse|JsonResponse
     {
         $this->authorize('create', PhysioExportRequest::class);
 
         $therapistId = (int) auth()->id();
+        $wantsJson = request()->expectsJson() || request()->wantsJson();
 
         try {
             $this->requestExportAction->execute(new RequestPhysioExportData(
@@ -199,15 +201,37 @@ final class PhysioExportController extends Controller
                 payload: $payload,
             ));
 
+            $title = $type->label().' queued';
+            $body = "We'll add a Download notification to your bell menu when it's ready.";
+
+            if ($wantsJson) {
+                return response()->json([
+                    'status' => 'queued',
+                    'title' => $title,
+                    'body' => $body,
+                ]);
+            }
+
             Notification::make()
-                ->title($type->label().' queued')
-                ->body("We'll add a Download notification to your bell menu when it's ready.")
+                ->title($title)
+                ->body($body)
                 ->info()
                 ->send();
         } catch (PhysioExportAlreadyInProgressException $exception) {
+            $title = 'Export already in progress';
+            $body = $exception->getMessage();
+
+            if ($wantsJson) {
+                return response()->json([
+                    'status' => 'already_in_progress',
+                    'title' => $title,
+                    'body' => $body,
+                ]);
+            }
+
             Notification::make()
-                ->title('Export already in progress')
-                ->body($exception->getMessage())
+                ->title($title)
+                ->body($body)
                 ->warning()
                 ->send();
         }

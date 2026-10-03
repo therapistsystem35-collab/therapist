@@ -70,9 +70,18 @@
             },
         }"
         x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
+        {{-- Fallback if Vite asset is stale; realtime JS also listens and dedupes. --}}
         x-on:download-notification-export.window="
             if ($event.detail?.url) {
-                window.open($event.detail.url, '_blank', 'noopener');
+                if (typeof window.__theralinkOpenExportUrl === 'function') {
+                    window.__theralinkOpenExportUrl($event.detail.url);
+                } else {
+                    const frame = document.createElement('iframe');
+                    frame.src = $event.detail.url;
+                    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;';
+                    document.body.appendChild(frame);
+                    setTimeout(() => frame.remove(), 60000);
+                }
             }
         "
         @if ($isAdminPanel)

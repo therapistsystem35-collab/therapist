@@ -17,6 +17,8 @@
     let lastToastKey = '';
     let lastToastAt = 0;
     let inboxChannelName = '';
+    /** @type {Set<number>} */
+    const autoDownloadedExportIds = new Set();
 
     function normalizeInbox(raw) {
         let payload = raw;
@@ -72,8 +74,14 @@
         return toastHost;
     }
 
-    function showClientToast(title, body) {
-        const key = String(title) + '|' + String(body || '');
+    /**
+     * @param {string} title
+     * @param {string|null|undefined} body
+     * @param {'success'|'pending'} [variant='success']
+     */
+    function showClientToast(title, body, variant = 'success') {
+        const tone = variant === 'pending' ? 'pending' : 'success';
+        const key = String(title) + '|' + String(body || '') + '|' + tone;
         const now = Date.now();
         if (key === lastToastKey && now - lastToastAt < 2000) {
             return;
@@ -83,14 +91,16 @@
 
         const host = ensureToastHost();
         const el = document.createElement('div');
-        el.className = 'tl-inbox-toast tl-inbox-toast--success';
+        el.className = 'tl-inbox-toast tl-inbox-toast--' + tone;
         el.setAttribute('role', 'status');
 
         const icon = document.createElement('div');
         icon.className = 'tl-inbox-toast__icon';
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML =
-            '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>';
+            tone === 'pending'
+                ? '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>'
+                : '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>';
         el.appendChild(icon);
 
         const main = document.createElement('div');
@@ -137,6 +147,120 @@
         setTimeout(remove, 8000);
     }
 
+    window.__theralinkShowClientToast = showClientToast;
+
+    /**
+     * Queue a physio/admin export via fetch (no full-page reload / logo gate).
+     * Shows the queued toast immediately on click for snappy UX.
+     *
+     * @param {HTMLFormElement} form
+     * @param {{ title?: string, body?: string }} [options]
+     * @returns {Promise<object>}
+     */
+    window.__theralinkQueueExportForm = async function therlinkQueueExportForm(form, options = {}) {
+        if (!form || !(form instanceof HTMLFormElement)) {
+            throw new Error('Export form is required');
+        }
+
+        const title = options.title || 'Export queued';
+        const body =
+            options.body ||
+            "We'll add a Download notification to your bell menu when it's ready.";
+
+        showClientToast(title, body, 'pending');
+
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        });
+
+        let data = {};
+        try {
+            data = await response.json();
+        } catch {
+            data = {};
+        }
+
+        if (!response.ok) {
+            showClientToast(
+                data.title ? String(data.title) : 'Export failed',
+                data.body ? String(data.body) : 'Please try again.',
+            );
+            throw new Error(data.body || 'Export request failed');
+        }
+
+        if (data.status === 'already_in_progress') {
+            showClientToast(
+                data.title ? String(data.title) : 'Export already in progress',
+                data.body ? String(data.body) : '',
+                'pending',
+            );
+        }
+
+        return data;
+    };
+
+    function requestExportAutoDownload(card) {
+        if (!card || typeof card !== 'object') {
+            return;
+        }
+        if (String(card.type || '') !== 'export_ready') {
+            return;
+        }
+        const id = Number(card.id);
+        if (!Number.isFinite(id) || id <= 0 || autoDownloadedExportIds.has(id)) {
+            return;
+        }
+        if (!window.Livewire || typeof window.Livewire.dispatch !== 'function') {
+            return;
+        }
+        autoDownloadedExportIds.add(id);
+        window.Livewire.dispatch('export-ready-auto-download', { id });
+    }
+
+    let lastOpenedDownloadUrl = '';
+    let lastOpenedDownloadAt = 0;
+
+    /**
+     * Trigger a file download in-place (hidden iframe).
+     * Avoids window.open blank/grey tabs over the panel.
+     */
+    function openExportDownloadUrl(url) {
+        if (!url || typeof url !== 'string') {
+            return;
+        }
+        const trimmed = url.trim();
+        if (!trimmed) {
+            return;
+        }
+        const now = Date.now();
+        if (trimmed === lastOpenedDownloadUrl && now - lastOpenedDownloadAt < 1500) {
+            return;
+        }
+        lastOpenedDownloadUrl = trimmed;
+        lastOpenedDownloadAt = now;
+
+        const frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.tabIndex = -1;
+        frame.src = trimmed;
+        frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+        document.body.appendChild(frame);
+        window.setTimeout(() => {
+            if (frame.parentNode) {
+                frame.parentNode.removeChild(frame);
+            }
+        }, 60_000);
+    }
+
+    // Expose for Alpine on the notifications page (dedupe with the window listener).
+    window.__theralinkOpenExportUrl = openExportDownloadUrl;
+
     function handleInboxEvent(raw) {
         const payload = normalizeInbox(raw);
         const card = payload.notification;
@@ -152,6 +276,8 @@
                 card.body ? String(card.body) : null,
             );
         }
+
+        requestExportAutoDownload(card);
 
         if (window.Livewire && typeof window.Livewire.dispatch === 'function') {
             if (unread !== null && !Number.isNaN(unread)) {
@@ -269,7 +395,22 @@
 
     // —— Boot ————————————————————————————————————————————————
 
+    function bindExportDownloadListener() {
+        if (window.__theralinkExportDownloadBound) {
+            return;
+        }
+        window.__theralinkExportDownloadBound = true;
+        window.addEventListener('download-notification-export', (event) => {
+            const detail = event && event.detail && typeof event.detail === 'object' ? event.detail : {};
+            const url = detail.url != null ? String(detail.url) : '';
+            openExportDownloadUrl(url);
+        });
+    }
+
     function bootFromDom() {
+        // Always bind download chrome; Echo subscribe still needs the boot node.
+        bindExportDownloadListener();
+
         const el = document.getElementById('tl-realtime-echo-boot');
         if (!el) {
             return;
