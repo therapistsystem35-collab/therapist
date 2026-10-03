@@ -19,8 +19,6 @@ final class SystemActivity extends Page
 
     private const int PER_PAGE = 15;
 
-    private const int MAX_PAGES = 200;
-
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
     protected static string|UnitEnum|null $navigationGroup = 'System';
@@ -332,7 +330,6 @@ final class SystemActivity extends Page
         $activity = $this->systemActivityService->paginate(
             page: $this->getPage('systemActivityPage'),
             perPage: self::PER_PAGE,
-            maxPages: self::MAX_PAGES,
             search: $this->search,
             panelCategory: $this->panelCategory,
             action: $this->action,
@@ -349,7 +346,6 @@ final class SystemActivity extends Page
             $activity = $this->systemActivityService->paginate(
                 page: $this->getPage('systemActivityPage'),
                 perPage: self::PER_PAGE,
-                maxPages: self::MAX_PAGES,
                 search: $this->search,
                 panelCategory: $this->panelCategory,
                 action: $this->action,
