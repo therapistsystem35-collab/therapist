@@ -4,9 +4,9 @@
 
 @php
     $presetWidths = [
-        'sm' => '2.75rem',
-        'md' => '4.5rem',
-        'lg' => '7.25rem',
+        'sm' => '5.5rem',
+        'md' => '9rem',
+        'lg' => '13rem',
     ];
 
     $sizeKey = is_string($size) && isset($presetWidths[$size]) ? $size : null;
@@ -14,8 +14,8 @@
         ? $presetWidths[$sizeKey]
         : (is_numeric($size) ? $size.'px' : (string) $size);
 
-    $iconPath = public_path('Images/icon.svg');
-    $iconUrl = asset('Images/icon.svg').(is_file($iconPath) ? '?v='.filemtime($iconPath) : '');
+    $logoPath = public_path('Images/Logo-dashboards.svg');
+    $logoUrl = asset('Images/Logo-dashboards.svg').(is_file($logoPath) ? '?v='.filemtime($logoPath) : '');
 @endphp
 
 <div
@@ -23,16 +23,16 @@
         'tl-brand-mark',
         'tl-brand-mark--'.$sizeKey => $sizeKey !== null,
     ]) }}
-    style="--tl-brand-mark-width: {{ $width }}; --tl-brand-mark-src: url('{{ $iconUrl }}');"
+    style="--tl-brand-mark-width: {{ $width }}; --tl-brand-mark-src: url('{{ $logoUrl }}');"
     aria-hidden="true"
 >
     <div class="tl-brand-mark__frame">
         <img
             class="tl-brand-mark__img tl-brand-mark__img--reveal"
-            src="{{ $iconUrl }}"
+            src="{{ $logoUrl }}"
             alt=""
-            width="1808"
-            height="1348"
+            width="1400"
+            height="371"
             decoding="async"
         >
     </div>
