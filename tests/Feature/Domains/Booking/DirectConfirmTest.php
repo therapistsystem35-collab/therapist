@@ -318,6 +318,11 @@ it('rolls the appointment back when the request insert fails', function (): void
             return null;
         }
 
+        public function findByTokenHash(string $tokenHash): ?BookingRequest
+        {
+            return null;
+        }
+
         public function findForUpdate(int $id): ?BookingRequest
         {
             return null;

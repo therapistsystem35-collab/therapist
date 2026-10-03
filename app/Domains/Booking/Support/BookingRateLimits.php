@@ -25,6 +25,9 @@ final class BookingRateLimits
 
     public const int SUBMIT_PER_IP_PER_HOUR = 5;
 
+    /** Manage link views and cancels. The token is 288 random bits, this only stops hammering. */
+    public const int MANAGE_PER_IP_PER_MINUTE = 30;
+
     private const int HOUR = 3600;
 
     public static function ipHash(?string $ip): string
@@ -55,6 +58,16 @@ final class BookingRateLimits
     public static function submitKey(string $ipHash): string
     {
         return 'booking-submit:ip:'.$ipHash;
+    }
+
+    public static function manageKey(string $ipHash): string
+    {
+        return 'booking-manage:ip:'.$ipHash;
+    }
+
+    public static function attemptManage(string $ipHash): bool
+    {
+        return RateLimiter::attempt(self::manageKey($ipHash), self::MANAGE_PER_IP_PER_MINUTE, fn (): bool => true, 60) !== false;
     }
 
     public static function cooldownSeconds(): int

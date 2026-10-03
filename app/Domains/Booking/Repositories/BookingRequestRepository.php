@@ -24,6 +24,11 @@ final class BookingRequestRepository implements IBookingRequestRepository
         return BookingRequest::query()->where('idempotency_key', $storedKey)->first();
     }
 
+    public function findByTokenHash(string $tokenHash): ?BookingRequest
+    {
+        return BookingRequest::query()->where('manage_token_hash', $tokenHash)->first();
+    }
+
     public function findForUpdate(int $id): ?BookingRequest
     {
         return BookingRequest::query()->whereKey($id)->lockForUpdate()->first();

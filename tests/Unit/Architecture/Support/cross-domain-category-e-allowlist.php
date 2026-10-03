@@ -39,6 +39,9 @@ return [
     // booking T7: accept creates the patients row through the normal patient service (spec 11.1 step 4).
     'Booking|App\\Domains\\Patients\\Services\\PatientService|Booking/Services/BookingPatientResolver.php',
     'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingCapacityProbeService.php',
+    // booking T9: the manage link reads the practice clock and the patient cancel runs the appointment cancel path.
+    'Booking|App\\Domains\\Appointments\\Interface\\Services\\IAppointmentClock|Booking/Services/BookingManageLinkService.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/CancelAppointmentByPatientAction.php',
     'Exercises|App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository|Exercises/Services/ExerciseDocumentService.php',
     'Exercises|App\\Domains\\Sessions\\Repositories\\SessionExerciseRepository|Exercises/Actions/ListExerciseSessionUsageAction.php',
     'Exports|App\\Domains\\Analytics\\Physio\\Actions\\ExportPhysioAnalyticsExcelAction|Exports/Actions/GeneratePhysioExportAction.php',
