@@ -41,8 +41,75 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     let navShowTimer = null;
     let navSafetyTimer = null;
     const knownSheetHrefs = new Set();
+    const CONTENT_HOST_SELECTORS = [
+        '.physio-laralcn-shell__body',
+        '.admin-laralcn-shell__body',
+        '.patient-laralcn-shell__body',
+    ];
+
+    let contentHost = null;
+    let contentHostObserver = null;
 
     const gate = () => document.getElementById('tl-css-gate');
+
+    const findContentHost = () => {
+        for (const selector of CONTENT_HOST_SELECTORS) {
+            const node = document.querySelector(selector);
+            if (node instanceof HTMLElement) {
+                return node;
+            }
+        }
+
+        return null;
+    };
+
+    const clearContentGateGeometry = (el) => {
+        el.classList.remove('tl-page-loader--content');
+        el.style.removeProperty('--tl-page-loader-top');
+        el.style.removeProperty('--tl-page-loader-left');
+        el.style.removeProperty('--tl-page-loader-width');
+        el.style.removeProperty('--tl-page-loader-height');
+    };
+
+    /**
+     * Keep the gate node outside Livewire morph; pin it to the shell body box
+     * so SPA nav covers content only (sidebar + header stay visible).
+     */
+    const syncGateToContent = () => {
+        const el = gate();
+        if (! el) {
+            return;
+        }
+
+        const host = findContentHost();
+        if (! host) {
+            contentHost = null;
+            if (contentHostObserver) {
+                contentHostObserver.disconnect();
+                contentHostObserver = null;
+            }
+            clearContentGateGeometry(el);
+            return;
+        }
+
+        if (contentHost !== host) {
+            contentHost = host;
+            if (contentHostObserver) {
+                contentHostObserver.disconnect();
+            }
+            if (typeof ResizeObserver !== 'undefined') {
+                contentHostObserver = new ResizeObserver(() => syncGateToContent());
+                contentHostObserver.observe(host);
+            }
+        }
+
+        const rect = host.getBoundingClientRect();
+        el.classList.add('tl-page-loader--content');
+        el.style.setProperty('--tl-page-loader-top', `${Math.max(0, rect.top)}px`);
+        el.style.setProperty('--tl-page-loader-left', `${Math.max(0, rect.left)}px`);
+        el.style.setProperty('--tl-page-loader-width', `${Math.max(0, rect.width)}px`);
+        el.style.setProperty('--tl-page-loader-height', `${Math.max(0, rect.height)}px`);
+    };
 
     const reducedMotion = () => {
         try {
@@ -151,6 +218,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
         }
 
         clearHideTimer();
+        syncGateToContent();
         el.classList.remove('is-leaving');
         el.classList.add('is-active');
         el.setAttribute('aria-busy', 'true');
@@ -264,6 +332,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
 
         document.documentElement.classList.add(PENDING_CLASS);
         markShown();
+        syncGateToContent();
 
         const el = gate();
         if (el) {
@@ -333,6 +402,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
             return;
         }
 
+        syncGateToContent();
         armCssGate({ onlyNew: false });
     };
 
@@ -344,6 +414,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
 
     document.addEventListener('livewire:navigated', () => {
         stopNav();
+        syncGateToContent();
         armCssGate({
             forcePending: hasPendingGateStylesheets({ onlyNew: true }),
             onlyNew: true,
@@ -352,6 +423,7 @@ window.tlRunFilterClear = window.tlRunFilterClear || function tlRunFilterClear(c
     document.addEventListener('livewire:navigate', startNav);
     document.addEventListener('livewire:navigate-error', stopNav);
     window.addEventListener('popstate', stopNav);
+    window.addEventListener('resize', syncGateToContent);
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             hideNow();
