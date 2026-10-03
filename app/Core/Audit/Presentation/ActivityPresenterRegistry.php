@@ -38,8 +38,8 @@ final class ActivityPresenterRegistry
         'system.backup_' => ['filename', 'status'],
         'booking_settings.' => [
             'enabled', 'new_duration_min', 'returning_duration_min', 'buffer_min', 'slot_step_min',
-            'min_notice_hours', 'horizon_days', 'daily_cap', 'approval_mode', 'response_window_hours',
-            'cancel_cutoff_hours', 'strike_limit', 'max_upcoming_per_phone', 'intake_enabled', 'section',
+            'min_notice_hours', 'horizon_days', 'daily_cap', 'response_window_hours',
+            'cancel_cutoff_hours', 'strike_limit', 'max_upcoming_per_phone', 'intake_enabled', 'notify_email', 'section',
         ],
         'booking_link.' => ['slug'],
         'booking_block.' => ['start_date', 'end_date', 'start_time', 'end_time', 'label'],

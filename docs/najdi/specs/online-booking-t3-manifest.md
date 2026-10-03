@@ -1,6 +1,6 @@
 # Online Booking T3 manifest (availability engine)
 
-Every file T3 created or modified. No file was deleted. Nothing is committed.
+Every file T3 created or modified. No file was deleted.
 SHARED = also changed by uncommitted T2 or Admin Analytics work in the same tree.
 
 ## Modified (3)

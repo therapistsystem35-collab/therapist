@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingSettings;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -58,6 +60,15 @@ function rollbackBookingMigrations(array $names): void
     }
 }
 
+/** The v1.2 schema delta, which sits on top of the T1 migrations. */
+const BOOKING_V12_MIGRATION = '2026_10_04_000001_booking_v12_schema_delta';
+
+/** Every booking migration, newest first, for a full rollback. */
+function bookingFullRollbackNames(): array
+{
+    return [BOOKING_V12_MIGRATION, ...t1MigrationNames()];
+}
+
 /** The two T1 migrations that alter existing tables, newest first. */
 function t1ColumnMigrationNames(): array
 {
@@ -95,7 +106,7 @@ it('has already dropped status_source, the precondition for adding source', func
 });
 
 it('rolls the booking migrations back and forward again without error', function (): void {
-    rollbackBookingMigrations(t1MigrationNames());
+    rollbackBookingMigrations(bookingFullRollbackNames());
 
     foreach (t1BookingTables() as $table) {
         expect(Schema::hasTable($table))->toBeFalse("{$table} should be gone after rollback");
@@ -175,4 +186,42 @@ it('counts no appointment rows lost across a rollback and re-migrate', function 
                 ->get(['id', 'date', 'time', 'status', 'patient_id', 'therapist_location_id', 'timezone'])
                 ->toJson()
         )->toBe($checksumBefore);
+});
+
+it('applies the v1.2 schema delta: new columns in, old public form columns out', function (): void {
+    expect(Schema::hasColumn('booking_settings', 'notify_email'))->toBeTrue()
+        ->and(Schema::hasColumn('booking_settings', 'approval_mode'))->toBeFalse()
+        ->and(Schema::hasColumn('booking_requests', 'confirmed_directly'))->toBeTrue();
+
+    foreach (['dob', 'gender', 'email', 'heard_from'] as $column) {
+        expect(Schema::hasColumn('booking_requests', $column))->toBeFalse("{$column} should be gone");
+    }
+
+    $expiry = collect(Schema::getColumns('booking_requests'))->firstWhere('name', 'expires_at');
+    expect($expiry['nullable'])->toBeTrue();
+});
+
+it('defaults notify_email to on and confirmed_directly to off', function (): void {
+    $settings = BookingSettings::factory()->create();
+    $request = BookingRequest::factory()->create();
+
+    expect(DB::table('booking_settings')->where('id', $settings->id)->value('notify_email'))->toBeTrue()
+        ->and(DB::table('booking_requests')->where('id', $request->id)->value('confirmed_directly'))->toBeFalse();
+});
+
+it('rolls the v1.2 delta back and forward with a direct confirm row in place', function (): void {
+    $direct = BookingRequest::factory()->confirmedDirectly()->create();
+    expect($direct->expires_at)->toBeNull();
+
+    rollbackBookingMigrations([BOOKING_V12_MIGRATION]);
+
+    // down() back-fills the expiry so NOT NULL can return, and the row survives.
+    expect(Schema::hasColumn('booking_settings', 'approval_mode'))->toBeTrue()
+        ->and(Schema::hasColumn('booking_requests', 'confirmed_directly'))->toBeFalse()
+        ->and(DB::table('booking_requests')->where('id', $direct->id)->value('expires_at'))->not->toBeNull();
+
+    Artisan::call('migrate');
+
+    expect(Schema::hasColumn('booking_requests', 'confirmed_directly'))->toBeTrue()
+        ->and(DB::table('booking_requests')->where('id', $direct->id)->exists())->toBeTrue();
 });

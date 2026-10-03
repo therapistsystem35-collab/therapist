@@ -1,6 +1,6 @@
 # Online Booking T2 manifest
 
-Every file T2 created or modified. No file was deleted. Nothing is committed.
+Every file T2 created or modified. No file was deleted.
 SHARED = a file the Admin Analytics work also changed. Checked against `git status` on 2026-10-03: none of the T2 files overlap, so nothing is marked SHARED.
 
 Not mine, same tree (Admin Analytics, do not stage with T2): everything under `app/Domains/Analytics/`, `app/Filament/Admin/`, `app/Providers/AnalyticsServiceProvider.php`, `routes/console.php`, `app/Console/Commands/CaptureAdminAnalyticsDailySnapshotCommand.php`, `app/Http/Controllers/Exports/AdminExportController.php`, `app/Domains/Exports/Actions/GenerateAdminExportAction.php`, analytics views/CSS/tests, `docs/najdi/audits/admin-analytics-page-audit.md`, and migrations `2026_10_03_000011_create_admin_analytics_daily_snapshots_table.php` and `2026_10_03_000012_add_admin_analytics_step_one_indexes.php`.

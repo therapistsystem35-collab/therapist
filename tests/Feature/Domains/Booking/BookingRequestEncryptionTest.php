@@ -20,15 +20,13 @@ use Illuminate\Support\Facades\DB;
 /** @return list<string> */
 function encryptedBookingRequestFields(): array
 {
-    return ['phone_e164', 'full_name', 'dob', 'email'];
+    return ['phone_e164', 'full_name'];
 }
 
 it('round trips every encrypted scalar field', function (): void {
     $values = [
         'phone_e164' => '+96170123456',
         'full_name' => 'Ahmad Al-Najdi',
-        'dob' => '1989-06-05',
-        'email' => 'ahmad@example.com',
     ];
 
     $request = BookingRequest::factory()->create($values);
@@ -43,8 +41,6 @@ it('stores ciphertext on disk for every encrypted scalar field', function (): vo
     $values = [
         'phone_e164' => '+96170999888',
         'full_name' => 'Layla Fakhoury',
-        'dob' => '1995-02-11',
-        'email' => 'layla@example.com',
     ];
 
     $request = BookingRequest::factory()->create($values);
@@ -101,8 +97,6 @@ it('allows the encrypted identity fields to be nulled by a purge', function (): 
 
     $request->update([
         'full_name' => null,
-        'dob' => null,
-        'email' => null,
         'intake' => null,
         'purged_at' => now(),
     ]);
@@ -110,8 +104,6 @@ it('allows the encrypted identity fields to be nulled by a purge', function (): 
     $fresh = $request->fresh();
 
     expect($fresh->full_name)->toBeNull()
-        ->and($fresh->dob)->toBeNull()
-        ->and($fresh->email)->toBeNull()
         ->and($fresh->intake)->toBeNull()
         ->and($fresh->isPurged())->toBeTrue()
         // phone_hash survives the purge: strikes are keyed on it.

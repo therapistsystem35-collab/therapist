@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Repositories;
 
-use App\Domains\Booking\Enums\ApprovalMode;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingSettings;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -25,12 +24,12 @@ final class BookingSettingsRepository implements IBookingSettingsRepository
             'min_notice_hours' => 3,
             'horizon_days' => 30,
             'daily_cap' => null,
-            'approval_mode' => ApprovalMode::Manual->value,
             'response_window_hours' => 24,
             'cancel_cutoff_hours' => 12,
             'strike_limit' => 2,
             'max_upcoming_per_phone' => 2,
             'intake_enabled' => true,
+            'notify_email' => true,
         ];
     }
 

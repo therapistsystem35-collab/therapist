@@ -1,6 +1,6 @@
 # Online Booking T4 manifest (phone, OTP and anti abuse)
 
-Every file T4 created or modified. No file was deleted. Nothing is committed.
+Every file T4 created or modified. No file was deleted.
 SHARED = also changed by the uncommitted Admin Analytics work. Checked against `git diff` on 2026-10-03: every diff hunk in the files below is T4's own, so nothing is marked SHARED.
 
 ## Modified (8)

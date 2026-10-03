@@ -28,12 +28,12 @@ function bookingSettingsData(array $overrides = []): UpdateBookingSettingsData
         'minNoticeHours' => 3,
         'horizonDays' => 30,
         'dailyCap' => null,
-        'approvalMode' => 'manual',
         'responseWindowHours' => 24,
         'cancelCutoffHours' => 12,
         'strikeLimit' => 2,
         'maxUpcomingPerPhone' => 2,
         'intakeEnabled' => true,
+        'notifyEmail' => true,
     ], $overrides);
 
     return new UpdateBookingSettingsData(...$v);
@@ -56,12 +56,12 @@ it('creates exactly one settings row with the spec defaults on first access', fu
         ->and($first->min_notice_hours)->toBe(3)
         ->and($first->horizon_days)->toBe(30)
         ->and($first->daily_cap)->toBeNull()
-        ->and($first->approval_mode->value)->toBe('manual')
         ->and($first->response_window_hours)->toBe(24)
         ->and($first->cancel_cutoff_hours)->toBe(12)
         ->and($first->strike_limit)->toBe(2)
         ->and($first->max_upcoming_per_phone)->toBe(2)
         ->and($first->intake_enabled)->toBeTrue()
+        ->and($first->notify_email)->toBeTrue()
         ->and($first->slug)->toBe('rana-haddad');
 });
 
@@ -93,7 +93,6 @@ it('saves general settings and audits changed fields with actor type therapist',
     app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData([
         'newDurationMin' => 50,
         'bufferMin' => 10,
-        'approvalMode' => 'auto_returning',
         'dailyCap' => 8,
         'slotStepMin' => 30,
     ]));
@@ -101,15 +100,14 @@ it('saves general settings and audits changed fields with actor type therapist',
     $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
     expect($settings->new_duration_min)->toBe(50)
         ->and($settings->buffer_min)->toBe(10)
-        ->and($settings->approval_mode->value)->toBe('auto_returning')
         ->and($settings->daily_cap)->toBe(8)
         ->and($settings->slot_step_min)->toBe(30);
 
     $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)
         ->and($log->user_id)->toBe($user->id)
-        ->and($log->old_values)->toMatchArray(['new_duration_min' => 60, 'buffer_min' => 0, 'approval_mode' => 'manual'])
-        ->and($log->new_values)->toMatchArray(['new_duration_min' => 50, 'buffer_min' => 10, 'approval_mode' => 'auto_returning'])
+        ->and($log->old_values)->toMatchArray(['new_duration_min' => 60, 'buffer_min' => 0])
+        ->and($log->new_values)->toMatchArray(['new_duration_min' => 50, 'buffer_min' => 10])
         ->and($log->new_values)->not->toHaveKey('strike_limit');
 });
 
@@ -144,7 +142,6 @@ it('rejects out of range settings with a message on the field', function (string
     'horizon too high' => ['horizonDays', 91, 'horizon_days'],
     'cap zero' => ['dailyCap', 0, 'daily_cap'],
     'cap too high' => ['dailyCap', 31, 'daily_cap'],
-    'unknown approval mode' => ['approvalMode', 'always', 'approval_mode'],
     'response window too short' => ['responseWindowHours', 1, 'response_window_hours'],
     'response window too long' => ['responseWindowHours', 73, 'response_window_hours'],
     'cancel cutoff too high' => ['cancelCutoffHours', 73, 'cancel_cutoff_hours'],
@@ -160,7 +157,7 @@ it('accepts the boundary values of every range', function (): void {
     app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData([
         'newDurationMin' => 180, 'returningDurationMin' => 15, 'bufferMin' => 60, 'slotStepMin' => 15,
         'minNoticeHours' => 72, 'horizonDays' => 90, 'dailyCap' => 30, 'responseWindowHours' => 72,
-        'cancelCutoffHours' => 0, 'strikeLimit' => 5, 'maxUpcomingPerPhone' => 1, 'approvalMode' => 'auto_all',
+        'cancelCutoffHours' => 0, 'strikeLimit' => 5, 'maxUpcomingPerPhone' => 1,
     ]));
 
     expect(BookingSettings::query()->where('therapist_id', $user->id)->value('horizon_days'))->toBe(90);
@@ -279,4 +276,17 @@ it('refuses every action for a signed out user and for a patient', function (): 
     expect(fn () => app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData()))
         ->toThrow(AuthorizationException::class);
     expect(BookingSettings::query()->count())->toBe(0);
+});
+
+it('saves the booking email toggle and audits it as booking_settings.updated', function (): void {
+    [$user] = bookingSetupTherapist();
+
+    app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData(['notifyEmail' => false]));
+
+    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('notify_email'))->toBeFalse();
+
+    $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
+    expect($log->actor_type)->toBe(AuditActorType::Therapist)
+        ->and($log->old_values)->toMatchArray(['notify_email' => true])
+        ->and($log->new_values)->toMatchArray(['notify_email' => false]);
 });

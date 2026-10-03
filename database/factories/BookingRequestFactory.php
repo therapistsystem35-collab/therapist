@@ -40,6 +40,7 @@ class BookingRequestFactory extends Factory
             'phone_owner_user_id' => null,
             'source' => BookingRequestSource::PublicLink->value,
             'patient_type' => BookingPatientType::New->value,
+            'confirmed_directly' => false,
             'date' => now()->addDays(3)->toDateString(),
             'start_time' => '10:00:00',
             'duration_min' => 60,
@@ -48,10 +49,6 @@ class BookingRequestFactory extends Factory
             'phone_e164' => '+9617'.fake()->numerify('#######'),
             'phone_hash' => bin2hex(random_bytes(32)),
             'full_name' => fake()->name(),
-            'dob' => now()->subYears(30)->toDateString(),
-            'gender' => fake()->randomElement(['male', 'female']),
-            'email' => fake()->safeEmail(),
-            'heard_from' => fake()->randomElement([null, 'Instagram', 'A friend']),
             'intake' => null,
             'utm' => null,
             'reject_reason' => null,
@@ -89,6 +86,26 @@ class BookingRequestFactory extends Factory
             'decided_by' => $decidedByUserId,
             'decided_at' => now(),
         ], static fn (mixed $value): bool => $value !== null));
+    }
+
+    /**
+     * Created already accepted by the system at submit (spec 9.2, 11.2): no
+     * expiry, no deciding user, returning patient.
+     */
+    public function confirmedDirectly(?int $appointmentScheduleId = null, ?int $patientId = null): static
+    {
+        return $this->state(fn (array $attributes): array => array_filter([
+            'status' => BookingRequestStatus::Accepted->value,
+            'patient_type' => BookingPatientType::Returning->value,
+            'confirmed_directly' => true,
+            'expires_at' => null,
+            'decided_by' => null,
+            'decided_at' => now(),
+            'duration_min' => 45,
+            'full_name' => null,
+            'patient_id' => $patientId,
+            'appointment_schedule_id' => $appointmentScheduleId,
+        ], static fn (mixed $value, string $key): bool => $value !== null || in_array($key, ['expires_at', 'decided_by', 'full_name'], true), ARRAY_FILTER_USE_BOTH));
     }
 
     public function rejected(string $reason = 'Time no longer available'): static
@@ -175,8 +192,6 @@ class BookingRequestFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'full_name' => null,
-            'dob' => null,
-            'email' => null,
             'intake' => null,
             'purged_at' => now(),
         ]);
