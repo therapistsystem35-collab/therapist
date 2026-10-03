@@ -493,7 +493,7 @@
 
         ensureChartJs(function () {
             if (typeof Chart !== 'undefined') {
-                Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+                Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
                 Chart.defaults.font.size = 12;
             }
 

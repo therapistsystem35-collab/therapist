@@ -150,10 +150,10 @@
 
 .fi-panel-admin .admin-page-header__title {
     margin: 0;
-    font-size: 1.55rem;
-    font-weight: 700;
+    font-size: var(--tl-type-dashboard-size, 28px);
+    font-weight: var(--tl-type-dashboard-weight, 700);
     letter-spacing: -0.03em;
-    line-height: 1.15;
+    line-height: 1.25;
     color: var(--admin-text);
 }
 

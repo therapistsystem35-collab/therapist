@@ -59,8 +59,18 @@ html[data-theme='dark'] .fi-panel-patient {
     box-shadow: none;
 }
 .fi-panel-patient .pt-home-stat + .pt-home-stat { border-left: 1px solid var(--pt-border); }
-.fi-panel-patient .pt-home-stat-value { font-size: 1.5rem; color: var(--pt-text); }
-.fi-panel-patient .pt-home-stat-label { font-size: 0.8125rem; line-height: 1.4; color: var(--pt-text-secondary); }
+.fi-panel-patient .pt-home-stat-value {
+    font-size: 1.5rem;
+    font-weight: var(--tl-type-stat-weight, 700);
+    font-variant-numeric: tabular-nums;
+    color: var(--pt-text);
+}
+.fi-panel-patient .pt-home-stat-label {
+    font-size: var(--tl-type-label-size, 12px);
+    font-weight: var(--tl-type-label-weight, 500);
+    line-height: 1.4;
+    color: var(--pt-text-secondary);
+}
 .fi-panel-patient .pt-therapist-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
 .fi-panel-patient .pt-therapist-card { padding: 1rem; min-height: 0; }
 .fi-panel-patient .pt-therapist-card-panel { padding: 0; }

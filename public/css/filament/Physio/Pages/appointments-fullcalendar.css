@@ -98,7 +98,7 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
 }
 
 .appointments-page .appt-fc-root .fc {
-    font-family: Inter, system-ui, sans-serif;
+    font-family: var(--tl-font-sans, "Manrope", system-ui, sans-serif);
     font-size: var(--physio-font-sm);
     color: var(--appt-fc-text);
 }

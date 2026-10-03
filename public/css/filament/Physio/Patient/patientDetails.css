@@ -16,7 +16,14 @@
 /* top header */
 .pp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .pp-header-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.pp-header-name { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--physio-text, #111827); }
+.pp-header-name {
+    margin: 0;
+    font-size: var(--tl-type-name-size, 16px);
+    font-weight: var(--tl-type-name-weight, 600);
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+    color: var(--physio-text, #111827);
+}
 .pp-header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* patient summary card — collapsible */

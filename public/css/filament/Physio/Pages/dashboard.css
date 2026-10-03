@@ -85,12 +85,12 @@
 
 .physio-dashboard__stat-label {
     margin: 0;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: var(--tl-type-label-size, 12px);
+    font-weight: var(--tl-type-label-weight, 500);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--physio-muted, #6b7280);
-    line-height: 1.35;
+    line-height: 1.4;
 }
 
 .physio-dashboard__stat-icon {
@@ -118,7 +118,7 @@
 .physio-dashboard__stat-value {
     margin: 0.15rem 0 0;
     font-size: clamp(1.5rem, 2.5vw, 1.875rem);
-    font-weight: 700;
+    font-weight: var(--tl-type-stat-weight, 700);
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     color: var(--physio-text, #0f172a);
@@ -561,8 +561,8 @@
 .physio-dashboard__patient-name {
     flex: 1;
     min-width: 0;
-    font-size: var(--physio-font-base);
-    font-weight: 500;
+    font-size: var(--tl-type-name-size, 16px);
+    font-weight: var(--tl-type-name-weight, 600);
     color: var(--physio-text, #0f172a);
     overflow: hidden;
     text-overflow: ellipsis;
