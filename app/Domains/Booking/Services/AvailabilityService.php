@@ -124,6 +124,7 @@ final class AvailabilityService implements IAvailabilityService
             $query->date,
             $query->date,
             $query->excludeBookingRequestId,
+            $query->isRecheck,
         );
 
         if (is_string($context)) {
@@ -136,7 +137,7 @@ final class AvailabilityService implements IAvailabilityService
     /**
      * @return AvailabilityContext|string the context, or the reason the range is closed
      */
-    private function load(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeRequestId): AvailabilityContext|string
+    private function load(int $therapistId, int $locationId, BookingPatientType $patientType, string $fromDate, string $toDate, ?int $excludeRequestId, bool $isRecheck = false): AvailabilityContext|string
     {
         if (! (bool) config('booking.enabled')) {
             return D::CLOSED_FEATURE_OFF;
@@ -148,7 +149,7 @@ final class AvailabilityService implements IAvailabilityService
             return D::CLOSED_NO_SETTINGS;
         }
 
-        if (! $settings->enabled) {
+        if (! $settings->enabled && ! $isRecheck) {
             return D::CLOSED_BOOKING_OFF;
         }
 
@@ -260,7 +261,7 @@ final class AvailabilityService implements IAvailabilityService
             durationMin: $duration,
             bufferMin: $buffer,
             stepMin: $settings->effectiveSlotStepMin($duration),
-            minNoticeHours: (int) $settings->min_notice_hours,
+            minNoticeHours: $isRecheck ? 0 : (int) $settings->min_notice_hours,
             capacity: max(1, (int) $locationSettings->capacity),
             dailyCap: $settings->daily_cap,
             ranges: $this->hours->rangesForLocation($therapistId, $location->id),

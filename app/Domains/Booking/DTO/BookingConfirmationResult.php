@@ -17,6 +17,9 @@ final readonly class BookingConfirmationResult
     /** The chosen patient is not reachable from the phone any more (soft deleted, link revoked). */
     public const string PATIENT_UNRESOLVABLE = 'patient_unresolvable';
 
+    /** Update path only: the locked request is not pending any more. */
+    public const string NOT_PENDING = 'not_pending';
+
     public function __construct(
         public string $status,
         public ?BookingRequest $request = null,

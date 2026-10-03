@@ -718,3 +718,26 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
     }
     .appointments-page .appt-week-agenda__empty { margin: 0; }
 }
+
+
+/* Online booked badge on the calendar event, after the name (spec 10.10). */
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--online .fc-event-title::after {
+    content: 'Online';
+    margin-inline-start: 6px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: rgba(10, 108, 116, 0.16);
+    font-size: 0.625rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+/* Pending booking request placeholder: faded, dashed, not draggable (spec 10.9). */
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--pending {
+    background-color: rgba(148, 163, 184, 0.14) !important;
+    border: 1px dashed #94a3b8 !important;
+    border-left-width: 3px !important;
+    color: #475569 !important;
+    opacity: 0.8;
+    cursor: pointer;
+}

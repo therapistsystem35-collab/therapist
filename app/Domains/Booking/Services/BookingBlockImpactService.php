@@ -23,7 +23,7 @@ final class BookingBlockImpactService
     /**
      * @return array{
      *     appointments: list<array{date: string, time: string, patient: string}>,
-     *     requests: list<array{date: string, time: string, patient: string}>
+     *     requests: list<array{id: int, date: string, time: string, patient: string}>
      * }
      */
     public function preview(User $therapist, CreateBookingBlockData $data): array
@@ -55,6 +55,7 @@ final class BookingBlockImpactService
                 $block['end_time'],
             ))
             ->map(fn ($r): array => [
+                'id' => (int) $r->id,
                 'date' => $r->date->toDateString(),
                 'time' => substr((string) $r->start_time, 0, 5),
                 'patient' => (string) ($r->full_name ?: 'Patient'),

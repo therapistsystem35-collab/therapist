@@ -419,7 +419,7 @@
                         @endif
                         @if ($blockPreview['requests'] !== [])
                             <p class="bkset__warning-title">These booking requests are still waiting for you.</p>
-                            <p class="bkset__hint">They stay pending. You can accept or reject each one from your Appointments page.</p>
+                            <p class="bkset__hint">You can keep them waiting and answer each one from your Appointments page, or reject them all now. The patients are told "Time no longer available".</p>
                             <ul class="bkset__warning-list">
                                 @foreach ($blockPreview['requests'] as $req)
                                     <li>{{ \Carbon\CarbonImmutable::parse($req['date'])->format('D j M') }}, {{ $req['time'] }} · {{ $req['patient'] }}</li>
@@ -428,6 +428,9 @@
                         @endif
                         <div class="bkset__actions">
                             <button type="button" class="tm-btn tm-btn--cancel" wire:click="cancelBlockPreview">Go back</button>
+                            @if ($blockPreview['requests'] !== [])
+                                <button type="button" class="tm-btn tm-btn--danger" wire:click="confirmBlockAndRejectRequests">Reject all with message</button>
+                            @endif
                             <button type="button" class="tm-btn tm-btn--primary" wire:click="confirmBlock">
                                 {{ $blockPreview['requests'] !== [] ? 'Keep them and add the block' : 'Add the block anyway' }}
                             </button>

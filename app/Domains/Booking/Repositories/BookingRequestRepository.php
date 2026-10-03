@@ -24,6 +24,18 @@ final class BookingRequestRepository implements IBookingRequestRepository
         return BookingRequest::query()->where('idempotency_key', $storedKey)->first();
     }
 
+    public function findForUpdate(int $id): ?BookingRequest
+    {
+        return BookingRequest::query()->whereKey($id)->lockForUpdate()->first();
+    }
+
+    public function save(BookingRequest $request): BookingRequest
+    {
+        $request->save();
+
+        return $request;
+    }
+
     public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int
     {
         return $this->livePending($therapistId, $now)->where('phone_hash', $phoneHash)->count();

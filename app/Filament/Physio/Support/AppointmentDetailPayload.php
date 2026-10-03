@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Support;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -78,6 +79,7 @@ final class AppointmentDetailPayload
                 : '',
             'locationLabel' => self::locationLabel($appointment),
             'isPrivateLocation' => $appointment->location_type === AppointmentLocationType::Private,
+            'isOnlineBooked' => $appointment->source === AppointmentSource::OnlineBooking,
             'statusValue' => $appointment->status->value,
             'displayStatusValue' => $appointment->displayStatusValue(),
             'statusLabel' => $appointment->displayStatusLabel(),

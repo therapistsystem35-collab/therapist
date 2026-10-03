@@ -8,23 +8,20 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Users\Models\User;
 
 /**
- * Deny-by-default stub. Real rules land in T7 (spec 15.5.2: therapists act only
- * on their own requests, patient panel users only on their own).
- *
- * Deliberately denies everything rather than allowing anything provisionally: a
- * permissive stub that outlives its task is how cross-tenant access gets shipped.
- * Until T7, nothing in the app calls these — no UI and no routes exist yet.
+ * Spec 15.5.2: a therapist sees and acts only on requests addressed to them. Nothing else
+ * is allowed: requests are created by the public flow and the portal, never through a
+ * policy gated path, and are never deleted from the UI (the purge job strips them).
  */
 class BookingRequestPolicy
 {
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->isPhysioTherapist();
     }
 
     public function view(User $user, BookingRequest $bookingRequest): bool
     {
-        return false;
+        return $this->owns($user, $bookingRequest);
     }
 
     public function create(User $user): bool
@@ -43,11 +40,16 @@ class BookingRequestPolicy
     }
 
     /**
-     * Therapist decision actions (accept / reject). T7 scopes these to
-     * `booking_requests.therapist_id === $user->id` plus a pending-status check.
+     * Accept or reject. Own request only. Whether it is still pending is the Action's check under
+     * the row lock, so two tabs get "already handled" rather than a policy error.
      */
     public function decide(User $user, BookingRequest $bookingRequest): bool
     {
-        return false;
+        return $this->owns($user, $bookingRequest);
+    }
+
+    private function owns(User $user, BookingRequest $bookingRequest): bool
+    {
+        return $user->isPhysioTherapist() && (int) $bookingRequest->therapist_id === (int) $user->id;
     }
 }

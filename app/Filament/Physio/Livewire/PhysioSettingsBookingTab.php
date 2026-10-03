@@ -7,12 +7,15 @@ namespace App\Filament\Physio\Livewire;
 use App\Domains\Booking\Actions\ChangeBookingSlugAction;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
+use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
+use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
+use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
@@ -275,11 +278,8 @@ final class PhysioSettingsBookingTab extends Component
     }
 
     /**
-     * Saves the block after the warning. Appointments and requests are left as
-     * they are.
-     *
-     * TODO(T7, spec 5.4.2): pending requests only offer "Keep them" for now. Add
-     * "Reject all with message" here once RejectBookingRequestAction exists.
+     * Saves the block after the warning, keeping the waiting requests as they are. Appointments
+     * are never touched (spec 5.4.2, 5.4.3).
      */
     public function confirmBlock(CreateBookingBlockAction $action): void
     {
@@ -297,6 +297,38 @@ final class PhysioSettingsBookingTab extends Component
         $this->resetBlockForm();
 
         Notification::make()->title('Block added')->success()->send();
+    }
+
+    /**
+     * "Reject all with message" (spec 5.4.2): saves the block, then rejects the requests the
+     * preview listed with one reason. A request answered meanwhile is skipped, never an error.
+     */
+    public function confirmBlockAndRejectRequests(CreateBookingBlockAction $action, RejectBookingRequestAction $reject): void
+    {
+        $this->resetErrorBag();
+
+        $ids = array_map(fn (array $request): int => (int) $request['id'], (array) ($this->blockPreview['requests'] ?? []));
+
+        try {
+            $action->execute($this->blockData());
+        } catch (ValidationException $e) {
+            $this->surface($e);
+
+            return;
+        }
+
+        $result = $ids !== []
+            ? $reject->execute(new RejectBookingRequestData($ids, BookingRejectReason::TimeUnavailable->value))
+            : null;
+
+        $this->blockPreview = null;
+        $this->resetBlockForm();
+
+        Notification::make()
+            ->title($result !== null && $result->rejectedIds !== [] ? 'Block added. '.count($result->rejectedIds).' waiting '.(count($result->rejectedIds) === 1 ? 'request was' : 'requests were').' rejected.' : 'Block added')
+            ->success()
+            ->send();
+        $this->dispatch('appointments-updated');
     }
 
     public function deleteBlock(int $blockId, DeleteBookingBlockAction $action): void

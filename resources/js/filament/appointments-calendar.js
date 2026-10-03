@@ -155,6 +155,9 @@ function renderAgendaEvent(instance, event) {
         element('span', 'appt-month-agenda__location', detail?.locationLabel || ''),
         element('span', 'appt-month-agenda__status', detail?.statusLabel || event.extendedProps.status || 'Status unavailable'),
     );
+    if (detail?.isOnlineBooked) {
+        row.append(element('span', 'appt-month-agenda__continuation', 'Online booked'));
+    }
     if (event.extendedProps.continues_next_day) {
         row.append(element('span', 'appt-month-agenda__continuation', 'Continues into the next day'));
     }
@@ -585,6 +588,14 @@ async function buildCalendar($wire, generation) {
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();
+
+            // A pending booking request is not an appointment: open the requests sheet instead.
+            if (info.event.extendedProps.pending_request) {
+                window.Livewire?.dispatch('open-booking-requests');
+
+                return;
+            }
+
             const detail = info.event.extendedProps.detail;
 
             if (!detail) {

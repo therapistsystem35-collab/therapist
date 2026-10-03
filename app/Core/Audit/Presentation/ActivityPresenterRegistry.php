@@ -41,7 +41,7 @@ final class ActivityPresenterRegistry
             'min_notice_hours', 'horizon_days', 'daily_cap', 'response_window_hours',
             'cancel_cutoff_hours', 'strike_limit', 'max_upcoming_per_phone', 'intake_enabled', 'notify_email', 'section',
         ],
-        'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent'],
+        'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent', 'reason'],
         'booking_link.' => ['slug'],
         'booking_block.' => ['start_date', 'end_date', 'start_time', 'end_time', 'label'],
     ];
@@ -108,6 +108,8 @@ final class ActivityPresenterRegistry
             'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginIdentifier($new).'.',
             'auth.login.locked' => 'Login access was temporarily locked for '.$this->loginIdentifier($new).'.',
             'booking_request.created' => 'A patient requested an online booking.',
+            'booking_request.accepted' => $actor.' accepted an online booking request.',
+            'booking_request.rejected' => $actor.' rejected an online booking request.',
             'booking_request.confirmed_direct' => 'A returning patient booked an appointment online and it was confirmed automatically.',
             'booking_settings.updated' => $actor.' updated their online booking settings.',
             'booking_link.slug_changed' => $actor.' changed their booking link. The old link now redirects to the new one.',

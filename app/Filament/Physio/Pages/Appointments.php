@@ -8,11 +8,14 @@ use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -268,7 +271,7 @@ class Appointments extends Page
 
         $practiceTimezone = $this->currentPracticeTimezone();
 
-        return app(AppointmentCalendarQueryService::class)
+        $appointments = app(AppointmentCalendarQueryService::class)
             ->forRange(new TherapistCalendarRangeQueryData(
                 therapistId: $this->therapistId(),
                 start: $start,
@@ -280,6 +283,55 @@ class Appointments extends Page
                 guestName: $this->toolbarGuestNameFilter(),
             ))
             ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt, $practiceTimezone))
+            ->values()
+            ->all();
+
+        return [...$appointments, ...$this->pendingPlaceholderEvents($start, $endInclusive)];
+    }
+
+    /**
+     * Pending booking requests as faded, non draggable placeholders (spec 10.9). They are not
+     * appointments: no detail, no appointment id, never editable. Hidden while a status, location
+     * type or patient filter is on, because none of those describe a request.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pendingPlaceholderEvents(string $start, string $endInclusive): array
+    {
+        if (! (bool) config('booking.enabled')
+            || $this->statusFilter !== 'all'
+            || $this->locationFilter !== 'all'
+            || $this->toolbarSelectedPatientId > 0
+            || $this->toolbarGuestNameFilter() !== null) {
+            return [];
+        }
+
+        return app(BookingRequestSheetService::class)
+            ->pendingRequests($this->therapistId())
+            ->filter(fn (BookingRequest $request): bool => $request->date->toDateString() >= $start && $request->date->toDateString() <= $endInclusive)
+            ->map(function (BookingRequest $request): array {
+                $startWall = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5), 'UTC');
+                $endAt = $startWall->addMinutes(max(1, (int) $request->duration_min));
+                $displayEnd = $endAt->gt($startWall->endOfDay()) ? $startWall->endOfDay() : $endAt;
+                $name = $request->patient !== null
+                    ? trim((string) $request->patient->user?->fullName())
+                    : trim((string) $request->full_name);
+
+                return [
+                    'title' => ($name !== '' ? $name : 'Patient').' (request)',
+                    'start' => $startWall->format(self::CALENDAR_WALL_FORMAT),
+                    'end' => $displayEnd->format(self::CALENDAR_WALL_FORMAT),
+                    'editable' => false,
+                    'startEditable' => false,
+                    'durationEditable' => false,
+                    'classNames' => ['appt-fc-event', 'appt-fc-event--pending'],
+                    'extendedProps' => [
+                        'status' => 'pending',
+                        'pending_request' => true,
+                        'request_id' => (int) $request->id,
+                    ],
+                ];
+            })
             ->values()
             ->all();
     }
@@ -341,6 +393,8 @@ class Appointments extends Page
             'appt-fc-event-type--'.$appt->type->value,
             'appt-loc-fc-event--'.$appt->location_type->value,
             $endAt->gt($dayEnd) ? 'appt-fc-event--continues-next-day' : null,
+            // The badge follows provenance, not status, and stays for the life of the appointment (spec 10.10).
+            $appt->source === AppointmentSource::OnlineBooking ? 'appt-fc-event--online' : null,
         ]));
 
         return [
@@ -357,6 +411,7 @@ class Appointments extends Page
                 'location_type' => $appt->location_type->value,
                 'appointment_id' => (int) $appt->id,
                 'is_guest' => $appt->patient_id === null,
+                'online_booked' => $appt->source === AppointmentSource::OnlineBooking,
                 'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),

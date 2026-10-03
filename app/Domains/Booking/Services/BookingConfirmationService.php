@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
@@ -22,13 +24,15 @@ use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use Illuminate\Support\Str;
-use LogicException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Spec 11.1 steps 3, 4.1, 5, 7 and 8, for a request that does not exist yet
- * (direct confirm). Insert path only: T7 adds the update path for accept and
- * the patient resolution of steps 4.2 to 4.5.
+ * Spec 11.1 steps 3, 5, 7 and 8. Two paths over one appointment creation:
+ *
+ * 1. Insert (direct confirm, T6): the request does not exist yet. Step 4.1 is checked here, the
+ *    request is created already accepted, the actor is the system.
+ * 2. Update (therapist accept, T7): the locked pending request is marked accepted. The patient
+ *    was resolved by AcceptBookingRequestAction (steps 4.1 to 4.5) before this call.
  *
  * Preconditions, enforced: inside a transaction that already holds the
  * therapist lock (assertHeldForTherapist reads pg_locks), so a future caller
@@ -49,11 +53,11 @@ final class BookingConfirmationService implements IBookingConfirmationService
 
     public function confirm(BookingConfirmationInput $input): BookingConfirmationResult
     {
-        if ($input->existingRequestId !== null) {
-            throw new LogicException('Confirming an existing pending request arrives with the accept flow (T7).');
-        }
-
         $this->lock->assertHeldForTherapist($input->therapistId);
+
+        if ($input->existingRequestId !== null) {
+            return $this->confirmExisting($input);
+        }
 
         // Step 3: the same engine as the public page, under the lock, ignoring nothing
         // because this request has no hold of its own yet.
@@ -71,22 +75,9 @@ final class BookingConfirmationService implements IBookingConfirmationService
         // Step 5: the normal appointment path. AppointmentService aborts with 403 for a
         // patient or location that is not the therapist's. Both were checked above, so
         // that can only be a race, and the safe answer is "not resolvable".
-        try {
-            $appointment = $this->appointments->create(new CreateAppointmentData(
-                therapistId: $input->therapistId,
-                patientId: $input->patientId,
-                guestPatientName: null,
-                date: $input->date,
-                time: $input->startTime,
-                duration: $input->durationMin,
-                type: AppointmentType::FollowUp,
-                injuryId: null,
-                notes: null,
-                locationType: AppointmentLocationType::Clinic,
-                therapistLocationId: $input->therapistLocationId,
-                source: AppointmentSource::OnlineBooking,
-            ), bySystem: true);
-        } catch (HttpException) {
+        $appointment = $this->createAppointment($input);
+
+        if ($appointment === null) {
             return new BookingConfirmationResult(BookingConfirmationResult::PATIENT_UNRESOLVABLE);
         }
 
@@ -141,5 +132,95 @@ final class BookingConfirmationService implements IBookingConfirmationService
         );
 
         return new BookingConfirmationResult(BookingConfirmationResult::CONFIRMED, $request, $appointment);
+    }
+
+    /**
+     * Update path: therapist accept (spec 11.1 steps 2, 3, 5, 7, 8).
+     */
+    private function confirmExisting(BookingConfirmationInput $input): BookingConfirmationResult
+    {
+        $request = $this->requests->findForUpdate((int) $input->existingRequestId);
+
+        if ($request === null
+            || (int) $request->therapist_id !== $input->therapistId
+            || ! $request->status->canTransitionTo(BookingRequestStatus::Accepted)) {
+            return new BookingConfirmationResult(BookingConfirmationResult::NOT_PENDING, $request);
+        }
+
+        // Re-check ignoring this request's own hold, and without the minimum notice: the patient met
+        // it when they asked, and the time the therapist took to answer must not close the slot.
+        $slot = new SlotQueryData(
+            $input->therapistId,
+            $input->therapistLocationId,
+            $input->date,
+            $input->patientType,
+            excludeBookingRequestId: (int) $request->id,
+            isRecheck: true,
+        );
+
+        if (! $this->availability->isSlotAvailable($slot, $input->startTime)) {
+            return new BookingConfirmationResult(BookingConfirmationResult::SLOT_FULL, $request);
+        }
+
+        $appointment = $this->createAppointment($input);
+
+        if ($appointment === null) {
+            return new BookingConfirmationResult(BookingConfirmationResult::PATIENT_UNRESOLVABLE, $request);
+        }
+
+        $request->forceFill([
+            'status' => BookingRequestStatus::Accepted->value,
+            'patient_id' => $input->patientId,
+            'appointment_schedule_id' => $appointment->id,
+            'decided_by' => $input->actorUserId,
+            'decided_at' => now(),
+        ]);
+        $this->requests->save($request);
+
+        $this->audit->log(
+            action: 'booking_request.accepted',
+            actorId: $input->actorUserId,
+            newValues: [
+                'status' => BookingRequestStatus::Accepted->value,
+                'source' => $request->source->value,
+                'patient_type' => $request->patient_type->value,
+                'date' => $input->date,
+                'start_time' => $input->startTime,
+                'duration_min' => (int) $request->duration_min,
+                'therapist_location_id' => $input->therapistLocationId,
+                'appointment_schedule_id' => (int) $appointment->id,
+            ],
+            entityType: 'booking_request',
+            entityId: (int) $request->id,
+            actorType: $input->actorType,
+            withoutActor: $input->actorUserId === null,
+        );
+
+        return new BookingConfirmationResult(BookingConfirmationResult::CONFIRMED, $request, $appointment);
+    }
+
+    /**
+     * Spec 11.1 step 5. Null when AppointmentService refused the patient or location (403).
+     */
+    private function createAppointment(BookingConfirmationInput $input): ?AppointmentSchedule
+    {
+        try {
+            return $this->appointments->create(new CreateAppointmentData(
+                therapistId: $input->therapistId,
+                patientId: $input->patientId,
+                guestPatientName: null,
+                date: $input->date,
+                time: $input->startTime,
+                duration: $input->durationMin,
+                type: AppointmentType::FollowUp,
+                injuryId: null,
+                notes: null,
+                locationType: AppointmentLocationType::Clinic,
+                therapistLocationId: $input->therapistLocationId,
+                source: AppointmentSource::OnlineBooking,
+            ), bySystem: $input->actorType === AuditActorType::System);
+        } catch (HttpException) {
+            return null;
+        }
     }
 }
