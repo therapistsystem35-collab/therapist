@@ -36,3 +36,11 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - Shared code touched: ManagesAppointmentBooking (capacityWarning, probe call, saveAppointmentAnyway), Appointments page (placeholders, badge class), AppointmentDetailPayload (isOnlineBooked), appointments-calendar.js (two small edits, not runnable here), appointments css files, form-modal.css, appointment-detail-modal view, PhysioSettingsBookingTab (reject all). All additive.
 - Test counts, full suite excluding Browser: run A 4808 passed, 8 skipped, 0 failed (20076 assertions). First attempt had 3 failures of mine (allowlist line, inline style guard, an old T2 test asserting the absent Reject all button), fixed. Run B identical to A after one run showed an unrelated flaky Mockery failure in SendMonthlyNeglectedCases command test (passes alone three times, nothing to do with booking; the rerun was clean with identical counts).
 - Review first: AcceptBookingRequestAction and BookingPatientResolver (creates users and patients), the CSS for the badge (not visible to tests), the JS edits.
+- 07:15 T7 committed: 3a424c68 T7(booking): pending sheet, accept and reject, calendar placeholders, Online booked badge. Finished.
+
+## T9 manage link and patient cancel
+- 07:16 T9 started.
+- 08:20 T9: built. Manage page /booking/{token} with all states (pending, confirmed, passed, rejected with reason, expired, cancelled, closed, gone), 7 day window, confirm step, CancelBookingRequestByPatientAction, CancelAppointmentByPatientAction, AppointmentService::cancelByPatient, invalidateKeepingClaim (clearJobIdUnlessClaimed) used by the therapist cancel and the patient cancel, events AppointmentCancelledByPatient and BookingRequestCancelledByPatient for T8, AppointmentStatusSource::Patient, audit events registered, 25 tests, Arabic strings.
+- Decisions: see the T9 recon. Notably: no new migration (source column is varchar(20) no check), a "passed" appointment page shows no actions but never 404s, a cancelled appointment link lasts 7 days.
+- Test counts, full suite excluding Browser: run A 4837 passed, 8 skipped, 0 failed (20293 assertions); run B identical.
+- Review first: the cancel actions (they change appointment status without a logged in user), the claim behavior change in AppointmentService::cancel for therapists (spec 13.8 says it applies there too), Arabic copy.

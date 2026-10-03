@@ -19,6 +19,11 @@ interface IBookingRequestRepository
     public function findByIdempotencyKey(string $storedKey): ?BookingRequest;
 
     /**
+     * The request a manage link points at (spec 13.2). The caller passes the sha256 of the token.
+     */
+    public function findByTokenHash(string $tokenHash): ?BookingRequest;
+
+    /**
      * Row lock for a decision (spec 11.1.2, 11.3). Call inside a transaction.
      */
     public function findForUpdate(int $id): ?BookingRequest;

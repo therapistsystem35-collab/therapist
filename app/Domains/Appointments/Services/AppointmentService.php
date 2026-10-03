@@ -374,7 +374,28 @@ final class AppointmentService
 
         $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist, $therapistId);
 
-        $this->reminderService->invalidate($id);
+        // A cancel racing an in-flight reminder send must not wipe that send's claim (spec 13.8, edge 38).
+        $this->reminderService->invalidateKeepingClaim($id);
+    }
+
+    /**
+     * The patient cancelled through their manage link (spec 13.5.2): the same steps as cancel() with the
+     * status event recording the patient as the actor. No user id, the patient has no session.
+     * Audit, the cutoff and the therapist notice belong to the booking Action that calls this.
+     */
+    public function cancelByPatient(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($id, null);
+        }
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Patient, null);
+
+        $this->reminderService->invalidateKeepingClaim($id);
     }
 
     public function markNoShow(int $id, int $therapistId): void

@@ -154,6 +154,11 @@ if (($job['fail_insert'] ?? false) === true) {
             return $this->inner->findByIdempotencyKey($storedKey);
         }
 
+        public function findByTokenHash(string $tokenHash): ?App\Domains\Booking\Models\BookingRequest
+        {
+            return $this->inner->findByTokenHash($tokenHash);
+        }
+
         public function findForUpdate(int $id): ?App\Domains\Booking\Models\BookingRequest
         {
             return $this->inner->findForUpdate($id);

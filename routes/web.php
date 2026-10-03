@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\PublicSite\BookingManageController;
 use App\Http\Controllers\PublicSite\BookingPublicController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
@@ -153,4 +154,15 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
         Route::post('/review', [BookingPublicController::class, 'submit'])->name('submit');
         Route::get('/done', [BookingPublicController::class, 'done'])->name('done');
+    });
+
+// The patient's private manage link (spec 13). Same wrapper: flag 404, noindex, no referrer, no cache.
+Route::middleware(['web', BookingPublicPage::class])
+    ->prefix('booking/{token}')
+    ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
+    ->name('booking.manage.')
+    ->group(function (): void {
+        Route::get('/', [BookingManageController::class, 'show'])->name('show');
+        Route::get('/cancel/{kind}', [BookingManageController::class, 'confirm'])->where('kind', 'request|appointment')->name('confirm');
+        Route::post('/cancel/{kind}', [BookingManageController::class, 'cancel'])->where('kind', 'request|appointment')->name('cancel');
     });

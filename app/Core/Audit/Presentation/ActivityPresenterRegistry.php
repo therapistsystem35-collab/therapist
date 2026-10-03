@@ -107,6 +107,8 @@ final class ActivityPresenterRegistry
             'auth.login.failed' => 'A login attempt failed for '.$this->loginIdentifier($new).'.',
             'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginIdentifier($new).'.',
             'auth.login.locked' => 'Login access was temporarily locked for '.$this->loginIdentifier($new).'.',
+            'booking_request.cancelled_by_patient' => 'A patient cancelled their online booking request.',
+            'appointment.cancelled_by_patient' => 'A patient cancelled an online booked appointment from their private link.',
             'booking_request.created' => 'A patient requested an online booking.',
             'booking_request.accepted' => $actor.' accepted an online booking request.',
             'booking_request.rejected' => $actor.' rejected an online booking request.',

@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\PublicSite;
+
+use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
+use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
+use App\Domains\Booking\DTO\ManageCancelResult;
+use App\Domains\Booking\DTO\ManageLinkView;
+use App\Domains\Booking\Services\BookingManageLinkService;
+use App\Domains\Booking\Services\BookingPublicPageService;
+use App\Domains\Booking\Support\BookingRateLimits;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
+
+/**
+ * The patient's private page for one booking (spec 13). No login: the token in the URL is the
+ * credential. An unknown, malformed or expired token gets one identical page. The page never shows
+ * intake or any other patient, and carries no tracking scripts. No referrer leaves it
+ * (BookingPublicPage middleware).
+ */
+final class BookingManageController
+{
+    public function __construct(
+        private readonly BookingManageLinkService $links,
+        private readonly BookingPublicPageService $pages,
+        private readonly CancelBookingRequestByPatientAction $cancelRequest,
+        private readonly CancelAppointmentByPatientAction $cancelAppointment,
+    ) {}
+
+    public function show(Request $request, string $token): View|Response
+    {
+        if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
+            return response()->view('booking.manage-limited', [], 429);
+        }
+
+        $view = $this->links->viewFor($token);
+
+        if ($view->state === ManageLinkView::GONE) {
+            return response()->view('booking.manage-gone', [], 404);
+        }
+
+        return view('booking.manage', $this->data($view, $token));
+    }
+
+    /**
+     * The confirm step before any cancel (spec 13.6).
+     */
+    public function confirm(Request $request, string $token, string $kind): View|Response|RedirectResponse
+    {
+        $view = $this->links->viewFor($token);
+
+        if ($view->state === ManageLinkView::GONE) {
+            return response()->view('booking.manage-gone', [], 404);
+        }
+
+        $allowed = $kind === 'request' ? $view->canCancelRequest : $view->canCancelAppointment;
+
+        if (! $allowed) {
+            return redirect()->route('booking.manage.show', ['token' => $token]);
+        }
+
+        return view('booking.manage-confirm', $this->data($view, $token) + ['kind' => $kind]);
+    }
+
+    public function cancel(Request $request, string $token, string $kind): View|Response|RedirectResponse
+    {
+        if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
+            return response()->view('booking.manage-limited', [], 429);
+        }
+
+        $result = $kind === 'request'
+            ? $this->cancelRequest->execute($token)
+            : $this->cancelAppointment->execute($token);
+
+        if ($result->status === ManageCancelResult::GONE) {
+            return response()->view('booking.manage-gone', [], 404);
+        }
+
+        return redirect()
+            ->route('booking.manage.show', ['token' => $token])
+            ->with('manage_notice', $result->cancelled() ? $kind : 'not_allowed');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function data(ManageLinkView $view, string $token): array
+    {
+        $appointment = $view->appointment;
+        $request = $view->request;
+        $date = $appointment?->date->toDateString() ?? $request?->date->toDateString();
+        $time = substr((string) ($appointment?->time ?? $request?->start_time), 0, 5);
+        $zone = (string) ($request?->timezone_snapshot ?: 'UTC');
+        $zoneLabel = str_replace('_', ' ', (string) last(explode('/', $zone))).' time';
+
+        return [
+            'token' => $token,
+            'view' => $view,
+            'therapist' => $view->therapist,
+            'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
+            'time' => $time !== '' ? $time : null,
+            'duration' => (int) ($appointment?->duration ?? $request?->duration_min ?? 0),
+            'zoneLabel' => $zoneLabel,
+            'directionsUrl' => $view->location !== null ? $this->pages->directionsUrl($view->location) : null,
+            'clinicPhone' => $view->therapist !== null ? $this->pages->clinicPhone($view->therapist, $view->location) : '',
+            'notice' => session('manage_notice'),
+        ];
+    }
+}
