@@ -268,20 +268,15 @@
                         <caption class="system-activity-page__sr-only">System activity, newest first. Open View details to compare recorded values.</caption>
                         <thead>
                             <tr>
-                                <th scope="col">#</th>
                                 <th scope="col">Time</th>
-                                <th scope="col">Actor</th>
-                                <th scope="col">Activity</th>
-                                <th scope="col">Entity</th>
-                                <th scope="col">Details</th>
+                                <th scope="col">Who</th>
+                                <th scope="col">What happened</th>
+                                <th scope="col">About</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($activity as $row)
                                 <tr wire:key="system-activity-{{ $row['id'] }}">
-                                    <td data-label="#">
-                                        <span class="system-activity-page__row-number">#{{ $row['row_number'] }}</span>
-                                    </td>
                                     <td data-label="Time">
                                         <div class="system-activity-page__time">
                                             @if ($row['timestamp'] !== '-')
@@ -293,24 +288,22 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td data-label="Actor">
+                                    <td data-label="Who">
                                         <div class="system-activity-page__actor-wrap">
                                             <span class="system-activity-page__avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($row['actor'], 0, 1)) }}</span>
-                                            <span class="system-activity-page__actor">{{ $row['actor'] }}</span>
+                                            <span class="system-activity-page__actor">{{ $row['actor'] }}<small class="system-activity-page__metadata">{{ $row['actor_role'] }}</small></span>
                                         </div>
                                     </td>
-                                    <td data-label="Activity">
+                                    <td data-label="What happened">
                                         <x-ui.system-activity-event :row="$row" />
                                     </td>
-                                    <td data-label="Entity">
+                                    <td data-label="About">
                                         <x-ui.system-activity-event :row="$row" mode="entity" />
-                                    </td>
-                                    <td data-label="Details">
                                         <button
                                             type="button"
                                             class="system-activity-page__details-button"
                                             x-on:click="openDetailsById({{ (int) $row['id'] }})"
-                                            aria-label="View details for event #{{ $row['row_number'] }}"
+                                            aria-label="View activity details"
                                         >
                                             <span class="pcd-btn__label">View details</span>
                                         </button>

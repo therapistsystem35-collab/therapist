@@ -55,6 +55,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\App\Core\Audit\Presentation\ActivityPresenterRegistry::class);
+
         // Scoped: its report-once memo resets per request / queued job.
         $this->app->scoped(
             \App\Domains\Appointments\Interface\Services\IAppointmentClock::class,
