@@ -51,8 +51,12 @@ it('hits the online presence auth endpoint as a guest without a session user', f
     ])->assertOk();
 });
 
-it('resolves online therapist names for admins only', function (): void {
-    $admin = User::factory()->admin()->create();
+it('resolves online accounts including the viewing admin for admins only', function (): void {
+    $admin = User::factory()->admin()->create([
+        'first_name' => 'Vera',
+        'middle_name' => null,
+        'last_name' => 'Admin',
+    ]);
     $therapist = User::factory()->therapist()->create([
         'first_name' => 'Nora',
         'middle_name' => null,
@@ -65,14 +69,26 @@ it('resolves online therapist names for admins only', function (): void {
 
     $this->actingAs($admin);
 
-    $names = Livewire::test(Dashboard::class)
+    $rows = Livewire::test(Dashboard::class)
         ->instance()
-        ->resolveOnlineTherapistNames([(int) $therapist->id]);
+        ->resolveOnlineAccounts([(int) $therapist->id, (int) $admin->id]);
 
-    expect($names)->toBe(['Nora Haddad']);
+    expect($rows)->toHaveCount(2)
+        ->and($rows[0])->toMatchArray([
+            'id' => (int) $admin->id,
+            'name' => 'Vera Admin',
+            'role' => 'admin',
+            'is_you' => true,
+        ])
+        ->and($rows[1])->toMatchArray([
+            'id' => (int) $therapist->id,
+            'name' => 'Nora Haddad',
+            'role' => 'therapist',
+            'is_you' => false,
+        ]);
 });
 
-it('forbids therapists from resolving online therapist names via the admin dashboard', function (): void {
+it('forbids therapists from resolving online accounts via the admin dashboard', function (): void {
     $therapist = User::factory()->therapist()->create();
 
     $this->actingAs($therapist);

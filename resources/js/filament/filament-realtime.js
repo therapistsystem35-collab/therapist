@@ -200,6 +200,7 @@
             patients: 0,
             admins: 0,
             therapistIds: [],
+            adminIds: [],
         };
     }
 
@@ -212,6 +213,7 @@
         let patients = 0;
         let admins = 0;
         const therapistIds = [];
+        const adminIds = [];
 
         if (hash && typeof hash === 'object') {
             Object.keys(hash).forEach((userId) => {
@@ -228,6 +230,7 @@
                     patients++;
                 } else if (role === 'admin') {
                     admins++;
+                    adminIds.push(id);
                 }
             });
         }
@@ -238,6 +241,7 @@
             patients,
             admins,
             therapistIds,
+            adminIds,
         });
     }
 

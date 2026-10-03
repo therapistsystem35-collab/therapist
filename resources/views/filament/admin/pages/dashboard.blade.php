@@ -10,12 +10,13 @@
     <div
         class="admin-dashboard"
         x-data="{
-            onlineTherapistsOpen: false,
+            onlineAccountsOpen: false,
             presenceConnected: false,
             onlineStats: { total: 0, therapists: 0, patients: 0, admins: 0 },
             onlineTherapistIds: [],
-            onlineTherapistNames: [],
-            onlineNamesLoading: false,
+            onlineAdminIds: [],
+            onlineAccounts: [],
+            onlineAccountsLoading: false,
             applyPresence(detail) {
                 const d = detail && typeof detail === 'object' ? detail : {};
                 this.onlineStats = {
@@ -25,30 +26,32 @@
                     admins: Number(d.admins) || 0,
                 };
                 this.onlineTherapistIds = Array.isArray(d.therapistIds) ? d.therapistIds : [];
+                this.onlineAdminIds = Array.isArray(d.adminIds) ? d.adminIds : [];
                 this.presenceConnected = true;
-                if (this.onlineTherapistsOpen) {
-                    this.refreshOnlineTherapistNames();
+                if (this.onlineAccountsOpen) {
+                    this.refreshOnlineAccounts();
                 }
             },
-            async openOnlineTherapists() {
-                this.onlineTherapistsOpen = true;
-                await this.refreshOnlineTherapistNames();
+            async openOnlineAccounts() {
+                this.onlineAccountsOpen = true;
+                await this.refreshOnlineAccounts();
             },
-            async refreshOnlineTherapistNames() {
-                this.onlineNamesLoading = true;
+            async refreshOnlineAccounts() {
+                this.onlineAccountsLoading = true;
                 try {
-                    const names = await $wire.resolveOnlineTherapistNames(this.onlineTherapistIds);
-                    this.onlineTherapistNames = Array.isArray(names) ? names : [];
+                    const ids = [...this.onlineAdminIds, ...this.onlineTherapistIds];
+                    const rows = await $wire.resolveOnlineAccounts(ids);
+                    this.onlineAccounts = Array.isArray(rows) ? rows : [];
                 } catch (e) {
-                    this.onlineTherapistNames = [];
+                    this.onlineAccounts = [];
                 } finally {
-                    this.onlineNamesLoading = false;
+                    this.onlineAccountsLoading = false;
                 }
             },
         }"
         x-init="if (window.__theralinkPresenceOnline) { applyPresence(window.__theralinkPresenceOnline); }"
         x-on:theralink:presence-online.window="applyPresence($event.detail || {})"
-        x-on:keydown.escape.window="onlineTherapistsOpen = false"
+        x-on:keydown.escape.window="onlineAccountsOpen = false"
     >
         <x-ui.admin-page-header
             title="Admin Dashboard"
@@ -107,8 +110,8 @@
                             <button
                                 type="button"
                                 class="admin-dashboard__view-btn"
-                                x-on:click="openOnlineTherapists()"
-                                aria-label="View online therapists"
+                                x-on:click="openOnlineAccounts()"
+                                aria-label="View online accounts"
                             >
                                 View
                             </button>
@@ -122,6 +125,7 @@
                         <span x-text="presenceConnected ? 'Live' : 'Connecting…'"></span>
                         · <span x-text="Number(onlineStats.therapists || 0).toLocaleString()"></span> therapists
                         · <span x-text="Number(onlineStats.patients || 0).toLocaleString()"></span> patients
+                        · <span x-text="Number(onlineStats.admins || 0).toLocaleString()"></span> admins
                     </p>
                     <div x-show="presenceConnected && onlineStats.total === 0" x-cloak>
                         <x-ui.empty-state
@@ -333,61 +337,72 @@
         <template x-teleport="body">
             <div
                 class="admin-dashboard__online-sheet-root"
-                x-show="onlineTherapistsOpen"
+                x-show="onlineAccountsOpen"
                 x-cloak
             >
                 <div
                     class="admin-dashboard__online-sheet-backdrop"
-                    x-on:click="onlineTherapistsOpen = false"
+                    x-on:click="onlineAccountsOpen = false"
                 ></div>
                 <aside
                     class="admin-dashboard__online-sheet"
                     role="dialog"
                     aria-modal="true"
-                    aria-labelledby="admin-dash-online-therapists-title"
+                    aria-labelledby="admin-dash-online-accounts-title"
                     x-on:click.stop
                 >
                     <div class="admin-dashboard__online-sheet-header">
                         <div>
-                            <h2 id="admin-dash-online-therapists-title" class="admin-dashboard__online-sheet-title">Online therapists</h2>
-                            <p class="admin-dashboard__online-sheet-subtitle">Connected now</p>
+                            <h2 id="admin-dash-online-accounts-title" class="admin-dashboard__online-sheet-title">Online accounts</h2>
+                            <p class="admin-dashboard__online-sheet-subtitle">Admins and therapists connected now</p>
                         </div>
                         <button
                             type="button"
                             class="admin-dashboard__online-sheet-close"
-                            x-on:click="onlineTherapistsOpen = false"
+                            x-on:click="onlineAccountsOpen = false"
                             aria-label="Close"
                         >
                             <x-heroicon-o-x-mark />
                         </button>
                     </div>
                     <div class="admin-dashboard__online-sheet-body">
-                        <div x-show="onlineNamesLoading" x-cloak>
+                        <div x-show="onlineAccountsLoading" x-cloak>
                             <p class="admin-dashboard__online-sheet-subtitle">Loading…</p>
                         </div>
-                        <div x-show="!onlineNamesLoading && onlineTherapistNames.length === 0" x-cloak>
+                        <div x-show="!onlineAccountsLoading && onlineAccounts.length === 0" x-cloak>
                             <x-ui.empty-state
-                                title="No therapists connected"
+                                title="No admins or therapists connected"
                                 icon="users"
                                 size="compact"
                             />
                         </div>
                         <table
                             class="admin-dashboard__online-table"
-                            x-show="!onlineNamesLoading && onlineTherapistNames.length > 0"
+                            x-show="!onlineAccountsLoading && onlineAccounts.length > 0"
                             x-cloak
                         >
                             <thead>
                                 <tr>
                                     <th scope="col">Nb</th>
                                     <th scope="col">Name</th>
+                                    <th scope="col">Role</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="(name, index) in onlineTherapistNames" :key="name + '-' + index">
+                                <template x-for="(row, index) in onlineAccounts" :key="String(row.id) + '-' + index">
                                     <tr>
                                         <td x-text="index + 1"></td>
-                                        <td x-text="name"></td>
+                                        <td>
+                                            <span class="admin-dashboard__online-account-name">
+                                                <span x-text="row.name"></span>
+                                                <span
+                                                    class="admin-dashboard__badge admin-dashboard__badge--success"
+                                                    x-show="row.is_you"
+                                                    x-cloak
+                                                >You</span>
+                                            </span>
+                                        </td>
+                                        <td class="admin-dashboard__online-account-role" x-text="row.role === 'admin' ? 'Admin' : 'Therapist'"></td>
                                     </tr>
                                 </template>
                             </tbody>
