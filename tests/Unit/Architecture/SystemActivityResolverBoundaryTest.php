@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 it('keeps system activity entity matching behind domain resolver adapters', function (): void {
+    $app = dirname(__DIR__, 3).'/app';
+
     $coreFiles = [
-        app_path('Core/Audit/Presentation/ActivityResolutionContext.php'),
-        app_path('Core/Audit/Presentation/ActivityEntityResolverRegistry.php'),
-        app_path('Core/Audit/Presentation/ActivityPresenterRegistry.php'),
-        app_path('Core/Audit/Services/SystemActivityAdminService.php'),
+        $app.'/Core/Audit/Presentation/ActivityResolutionContext.php',
+        $app.'/Core/Audit/Presentation/ActivityEntityResolverRegistry.php',
+        $app.'/Core/Audit/Presentation/ActivityPresenterRegistry.php',
+        $app.'/Core/Audit/Services/SystemActivityAdminService.php',
     ];
 
     foreach ($coreFiles as $file) {
@@ -17,7 +19,7 @@ it('keeps system activity entity matching behind domain resolver adapters', func
     }
 
     foreach (['Users', 'Patients', 'Therapists', 'Injuries', 'Appointments', 'Subscriptions'] as $domain) {
-        expect(glob(app_path("Domains/{$domain}/Audit/*ActivityEntityResolver.php")) ?: [])->not->toBeEmpty()
-            ->and(glob(app_path("Domains/{$domain}/Providers/*ServiceProvider.php")) ?: [])->not->toBeEmpty();
+        expect(glob("{$app}/Domains/{$domain}/Audit/*ActivityEntityResolver.php") ?: [])->not->toBeEmpty()
+            ->and(glob("{$app}/Domains/{$domain}/Providers/*ServiceProvider.php") ?: [])->not->toBeEmpty();
     }
 });
