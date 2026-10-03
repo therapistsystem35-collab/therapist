@@ -51,8 +51,8 @@ test('physio calendar week view paints editable events with resize handles', fun
 
     $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
     $page->resize(1280, 900)
-        ->assertPresent('#appt-fullcalendar')
-        ->assertSee($patientName);
+        ->assertPresent('#appt-fullcalendar');
+    PhysioAppointmentsBrowser::assertEventForPatient($page, $patientName);
 
     DomClick::text($page, 'Week');
     $page->assertPresent('.fc-timeGridWeek-view');

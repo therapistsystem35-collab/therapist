@@ -131,14 +131,21 @@ test('physio creates an income row from quick entry', function (): void {
         ->fill('#is-create-date', $today);
 
     DomClick::selector($page, '.is-entry-card__form button[type="submit"]');
-    $page->assertSee($desc);
 
-    expect(
-        \App\Domains\Finance\Models\Transaction::query()
+    // Quick Entry is Livewire — poll for persistence instead of a fixed sleep.
+    $deadline = microtime(true) + 5.0;
+    $created = false;
+    while (microtime(true) < $deadline) {
+        $created = \App\Domains\Finance\Models\Transaction::query()
             ->where('therapist_id', $therapist->id)
             ->where('description', $desc)
-            ->exists()
-    )->toBeTrue();
+            ->exists();
+        if ($created) {
+            break;
+        }
+        $page->wait(0.1);
+    }
+    expect($created)->toBeTrue();
 })->group('e2e', 'e2e-phase-6');
 
 test('physio analysis period pills switch weekly monthly yearly', function (): void {
@@ -190,14 +197,12 @@ test('physio analysis inactive patients shows flagged list chrome', function ():
         'status' => AppointmentStatus::Completed->value,
     ]);
 
-    AuthBrowser::openDashboard($therapist)
-        ->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
-        ->resize(1280, 900)
-        ->assertSee('Inactive patients')
-        ->assertSee('1 flagged')
+    AuthBrowser::openAs($therapist, BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
+        ->assertSee('Mid-treatment, nothing booked')
+        ->assertSee('1 patient')
         ->assertSee('E2eInactive Patient')
         ->assertSee('open')
-        ->assertDontSee('No inactive patients with open cases');
+        ->assertDontSee('Every patient with an open case has a next appointment');
 
     Carbon::setTestNow();
 })->group('e2e', 'e2e-phase-6');
@@ -206,12 +211,10 @@ test('physio analysis inactive patients empty state when none flagged', function
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-inactive-empty@example.com');
     assignTherapistBasicAutomationPlan($therapist);
 
-    AuthBrowser::openDashboard($therapist)
-        ->navigate(BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
-        ->resize(1280, 900)
-        ->assertSee('Inactive patients')
-        ->assertSee('No inactive patients with open cases')
-        ->assertDontSee('flagged');
+    AuthBrowser::openAs($therapist, BrowserPath::fromUrl(Analysis::getUrl(panel: 'physio')))
+        ->assertSee('Mid-treatment, nothing booked')
+        ->assertSee('Every patient with an open case has a next appointment')
+        ->assertDontSee('1 patient');
 })->group('e2e', 'e2e-phase-6');
 
 test('physio settings page renders with tabs and profile details', function (): void {

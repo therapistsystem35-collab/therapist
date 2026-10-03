@@ -10,8 +10,8 @@ Broadcast::channel('App.Domains.Users.Models.User.{id}', function (User $user, i
 });
 
 Broadcast::channel('online', function (User $user): array|false {
+    // user_info only — presence membership key is getAuthIdentifierForBroadcasting().
     return [
-        'id' => (int) $user->id,
         'role' => $user->role->value,
     ];
 });

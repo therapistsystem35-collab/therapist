@@ -73,8 +73,6 @@ abstract class PestBrowserTestCase extends TestCase
 
     /**
      * Migrate once per process, then truncate for subsequent tests.
-     *
-     * @return void
      */
     protected function refreshBrowserDatabase(): void
     {

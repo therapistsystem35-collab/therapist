@@ -183,63 +183,62 @@
     }
 
     // —— Presence (aggregates for admin dashboard) ————————————————
+    // Always rebuild from Echo's members hash (keyed by auth user_id). That way
+    // multi-tab connections for the same user count as one online person.
 
     let presenceJoined = false;
-    /** @type {Map<number, string>} */
-    const members = new Map();
 
-    function aggregatePresence() {
+    function publishPresence(detail) {
+        window.__theralinkPresenceOnline = detail;
+        window.dispatchEvent(new CustomEvent('theralink:presence-online', { detail }));
+    }
+
+    function emptyPresence() {
+        return {
+            total: 0,
+            therapists: 0,
+            patients: 0,
+            admins: 0,
+            therapistIds: [],
+        };
+    }
+
+    /**
+     * @param {object|null|undefined} channel Echo presence channel
+     */
+    function syncPresenceFromChannel(channel) {
+        const hash = channel?.subscription?.members?.members;
         let therapists = 0;
         let patients = 0;
         let admins = 0;
         const therapistIds = [];
 
-        members.forEach((role, id) => {
-            if (role === 'therapist') {
-                therapists++;
-                therapistIds.push(id);
-            } else if (role === 'patient') {
-                patients++;
-            } else if (role === 'admin') {
-                admins++;
-            }
-        });
+        if (hash && typeof hash === 'object') {
+            Object.keys(hash).forEach((userId) => {
+                const id = Number(userId);
+                if (!Number.isFinite(id) || id <= 0) {
+                    return;
+                }
+                const info = hash[userId];
+                const role = info && info.role != null ? String(info.role) : '';
+                if (role === 'therapist') {
+                    therapists++;
+                    therapistIds.push(id);
+                } else if (role === 'patient') {
+                    patients++;
+                } else if (role === 'admin') {
+                    admins++;
+                }
+            });
+        }
 
-        return {
+        publishPresence({
             total: therapists + patients + admins,
             therapists,
             patients,
             admins,
             therapistIds,
-        };
-    }
-
-    function publishPresence() {
-        const detail = aggregatePresence();
-        window.__theralinkPresenceOnline = detail;
-        window.dispatchEvent(new CustomEvent('theralink:presence-online', { detail }));
-    }
-
-    function upsertMember(raw) {
-        if (!raw || typeof raw !== 'object') {
-            return;
-        }
-        const id = Number(raw.id);
-        if (!Number.isFinite(id) || id <= 0) {
-            return;
-        }
-        members.set(id, raw.role == null ? '' : String(raw.role));
-    }
-
-    function removeMember(raw) {
-        if (!raw || typeof raw !== 'object') {
-            return;
-        }
-        const id = Number(raw.id);
-        if (!Number.isFinite(id) || id <= 0) {
-            return;
-        }
-        members.delete(id);
+        });
     }
 
     function joinPresence() {
@@ -248,25 +247,19 @@
         }
         presenceJoined = true;
         try {
-            window.Echo.join('online')
-                .here((users) => {
-                    members.clear();
-                    (Array.isArray(users) ? users : []).forEach(upsertMember);
-                    publishPresence();
-                })
-                .joining((user) => {
-                    upsertMember(user);
-                    publishPresence();
-                })
-                .leaving((user) => {
-                    removeMember(user);
-                    publishPresence();
-                })
+            const channel = window.Echo.join('online');
+            const sync = () => syncPresenceFromChannel(channel);
+            channel
+                .here(sync)
+                .joining(sync)
+                .leaving(sync)
                 .error(() => {
                     presenceJoined = false;
+                    publishPresence(emptyPresence());
                 });
         } catch {
             presenceJoined = false;
+            publishPresence(emptyPresence());
         }
     }
 
