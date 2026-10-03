@@ -1096,7 +1096,7 @@
                     return typeof Chart !== 'undefined';
                 }
 
-                Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+                Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
                 Chart.defaults.font.size = 12;
                 Chart.defaults.color = '#888780';
 

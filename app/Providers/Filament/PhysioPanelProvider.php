@@ -16,6 +16,7 @@ use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Filament\Actions\Action;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -44,6 +45,12 @@ class PhysioPanelProvider extends PanelProvider
             ->brandLogo(asset('Images/Logo-dashboards.webp').'?v='.filemtime(public_path('Images/Logo-dashboards.webp')))
             ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
+            ->font(
+                'Manrope',
+                asset('css/filament/shared/manrope.css'),
+                LocalFontProvider::class,
+                [asset('fonts/manrope/manrope-latin-wght-normal.woff2')],
+            )
             ->colors([
                 'primary' => '#1A6B9E',
                 'success' => '#1A6B9E',
