@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\DTO;
+
+use App\Domains\Booking\Models\BookingRequest;
+
+/**
+ * What T5 maps to a screen. Every outcome has a next step for the patient.
+ *
+ * Enumeration (spec 15.4.1): no outcome or timing depends on whether the phone
+ * belongs to an existing user. CLOSED covers every reason a page is closed,
+ * SLOT_UNAVAILABLE hides why a slot failed, BLOCKED covers blocklist and
+ * strikes alike.
+ */
+final readonly class CreateBookingRequestResult
+{
+    /** Direct confirm: appointment created, request accepted. Carries the plain token. */
+    public const string CONFIRMED = 'confirmed';
+
+    /** Pending request with a hold. Also a returning booking that fell back (edge 43). */
+    public const string PENDING = 'pending';
+
+    /** Same idempotency key as an earlier submit. No token: it is stored hashed. */
+    public const string REPLAYED = 'replayed';
+
+    public const string SLOT_UNAVAILABLE = 'slot_unavailable';
+
+    public const string CLOSED = 'closed';
+
+    public const string BLOCKED = 'blocked';
+
+    public const string NOT_VERIFIED = 'not_verified';
+
+    public const string PENDING_LIMIT = 'pending_limit';
+
+    public const string UPCOMING_LIMIT = 'upcoming_limit';
+
+    public const string LINK_PAUSED = 'link_paused';
+
+    public const string RATE_LIMITED = 'rate_limited';
+
+    public const string TURNSTILE_FAILED = 'turnstile_failed';
+
+    /** A bot filled the hidden field. T5 renders the normal "request sent" screen. */
+    public const string HONEYPOT = 'honeypot';
+
+    public const string INVALID_INPUT = 'invalid_input';
+
+    /**
+     * @param  list<SlotData>  $nextSlots
+     * @param  array<string, list<string>>  $errors
+     */
+    public function __construct(
+        public string $status,
+        public ?BookingRequest $request = null,
+        /** The manage link secret. Shown once, never stored, only on CONFIRMED and PENDING. */
+        public ?string $plainToken = null,
+        public array $nextSlots = [],
+        public int $retryAfterSeconds = 0,
+        public array $errors = [],
+        public ?int $appointmentId = null,
+    ) {}
+
+    public function created(): bool
+    {
+        return in_array($this->status, [self::CONFIRMED, self::PENDING], true);
+    }
+}

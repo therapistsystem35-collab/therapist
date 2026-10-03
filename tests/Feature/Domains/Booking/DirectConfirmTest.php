@@ -1,0 +1,358 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Audit\Enums\AuditActorType;
+use App\Core\Audit\Models\AuditLog;
+use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentSource;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Models\BookingBlocklistEntry;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\DB;
+
+require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
+
+function directConfirm(User $therapist, $location, Patient $patient, array $overrides = []): R
+{
+    return createRequestSubmit($therapist, $location, array_merge([
+        'patientType' => BookingPatientType::Returning,
+        'patientId' => $patient->id,
+        'fullName' => null,
+    ], $overrides));
+}
+
+// ─── Edge 41: a returning patient with room is confirmed at submit ─────────
+
+it('confirms a verified returning patient directly when the slot has room', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    $result = directConfirm($therapist, $location, $patient);
+
+    expect($result->status)->toBe(R::CONFIRMED)
+        ->and($result->plainToken)->toHaveLength(48)
+        ->and($result->appointmentId)->not->toBeNull();
+
+    $appointment = AppointmentSchedule::query()->sole();
+
+    expect($appointment->source)->toBe(AppointmentSource::OnlineBooking)
+        ->and($appointment->type)->toBe(AppointmentType::FollowUp)
+        ->and($appointment->status)->toBe(AppointmentStatus::Scheduled)
+        ->and($appointment->patient_id)->toBe($patient->id)
+        ->and($appointment->therapist_id)->toBe($therapist->id)
+        ->and($appointment->therapist_location_id)->toBe($location->id)
+        ->and($appointment->duration)->toBe(45)
+        ->and($appointment->date->toDateString())->toBe('2026-11-04')
+        ->and(substr((string) $appointment->time, 0, 5))->toBe('10:00');
+
+    $request = BookingRequest::query()->sole();
+
+    expect($request->status)->toBe(BookingRequestStatus::Accepted)
+        ->and($request->confirmed_directly)->toBeTrue()
+        ->and($request->expires_at)->toBeNull()
+        ->and($request->decided_by)->toBeNull()
+        ->and($request->decided_at)->not->toBeNull()
+        ->and($request->patient_id)->toBe($patient->id)
+        ->and($request->appointment_schedule_id)->toBe($appointment->id)
+        ->and($request->full_name)->toBeNull()
+        ->and($request->patient_type)->toBe(BookingPatientType::Returning)
+        ->and($request->duration_min)->toBe(45)
+        ->and($request->manage_token_hash)->toBe(hash('sha256', $result->plainToken))
+        ->and(BookingRequest::query()->where('status', 'pending')->count())->toBe(0);
+});
+
+it('records the system, not the therapist, as the actor of a direct confirm', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+    $this->actingAs($therapist);
+
+    directConfirm($therapist, $location, $patient);
+
+    $appointment = AppointmentSchedule::query()->sole();
+    $event = DB::table('appointment_status_events')->where('appointment_schedule_id', $appointment->id)->orderBy('id')->first();
+
+    expect($event->source)->toBe(AppointmentStatusSource::System->value)
+        ->and($event->actor_id)->toBeNull();
+
+    $set = AuditLog::query()->where('action', 'appointment.location_type.set')->sole();
+    $confirmed = AuditLog::query()->where('action', 'booking_request.confirmed_direct')->sole();
+
+    expect($set->user_id)->toBeNull()->and($set->actor_type)->toBe(AuditActorType::System)
+        ->and($confirmed->user_id)->toBeNull()
+        ->and($confirmed->actor_type)->toBe(AuditActorType::System)
+        ->and($confirmed->entity_type)->toBe('booking_request')
+        ->and($confirmed->new_values['appointment_schedule_id'])->toBe($appointment->id)
+        ->and($confirmed->new_values['consent'])->toBeTrue()
+        ->and(json_encode($confirmed->new_values))->not->toContain('+961');
+});
+
+it('confirms a guardian linked dependent for the phone owner', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $parent = createRequestPatient($therapist, '71 123 456');
+    $child = createRequestDependent($therapist, $parent);
+    createRequestVerify($therapist, '71 123 456');
+
+    expect(directConfirm($therapist, $location, $child)->status)->toBe(R::CONFIRMED)
+        ->and(AppointmentSchedule::query()->sole()->patient_id)->toBe($child->id);
+});
+
+it('shows the confirmed appointment as an online booking so the badge can render', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    directConfirm($therapist, $location, $patient);
+
+    expect(AppointmentSchedule::query()->where('source', 'online_booking')->count())->toBe(1);
+});
+
+it('keeps the online booking source when the therapist edits the appointment (edge 47)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+    directConfirm($therapist, $location, $patient);
+    $appointment = AppointmentSchedule::query()->sole();
+
+    app(App\Domains\Appointments\Services\AppointmentService::class)->update(new UpdateAppointmentData(
+        appointmentId: $appointment->id,
+        patientId: $patient->id,
+        guestPatientName: null,
+        date: '2026-11-05',
+        time: '11:00',
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: 'moved',
+        locationType: App\Domains\Appointments\Enums\AppointmentLocationType::Clinic,
+        therapistLocationId: $location->id,
+        updatePatient: true,
+    ), $therapist->id);
+
+    $appointment->refresh();
+
+    expect($appointment->source)->toBe(AppointmentSource::OnlineBooking)
+        ->and($appointment->date->toDateString())->toBe('2026-11-05');
+});
+
+// ─── Edge 42 and 45: a full slot creates nothing ───────────────────────────
+
+it('creates nothing when the slot is full and offers the next three slots', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+    availabilityAppointment($therapist, $location, '2026-11-04', '10:00');
+
+    $result = directConfirm($therapist, $location, $patient);
+
+    expect($result->status)->toBe(R::SLOT_UNAVAILABLE)
+        ->and($result->nextSlots)->toHaveCount(3)
+        ->and(AppointmentSchedule::query()->count())->toBe(1)
+        ->and(BookingRequest::query()->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'booking_request.confirmed_direct')->count())->toBe(0);
+});
+
+it('lets two returning patients fill capacity 1 one after the other (edge 45)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $a = createRequestPatient($therapist, '71 111 111', 'Karim', 'Saad');
+    $b = createRequestPatient($therapist, '71 222 222', 'Dina', 'Haddad');
+
+    createRequestVerify($therapist, '71 111 111');
+    $first = directConfirm($therapist, $location, $a);
+    createRequestVerify($therapist, '71 222 222');
+    $second = directConfirm($therapist, $location, $b);
+
+    expect($first->status)->toBe(R::CONFIRMED)
+        ->and($second->status)->toBe(R::SLOT_UNAVAILABLE)
+        ->and(AppointmentSchedule::query()->count())->toBe(1);
+});
+
+it('counts a pending hold when a returning patient wants the same place', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 111 111');
+    createRequestVerify($therapist, '71 999 999');
+    createRequestSubmit($therapist, $location);
+
+    createRequestVerify($therapist, '71 111 111');
+
+    expect(directConfirm($therapist, $location, $patient)->status)->toBe(R::SLOT_UNAVAILABLE);
+});
+
+// ─── Routing: who is never confirmed directly ──────────────────────────────
+
+it('goes pending when the chosen file was soft deleted after step 5 (edge 43)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+    $patient->delete();
+
+    $result = directConfirm($therapist, $location, $patient);
+    $request = BookingRequest::query()->sole();
+
+    expect($result->status)->toBe(R::PENDING)
+        ->and($request->status)->toBe(BookingRequestStatus::Pending)
+        ->and($request->patient_id)->toBe($patient->id)
+        ->and($request->patient_type)->toBe(BookingPatientType::Returning)
+        ->and($request->full_name)->toBeNull()
+        ->and($request->confirmed_directly)->toBeFalse()
+        ->and($request->expires_at)->not->toBeNull()
+        ->and(AppointmentSchedule::query()->count())->toBe(0);
+});
+
+it('refuses another therapist patient id without creating anything (edge 44)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$other] = availabilityScenario();
+    $foreign = createRequestPatient($other, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    $result = directConfirm($therapist, $location, $foreign);
+
+    expect($result->status)->toBe(R::INVALID_INPUT)
+        ->and($result->errors)->toHaveKey('patient_id')
+        ->and(BookingRequest::query()->count())->toBe(0)
+        ->and(AppointmentSchedule::query()->count())->toBe(0);
+});
+
+it('refuses a patient id that the verified phone cannot reach', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $someoneElse = createRequestPatient($therapist, '71 777 777', 'Nour', 'Aziz');
+    createRequestVerify($therapist, '71 123 456');
+
+    expect(directConfirm($therapist, $location, $someoneElse)->status)->toBe(R::INVALID_INPUT);
+});
+
+it('refuses a patient id when the phone has no account at all', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 777 777');
+    createRequestVerify($therapist, '71 555 000');
+
+    expect(directConfirm($therapist, $location, $patient)->status)->toBe(R::INVALID_INPUT);
+});
+
+it('refuses a dependent whose guardian link was revoked', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $parent = createRequestPatient($therapist, '71 123 456');
+    $child = createRequestDependent($therapist, $parent);
+    App\Domains\Patients\Models\GuardianPatient::query()->update(['revoked_at' => now()]);
+    createRequestVerify($therapist, '71 123 456');
+
+    expect(directConfirm($therapist, $location, $child)->status)->toBe(R::INVALID_INPUT);
+});
+
+it('does not confirm a blocked returning patient', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    $phone = createRequestVerify($therapist, '71 123 456');
+    BookingBlocklistEntry::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'note' => null, 'created_by' => $therapist->id]);
+
+    expect(directConfirm($therapist, $location, $patient)->status)->toBe(R::BLOCKED)
+        ->and(AppointmentSchedule::query()->count())->toBe(0);
+});
+
+// ─── Limits on the direct route ────────────────────────────────────────────
+
+it('does not apply the one pending limit to a direct confirm', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+    createRequestSubmit($therapist, $location, ['startTime' => '14:00']);
+
+    expect(directConfirm($therapist, $location, $patient)->status)->toBe(R::CONFIRMED);
+});
+
+it('counts direct confirms toward the upcoming limit', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['max_upcoming_per_phone' => 2], [3]);
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    $statuses = [];
+    foreach (['10:00', '12:00', '14:00'] as $time) {
+        $statuses[] = directConfirm($therapist, $location, $patient, ['startTime' => $time])->status;
+    }
+
+    expect($statuses)->toBe([R::CONFIRMED, R::CONFIRMED, R::UPCOMING_LIMIT]);
+});
+
+it('replays a direct confirm with the same key and creates one appointment', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    $first = directConfirm($therapist, $location, $patient, ['idempotencyKey' => 'double-click-key']);
+    $second = directConfirm($therapist, $location, $patient, ['idempotencyKey' => 'double-click-key']);
+
+    expect($first->status)->toBe(R::CONFIRMED)
+        ->and($second->status)->toBe(R::REPLAYED)
+        ->and($second->request->status)->toBe(BookingRequestStatus::Accepted)
+        ->and($second->plainToken)->toBeNull()
+        ->and(AppointmentSchedule::query()->count())->toBe(1)
+        ->and(BookingRequest::query()->count())->toBe(1);
+});
+
+it('rolls the appointment back when the request insert fails', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    // The idempotency key column is char(64): a key that cannot be stored fails the insert
+    // after the appointment already exists inside the transaction.
+    $failing = new class implements App\Domains\Booking\Interface\IBookingRequestRepository
+    {
+        public function create(array $attributes): BookingRequest
+        {
+            throw new RuntimeException('insert failed');
+        }
+
+        public function findByIdempotencyKey(string $storedKey): ?BookingRequest
+        {
+            return null;
+        }
+
+        public function countLivePendingForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $now): int
+        {
+            return 0;
+        }
+
+        public function countLivePendingForTherapist(int $therapistId, Carbon\CarbonImmutable $now): int
+        {
+            return 0;
+        }
+
+        public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $nowLocal): int
+        {
+            return 0;
+        }
+    };
+    app()->instance(App\Domains\Booking\Interface\IBookingRequestRepository::class, $failing);
+
+    // That no job escapes a rolled back confirm is proven with real commits in tests/Concurrency.
+    expect(fn () => directConfirm($therapist, $location, $patient))->toThrow(RuntimeException::class)
+        ->and(AppointmentSchedule::query()->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'appointment.location_type.set')->count())->toBe(0);
+});
+
+// ─── Existing data is never modified (rule 6) ──────────────────────────────
+
+it('does not modify the returning patient file or user', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $patient = createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+    $patientBefore = DB::table('patients')->where('id', $patient->id)->first();
+    $userBefore = DB::table('users')->where('id', $patient->user_id)->first();
+
+    directConfirm($therapist, $location, $patient);
+
+    expect(DB::table('patients')->where('id', $patient->id)->first())->toEqual($patientBefore)
+        ->and(DB::table('users')->where('id', $patient->user_id)->first())->toEqual($userBefore)
+        ->and(Patient::query()->count())->toBe(1);
+});

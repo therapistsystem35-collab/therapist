@@ -36,6 +36,8 @@ final class AuditActionCatalog
         'booking_block.deleted',
         'booking_link.reset',
         'booking_link.slug_changed',
+        'booking_request.confirmed_direct',
+        'booking_request.created',
         'booking_settings.updated',
         'device.new_login',
         'device.session_revoked',

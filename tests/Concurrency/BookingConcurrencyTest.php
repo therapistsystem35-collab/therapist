@@ -1,0 +1,369 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\DB;
+
+require_once dirname(__DIR__).'/Feature/Domains/Booking/Support/CreateRequestTestHelpers.php';
+
+/*
+|--------------------------------------------------------------------------
+| Online booking concurrency (spec 22.3, T6 recon addendum section 7)
+|--------------------------------------------------------------------------
+|
+| Real processes, real commits, one booking test database. Each worker widens
+| the gap between "the slot is free" and "insert" with a short sleep, so
+| without the therapist lock these tests over book. With it, the count is exact.
+|
+*/
+
+const CONCURRENCY_SLEEP_MS = 250;
+
+/**
+ * Real clock: the workers cannot share travelTo. A slot three days out at 10:00,
+ * on a 15 minute grid so both the 60 and the 45 minute session start there.
+ *
+ * @param  list<int>  $capacities
+ * @return array{0: User, 1: list<TherapistLocation>, 2: string}
+ */
+function concurrencySetUp(array $capacities, array $settings = []): array
+{
+    config()->set('booking.enabled', true);
+    config()->set('booking.phone_hash_key', 'test-booking-phone-hash-key');
+
+    [$therapist, , $locations] = availabilityScenario(array_merge(['slot_step_min' => 15], $settings), $capacities);
+
+    foreach ($locations as $location) {
+        availabilityHours($therapist, $location, [0, 1, 2, 3, 4, 5, 6], '08:00', '20:00');
+    }
+
+    $date = now()->setTimezone('Asia/Beirut')->addDays(3)->toDateString();
+
+    return [$therapist, $locations, $date];
+}
+
+/**
+ * Starts one process per job, waits until all have booted, opens the gate, and
+ * collects each process's result line.
+ *
+ * @param  list<array<string, mixed>>  $jobs
+ * @return list<array<string, mixed>>
+ */
+function concurrencyRun(array $jobs, ?Closure $whileRunning = null): array
+{
+    $dir = sys_get_temp_dir().'/booking-conc-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    $gate = $dir.'/gate';
+
+    $db = config('database.connections.pgsql');
+    $env = array_merge(getenv(), [
+        'APP_ENV' => 'testing',
+        'APP_KEY' => (string) config('app.key'),
+        'DB_CONNECTION' => 'pgsql',
+        'DB_HOST' => (string) $db['host'],
+        'DB_PORT' => (string) $db['port'],
+        'DB_DATABASE' => (string) $db['database'],
+        'DB_USERNAME' => (string) $db['username'],
+        'DB_PASSWORD' => (string) $db['password'],
+        'CACHE_STORE' => 'array',
+        'SESSION_DRIVER' => 'array',
+        'QUEUE_CONNECTION' => 'database',
+        'MESSAGE_CHANNEL' => 'log',
+        'MAIL_MAILER' => 'array',
+        'BROADCAST_CONNECTION' => 'null',
+        'BOOKING_ENABLED' => 'true',
+        'BOOKING_PHONE_HASH_KEY' => 'test-booking-phone-hash-key',
+        'PULSE_ENABLED' => 'false',
+        'NIGHTWATCH_ENABLED' => 'false',
+        'OPENAI_LOG_ENABLED' => 'false',
+    ]);
+
+    $processes = [];
+    foreach ($jobs as $i => $job) {
+        $job['env'] = $env;
+        $job['ready_file'] = "{$dir}/ready-{$i}";
+        $job['gate_file'] = $gate;
+        file_put_contents("{$dir}/job-{$i}.json", json_encode($job));
+
+        $handle = proc_open(
+            [PHP_BINARY, __DIR__.'/Support/worker.php', "{$dir}/job-{$i}.json"],
+            [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+            $pipes,
+            dirname(__DIR__, 2),
+            $env,
+        );
+
+        expect($handle)->not->toBeFalse();
+        $processes[$i] = ['handle' => $handle, 'pipe' => $pipes[1]];
+    }
+
+    $deadline = microtime(true) + 90;
+    while (count(glob("{$dir}/ready-*") ?: []) < count($jobs)) {
+        if (microtime(true) > $deadline) {
+            throw new RuntimeException('Workers did not boot in time.');
+        }
+        usleep(20_000);
+    }
+
+    touch($gate);
+
+    if ($whileRunning !== null) {
+        $whileRunning($processes);
+    }
+
+    $results = [];
+    foreach ($processes as $i => $process) {
+        $output = stream_get_contents($process['pipe']);
+        fclose($process['pipe']);
+        proc_close($process['handle']);
+
+        if (preg_match('/^RESULT:(.*)$/m', (string) $output, $m) === 1) {
+            $results[$i] = json_decode($m[1], true);
+        } else {
+            $results[$i] = ['status' => 'no_result', 'output' => $output];
+        }
+    }
+
+    array_map('unlink', glob("{$dir}/*") ?: []);
+    rmdir($dir);
+
+    return array_values($results);
+}
+
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function concurrencyJob(User $therapist, TherapistLocation $location, string $date, string $phone, array $overrides = []): array
+{
+    static $n = 0;
+    $n++;
+
+    return array_merge([
+        'therapist_id' => $therapist->id,
+        'location_id' => $location->id,
+        'date' => $date,
+        'time' => '10:00',
+        'patient_type' => 'new',
+        'patient_id' => null,
+        'phone' => $phone,
+        'idempotency_key' => 'concurrency-key-'.$n.'-'.bin2hex(random_bytes(4)),
+        'ip' => '203.0.113.'.($n % 250 + 1),
+        'sleep_ms' => CONCURRENCY_SLEEP_MS,
+    ], $overrides);
+}
+
+/**
+ * @param  list<array<string, mixed>>  $results
+ * @return array<string, int>
+ */
+function concurrencyCounts(array $results): array
+{
+    $counts = array_count_values(array_map(fn (array $r): string => (string) $r['status'], $results));
+    ksort($counts);
+
+    return $counts;
+}
+
+function concurrencyPhone(int $i): string
+{
+    return '71 6'.str_pad((string) (10000 + $i), 5, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Pending holds plus appointments, the two things that occupy capacity.
+ */
+function concurrencyOccupancy(User $therapist): int
+{
+    return BookingRequest::query()->where('therapist_id', $therapist->id)->where('status', BookingRequestStatus::Pending->value)->count()
+        + AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count();
+}
+
+// ─── Pending only ──────────────────────────────────────────────────────────
+
+it('creates exactly one pending request for capacity 1 when six patients race', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+
+    $results = concurrencyRun(array_map(fn (int $i) => concurrencyJob($therapist, $location, $date, concurrencyPhone($i)), range(1, 6)));
+    $counts = concurrencyCounts($results);
+
+    expect($counts)->toBe(['pending' => 1, 'slot_unavailable' => 5])
+        ->and(concurrencyOccupancy($therapist))->toBe(1);
+});
+
+it('creates exactly three pending requests for capacity 3 when eight patients race', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([3]);
+
+    $results = concurrencyRun(array_map(fn (int $i) => concurrencyJob($therapist, $location, $date, concurrencyPhone($i)), range(1, 8)));
+    $counts = concurrencyCounts($results);
+
+    expect($counts)->toBe(['pending' => 3, 'slot_unavailable' => 5])
+        ->and(concurrencyOccupancy($therapist))->toBe(3);
+});
+
+// ─── Direct confirm only ───────────────────────────────────────────────────
+
+it('direct confirms exactly one appointment for capacity 1 when six returning patients race', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+
+    $jobs = [];
+    foreach (range(1, 6) as $i) {
+        $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+    }
+
+    $counts = concurrencyCounts(concurrencyRun($jobs));
+
+    expect($counts)->toBe(['confirmed' => 1, 'slot_unavailable' => 5])
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe(1)
+        ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->where('status', 'accepted')->count())->toBe(1)
+        ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->count())->toBe(1);
+});
+
+it('direct confirms exactly three appointments for capacity 3 when seven returning patients race', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([3]);
+
+    $jobs = [];
+    foreach (range(1, 7) as $i) {
+        $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+    }
+
+    $counts = concurrencyCounts(concurrencyRun($jobs));
+
+    expect($counts)->toBe(['confirmed' => 3, 'slot_unavailable' => 4])
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe(3)
+        ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->where('status', 'accepted')->count())->toBe(3);
+});
+
+// ─── Mixed ─────────────────────────────────────────────────────────────────
+
+it('keeps pending holds plus confirmed appointments at exactly capacity 3 when both kinds race', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([3]);
+
+    $jobs = [];
+    foreach (range(1, 4) as $i) {
+        $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+    }
+    foreach (range(5, 8) as $i) {
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i));
+    }
+
+    $counts = concurrencyCounts(concurrencyRun($jobs));
+
+    expect(($counts['confirmed'] ?? 0) + ($counts['pending'] ?? 0))->toBe(3)
+        ->and($counts['slot_unavailable'])->toBe(5)
+        ->and(concurrencyOccupancy($therapist))->toBe(3);
+});
+
+// ─── Edge 45 ───────────────────────────────────────────────────────────────
+
+it('confirms one of two returning patients racing for the last free place (edge 45)', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([2]);
+    availabilityAppointment($therapist, $location, $date, '10:00');
+
+    $jobs = [];
+    foreach ([1, 2] as $i) {
+        $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+    }
+
+    $counts = concurrencyCounts(concurrencyRun($jobs));
+
+    expect($counts)->toBe(['confirmed' => 1, 'slot_unavailable' => 1])
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe(2);
+});
+
+// ─── Two locations ─────────────────────────────────────────────────────────
+
+it('allows one booking in total across two locations at the same time, pending and direct together', function (): void {
+    [$therapist, [$a, $b], $date] = concurrencySetUp([1, 1]);
+
+    $jobs = [];
+    foreach ([1, 2] as $i) {
+        $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
+        $jobs[] = concurrencyJob($therapist, $i === 1 ? $a : $b, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+    }
+    foreach ([3, 4] as $i) {
+        $jobs[] = concurrencyJob($therapist, $i === 3 ? $a : $b, $date, concurrencyPhone($i));
+    }
+
+    $counts = concurrencyCounts(concurrencyRun($jobs));
+
+    expect(($counts['confirmed'] ?? 0) + ($counts['pending'] ?? 0))->toBe(1)
+        ->and($counts['slot_unavailable'])->toBe(3)
+        ->and(concurrencyOccupancy($therapist))->toBe(1);
+});
+
+// ─── Deterministic lock proof ──────────────────────────────────────────────
+
+it('blocks a submit on the therapist lock until the holder commits', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+
+    config(['database.connections.pgsql_booking_holder' => config('database.connections.pgsql')]);
+    DB::purge('pgsql_booking_holder');
+    $holder = DB::connection('pgsql_booking_holder');
+
+    $holder->beginTransaction();
+    $holder->statement("SELECT pg_advisory_xact_lock(hashtext('booking_therapist:' || ?::text))", [$therapist->id]);
+
+    $observed = [];
+    $results = concurrencyRun(
+        [concurrencyJob($therapist, $location, $date, concurrencyPhone(1), ['sleep_ms' => 0])],
+        function (array $processes) use ($holder, &$observed, $therapist): void {
+            // Give the worker time to reach the lock, then look from the outside.
+            usleep(2_500_000);
+
+            $status = proc_get_status($processes[0]['handle']);
+            $waiting = DB::selectOne(
+                "SELECT count(*) AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+            );
+
+            $observed = [
+                'still_running' => $status['running'],
+                'waiting_on_advisory_lock' => (int) $waiting->n,
+                'requests_while_held' => BookingRequest::query()->where('therapist_id', $therapist->id)->count(),
+            ];
+
+            $holder->commit();
+        },
+    );
+
+    DB::purge('pgsql_booking_holder');
+
+    expect($observed['still_running'])->toBeTrue()
+        ->and($observed['waiting_on_advisory_lock'])->toBe(1)
+        ->and($observed['requests_while_held'])->toBe(0)
+        ->and($results[0]['status'])->toBe('pending')
+        ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->count())->toBe(1);
+});
+
+// ─── Nothing escapes a rolled back confirm ─────────────────────────────────
+
+it('pushes no job when a direct confirm rolls back, and pushes jobs only after a real commit', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([2]);
+    $failing = createRequestPatient($therapist, concurrencyPhone(1), 'Patient', 'Failing');
+    $working = createRequestPatient($therapist, concurrencyPhone(2), 'Patient', 'Working');
+
+    $failed = concurrencyRun([concurrencyJob($therapist, $location, $date, concurrencyPhone(1), [
+        'patient_type' => 'returning', 'patient_id' => $failing->id, 'fail_insert' => true, 'sleep_ms' => 0,
+    ])]);
+
+    expect($failed[0]['status'])->toBe('exception')
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0);
+
+    // Control: the same path with a commit does queue jobs, so the zero above means something.
+    $ok = concurrencyRun([concurrencyJob($therapist, $location, $date, concurrencyPhone(2), [
+        'patient_type' => 'returning', 'patient_id' => $working->id, 'sleep_ms' => 0,
+    ])]);
+
+    expect($ok[0]['status'])->toBe('confirmed')
+        ->and(DB::table('jobs')->count())->toBeGreaterThan(0);
+});

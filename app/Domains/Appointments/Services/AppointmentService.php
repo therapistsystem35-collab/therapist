@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
@@ -41,7 +42,14 @@ final class AppointmentService
     // Status starts as Scheduled in the repository, then resolves from the
     // appointment window: past end time → Completed, otherwise Scheduled.
 
-    public function create(CreateAppointmentData $data): AppointmentSchedule
+    /**
+     * @param  bool  $bySystem  True when the system creates the appointment on nobody's
+     *                          behalf (online booking direct confirm, spec 11.2): the first
+     *                          status event, the audit row and the reminder arming record
+     *                          source `system` and no actor instead of the therapist.
+     *                          Defaulted so every existing caller is unchanged.
+     */
+    public function create(CreateAppointmentData $data, bool $bySystem = false): AppointmentSchedule
     {
         $data = $this->coerceGuestNameToOwnedPatient($data);
 
@@ -69,7 +77,9 @@ final class AppointmentService
             abort_if($data->injuryId !== null, 403);
         }
 
-        return DB::transaction(function () use ($data): AppointmentSchedule {
+        $actorId = $bySystem ? null : $data->therapistId;
+
+        return DB::transaction(function () use ($data, $bySystem, $actorId): AppointmentSchedule {
             $appointment = $this->repository->create([
                 'therapist_id' => $data->therapistId,
                 'patient_id' => $data->patientId,
@@ -88,7 +98,11 @@ final class AppointmentService
                 'source' => $data->source->value,
             ]);
 
-            $this->repository->recordInitialStatus($appointment, AppointmentStatusSource::Therapist, $data->therapistId);
+            $this->repository->recordInitialStatus(
+                $appointment,
+                $bySystem ? AppointmentStatusSource::System : AppointmentStatusSource::Therapist,
+                $actorId,
+            );
 
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
                 AppointmentStatus::Scheduled,
@@ -103,16 +117,18 @@ final class AppointmentService
             $this->auditLogService->log(
                 'appointment.location_type.set',
                 $appointment,
-                $data->therapistId,
+                $actorId,
                 [],
                 ['location_type' => $appointment->location_type->value],
+                actorType: $bySystem ? AuditActorType::System : null,
+                withoutActor: $bySystem,
             );
 
             if ($appointment->status === AppointmentStatus::Scheduled) {
                 $this->scheduleAutoClose($appointment);
             }
 
-            $this->reminderService->arm($appointment, 'create', $data->therapistId);
+            $this->reminderService->arm($appointment, 'create', $actorId);
 
             return $appointment->refresh();
         });

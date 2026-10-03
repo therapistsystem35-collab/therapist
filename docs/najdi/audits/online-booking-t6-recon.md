@@ -378,3 +378,50 @@ O6. G3: for a returning submit whose patient cannot be resolved, which do you wa
 O7. Spec G1: please restore the SET NULL text in the spec, or confirm I should leave the spec alone and keep the code as is.
 
 Stopped here. No code was written. Files changed in this step: this recon (addendum appended) and two lines in `docs/najdi/specs/online-booking-spec.md` (header and section 24 intro), as you asked.
+
+---
+
+# Part B build notes (overnight run, 2026-10-04)
+
+Written after the build, against spec v1.2.1. Part A (the schema delta, approval mode removal, notify toggle) was committed earlier as T6a. This section records what Part B built and the decisions that were open.
+
+## Decisions applied
+
+1. Confirm service checks the lock with `pg_locks` (O1 yes). `BookingLockService::assertHeldForTherapist()` reads `pg_locks` for an advisory lock held by this backend, using the same SQL `hashtext` key. `BookingConfirmationService::confirm()` calls it first and fails with a `LogicException` when the lock is not held.
+2. Insert path only (O2). `BookingConfirmationInput::$existingRequestId` exists as the named parameter for T7. Passing it throws "arrives with the accept flow (T7)". No update branch, no accept action.
+3. Appointment type is `AppointmentType::FollowUp` for every direct confirm (O3).
+4. `AppointmentService::create()` got one trailing optional parameter, `bool $bySystem = false` (O4). When true, the first status event uses source `system` with no actor, the `appointment.location_type.set` audit row has no user and actor type `system`, and reminder arming gets a null actor. Callers that omit it are unchanged, proven by a test that reads the status event and audit row of a normal create. The reminder service's own audit rows (`reminder.armed` and similar) still resolve a signed in user through `AuditLogService`. The public flow has no signed in user, so this only shows when a therapist tests their own link in the same browser. Not changed, because it is reminder code outside this task.
+5. `ReturningPatientMatcher` reads `Patient` and `GuardianPatient` directly (O5). The category E scanner excludes Eloquent models, so no allowlist line is needed for them. A comment records them next to the real new entries (`AppointmentService` and `IAppointmentClock` imports in the two new Booking files).
+6. Tampered or stale patient id (O6, as decided in the run prompt): `isCandidate()` is strict (this therapist, not soft deleted, own file or active guardian link). `isPlausible()` is the same with soft deleted rows included. Plausible but not a candidate goes pending with the `patient_id` kept and `full_name` null (edge 43). Not plausible (another therapist, unreachable, link revoked) is `INVALID_INPUT` with a `patient_id` field error. Nothing is created in that case.
+7. `AuditLogService::log()` got one trailing optional parameter, `bool $withoutActor = false`, which stores a null user id even when someone is signed in. Existing callers are unchanged, tested.
+8. Spec 21 events written in T6: `booking_request.created` (patient, pending route) and `booking_request.confirmed_direct` (system). Both registered in `AuditActionCatalog`, `ActivityLabels` and `ActivityPresenterRegistry` (headline and allowed detail fields), because the registry test requires catalog and presenter to match. Payloads carry no phone, name or intake. Consent is in the payload as `consent: true`.
+
+## What was built
+
+1. Services: `BookingLockService`, `BookingTokenService`, `BookingConfirmationService`, `ReturningPatientMatcher`, `SessionVerifiedPhoneResolver`. Interfaces for lock, confirmation, matcher and verified phone resolver. `IBookingRequestRepository` and `BookingRequestRepository`. All bound in `BookingServiceProvider`.
+2. `CreateBookingRequestAction` with `CreateBookingRequestData` and `CreateBookingRequestResult`.
+3. Support: `BookingNameMasker`, `PatientCandidate`.
+4. The verified phone comes through `IVerifiedPhoneResolver`, default reads the session. The action also re-parses the verified E.164 and refuses a stored hash that does not match.
+
+## Action order
+
+Honeypot, Turnstile, input shape, submit rate limit (all before the lock). Then one transaction: lock, open gate, location owned and offered, verified phone, blocklist and strikes, idempotency replay, route (matcher), pending per phone (pending route only), upcoming per phone, link pause (30 live pending), slot check (direct route inside the confirm service, pending route in the action), insert, audit.
+
+Invalid input does not spend the submit allowance. The input check runs before the rate limit hit.
+
+## Differences from the plan above
+
+1. The direct route's slot check lives in the confirm service (spec 11.1 step 3), so the action does not repeat it for direct. The pending route checks the slot in the action. The fallback from an unresolvable returning patient to pending runs the pending checks again, including the pending per phone limit.
+2. A unique violation on the idempotency key is not caught and turned into a replay. The lock serialises same therapist submits and the lookup runs under it, so the violation is unreachable. Catching it would need a savepoint around the insert and would leave an appointment created before it on the direct route. Any failure rolls the whole transaction back instead.
+3. Link pause applies to both routes, as in the recon limits table. The one pending per phone limit applies to the pending route only.
+
+## Concurrency suite
+
+1. New suite `tests/Concurrency` (registered in `phpunit.xml` and `tests/Pest.php`) with `ConcurrencyTestCase`: RefreshDatabase for migration and ParaTest database creation, but no wrapping transaction, so rows commit. It records which tables hold rows before each test and truncates the tables the test dirtied afterwards. If a table that held seed rows changed, it runs `migrate:fresh`. It refuses to run unless the database is `therapist_testing_booking` or a ParaTest clone of it.
+2. `tests/Concurrency/Support/worker.php` is a plain PHP script, not an artisan command. It exits before any query unless `APP_ENV=testing` and the database name matches. It rebinds the verified phone, Turnstile and the message channel in its own container, optionally sleeps 250 ms after each availability answer, and optionally fails the request insert.
+3. Nine tests: capacity 1 and 3 pending, capacity 1 and 3 direct confirm, mixed, edge 45, two locations, the deterministic lock proof (a second connection holds the lock, the worker is still running and visible as a waiting advisory lock, no row exists, then the holder commits and the worker finishes), and a rollback test with the database queue driver showing no job is pushed when the confirm rolls back and jobs are pushed after a real commit.
+4. Lock removed proof: with `acquireForTherapist()` and `assertHeldForTherapist()` turned into no-ops, 8 of 9 tests failed with over booking (capacity 1 pending: 6 created; capacity 3 pending: 8; capacity 1 direct: 6 confirmed; capacity 3 direct: 7; mixed: 8 against 3; edge 45: 2 confirmed; two locations: 4 against 1). The lock was restored, and its sha256 matched the value taken before the edit.
+
+## Not in T6
+
+Notifications (T8), the accept branch (T7), manage link page (T9), expiry job (T10), strikes recording (T11). A directly confirmed appointment inside the reminder window gets the normal arm path and no confirmation message. Do not release T6 to a real environment before T8. The flag stays off.

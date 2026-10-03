@@ -9,25 +9,35 @@ use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\IBookingOccupancyRepository;
 use App\Domains\Booking\Interface\IBookingOtpRepository;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\IBookingSlugRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
+use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
+use App\Domains\Booking\Interface\Services\IVerifiedPhoneResolver;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
 use App\Domains\Booking\Repositories\BlocklistRepository;
 use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Repositories\BookingOccupancyRepository;
 use App\Domains\Booking\Repositories\BookingOtpRepository;
+use App\Domains\Booking\Repositories\BookingRequestRepository;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Repositories\StrikeRepository;
 use App\Domains\Booking\Repositories\WorkingHoursRepository;
 use App\Domains\Booking\Services\AvailabilityService;
+use App\Domains\Booking\Services\BookingConfirmationService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\ReturningPatientMatcher;
+use App\Domains\Booking\Services\SessionVerifiedPhoneResolver;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -38,11 +48,11 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Booking domain wiring.
  *
- * Interface bindings for the services in spec 17 (`AvailabilityService`,
- * `BookingLimitService`, `BookingOtpService`, `BookingNotificationService`,
- * `BookingPhoneService`, `BookingTokenService`, `BookingLockService`) and the
- * remaining repositories are registered here as each task adds them. T2 binds
- * the setup repositories.
+ * Interface bindings are registered here as each task adds them: the setup
+ * repositories (T2), the availability engine (T3), OTP and abuse checks (T4),
+ * request creation and direct confirm (T6). Concrete services without an
+ * interface (`BookingOtpService`, `BookingPhoneService`, `BookingTokenService`)
+ * resolve through the container.
  *
  * The policy is registered here rather than in AppServiceProvider so the domain
  * owns its own authorisation wiring and T1 touches one fewer shared file. Same
@@ -68,6 +78,13 @@ final class BookingServiceProvider extends ServiceProvider
         $this->app->bind(IBookingOtpRepository::class, BookingOtpRepository::class);
         $this->app->bind(IStrikeRepository::class, StrikeRepository::class);
         $this->app->bind(IBlocklistRepository::class, BlocklistRepository::class);
+
+        // T6: request creation and direct confirm (spec 6.1, 11.1, 11.2, 15.3).
+        $this->app->bind(IBookingRequestRepository::class, BookingRequestRepository::class);
+        $this->app->bind(IBookingLockService::class, BookingLockService::class);
+        $this->app->bind(IReturningPatientMatcher::class, ReturningPatientMatcher::class);
+        $this->app->bind(IBookingConfirmationService::class, BookingConfirmationService::class);
+        $this->app->bind(IVerifiedPhoneResolver::class, SessionVerifiedPhoneResolver::class);
     }
 
     public function boot(): void

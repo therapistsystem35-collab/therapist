@@ -1,0 +1,523 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Audit\Enums\AuditActorType;
+use App\Core\Audit\Models\AuditLog;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Models\BookingBlocklistEntry;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingStrike;
+use App\Domains\Users\Models\User;
+
+require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
+
+// ─── Pending route: new patients ───────────────────────────────────────────
+
+it('creates a pending request with a hold for a new patient', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $phone = createRequestVerify($therapist);
+
+    $result = createRequestSubmit($therapist, $location, ['utm' => ['utm_source' => 'instagram']]);
+
+    expect($result->status)->toBe(R::PENDING)
+        ->and($result->plainToken)->toHaveLength(48)
+        ->and($result->appointmentId)->toBeNull();
+
+    $request = BookingRequest::query()->sole();
+
+    expect($request->status)->toBe(BookingRequestStatus::Pending)
+        ->and($request->patient_type)->toBe(BookingPatientType::New)
+        ->and($request->confirmed_directly)->toBeFalse()
+        ->and($request->full_name)->toBe('Rami Khoury')
+        ->and($request->patient_id)->toBeNull()
+        ->and($request->duration_min)->toBe(60)
+        ->and($request->timezone_snapshot)->toBe('Asia/Beirut')
+        ->and($request->phone_hash)->toBe($phone->hash)
+        ->and($request->phone_e164)->toBe($phone->e164)
+        ->and($request->therapist_location_id)->toBe($location->id)
+        ->and($request->date->toDateString())->toBe('2026-11-04')
+        ->and($request->utm)->toBe(['utm_source' => 'instagram'])
+        ->and($request->appointment_schedule_id)->toBeNull()
+        ->and($request->decided_at)->toBeNull();
+});
+
+it('stores only the hash of the manage token and never the plain value', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    $result = createRequestSubmit($therapist, $location);
+    $request = BookingRequest::query()->sole();
+
+    expect($request->manage_token_hash)->toBe(hash('sha256', $result->plainToken))
+        ->and($request->manage_token_hash)->toHaveLength(64)
+        ->and(json_encode($request->getAttributes()))->not->toContain($result->plainToken);
+});
+
+it('expires a pending request at the response window when the slot is later', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['response_window_hours' => 24]);
+    createRequestVerify($therapist);
+
+    createRequestSubmit($therapist, $location);
+
+    $expires = BookingRequest::query()->sole()->expires_at;
+
+    expect($expires->getTimestamp())->toBe(now()->addHours(24)->getTimestamp());
+});
+
+it('expires a pending request at the slot start when that comes before the window', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['response_window_hours' => 72, 'min_notice_hours' => 0]);
+    createRequestVerify($therapist);
+
+    // Monday 10:00 Beirut now, slot Monday 12:00 Beirut.
+    createRequestSubmit($therapist, $location, ['date' => '2026-11-02', 'startTime' => '12:00']);
+
+    $expires = BookingRequest::query()->sole()->expires_at;
+
+    expect($expires->getTimestamp())->toBe(now()->addHours(2)->getTimestamp());
+});
+
+it('holds one place of the slot capacity while pending', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist, '71 123 456');
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+
+    // A different phone wants the same slot, capacity is 1.
+    createRequestVerify($therapist, '71 222 333');
+    $second = createRequestSubmit($therapist, $location, ['fullName' => 'Sara Aoun']);
+
+    expect($second->status)->toBe(R::SLOT_UNAVAILABLE)
+        ->and($second->nextSlots)->not->toBeEmpty()
+        ->and($second->nextSlots[0]->startTime > '10:00')->toBeTrue()
+        ->and($second->nextSlots)->toHaveCount(3)
+        ->and(BookingRequest::query()->count())->toBe(1);
+});
+
+it('fills capacity 3 with exactly three pending requests', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
+
+    $statuses = [];
+    foreach (['71 100 001', '71 100 002', '71 100 003', '71 100 004'] as $phone) {
+        createRequestVerify($therapist, $phone);
+        $statuses[] = createRequestSubmit($therapist, $location)->status;
+    }
+
+    expect($statuses)->toBe([R::PENDING, R::PENDING, R::PENDING, R::SLOT_UNAVAILABLE]);
+});
+
+it('releases the hold when the request leaves pending', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist, '71 123 456');
+    createRequestSubmit($therapist, $location);
+
+    BookingRequest::query()->sole()->update(['status' => BookingRequestStatus::Rejected->value]);
+
+    createRequestVerify($therapist, '71 222 333');
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+});
+
+it('treats a tampered time, an off grid time and a time outside hours as the same unavailable slot', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    foreach (['10:07', '06:00', '23:30', '10:60'] as $time) {
+        expect(createRequestSubmit($therapist, $location, ['startTime' => $time])->status)
+            ->toBeIn([R::SLOT_UNAVAILABLE, R::INVALID_INPUT]);
+    }
+
+    expect(BookingRequest::query()->count())->toBe(0);
+});
+
+it('refuses a slot inside a block and a slot that does not meet the notice', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['min_notice_hours' => 3]);
+    createRequestVerify($therapist);
+
+    // Monday 11:00 is one hour from now, notice is three hours.
+    expect(createRequestSubmit($therapist, $location, ['date' => '2026-11-02', 'startTime' => '11:00'])->status)->toBe(R::SLOT_UNAVAILABLE);
+
+    App\Domains\Booking\Models\BookingBlock::factory()->create([
+        'therapist_id' => $therapist->id,
+        'therapist_location_id' => null,
+        'start_date' => '2026-11-04',
+        'end_date' => '2026-11-04',
+        'start_time' => null,
+        'end_time' => null,
+    ]);
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::SLOT_UNAVAILABLE)
+        ->and(BookingRequest::query()->count())->toBe(0);
+});
+
+it('refuses a slot that overlaps the therapist at another location', function (): void {
+    [$therapist, [$a, $b]] = createRequestSetUp(capacities: [1, 1]);
+    createRequestVerify($therapist);
+    availabilityAppointment($therapist, $a, '2026-11-04', '10:00');
+
+    expect(createRequestSubmit($therapist, $b)->status)->toBe(R::SLOT_UNAVAILABLE);
+});
+
+// ─── Closed, verification, blocking ────────────────────────────────────────
+
+it('answers CLOSED for every reason the page is closed', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+    $other = availabilityScenario();
+    $foreign = $other[2][0];
+
+    $deleted = App\Domains\Therapists\Models\TherapistLocation::factory()->create(['therapist_profile_id' => $therapist->therapistProfile->id]);
+    App\Domains\Booking\Models\BookingLocationSettings::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $deleted->id, 'offered' => true]);
+    $deleted->delete();
+
+    $notOffered = App\Domains\Therapists\Models\TherapistLocation::factory()->create(['therapist_profile_id' => $therapist->therapistProfile->id]);
+    App\Domains\Booking\Models\BookingLocationSettings::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $notOffered->id, 'offered' => false]);
+
+    $statuses = [
+        createRequestSubmit($therapist, $foreign)->status,
+        createRequestSubmit($therapist, $deleted)->status,
+        createRequestSubmit($therapist, $notOffered)->status,
+        createRequestSubmit($therapist, $location, ['therapistLocationId' => 999999])->status,
+        createRequestSubmit($therapist, $location, ['therapistId' => 999999])->status,
+    ];
+
+    config()->set('booking.enabled', false);
+    $statuses[] = createRequestSubmit($therapist, $location)->status;
+    config()->set('booking.enabled', true);
+
+    App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
+    $statuses[] = createRequestSubmit($therapist, $location)->status;
+
+    expect(array_unique($statuses))->toBe([R::CLOSED])
+        ->and(BookingRequest::query()->count())->toBe(0);
+});
+
+it('answers NOT_VERIFIED without a live verified session for this therapist', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::NOT_VERIFIED);
+
+    // Verified for another therapist only.
+    [$other] = availabilityScenario();
+    createRequestVerify($other);
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::NOT_VERIFIED);
+
+    // Expired session.
+    createRequestVerify($therapist);
+    $this->travel(31)->minutes();
+    expect(createRequestSubmit($therapist, $location, ['date' => '2026-11-05'])->status)->toBe(R::NOT_VERIFIED)
+        ->and(BookingRequest::query()->count())->toBe(0);
+});
+
+it('rejects a session whose stored hash does not match its phone', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+    session()->put(App\Domains\Booking\Services\BookingOtpService::SESSION_PREFIX.$therapist->id.'.phone_hash', str_repeat('a', 64));
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::NOT_VERIFIED);
+});
+
+it('answers BLOCKED identically for the blocklist and for the strike limit', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 2]);
+    $phone = createRequestVerify($therapist);
+
+    BookingBlocklistEntry::query()->create([
+        'therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'note' => null, 'created_by' => $therapist->id,
+    ]);
+    $blocked = createRequestSubmit($therapist, $location);
+    BookingBlocklistEntry::query()->delete();
+
+    foreach ([1, 2] as $i) {
+        $appointment = availabilityAppointment($therapist, $location, '2026-10-0'.$i, '10:00');
+        BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'appointment_schedule_id' => $appointment->id]);
+    }
+    $struck = createRequestSubmit($therapist, $location);
+
+    expect($blocked->status)->toBe(R::BLOCKED)
+        ->and($struck->status)->toBe(R::BLOCKED)
+        ->and($blocked)->toEqual($struck)
+        ->and(BookingRequest::query()->count())->toBe(0);
+});
+
+it('does not block a phone below the strike limit', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 2]);
+    $phone = createRequestVerify($therapist);
+    $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
+    BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'appointment_schedule_id' => $appointment->id]);
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+});
+
+// ─── Idempotency ───────────────────────────────────────────────────────────
+
+it('replays the same idempotency key and creates nothing twice', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    $first = createRequestSubmit($therapist, $location, ['idempotencyKey' => 'review-screen-key-1']);
+    $second = createRequestSubmit($therapist, $location, ['idempotencyKey' => 'review-screen-key-1']);
+
+    expect($first->status)->toBe(R::PENDING)
+        ->and($second->status)->toBe(R::REPLAYED)
+        ->and($second->plainToken)->toBeNull()
+        ->and($second->request->id)->toBe($first->request->id)
+        ->and(BookingRequest::query()->count())->toBe(1);
+});
+
+it('does not let the same client key collide across phones', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [2]);
+    createRequestVerify($therapist, '71 111 111');
+    createRequestSubmit($therapist, $location, ['idempotencyKey' => 'shared-key-0001']);
+
+    createRequestVerify($therapist, '71 222 222');
+    $other = createRequestSubmit($therapist, $location, ['idempotencyKey' => 'shared-key-0001']);
+
+    expect($other->status)->toBe(R::PENDING)
+        ->and(BookingRequest::query()->count())->toBe(2);
+});
+
+it('stores the idempotency key as a hash, not the client value', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+    createRequestSubmit($therapist, $location, ['idempotencyKey' => 'plain-client-key']);
+
+    expect(BookingRequest::query()->sole()->idempotency_key)->toHaveLength(64)->not->toContain('plain-client-key');
+});
+
+// ─── Limits ────────────────────────────────────────────────────────────────
+
+it('allows one pending request per phone and therapist', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
+    createRequestVerify($therapist);
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING)
+        ->and(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::PENDING_LIMIT)
+        ->and(BookingRequest::query()->count())->toBe(1);
+});
+
+it('does not count an expired pending request against the per phone limit', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
+    $phone = createRequestVerify($therapist);
+    BookingRequest::factory()->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'phone_hash' => $phone->hash,
+        'status' => BookingRequestStatus::Pending->value, 'expires_at' => now()->subMinute(),
+        'date' => '2026-11-10',
+    ]);
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+});
+
+it('stops at the upcoming online appointment limit and counts accepted requests only', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(['max_upcoming_per_phone' => 2], [3]);
+    $phone = createRequestVerify($therapist);
+
+    foreach (['2026-11-10', '2026-11-11'] as $date) {
+        $appointment = availabilityAppointment($therapist, $location, $date, '10:00', 45, ['source' => 'online_booking']);
+        BookingRequest::factory()->accepted($appointment->id)->create([
+            'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'phone_hash' => $phone->hash,
+            'date' => $date, 'expires_at' => null,
+        ]);
+    }
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::UPCOMING_LIMIT);
+
+    // A manual appointment of the same person does not count, a past or cancelled one neither.
+    AppointmentSchedule::query()->where('date', '2026-11-11')->update(['status' => 'cancelled']);
+
+    expect(createRequestSubmit($therapist, $location, ['idempotencyKey' => 'another-key-0002'])->status)->toBe(R::PENDING);
+});
+
+it('pauses the link at thirty live pending requests', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [10]);
+    createRequestVerify($therapist);
+
+    BookingRequest::factory()->count(29)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
+        'status' => BookingRequestStatus::Pending->value, 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
+    ]);
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+
+    createRequestVerify($therapist, '71 999 888');
+    expect(createRequestSubmit($therapist, $location, ['startTime' => '15:00'])->status)->toBe(R::LINK_PAUSED);
+});
+
+it('does not count expired pending rows toward the link pause', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [10]);
+    createRequestVerify($therapist);
+
+    BookingRequest::factory()->count(30)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
+        'status' => BookingRequestStatus::Pending->value, 'expires_at' => now()->subHour(), 'date' => '2026-11-20',
+    ]);
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+});
+
+it('limits submits to five per IP per hour', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [10]);
+    createRequestVerify($therapist);
+
+    for ($i = 0; $i < 5; $i++) {
+        createRequestSubmit($therapist, $location, ['ip' => '203.0.113.9']);
+    }
+
+    $sixth = createRequestSubmit($therapist, $location, ['ip' => '203.0.113.9']);
+
+    expect($sixth->status)->toBe(R::RATE_LIMITED)
+        ->and($sixth->retryAfterSeconds)->toBeGreaterThan(0);
+
+    // Another IP is unaffected.
+    expect(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.4'])->status)->not->toBe(R::RATE_LIMITED);
+});
+
+it('does not spend the submit allowance on an invalid form', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    for ($i = 0; $i < 8; $i++) {
+        createRequestSubmit($therapist, $location, ['consent' => false]);
+    }
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+});
+
+it('fails the bot check without creating anything', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    expect(createRequestSubmit($therapist, $location, ['turnstileToken' => ''])->status)->toBe(R::TURNSTILE_FAILED)
+        ->and(BookingRequest::query()->count())->toBe(0);
+});
+
+it('answers a filled honeypot like a bot target and creates nothing', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    $result = createRequestSubmit($therapist, $location, ['honeypot' => 'http://spam.example']);
+
+    expect($result->status)->toBe(R::HONEYPOT)
+        ->and($result->request)->toBeNull()
+        ->and(BookingRequest::query()->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'like', 'booking_request.%')->count())->toBe(0);
+});
+
+// ─── Input rules ───────────────────────────────────────────────────────────
+
+it('refuses invalid input and creates nothing', function (array $overrides, string $field): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    $result = createRequestSubmit($therapist, $location, $overrides);
+
+    expect($result->status)->toBe(R::INVALID_INPUT)
+        ->and($result->errors)->toHaveKey($field)
+        ->and(BookingRequest::query()->count())->toBe(0);
+})->with([
+    'no consent' => [['consent' => false], 'consent'],
+    'name too short' => [['fullName' => 'A'], 'full_name'],
+    'name missing' => [['fullName' => null], 'full_name'],
+    'name with digits' => [['fullName' => 'Rami 123'], 'full_name'],
+    'name too long' => [['fullName' => str_repeat('a', 101)], 'full_name'],
+    'bad date' => [['date' => '2026-13-45'], 'date'],
+    'bad time' => [['startTime' => '10:61'], 'start_time'],
+    'short idempotency key' => [['idempotencyKey' => 'x'], 'idempotency_key'],
+    'returning without a patient id' => [['patientType' => BookingPatientType::Returning, 'patientId' => null], 'patient_id'],
+    'new with a patient id' => [['patientType' => BookingPatientType::New, 'patientId' => 5], 'patient_id'],
+]);
+
+it('accepts Arabic names and collapses extra spaces', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    createRequestSubmit($therapist, $location, ['fullName' => "  أحمد   ناصر \n"]);
+
+    expect(BookingRequest::query()->sole()->full_name)->toBe('أحمد ناصر');
+});
+
+// ─── Phone owner and enumeration ───────────────────────────────────────────
+
+it('stores the phone owner hint and gives the same outcome with or without an owner', function (): void {
+    [$therapist, [$location]] = createRequestSetUp(capacities: [2]);
+
+    createRequestVerify($therapist, '71 555 111');
+    $without = createRequestSubmit($therapist, $location);
+
+    $owner = User::factory()->patient()->create(['phone' => '+96171555222']);
+    createRequestVerify($therapist, '71 555 222');
+    $with = createRequestSubmit($therapist, $location);
+
+    expect($with->status)->toBe($without->status)->toBe(R::PENDING)
+        ->and(BookingRequest::query()->orderBy('id')->first()->phone_owner_user_id)->toBeNull()
+        ->and(BookingRequest::query()->orderByDesc('id')->first()->phone_owner_user_id)->toBe($owner->id)
+        ->and(array_keys((array) $with))->toBe(array_keys((array) $without));
+});
+
+it('never confirms a new patient directly even when the phone owns a file at the therapist', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestPatient($therapist, '71 123 456');
+    createRequestVerify($therapist, '71 123 456');
+
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::New, 'fullName' => 'Someone New']);
+
+    expect($result->status)->toBe(R::PENDING)
+        ->and(AppointmentSchedule::query()->count())->toBe(0);
+});
+
+// ─── Audit ─────────────────────────────────────────────────────────────────
+
+it('audits the request as a patient event with no actor, even when a therapist is signed in', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+    $this->actingAs($therapist);
+
+    createRequestSubmit($therapist, $location);
+
+    $log = AuditLog::query()->where('action', 'booking_request.created')->sole();
+    $payload = json_encode($log->new_values);
+
+    expect($log->user_id)->toBeNull()
+        ->and($log->actor_type)->toBe(AuditActorType::Patient)
+        ->and($log->entity_type)->toBe('booking_request')
+        ->and($log->entity_id)->toBe(BookingRequest::query()->sole()->id)
+        ->and($log->new_values['consent'])->toBeTrue()
+        ->and($payload)->not->toContain('+961')->not->toContain('Rami')->not->toContain('phone');
+});
+
+it('rolls everything back when the insert fails after the lock', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    createRequestVerify($therapist);
+
+    app()->bind(App\Domains\Booking\Interface\IBookingRequestRepository::class, fn () => new class implements App\Domains\Booking\Interface\IBookingRequestRepository
+    {
+        public function create(array $attributes): BookingRequest
+        {
+            throw new RuntimeException('disk full');
+        }
+
+        public function findByIdempotencyKey(string $storedKey): ?BookingRequest
+        {
+            return null;
+        }
+
+        public function countLivePendingForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $now): int
+        {
+            return 0;
+        }
+
+        public function countLivePendingForTherapist(int $therapistId, Carbon\CarbonImmutable $now): int
+        {
+            return 0;
+        }
+
+        public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $nowLocal): int
+        {
+            return 0;
+        }
+    });
+
+    expect(fn () => createRequestSubmit($therapist, $location))->toThrow(RuntimeException::class)
+        ->and(BookingRequest::query()->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'like', 'booking_request.%')->count())->toBe(0);
+});
