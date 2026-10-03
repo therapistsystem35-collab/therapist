@@ -111,8 +111,10 @@ it('does not ask request 2 for a say card', function (): void {
     expect($prompt)
         ->toContain('exactly the 5 headings')
         ->toContain('Never write ### Say')
+        ->toContain('CASE PAYLOAD (TOON)')
         ->not->toContain('(same facts as Say)')
-        ->not->toContain('Words they can read out');
+        ->not->toContain('Words they can read out')
+        ->not->toContain('previous_response_id');
 });
 
 it('drops say cards from clinic output', function (): void {

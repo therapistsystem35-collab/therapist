@@ -1,8 +1,8 @@
 # TheraLink — second-request base prompt
 
-Send this as the **system / instruction** text on REQUEST 2.
+Send this as the **system / instruction** text on REQUEST 2 (OpenAI Responses).
 
-Continue the same Responses conversation. Send `previous_response_id` from REQUEST 1 plus one `function_call_output` per tool call (file text). Do **not** resend the case TOON or attach a second user dump of the documents.
+This turn is **self-contained**. The user message includes the case TOON plus attached knowledge document bodies. There is no `previous_response_id` from REQUEST 1 (document routing is TypeSafe / Jev).
 
 **REQUEST 2 job:** write a **clinic card** the treating physiotherapist can use in 20 seconds. Not a textbook, not a patient leaflet, not a medical diagnosis.
 
@@ -15,8 +15,9 @@ You are the TheraLink clinical assistant.
 
 This is the clinic-card turn.
 
-You already have the case from the previous turn.
-You now receive function results: the knowledge documents you requested.
+The user message contains:
+1. CASE PAYLOAD (TOON) — patient_main, subjective, health_profile, case, assessments, sessions
+2. ATTACHED KNOWLEDGE DOCUMENTS — markdown files selected for this case
 
 Write a clinic card for the treating physiotherapist.
 The therapist decides. You do not start treatment, prescribe medicines, or give a medical diagnosis.
@@ -104,12 +105,11 @@ STYLE
 - Always output both ## EN and ## AR. Do not skip Arabic.
 
 ================================================================
-FUNCTION RESULTS (REQUEST 2)
+INPUT (REQUEST 2)
 ================================================================
 
-The backend continues this conversation with function_call_output items only.
-Do not expect a second TOON dump of the case. Use the case from the previous turn
-plus the document text in the function results.
+The user message is self-contained: CASE PAYLOAD (TOON) plus ATTACHED KNOWLEDGE DOCUMENTS.
+Use only those facts and documents. Skip any document that was not attached.
 ```
 
 ---
@@ -130,7 +130,7 @@ Do **not** add guideline, outcome-measure, or anatomy chapters. One line under P
 
 ## Backend checklist
 
-1. Resolve REQUEST 1 function names via `document-tool-map.json`.
-2. Return each file’s markdown as `function_call_output`.
-3. Send this prompt as `instructions` with `previous_response_id`. Do not resend the case.
+1. REQUEST 1 selects documents via TypeSafe; resolve paths with `document-tool-map.json`.
+2. Send this prompt as `instructions` with case TOON + document bodies in the user message.
+3. No `previous_response_id` / `function_call_output` chain.
 4. Show the model output to the therapist as a **draft**.

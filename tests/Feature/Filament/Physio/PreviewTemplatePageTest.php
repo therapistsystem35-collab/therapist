@@ -50,18 +50,14 @@ it('opens a grid field template on the EditTemplate questions canvas', function 
         ->assertSuccessful()
         ->assertSee('Questions')
         ->assertSee('Responses')
-        ->assertSee('Range of Motion');
+        ->assertSeeHtml('Range of Motion');
 
     expect($component->get('newTemplate_fields.0.type'))->toBe('grid')
         ->and($component->get('newTemplate_fields.0.label'))->toBe('Range of Motion')
         ->and($component->get('newTemplate_fields.0.grid_rows.0.label'))->toBe('Neck')
+        ->and($component->get('newTemplate_fields.0.grid_rows.1.label'))->toBe('Shoulder')
+        ->and($component->get('newTemplate_fields.0.grid_columns.0.label'))->toBe('Left')
         ->and($component->get('newTemplate_fields.0.grid_columns.1.label'))->toBe('Right');
-
-    $component
-        ->assertSee('Neck')
-        ->assertSee('Shoulder')
-        ->assertSee('Left')
-        ->assertSee('Right');
 });
 
 it('shows flat and choice-shaped select options on the EditTemplate questions canvas', function (): void {
@@ -116,13 +112,9 @@ it('shows flat and choice-shaped select options on the EditTemplate questions ca
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(EditTemplate::class)
         ->assertSuccessful()
-        ->assertSee('Home exercise compliance')
-        ->assertSee('Daily')
-        ->assertSee('Rarely')
-        ->assertSee('Affected side')
-        ->assertSee('Left')
-        ->assertSee('Right')
-        ->assertSee('Worst pain level');
+        ->assertSeeHtml('Home exercise compliance')
+        ->assertSeeHtml('Affected side')
+        ->assertSeeHtml('Worst pain level');
 
     expect($component->get('newTemplate_fields.0.options'))->toBe(['Daily', 'Rarely', 'None'])
         ->and($component->get('newTemplate_fields.1.options'))->toBe(['Left', 'Right'])

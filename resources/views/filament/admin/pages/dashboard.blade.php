@@ -9,7 +9,67 @@
 <x-filament::page>
     <div
         class="admin-dashboard"
-        x-data="{ onlineTherapistsOpen: false }"
+        x-data="{
+            onlineTherapistsOpen: false,
+            presenceConnected: false,
+            onlineStats: { total: 0, therapists: 0, patients: 0, admins: 0 },
+            onlineTherapistIds: [],
+            onlineTherapistNames: [],
+            onlineNamesLoading: false,
+            applyPresence(members) {
+                const list = Array.isArray(members) ? members : [];
+                let therapists = 0;
+                let patients = 0;
+                let admins = 0;
+                const therapistIds = [];
+                list.forEach((m) => {
+                    const role = m && m.role != null ? String(m.role) : '';
+                    const id = Number(m && m.id);
+                    if (role === 'therapist') {
+                        therapists++;
+                        if (Number.isFinite(id) && id > 0) {
+                            therapistIds.push(id);
+                        }
+                    } else if (role === 'patient') {
+                        patients++;
+                    } else if (role === 'admin') {
+                        admins++;
+                    }
+                });
+                this.onlineStats = {
+                    total: therapists + patients + admins,
+                    therapists,
+                    patients,
+                    admins,
+                };
+                this.onlineTherapistIds = therapistIds;
+                this.presenceConnected = true;
+                if (this.onlineTherapistsOpen) {
+                    this.refreshOnlineTherapistNames();
+                }
+            },
+            async openOnlineTherapists() {
+                this.onlineTherapistsOpen = true;
+                await this.refreshOnlineTherapistNames();
+            },
+            async refreshOnlineTherapistNames() {
+                this.onlineNamesLoading = true;
+                try {
+                    const names = await $wire.resolveOnlineTherapistNames(this.onlineTherapistIds);
+                    this.onlineTherapistNames = Array.isArray(names) ? names : [];
+                } catch (e) {
+                    this.onlineTherapistNames = [];
+                } finally {
+                    this.onlineNamesLoading = false;
+                }
+            },
+        }"
+        x-init="
+            if (window.__theralinkPresenceOnline) {
+                applyPresence((window.__theralinkPresenceOnline.members) || []);
+            }
+        "
+        x-on:theralink:presence-online.window="applyPresence(($event.detail && $event.detail.members) || [])"
         x-on:keydown.escape.window="onlineTherapistsOpen = false"
     >
         <x-ui.admin-page-header
@@ -69,7 +129,7 @@
                             <button
                                 type="button"
                                 class="admin-dashboard__view-btn"
-                                x-on:click="onlineTherapistsOpen = true"
+                                x-on:click="openOnlineTherapists()"
                                 aria-label="View online therapists"
                             >
                                 View
@@ -79,22 +139,19 @@
                             </span>
                         </div>
                     </div>
-                    <p class="admin-dashboard__stat-value">{{ number_format((int) ($onlineStats['total'] ?? 0)) }}</p>
-                    <p class="admin-dashboard__stat-meta">Last 5 minutes · {{ number_format((int) ($onlineStats['therapists'] ?? 0)) }} therapists · {{ number_format((int) ($onlineStats['patients'] ?? 0)) }} patients</p>
-                    @if (count($onlineTherapistNames ?? []) > 0)
-                        <ul class="admin-dashboard__online-names">
-                            @foreach ($onlineTherapistNames as $name)
-                                <li class="admin-dashboard__online-name">{{ $name }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
-                    @if ((int) ($onlineStats['total'] ?? 0) === 0)
+                    <p class="admin-dashboard__stat-value" x-text="Number(onlineStats.total || 0).toLocaleString()"></p>
+                    <p class="admin-dashboard__stat-meta">
+                        <span x-text="presenceConnected ? 'Live' : 'Connecting…'"></span>
+                        · <span x-text="Number(onlineStats.therapists || 0).toLocaleString()"></span> therapists
+                        · <span x-text="Number(onlineStats.patients || 0).toLocaleString()"></span> patients
+                    </p>
+                    <div x-show="presenceConnected && onlineStats.total === 0" x-cloak>
                         <x-ui.empty-state
-                            title="No one active in the last 5 minutes"
+                            title="No one connected"
                             icon="signal"
                             size="compact"
                         />
-                    @endif
+                    </div>
                 </article>
 
                 <article class="admin-dashboard__stat">
@@ -315,7 +372,7 @@
                     <div class="admin-dashboard__online-sheet-header">
                         <div>
                             <h2 id="admin-dash-online-therapists-title" class="admin-dashboard__online-sheet-title">Online therapists</h2>
-                            <p class="admin-dashboard__online-sheet-subtitle">Active in the last 5 minutes</p>
+                            <p class="admin-dashboard__online-sheet-subtitle">Connected now</p>
                         </div>
                         <button
                             type="button"
@@ -327,30 +384,36 @@
                         </button>
                     </div>
                     <div class="admin-dashboard__online-sheet-body">
-                        @if (count($onlineTherapistNames ?? []) === 0)
+                        <div x-show="onlineNamesLoading" x-cloak>
+                            <p class="admin-dashboard__online-sheet-subtitle">Loading…</p>
+                        </div>
+                        <div x-show="!onlineNamesLoading && onlineTherapistNames.length === 0" x-cloak>
                             <x-ui.empty-state
-                                title="No therapists online in the last 5 minutes"
+                                title="No therapists connected"
                                 icon="users"
                                 size="compact"
                             />
-                        @else
-                            <table class="admin-dashboard__online-table">
-                                <thead>
+                        </div>
+                        <table
+                            class="admin-dashboard__online-table"
+                            x-show="!onlineNamesLoading && onlineTherapistNames.length > 0"
+                            x-cloak
+                        >
+                            <thead>
+                                <tr>
+                                    <th scope="col">Nb</th>
+                                    <th scope="col">Name</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(name, index) in onlineTherapistNames" :key="name + '-' + index">
                                     <tr>
-                                        <th scope="col">Nb</th>
-                                        <th scope="col">Name</th>
+                                        <td x-text="index + 1"></td>
+                                        <td x-text="name"></td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($onlineTherapistNames as $index => $name)
-                                        <tr>
-                                            <td>{{ $index + 1 }}</td>
-                                            <td>{{ $name }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        @endif
+                                </template>
+                            </tbody>
+                        </table>
                     </div>
                 </aside>
             </div>

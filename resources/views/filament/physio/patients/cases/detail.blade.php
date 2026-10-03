@@ -225,6 +225,9 @@
                     window.theralinkModalDraftApplySessionDefaults(wire);
                     wire.closeSessionModal();
                 },
+                onAfterRestore() {
+                    window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                },
             }));
 
             const prefs = window.theralinkPhysioUiPrefs;
@@ -351,6 +354,49 @@
             }
 
             return this.waitForCaseFormsWire();
+        },
+        async openCaseAgentBrief() {
+            if (! $wire.canUseCaseBrief) {
+                return;
+            }
+
+            if (! $wire.caseAgentBriefMounted) {
+                await $wire.ensureCaseAgentBriefMounted();
+            }
+
+            const briefWire = await this.waitForCaseAgentBriefWire();
+            await briefWire.call('openSheet');
+        },
+        async waitForCaseAgentBriefWire(maxAttempts = 40) {
+            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                const wire = this.findCaseAgentBriefWire();
+                if (wire) {
+                    return wire;
+                }
+
+                await new Promise((resolve) => {
+                    window.requestAnimationFrame(() => resolve());
+                });
+            }
+
+            throw new Error('CaseAgentBriefSheet Livewire component not found');
+        },
+        findCaseAgentBriefWire() {
+            if (typeof Livewire === 'undefined') {
+                return null;
+            }
+
+            const root = document.querySelector('[data-case-agent-brief]');
+            if (! root) {
+                return null;
+            }
+
+            const wireId = root.getAttribute('wire:id') || root.closest('[wire\\:id]')?.getAttribute('wire:id');
+            if (! wireId) {
+                return null;
+            }
+
+            return window.Livewire.find(wireId);
         },
         async waitForCaseFormsWire(maxAttempts = 40) {
             for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -534,13 +580,18 @@
 
             if (hasDraft) {
                 $wire.set('showSessionModal', true).then(() => {
-                    this.$nextTick(() => this.newSessionDraftRestore($wire));
+                    this.$nextTick(() => {
+                        this.newSessionDraftRestore($wire);
+                        window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                    });
                 });
 
                 return;
             }
 
-            $wire.openSessionModal();
+            $wire.openSessionModal().then(() => {
+                window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+            });
         },
         submitNewSession() {
             if (this.sessionSubmitting) {
@@ -730,7 +781,8 @@
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit"
-                    x-on:click="$dispatch('open-case-agent-brief')"
+                    data-open-case-agent-brief
+                    x-on:click="openCaseAgentBrief()"
                 >
                     <x-physio.icon name="sparkles" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Case brief</span>
@@ -1373,7 +1425,8 @@
     @include('filament.physio.patients.partials.case-text-preview-modal')
     @include('filament.physio.patients.partials.case-layout-settings-modal')
 
-    @if ($canUseCaseBrief)
+    {{-- B1: CaseAgentBriefSheet mounts on first Case brief open. --}}
+    @if ($canUseCaseBrief && $caseAgentBriefMounted)
         @livewire(\App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet::class, [
             'patientId' => $patientId,
             'caseId' => $caseId,
@@ -1386,7 +1439,7 @@
         @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
     @endif
 
-    <x-chart-js-script />
+    {{-- Chart.js is injected on first visible pain-chart build (see ensureChartJs). --}}
     @script
     <script nonce="{{ $cspNonce }}">
     (function () {
@@ -1669,7 +1722,31 @@
             }
         }
 
-        ensureChartJs(buildPainChart);
+        function observePainChartUntilVisible() {
+            var canvas = document.getElementById('pcd-pain-chart-canvas');
+            if (! canvas) {
+                return;
+            }
+
+            if (! ('IntersectionObserver' in window)) {
+                scheduleBuild();
+
+                return;
+            }
+
+            var observer = new IntersectionObserver(function (entries) {
+                if (! entries.some(function (entry) { return entry.isIntersecting; })) {
+                    return;
+                }
+
+                observer.disconnect();
+                scheduleBuild();
+            }, { rootMargin: '120px 0px' });
+
+            observer.observe(canvas);
+        }
+
+        observePainChartUntilVisible();
 
         $wire.on('pain-chart-updated', scheduleBuild);
 

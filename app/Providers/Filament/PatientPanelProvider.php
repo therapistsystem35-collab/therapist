@@ -150,6 +150,10 @@ class PatientPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => view('filament.shared.notification-inbox-echo')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.presence-online-echo')->render(),
             );
     }
 }

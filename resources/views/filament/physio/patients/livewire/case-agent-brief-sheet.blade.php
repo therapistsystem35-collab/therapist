@@ -10,6 +10,7 @@
 
 <div
     class="pcd-agent-brief"
+    data-case-agent-brief
     wire:key="case-agent-brief-{{ $caseId }}"
     wire:ignore.self
     x-data="{

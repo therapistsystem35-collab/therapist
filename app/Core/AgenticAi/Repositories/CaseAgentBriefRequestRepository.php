@@ -248,6 +248,15 @@ class CaseAgentBriefRequestRepository
             return null;
         }
 
+        if (is_array($response['answers'] ?? null)) {
+            return [
+                'model' => $response['model'] ?? null,
+                'answers' => $response['answers'],
+                'usage' => is_array($response['usage'] ?? null) ? $response['usage'] : [],
+                'error' => $response['error'] ?? null,
+            ];
+        }
+
         $output = is_array($response['output'] ?? null) ? $response['output'] : [];
         $content = '';
         $toolCalls = [];

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Repositories\UserPresenceRepository;
 use Illuminate\Support\Carbon;
@@ -38,25 +37,6 @@ it('counts a single user once regardless of how recently they were seen in the w
 
     expect($counts['total'])->toBe(1)
         ->and($counts['therapists'])->toBe(1);
-
-    Carbon::setTestNow();
-});
-
-it('returns online stats for users seen in the last five minutes', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
-
-    User::factory()->therapist()->create(['last_seen_at' => now()->subMinutes(1)]);
-    User::factory()->patient()->create(['last_seen_at' => now()->subMinutes(4)]);
-    User::factory()->therapist()->create(['last_seen_at' => now()->subMinutes(6)]);
-
-    $stats = app(AdminDashboardService::class)->onlineStats();
-
-    expect($stats)->toBe([
-        'total' => 2,
-        'therapists' => 1,
-        'patients' => 1,
-        'admins' => 0,
-    ]);
 
     Carbon::setTestNow();
 });
@@ -100,27 +80,27 @@ it('lists therapists seen since the cutoff newest first and excludes other roles
     Carbon::setTestNow();
 });
 
-it('returns online therapist names for the last five minutes', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
-
-    User::factory()->therapist()->create([
+it('lists therapist names by ids and ignores non-therapist ids', function (): void {
+    $therapist = User::factory()->therapist()->create([
         'first_name' => 'Lina',
         'middle_name' => null,
         'last_name' => 'Nassar',
-        'last_seen_at' => now()->subMinutes(1),
     ]);
-    User::factory()->patient()->create([
+    $patient = User::factory()->patient()->create([
         'first_name' => 'Patient',
-        'last_name' => 'Online',
-        'last_seen_at' => now()->subMinutes(2),
+        'last_name' => 'Skip',
     ]);
     User::factory()->therapist()->create([
-        'first_name' => 'Stale',
+        'first_name' => 'Other',
         'last_name' => 'Therapist',
-        'last_seen_at' => now()->subMinutes(6),
     ]);
 
-    expect(app(AdminDashboardService::class)->onlineTherapistNames())->toBe(['Lina Nassar']);
+    $names = app(UserPresenceRepository::class)->listTherapistNamesByIds([
+        (int) $therapist->id,
+        (int) $patient->id,
+        0,
+        'not-an-id',
+    ]);
 
-    Carbon::setTestNow();
+    expect($names)->toBe(['Lina Nassar']);
 });
