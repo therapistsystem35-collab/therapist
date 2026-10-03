@@ -157,6 +157,21 @@
         </div>
     </div>
 
+    <div
+        id="tl-login-loader"
+        class="tl-page-loader"
+        aria-busy="false"
+        aria-live="polite"
+        role="status"
+        hidden
+    >
+        <div class="tl-page-loader__inner">
+            <x-loading.brand-mark size="lg" />
+            <span class="tl-page-loader__label">Signing you in…</span>
+        </div>
+    </div>
+
+    @include('filament.shared.loading-styles')
     <script src="{{ asset('js/login.js') }}" nonce="{{ $cspNonce }}"></script>
 </body>
 </html>
