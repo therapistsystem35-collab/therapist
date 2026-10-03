@@ -10,6 +10,7 @@ use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\IBookingOccupancyRepository;
 use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
+use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\IBookingSlugRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
@@ -27,6 +28,7 @@ use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Repositories\BookingOccupancyRepository;
 use App\Domains\Booking\Repositories\BookingOtpRepository;
 use App\Domains\Booking\Repositories\BookingRequestRepository;
+use App\Domains\Booking\Repositories\BookingRequestSweepRepository;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
@@ -81,6 +83,8 @@ final class BookingServiceProvider extends ServiceProvider
 
         // T6: request creation and direct confirm (spec 6.1, 11.1, 11.2, 15.3).
         $this->app->bind(IBookingRequestRepository::class, BookingRequestRepository::class);
+        // T10: scheduled jobs (expiry, void sweep, purge).
+        $this->app->bind(IBookingRequestSweepRepository::class, BookingRequestSweepRepository::class);
         $this->app->bind(IBookingLockService::class, BookingLockService::class);
         $this->app->bind(IReturningPatientMatcher::class, ReturningPatientMatcher::class);
         $this->app->bind(IBookingConfirmationService::class, BookingConfirmationService::class);

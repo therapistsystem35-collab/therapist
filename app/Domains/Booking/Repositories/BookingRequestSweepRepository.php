@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\Repositories;
+
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
+use App\Domains\Booking\Models\BookingOtp;
+use App\Domains\Booking\Models\BookingRequest;
+use Carbon\CarbonImmutable;
+
+final class BookingRequestSweepRepository implements IBookingRequestSweepRepository
+{
+    public function expiredPendingIds(CarbonImmutable $now, int $limit): array
+    {
+        return BookingRequest::query()
+            ->where('status', BookingRequestStatus::Pending->value)
+            ->whereNotNull('expires_at')
+            // expires_at is a naive timestamp stored in the app zone.
+            ->where('expires_at', '<=', $now->setTimezone((string) config('app.timezone')))
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    public function therapistIdsWithPending(): array
+    {
+        return BookingRequest::query()
+            ->where('status', BookingRequestStatus::Pending->value)
+            ->distinct()
+            ->pluck('therapist_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    public function pendingIdsForTherapist(int $therapistId, int $limit): array
+    {
+        return BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->where('status', BookingRequestStatus::Pending->value)
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    public function purgeCandidateIds(CarbonImmutable $before, int $limit): array
+    {
+        $cutoff = $before->setTimezone((string) config('app.timezone'));
+
+        return BookingRequest::query()
+            ->whereNull('purged_at')
+            ->whereIn('status', [
+                BookingRequestStatus::Rejected->value,
+                BookingRequestStatus::Expired->value,
+                BookingRequestStatus::CancelledByPatient->value,
+                BookingRequestStatus::Void->value,
+            ])
+            ->whereRaw('COALESCE(decided_at, updated_at) < ?', [$cutoff])
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    public function deleteOtpsCreatedBefore(CarbonImmutable $before): int
+    {
+        return BookingOtp::query()
+            ->where('created_at', '<', $before->setTimezone((string) config('app.timezone')))
+            ->delete();
+    }
+}
