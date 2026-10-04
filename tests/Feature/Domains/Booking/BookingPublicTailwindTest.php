@@ -14,11 +14,11 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 it('loads one Tailwind entry through Vite and no plain booking stylesheet', function (): void {
     $layout = (string) file_get_contents(resource_path('views/booking/layout.blade.php'));
 
-    expect($layout)->toContain("@vite('resources/css/booking-public.css')")
+    expect($layout)->toContain("@vite(['resources/css/booking-public.css', 'resources/js/booking-public.js'])")
         ->and($layout)->not->toContain('css/booking/booking.css')
         ->and($layout)->toContain("@include('partials.favicon')")
         ->and(file_exists(public_path('css/booking/booking.css')))->toBeFalse()
-        ->and((string) file_get_contents(base_path('vite.config.js')))->toContain("'resources/css/booking-public.css'");
+        ->and((string) file_get_contents(base_path('vite.config.js')))->toContain("'resources/css/booking-public.css'")->toContain("'resources/js/booking-public.js'");
 });
 
 it('keeps the public site fonts and palette in the Tailwind entry', function (): void {
@@ -49,7 +49,7 @@ it('renders the booking pages with Tailwind utilities, the language switch and t
     [, , $slug] = publicFlowSetUp();
 
     $this->get("/book/{$slug}")->assertOk()
-        ->assertSee('bg-tl-page', false)->assertSee('max-w-[560px]', false)->assertSee('min-h-[72px]', false)
+        ->assertSee('bg-tl-canvas', false)->assertSee('max-w-[960px]', false)->assertSee('tlb-choice', false)
         ->assertSee('fonts/manrope/manrope-latin-wght-normal.woff2', false)
         ->assertSee('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2', false)
         ->assertSee('?lang=ar', false);
@@ -60,8 +60,8 @@ it('renders the manage page and the unknown link page with the same layout', fun
     createRequestVerify($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
 
-    $this->get('/booking/'.$created->plainToken)->assertOk()->assertSee('bg-tl-page', false)->assertSee('rounded-2xl', false);
-    $this->get('/booking/'.str_repeat('z', 48))->assertNotFound()->assertSee('bg-tl-page', false);
+    $this->get('/booking/'.$created->plainToken)->assertOk()->assertSee('bg-tl-canvas', false)->assertSee('rounded-2xl', false);
+    $this->get('/booking/'.str_repeat('z', 48))->assertNotFound()->assertSee('bg-tl-canvas', false);
     expect(BookingRequest::query()->count())->toBe(1);
 });
 

@@ -4,169 +4,205 @@ declare(strict_types=1);
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Booking\Actions\ChangeBookingSlugAction;
+use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Services\BookingSlugService;
+use App\Domains\Booking\Support\BookingLinkBuilder;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
-it('generates the slug from the therapist name on first access', function (): void {
-    [$user] = bookingSetupTherapist(1, ['first_name' => 'Dr. Rana', 'last_name' => 'Al Haddad']);
+const BOOKING_CODE_PATTERN = '/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/';
 
-    expect(app(BookingSetupService::class)->bootstrap($user)->slug)->toBe('dr-rana-al-haddad');
+// ─── Code format ───────────────────────────────────────────────────────────
+
+it('gives a new therapist a random XXXX-XXXX code, never a name', function (): void {
+    [$user] = bookingSetupTherapist(1, ['first_name' => 'Rana', 'last_name' => 'Haddad']);
+
+    $slug = app(BookingSetupService::class)->bootstrap($user)->slug;
+
+    expect($slug)->toMatch(BOOKING_CODE_PATTERN)->and(strtolower($slug))->not->toContain('rana');
 });
 
-it('falls back to a random therapist slug for Arabic names', function (): void {
-    [$user] = bookingSetupTherapist(1, ['first_name' => 'رنا', 'last_name' => 'حداد']);
+it('uses only uppercase letters and digits without lookalikes', function (): void {
+    $service = app(BookingSlugService::class);
+    $seen = '';
 
-    expect(app(BookingSetupService::class)->bootstrap($user)->slug)->toMatch('/^therapist-[a-z0-9]{6}$/');
+    for ($i = 0; $i < 300; $i++) {
+        $code = $service->generateCode();
+        expect($code)->toMatch(BOOKING_CODE_PATTERN);
+        $seen .= str_replace('-', '', $code);
+    }
+
+    expect($seen)->not->toMatch('/[01OIL]/');
 });
 
-it('falls back to a random slug when the name slugs to fewer than 3 characters', function (): void {
-    [$user] = bookingSetupTherapist(1, ['first_name' => 'Al', 'last_name' => '']);
+it('never repeats a live or retired code', function (): void {
+    BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
+    BookingSlugHistory::factory()->create(['slug' => 'ABCD-2345', 'mode' => 'dead']);
 
-    expect(app(BookingSetupService::class)->bootstrap($user)->slug)->toMatch('/^therapist-[a-z0-9]{6}$/');
+    $service = app(BookingSlugService::class);
+
+    for ($i = 0; $i < 100; $i++) {
+        expect($service->generateCode())->not->toBe('K7PQ-4X2M')->not->toBe('ABCD-2345');
+    }
 });
 
-it('falls back to a random slug when the name slugs to a reserved word', function (): void {
-    [$user] = bookingSetupTherapist(1, ['first_name' => 'Admin', 'last_name' => '']);
-
-    expect(app(BookingSetupService::class)->bootstrap($user)->slug)->toMatch('/^therapist-[a-z0-9]{6}$/');
-});
-
-it('numbers the slug when another therapist already has the name based one', function (): void {
-    BookingSettings::factory()->create(['slug' => 'rana-haddad']);
-    [$user] = bookingSetupTherapist();
-
-    expect(app(BookingSetupService::class)->bootstrap($user)->slug)->toBe('rana-haddad-2');
-});
-
-it('validates the slug format', function (string $slug, bool $valid): void {
-    expect(app(BookingSlugService::class)->isValidFormat($slug))->toBe($valid);
+it('tells a code from an older name based link, in any letter case', function (string $slug, bool $isCode): void {
+    expect(app(BookingSlugService::class)->isCode($slug))->toBe($isCode);
 })->with([
-    'plain' => ['dr-rana', true],
-    'digits' => ['clinic24', true],
-    'exactly 3' => ['abc', true],
-    'exactly 50' => [str_repeat('a', 50), true],
-    'too short' => ['ab', false],
-    'too long' => [str_repeat('a', 51), false],
-    'uppercase' => ['Dr-Rana', false],
-    'underscore' => ['dr_rana', false],
-    'space' => ['dr rana', false],
-    'leading hyphen' => ['-drrana', false],
-    'trailing hyphen' => ['drrana-', false],
-    'arabic' => ['رنا-حداد', false],
+    'code' => ['K7PQ-4X2M', true],
+    'lower case code' => ['k7pq-4x2m', true],
+    'name' => ['dr-rana-al-haddad', false],
+    'old random' => ['therapist-xdxih7', false],
+    'lookalike zero' => ['K7PQ-4X2O', false],
+    'too short' => ['K7PQ-4X2', false],
+    'no hyphen' => ['K7PQ4X2M', false],
 ]);
 
-it('rejects reserved words', function (string $word): void {
-    bookingSetupTherapist();
-
-    $errors = bookingSetupValidationErrors(fn () => app(ChangeBookingSlugAction::class)->execute($word));
-
-    expect($errors)->toHaveKey('slug');
-})->with(['admin', 'api', 'book', 'booking', 'login', 'register', 'dashboard', 'physio', 'patient', 'home', 'about', 'contact', 'policies', 'en', 'ar']);
-
-it('changes the slug, keeps the old one as a redirect and audits it', function (): void {
-    [$user] = bookingSetupTherapist();
-    $old = app(BookingSetupService::class)->bootstrap($user)->slug;
-
-    app(ChangeBookingSlugAction::class)->execute('  Rana-Physio ');
-
-    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toBe('rana-physio');
-    $history = BookingSlugHistory::query()->where('slug', $old)->firstOrFail();
-    expect($history->therapist_id)->toBe($user->id)->and($history->mode)->toBe('redirect');
-
-    $log = AuditLog::query()->where('action', 'booking_link.slug_changed')->firstOrFail();
-    expect($log->actor_type)->toBe(AuditActorType::Therapist)
-        ->and($log->old_values)->toBe(['slug' => $old])
-        ->and($log->new_values)->toBe(['slug' => 'rana-physio']);
+it('builds the public link from the code', function (): void {
+    expect(app(BookingLinkBuilder::class)->url('K7PQ-4X2M'))->toEndWith('/book/K7PQ-4X2M');
 });
 
-it('rejects the current slug as unchanged', function (): void {
-    [$user] = bookingSetupTherapist();
-    $current = app(BookingSetupService::class)->bootstrap($user)->slug;
+it('finds a link whatever letter case the patient types', function (): void {
+    $settings = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
+    $history = BookingSlugHistory::factory()->create(['slug' => 'OLD-CODE', 'mode' => 'redirect']);
 
-    expect(bookingSetupValidationErrors(fn () => app(ChangeBookingSlugAction::class)->execute($current)))->toHaveKey('slug');
+    expect(app(App\Domains\Booking\Interface\IBookingSettingsRepository::class)->findBySlug('k7pq-4x2m')?->id)->toBe($settings->id)
+        ->and(app(App\Domains\Booking\Interface\IBookingSlugRepository::class)->findHistory('old-code')?->id)->toBe($history->id)
+        ->and(app(App\Domains\Booking\Interface\IBookingSlugRepository::class)->isTakenByAnother('k7pq-4x2m', null))->toBeTrue();
 });
 
-it('rejects a slug that is live for another therapist', function (): void {
-    BookingSettings::factory()->create(['slug' => 'taken-live']);
-    bookingSetupTherapist();
+// ─── Reset link ────────────────────────────────────────────────────────────
 
-    expect(bookingSetupValidationErrors(fn () => app(ChangeBookingSlugAction::class)->execute('taken-live')))->toHaveKey('slug');
-});
-
-it('rejects a slug that is in another therapist\'s history, redirect or dead', function (string $mode): void {
-    BookingSlugHistory::factory()->create(['slug' => 'taken-old', 'mode' => $mode]);
-    bookingSetupTherapist();
-
-    expect(bookingSetupValidationErrors(fn () => app(ChangeBookingSlugAction::class)->execute('taken-old')))->toHaveKey('slug');
-    expect(BookingSettings::query()->where('slug', 'taken-old')->exists())->toBeFalse();
-})->with(['redirect', 'dead']);
-
-it('lets a therapist reclaim their own old redirect slug and removes it from history', function (): void {
-    [$user] = bookingSetupTherapist();
-    $original = app(BookingSetupService::class)->bootstrap($user)->slug;
-    app(ChangeBookingSlugAction::class)->execute('second-link');
-
-    app(ChangeBookingSlugAction::class)->execute($original);
-
-    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toBe($original);
-    expect(BookingSlugHistory::query()->where('slug', $original)->exists())->toBeFalse();
-    $second = BookingSlugHistory::query()->where('slug', 'second-link')->firstOrFail();
-    expect($second->mode)->toBe('redirect');
-});
-
-it('does not let a therapist reclaim an old slug that a reset killed', function (): void {
-    [$user] = bookingSetupTherapist();
-    $original = app(BookingSetupService::class)->bootstrap($user)->slug;
-    app(ResetBookingLinkAction::class)->execute();
-
-    expect(bookingSetupValidationErrors(fn () => app(ChangeBookingSlugAction::class)->execute($original)))->toHaveKey('slug');
-    expect(BookingSlugHistory::query()->where('slug', $original)->value('mode'))->toBe('dead');
-});
-
-it('reset gives a new random slug and kills the current and every redirect slug', function (): void {
+it('reset gives a new code and kills the current link', function (): void {
     [$user] = bookingSetupTherapist();
     $first = app(BookingSetupService::class)->bootstrap($user)->slug;
-    app(ChangeBookingSlugAction::class)->execute('second-link');
 
     app(ResetBookingLinkAction::class)->execute();
 
     $live = BookingSettings::query()->where('therapist_id', $user->id)->value('slug');
-    expect($live)->toMatch('/^therapist-[a-z0-9]{6}$/')->not->toBe('second-link')->not->toBe($first);
-
-    $modes = BookingSlugHistory::query()->where('therapist_id', $user->id)->pluck('mode', 'slug')->all();
-    expect($modes)->toBe([$first => 'dead', 'second-link' => 'dead']);
+    expect($live)->toMatch(BOOKING_CODE_PATTERN)->not->toBe($first)
+        ->and(BookingSlugHistory::query()->where('slug', $first)->value('mode'))->toBe('dead');
 
     $log = AuditLog::query()->where('action', 'booking_link.reset')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)
-        ->and($log->old_values)->toBe(['slug' => 'second-link'])
+        ->and($log->old_values)->toBe(['slug' => $first])
         ->and($log->new_values)->toBe(['slug' => $live]);
 });
 
-it('reset does not touch another therapist\'s redirect slugs', function (): void {
+it('reset also kills every redirect of the therapist and leaves other therapists alone', function (): void {
+    [$user] = bookingSetupTherapist();
+    $first = app(BookingSetupService::class)->bootstrap($user)->slug;
+    BookingSlugHistory::factory()->create(['therapist_id' => $user->id, 'slug' => 'old-name', 'mode' => 'redirect']);
     $other = BookingSlugHistory::factory()->create(['mode' => 'redirect']);
-    bookingSetupTherapist();
 
     app(ResetBookingLinkAction::class)->execute();
 
-    expect($other->fresh()->mode)->toBe('redirect');
+    expect(BookingSlugHistory::query()->where('therapist_id', $user->id)->pluck('mode', 'slug')->all())->toEqualCanonicalizing([$first => 'dead', 'old-name' => 'dead'])
+        ->and($other->fresh()->mode)->toBe('redirect');
 });
 
-it('rolls the slug change back when it fails inside the transaction', function (): void {
+it('shows the same inactive page for a reset code and a code that never existed', function (): void {
     [$user] = bookingSetupTherapist();
-    $original = app(BookingSetupService::class)->bootstrap($user)->slug;
-    BookingSettings::factory()->create(['slug' => 'racing-slug']);
+    $first = app(BookingSetupService::class)->bootstrap($user)->slug;
+    config()->set('booking.enabled', true);
+    app(ResetBookingLinkAction::class)->execute();
+
+    $reset = test()->get("/book/{$first}");
+    $unknown = test()->get('/book/ZZZZ-9999');
+
+    $reset->assertNotFound()->assertSee('This link is no longer active');
+    expect(str_replace($first, 'X', $reset->getContent()))->toBe(str_replace('ZZZZ-9999', 'X', $unknown->getContent()));
+});
+
+// ─── Older name based links ────────────────────────────────────────────────
+
+it('moves a name based link to a code, keeps the old one as a redirect and audits it', function (): void {
+    [$user] = bookingSetupTherapist();
+    $settings = BookingSettings::factory()->create(['therapist_id' => $user->id, 'slug' => 'rana-haddad']);
+
+    $moved = app(MigrateBookingSlugToCodeAction::class)->execute($settings, $user->id);
+
+    expect($moved->slug)->toMatch(BOOKING_CODE_PATTERN);
+
+    $history = BookingSlugHistory::query()->where('slug', 'rana-haddad')->firstOrFail();
+    expect($history->therapist_id)->toBe($user->id)->and($history->mode)->toBe('redirect');
+
+    $log = AuditLog::query()->where('action', 'booking_link.slug_changed')->firstOrFail();
+    expect($log->actor_type)->toBe(AuditActorType::Therapist)
+        ->and($log->old_values)->toBe(['slug' => 'rana-haddad'])
+        ->and($log->new_values)->toBe(['slug' => $moved->slug]);
+});
+
+it('leaves a link that is already a code alone', function (): void {
+    $settings = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
+
+    $same = app(MigrateBookingSlugToCodeAction::class)->execute($settings);
+
+    expect($same->slug)->toBe('K7PQ-4X2M')
+        ->and(BookingSlugHistory::query()->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'booking_link.slug_changed')->exists())->toBeFalse();
+});
+
+it('301 redirects an old name link to the code and keeps the path and query', function (): void {
+    config()->set('booking.enabled', true);
+    $settings = BookingSettings::factory()->create(['slug' => 'rana-haddad']);
+    app(MigrateBookingSlugToCodeAction::class)->execute($settings);
+    $code = $settings->fresh()->slug;
+
+    test()->get('/book/rana-haddad')->assertStatus(301)->assertRedirect("/book/{$code}");
+    test()->get('/book/rana-haddad/time?date=2026-11-04')->assertStatus(301)->assertRedirect("/book/{$code}/time?date=2026-11-04");
+    test()->get('/book/RANA-HADDAD')->assertStatus(301)->assertRedirect("/book/{$code}");
+});
+
+it('moves the link to a code on the next save of the Booking tab', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+    BookingSettings::factory()->create(['therapist_id' => $user->id, 'slug' => 'rana-haddad']);
+
+    Livewire\Livewire::test(App\Filament\Physio\Livewire\PhysioSettingsBookingTab::class)
+        ->set('form.buffer_min', 15)
+        ->call('saveChanges')
+        ->assertSet('currentSlug', BookingSettings::query()->where('therapist_id', $user->id)->value('slug'));
+
+    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toMatch(BOOKING_CODE_PATTERN)
+        ->and(BookingSlugHistory::query()->where('slug', 'rana-haddad')->value('mode'))->toBe('redirect');
+});
+
+// ─── booking:regenerate-codes ──────────────────────────────────────────────
+
+it('regenerates codes only for links that are not a code yet and writes redirects', function (): void {
+    $old = BookingSettings::factory()->create(['slug' => 'dr-rana']);
+    $legacy = BookingSettings::factory()->create(['slug' => 'therapist-xdxih7']);
+    $already = BookingSettings::factory()->create(['slug' => 'K7PQ-4X2M']);
+
+    $this->artisan('booking:regenerate-codes')->assertSuccessful();
+
+    expect($old->fresh()->slug)->toMatch(BOOKING_CODE_PATTERN)
+        ->and($legacy->fresh()->slug)->toMatch(BOOKING_CODE_PATTERN)
+        ->and($already->fresh()->slug)->toBe('K7PQ-4X2M')
+        ->and(BookingSlugHistory::query()->pluck('mode', 'slug')->all())->toBe(['dr-rana' => 'redirect', 'therapist-xdxih7' => 'redirect']);
+
+    // A second run has nothing left to do.
+    $this->artisan('booking:regenerate-codes')->expectsOutput('Every link is already a code.')->assertSuccessful();
+    expect(BookingSlugHistory::query()->count())->toBe(2);
+});
+
+it('refuses to run in production without --force and runs with it', function (): void {
+    $legacy = BookingSettings::factory()->create(['slug' => 'dr-rana']);
+    $env = app()['env'];
+    app()['env'] = 'production';
 
     try {
-        app(ChangeBookingSlugAction::class)->execute('racing-slug');
-    } catch (Illuminate\Validation\ValidationException) {
-    }
+        $this->artisan('booking:regenerate-codes')->assertFailed();
+        expect($legacy->fresh()->slug)->toBe('dr-rana');
 
-    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toBe($original)
-        ->and(BookingSlugHistory::query()->where('therapist_id', $user->id)->count())->toBe(0);
+        $this->artisan('booking:regenerate-codes', ['--force' => true])->assertSuccessful();
+        expect($legacy->fresh()->slug)->toMatch(BOOKING_CODE_PATTERN);
+    } finally {
+        app()['env'] = $env;
+    }
 });

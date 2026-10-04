@@ -3,41 +3,42 @@
 @section('title', __('booking.time.title'))
 
 @section('content')
-    <a class="my-1 inline-flex min-h-8 items-center text-tl-blue no-underline before:me-1 before:content-['‹'] rtl:before:content-['›']" href="{{ route('booking.public.'.($multipleLocations ? 'location' : 'landing'), ['slug' => $slug]) }}">{{ __('booking.back') }}</a>
-    <h1 class="mt-2 mb-2 text-2xl leading-tight font-bold">{{ __('booking.time.title') }}</h1>
-    <p class="my-1 text-tl-muted">
+    @include('booking.partials.progress', ['title' => __('booking.time.title')])
+
+    <p class="mt-0 mb-4 text-tl-muted">
         {{ __('booking.time.location', ['name' => $location->name]) }}
         @if ($multipleLocations)
-            · <a class="text-tl-blue underline" href="{{ route('booking.public.location', ['slug' => $slug]) }}">{{ __('booking.time.change_location') }}</a>
+            · <a class="tlb-link" href="{{ route('booking.public.location', ['slug' => $slug]) }}">{{ __('booking.time.change_location') }}</a>
         @endif
     </p>
 
     @include('booking.partials.errors')
 
     @if (! $hasAny)
-        <div class="my-3 rounded-2xl border border-tl-line bg-white p-4 [&_p]:my-1">
-            <p><strong>{{ __('booking.time.no_days') }}</strong></p>
-            <p>{{ __('booking.time.no_days_next') }}</p>
-            @if ($clinicPhone !== '')
-                <p><a class="text-tl-blue underline" href="tel:{{ preg_replace('/[^+\d]/', '', $clinicPhone) }}">{{ __('booking.call_clinic', ['phone' => $clinicPhone]) }}</a></p>
-            @endif
-        </div>
+        @include('booking.partials.status-page', [
+            'icon' => 'clock',
+            'title' => __('booking.time.no_days'),
+            'lead' => __('booking.time.no_days_next'),
+            'clinicPhone' => $clinicPhone,
+        ])
     @else
-        <h2 class="mt-6 mb-2 text-lg font-bold">{{ __('booking.time.day') }}</h2>
-        <ul class="m-0 grid list-none auto-cols-[62px] grid-flow-col snap-x snap-proximity gap-2 overflow-x-auto p-0 pb-1" role="list">
+        <h2 class="mt-0 mb-2 text-lg font-bold">{{ __('booking.time.day') }}</h2>
+        <ul class="m-0 grid list-none auto-cols-[4.25rem] grid-flow-col snap-x snap-proximity gap-2 overflow-x-auto p-0 pb-2" role="list">
             @foreach ($days as $day)
+                @php($isToday = $day['date'] === $today)
+                @php($isSelected = $day['date'] === $date)
                 <li>
                     @if ($day['available'])
-                        <a data-day="{{ $day['date'] === $date ? 'on' : 'open' }}" class="flex min-h-[76px] flex-col items-center justify-center rounded-xl border px-0 py-1.5 no-underline snap-start @if ($day['date'] === $date) border-tl-blue bg-tl-blue text-white @else border-tl-line bg-white text-inherit @endif" href="{{ route('booking.public.time', ['slug' => $slug, 'date' => $day['date']]) }}" @if ($day['date'] === $date) aria-current="date" @endif>
-                            <span class="text-xs @if ($day['date'] === $date) text-white @else text-tl-muted @endif">{{ $day['carbon']->translatedFormat('D') }}</span>
+                        <a data-day="{{ $isSelected ? 'on' : 'open' }}" class="flex min-h-[5.25rem] snap-start flex-col items-center justify-center rounded-xl border px-0 py-1.5 no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tl-blue/55 @if ($isSelected) border-tl-blue bg-tl-blue text-white @else border-tl-line bg-white text-inherit hover:border-tl-blue @endif" href="{{ route('booking.public.time', ['slug' => $slug, 'date' => $day['date']]) }}" @if ($isSelected) aria-current="date" @endif>
+                            <span class="text-xs @if ($isSelected) text-white @else text-tl-muted @endif">{{ $day['carbon']->translatedFormat('D') }}</span>
                             <span class="text-xl font-bold">{{ $day['carbon']->translatedFormat('j') }}</span>
-                            <span class="text-xs @if ($day['date'] === $date) text-white @else text-tl-muted @endif">{{ $day['carbon']->translatedFormat('M') }}</span>
+                            <span class="text-xs @if ($isSelected) text-white @else text-tl-muted @endif">{{ $isToday ? __('booking.time.today') : $day['carbon']->translatedFormat('M') }}</span>
                         </a>
                     @else
-                        <span data-day="off" class="flex min-h-[76px] flex-col items-center justify-center rounded-xl border px-0 py-1.5 no-underline snap-start border-tl-line bg-white text-inherit opacity-35" aria-disabled="true">
-                            <span class="text-xs text-tl-muted">{{ $day['carbon']->translatedFormat('D') }}</span>
+                        <span data-day="off" class="flex min-h-[5.25rem] snap-start flex-col items-center justify-center rounded-xl border border-dashed border-tl-line bg-tl-canvas px-0 py-1.5 text-tl-muted opacity-60" aria-disabled="true">
+                            <span class="text-xs">{{ $day['carbon']->translatedFormat('D') }}</span>
                             <span class="text-xl font-bold">{{ $day['carbon']->translatedFormat('j') }}</span>
-                            <span class="text-xs text-tl-muted">{{ $day['carbon']->translatedFormat('M') }}</span>
+                            <span class="text-xs">{{ $isToday ? __('booking.time.today') : $day['carbon']->translatedFormat('M') }}</span>
                         </span>
                     @endif
                 </li>
@@ -45,31 +46,46 @@
         </ul>
 
         @if ($dateCarbon)
-            <h2 class="mt-6 mb-2 text-lg font-bold">{{ $dateCarbon->translatedFormat('l j F') }}</h2>
-            <p class="my-1 text-tl-muted">
+            <h2 class="mt-6 mb-1 text-lg font-bold">{{ $dateCarbon->translatedFormat('l j F') }}</h2>
+            <p class="m-0 text-sm text-tl-muted">
                 {{ __('booking.time.session', ['minutes' => __('booking.minutes', ['count' => $duration])]) }}
-                @if ($zoneLabel) · {{ __('booking.zone_hint', ['zone' => $zoneLabel]) }} @endif
+                · {{ __('booking.zone_hint', ['zone' => $zoneLabel]) }}
             </p>
         @endif
 
         @php($any = collect($grouped)->flatten(1)->isNotEmpty())
-        @if (! $any)
-            <p>{{ __('booking.time.no_slots') }}</p>
-        @endif
 
-        <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}">
-            @csrf
-            <input type="hidden" name="date" value="{{ $date }}">
-            @foreach (['morning', 'afternoon', 'evening'] as $part)
-                @if (! empty($grouped[$part]))
-                    <h3 class="mt-4 mb-1.5 text-[0.95rem] font-semibold text-tl-muted">{{ __('booking.time.'.$part) }}</h3>
-                    <div class="mt-2 mb-4 grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
-                        @foreach ($grouped[$part] as $slot)
-                            <button type="submit" data-slot name="time" value="{{ $slot->startTime }}" class="min-h-12 cursor-pointer rounded-xl border border-tl-blue bg-white font-bold text-tl-blue hover:bg-tl-blue hover:text-white focus-visible:bg-tl-blue focus-visible:text-white">{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $slot->startTime)->translatedFormat('g:i A') }}</button>
-                        @endforeach
-                    </div>
+        @if (! $any)
+            <div class="tlb-alert tlb-alert--warn mt-4" role="status">
+                <p class="m-0 font-semibold">{{ __('booking.time.no_slots') }}</p>
+                @if ($nextDate)
+                    <p class="mt-3 mb-0"><a class="tlb-btn tlb-btn--secondary" href="{{ route('booking.public.time', ['slug' => $slug, 'date' => $nextDate['date']]) }}">{{ __('booking.time.next_day', ['date' => $nextDate['carbon']->translatedFormat('l j F')]) }}</a></p>
                 @endif
-            @endforeach
-        </form>
+            </div>
+        @else
+            <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}">
+                @csrf
+                <input type="hidden" name="date" value="{{ $date }}">
+                @foreach (['morning', 'afternoon', 'evening'] as $part)
+                    @if (! empty($grouped[$part]))
+                        <fieldset class="m-0 mt-5 border-0 p-0">
+                            <legend class="mb-2 p-0 text-[0.95rem] font-semibold text-tl-muted">{{ __('booking.time.'.$part) }}</legend>
+                            <div class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+                                @foreach ($grouped[$part] as $slot)
+                                    <label class="tlb-chip">
+                                        <input type="radio" data-slot name="time" value="{{ $slot->startTime }}" required>
+                                        <span>{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $slot->startTime)->translatedFormat('g:i A') }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endif
+                @endforeach
+
+                <div class="mt-8">
+                    <button type="submit" class="tlb-btn tlb-btn--primary">{{ __('booking.continue') }}</button>
+                </div>
+            </form>
+        @endif
     @endif
 @endsection

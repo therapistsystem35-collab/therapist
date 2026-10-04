@@ -320,30 +320,6 @@
     text-align: start;
 }
 
-.bkset__slug-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.bkset__slug-input {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.bkset__slug-prefix {
-    font-size: 0.875rem;
-    color: var(--physio-muted, #64748b);
-    overflow-wrap: anywhere;
-}
-
-.bkset__slug-input .tm-input {
-    flex: 1 1 10rem;
-    min-width: 0;
-}
-
 /* Where and when */
 
 .bkset__group {
@@ -624,13 +600,6 @@
     border-radius: var(--physio-radius-sm, 0.5rem);
 }
 
-.bkset__more-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    min-width: 0;
-}
-
 .bkset__chevron {
     flex: none;
     inline-size: 1.25rem;
@@ -756,15 +725,14 @@
         align-items: center;
     }
 
-    .bkset__opt > .bkset__label,
-    .bkset__opt > .bkset__hint,
+    .bkset__opt > .bkset__label-row,
     .bkset__opt > .bkset__error {
         grid-column: 1;
     }
 
     .bkset__opt > .bkset__opt-control {
         grid-column: 2;
-        grid-row: 1 / span 3;
+        grid-row: 1 / span 2;
     }
 }
 
@@ -807,7 +775,7 @@ html[data-theme='dark'] .fi-panel-physio :is(
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.bkset__lede, .bkset__hint, .bkset__empty, .bkset__to, .bkset__suffix, .bkset__day-state, .bkset__slug-prefix, .bkset__step, .bkset__chevron) {
+html[data-theme='dark'] .fi-panel-physio :is(.bkset__lede, .bkset__hint, .bkset__empty, .bkset__to, .bkset__suffix, .bkset__day-state, .bkset__step, .bkset__chevron) {
     color: var(--physio-muted);
 }
 
@@ -861,4 +829,215 @@ html[data-theme='dark'] .fi-panel-physio .bkset__step.is-done .bkset__step-mark 
     .bkset__chevron {
         transition: none;
     }
+}
+
+/* "Your booking page" status line */
+
+.bkset__pagestatus {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.625rem;
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--physio-border, #e2e8f0);
+    border-inline-start-width: 4px;
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.bkset__pagestatus--ok {
+    border-color: #86d3a3;
+    background: #effaf3;
+    color: #14532d;
+}
+
+.bkset__pagestatus--warn {
+    border-color: #f3c969;
+    background: #fff8e6;
+    color: #7a5200;
+}
+
+.bkset__pagestatus--bad {
+    border-color: #f1a7a0;
+    background: #fef3f2;
+    color: #8a1c13;
+}
+
+.bkset__pagestatus-label {
+    font-weight: 600;
+}
+
+.bkset__pagestatus-text {
+    min-width: 0;
+}
+
+.bkset__pagestatus-link {
+    margin-inline-start: auto;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* (i) info icon. The text stays in the DOM for aria-describedby; hover and keyboard focus show it on
+   desktop, a tap toggles `.is-open` on touch. */
+
+.bkset__label-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.bkset__info {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+}
+
+.bkset__info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--physio-muted, #64748b);
+    cursor: pointer;
+}
+
+.bkset__info-btn:hover {
+    color: var(--physio-primary, #1a6b9e);
+}
+
+.bkset__info-btn:focus-visible {
+    outline: 2px solid var(--physio-primary, #1a6b9e);
+    outline-offset: 1px;
+}
+
+.bkset__info-icon {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+}
+
+.bkset__info-tip {
+    position: absolute;
+    inset-block-start: calc(100% + 0.25rem);
+    inset-inline-start: 0;
+    z-index: 40;
+    display: none;
+    inline-size: max-content;
+    max-inline-size: min(18rem, 78vw);
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--physio-border, #e2e8f0);
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    background: var(--physio-surface, #ffffff);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    color: var(--physio-text, #0f172a);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: start;
+    white-space: normal;
+}
+
+.bkset__info.is-open .bkset__info-tip,
+.bkset__info-btn:focus-visible + .bkset__info-tip {
+    display: block;
+}
+
+@media (hover: hover) {
+    .bkset__info:hover .bkset__info-tip {
+        display: block;
+    }
+}
+
+/* Quick fill menu */
+
+.bkset__menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.bkset__menu-btn {
+    gap: 0.25rem;
+}
+
+.bkset__menu-chevron {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+}
+
+.bkset__menu-list {
+    position: absolute;
+    inset-block-start: calc(100% + 0.25rem);
+    inset-inline-start: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 11rem;
+    padding: 0.25rem;
+    border: 1px solid var(--physio-border, #e2e8f0);
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    background: var(--physio-surface, #ffffff);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.bkset__menu-item {
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--physio-text, #0f172a);
+    font-size: 0.875rem;
+    text-align: start;
+    cursor: pointer;
+}
+
+.bkset__menu-item:hover,
+.bkset__menu-item:focus-visible {
+    background: var(--physio-hover, #f1f5f9);
+    outline: none;
+}
+
+/* "More options" header: the toggle fills the row, the (i) sits beside it */
+
+.bkset__more-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bkset__more-head .bkset__more-toggle {
+    flex: 1;
+    inline-size: auto;
+    min-width: 0;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bkset__info-tip, .bkset__menu-list) {
+    border-color: rgba(255, 255, 255, 0.14);
+    background: #1e293b;
+    color: #e2e8f0;
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--ok {
+    border-color: #2f7d4f;
+    background: rgba(47, 125, 79, 0.18);
+    color: #b7ebc9;
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--warn {
+    border-color: #a6782a;
+    background: rgba(166, 120, 42, 0.18);
+    color: #f6d99b;
+}
+
+html[data-theme='dark'] .fi-panel-physio .bkset__pagestatus--bad {
+    border-color: #a8392f;
+    background: rgba(168, 57, 47, 0.18);
+    color: #f6b9b3;
 }

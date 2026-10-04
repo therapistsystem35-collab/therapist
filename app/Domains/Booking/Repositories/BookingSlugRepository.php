@@ -13,8 +13,8 @@ final class BookingSlugRepository implements IBookingSlugRepository
 {
     public function isTakenByAnother(string $slug, ?int $exceptTherapistId = null): bool
     {
-        $live = BookingSettings::query()->where('slug', $slug);
-        $history = BookingSlugHistory::query()->where('slug', $slug);
+        $live = BookingSettings::query()->whereRaw('lower(slug) = ?', [strtolower($slug)]);
+        $history = BookingSlugHistory::query()->whereRaw('lower(slug) = ?', [strtolower($slug)]);
 
         if ($exceptTherapistId !== null) {
             $live->where('therapist_id', '!=', $exceptTherapistId);
@@ -26,7 +26,7 @@ final class BookingSlugRepository implements IBookingSlugRepository
 
     public function findHistory(string $slug): ?BookingSlugHistory
     {
-        return BookingSlugHistory::query()->where('slug', $slug)->first();
+        return BookingSlugHistory::query()->whereRaw('lower(slug) = ?', [strtolower($slug)])->first();
     }
 
     public function historyFor(int $therapistUserId): Collection
@@ -45,11 +45,6 @@ final class BookingSlugRepository implements IBookingSlugRepository
             'mode' => $mode,
             'created_at' => now(),
         ]);
-    }
-
-    public function removeHistory(BookingSlugHistory $entry): void
-    {
-        $entry->delete();
     }
 
     public function markAllHistoryDead(int $therapistUserId): void

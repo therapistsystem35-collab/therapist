@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.3, October 2026 (review decisions closed, see sections 23, 25 and 26)
+Version 1.4, October 2026 (link codes, info icons, public page redesign, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -97,7 +97,7 @@ Lives as a fourth tab on `app/Filament/Physio/Pages/Settings.php`, mapped from `
 | Setting | Default | Rules |
 |---|---|---|
 | Online booking enabled | Off | When off, the public page shows "not accepting online bookings" with the clinic phone |
-| Booking link slug | Generated from therapist name | Unique across live and historical slugs, lowercase, 3 to 50 chars, letters, digits, hyphen |
+| Booking link code | Random code `XXXX-XXXX` | Uppercase letters and digits without lookalikes (no 0, O, 1, I, L), for example `K7PQ-4X2M`. Never derived from a name. Unique across live and retired links. Looked up case insensitively. Created on first setup and on Reset link. Not editable |
 | Locations offered | All non deleted locations | At least one required to enable. Each offered location needs its own working hours |
 | Patients per time slot (capacity) | 1 | 1 to 10, set per location. Applies to online and manual appointments together |
 | Weekly working hours | Empty | Per location, per weekday, multiple ranges allowed, ranges cannot overlap |
@@ -128,9 +128,11 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 
 ### 5.3 Link management
 
-1. **Change slug:** the old slug keeps redirecting (301) to the new one.
-2. **Reset link:** generates a new slug and the old one stops working ("link no longer active"). Used when a link is abused.
+1. **Reset link:** generates a new code and the old one stops working ("link no longer active", the same page as an unknown link). Every redirect of that therapist dies too. A confirm modal says: "Your old link will stop working. Anyone with it will see that the link is no longer active." Used when a link is abused. There is no "Change link": links are never custom names.
+2. **Older name based links.** A therapist whose link is not a code yet (for example `rana-haddad` or `therapist-xdxih7`) gets a code on the next save of the Booking tab, or from the one time command `php artisan booking:regenerate-codes`. The command only touches `booking_settings` rows whose link is not already a code, writes the old link to `booking_slug_history` as `redirect` (301 to the code), and refuses to run in production without `--force`. The audit event is the existing `booking_link.slug_changed`.
 3. Copy link button and a WhatsApp share button.
+4. **Your booking page status line** sits in the status card, visible only to the therapist. It says the real reason the public page is open or closed, from what is saved: "Live, patients can book", "Off, turn on Accept online bookings", "No hours set for any offered location", "No location is offered online", "Your subscription has ended", or "Changes not saved yet" (the form differs from what is saved, and the public page only follows what is saved). Each reason links to where it is fixed. Patients never see the reason, only the generic closed page.
+5. **Descriptions** of settings live in a small (i) button next to the label, not under the field. Desktop: tooltip on hover and keyboard focus. Touch: a tap opens a popover, a tap outside closes it. The button has `aria-label="More info about <label>"` and the text is its `aria-describedby`. Validation errors, the status line, the Reset link warning and section titles stay inline. "Copy to all days" and "Weekdays 9 to 5" sit in one "Quick fill" menu on each location card.
 
 ### 5.4 Edge cases in setup
 
@@ -196,7 +198,7 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 
 | Step | Screen | Notes |
 |---|---|---|
-| 1 | Landing | Therapist name and photo. Location card with "Get directions" when there is one location, or "Available at N locations" when there are more. Choice: New patient or Returning patient |
+| 1 | Landing | Header: therapist initials circle (there is no therapist photo in the data model yet), name and an "Online booking" subtitle, the location card with "Get directions" when there is one location or "Available at N locations" when there are more, and the language switch. Body: "Are you a new or returning patient?" with two equal whole-card choices |
 | 2 | Location | Shown when more than one location is offered, skipped and auto selected when there is only one |
 | 3 | Date and time | Slots computed for the chosen patient type and location |
 | 4 | Phone and OTP | Phone input with country code, Turnstile check, OTP sent via WhatsApp |
@@ -259,8 +261,13 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 ### 7.3 Language and layout
 
 1. Arabic and English, full RTL support. The booking routes sit outside the `{locale}` prefix, so the switch uses the `tl_locale` cookie and `PublicLocale`, with `dir` set from the locale like the other public pages.
-2. Mobile first. Most traffic comes from Instagram and WhatsApp in-app browsers.
+2. Mobile first, checked at 360px. Most traffic comes from Instagram and WhatsApp in-app browsers.
 3. `noindex` on every booking page.
+4. Layout: a white header bar, a light grey page, one white content card up to about 960px. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the intake step only when the therapist collects it), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
+5. Date and time: a day strip with unavailable days greyed and today marked, times as radio chips under Morning, Afternoon and Evening, the session length and the zone shown once. An empty day says "No times left this day. Try another day." with the next available day as a button.
+6. Phone: country code select (default +961 with its flag), number field, bot check, "We'll send a code on WhatsApp". Code: six digit boxes with auto advance and paste, a resend countdown, the clinic phone as a fallback. Without JavaScript a single code field is used.
+7. Closed, inactive, limit and error pages, and the manage page, use the same header, footer and summary card. Clinic phones are shown in libphonenumber INTERNATIONAL format as a `tel:` button.
+8. Footer: "Powered by TheraLink" with Terms and Privacy linking to the public policies page.
 
 ---
 
@@ -619,7 +626,7 @@ Every interface bound in `BookingServiceProvider`.
 | 22 | Phone at strike limit or blocklisted | Generic message, no reason revealed, no direct confirm |
 | 23 | Patient cancels inside the cutoff | No button, contact clinic message |
 | 24 | Manage link opened after the appointment | Shows "This appointment has passed" |
-| 25 | Old slug after a slug change | 301 to the new slug |
+| 25 | Old name based link after it moved to a code | 301 to the code, path and query kept |
 | 26 | Old slug after a link reset | "Link no longer active" page |
 | 27 | Confirm or accept inside the reminder window | Only the reminder is sent, immediately, marked sent so no second reminder |
 | 28 | Confirm or accept outside the reminder window | `booking_accepted` now, reminder later |
@@ -653,7 +660,7 @@ Every interface bound in `BookingServiceProvider`.
 4. Times always show duration and zone label.
 5. The "Online booked" badge is small and quiet, same weight as other event labels. It never hides the patient name.
 6. Physio panel CSS follows panel conventions: scoped `<style>` blocks, raw `@media` and `@container`, page prefixed class names.
-7. Public pages: Blade + Tailwind, RTL ready.
+7. Public pages: Blade + Tailwind through `resources/css/booking-public.css`, RTL ready with logical utilities only.
 8. Therapist emails: short, one action button, same plain tone, no marketing footer.
 
 ---
@@ -739,6 +746,14 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.4 (link codes, info icons, public page redesign)
+
+1. Booking links are random `XXXX-XXXX` codes (5.1, 5.3). "Change link" and custom names are removed; Reset link stays with its confirm modal. Older name based links move to a code on the next save or with `booking:regenerate-codes` and redirect (301) from the old name.
+2. The Booking tab shows a therapist only "Your booking page" status line with the real reason (5.3). Cause found for the closed page seen with the switch on: the switch is part of the form and only counts once saved.
+3. Setting descriptions moved into (i) icons; "Copy to all days" and "Weekdays 9 to 5" moved into a Quick fill menu (5.3).
+4. Public booking pages redesigned (7.1, 7.3): new header, grey page, progress line, week strip with time chips, six box code entry, shared summary card, international phone format, footer.
+5. No rule about availability, limits, OTP or the request lifecycle changed.
 
 ### v1.3 (review decisions closed)
 

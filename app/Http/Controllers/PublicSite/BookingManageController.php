@@ -98,16 +98,25 @@ final class BookingManageController
         $zone = (string) ($request?->timezone_snapshot ?: 'UTC');
         $zoneLabel = str_replace('_', ' ', (string) last(explode('/', $zone))).' time';
 
+        $dateCarbon = $date !== null ? CarbonImmutable::parse($date) : null;
+        $directionsUrl = $view->location !== null ? $this->pages->directionsUrl($view->location) : null;
+
         return [
             'token' => $token,
             'view' => $view,
             'therapist' => $view->therapist,
-            'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
-            'time' => $time !== '' ? $time : null,
-            'duration' => (int) ($appointment?->duration ?? $request?->duration_min ?? 0),
-            'zoneLabel' => $zoneLabel,
-            'directionsUrl' => $view->location !== null ? $this->pages->directionsUrl($view->location) : null,
-            'clinicPhone' => $view->therapist !== null ? $this->pages->clinicPhone($view->therapist, $view->location) : '',
+            'headerLocation' => $view->location,
+            'dateCarbon' => $dateCarbon,
+            'summary' => [
+                'therapist' => $view->therapist?->fullName(),
+                'date' => $dateCarbon,
+                'time' => $time !== '' ? $time : null,
+                'duration' => (int) ($appointment?->duration ?? $request?->duration_min ?? 0),
+                'zone' => $zoneLabel,
+                'location' => $view->location,
+                'directions' => $directionsUrl,
+            ],
+            'clinicPhone' => $view->therapist !== null ? $this->pages->clinicPhoneInternational($view->therapist, $view->location) : '',
             'notice' => session('manage_notice'),
         ];
     }

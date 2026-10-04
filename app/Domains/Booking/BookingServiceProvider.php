@@ -43,12 +43,14 @@ use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Services\SessionVerifiedPhoneResolver;
+use App\Domains\Booking\Support\BookingHeaderComposer;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -104,6 +106,9 @@ final class BookingServiceProvider extends ServiceProvider
 
         // T11: no-show strikes follow appointment status changes (spec 14.2).
         Event::listen(AppointmentStatusChanged::class, SyncBookingStrikeListener::class);
+
+        // The clinic card in the header of the public booking pages.
+        View::composer('booking.layout', BookingHeaderComposer::class);
 
         $this->defineRateLimiters();
     }

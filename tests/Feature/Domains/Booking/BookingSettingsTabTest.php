@@ -71,9 +71,8 @@ it('creates default settings when the tab first opens and shows every section in
         ->assertSee('Offered online')
         ->assertSee('Copy link')
         ->assertSee('Share on WhatsApp')
-        ->assertSee('Change link')
         ->assertSee('Reset link')
-        ->assertSee('/book/rana-haddad')
+        ->assertSee('/book/'.BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))
         // The old cards and their own save buttons are gone.
         ->assertDontSee('Weekly hours')
         ->assertDontSee('Save general settings')
@@ -471,27 +470,16 @@ it('saves the location capacity from More options and rejects a tampered locatio
     expect(BookingLocationSettings::query()->where('therapist_location_id', $theirs[0]->id)->exists())->toBeFalse();
 });
 
-it('changes and resets the link from the tab', function (): void {
+it('resets the link from the tab and the old link stops working', function (): void {
     config()->set('booking.enabled', true);
     [$user] = bookingSetupTherapist();
 
-    $component = Livewire::test(PhysioSettingsBookingTab::class)
-        ->call('startSlugEdit')
-        ->set('slugInput', 'admin')
-        ->call('changeSlug')
-        ->assertHasErrors(['slug'])
-        ->set('slugInput', 'rana-physio')
-        ->call('changeSlug')
-        ->assertHasNoErrors()
-        ->assertSet('currentSlug', 'rana-physio')
-        ->assertSet('slugEditing', false);
-
-    expect(BookingSlugHistory::query()->where('slug', 'rana-haddad')->value('mode'))->toBe('redirect');
-
+    $component = Livewire::test(PhysioSettingsBookingTab::class);
     $component->call('resetLink')->assertHasNoErrors();
 
     expect(BookingSlugHistory::query()->where('therapist_id', $user->id)->pluck('mode')->unique()->all())->toBe(['dead'])
-        ->and(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toMatch('/^therapist-[a-z0-9]{6}$/');
+        ->and(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->not->toBe('rana-haddad')
+        ->and($component->get('currentSlug'))->toBe(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'));
 });
 
 it('deletes a block from the tab and cannot delete another therapist\'s block', function (): void {

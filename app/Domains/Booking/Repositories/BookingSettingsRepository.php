@@ -40,7 +40,7 @@ final class BookingSettingsRepository implements IBookingSettingsRepository
 
     public function findBySlug(string $slug): ?BookingSettings
     {
-        return BookingSettings::query()->where('slug', $slug)->first();
+        return BookingSettings::query()->whereRaw('lower(slug) = ?', [strtolower($slug)])->first();
     }
 
     public function getOrCreate(int $therapistId, string $initialSlug): BookingSettings

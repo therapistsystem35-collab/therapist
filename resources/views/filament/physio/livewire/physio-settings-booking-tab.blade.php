@@ -1,5 +1,6 @@
 @php
     $weekdayPreset = 'Weekdays 9 to 5';
+    $info = 'filament.physio.livewire.partials.booking-info';
 @endphp
 
 <div
@@ -94,19 +95,14 @@
         <div class="tm-settings-card__body bkset__form">
             @php
                 $switchLocked = ! $status['canEnable'] && ! ($form['enabled'] ?? false);
-                $enabledNow = (bool) ($form['enabled'] ?? false);
-                $stateText = match (true) {
-                    $enabledNow && $persistedEnabled => 'Online booking is on. Patients can book from your link.',
-                    ! $enabledNow && ! $persistedEnabled => 'Online booking is off. Your link tells patients you are not taking online bookings.',
-                    $enabledNow => 'Save your changes to start taking online bookings.',
-                    default => 'Save your changes to stop taking online bookings.',
-                };
             @endphp
 
             <div class="bkset__status-top">
                 <div class="bkset__switch-label">
-                    <label id="bkset-enabled-label" class="bkset__status-title" for="bkset-enabled">Accept online bookings</label>
-                    <span id="bkset-enabled-state" class="bkset__hint">{{ $stateText }}</span>
+                    <span class="bkset__label-row">
+                        <label id="bkset-enabled-label" class="bkset__status-title" for="bkset-enabled">Accept online bookings</label>
+                        @include($info, ['id' => 'bkset-enabled-info', 'label' => 'Accept online bookings', 'text' => 'Patients can book from your link only while this is on. Turning it off shows them that you are not taking online bookings.'])
+                    </span>
                 </div>
                 <input
                     id="bkset-enabled"
@@ -114,10 +110,18 @@
                     role="switch"
                     class="bkset__switch bkset__switch--lg"
                     wire:model.live="form.enabled"
-                    aria-describedby="bkset-enabled-state @if ($switchLocked) bkset-enabled-reason @endif"
+                    aria-describedby="bkset-enabled-info @if ($switchLocked) bkset-enabled-reason @endif"
                     @disabled($switchLocked)
                 >
             </div>
+
+            <p class="bkset__pagestatus bkset__pagestatus--{{ $pageStatus['tone'] }}" data-page-status="{{ $pageStatus['state'] }}" role="status">
+                <span class="bkset__pagestatus-label">Your booking page</span>
+                <span class="bkset__pagestatus-text">{{ $pageStatus['text'] }}</span>
+                @if ($pageStatus['linkUrl'])
+                    <a class="bkset__pagestatus-link" href="{{ $pageStatus['linkUrl'] }}" @if ($pageStatus['state'] === 'live') target="_blank" rel="noopener noreferrer" @endif>{{ $pageStatus['linkLabel'] }}</a>
+                @endif
+            </p>
 
             @if ($switchLocked)
                 <p id="bkset-enabled-reason" class="bkset__reason">{{ $status['reason'] }}</p>
@@ -155,35 +159,21 @@
                     </div>
                 </div>
 
-                @if ($slugEditing)
-                    <form class="bkset__slug-form" wire:submit="changeSlug">
-                        <label class="bkset__label" for="bkset-slug">New link ending</label>
-                        <div class="bkset__slug-input">
-                            <span class="bkset__slug-prefix" dir="ltr">{{ preg_replace('#[^/]*$#', '', $linkDisplay) }}</span>
-                            <input id="bkset-slug" type="text" class="tm-input" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" wire:model="slugInput" aria-describedby="bkset-slug-hint">
-                        </div>
-                        <span id="bkset-slug-hint" class="bkset__hint">3 to 50 lowercase letters, digits or hyphens. Your old link will forward to the new one.</span>
-                        @error('slug')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
-                        <div class="bkset__actions">
-                            <button type="button" class="tm-btn tm-btn--cancel" wire:click="cancelSlugEdit">Cancel</button>
-                            <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="changeSlug">Save link</button>
-                        </div>
-                    </form>
-                @else
-                    <div class="bkset__text-actions">
-                        <button type="button" class="bkset__text-btn" wire:click="startSlugEdit">Change link</button>
-                        <button type="button" class="bkset__text-btn bkset__text-btn--danger" x-on:click="resetOpen = true">Reset link</button>
-                    </div>
-                @endif
+                <div class="bkset__text-actions">
+                    <button type="button" class="bkset__text-btn bkset__text-btn--danger" x-on:click="resetOpen = true">Reset link</button>
+                </div>
             </div>
         </div>
     </section>
 
     {{-- 2. Where and when --}}
-    <div class="bkset__group">
+    <div class="bkset__group" id="bkset-where-and-when">
         <header class="bkset__group-head">
-            <h3 class="bkset__group-title">Where and when</h3>
-            <p class="bkset__hint">Choose where patients can book and the hours they can pick from. Times are in your practice time zone ({{ $practiceTimezone }}).</p>
+            <span class="bkset__label-row">
+                <h3 class="bkset__group-title">Where and when</h3>
+                @include($info, ['id' => 'bkset-where-info', 'label' => 'Where and when', 'text' => 'Choose where patients can book and the hours they can pick from. Each place you offer needs its own weekly hours.'])
+            </span>
+            <p class="bkset__hint">Times are in your practice time zone ({{ $practiceTimezone }}).</p>
         </header>
 
         @error('locations')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
@@ -203,13 +193,31 @@
                         <input id="bkset-offered-{{ $locId }}" type="checkbox" role="switch" class="bkset__switch" wire:model.live="locationRows.{{ $i }}.offered">
                         <span>Offered online</span>
                     </label>
+                    @include($info, ['id' => 'bkset-offered-info-'.$locId, 'label' => 'Offered online at '.$row['name'], 'text' => 'Turn this on to let patients book here. Then set the hours they can pick from.'])
                 </header>
 
                 @if ($row['offered'])
                     <div class="bkset__loc-body">
                         <div class="bkset__hours-tools">
-                            <button type="button" class="tm-btn bkset__btn-quiet bkset__btn-small" wire:click="copyToAllDays({{ $locId }})">Copy to all days</button>
-                            <button type="button" class="tm-btn bkset__btn-quiet bkset__btn-small" wire:click="applyWeekdayPreset({{ $locId }})">{{ $weekdayPreset }}</button>
+                            <div class="bkset__menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+                                <button
+                                    type="button"
+                                    class="tm-btn bkset__btn-quiet bkset__btn-small bkset__menu-btn"
+                                    id="bkset-quickfill-{{ $locId }}"
+                                    aria-haspopup="menu"
+                                    aria-controls="bkset-quickfill-menu-{{ $locId }}"
+                                    aria-expanded="false"
+                                    x-bind:aria-expanded="open.toString()"
+                                    x-on:click="open = ! open"
+                                >
+                                    <span>Quick fill</span>
+                                    <x-heroicon-o-chevron-down class="bkset__menu-chevron" aria-hidden="true" />
+                                </button>
+                                <div id="bkset-quickfill-menu-{{ $locId }}" class="bkset__menu-list" role="menu" aria-labelledby="bkset-quickfill-{{ $locId }}" x-show="open" x-cloak>
+                                    <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="copyToAllDays({{ $locId }})">Copy to all days</button>
+                                    <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="applyWeekdayPreset({{ $locId }})">{{ $weekdayPreset }}</button>
+                                </div>
+                            </div>
                         </div>
 
                         @foreach ($weekdayOrder as $wd)
@@ -256,8 +264,6 @@
 
                         @error("hours.{$locId}")<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
                     </div>
-                @else
-                    <p class="bkset__hint">Turn on "Offered online" to set the hours patients can book here.</p>
                 @endif
             </section>
         @empty
@@ -295,14 +301,13 @@
     {{-- 4. Time off --}}
     <section class="tm-settings-card bkset__card" aria-labelledby="bkset-blocks-heading">
         <header class="tm-settings-card__head bkset__head-row">
-            <h3 id="bkset-blocks-heading" class="tm-settings-card__title">Time off</h3>
+            <span class="bkset__label-row">
+                <h3 id="bkset-blocks-heading" class="tm-settings-card__title">Time off</h3>
+                @include($info, ['id' => 'bkset-blocks-info', 'label' => 'Time off', 'text' => 'Block a day, a holiday or part of a day so patients cannot book online. Appointments you already have are never changed.'])
+            </span>
             <button type="button" class="tm-btn bkset__btn-quiet bkset__btn-small" x-on:click="blockOpen = true">Add time off</button>
         </header>
         <div class="tm-settings-card__body bkset__form">
-            <p class="bkset__hint">
-                Block a day, a holiday or part of a day so patients cannot book online. Appointments you already have are never changed.
-            </p>
-
             @if ($blocks->isEmpty())
                 <p class="bkset__empty">No upcoming time off.</p>
             @else
@@ -333,21 +338,21 @@
 
     {{-- 5. More options --}}
     <section class="tm-settings-card bkset__card" aria-labelledby="bkset-more-toggle">
-        <button
-            id="bkset-more-toggle"
-            type="button"
-            class="bkset__more-toggle"
-            x-on:click="more = ! more"
-            x-bind:aria-expanded="more.toString()"
-            aria-expanded="false"
-            aria-controls="bkset-more-panel"
-        >
-            <span class="bkset__more-text">
+        <div class="bkset__more-head">
+            <button
+                id="bkset-more-toggle"
+                type="button"
+                class="bkset__more-toggle"
+                x-on:click="more = ! more"
+                x-bind:aria-expanded="more.toString()"
+                aria-expanded="false"
+                aria-controls="bkset-more-panel"
+            >
                 <span class="tm-settings-card__title">More options</span>
-                <span class="bkset__hint">Booking window, cancellations, limits and blocked numbers.</span>
-            </span>
-            <x-heroicon-o-chevron-down class="bkset__chevron" x-bind:class="{ 'is-open': more }" aria-hidden="true" />
-        </button>
+                <x-heroicon-o-chevron-down class="bkset__chevron" x-bind:class="{ 'is-open': more }" aria-hidden="true" />
+            </button>
+            @include($info, ['id' => 'bkset-more-info', 'label' => 'More options', 'text' => 'Booking window, cancellations, limits and blocked numbers.'])
+        </div>
 
         <div id="bkset-more-panel" class="bkset__more-panel" x-show="more" x-cloak>
             <div class="bkset__form">
@@ -438,25 +443,31 @@
                 <div class="bkset__subsection">
                     <h4 class="bkset__sub-title">Patient details and emails</h4>
                     <div class="bkset__field bkset__field--switch">
-                        <label class="bkset__switch-label" for="bkset-intake_enabled">
-                            <span class="bkset__label">Ask patients for medical details</span>
-                            <span class="bkset__hint">Adds an optional step where patients can describe their complaint.</span>
-                        </label>
+                        <span class="bkset__switch-label">
+                            <span class="bkset__label-row">
+                                <label class="bkset__label" for="bkset-intake_enabled">Ask patients for medical details</label>
+                                @include($info, ['id' => 'bkset-intake-info', 'label' => 'Ask patients for medical details', 'text' => 'Adds an optional step where patients can describe their complaint.'])
+                            </span>
+                        </span>
                         <input id="bkset-intake_enabled" type="checkbox" role="switch" class="bkset__switch" wire:model.live="form.intake_enabled">
                     </div>
                     <div class="bkset__field bkset__field--switch">
-                        <label class="bkset__switch-label" for="bkset-notify_email">
-                            <span class="bkset__label">Email me about online bookings</span>
-                            <span class="bkset__hint">You always see them in the app. This also sends you an email.</span>
-                        </label>
+                        <span class="bkset__switch-label">
+                            <span class="bkset__label-row">
+                                <label class="bkset__label" for="bkset-notify_email">Email me about online bookings</label>
+                                @include($info, ['id' => 'bkset-notify-info', 'label' => 'Email me about online bookings', 'text' => 'You always see them in the app. This also sends you an email.'])
+                            </span>
+                        </span>
                         <input id="bkset-notify_email" type="checkbox" role="switch" class="bkset__switch" wire:model.live="form.notify_email">
                     </div>
                     @error('notify_email')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="bkset__subsection">
-                    <h4 class="bkset__sub-title">Blocked numbers</h4>
-                    <p class="bkset__hint">A blocked number cannot book online with you and is never told why. The number is not shown again, so add a note to remember who it is.</p>
+                    <span class="bkset__label-row">
+                        <h4 class="bkset__sub-title">Blocked numbers</h4>
+                        @include($info, ['id' => 'bkset-blocked-info', 'label' => 'Blocked numbers', 'text' => 'A blocked number cannot book online with you and is never told why. The number is not shown again, so add a note to remember who it is.'])
+                    </span>
 
                     <form wire:submit="addBlockedNumber" class="bkset__form" novalidate>
                         <div class="bkset__grid">
@@ -498,7 +509,7 @@
 
     {{-- 6. Save bar --}}
     @if ($dirty)
-        <div class="bkset__savebar" role="region" aria-label="Unsaved changes">
+        <div id="bkset-savebar" class="bkset__savebar" role="region" aria-label="Unsaved changes">
             <div class="bkset__savebar-msg">
                 @if ($failedParts !== [])
                     <p class="bkset__error" role="alert">Not saved: {{ implode(', ', $failedParts) }}. Fix the messages above and save again.</p>
@@ -628,13 +639,13 @@
 
     <x-confirm-modal
         title="Reset your booking link?"
-        subtitle="Links you already shared will stop working."
+        subtitle="You get a new link with a new random code."
         alpine-show="resetOpen"
         lock-when="resetBusy"
         dialog-id="bkset-reset-confirm"
     >
         <p class="tm-confirm-text">
-            Your link gets a new random ending. Every link you shared before, including links that forward to your current one, will show "link no longer active". Patients with the old link will need the new one.
+            Your old link will stop working. Anyone with it will see that the link is no longer active.
         </p>
         <x-slot name="footer">
             <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="resetBusy" x-on:click="resetOpen = false">Keep my link</button>

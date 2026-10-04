@@ -91,8 +91,7 @@ final class BookingPublicController
             'slug' => $slug,
             'therapist' => $link->therapist,
             'locations' => $locations,
-            'single' => count($locations) === 1 ? $locations[0]['location'] : null,
-            'directionsUrl' => count($locations) === 1 ? $this->pages->directionsUrl($locations[0]['location']) : null,
+            'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist),
             'chosen' => $state->patientType(),
         ]);
     }
@@ -160,6 +159,7 @@ final class BookingPublicController
 
         return view('booking.location', [
             'slug' => $slug,
+            'progress' => $this->progress('location', $link->settings, $slug),
             'therapist' => $link->therapist,
             'rows' => $rows,
             'directions' => collect($rows)->mapWithKeys(fn (array $row): array => [$row['location']->id => $this->pages->directionsUrl($row['location'])])->all(),
@@ -239,19 +239,31 @@ final class BookingPublicController
             $grouped[$slot->partOfDay][] = $slot;
         }
 
+        // The next day with times after the one on screen, or the first one when this is the last.
+        $nextDate = null;
+        foreach ($available as $candidate) {
+            if ($date === null || $candidate > $date) {
+                $nextDate = ['date' => $candidate, 'carbon' => CarbonImmutable::parse($candidate)];
+                break;
+            }
+        }
+
         return view('booking.time', [
             'slug' => $slug,
+            'progress' => $this->progress('time', $link->settings, $slug),
             'therapist' => $link->therapist,
             'location' => $location,
+            'today' => $today->toDateString(),
+            'nextDate' => $nextDate,
             'multipleLocations' => count($this->pages->offeredLocations($therapistId, $type)) > 1,
             'days' => $days,
             'date' => $date,
             'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
             'grouped' => $grouped,
             'duration' => $slots[0]->durationMin ?? ($type === BookingPatientType::Returning ? $link->settings->returning_duration_min : $link->settings->new_duration_min),
-            'zoneLabel' => $slots[0]->zoneLabel ?? null,
+            'zoneLabel' => $slots[0]->zoneLabel ?? $this->zoneLabel($therapistId),
             'hasAny' => $available !== [],
-            'clinicPhone' => $this->pages->clinicPhone($link->therapist, $location),
+            'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
             'notice' => session('booking_notice'),
         ]);
     }
@@ -316,13 +328,17 @@ final class BookingPublicController
 
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
 
+        $countries = $this->pages->phoneCountries();
+
         return view('booking.phone', [
             'slug' => $slug,
+            'progress' => $this->progress('phone', $link->settings, $slug),
             'therapist' => $link->therapist,
             'codeSent' => $state->phoneInput() !== null,
-            'phoneInput' => $state->phoneInput(),
+            'countries' => $countries,
+            'phoneNational' => $this->nationalPart(session('booking_phone_retry'), $countries),
             'cooldown' => BookingRateLimits::cooldownSeconds(),
-            'clinicPhone' => $this->pages->clinicPhone($link->therapist, $location),
+            'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
         ]);
     }
 
@@ -336,7 +352,8 @@ final class BookingPublicController
 
         $therapistId = (int) $link->settings->therapist_id;
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
-        $phoneInput = trim((string) $request->input('phone'));
+        $typed = trim((string) $request->input('phone'));
+        $phoneInput = $this->withCountryCode($typed, (string) $request->input('country', ''));
 
         $result = $this->sendOtp->execute(new SendBookingOtpData(
             $therapistId,
@@ -350,9 +367,9 @@ final class BookingPublicController
 
         return match ($result->status) {
             Otp::SENT => $this->codeSent($state, $phoneInput, $back, $request),
-            Otp::INVALID_PHONE => $back->withInput(['phone' => $phoneInput])->withErrors(['phone' => $this->phoneError((string) $result->phoneError)]),
-            Otp::TURNSTILE_FAILED => $back->withInput(['phone' => $phoneInput])->withErrors(['turnstile' => __('booking.errors.turnstile')]),
-            Otp::RATE_LIMITED => $back->withInput(['phone' => $phoneInput])->withErrors(['phone' => __('booking.errors.otp_rate_limited', ['minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60))])]),
+            Otp::INVALID_PHONE => $back->withInput(['phone' => $typed])->withErrors(['phone' => $this->phoneError((string) $result->phoneError)]),
+            Otp::TURNSTILE_FAILED => $back->withInput(['phone' => $typed])->withErrors(['turnstile' => __('booking.errors.turnstile')]),
+            Otp::RATE_LIMITED => $back->withInput(['phone' => $typed])->withErrors(['phone' => __('booking.errors.otp_rate_limited', ['minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60))])]),
             Otp::BLOCKED => response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'blocked'), 200),
             default => response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'closed'), 200),
         };
@@ -404,9 +421,11 @@ final class BookingPublicController
             return $link;
         }
 
+        $previous = $state->phoneInput();
         $state->setPhoneInput(null);
 
-        return redirect()->route('booking.public.phone', ['slug' => $slug]);
+        // "Send a new code" and "Use a different number" land on the number field with the last number filled in.
+        return redirect()->route('booking.public.phone', ['slug' => $slug])->with('booking_phone_retry', $previous);
     }
 
     private function dropPhone(BookingFlowState $state, RedirectResponse $back): RedirectResponse
@@ -442,6 +461,7 @@ final class BookingPublicController
 
         return view('booking.identity', [
             'slug' => $slug,
+            'progress' => $this->progress('identity', $link->settings, $slug),
             'therapist' => $link->therapist,
             'type' => $type,
             'candidates' => $candidates,
@@ -534,6 +554,7 @@ final class BookingPublicController
 
         return view('booking.intake', [
             'slug' => $slug,
+            'progress' => $this->progress('intake', $link->settings, $slug),
             'therapist' => $link->therapist,
             'returning' => $state->patientType() === BookingPatientType::Returning,
             'areas' => BookingIntake::AREAS,
@@ -602,17 +623,21 @@ final class BookingPublicController
 
         return view('booking.review', [
             'slug' => $slug,
+            'progress' => $this->progress('review', $link->settings, $slug),
             'therapist' => $link->therapist,
-            'location' => $location,
-            'directionsUrl' => $location !== null ? $this->pages->directionsUrl($location) : null,
-            'dateCarbon' => CarbonImmutable::parse((string) $state->date()),
-            'time' => (string) $state->time(),
-            'duration' => $duration,
-            'type' => $type,
-            'patientName' => $candidate ?? $state->fullName(),
+            'summary' => [
+                'therapist' => $link->therapist->fullName(),
+                'date' => CarbonImmutable::parse((string) $state->date()),
+                'time' => (string) $state->time(),
+                'duration' => $duration,
+                'zone' => $this->zoneLabel($therapistId),
+                'location' => $location,
+                'directions' => $location !== null ? $this->pages->directionsUrl($location) : null,
+                'patient' => $candidate ?? $state->fullName(),
+                'type' => $type->value,
+            ],
             'cutoffHours' => (int) $link->settings->cancel_cutoff_hours,
             'idempotencyKey' => $state->idempotencyKey(),
-            'zoneLabel' => $this->zoneLabel($therapistId),
         ]);
     }
 
@@ -632,7 +657,6 @@ final class BookingPublicController
         }
 
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
-        $clinicPhone = $this->pages->clinicPhone($link->therapist, $location);
         $key = $state->idempotencyKey();
 
         $result = $this->create->execute(new CreateBookingRequestData(
@@ -759,7 +783,7 @@ final class BookingPublicController
             'location_name' => (string) ($location?->name ?? ''),
             'location_address' => (string) ($location?->address ?? ''),
             'directions_url' => $location !== null ? $this->pages->directionsUrl($location) : null,
-            'clinic_phone' => $this->pages->clinicPhone($link->therapist, $location),
+            'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
             'zone_label' => $this->zoneLabel($therapistId),
             'token' => $token,
         ];
@@ -798,7 +822,15 @@ final class BookingPublicController
             'slug' => $slug,
             'therapist' => $link->therapist,
             'result' => $result,
-            'dateCarbon' => CarbonImmutable::parse((string) $result['date']),
+            'summary' => [
+                'therapist' => $link->therapist->fullName(),
+                'date' => CarbonImmutable::parse((string) $result['date']),
+                'time' => (string) $result['time'],
+                'duration' => (int) ($result['duration'] ?? 0),
+                'zone' => (string) ($result['zone_label'] ?? ''),
+                'location' => ($result['location_name'] ?? '') !== '' ? (object) ['name' => $result['location_name'], 'address' => $result['location_address'] ?? ''] : null,
+                'directions' => $result['directions_url'] ?? null,
+            ],
             'manageUrl' => ! empty($result['token']) ? url('/booking/'.$result['token']) : null,
         ]);
     }
@@ -837,7 +869,7 @@ final class BookingPublicController
         if ($link->status === BookingLinkResolution::CLOSED) {
             return response()->view('booking.closed', [
                 'therapist' => $link->therapist,
-                'clinicPhone' => $this->pages->clinicPhone($link->therapist),
+                'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist),
             ]);
         }
 
@@ -926,7 +958,68 @@ final class BookingPublicController
             'therapist' => $therapist,
             'kind' => $kind,
             'replace' => $replace,
-            'clinicPhone' => $this->pages->clinicPhone($therapist, $location),
+            'clinicPhone' => $this->pages->clinicPhoneInternational($therapist, $location),
         ];
+    }
+
+    /**
+     * "Step 2 of 6" and the Back link for a step. The location step only counts when more than one
+     * location is offered; the intake step only when the therapist collects it.
+     *
+     * @return array{step: int, total: int, back: string}
+     */
+    private function progress(string $step, BookingSettings $settings, string $slug): array
+    {
+        $multiple = $this->pages->offeredCount((int) $settings->therapist_id) > 1;
+        $intake = (bool) $settings->intake_enabled;
+
+        $steps = ['type', ...($multiple ? ['location'] : []), 'time', 'phone', 'identity', ...($intake ? ['intake'] : []), 'review'];
+
+        $back = match ($step) {
+            'location' => 'landing',
+            'time' => $multiple ? 'location' : 'landing',
+            'phone', 'identity' => 'time',
+            'intake' => 'identity',
+            default => $intake ? 'intake' : 'identity',
+        };
+
+        return [
+            'step' => (int) array_search($step, $steps, true) + 1,
+            'total' => count($steps),
+            'back' => route('booking.public.'.$back, ['slug' => $slug]),
+        ];
+    }
+
+    /**
+     * The number as typed, with the chosen country's code in front unless the patient typed their own.
+     * A leading 0 is the national trunk prefix and goes (03 123 456 becomes +961 3 123 456).
+     */
+    private function withCountryCode(string $input, string $country): string
+    {
+        $dial = collect($this->pages->phoneCountries())->firstWhere('code', strtoupper($country))['dial'] ?? null;
+
+        if ($dial === null || $input === '' || str_starts_with($input, '+') || str_starts_with($input, '00')) {
+            return $input;
+        }
+
+        return '+'.$dial.' '.ltrim($input, '0 ');
+    }
+
+    /**
+     * What goes back into the number field: the stored number without its country code.
+     *
+     * @param  list<array{code: string, dial: string, name: string}>  $countries
+     */
+    private function nationalPart(mixed $stored, array $countries): string
+    {
+        $number = trim((string) $stored);
+
+        foreach ($countries as $country) {
+            if (str_starts_with($number, '+'.$country['dial'])) {
+                return ltrim(substr($number, strlen($country['dial']) + 1));
+            }
+        }
+
+        return $number;
     }
 }

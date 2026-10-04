@@ -39,10 +39,10 @@ it('sends noindex, no referrer and no cache on every booking page', function ():
 it('renders English left to right by default and Arabic right to left from the cookie or the switch', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
 
-    $this->get("/book/{$slug}")->assertSee('dir="ltr"', false)->assertSee('lang="en"', false)->assertSee('Have you visited before?');
+    $this->get("/book/{$slug}")->assertSee('dir="ltr"', false)->assertSee('lang="en"', false)->assertSee('Are you a new or returning patient?');
 
     $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}")
-        ->assertSee('dir="rtl"', false)->assertSee('lang="ar"', false)->assertSee('هل زرت العيادة من قبل؟');
+        ->assertSee('dir="rtl"', false)->assertSee('lang="ar"', false)->assertSee('هل أنت مريض جديد أم سابق؟');
 
     $switched = $this->get("/book/{$slug}?lang=ar");
     $switched->assertSee('dir="rtl"', false);
@@ -443,7 +443,7 @@ it('confirms a verified returning patient directly and shows "Your appointment i
     publicFlowVerify($slug, $therapist->id);
     $this->post("/book/{$slug}/identity", ['choice' => 'patient:'.$patient->id])->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    $this->get("/book/{$slug}/review")->assertSee('Ah***d N.')->assertSee('Confirm appointment');
+    $this->get("/book/{$slug}/review")->assertSee('Ah***d N.')->assertSee('Confirm booking');
     publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     expect(AppointmentSchedule::query()->sole()->patient_id)->toBe($patient->id)
@@ -474,7 +474,7 @@ it('shows "This time was just taken" with the next three times and lets the pati
     $taken = publicFlowSubmit($slug);
 
     $taken->assertOk()->assertSee('This time was just taken')->assertSee('Pick another day');
-    expect(substr_count($taken->getContent(), 'data-slot'))->toBe(3)
+    expect(substr_count($taken->getContent(), 'data-slot name="slot"'))->toBe(3)
         ->and(BookingRequest::query()->count())->toBe(0);
 
     $this->post("/book/{$slug}/time", ['slot' => '2026-11-04|11:00'])->assertRedirect(route('booking.public.review', ['slug' => $slug]));

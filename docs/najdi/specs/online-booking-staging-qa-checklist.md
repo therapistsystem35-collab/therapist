@@ -15,7 +15,7 @@ For Najdi, before any production release. Staging only. Nothing here has been ru
 1. With no hours the "Accept online bookings" switch is disabled and says why. Add hours per offered location under "Where and when", turn the switch on, then use "Save changes" at the bottom.
 2. Set the session lengths, then under "More options" the capacity, notice, horizon, response window, cancel cutoff, strike limit, intake on or off, "Email me about online bookings" on. Save once with "Save changes".
 3. Use "Add time off" over a day that has a waiting request: the warning must offer "Reject all with message" and "Keep them".
-4. Change the slug: the old link redirects (301). Reset the link: the old link shows "no longer active".
+4. Reset the link: the new link is a code like K7PQ-4X2M and the old link shows "no longer active". A link that was a name before (run `php artisan booking:regenerate-codes` once) redirects (301) to its code. The "Your booking page" line in the status card shows the real reason the page is open or closed.
 5. Add and remove a blocked number.
 
 ## Public flow on a real phone (Instagram or WhatsApp in-app browser)

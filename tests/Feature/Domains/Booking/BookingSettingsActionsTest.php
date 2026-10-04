@@ -62,7 +62,7 @@ it('creates exactly one settings row with the spec defaults on first access', fu
         ->and($first->max_upcoming_per_phone)->toBe(2)
         ->and($first->intake_enabled)->toBeTrue()
         ->and($first->notify_email)->toBeTrue()
-        ->and($first->slug)->toBe('rana-haddad');
+        ->and($first->slug)->toMatch('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/');
 });
 
 it('repository returns the existing row instead of creating a second', function (): void {
