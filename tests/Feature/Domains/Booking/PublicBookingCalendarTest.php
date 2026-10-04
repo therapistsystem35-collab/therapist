@@ -235,7 +235,7 @@ it('shows the therapist title on the booking pages the same way as in reminders'
 
     $html = $this->get("/book/{$slug}")->assertOk()->getContent();
 
-    expect($html)->toContain('Dr. '.$therapist->fullName())
+    expect($html)->toContain('Dr. '.e($therapist->fullName()))
         ->and(App\Domains\Booking\Support\BookingTherapistName::for($therapist->fresh()))
         ->toBe(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($therapist->fresh()->therapistProfile, $therapist->fresh()));
 });

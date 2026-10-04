@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.6, October 2026 (file number flow, no booking messages to patients, see section 25)
+Version 1.6.1, October 2026 (file number flow, no booking messages to patients, intake removed, therapist photo and link extras, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -44,7 +44,7 @@ The feature must:
 3. **Capacity is never exceeded by online booking.** Capacity checks run inside a DB transaction holding a per therapist advisory lock, so parallel direct confirms and accepts can never push a slot over capacity. Pending requests do not take capacity (section 6.1), so several may exist for the same time; the accept re-check decides. Application level checks alone are not enough. Nothing else in the codebase protects a slot today, so this lock is a correctness requirement, not an optimisation.
 4. **Practice time zone rule stays as is.** Times are stored as practice local date + time. A practice zone change never rewrites a request or appointment.
 5. **Nothing is created before Turnstile and phone validation pass** (public flow): Turnstile, honeypot, libphonenumber validation and the country allowlist. OTP is optional (`booking.otp_enabled`, default false); when it is on, nothing is created before OTP passes either.
-6. **Real patient data is never modified by booking logic.** Booking may only (a) create a new patient, (b) create a new `patients` row linking an existing user to this therapist, or (c) create a dependent with a guardian link. Intake is copied only into a `patients` row this accept just created, never into a returning, linked existing, or restored row. A new patient never creates their own account: the patient record is created by the therapist's accept, from the name and phone they entered.
+6. **Real patient data is never modified by booking logic.** Booking may only (a) create a new patient, (b) create a new `patients` row linking an existing user to this therapist, or (c) create a dependent with a guardian link. Only the name and phone are copied into a `patients` row, and only into one this accept just created, never into a returning, linked existing, or restored row. Booking collects no intake or medical answers. A new patient never creates their own account: the patient record is created by the therapist's accept, from the name and phone they entered.
 7. **Every state change is audited** with `actor_type` (`patient`, `therapist`, `system`) and timestamp.
 8. Strict DDD: Actions, Services, Repositories, interfaces, ServiceProvider bindings. New code lives in `app/Domains/Booking/` with `Models/`, `Policies/`, `DTO/`, `Enums/`, `Actions/`, `Services/`, `Repositories/`, `Interface/`. Every cross domain import is added to the category E allowlist explicitly in the same diff.
 9. **One canonical phone form inside the booking domain:** `PhoneE164Normalizer::comparable()`. See section 15.4.
@@ -105,16 +105,17 @@ Lives as a fourth tab on `app/Filament/Physio/Pages/Settings.php`, mapped from `
 | New patient session length | 60 min | 15 to 180, step 5 |
 | Returning patient session length | 45 min | 15 to 180, step 5 |
 | Buffer after session | 0 min | 0 to 60 |
-| Slot step (start time spacing) | Automatic | 15, 30, or Automatic. Automatic offers a start every 30 minutes, every 15 when the session is under 30 minutes, so a 45 minute session gives 9:00, 9:30, 10:00 (not 9:00, 9:45, 10:30). Overlapping starts are fine: capacity still decides what fits |
+| Slot step (start time spacing), not on the tab | Automatic | 15, 30, or Automatic. Automatic offers a start every 30 minutes, every 15 when the session is under 30 minutes, so a 45 minute session gives 9:00, 9:30, 10:00 (not 9:00, 9:45, 10:30). Overlapping starts are fine: capacity still decides what fits |
 | Minimum notice | 3 hours | 0 to 72 hours |
 | Booking horizon | 30 days | 1 to 90 days |
-| Daily online cap | None | Optional, 1 to 30 per day |
-| Request response window | 24 hours | 2 to 72 hours, a pending request expires after this |
+| Daily online cap, not on the tab | None | Optional, 1 to 30 per day |
+| Request response window, not on the tab | 24 hours | 2 to 72 hours, a pending request expires after this |
 | Patient cancel cutoff | 12 hours | 0 to 72 hours before start |
-| No-show strike limit | 2 | 1 to 5 |
-| Max upcoming online appointments per phone | 2 | 1 to 5 |
-| Collect intake step | On | Shows optional medical intake step |
+| No-show strike limit, not on the tab | 2 | 1 to 5 |
+| Max upcoming online appointments per phone, not on the tab | 2 | 1 to 5 |
 | Email me about online bookings | On | See section 5.5 |
+
+**What the tab shows (v1.6.1).** Accept online bookings, the two session lengths, buffer, minimum notice, horizon, patient cancel cutoff and the email toggle. The rows marked "not on the tab" (slot step, daily online cap, response window, no-show strike limit, max upcoming per phone) keep their columns, defaults and rules (daily cap none, strike limit 2, upcoming 2, window 24 hours, start every 30 minutes, 15 under 30 minute sessions), and a tab save never writes them. Blocked numbers stay on the tab. There is no intake setting: the optional intake step was removed in v1.6.1.
 
 There is no approval mode setting. The rule is fixed: verified returning patients are confirmed directly, new patients always wait for the therapist (section 11).
 
@@ -151,6 +152,21 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 3. When off, no booking emails are sent. In-app notifications still show, since that is where requests are reviewed.
 4. The toggle only affects therapist emails. TheraLink sends no booking messages to patients (section 12).
 5. Emails go to the therapist's `users.email`. Changing the toggle is audited as `booking_settings.updated`.
+
+### 5.6 Therapist photo (v1.6.1)
+
+1. Optional. The therapist uploads one in Profile settings (JPEG, PNG or WebP, up to 10 MB; refused when a side is under 128 px or over 8000 px) and can remove it.
+2. The server applies the EXIF orientation, crops to the centre square, and re-encodes from pixels to WebP at 512 and 128 px, so no EXIF or location data survives. The original is never stored.
+3. Stored as `avatars/{therapist_id}/512.webp` and `128.webp` on the `avatars_disk` (`public` locally, the `r2_avatars` bucket in production). Never the private documents bucket. Served through the cached app route `therapist-photo` with a versioned URL (`therapist_photos.version`), so a new upload replaces the old one everywhere.
+4. Used on the booking header (512) and the manage page, and as the panel avatar (128). Without a photo the initials circle stays.
+
+### 5.7 Booking link extras (v1.6.1)
+
+1. **QR code.** The Booking tab downloads the booking link as PNG or SVG.
+2. **Add to calendar.** The done screen and the manage page show "Google Calendar" and ".ics" for a confirmed appointment (`/booking/{token}/calendar/{google|ics}` on the manage page). Shown only when the request is confirmed and has a calendar event.
+3. **WhatsApp the clinic.** Wherever the clinic phone shows to the patient, a WhatsApp button opens `wa.me` next to Call.
+4. **Next available.** The landing page shows the first free day and time from the availability engine.
+5. **Link visits.** `booking_link_visits` keeps one counter row per therapist per day (no IP, no cookie id, no personal data). The Booking tab shows "This month: N visits to your link, M bookings and requests from it."
 
 ---
 
@@ -202,15 +218,14 @@ The flow has two paths after the date and time step (v1.6). This is the default 
 
 | Step | Screen | Returning path | New path |
 |---|---|---|---|
-| 1 | Landing | Header: therapist initials circle (there is no therapist photo in the data model yet), name and an "Online booking" subtitle, the location card with "Get directions" when there is one location or "Available at N locations" when there are more, and the language switch. Body: "Are you a new or returning patient?" with two equal whole-card choices | Same |
+| 1 | Landing | Header: therapist photo when one is uploaded (5.6), otherwise an initials circle, name and an "Online booking" subtitle, the location card with "Get directions" when there is one location or "Available at N locations" when there are more, and the language switch. Body: "Next available: <day> at <time>" when the engine finds a time, then "Are you a new or returning patient?" with two equal whole-card choices | Same |
 | 2 | Location | Shown when more than one location is offered, as cards; choosing a card goes straight on. Skipped and auto selected when there is only one | Same |
 | 3 | Date and time | One screen: a month calendar (Monday first, previous arrow off on the current month, next arrow off past the horizon, days without times greyed and not links, today marked, first day with times picked) and under it "Available times, <day>" as chips by Morning, Afternoon, Evening. Picking a day loads its times in place (`GET /book/{code}/times?date=`, refused with 422 for a day without times). Continue shows once a time is picked. Times use the returning session length | Same, with the new patient session length |
 | 4 | Your details | "Find your file": phone with country code, patient file number, Turnstile, honeypot. Continue checks the file match (7.2 step 4). No match shows the neutral message with "Try again" and "Continue as a new patient" | "Your details": full name and phone with country code, Turnstile, honeypot |
-| 5 | Intake (optional) | Main complaint, pain area, pain level, progression, medical history, allergies, current medications. "Skip for now" always visible. Shown only when the therapist collects intake | Same, without progression |
-| 6 | Review | Date, time, duration, therapist, location, patient name, cancellation policy line, consent checkbox, "Confirm booking" button | Same, button "Send request" |
-| 7 | Done | "Your appointment is confirmed" with the manage link. Nothing is sent on WhatsApp | "Request sent. The clinic will contact you to confirm." with the manage link. Nothing is sent on WhatsApp |
+| 5 | Review | Date, time, duration, therapist, location, patient name, cancellation policy line, consent checkbox, "Confirm booking" button | Same, button "Send request" |
+| 6 | Done | "Your appointment is confirmed" with the manage link. Nothing is sent on WhatsApp | "Request sent. The clinic will contact you to confirm." with the manage link. Nothing is sent on WhatsApp |
 
-Step count per path: 5 screens at minimum (Landing, Date and time, Your details, Review, Done) and 7 at most (plus Location when more than one location is offered, plus Intake when the therapist collects it). Both paths have the same count. "Step N of M" counts the screens after Landing up to Review, so M is 3 to 5.
+Step count per path: 5 screens at minimum (Landing, Date and time, Your details, Review, Done) and 7 at most (plus Location when more than one location is offered, plus the code screen for a new patient when `booking.otp_enabled` is on). Both paths have the same count. "Step N of M" counts the screens after Landing up to Review, so M is 3 to 5.
 
 Submit is the Review button, not a screen. Returning: the direct confirm runs at submit (section 11.2). New: a pending request is created, with no hold (section 6.1).
 
@@ -256,12 +271,7 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 3. Name: 2 to 100 chars, letters, spaces, Arabic allowed. Children are allowed (parent books) with the note "Booking for a child? Enter the child's name."
 4. All free text is trimmed, newline sanitized where it reaches email or the WhatsApp prefill text, and length capped.
 
-**Step 5: intake**
-
-1. Every field optional. Text fields capped at 1000 chars.
-2. Stored encrypted on the request.
-
-**Step 6: review and submit**
+**Step 5: review and submit**
 
 1. Consent checkbox: agrees to the clinic's cancellation policy and to share the entered details with the therapist.
 2. Submit carries an idempotency key. A double click or refresh never creates two requests or two appointments.
@@ -273,7 +283,7 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 1. Arabic and English, full RTL support. The booking routes sit outside the `{locale}` prefix, so the switch uses the `tl_locale` cookie and `PublicLocale`, with `dir` set from the locale like the other public pages.
 2. Mobile first, checked at 360px. Most traffic comes from Instagram and WhatsApp in-app browsers.
 3. `noindex` on every booking page.
-4. Layout (v1.5): a white top bar with the TheraLink logo (to the public home page) and the public site's language switcher (same markup, same `tl_locale` cookie, keeps the step), a blue to green brand rule, a therapist card (initials, the therapist display name, "Online booking", the location card), one white content card up to about 960px on the public site's section tint, and a white footer bar pinned to the bottom ("© <year> TheraLink", Terms, Privacy, the logo). All colours, radii, shadows and fonts are the public site's tokens. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the intake step only when the therapist collects it), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
+4. Layout (v1.5): a white top bar with the TheraLink logo (to the public home page) and the public site's language switcher (same markup, same `tl_locale` cookie, keeps the step), a blue to green brand rule, a therapist card (the photo or initials, the therapist display name, "Online booking", the location card), one white content card up to about 960px on the public site's section tint, and a white footer bar pinned to the bottom ("© <year> TheraLink", Terms, Privacy, the logo). All colours, radii, shadows and fonts are the public site's tokens. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the code step only for a new patient with `booking.otp_enabled` on), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
 5. Date and time: see 7.1 step 3. The session length and the zone are shown once under the times title. An empty day says "No times left this day. Try another day." with the next available day as a button.
 6. Your details: country code select (default +961 with its flag), number field, bot check. Returning adds the file number field with the hint "You'll find it on your appointment card or in the patient portal. Ask the clinic if you don't have it." New adds the full name field. No "We'll send a code" line unless OTP is enabled (7.4), in which case the code screen keeps the six digit boxes with auto advance and paste, a resend countdown and the clinic phone as a fallback.
 7. Closed, inactive, limit and error pages, and the manage page, use the same header, footer and summary card. Clinic phones are shown in libphonenumber INTERNATIONAL format as a `tel:` button.
@@ -351,9 +361,9 @@ A pending request expires at the earliest of:
 1. A "Booking requests" button in the Appointments page toolbar with a count badge. It opens a side sheet, built as its own Livewire component so the calendar island does not re-render.
 2. The sheet holds pending requests only, so mostly new patients. Directly confirmed returning bookings never appear here, they go straight to the calendar.
 3. Sorted by slot start, soonest first. Shows time left before expiry.
-4. Each row shows patient name, new or returning badge, requested date, time, duration and location, phone, strike count, intake summary (expandable), the phone owner hint, and a "Same time" note when other pending requests ask for an overlapping time at the same location.
+4. Each row shows patient name, new or returning badge, requested date, time, duration and location, phone, strike count, the phone owner hint, and a "Same time" note when other pending requests ask for an overlapping time at the same location.
 5. Conflict flag when the slot now fails the availability check (manual appointment, an accepted request filling the time, block, capacity change, location not offered or deleted). Conflicts are computed live with the availability engine, not stored. Accept is disabled on conflicted rows.
-6. Actions: WhatsApp, Call, Accept, Reject (with reason), View intake.
+6. Actions: WhatsApp, Call, Accept, Reject (with reason).
 7. **WhatsApp** opens `https://wa.me/{digits}` (the request's E.164 phone without the `+`) in a new tab with a prefilled message in the request's locale (decision 16): "Hi {name}, this is {therapist display name}'s clinic about your booking request for {day} at {time} at {location}." Arabic uses the same content in Arabic. The display name is `TherapistProfilePresenter::reminderDisplayName`. Variables are newline sanitized and URL encoded. **Call** is a `tel:` link to the E.164 phone. Nothing is sent by TheraLink; both open the therapist's own apps.
 8. Reject reasons: "Time no longer available", "Not taking new patients right now", "Please contact the clinic", "Other" (free text, max 200 chars, sanitized). The reason is stored for the therapist's records and audit only. It is not sent to the patient (section 12).
 9. Bulk reject for selected rows with one reason.
@@ -382,9 +392,8 @@ Inside one DB transaction:
     4. `is_clinic_patient = true` for every booking created patient (online booking is clinic only).
     5. If `assertCanAddPatient()` rejects (plan patient limit), abort with "You've reached your plan's patient limit. Upgrade or reject this request." (edge 36).
 5. Create the appointment through `AppointmentService::create()` with `therapistLocationId`, date, time, duration, `locationType = clinic`, and `source = online_booking`. The appointment shows in the calendar with the "Online booked" badge from this point.
-6. Copy intake only if step 4 created the `patients` row (`wasRecentlyCreated`, not restored). Mapping: medical history and allergies into `pmh` (allergies under a labeled "Allergies:" line), current medications into `referral_medication`, main complaint into `note`. Eloquent only, encrypted casts respected, never a query builder `update()`. Pain area, pain level and progression stay on the request only.
-7. Mark the request `accepted`, set `appointment_schedule_id`, `patient_id`, `decided_by` (null for direct confirm), `decided_at`.
-8. Write the audit event.
+6. Mark the request `accepted`, set `appointment_schedule_id`, `patient_id`, `decided_by` (null for direct confirm), `decided_at`.
+7. Write the audit event.
 
 After commit: dispatch the therapist notifications per section 12. Nothing is sent inside the transaction and nothing is sent to the patient. `create()` arms the normal reminder inside its own transaction, exactly like a manual appointment, and the reminder job dispatch is `afterCommit()`.
 
@@ -426,7 +435,7 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 1. **Therapist emails:**
     1. Sent to `users.email` through Laravel Mail as queued Mailables, dispatched after commit.
     2. Sent only when `booking_settings.notify_email` is on (section 5.5). In-app notifications are sent either way.
-    3. Content: patient name, date, time, duration, location, new or returning, and a button to the Appointments page (pending sheet for requests, the calendar day for confirmed). No phone, intake or other identity data in the email body.
+    3. Content: patient name, date, time, duration, location, new or returning, and a button to the Appointments page (pending sheet for requests, the calendar day for confirmed). No phone or other identity data in the email body.
     4. Arabic or English following decision 17.
     5. Retries, then final failure into `failed_jobs`, same as the reminder job. Never swallowed silently.
 2. In-app notifications go through the existing `NotificationService` (not Filament database notifications). System notices use the therapist's id as both `from_user_id` and `to_user_id`.
@@ -451,7 +460,7 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 
 ## 13. Manage link (patient)
 
-1. Shown on the done screen (step 7) only, with a "Copy link" button and the line "Save this link to check or cancel your booking." It is not sent by message. Format: `theralink.cloud/booking/{token}`.
+1. Shown on the done screen (step 6) only, with a "Copy link" button and the line "Save this link to check or cancel your booking." It is not sent by message. Format: `theralink.cloud/booking/{token}`.
 2. Token: 40+ random chars, stored hashed, scoped to one request, no login required.
 3. Valid until the appointment end time, or 7 days after a final non accepted status.
 4. Shows current status, date, time, location, directions and the clinic phone, in plain words:
@@ -465,7 +474,7 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
     2. Accepted and before the cancel cutoff: "Cancel appointment". A patient variant of the cancel path on `AppointmentService` reuses `cancel()`'s steps (clear `close_job_id`, transition, status event with actor patient, reminder invalidation), writes the `appointment.cancelled_by_patient` audit, and notifies the therapist (email if enabled, plus in-app).
     3. Accepted and inside the cutoff: no cancel button. Shows "Please contact the clinic" with the phone.
 6. Cancel requires a confirm step. It's idempotent.
-7. The page never shows intake data or other patients. No tracking scripts, `Referrer-Policy: no-referrer`.
+7. The page never shows other patients. No tracking scripts, `Referrer-Policy: no-referrer`.
 8. Reminder invalidation on cancel switches to `clearJobIdUnlessClaimed()`, so a cancel racing an in-flight send can't wipe the claim. This fix applies to the therapist cancel path too.
 
 ---
@@ -516,11 +525,11 @@ Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumbe
 2. Masked names only: the returning review screen shows the matched file's masked name. With OTP enabled, the masked candidate list shows only after OTP.
 3. Phones in `users` are plain and already indexed by `users.phone_normalized`. Patient matching uses `phone_normalized = comparable(phone)` joined to `patients.therapist_id`. No new index on existing tables.
 4. Booking tables never store a plain phone. They store `phone_hash` (HMAC SHA256 of the comparable phone, key `BOOKING_PHONE_HASH_KEY`) for lookups and, on `booking_requests` only, `phone_e164` encrypted for sending.
-5. Intake fields encrypted at rest.
-6. Rejected, expired, cancelled and void requests: intake and name are purged 30 days after the final status. The status row and phone hash stay for stats and strikes.
+5. Booking stores no intake or medical answers: a request holds a name and a phone, nothing else about the patient's health.
+6. Rejected, expired, cancelled and void requests: name and phone are purged 30 days after the final status. The status row and phone hash stay for stats and strikes.
 7. Manage tokens and OTPs stored hashed only. File numbers entered on the public page are never logged or stored on the request; only the matched `patient_id` is stored.
 8. Booking pages send `noindex`, no referrer leakage of tokens, and no tracking scripts on the manage link page.
-9. Therapist emails carry no phone, intake or identity data beyond the patient name (section 12.1.3).
+9. Therapist emails carry no phone or identity data beyond the patient name (section 12.1.3).
 
 ### 15.5 Integrity
 
@@ -539,7 +548,7 @@ All `therapist_id` columns below are FK `users.id` ON DELETE CASCADE. All `thera
 
 ### 16.1 `booking_settings` (one per therapist)
 
-`id`, `therapist_id` (unique), `enabled`, `slug` (unique), `new_duration_min`, `returning_duration_min`, `buffer_min`, `slot_step_min` (nullable means equal to session length), `min_notice_hours`, `horizon_days`, `daily_cap` (nullable), `response_window_hours`, `cancel_cutoff_hours`, `strike_limit`, `max_upcoming_per_phone`, `intake_enabled`, `notify_email` (bool, default true), timestamps.
+`id`, `therapist_id` (unique), `enabled`, `slug` (unique), `new_duration_min`, `returning_duration_min`, `buffer_min`, `slot_step_min` (nullable means equal to session length), `min_notice_hours`, `horizon_days`, `daily_cap` (nullable), `response_window_hours`, `cancel_cutoff_hours`, `strike_limit`, `max_upcoming_per_phone`, `notify_email` (bool, default true), timestamps. Since v1.6.1 the tab writes only `enabled`, the two session lengths, `buffer_min`, `min_notice_hours`, `horizon_days`, `cancel_cutoff_hours` and `notify_email`; the other columns keep their defaults (5.1).
 
 ### 16.2 `booking_slug_history`
 
@@ -559,7 +568,7 @@ All `therapist_id` columns below are FK `users.id` ON DELETE CASCADE. All `thera
 
 ### 16.5 `booking_requests`
 
-`id`, `uuid` (unique), `therapist_id`, `therapist_location_id` (nullable, FK `therapist_locations.id` ON DELETE SET NULL), `patient_id` (nullable, FK `patients.id` ON DELETE SET NULL), `phone_owner_user_id` (nullable, FK `users.id` ON DELETE SET NULL, hint only), `source` (`public_link`, `patient_portal`), `patient_type` (`new`, `returning`), `confirmed_directly` (bool, default false), `date`, `start_time`, `duration_min`, `timezone_snapshot`, `status`, `phone_e164` (encrypted text), `phone_hash` (char 64), `full_name` (encrypted text, nullable after purge), `intake` (encrypted JSON, nullable), `utm` (JSON, nullable), `reject_reason` (nullable, 200), `manage_token_hash` (unique), `idempotency_key` (unique), `expires_at` (nullable, null for direct confirm), `decided_by` (nullable, FK `users.id` ON DELETE SET NULL), `decided_at` (nullable), `appointment_schedule_id` (nullable, unique, FK ON DELETE SET NULL), `purged_at` (nullable), `ip_hash`, timestamps.
+`id`, `uuid` (unique), `therapist_id`, `therapist_location_id` (nullable, FK `therapist_locations.id` ON DELETE SET NULL), `patient_id` (nullable, FK `patients.id` ON DELETE SET NULL), `phone_owner_user_id` (nullable, FK `users.id` ON DELETE SET NULL, hint only), `source` (`public_link`, `patient_portal`), `patient_type` (`new`, `returning`), `confirmed_directly` (bool, default false), `date`, `start_time`, `duration_min`, `timezone_snapshot`, `status`, `phone_e164` (encrypted text), `phone_hash` (char 64), `full_name` (encrypted text, nullable after purge), `phone_verified` (bool, default false, true only when the phone passed a code, 6.1), `utm` (JSON, nullable), `reject_reason` (nullable, 200), `manage_token_hash` (unique), `idempotency_key` (unique), `expires_at` (nullable, null for direct confirm), `decided_by` (nullable, FK `users.id` ON DELETE SET NULL), `decided_at` (nullable), `appointment_schedule_id` (nullable, unique, FK ON DELETE SET NULL), `purged_at` (nullable), `ip_hash`, timestamps.
 
 Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `status`), (`expires_at`, `status`).
 
@@ -583,7 +592,7 @@ Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `sta
 2. `audit_logs.actor_type varchar(20) NULL` (`patient`, `therapist`, `system`, `admin`). Existing rows stay null. `AuditLogService::log()` gets an optional `actorType` parameter; existing callers are unchanged.
 3. No new appointment status.
 4. `therapist_profiles.title varchar(10) NULL` (`dr`, `mr`, `ms`, `mrs`), v1.5. Existing rows stay null, so no reminder text changes.
-5. v1.6 adds no column. The file match reads the existing `patients.file_no` (unique). Failed match counters live in Redis rate limiters. `config/booking.php` gains `otp_enabled` (env `BOOKING_OTP_ENABLED`, default false).
+5. v1.6 changes, all on booking tables (migrations `2026_10_05_000001` to `000004`, each reversible): `booking_requests.phone_verified boolean NOT NULL DEFAULT false`; `booking_requests.intake` and `booking_settings.intake_enabled` dropped (`down()` restores the columns empty, the answers cannot come back); new `booking_link_visits` (`therapist_id` FK users, `date`, `visits`, unique on therapist and date, no personal data); new `therapist_photos` (`therapist_id` unique FK users, `version`, timestamps). The file match reads the existing `patients.file_no` (unique). Failed match counters live in Redis rate limiters. `config/booking.php` gains `otp_enabled` (env `BOOKING_OTP_ENABLED`, default false). No migration touches a non booking table other than creating `therapist_photos`.
 
 All migrations additive and reversible. Production migrations are run manually over SSH (known CI gap).
 
@@ -611,7 +620,7 @@ Every interface bound in `BookingServiceProvider`.
 | Job | Schedule | Behavior |
 |---|---|---|
 | `ExpireBookingRequestsJob` | Every 5 min, `withoutOverlapping()->onOneServer()` | Moves `pending` past `expires_at` to `expired`. Also voids pending requests of therapists whose subscription is locked out (there is no subscription end event). Claims rows, idempotent. Sends nothing to the patient; the manage link page shows the new status |
-| `PurgeBookingRequestDataJob` | Daily 03:15, `withoutOverlapping()->onOneServer()` | Purges name and intake on final non accepted requests older than 30 days, deletes `booking_otps` older than 24 hours |
+| `PurgeBookingRequestDataJob` | Daily 03:15, `withoutOverlapping()->onOneServer()` | Purges name and phone on final non accepted requests older than 30 days, deletes `booking_otps` older than 24 hours |
 | Location and settings listeners | Event driven | Booking disabled: existing pending stay actionable. Location soft deleted or set not offered: pending requests show as conflict (computed live, no write needed) |
 
 ---
@@ -702,7 +711,7 @@ Every interface bound in `BookingServiceProvider`.
 
 1. Each event sets `actor_type`, actor id (null for system and patient), entity (the request or appointment) and changed fields.
 2. Each action is registered in `AuditActionCatalog::ACTIONS` with a presenter in `ActivityPresenterRegistry`, using whatever shape the System Activity refactor lands with. Re-check that API before the first task that writes audit events.
-3. The presenter redacts `phone`, `phone_e164`, `phone_hash`, intake and identity fields.
+3. The presenter redacts `phone`, `phone_e164`, `phone_hash` and identity fields.
 4. The System Activity actor filter shows patient actions as "Patient", not "System".
 
 ---
@@ -716,12 +725,13 @@ Every interface bound in `BookingServiceProvider`.
 5. Time travel tests (`travelTo`): expiry job, response window, slot start expiry, void sweep, strike window.
 6. Reminder tests: a directly confirmed or accepted appointment arms the same reminder as a manual appointment (relative and fixed modes), and no booking message is sent to the patient (`IMessageChannel` fake records nothing for booking). The old reminder window tests are dropped.
 7. Security tests: enumeration (identical responses for every no match reason), file match limits and the hour lock, submit limits, token scope, cross therapist access denied, another therapist's patient never matched. OTP attempts tested with the flag on.
-8. Encrypted columns: round trip tests on all encrypted booking fields and on intake copied into `patients`.
+8. Encrypted columns: round trip tests on all encrypted booking fields.
 9. Existing data safety: tests proving returning and linked patients are never modified, and `source` can't be changed by update.
 10. Direct confirm tests: file match with free place confirms, file match with full slot creates nothing, no match never confirms and continues as new, new never confirms, portal patient confirms, child file number with parent phone confirms only with an active guardian link.
-11. Email tests (`Mail::fake()`): right Mailable per event, nothing sent when `notify_email` is off, nothing sent before commit, no phone or intake in the body.
+11. Email tests (`Mail::fake()`): right Mailable per event, nothing sent when `notify_email` is off, nothing sent before commit, no phone in the body.
 12. Calendar tests: confirmed online appointments returned by `getCalendarEvents()` with the badge flag, manual ones without it.
 13. File number flow tests (T15): match rules (case, optional `P-` prefix, soft deleted, other therapist, dependent), neutral message identical for every reason, limits per phone hash and per IP, lock for the hour, Continue as a new patient switches duration and re-validates, OTP off hides every OTP screen and the candidate list, OTP on keeps the v1.5 flow, pending sheet WhatsApp prefill (both locales, URL encoded, sanitized) and Call links, manage page texts for every status, file number shown on the Physio patient profile and in the portal.
+14. Cleanup tests (T15): intake gone from the request, the settings and the accept; the Booking tab does not show or write the hidden settings; no booking patient message class, template key or reminder window method exists; therapist photo processing (orientation, EXIF strip, square crop, both sizes, a refused file); QR download, calendar links, visits counter and the monthly line.
 14. STOP gate runs: full suite excluding Browser, twice, against an isolated database (`PEST_DB_DATABASE=therapist_testing_booking`), identical counts both times. Baseline failures recorded at the start of each task are expected, not fixed.
 
 ---
@@ -734,7 +744,7 @@ Every interface bound in `BookingServiceProvider`.
 | 2 | OTP channel while Meta verification is stuck | OTP is off by default (`booking.otp_enabled` false). When turned on: WhatsApp only, staging uses `MESSAGE_CHANNEL=log` |
 | 3 | No-show status | Reuse `AppointmentStatus::Missed`. Strike only for online origin within 7 days after end |
 | 4 | Portal activation on accept | No, therapist uses the existing manual activation |
-| 5 | Intake mapping | Only into a `patients` row created by this accept: medical history and allergies to `pmh`, medications to `referral_medication`, main complaint to `note`. Everything else stays on the request |
+| 5 | Intake mapping | Removed in v1.6.1. There is no intake step. Accept copies only the name and phone into the patient it creates |
 | 6 | OTP storage | `booking_otps` table for code, attempts, expiry. Redis rate limiters for cooldowns and quotas. Kept for the optional OTP feature |
 | 7 | Reject reason to patient | No, v1.6. The reason is stored for the therapist and audit only. The manage link page shows one plain text for rejected and expired |
 | 8 | Phone handling | Canonical form `comparable()`. Patient matching via `users.phone_normalized`. HMAC `phone_hash` on booking tables only. libphonenumber at the booking boundary |
@@ -742,7 +752,7 @@ Every interface bound in `BookingServiceProvider`.
 | 10 | Audit actor | New nullable `audit_logs.actor_type` |
 | 11 | System in-app notifications | Therapist id as sender and recipient |
 | 12 | Who gets confirmed without the therapist | Returning patients whose phone and file number match a file at this therapist (or OTP and a picked file when OTP is on), when the slot has a free place. No approval mode setting |
-| 13 | What a new patient enters | Name and phone only (plus optional intake). No account. Therapist completes the profile after accept |
+| 13 | What a new patient enters | Name and phone only. No account. Therapist completes the profile after accept |
 | 14 | Therapist channel for booking alerts | Email + in-app. No therapist WhatsApp. Emails can be turned off, in-app can't |
 | 15 | Marking online appointments | "Online booked" badge from `appointment_schedules.source` |
 | 16 | Patient message language | Stored on the request: `booking_requests.locale` (varchar(5), NOT NULL, default `en`). Set at submit from the public page locale (`tl_locale`, `PublicLocale`), or from the signed in user's locale in the portal flow. Every patient message uses it. The language is never guessed from the name |
@@ -783,13 +793,22 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 | T10 Jobs | Expiry, void sweep, purge (section 18) | Time travel tests green |
 | T11 Strikes | Status changed event, strike sync, blocklist (section 14) | Strike limit enforced end to end, edge 40 green |
 | T12 Patient portal booking | Section 8, direct confirm for portal patients | Portal flow green |
-| T13 Intake step | Section 7.2 step 5 and mapping on accept | Encrypted round trip green, existing patients untouched |
+| T13 Intake step | Built, then removed in T15 (v1.6.1): the step, the setting, the mapping on accept and the columns | Intake gone from code, views, tests and docs |
 | T14 Hardening | Full section 19 sweep, audit presentation, Arabic and RTL pass (pages and emails), staging QA checklist | All edge case tests green, staging sign off |
 | T15 File number flow and no-message mode | Returning path by phone and file number with `ReturningPatientMatcher` file match, neutral no match screen, `FileMatchLimiter` and the hour lock, Continue as a new patient; new path name and phone; `booking.otp_enabled` flag (default false) hiding every OTP screen and the masked candidate list; pending requests without holds in the engine, the cap and the manual booking capacity probe; accept conflict when the time filled; anti spam without OTP (3 submits per IP per day, 1 pending per phone, flood pause); no patient booking messages (remove the dispatch of `booking_request_received`, `booking_accepted`, `booking_rejected`, the reminder window rule and `sendNowAndMarkSent()`, keep `booking_otp` behind the flag); pending sheet WhatsApp and Call buttons; manage page status texts; done screen copy; file number on the Physio patient profile with copy button and in the portal; QA kit and demo seeder updated (sections 2, 6.1, 7, 8, 9.1, 10 to 13, 15, 19, 23) | Edge cases 1, 10, 14, 15, 17, 27 to 29, 31, 33, 41 to 44, 48 to 55 green, OTP tests green with the flag on, test plan item 13 green |
 
 ---
 
 ## 25. Changelog
+
+### v1.6.1 (T15 cleanup: intake removed, photo, extras)
+
+1. The optional intake step is removed: the step, `booking_settings.intake_enabled`, `booking_requests.intake`, the mapping on accept, purge logic and tests (7.1, 7.2, 11.1, 15.4, 16, decision 5). Booking stores a name and a phone and nothing about health.
+2. The Booking tab no longer shows or writes the daily online cap, no-show strike limit, max upcoming per phone, response window or start time spacing. Columns, defaults and rules stay (5.1). Blocked numbers stay.
+3. `booking_requests.phone_verified` added; only a request whose phone passed a code holds capacity (6.1, 16.5).
+4. Therapist photo: Profile upload, orientation fix, EXIF strip, square crop, 512 and 128 WebP, stored under `avatars/{therapist_id}/` outside the documents bucket, used on the booking header, the manage page and the panel avatar (5.6). New table `therapist_photos`.
+5. Extras: QR code download, Add to calendar (Google and .ics), WhatsApp the clinic, Next available on the landing page, monthly link visits line from `booking_link_visits` (5.7).
+6. Code cleanup across the booking domain: patient message classes, jobs and templates, the reminder window code, the identity, intake and phone views, and unused translation keys removed. Section 22 item 14 added. No rule of sections 6 to 15 changed except as listed.
 
 ### v1.6 (file number flow, no booking messages)
 
@@ -873,7 +892,7 @@ Written after the overnight build of T5 to T14. These record where the code made
 1. **Styling (section 4, 7.3).** Closed in v1.3, see decision 20.
 2. **Manage token (13.2).** Closed in v1.3, see decision 19.
 3. **Languages (12, 7.3).** Closed in v1.3, see decisions 16 and 17.
-4. **Intake (7.2 step 6).** Pain area is a checklist of 18 body regions, not a drawn body map.
+4. **Intake.** Closed in v1.6.1: the intake step was removed.
 5. **Accept re-check (11.1.3).** `SlotQueryData::$isRecheck` skips the minimum notice and the "booking enabled" switch for a request that already waited. Without it the notice rule would refuse every request answered inside the notice window, and edge 11 could not hold.
 6. **Link pause (15.2, edge 33).** The therapist is told in-app, at most once every 6 hours.
 7. **Purge (15.4.6, 18).** Closed in v1.3, see decision 18.
