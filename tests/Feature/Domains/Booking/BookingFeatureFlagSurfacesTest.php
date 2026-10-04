@@ -42,7 +42,7 @@ it('answers 404 on every named booking route', function (): void {
         }
     }
 
-    expect($seen)->toBeGreaterThanOrEqual(20);
+    expect($seen)->toBeGreaterThanOrEqual(19);
 });
 
 it('hides the Booking tab and refuses its component', function (): void {

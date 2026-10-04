@@ -37,9 +37,15 @@
                     <label class="ba-label" for="ba-patient">Who is it for?</label>
                     <select id="ba-patient" class="ba-input" wire:model.live="patientId">
                         @foreach ($option['patients'] as $p)
-                            <option value="{{ $p['id'] }}">{{ $p['name'] }}</option>
+                            <option value="{{ $p['id'] }}">{{ $p['name'] }}@if ($p['fileNo'] !== '') (file {{ $p['fileNo'] }})@endif</option>
                         @endforeach
                     </select>
+                @endif
+
+                {{-- The file number books online from the clinic's public link too (online booking spec 7.5). --}}
+                @php($chosenFile = collect($option['patients'] ?? [])->firstWhere('id', (int) $patientId)['fileNo'] ?? '')
+                @if ($chosenFile !== '')
+                    <p class="ba-muted" data-file-no>File number: <span dir="ltr">{{ $chosenFile }}</span></p>
                 @endif
 
                 @if ($option && count($option['locations']) > 1)
@@ -104,8 +110,8 @@
                                         'pending' => 'Waiting for the clinic',
                                         'confirmed' => 'Confirmed',
                                         'passed' => 'Passed',
-                                        'rejected' => 'Not accepted'.($v->rejectReason ? ': '.$v->rejectReason : ''),
-                                        'expired' => 'Expired',
+                                        'rejected', 'expired' => 'Not confirmed. Please book another time or contact the clinic.',
+                                        'voided' => 'Not confirmed. The clinic isn\'t accepting online bookings right now.',
                                         'cancelled_by_patient' => 'You cancelled this request',
                                         'appointment_cancelled' => 'Cancelled',
                                         default => 'Closed',

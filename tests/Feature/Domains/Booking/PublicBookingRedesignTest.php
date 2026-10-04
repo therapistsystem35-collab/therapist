@@ -11,11 +11,10 @@ use Illuminate\Support\Facades\Queue;
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
-function redesignToReview(string $slug, int $therapistId): void
+function redesignToReview(string $slug): void
 {
     publicFlowPickSlot($slug);
-    publicFlowVerify($slug, $therapistId);
-    test()->post("/book/{$slug}/identity", ['choice' => 'new', 'full_name' => 'Rami Khoury'])->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 }
 
 // ─── Phone formatting ──────────────────────────────────────────────────────
@@ -84,7 +83,7 @@ it('has a footer with Powered by TheraLink and links to the existing Terms and P
 
 it('uses the same header and footer on the inactive page and the manage page', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
 
     foreach (['/book/ZZZZ-9999', '/booking/'.$created->plainToken, '/booking/'.str_repeat('z', 48)] as $path) {
@@ -111,27 +110,31 @@ it('opens with two equal whole-card choices for a new or returning patient', fun
 // ─── Later steps: progress, back, one primary button ───────────────────────
 
 it('shows Step N of M, a thin progress bar, a Back link and one primary button on every later step', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
+    [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $phone = $this->get("/book/{$slug}/phone")->assertOk();
-    $phone->assertSee('Step 3 of 5')->assertSee('class="tlb-progress"', false)->assertSee('Back')->assertSee('max="5" value="3"', false);
-    expect(substr_count($phone->getContent(), 'tlb-btn--primary'))->toBe(1);
+    $details = $this->get("/book/{$slug}/details")->assertOk();
+    $details->assertSee('Step 2 of 3')->assertSee('class="tlb-progress"', false)->assertSee('Back')->assertSee('max="3" value="2"', false);
+    expect(substr_count($details->getContent(), 'tlb-btn--primary'))->toBe(1);
 
-    publicFlowVerify($slug, $therapist->id);
-    $this->get("/book/{$slug}/identity")->assertSee('Step 4 of 5');
-
-    $this->post("/book/{$slug}/identity", ['choice' => 'new', 'full_name' => 'Rami Khoury']);
-    $review = $this->get("/book/{$slug}/review")->assertSee('Step 5 of 5')->assertSee('Send request');
+    publicFlowNewDetails($slug);
+    $review = $this->get("/book/{$slug}/review")->assertSee('Step 3 of 3')->assertSee('Send request');
     expect(substr_count($review->getContent(), 'tlb-btn--primary'))->toBe(1);
 });
 
-it('counts the location and intake steps only when they exist', function (): void {
-    [, , $slug] = publicFlowSetUp(['intake_enabled' => true], [1, 1]);
+it('counts the location step only with several locations, and the code step only with codes on for a new patient', function (): void {
+    [, , $slug] = publicFlowSetUp(capacities: [1, 1]);
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
+    $this->get("/book/{$slug}/location")->assertSee('Step 1 of 4');
 
-    $this->get("/book/{$slug}/location")->assertSee('Step 2 of 7');
+    [, , $otpSlug] = publicFlowSetUp(otp: true);
+    $this->get("/book/{$otpSlug}");
+    $this->post("/book/{$otpSlug}/type", ['patient_type' => 'new']);
+    $this->get("/book/{$otpSlug}/time")->assertSee('Step 1 of 4');
+
+    $this->post("/book/{$otpSlug}/type", ['patient_type' => 'returning']);
+    $this->get("/book/{$otpSlug}/time")->assertSee('Step 1 of 3');
 });
 
 // ─── Location step ─────────────────────────────────────────────────────────
@@ -200,92 +203,79 @@ it('says No times left this day and offers the next available day as a button', 
         ->assertSee('date=2026-11-05', false);
 });
 
-// ─── Phone and code ────────────────────────────────────────────────────────
+// ─── Details and code ──────────────────────────────────────────────────────
 
-it('has a +961 country code select with a flag, the number field and the WhatsApp line', function (): void {
+it('has a +961 country code select with a flag and the number field, and no code line with codes off', function (): void {
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $html = $this->get("/book/{$slug}/phone")->assertOk()->getContent();
+    $html = $this->get("/book/{$slug}/details")->assertOk()->getContent();
 
     expect($html)->toContain('name="country"')
         ->and($html)->toContain('<option value="LB" selected>+961</option>')
         ->and($html)->toContain('flagcdn.com/w40/lb.png')
         ->and($html)->toContain('name="phone"')
-        ->and($html)->toContain('We&#039;ll send a code on WhatsApp.')
+        ->and($html)->not->toContain('We&#039;ll send a code on WhatsApp.')
         ->and($html)->toContain('cf-turnstile');
 });
 
-it('sends the code to the number typed with the selected country code', function (): void {
+it('stores the number typed with the selected country code', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
-    Queue::fake([SendBookingOtpJob::class]);
 
-    $this->post("/book/{$slug}/phone", ['country' => 'LB', 'phone' => '03 123 456', 'cf-turnstile-response' => 'tok', 'website' => ''])
-        ->assertRedirect(route('booking.public.phone', ['slug' => $slug]));
+    publicFlowDetails($slug, ['country' => 'LB', 'phone' => '03 123 456', 'full_name' => 'Rami Khoury'])
+        ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    Queue::assertPushed(SendBookingOtpJob::class);
-    $this->get("/book/{$slug}/phone")->assertSee('Enter the code');
+    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone()?->e164)->toBe('+9613123456');
 });
 
-it('shows six code boxes, a plain fallback, the resend countdown and the clinic phone', function (): void {
-    [$therapist, [$location], $slug] = publicFlowSetUp();
+it('with codes on, sends the code and shows six code boxes, a plain fallback, the resend countdown and the clinic phone', function (): void {
+    [, [$location], $slug] = publicFlowSetUp(otp: true);
     $location->update(['phone' => '71123456']);
     publicFlowPickSlot($slug);
     Queue::fake([SendBookingOtpJob::class]);
-    $this->post("/book/{$slug}/phone", ['phone' => '71 123 456', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertRedirect();
 
-    $html = $this->get("/book/{$slug}/phone")->assertOk()->getContent();
+    $this->get("/book/{$slug}/details")->assertSee('We&#039;ll send a code on WhatsApp.', false)->assertSee('Send code');
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
+    Queue::assertPushed(SendBookingOtpJob::class);
+
+    $html = $this->get("/book/{$slug}/code")->assertOk()->getContent();
 
     expect(preg_match_all('/data-otp-box(?!es)/', $html))->toBe(6)
+        ->and($html)->toContain('Enter the code')
         ->and($html)->toContain('data-otp-fallback')
         ->and($html)->toContain('autocomplete="one-time-code"')
-        ->and($html)->toContain('data-resend')->toContain('data-seconds="60"')->toContain('Resend in :time')
+        ->and($html)->toContain('data-resend')->toContain('data-seconds="60"')->toContain('New code in :time')
         ->and($html)->toContain('+961 71 123 456')->toContain('href="tel:+96171123456"');
 });
 
-it('puts the number back in the field after Send a new code', function (): void {
-    [, , $slug] = publicFlowSetUp();
+it('with codes on, puts the number back in the field for Send a new code', function (): void {
+    [, , $slug] = publicFlowSetUp(otp: true);
     publicFlowPickSlot($slug);
     Queue::fake([SendBookingOtpJob::class]);
-    $this->post("/book/{$slug}/phone", ['country' => 'LB', 'phone' => '71 123 456', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertRedirect();
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
 
-    $this->followingRedirects()->post("/book/{$slug}/phone/change")->assertSee('value="71 123 456"', false);
+    $this->get("/book/{$slug}/details")->assertSee('value="71 123 456"', false)->assertSee('value="Rami Khoury"', false);
 });
 
-it('ships the progressive enhancement script for the code boxes, the countdown and the flag', function (): void {
+it('ships the progressive enhancement script for the code boxes, the countdown, the flag and the copy button', function (): void {
     $js = (string) file_get_contents(resource_path('js/booking-public.js'));
 
-    expect($js)->toContain('data-otp')->toContain('paste')->toContain('Backspace')->toContain('data-resend')->toContain('data-country');
+    expect($js)->toContain('data-otp')->toContain('paste')->toContain('Backspace')->toContain('data-resend')->toContain('data-country')->toContain('data-copy');
 });
 
-// ─── Identity, review, done ────────────────────────────────────────────────
-
-it('shows masked names as selectable cards plus Someone new for a returning patient', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
-    createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-    publicFlowPickSlot($slug, 'returning');
-    publicFlowVerify($slug, $therapist->id);
-
-    $html = $this->get("/book/{$slug}/identity")->assertOk()->getContent();
-
-    expect($html)->toContain('Ah***d N.')->toContain('Someone new')
-        ->and(substr_count($html, 'type="radio" name="choice"'))->toBe(1)
-        ->and($html)->toContain('type="radio" id="choice-new" name="choice"')
-        ->and($html)->toContain('class="tlb-choice');
-});
+// ─── Details, review, done ─────────────────────────────────────────────────
 
 it('shows one name field with the child hint for a new patient', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
+    [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
-    publicFlowVerify($slug, $therapist->id);
 
-    $this->get("/book/{$slug}/identity")->assertSee('Full name')->assertSee('Booking for a child? Enter the child&#039;s name.', false);
+    $this->get("/book/{$slug}/details")->assertSee('Full name')->assertSee('Booking for a child? Enter the child&#039;s name.', false);
 });
 
 it('shows the review summary card with date, time, length, therapist, location and patient', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
-    redesignToReview($slug, $therapist->id);
+    redesignToReview($slug);
 
     $this->get("/book/{$slug}/review")
         ->assertSee('Date')->assertSee('Wednesday 4 November 2026')
@@ -296,19 +286,22 @@ it('shows the review summary card with date, time, length, therapist, location a
         ->assertSee('name="consent"', false)->assertSee('Send request');
 });
 
-it('ends with a large check, the summary card, the manage link button and the WhatsApp line', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
-    redesignToReview($slug, $therapist->id);
+it('ends with a large check, the summary card, the manage link to save, a copy button and Call and WhatsApp the clinic', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    redesignToReview($slug);
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertRedirect();
 
     $this->get("/book/{$slug}/done")
         ->assertOk()
-        ->assertSee('Request sent, waiting for approval')
+        ->assertSee('Request sent. The clinic will contact you to confirm.')
         ->assertSee('size-12', false)
         ->assertSee('Wednesday 4 November 2026')
         ->assertSee('Manage your booking')
-        ->assertSee(url('/booking/'), false)
-        ->assertSee('Details come on WhatsApp.');
+        ->assertSee('Save this link to check or cancel your booking.')
+        ->assertSee('data-copy="'.url('/booking/'), false)
+        ->assertSee('WhatsApp the clinic')
+        ->assertSee('https://wa.me/', false)
+        ->assertDontSee('Details come on WhatsApp.');
 });
 
 // ─── Arabic ────────────────────────────────────────────────────────────────
@@ -323,7 +316,7 @@ it('renders the redesigned pages right to left in Arabic with short Arabic copy 
         ->and($html)->not->toMatch('/\b(ml|mr|pl|pr|left|right)-\d/');
 
     publicFlowPickSlot($slug);
-    $this->get("/book/{$slug}/time?lang=ar")->assertSee('الخطوة 2 من 5')->assertSee('رجوع');
+    $this->get("/book/{$slug}/time?lang=ar")->assertSee('الخطوة 1 من 3')->assertSee('رجوع');
 });
 
 it('uses logical utilities only in the booking views', function (): void {

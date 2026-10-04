@@ -17,8 +17,8 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Cancel request" on the manage page (spec 13.5.1, 9.2): pending to cancelled_by_patient, which
- * releases the hold. Idempotent: a second call on an already cancelled request is a success.
+ * "Cancel request" on the manage page (spec 13.5.1, 9.2): pending to cancelled_by_patient (which
+ * also releases its hold when its phone passed a code). Idempotent: a second call on an already cancelled request is a success.
  * A request that was accepted meanwhile is not cancelled here (that is "Cancel appointment").
  */
 final class CancelBookingRequestByPatientAction

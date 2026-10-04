@@ -10,7 +10,7 @@ use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 
 /**
- * What the private manage page shows (spec 13). Built by BookingManageLinkService. No intake, no
+ * What the private manage page shows (spec 13). Built by BookingManageLinkService. No
  * identity beyond the booking itself, never another patient's data (spec 13.7).
  */
 final readonly class ManageLinkView
@@ -36,7 +36,10 @@ final readonly class ManageLinkView
     /** The appointment was cancelled, by the therapist or by the patient. */
     public const string APPOINTMENT_CANCELLED = 'appointment_cancelled';
 
-    /** Closed by the system, or an accepted request whose appointment no longer exists (edge 39). */
+    /** Closed by the system because the clinic stopped taking online bookings (edge 10). */
+    public const string VOIDED = 'voided';
+
+    /** An accepted request whose appointment no longer exists (edge 39). */
     public const string CLOSED = 'closed';
 
     public function __construct(
@@ -52,6 +55,5 @@ final readonly class ManageLinkView
         /** Accepted, not ended, but inside the cancel cutoff: "Please contact the clinic". */
         public bool $insideCutoff = false,
         public int $cutoffHours = 0,
-        public ?string $rejectReason = null,
     ) {}
 }

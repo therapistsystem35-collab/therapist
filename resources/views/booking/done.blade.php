@@ -14,19 +14,31 @@
 
         @include('booking.partials.summary')
 
+        @if ($calendarUrls)
+            <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+                <a class="tlb-btn tlb-btn--secondary" href="{{ $calendarUrls['google'] }}" target="_blank" rel="noopener noreferrer"><x-heroicon-o-calendar-days class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.google') }}</span></a>
+                <a class="tlb-btn tlb-btn--secondary" href="{{ $calendarUrls['ics'] }}"><x-heroicon-o-arrow-down-tray class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.ics') }}</span></a>
+            </div>
+        @endif
+
         @if ($manageUrl)
-            <div class="mt-6">
-                <a class="tlb-btn tlb-btn--primary" href="{{ $manageUrl }}">{{ __('booking.done.manage_button') }}</a>
+            {{-- The only place the patient gets the link: nothing is sent by message (spec 13.1). --}}
+            <div class="mt-6 rounded-brand-card border border-tl-border bg-tl-tint p-4">
+                <p class="mt-0 mb-3 font-semibold">{{ __('booking.done.save_link') }}</p>
+                <div class="flex flex-col gap-3 sm:flex-row">
+                    <a class="tlb-btn tlb-btn--primary" href="{{ $manageUrl }}">{{ __('booking.done.manage_button') }}</a>
+                    <button type="button" class="tlb-btn tlb-btn--secondary" data-copy="{{ $manageUrl }}" data-copied-label="{{ __('booking.done.copied') }}" hidden>{{ __('booking.done.copy_link') }}</button>
+                </div>
                 <p class="mt-3 mb-0 text-sm text-tl-muted">{{ __('booking.done.manage_note') }}</p>
             </div>
         @endif
 
-        <p class="mt-5 mb-0 flex items-center gap-2 text-sm text-tl-muted"><x-heroicon-o-chat-bubble-left-ellipsis class="size-4 flex-none" aria-hidden="true" />{{ __('booking.done.whatsapp') }}</p>
-
-        @if (($result['clinic_phone'] ?? '') !== '')
-            <p class="mt-2 mb-0 text-sm text-tl-muted">{{ __('booking.clinic_phone_line', ['phone' => '']) }}<a class="tlb-link font-semibold" dir="ltr" href="tel:{{ preg_replace('/[^+\d]/', '', $result['clinic_phone']) }}">{{ $result['clinic_phone'] }}</a></p>
+        @if ($clinicPhone !== '')
+            <div class="mt-6">
+                @include('booking.partials.phone-button', ['clinicPhone' => $clinicPhone])
+            </div>
         @endif
 
-        <p class="mt-4 mb-0"><a class="tlb-link font-semibold" href="{{ route('booking.public.landing', ['slug' => $slug]) }}">{{ __('booking.done.another') }}</a></p>
+        <p class="mt-5 mb-0"><a class="tlb-link font-semibold" href="{{ route('booking.public.landing', ['slug' => $slug]) }}">{{ __('booking.done.another') }}</a></p>
     </div>
 @endsection

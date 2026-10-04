@@ -43,6 +43,8 @@ final class BookingOccupancyRepository implements IBookingOccupancyRepository
             ->select(['id', 'therapist_id', 'therapist_location_id', 'date', 'start_time', 'duration_min', 'status', 'expires_at'])
             ->where('therapist_id', $therapistId)
             ->where('status', BookingRequestStatus::Pending->value)
+            // Only a phone that passed a code holds a place (spec 6.1, decision 1). OTP off: nothing does.
+            ->where('phone_verified', true)
             // expires_at is a naive timestamp stored in the app zone, so compare in that zone.
             ->where('expires_at', '>', $now->setTimezone((string) config('app.timezone')))
             ->whereDate('date', '>=', $fromDate)

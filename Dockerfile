@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     libicu-dev \
     libpng-dev \
+    libjpeg62-turbo-dev \
+    libwebp-dev \
+    libfreetype6-dev \
     libpq-dev \
     libzip-dev \
     libonig-dev \
@@ -22,6 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-18 \
     && docker-php-ext-configure intl \
+    && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
     && docker-php-ext-install -j$(nproc) \
         pdo_pgsql \
         mbstring \

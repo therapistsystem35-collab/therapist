@@ -151,12 +151,12 @@ class BookAppointment extends Page
         $this->nextSlots = [];
 
         $this->outcome = match ($result->status) {
-            R::CONFIRMED => ['status' => 'ok', 'message' => 'Your appointment is confirmed. The details come on WhatsApp.'],
-            R::PENDING => ['status' => 'ok', 'message' => 'Request sent, waiting for approval. The clinic answers on WhatsApp.'],
+            R::CONFIRMED => ['status' => 'ok', 'message' => 'Your appointment is confirmed. It is in the list below.'],
+            R::PENDING => ['status' => 'ok', 'message' => 'Request sent. The clinic will contact you to confirm.'],
             R::REPLAYED => ['status' => 'ok', 'message' => 'This booking was already sent.'],
             R::SLOT_UNAVAILABLE => ['status' => 'warn', 'message' => 'This time was just taken. Pick another time.'],
             R::BLOCKED => ['status' => 'error', 'message' => 'Online booking is not available for this number. Please contact the clinic directly.'],
-            R::PENDING_LIMIT => ['status' => 'warn', 'message' => 'You already have a request waiting. Wait for the answer or call the clinic.'],
+            R::PENDING_LIMIT => ['status' => 'warn', 'message' => 'You already have a request waiting for this clinic. The clinic will contact you.'],
             R::UPCOMING_LIMIT => ['status' => 'warn', 'message' => 'You have the most upcoming bookings allowed. To book more, please call the clinic.'],
             R::LINK_PAUSED => ['status' => 'warn', 'message' => 'The clinic is not accepting new requests right now. Please try again later or call the clinic.'],
             R::RATE_LIMITED => ['status' => 'warn', 'message' => 'Too many attempts. Please wait a few minutes.'],

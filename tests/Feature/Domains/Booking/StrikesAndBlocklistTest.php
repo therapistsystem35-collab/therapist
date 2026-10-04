@@ -10,10 +10,8 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\Actions\BlockPhoneAction;
 use App\Domains\Booking\Actions\ResetStrikesAction;
-use App\Domains\Booking\Actions\SendBookingOtpAction;
 use App\Domains\Booking\Actions\UnblockPhoneAction;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
-use App\Domains\Booking\DTO\SendBookingOtpData;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingBlocklistEntry;
@@ -35,8 +33,8 @@ function strikeAppointment(App\Domains\Users\Models\User $therapist, App\Domains
 {
     $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->whereHas('user', fn ($q) => $q->where('phone_normalized', ltrim(preg_replace('/\D/', '', $phone), '0')))->first()
         ?? createRequestPatient($therapist, $phone);
-    createRequestVerify($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null, 'date' => $date, 'startTime' => $time]);
+    createRequestPhone($therapist, $phone);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'date' => $date, 'startTime' => $time]);
     expect($result->status)->toBe(R::CONFIRMED);
 
     return [AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request, app(BookingPhoneService::class)->parse($phone)->hash];
@@ -188,8 +186,8 @@ it('blocks the phone for this therapist at the strike limit end to end, pending 
     expect(BookingStrike::query()->count())->toBe(2);
 
     $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->first();
-    createRequestVerify($therapist, '71 123 456');
-    $direct = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null, 'date' => '2026-11-06']);
+    createRequestPhone($therapist, '71 123 456');
+    $direct = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'date' => '2026-11-06']);
     $pending = createRequestSubmit($therapist, $location, ['date' => '2026-11-06', 'startTime' => '12:00']);
 
     expect($direct->status)->toBe(R::BLOCKED)->and($pending->status)->toBe(R::BLOCKED);
@@ -197,7 +195,7 @@ it('blocks the phone for this therapist at the strike limit end to end, pending 
     // Another therapist is unaffected.
     [$other, , [$otherLocation]] = availabilityScenario();
     availabilityHours($other, $otherLocation, [0, 1, 2, 3, 4, 5, 6], '08:00', '20:00');
-    createRequestVerify($other, '71 123 456');
+    createRequestPhone($other, '71 123 456');
     expect(createRequestSubmit($other, $otherLocation, ['date' => '2026-11-06'])->status)->toBe(R::PENDING);
 });
 
@@ -208,12 +206,12 @@ it('stops the OTP send for a phone at the limit with the same generic answer as 
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'appointment_schedule_id' => $appointment->id, 'created_at' => now()]);
 
-    $struck = app(SendBookingOtpAction::class)->execute(new SendBookingOtpData($therapist->id, '71 123 456', 'tok', null, '203.0.113.5'));
+    $struck = otpSend($therapist->id, '71 123 456', '203.0.113.5', 'tok');
 
     BookingStrike::query()->delete();
     $this->actingAs($therapist);
     app(BlockPhoneAction::class)->execute('71 123 456');
-    $blocked = app(SendBookingOtpAction::class)->execute(new SendBookingOtpData($therapist->id, '71 123 456', 'tok', null, '203.0.113.6'));
+    $blocked = otpSend($therapist->id, '71 123 456', '203.0.113.6', 'tok');
 
     expect($struck->status)->toBe(SendBookingOtpResult::BLOCKED)->and($blocked->status)->toBe(SendBookingOtpResult::BLOCKED);
 });
@@ -246,12 +244,12 @@ it('resets the strikes of one phone, so it can book again, and audits it', funct
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $a->id, 'created_at' => now()]);
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $otherHash, 'appointment_schedule_id' => $b->id, 'created_at' => now()]);
 
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
 
     $removed = app(ResetStrikesAction::class)->execute($hash);
 
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     expect($removed)->toBe(1)
         ->and(BookingStrike::query()->count())->toBe(1)
         ->and(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
@@ -313,7 +311,7 @@ it('refuses an invalid number and a note over 200 characters', function (): void
 it('blocks the booking of that number with the generic answer and unblocks it', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     app(BlockPhoneAction::class)->execute('71 123 456');
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
 
@@ -321,7 +319,7 @@ it('blocks the booking of that number with the generic answer and unblocks it', 
     expect(app(UnblockPhoneAction::class)->execute($entry->id))->toBeTrue()
         ->and(AuditLog::query()->where('action', 'booking_blocklist.removed')->count())->toBe(1);
 
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
 });
 

@@ -34,8 +34,10 @@ interface IBookingOccupancyRepository
     public function occupyingAppointmentsBetween(int $therapistId, string $fromDate, string $toDate): Collection;
 
     /**
-     * Active holds: pending requests whose expires_at is after $now, dated within
-     * [$fromDate, $toDate], at every location, minus $excludeRequestId.
+     * Active holds: pending requests whose phone passed a code (phone_verified),
+     * whose expires_at is after $now, dated within [$fromDate, $toDate], at every
+     * location, minus $excludeRequestId. Unverified pending requests never hold
+     * (spec 6.1 items 7 to 9).
      *
      * @return Collection<int, BookingRequest>
      */

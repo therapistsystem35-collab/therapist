@@ -75,13 +75,13 @@ it('invalidates earlier active codes for the same phone and therapist only', fun
         ->and(BookingOtp::query()->where('therapist_id', $other->id)->value('invalidated_at'))->toBeNull();
 });
 
-it('pretends to succeed and does nothing when the honeypot is filled', function (): void {
+it('sends nothing and looks nothing up when the honeypot is filled', function (): void {
     $therapist = otpTherapist();
     Queue::fake([SendBookingOtpJob::class]);
 
     $result = otpSend($therapist->id, '71 123 456', honeypot: 'https://spam.example');
 
-    expect($result)->toEqual(SendBookingOtpResult::sent());
+    expect($result->status)->toBe(App\Domains\Booking\DTO\BookingDetailsResult::HONEYPOT);
     Queue::assertNothingPushed();
     expect(BookingOtp::query()->count())->toBe(0);
 });

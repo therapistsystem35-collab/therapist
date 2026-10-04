@@ -16,7 +16,7 @@ return [
     ],
     'request' => [
         'subject' => 'يريد :patient حجز موعد يوم :date الساعة :time',
-        'line' => 'يريد :patient حجز موعد يوم :date الساعة :time في :location. راجع الطلب.',
+        'line' => 'يريد :patient حجز موعد يوم :date الساعة :time في :location. تواصل معه لتأكيد الموعد، ثم اقبل الطلب أو ارفضه.',
         'button' => 'راجع الطلب',
     ],
     'cancelled' => [

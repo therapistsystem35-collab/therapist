@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\DTO;
+
+use App\Domains\Booking\Enums\BookingPatientType;
+
+/**
+ * The details step of the public flow (spec 7.2 step 4): the phone, and the file number (returning)
+ * or the full name (new).
+ */
+final readonly class BookingDetailsData
+{
+    public function __construct(
+        /** Resolved from the link by the caller, never taken from the client. */
+        public int $therapistId,
+        public BookingPatientType $patientType,
+        /** As typed, with the chosen country code in front. */
+        public string $phone,
+        public ?string $fileNumber,
+        public ?string $fullName,
+        public string $turnstileToken,
+        /** The hidden "website" field. Anything in it means a bot. */
+        public ?string $honeypot,
+        public ?string $ip,
+    ) {}
+}

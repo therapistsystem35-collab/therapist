@@ -27,6 +27,9 @@ $testEnv = [
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
     'BOOKING_MANAGE_TOKEN_KEY' => 'test-booking-manage-token-key-do-not-use',
+    // Booking tests switch the feature and the phone codes on themselves; a developer .env must not.
+    'BOOKING_ENABLED' => 'false',
+    'BOOKING_OTP_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
     // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.
@@ -77,10 +80,10 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
-// Online booking: the sync queue runs the patient message jobs inline, and no booking WhatsApp template
-// SID is configured in tests. The log channel mode lets those messages go to the log instead of failing.
-// Tests of the real send path set the channel and the SIDs themselves. The public booking pages load
-// their Tailwind entry through @vite, and tests have no build output, so Vite is faked here.
+// Online booking: no booking WhatsApp template SID is configured in tests, so the log channel mode keeps
+// any message (the optional OTP, reminders) in the log instead of failing. Tests of the real send path set
+// the channel and the SIDs themselves. The public booking pages load their Tailwind entry through @vite,
+// and tests have no build output, so Vite is faked here.
 pest()->beforeEach(function (): void {
     config(['services.message_channel' => 'log']);
     $this->withoutVite();

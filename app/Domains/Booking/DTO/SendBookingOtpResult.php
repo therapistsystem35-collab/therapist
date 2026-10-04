@@ -7,7 +7,7 @@ namespace App\Domains\Booking\DTO;
 use App\Domains\Booking\Support\BookingRateLimits;
 
 /**
- * What T5 shows after "Send code". `sent` is returned for every path that
+ * What BookingOtpService::issue() answers. `sent` is returned for every path that
  * gets past the checks, including a filled honeypot, and never depends on
  * whether the phone belongs to an existing patient (spec 15.4.1).
  */

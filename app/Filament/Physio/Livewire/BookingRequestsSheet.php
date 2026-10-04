@@ -41,9 +41,6 @@ final class BookingRequestsSheet extends Component
     /** @var list<int> */
     public array $selected = [];
 
-    /** @var list<int> */
-    public array $expanded = [];
-
     // Reject dialog: one id, or the selection when $rejectIds has several.
     public bool $rejectOpen = false;
 
@@ -86,13 +83,6 @@ final class BookingRequestsSheet extends Component
         $this->selected = in_array($id, $this->selected, true)
             ? array_values(array_diff($this->selected, [$id]))
             : [...$this->selected, $id];
-    }
-
-    public function toggleExpanded(int $id): void
-    {
-        $this->expanded = in_array($id, $this->expanded, true)
-            ? array_values(array_diff($this->expanded, [$id]))
-            : [...$this->expanded, $id];
     }
 
     public function selectAll(): void

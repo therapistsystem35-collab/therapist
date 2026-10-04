@@ -64,7 +64,7 @@ final class BookingPortalService
 
             $options[] = [
                 'therapist' => $files->first()->therapist,
-                'patients' => $files->map(fn (Patient $p): array => ['id' => (int) $p->id, 'name' => trim((string) $p->user?->fullName())])->values()->all(),
+                'patients' => $files->map(fn (Patient $p): array => ['id' => (int) $p->id, 'name' => trim((string) $p->user?->fullName()), 'fileNo' => (string) $p->file_no])->values()->all(),
                 'locations' => $locations,
             ];
         }

@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Mail;
  * What the therapist hears about a booking (spec 5.5, 12.1.3, 12.1.4): an email when
  * `booking_settings.notify_email` is on, and an in-app notification always. System notices use the
  * therapist's own id as sender and recipient (decision 11). Emails are queued Mailables and carry no
- * phone, intake or other identity data. They are built in the application locale: neither `users` nor `therapist_profiles` stores a language
+ * phone, file number or other identity data. They are built in the application locale: neither `users` nor `therapist_profiles` stores a language
  * preference, so there is nothing per therapist to read (review decision 2). Add a column there and read it in announce().
  *
  * Failures here never touch the booking: the in-app notice is written first, the email is queued, and
@@ -80,29 +80,6 @@ final class BookingTherapistNotifier
         $this->announce($requestId, SystemNotificationType::BOOKING_CANCELLED, 'cancelled', false);
     }
 
-    /**
-     * A WhatsApp message to the patient failed for good (edge 29): the booking stands, the therapist is
-     * told to contact the patient.
-     */
-    public function patientMessageFailed(int $requestId): void
-    {
-        $request = $this->requests->findById($requestId);
-
-        if ($request === null) {
-            return;
-        }
-
-        [$name, $date, $time] = $this->facts($request);
-
-        $this->notify(
-            (int) $request->therapist_id,
-            SystemNotificationType::BOOKING_MESSAGE_FAILED,
-            'Booking message not sent',
-            "We could not send the WhatsApp message to {$name} about the booking on {$date} at {$time}. The booking is not affected. Please contact the patient yourself.",
-            $request,
-        );
-    }
-
     private function announce(int $requestId, SystemNotificationType $type, string $kind, bool $email): void
     {
         $request = $this->requests->findById($requestId);
@@ -127,7 +104,7 @@ final class BookingTherapistNotifier
     {
         $therapist = $request->therapist;
 
-        // The toggle only affects therapist emails (spec 5.5.4). Patient messages never read it.
+        // The toggle only affects therapist emails (spec 5.5.4).
         if ($therapist === null || trim((string) $therapist->email) === '' || ! (bool) ($this->settings->findForTherapist((int) $request->therapist_id)?->notify_email ?? true)) {
             return;
         }

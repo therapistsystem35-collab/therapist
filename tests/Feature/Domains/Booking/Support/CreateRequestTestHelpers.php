@@ -8,6 +8,7 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -42,19 +43,23 @@ if (! function_exists('createRequestSetUp')) {
     }
 }
 
-if (! function_exists('createRequestVerify')) {
+if (! function_exists('createRequestPhone')) {
     /**
-     * Puts a verified phone in the session the way BookingOtpService does after a good code.
+     * Puts the phone from the details step in the session the way the public flow does. With
+     * $otpVerified it also passed a code, as BookingOtpService records it (spec 7.4).
      */
-    function createRequestVerify(User $therapist, string $rawPhone = '71 123 456'): BookingPhone
+    function createRequestPhone(User $therapist, string $rawPhone = '71 123 456', bool $otpVerified = false): BookingPhone
     {
         $phone = app(BookingPhoneService::class)->parse($rawPhone);
+        BookingFlowState::for((int) $therapist->id)->setPhone($phone);
 
-        session()->put(BookingOtpService::SESSION_PREFIX.$therapist->id, [
-            'phone_hash' => $phone->hash,
-            'e164' => $phone->e164,
-            'expires_at' => now()->addMinutes(30)->getTimestamp(),
-        ]);
+        if ($otpVerified) {
+            session()->put(BookingOtpService::SESSION_PREFIX.$therapist->id, [
+                'phone_hash' => $phone->hash,
+                'e164' => $phone->e164,
+                'expires_at' => now()->addMinutes(30)->getTimestamp(),
+            ]);
+        }
 
         return $phone;
     }
@@ -120,7 +125,7 @@ if (! function_exists('createRequestData')) {
             'idempotencyKey' => (string) Str::uuid(),
             'turnstileToken' => 'turnstile-ok',
             'honeypot' => null,
-            // A fresh address per call so the five per hour limit only bites where a test asks for it.
+            // A fresh address per call so the three per day limit only bites where a test asks for it.
             'ip' => '203.0.113.'.(++$GLOBALS['createRequestIpCounter'] % 250 + 1),
             'utm' => null,
         ], $overrides));

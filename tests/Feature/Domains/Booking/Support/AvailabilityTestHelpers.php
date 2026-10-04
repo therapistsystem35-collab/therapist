@@ -95,6 +95,10 @@ if (! function_exists('availabilityAppointment')) {
 }
 
 if (! function_exists('availabilityHold')) {
+    /**
+     * A hold: a pending request whose phone passed a code (spec 7.4). Pass 'phone_verified' => false for
+     * an ordinary pending request, which holds nothing.
+     */
     function availabilityHold(User $user, ?TherapistLocation $location, string $date, string $time, int $duration = 60, array $overrides = []): BookingRequest
     {
         return BookingRequest::factory()->create(array_merge([
@@ -104,6 +108,7 @@ if (! function_exists('availabilityHold')) {
             'start_time' => $time.':00',
             'duration_min' => $duration,
             'status' => BookingRequestStatus::Pending->value,
+            'phone_verified' => true,
             'expires_at' => now()->addHours(12),
         ], $overrides));
     }

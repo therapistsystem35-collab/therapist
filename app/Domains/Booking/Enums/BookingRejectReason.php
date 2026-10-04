@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Enums;
 
 /**
- * Spec 10.7. The text is what the patient is told (through WhatsAppVariableSanitizer in T8).
+ * Spec 10.8. Stored for the therapist's records and the audit only; never sent to the patient.
  */
 enum BookingRejectReason: string
 {

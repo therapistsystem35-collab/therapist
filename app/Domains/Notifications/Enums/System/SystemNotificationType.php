@@ -31,7 +31,6 @@ enum SystemNotificationType: string implements NotificationType
     case BOOKING_REQUEST = 'booking_request';
     case BOOKING_CONFIRMED = 'booking_confirmed';
     case BOOKING_CANCELLED = 'booking_cancelled';
-    case BOOKING_MESSAGE_FAILED = 'booking_message_failed';
     case BOOKING_LINK_PAUSED = 'booking_link_paused';
 
     public function value(): string
@@ -65,7 +64,6 @@ enum SystemNotificationType: string implements NotificationType
             self::BOOKING_REQUEST => 'Booking Request',
             self::BOOKING_CONFIRMED => 'Online Booking',
             self::BOOKING_CANCELLED => 'Booking Cancelled',
-            self::BOOKING_MESSAGE_FAILED => 'Booking Message Not Sent',
             self::BOOKING_LINK_PAUSED => 'Booking Link Paused',
         };
     }

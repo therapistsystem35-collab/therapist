@@ -80,15 +80,9 @@
     <header class="bkset__intro">
         <h2 class="bkset__heading">Online booking</h2>
         <p class="bkset__lede">
-            Patients book from your link. Returning patients are confirmed right away, new patients wait for your approval.
+            Patients book from your link. Returning patients confirm with their phone and file number and are booked right away. New patients send a request, and you contact them to confirm.
         </p>
     </header>
-
-    @if ($phoneMissing)
-        <div class="bkset__notice" role="status">
-            Add your WhatsApp number in Profile to get new request alerts on WhatsApp.
-        </div>
-    @endif
 
     {{-- 1. Status --}}
     <section class="tm-settings-card bkset__card bkset__status" aria-labelledby="bkset-enabled-label">
@@ -160,8 +154,17 @@
                 </div>
 
                 <div class="bkset__text-actions">
+                    <span class="bkset__qr">
+                        <span class="bkset__hint">QR code:</span>
+                        <button type="button" class="bkset__text-btn" wire:click="downloadQr('png')">Download PNG</button>
+                        <button type="button" class="bkset__text-btn" wire:click="downloadQr('svg')">Download SVG</button>
+                    </span>
                     <button type="button" class="bkset__text-btn bkset__text-btn--danger" x-on:click="resetOpen = true">Reset link</button>
                 </div>
+
+                <p class="bkset__hint bkset__month" data-month-stats>
+                    This month: {{ number_format($monthStats['visits']) }} {{ \Illuminate\Support\Str::plural('visit', $monthStats['visits']) }} to your link, {{ number_format($monthStats['bookings']) }} {{ $monthStats['bookings'] === 1 ? 'booking or request' : 'bookings and requests' }} from it.
+                </p>
             </div>
         </div>
     </section>
@@ -351,7 +354,7 @@
                 <span class="tm-settings-card__title">More options</span>
                 <x-heroicon-o-chevron-down class="bkset__chevron" x-bind:class="{ 'is-open': more }" aria-hidden="true" />
             </button>
-            @include($info, ['id' => 'bkset-more-info', 'label' => 'More options', 'text' => 'Booking window, cancellations, limits and blocked numbers.'])
+            @include($info, ['id' => 'bkset-more-info', 'label' => 'More options', 'text' => 'Booking window, cancellations, emails and blocked numbers.'])
         </div>
 
         <div id="bkset-more-panel" class="bkset__more-panel" x-show="more" x-cloak>
@@ -373,12 +376,6 @@
                         'hint' => 'How far into the future patients can pick a time.',
                     ])
                     @include('filament.physio.livewire.partials.booking-setting-select', [
-                        'field' => 'response_window_hours',
-                        'label' => 'New patient requests expire after',
-                        'choices' => $options['response_window_hours'],
-                        'hint' => 'A request you do not answer in this time expires.',
-                    ])
-                    @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'cancel_cutoff_hours',
                         'label' => 'Patients can cancel up to',
                         'choices' => $options['cancel_cutoff_hours'],
@@ -394,12 +391,6 @@
                         'label' => 'Break between sessions',
                         'choices' => $options['buffer_min'],
                         'hint' => 'Time kept free after each session.',
-                    ])
-                    @include('filament.physio.livewire.partials.booking-setting-select', [
-                        'field' => 'slot_step_min',
-                        'label' => 'Offer a new start time every',
-                        'choices' => $options['slot_step_min'],
-                        'hint' => 'How often a new start time is offered. Automatic is every 30 minutes, or every 15 for sessions under 30 minutes.',
                     ])
                     @foreach ($locationRows as $i => $row)
                         @if ($row['offered'])
@@ -417,40 +408,7 @@
                 </div>
 
                 <div class="bkset__subsection">
-                    <h4 class="bkset__sub-title">Limits</h4>
-                    @include('filament.physio.livewire.partials.booking-setting-select', [
-                        'field' => 'daily_cap',
-                        'label' => 'Most online bookings per day',
-                        'choices' => $options['daily_cap'],
-                        'hint' => 'Choose No limit to take as many as fit your hours.',
-                    ])
-                    @include('filament.physio.livewire.partials.booking-setting-select', [
-                        'field' => 'strike_limit',
-                        'label' => 'Block a number after',
-                        'choices' => $options['strike_limit'],
-                        'suffix' => 'missed online bookings',
-                        'hint' => 'That number can no longer book online. You can still book them yourself.',
-                    ])
-                    @include('filament.physio.livewire.partials.booking-setting-select', [
-                        'field' => 'max_upcoming_per_phone',
-                        'label' => 'One number can have up to',
-                        'choices' => $options['max_upcoming_per_phone'],
-                        'suffix' => 'upcoming online bookings',
-                        'hint' => 'Stops one number from filling your diary.',
-                    ])
-                </div>
-
-                <div class="bkset__subsection">
-                    <h4 class="bkset__sub-title">Patient details and emails</h4>
-                    <div class="bkset__field bkset__field--switch">
-                        <span class="bkset__switch-label">
-                            <span class="bkset__label-row">
-                                <label class="bkset__label" for="bkset-intake_enabled">Ask patients for medical details</label>
-                                @include($info, ['id' => 'bkset-intake-info', 'label' => 'Ask patients for medical details', 'text' => 'Adds an optional step where patients can describe their complaint.'])
-                            </span>
-                        </span>
-                        <input id="bkset-intake_enabled" type="checkbox" role="switch" class="bkset__switch" wire:model.live="form.intake_enabled">
-                    </div>
+                    <h4 class="bkset__sub-title">Emails</h4>
                     <div class="bkset__field bkset__field--switch">
                         <span class="bkset__switch-label">
                             <span class="bkset__label-row">

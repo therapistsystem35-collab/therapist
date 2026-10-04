@@ -17,6 +17,13 @@
             <h1 class="mt-0 mb-1 text-center text-2xl leading-tight font-bold sm:text-[1.75rem]">{{ __('booking.landing.who') }}</h1>
             <p class="mt-0 mb-6 text-center text-tl-muted">{{ __('booking.landing.lead') }}</p>
 
+            @if ($nextAvailable)
+                <p class="mx-auto mt-0 mb-6 flex w-fit items-center gap-2 rounded-full bg-tl-pale-green px-4 py-1.5 text-sm font-semibold text-tl-green-dark" data-next-available>
+                    <x-heroicon-o-calendar-days class="size-4 flex-none" aria-hidden="true" />
+                    <span>{{ __('booking.landing.next_available', ['day' => $nextAvailable['date']->translatedFormat('l j F'), 'time' => \Carbon\CarbonImmutable::createFromFormat('H:i', $nextAvailable['time'])->translatedFormat('g:i A')]) }}</span>
+                </p>
+            @endif
+
             <form method="post" action="{{ route('booking.public.type', ['slug' => $slug]) }}" class="grid gap-4 sm:grid-cols-2">
                 @csrf
                 <button type="submit" name="patient_type" value="new" data-chosen="{{ $chosen?->value === 'new' ? 'true' : 'false' }}" class="tlb-choice min-h-44 flex-col items-center justify-center gap-2 p-6 text-center @if ($chosen?->value === 'new') border-tl-blue bg-tl-tint @endif">

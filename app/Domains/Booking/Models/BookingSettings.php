@@ -41,7 +41,6 @@ class BookingSettings extends Model
         'cancel_cutoff_hours',
         'strike_limit',
         'max_upcoming_per_phone',
-        'intake_enabled',
         'notify_email',
     ];
 
@@ -49,7 +48,6 @@ class BookingSettings extends Model
     {
         return [
             'enabled' => 'boolean',
-            'intake_enabled' => 'boolean',
             'notify_email' => 'boolean',
             'new_duration_min' => 'integer',
             'returning_duration_min' => 'integer',

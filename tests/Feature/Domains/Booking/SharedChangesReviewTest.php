@@ -275,15 +275,16 @@ it('runs no booking query at all in the manual modal while the flag is off', fun
 it('only appended the booking notification types, no existing value renamed or reordered', function (): void {
     $values = array_map(fn (SystemNotificationType $case) => $case->value, SystemNotificationType::cases());
     $original = $values;
-    $newCases = ['booking_request', 'booking_confirmed', 'booking_cancelled', 'booking_message_failed', 'booking_link_paused'];
+    // booking_message_failed went with the patient messages in T15 (no booking WhatsApp to fail).
+    $newCases = ['booking_request', 'booking_confirmed', 'booking_cancelled', 'booking_link_paused'];
 
-    expect(array_slice($values, -5))->toBe($newCases)
-        ->and(array_slice($original, -6, 1))->toBe(['admin_broadcast'])
+    expect(array_slice($values, -4))->toBe($newCases)
+        ->and(array_slice($original, -5, 1))->toBe(['admin_broadcast'])
         ->and(count($values))->toBe(count(array_unique($values)));
 
     // The cases that existed before booking, in their original order (git show eb17f5ae:...SystemNotificationType.php).
     $before = (string) file_get_contents(__DIR__.'/Support/system-notification-types-before-booking.txt');
-    expect(array_slice($values, 0, count($values) - 5))->toBe(array_values(array_filter(explode("\n", $before))));
+    expect(array_slice($values, 0, count($values) - 4))->toBe(array_values(array_filter(explode("\n", $before))));
 });
 
 // ─── 10. Calendar JS ────────────────────────────────────────────────────────

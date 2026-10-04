@@ -57,7 +57,7 @@ it('renders the booking pages with Tailwind utilities, the language switch and t
 
 it('renders the manage page and the unknown link page with the same layout', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
 
     $this->get('/booking/'.$created->plainToken)->assertOk()->assertSee('tlb-card', false)->assertSee('data-booking-footer', false);

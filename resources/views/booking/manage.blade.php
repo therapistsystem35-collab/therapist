@@ -3,7 +3,8 @@
 @section('title', __('booking.manage.title'))
 
 @php($state = $view->state)
-@php($showDetails = in_array($state, ['pending', 'confirmed', 'rejected', 'expired', 'cancelled_by_patient', 'appointment_cancelled'], true))
+@php($showDetails = in_array($state, ['pending', 'confirmed', 'rejected', 'expired', 'voided', 'cancelled_by_patient', 'appointment_cancelled'], true))
+@php($bookAgain = in_array($state, ['rejected', 'expired', 'cancelled_by_patient', 'appointment_cancelled', 'passed'], true))
 
 @section('content')
     <div class="mx-auto max-w-xl">
@@ -17,16 +18,21 @@
             <div class="tlb-alert tlb-alert--warn mt-0" role="alert">{{ __('booking.manage.notice_not_allowed') }}</div>
         @endif
 
+        {{-- The status in plain words (spec 13.4). This page is how the patient hears the answer. --}}
         <div class="mb-5 rounded-brand-card border border-tl-border bg-tl-tint p-4 [&_p]:my-1">
             <p class="font-bold">{{ __('booking.manage.status_'.$state) }}</p>
             <p class="text-tl-muted">{{ __('booking.manage.lead_'.$state) }}</p>
-            @if ($state === 'rejected' && $view->rejectReason)
-                <p class="text-tl-muted">{{ __('booking.manage.reason', ['reason' => $view->rejectReason]) }}</p>
-            @endif
         </div>
 
         @if ($showDetails && $dateCarbon)
             @include('booking.partials.summary')
+        @endif
+
+        @if ($calendarUrls)
+            <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+                <a class="tlb-btn tlb-btn--secondary" href="{{ $calendarUrls['google'] }}" target="_blank" rel="noopener noreferrer"><x-heroicon-o-calendar-days class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.google') }}</span></a>
+                <a class="tlb-btn tlb-btn--secondary" href="{{ $calendarUrls['ics'] }}"><x-heroicon-o-arrow-down-tray class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.ics') }}</span></a>
+            </div>
         @endif
 
         <div class="mt-6 flex flex-col gap-3">
@@ -41,6 +47,10 @@
             @endif
 
             @include('booking.partials.phone-button', ['clinicPhone' => $clinicPhone])
+
+            @if ($bookAgain && $bookUrl)
+                <p class="m-0 text-center"><a class="tlb-link font-semibold" href="{{ $bookUrl }}">{{ __('booking.manage.book_again') }}</a></p>
+            @endif
         </div>
     </div>
 @endsection

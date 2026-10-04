@@ -41,6 +41,7 @@ class BookingRequestFactory extends Factory
             'source' => BookingRequestSource::PublicLink->value,
             'patient_type' => BookingPatientType::New->value,
             'confirmed_directly' => false,
+            'phone_verified' => false,
             'date' => now()->addDays(3)->toDateString(),
             'start_time' => '10:00:00',
             'duration_min' => 60,
@@ -50,7 +51,6 @@ class BookingRequestFactory extends Factory
             'phone_hash' => bin2hex(random_bytes(32)),
             'locale' => 'en',
             'full_name' => fake()->name(),
-            'intake' => null,
             'utm' => null,
             'reject_reason' => null,
             'manage_token_hash' => bin2hex(random_bytes(32)),
@@ -173,28 +173,24 @@ class BookingRequestFactory extends Factory
         ]);
     }
 
-    public function withIntake(): static
+    /**
+     * The phone passed a code (spec 7.4): a pending request with this holds its place.
+     */
+    public function phoneVerified(): static
     {
         return $this->state(fn (array $attributes): array => [
-            'intake' => [
-                'main_complaint' => 'Lower back pain after lifting',
-                'pain_level' => 6,
-                'medical_history' => 'No prior surgery',
-                'allergies' => 'Penicillin',
-                'medications' => 'Ibuprofen as needed',
-            ],
+            'phone_verified' => true,
         ]);
     }
 
     /**
-     * Identity, intake and phone number stripped 30 days after a final status (spec 15.4.5).
+     * Name and phone number stripped 30 days after a final status (spec 15.4.6).
      */
     public function purged(): static
     {
         return $this->state(fn (array $attributes): array => [
             'full_name' => null,
             'phone_e164' => null,
-            'intake' => null,
             'purged_at' => now(),
         ]);
     }

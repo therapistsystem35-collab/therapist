@@ -18,7 +18,7 @@ final readonly class AvailabilityContext
      * @param  list<array{start_date: string, end_date: string, start_time: ?string, end_time: ?string}>  $blocks
      * @param  list<array{start: int, end: int}>  $here  occupants at this location
      * @param  list<array{start: int, end: int}>  $elsewhere  occupants anywhere else, private, or at a deleted location
-     * @param  array<string, int>  $dailyOnline  date => online appointments + active holds
+     * @param  array<string, int>  $dailyOnline  date => online appointments + active holds (OTP verified pending requests)
      */
     public function __construct(
         public string $zone,

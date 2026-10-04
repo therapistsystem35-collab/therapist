@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Spec 15.4.6 and 18, `PurgeBookingRequestDataJob`: 30 days after a final status that is not an
- * accepted appointment, the name, intake and phone number are removed. The status row and the phone
+ * accepted appointment, the name and phone number are removed. The status row and the phone
  * hash stay, for statistics and strikes. An accepted request is never purged: its appointment is real. Booking OTP rows older than 24 hours are deleted.
  *
  * Written through Eloquent (encrypted casts). `updated_at` is left alone on purpose: for statuses
@@ -51,7 +51,7 @@ final class PurgeBookingRequestDataAction
                 }
 
                 $request->timestamps = false;
-                $request->forceFill(['full_name' => null, 'intake' => null, 'phone_e164' => null, 'purged_at' => $request->purged_at ?? $now->setTimezone((string) config('app.timezone'))]);
+                $request->forceFill(['full_name' => null, 'phone_e164' => null, 'purged_at' => $request->purged_at ?? $now->setTimezone((string) config('app.timezone'))]);
                 $this->requests->save($request);
 
                 $this->audit->log(

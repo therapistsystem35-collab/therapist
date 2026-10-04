@@ -37,7 +37,7 @@ it('edge 1b: lowering capacity below the bookings already there leaves them alon
         ->and($second->refresh()->status)->toBe(BookingRequestStatus::Pending);
 
     // The slot is no longer offered.
-    createRequestVerify($therapist, '71 100 009');
+    createRequestPhone($therapist, '71 100 009');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::SLOT_UNAVAILABLE);
 
     // Waiting requests over the new capacity show as conflicts (computed live).
@@ -50,8 +50,8 @@ it('edge 12: a practice time zone change leaves requests and appointments on the
     [$therapist, [$location]] = acceptSetUp();
     $pending = acceptPending($therapist, $location, '71 100 001');
     $patient = createRequestPatient($therapist, '71 100 002');
-    createRequestVerify($therapist, '71 100 002');
-    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null, 'date' => '2026-11-05']);
+    createRequestPhone($therapist, '71 100 002');
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'date' => '2026-11-05']);
     $before = [$pending->fresh()->only(['date', 'start_time', 'timezone_snapshot', 'expires_at']), AppointmentSchedule::query()->sole()->only(['date', 'time', 'timezone'])];
 
     $therapist->therapistProfile->update(['timezone' => 'Europe/Paris']);
@@ -65,7 +65,7 @@ it('edge 15: a returning patient whose number changed continues as new, with no 
     [$therapist, [$location]] = acceptSetUp();
     createRequestPatient($therapist, '71 111 111');
     // The same person now books with a new number that belongs to nobody.
-    createRequestVerify($therapist, '71 222 222');
+    createRequestPhone($therapist, '71 222 222');
 
     $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::New, 'fullName' => 'Ahmad Nasser']);
 
@@ -76,7 +76,7 @@ it('edge 15: a returning patient whose number changed continues as new, with no 
 
 it('edge 32: a parent books for a child, the child gets a patient file without a date of birth for the therapist to complete', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $request = BookingRequest::query()->findOrFail(createRequestSubmit($therapist, $location, ['fullName' => 'Lina Nasser'])->request->id);
 
     app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($request->id));
@@ -93,9 +93,9 @@ it('edge 33: the 31st request is refused, the therapist is told once, and the li
     ]);
     config()->set('services.message_channel', 'log');
 
-    createRequestVerify($therapist, '71 111 111');
+    createRequestPhone($therapist, '71 111 111');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::LINK_PAUSED);
-    createRequestVerify($therapist, '71 222 222');
+    createRequestPhone($therapist, '71 222 222');
     expect(createRequestSubmit($therapist, $location, ['startTime' => '12:00'])->status)->toBe(R::LINK_PAUSED);
 
     $notes = Notification::query()->where('type', 'booking_link_paused')->get();
@@ -104,7 +104,7 @@ it('edge 33: the 31st request is refused, the therapist is told once, and the li
         ->and($notes[0]->title)->toBe('Your booking link is paused');
 
     BookingRequest::query()->limit(5)->update(['status' => 'rejected']);
-    createRequestVerify($therapist, '71 333 333');
+    createRequestPhone($therapist, '71 333 333');
     expect(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::PENDING);
 });
 
@@ -115,7 +115,7 @@ it('edge 33: nothing is sent for a pause before the commit, and the event fires 
         'status' => 'pending', 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
     ]);
     Event::fake([BookingLinkPaused::class]);
-    createRequestVerify($therapist, '71 111 111');
+    createRequestPhone($therapist, '71 111 111');
 
     createRequestSubmit($therapist, $location);
 
@@ -133,7 +133,7 @@ it('edge 33: a link with fewer than 30 live pending is not paused, and expired o
         'status' => 'pending', 'expires_at' => now()->subHour(), 'date' => '2026-11-20',
     ]);
     config()->set('services.message_channel', 'log');
-    createRequestVerify($therapist, '71 111 111');
+    createRequestPhone($therapist, '71 111 111');
 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
 });

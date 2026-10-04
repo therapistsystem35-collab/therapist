@@ -39,7 +39,6 @@ class BookingSettingsFactory extends Factory
             'cancel_cutoff_hours' => 12,
             'strike_limit' => 2,
             'max_upcoming_per_phone' => 2,
-            'intake_enabled' => true,
             'notify_email' => true,
         ];
     }

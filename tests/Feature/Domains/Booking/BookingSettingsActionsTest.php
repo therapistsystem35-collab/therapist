@@ -24,15 +24,9 @@ function bookingSettingsData(array $overrides = []): UpdateBookingSettingsData
         'newDurationMin' => 60,
         'returningDurationMin' => 45,
         'bufferMin' => 0,
-        'slotStepMin' => null,
         'minNoticeHours' => 3,
         'horizonDays' => 30,
-        'dailyCap' => null,
-        'responseWindowHours' => 24,
         'cancelCutoffHours' => 12,
-        'strikeLimit' => 2,
-        'maxUpcomingPerPhone' => 2,
-        'intakeEnabled' => true,
         'notifyEmail' => true,
     ], $overrides);
 
@@ -60,7 +54,6 @@ it('creates exactly one settings row with the spec defaults on first access', fu
         ->and($first->cancel_cutoff_hours)->toBe(12)
         ->and($first->strike_limit)->toBe(2)
         ->and($first->max_upcoming_per_phone)->toBe(2)
-        ->and($first->intake_enabled)->toBeTrue()
         ->and($first->notify_email)->toBeTrue()
         ->and($first->slug)->toMatch('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/');
 });
@@ -93,15 +86,11 @@ it('saves general settings and audits changed fields with actor type therapist',
     app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData([
         'newDurationMin' => 50,
         'bufferMin' => 10,
-        'dailyCap' => 8,
-        'slotStepMin' => 30,
     ]));
 
     $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
     expect($settings->new_duration_min)->toBe(50)
-        ->and($settings->buffer_min)->toBe(10)
-        ->and($settings->daily_cap)->toBe(8)
-        ->and($settings->slot_step_min)->toBe(30);
+        ->and($settings->buffer_min)->toBe(10);
 
     $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)
@@ -109,6 +98,18 @@ it('saves general settings and audits changed fields with actor type therapist',
         ->and($log->old_values)->toMatchArray(['new_duration_min' => 60, 'buffer_min' => 0])
         ->and($log->new_values)->toMatchArray(['new_duration_min' => 50, 'buffer_min' => 10])
         ->and($log->new_values)->not->toHaveKey('strike_limit');
+});
+
+it('never touches the settings the tab no longer shows (T15)', function (): void {
+    [$user] = bookingSetupTherapist();
+    $settings = app(BookingSetupService::class)->bootstrap($user);
+    $settings->forceFill(['daily_cap' => 5, 'strike_limit' => 4, 'max_upcoming_per_phone' => 3, 'response_window_hours' => 48, 'slot_step_min' => 15])->save();
+
+    app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData(['newDurationMin' => 50]));
+
+    expect($settings->refresh()->only(['daily_cap', 'strike_limit', 'max_upcoming_per_phone', 'response_window_hours', 'slot_step_min', 'new_duration_min']))
+        ->toBe(['daily_cap' => 5, 'strike_limit' => 4, 'max_upcoming_per_phone' => 3, 'response_window_hours' => 48, 'slot_step_min' => 15, 'new_duration_min' => 50])
+        ->and(array_keys(bookingSettingsData()->toAttributes()))->not->toContain('daily_cap', 'strike_limit', 'max_upcoming_per_phone', 'response_window_hours', 'slot_step_min', 'intake_enabled');
 });
 
 it('writes no audit event when nothing changed', function (): void {
@@ -136,28 +137,18 @@ it('rejects out of range settings with a message on the field', function (string
     'returning session off step' => ['returningDurationMin', 47, 'returning_duration_min'],
     'buffer too high' => ['bufferMin', 61, 'buffer_min'],
     'buffer negative' => ['bufferMin', -1, 'buffer_min'],
-    'slot step not allowed' => ['slotStepMin', 20, 'slot_step_min'],
     'notice too high' => ['minNoticeHours', 73, 'min_notice_hours'],
     'horizon zero' => ['horizonDays', 0, 'horizon_days'],
     'horizon too high' => ['horizonDays', 91, 'horizon_days'],
-    'cap zero' => ['dailyCap', 0, 'daily_cap'],
-    'cap too high' => ['dailyCap', 31, 'daily_cap'],
-    'response window too short' => ['responseWindowHours', 1, 'response_window_hours'],
-    'response window too long' => ['responseWindowHours', 73, 'response_window_hours'],
     'cancel cutoff too high' => ['cancelCutoffHours', 73, 'cancel_cutoff_hours'],
-    'strike limit zero' => ['strikeLimit', 0, 'strike_limit'],
-    'strike limit too high' => ['strikeLimit', 6, 'strike_limit'],
-    'upcoming per phone zero' => ['maxUpcomingPerPhone', 0, 'max_upcoming_per_phone'],
-    'upcoming per phone too high' => ['maxUpcomingPerPhone', 6, 'max_upcoming_per_phone'],
 ]);
 
 it('accepts the boundary values of every range', function (): void {
     [$user] = bookingSetupTherapist();
 
     app(UpdateBookingSettingsAction::class)->execute(bookingSettingsData([
-        'newDurationMin' => 180, 'returningDurationMin' => 15, 'bufferMin' => 60, 'slotStepMin' => 15,
-        'minNoticeHours' => 72, 'horizonDays' => 90, 'dailyCap' => 30, 'responseWindowHours' => 72,
-        'cancelCutoffHours' => 0, 'strikeLimit' => 5, 'maxUpcomingPerPhone' => 1,
+        'newDurationMin' => 180, 'returningDurationMin' => 15, 'bufferMin' => 60,
+        'minNoticeHours' => 72, 'horizonDays' => 90, 'cancelCutoffHours' => 0,
     ]));
 
     expect(BookingSettings::query()->where('therapist_id', $user->id)->value('horizon_days'))->toBe(90);

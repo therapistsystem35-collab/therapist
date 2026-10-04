@@ -25,7 +25,7 @@ require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
  */
 function manageTokenPending(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $phone = '71 123 456'): array
 {
-    createRequestVerify($therapist, $phone);
+    createRequestPhone($therapist, $phone);
     $result = createRequestSubmit($therapist, $location);
     expect($result->status)->toBe(R::PENDING);
 
@@ -40,8 +40,8 @@ function manageTokenPending(App\Domains\Users\Models\User $therapist, App\Domain
 function manageTokenConfirmed(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $phone = '71 123 456'): array
 {
     $patient = createRequestPatient($therapist, $phone);
-    createRequestVerify($therapist, $phone);
-    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null]);
+    createRequestPhone($therapist, $phone);
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
     expect($result->status)->toBe(R::CONFIRMED);
 
     return [$result->plainToken, AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request];
@@ -108,23 +108,25 @@ it('shows a pending request with its details, the clinic phone and the cancel bu
     $this->get("/booking/{$token}")
         ->assertOk()
         ->assertSee('Waiting for the clinic')
+        ->assertSee('Request sent. The clinic will contact you to confirm.')
         ->assertSee($therapist->fullName())
         ->assertSee('Wednesday 4 November 2026')->assertSee('10:00 AM')->assertSee('Beirut time')->assertSee('60 min')
         ->assertSee($location->name)->assertSee('Hamra Street 5')->assertSee('https://maps.example/x', false)
         ->assertSee($location->phone)
+        ->assertSee('WhatsApp the clinic')
         ->assertSee('Cancel request')
-        ->assertDontSee('Cancel appointment');
+        ->assertDontSee('Cancel appointment')
+        ->assertDontSee('Add to Google Calendar');
 });
 
-it('never shows intake, the patient phone or another patient', function (): void {
+it('never shows the patient phone or another patient', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
-    [$token, $request] = manageTokenPending($therapist, $location, '71 111 111');
-    $request->update(['intake' => ['main_complaint' => 'Secret back pain']]);
-    createRequestVerify($therapist, '71 222 222');
+    [$token] = manageTokenPending($therapist, $location, '71 111 111');
+    createRequestPhone($therapist, '71 222 222');
     createRequestSubmit($therapist, $location, ['fullName' => 'Other Person']);
 
     $this->get("/booking/{$token}")->assertOk()
-        ->assertDontSee('Secret back pain')->assertDontSee('Other Person')->assertDontSee('71 111 111')->assertDontSee('+96171111111')->assertDontSee('Rami Khoury');
+        ->assertDontSee('Other Person')->assertDontSee('71 111 111')->assertDontSee('+96171111111')->assertDontSee('Rami Khoury');
 });
 
 it('asks for a confirm step before cancelling a request, then releases the hold', function (): void {
@@ -145,7 +147,7 @@ it('asks for a confirm step before cancelling a request, then releases the hold'
     expect($log->actor_type)->toBe(AuditActorType::Patient)->and($log->user_id)->toBeNull();
 
     // The place is free again.
-    createRequestVerify($therapist, '71 222 333');
+    createRequestPhone($therapist, '71 222 333');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
 });
 
@@ -197,6 +199,34 @@ it('shows a confirmed appointment with the cancel button outside the cutoff', fu
     [$token] = manageTokenConfirmed($therapist, $location);
 
     $this->get("/booking/{$token}")->assertOk()->assertSee('Confirmed')->assertSee('Cancel appointment')->assertDontSee('Cancel request');
+});
+
+it('offers Add to calendar for a confirmed appointment: a Google link and an .ics file (Part 4)', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token, $appointment] = manageTokenConfirmed($therapist, $location);
+
+    $this->get("/booking/{$token}")->assertSee('Add to Google Calendar')->assertSee('Add to calendar (.ics)');
+
+    $google = $this->get("/booking/{$token}/calendar/google");
+    $google->assertRedirect();
+    expect($google->headers->get('Location'))->toStartWith('https://calendar.google.com/calendar/render?action=TEMPLATE')
+        ->toContain('dates=20261104T080000Z%2F20261104T084500Z');
+
+    $ics = $this->get("/booking/{$token}/calendar/ics");
+    $ics->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
+    expect($ics->getContent())->toContain("BEGIN:VCALENDAR\r\n")
+        ->toContain('DTSTART:20261104T080000Z')->toContain('DTEND:20261104T084500Z')
+        ->toContain('SUMMARY:Appointment with '.$therapist->fullName())
+        ->toContain('LOCATION:'.$location->name)
+        ->not->toContain('+961');
+});
+
+it('offers no calendar file for a request that is not confirmed', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    [$token] = manageTokenPending($therapist, $location);
+
+    $this->get("/booking/{$token}/calendar/ics")->assertRedirect(route('booking.manage.show', ['token' => $token]));
+    $this->get('/booking/'.str_repeat('z', 48).'/calendar/ics')->assertNotFound();
 });
 
 it('cancels an appointment: status event with actor patient, close job cleared, audit, event after commit', function (): void {
@@ -295,14 +325,21 @@ it('shows a cancelled appointment when the therapist cancelled it', function ():
 
 // ─── Final states and the 7 day window ─────────────────────────────────────
 
-it('shows the reject reason, then the link stops working 7 days later', function (): void {
+it('shows a rejected request in plain words without the reason, with Call, WhatsApp and Book another time, then stops 7 days later (edge 54)', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     [$token, $request] = manageTokenPending($therapist, $location);
     $this->actingAs($therapist);
     app(App\Domains\Booking\Actions\RejectBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\RejectBookingRequestData([$request->id], 'other', 'Away this week'));
     auth()->logout();
 
-    $this->get("/booking/{$token}")->assertOk()->assertSee('The clinic could not take this request')->assertSee('Away this week')->assertDontSee('Cancel request');
+    $settings = App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->firstOrFail();
+
+    $this->get("/booking/{$token}")->assertOk()
+        ->assertSee("The clinic couldn't confirm this time. Please book another time or contact the clinic.")
+        ->assertDontSee('Away this week')
+        ->assertSee('href="tel:+961', false)->assertSee('https://wa.me/961', false)
+        ->assertSee('Book another time')->assertSee(route('booking.public.landing', ['slug' => $settings->slug]), false)
+        ->assertDontSee('Cancel request');
 
     $this->travel(6)->days();
     $this->get("/booking/{$token}")->assertOk();
@@ -318,8 +355,8 @@ it('shows an expired request and a closed one with the same 7 day window', funct
     $a->update(['status' => 'expired']);
     $b->update(['status' => 'void']);
 
-    $this->get("/booking/{$tokenA}")->assertSee('This request expired');
-    $this->get("/booking/{$tokenB}")->assertSee('This booking is no longer active');
+    $this->get("/booking/{$tokenA}")->assertSee("The clinic couldn't confirm this time. Please book another time or contact the clinic.");
+    $this->get("/booking/{$tokenB}")->assertSee("The clinic isn't accepting online bookings right now. Please contact the clinic.");
 
     $this->travel(8)->days();
     $this->get("/booking/{$tokenA}")->assertNotFound();
@@ -332,7 +369,7 @@ it('shows a pending request past its hold as expired even before the sweep', fun
 
     $this->travel(3)->hours();
 
-    $this->get("/booking/{$token}")->assertSee('This request expired')->assertDontSee('Cancel request');
+    $this->get("/booking/{$token}")->assertSee("The clinic couldn't confirm this time.")->assertDontSee('Cancel request');
 });
 
 it('renders in Arabic right to left', function (): void {
@@ -343,10 +380,9 @@ it('renders in Arabic right to left', function (): void {
 });
 
 it('opens from the done screen link', function (): void {
-    [$therapist, [$location], $slug] = publicFlowSetUp();
+    [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
-    publicFlowVerify($slug, $therapist->id);
-    $this->post("/book/{$slug}/identity", ['choice' => 'new', 'full_name' => 'Rami Khoury'])->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''])->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     $done = $this->get("/book/{$slug}/done")->getContent();

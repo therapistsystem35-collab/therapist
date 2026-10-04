@@ -8,12 +8,16 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Booking rate limits (spec 15.2). The Actions enforce these directly because
- * T5 calls them from Livewire, where route throttles never run. The named
+ * the portal calls them from Livewire, where route throttles never run. The named
  * limiters in BookingServiceProvider use the same numbers for any route.
  *
  * OTP limits key on the phone hash alone and on the hashed IP alone, not on
  * the therapist: they exist to stop OTP pumping to one number, and a per
  * therapist key would multiply the allowance by the number of links.
+ *
+ * File match limits count failures only (spec 7.2 step 4 item 5): per phone hash
+ * per therapist, and per hashed IP across therapists. When either is reached the
+ * file number option is locked until the hour runs out.
  */
 final class BookingRateLimits
 {
@@ -23,12 +27,18 @@ final class BookingRateLimits
 
     public const int SLOTS_PER_IP_PER_MINUTE = 60;
 
-    public const int SUBMIT_PER_IP_PER_HOUR = 5;
+    public const int SUBMIT_PER_IP_PER_DAY = 3;
+
+    public const int FILE_MATCH_FAILS_PER_PHONE_PER_HOUR = 5;
+
+    public const int FILE_MATCH_FAILS_PER_IP_PER_HOUR = 10;
 
     /** Manage link views and cancels. The token is 288 random bits, this only stops hammering. */
     public const int MANAGE_PER_IP_PER_MINUTE = 30;
 
     private const int HOUR = 3600;
+
+    private const int DAY = 86400;
 
     public static function ipHash(?string $ip): string
     {
@@ -58,6 +68,36 @@ final class BookingRateLimits
     public static function submitKey(string $ipHash): string
     {
         return 'booking-submit:ip:'.$ipHash;
+    }
+
+    public static function fileMatchPhoneKey(int $therapistId, string $phoneHash): string
+    {
+        return 'booking-file-match:phone:'.$therapistId.':'.$phoneHash;
+    }
+
+    public static function fileMatchIpKey(string $ipHash): string
+    {
+        return 'booking-file-match:ip:'.$ipHash;
+    }
+
+    /**
+     * The IP alone is locked. Checked before the patient types anything, so the page can show the lock.
+     */
+    public static function fileMatchIpLocked(string $ipHash): bool
+    {
+        return RateLimiter::tooManyAttempts(self::fileMatchIpKey($ipHash), self::FILE_MATCH_FAILS_PER_IP_PER_HOUR);
+    }
+
+    public static function fileMatchLocked(int $therapistId, string $phoneHash, string $ipHash): bool
+    {
+        return self::fileMatchIpLocked($ipHash)
+            || RateLimiter::tooManyAttempts(self::fileMatchPhoneKey($therapistId, $phoneHash), self::FILE_MATCH_FAILS_PER_PHONE_PER_HOUR);
+    }
+
+    public static function hitFileMatchFailure(int $therapistId, string $phoneHash, string $ipHash): void
+    {
+        RateLimiter::hit(self::fileMatchPhoneKey($therapistId, $phoneHash), self::HOUR);
+        RateLimiter::hit(self::fileMatchIpKey($ipHash), self::HOUR);
     }
 
     public static function manageKey(string $ipHash): string
@@ -105,7 +145,7 @@ final class BookingRateLimits
     }
 
     /**
-     * For T5's slot listing: true and counted when allowed, false when limited.
+     * Slot listing: true and counted when allowed, false when limited.
      */
     public static function attemptSlots(string $ipHash): bool
     {
@@ -113,10 +153,10 @@ final class BookingRateLimits
     }
 
     /**
-     * For T6's submit: true and counted when allowed, false when limited.
+     * Submit: true and counted when allowed, false when limited (3 per IP per day, spec 15.2).
      */
     public static function attemptSubmit(string $ipHash): bool
     {
-        return RateLimiter::attempt(self::submitKey($ipHash), self::SUBMIT_PER_IP_PER_HOUR, fn (): bool => true, self::HOUR) !== false;
+        return RateLimiter::attempt(self::submitKey($ipHash), self::SUBMIT_PER_IP_PER_DAY, fn (): bool => true, self::DAY) !== false;
     }
 }

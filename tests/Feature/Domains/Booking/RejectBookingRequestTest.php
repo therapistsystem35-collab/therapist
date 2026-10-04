@@ -81,15 +81,16 @@ it('accepts exactly 200 characters', function (): void {
     expect(mb_strlen($request->refresh()->reject_reason))->toBe(200);
 });
 
-it('releases the hold so the slot is offered again (edge 31)', function (): void {
+it('releases the hold of a verified request so the slot is offered again, with codes on (edge 31)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    $request = acceptPending($therapist, $location);
-    createRequestVerify($therapist, '71 222 333');
+    config()->set('booking.otp_enabled', true);
+    createRequestPhone($therapist, '71 123 456', otpVerified: true);
+    $request = createRequestSubmit($therapist, $location)->request;
+    createRequestPhone($therapist, '71 222 333', otpVerified: true);
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::SLOT_UNAVAILABLE);
 
     reject([$request->id]);
 
-    createRequestVerify($therapist, '71 222 333');
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
 });
 

@@ -167,9 +167,9 @@ it('has the logo to the public home page and the public site language switcher i
 it('puts the same footer with the year, Terms, Privacy and the logo on every booking page', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
-    $paths = ["/book/{$slug}", "/book/{$slug}/time", "/book/{$slug}/identity", '/book/ZZZZ-9999', '/booking/'.$created->plainToken, '/booking/'.str_repeat('z', 48)];
+    $paths = ["/book/{$slug}", "/book/{$slug}/time", "/book/{$slug}/details", '/book/ZZZZ-9999', '/booking/'.$created->plainToken, '/booking/'.str_repeat('z', 48)];
 
     foreach ($paths as $path) {
         $html = $this->get($path)->getContent();
@@ -220,11 +220,11 @@ it('goes straight on from a location card', function (): void {
 it('counts the steps for new and returning patients and for one or many locations', function (): void {
     [, , $slug] = publicFlowSetUp();
     calendarToTime($slug, 'returning');
-    $this->get("/book/{$slug}/time")->assertSee('Step 2 of 5');
+    $this->get("/book/{$slug}/time")->assertSee('Step 1 of 3');
 
     [, , $many] = publicFlowSetUp(capacities: [1, 1]);
     calendarToTime($many, 'new');
-    $this->get("/book/{$many}/location")->assertSee('Step 2 of 6');
+    $this->get("/book/{$many}/location")->assertSee('Step 1 of 4');
 });
 
 // ─── Title ─────────────────────────────────────────────────────────────────

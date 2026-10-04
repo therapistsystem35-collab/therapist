@@ -4,30 +4,28 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Interface\Services;
 
-use App\Domains\Booking\Support\PatientCandidate;
-
 /**
- * Which patient files of one therapist a verified phone may book for
- * (spec 7.2 step 5.2, 11.1 step 4.1). Pure read. Callers must only use it after
- * the phone passed OTP: it reveals masked names.
+ * Which patient files of one therapist a phone may book for (spec 7.2 step 4, 11.1 step 4.1). Pure
+ * read. Patients of other therapists are never matched.
  */
 interface IReturningPatientMatcher
 {
     /**
-     * @return list<PatientCandidate>
+     * The file match (spec 7.2 step 4 item 2): the one patients row with this file number that belongs
+     * to this therapist, is not soft deleted, and is reachable from the phone (the phone owner's own
+     * row, or a dependent through an active guardian link). Null for every other case, for the same
+     * cost, so neither the answer nor its timing says which part was wrong.
      */
-    public function candidatesFor(int $therapistId, string $comparablePhone): array;
+    public function matchFile(int $therapistId, string $comparablePhone, string $fileNumber): ?int;
 
     /**
-     * Strict: the patient is a candidate right now (this therapist, not soft
-     * deleted, own file of the phone owner or active guardian link).
+     * The patient is reachable from the phone right now (this therapist, not soft deleted, own file of
+     * the phone owner or active guardian link). The re-check at confirm and accept.
      */
     public function isCandidate(int $therapistId, string $comparablePhone, int $patientId): bool;
 
     /**
-     * Lenient: the patient would have been a candidate a moment ago, so a soft
-     * deletion between step 5 and submit still counts (edge 43). Ids of other
-     * therapists or unreachable patients are never plausible.
+     * The file's name masked, for example "Ah***d N.", or null when the patient does not exist.
      */
-    public function isPlausible(int $therapistId, string $comparablePhone, int $patientId): bool;
+    public function maskedName(int $patientId): ?string;
 }

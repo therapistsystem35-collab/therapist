@@ -194,15 +194,14 @@ it('builds a request with no location through the factory state', function (): v
     expect(BookingRequest::factory()->withoutLocation()->create()->therapist_location_id)->toBeNull();
 });
 
-it('scopes requests that hold a slot to pending only', function (): void {
+it('scopes requests to pending only', function (): void {
     BookingRequest::factory()->pending()->create();
     BookingRequest::factory()->rejected()->create();
     BookingRequest::factory()->expired()->create();
     BookingRequest::factory()->cancelledByPatient()->create();
     BookingRequest::factory()->void()->create();
 
-    expect(BookingRequest::query()->holdingSlot()->count())->toBe(1)
-        ->and(BookingRequest::query()->pending()->count())->toBe(1);
+    expect(BookingRequest::query()->pending()->count())->toBe(1);
 });
 
 it('steps every 30 minutes when unset, every 15 for sessions under 30, and keeps a chosen step', function (): void {

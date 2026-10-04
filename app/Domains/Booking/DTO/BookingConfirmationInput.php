@@ -9,9 +9,9 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 
 /**
- * Input of the shared confirm step (spec 11.1). T6 uses it for direct confirm,
- * where the request does not exist yet ($existingRequestId null). T7's
- * therapist accept passes the locked pending request's id.
+ * Input of the shared confirm step (spec 11.1). Direct confirm creates the request
+ * ($existingRequestId null). The therapist's accept passes the locked pending
+ * request's id.
  */
 final readonly class BookingConfirmationInput
 {
@@ -38,12 +38,12 @@ final readonly class BookingConfirmationInput
         public ?int $actorUserId = null,
         public BookingRequestSource $source = BookingRequestSource::PublicLink,
         public ?array $utm = null,
-        /** Null for submit (insert path). Set by T7 accept (update path, not built yet). */
+        /** Null for submit (insert path). Set by the therapist's accept (update path). */
         public ?int $existingRequestId = null,
         /** The uuid the manage token was derived from. Generated here when absent. */
         public ?string $requestUuid = null,
-        /** Cleaned intake for the new request (insert path). */
-        public ?array $intake = null,
         public string $locale = 'en',
+        /** Direct confirm: how the patient proved the file, for the audit (file_number, otp or portal). */
+        public ?string $verificationMethod = null,
     ) {}
 }

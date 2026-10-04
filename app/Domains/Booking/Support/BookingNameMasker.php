@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Support;
 
 /**
- * "Ahmad Nasser" becomes "Ah***d N." (spec 7.2 step 5.2). Short first names keep
+ * "Ahmad Nasser" becomes "Ah***d N." (spec 7.2 step 4 item 3). Short first names keep
  * only their first letter, so a three letter name is never shown whole.
  */
 final class BookingNameMasker

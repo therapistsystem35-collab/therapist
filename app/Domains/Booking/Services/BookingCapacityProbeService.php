@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  * Would a manual appointment take a place that online booking counts on (spec 10.12, edge 3)?
  *
  * A warning only, never a block: the caller shows "Save anyway". It looks at the one location,
- * counts scheduled and completed appointments plus live pending holds at every moment of the
+ * counts scheduled and completed appointments plus live holds (OTP verified pending requests only) at every moment of the
  * new interval, buffer included, and says so when one more would be over the location's capacity.
  * Pending requests that no longer fit then show as conflicts in the sheet (computed live there).
  *

@@ -131,23 +131,22 @@ it('moves every helper line into an (i) button with an aria label and a describe
     $html = Livewire::test(PhysioSettingsBookingTab::class)->html();
 
     foreach ([
-        'Accept online bookings', 'Where and when', 'Time off', 'Ask patients for medical details',
-        'Email me about online bookings', 'Break between sessions', 'Offer a new start time every',
-        'Most online bookings per day', 'Block a number after', 'Blocked numbers',
+        'Accept online bookings', 'Where and when', 'Time off',
+        'Email me about online bookings', 'Break between sessions', 'Blocked numbers',
     ] as $label) {
         expect($html)->toContain('aria-label="More info about '.$label.'"');
     }
 
     // Each button points at a tooltip that exists and holds the text.
     preg_match_all('/<button[^>]*aria-label="More info about ([^"]+)"[^>]*aria-describedby="([^"]+)"/', $html, $buttons, PREG_SET_ORDER);
-    expect(count($buttons))->toBeGreaterThan(15);
+    expect(count($buttons))->toBeGreaterThan(10);
 
     foreach ($buttons as [, $label, $target]) {
         expect($html)->toMatch('/<span id="'.preg_quote($target, '/').'" class="bkset__info-tip" role="tooltip">[^<]{10,}<\/span>/');
     }
 
     // The old inline helper lines are gone.
-    foreach (['Time kept free after each session.', 'How often a new start time is offered.', 'Stops one number from filling your diary.'] as $helper) {
+    foreach (['Time kept free after each session.', 'How many patients you see in the same time slot.'] as $helper) {
         expect($html)->not->toContain('class="bkset__hint">'.$helper);
         expect($html)->toContain($helper);
     }

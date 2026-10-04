@@ -1,6 +1,14 @@
-{{-- The clinic phone as a tel: button. $clinicPhone is already in international format. --}}
-@if (($clinicPhone ?? '') !== '')
-    <a class="tlb-btn tlb-btn--primary" href="tel:{{ preg_replace('/[^+\d]/', '', $clinicPhone) }}" dir="ltr">
-        <x-heroicon-o-phone class="size-5" aria-hidden="true" /><span>{{ __('booking.call_clinic', ['phone' => $clinicPhone]) }}</span>
-    </a>
+{{-- The clinic phone as a Call button and a WhatsApp button. $clinicPhone is already in international
+     format. Both open the patient's own apps: nothing is sent by TheraLink. --}}
+@php($callUrl = \App\Domains\Booking\Support\BookingContactLinks::tel($clinicPhone ?? ''))
+@php($whatsAppUrl = \App\Domains\Booking\Support\BookingContactLinks::whatsApp($clinicPhone ?? ''))
+@if ($callUrl !== null)
+    <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <a class="tlb-btn tlb-btn--primary" href="{{ $callUrl }}" dir="ltr">
+            <x-heroicon-o-phone class="size-5" aria-hidden="true" /><span>{{ __('booking.call_clinic', ['phone' => $clinicPhone]) }}</span>
+        </a>
+        <a class="tlb-btn tlb-btn--secondary" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">
+            <x-heroicon-o-chat-bubble-left-ellipsis class="size-5" aria-hidden="true" /><span>{{ __('booking.whatsapp_clinic') }}</span>
+        </a>
+    </div>
 @endif

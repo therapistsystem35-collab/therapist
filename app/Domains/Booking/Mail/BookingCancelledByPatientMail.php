@@ -14,7 +14,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Therapist email, spec 12.1. Queued, retried, and a final failure lands in failed_jobs, so a mail
  * outage never touches the booking (edge 30). The body carries the patient name, date, time,
- * duration, location, new or returning, and one button. Never a phone, intake or other identity data
+ * duration, location, new or returning, and one button. Never a phone, file number or other identity data
  * (spec 12.1.3, 15.4.9).
  */
 final class BookingCancelledByPatientMail extends Mailable implements ShouldQueue

@@ -46,7 +46,11 @@
         {{-- Therapist card: who you book with and where. --}}
         <section class="tlb-card mb-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="{{ __('booking.online_booking') }}">
             <div class="flex min-w-0 items-center gap-3">
-                <span class="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white" aria-hidden="true">{{ isset($therapist) && $therapist ? $therapist->initials() : 'T' }}</span>
+                @if (! empty($headerPhotoUrl))
+                    <img class="size-12 flex-none rounded-full object-cover" src="{{ $headerPhotoUrl }}" alt="" width="48" height="48" data-therapist-photo>
+                @else
+                    <span class="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white" aria-hidden="true">{{ isset($therapist) && $therapist ? $therapist->initials() : 'T' }}</span>
+                @endif
                 <div class="min-w-0">
                     <p class="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>{{ isset($therapist) && $therapist ? ($therapistName ?? $therapist->fullName()) : __('booking.brand') }}</p>
                     <p class="m-0 text-sm text-tl-muted">{{ __('booking.online_booking') }}</p>

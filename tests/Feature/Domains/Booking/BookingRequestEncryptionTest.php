@@ -54,32 +54,6 @@ it('stores ciphertext on disk for every encrypted scalar field', function (): vo
     }
 });
 
-it('round trips the intake payload as an array', function (): void {
-    $intake = [
-        'main_complaint' => 'Lower back pain',
-        'pain_level' => 7,
-        'medical_history' => 'No prior surgery',
-        'allergies' => 'Penicillin',
-        'medications' => 'Ibuprofen',
-    ];
-
-    $request = BookingRequest::factory()->create(['intake' => $intake]);
-
-    expect($request->fresh()->intake)->toBe($intake);
-});
-
-it('stores the intake payload as ciphertext, not readable JSON', function (): void {
-    $request = BookingRequest::factory()->create([
-        'intake' => ['main_complaint' => 'Shoulder impingement'],
-    ]);
-
-    $raw = DB::table('booking_requests')->where('id', $request->id)->value('intake');
-
-    expect($raw)
-        ->not->toContain('Shoulder impingement')
-        ->and($raw)->not->toContain('main_complaint');
-});
-
 it('keeps utm as plain JSON, since it holds no personal data', function (): void {
     $utm = ['source' => 'instagram', 'campaign' => 'spring'];
 
@@ -91,20 +65,20 @@ it('keeps utm as plain JSON, since it holds no personal data', function (): void
 });
 
 it('allows the encrypted identity fields to be nulled by a purge', function (): void {
-    // Spec 15.4.5: identity and intake are stripped 30 days after a final status,
+    // Spec 15.4.6: name and phone are stripped 30 days after a final status,
     // and the row survives for stats and strikes.
-    $request = BookingRequest::factory()->rejected()->withIntake()->create();
+    $request = BookingRequest::factory()->rejected()->create();
 
     $request->update([
         'full_name' => null,
-        'intake' => null,
+        'phone_e164' => null,
         'purged_at' => now(),
     ]);
 
     $fresh = $request->fresh();
 
     expect($fresh->full_name)->toBeNull()
-        ->and($fresh->intake)->toBeNull()
+        ->and($fresh->phone_e164)->toBeNull()
         ->and($fresh->isPurged())->toBeTrue()
         // phone_hash survives the purge: strikes are keyed on it.
         ->and($fresh->phone_hash)->not->toBeNull();
