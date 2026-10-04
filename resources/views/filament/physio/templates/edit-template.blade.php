@@ -14,18 +14,31 @@
         $surveyPreviewJs = public_path('js/filament/physio/template-survey-preview.js');
         $questionsSortableJs = public_path('js/filament/physio/template-questions-sortable.js');
         $templateBuilderJs = public_path('js/filament/physio/template-builder.js');
+        $templateBuilderJsVer = is_file($templateBuilderJs) ? (string) filemtime($templateBuilderJs) : (string) time();
+        $questionsSortableJsVer = is_file($questionsSortableJs) ? (string) filemtime($questionsSortableJs) : (string) time();
     @endphp
     @if (file_exists($surveyPreviewJs))
         <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyPreviewJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @else
         @vite(['resources/js/filament/physio/template-survey-preview.js'])
     @endif
-    @if (file_exists($templateBuilderJs))
-        <script data-navigate-once src="{{ asset('js/filament/physio/template-builder.js') }}?v={{ filemtime($templateBuilderJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
-    @endif
-    @if (file_exists($questionsSortableJs))
-        <script data-navigate-once src="{{ asset('js/filament/physio/template-questions-sortable.js') }}?v={{ filemtime($questionsSortableJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
-    @endif
+    {{-- @assets: Livewire SPA waits for these before activating the page (avoids templateBuilderDraft race). --}}
+    @assets
+        @if (is_file($templateBuilderJs))
+            <script
+                src="{{ asset('js/filament/physio/template-builder.js') }}?v={{ $templateBuilderJsVer }}"
+                data-navigate-once
+                nonce="{{ $cspNonce ?? '' }}"
+            ></script>
+        @endif
+        @if (is_file($questionsSortableJs))
+            <script
+                src="{{ asset('js/filament/physio/template-questions-sortable.js') }}?v={{ $questionsSortableJsVer }}"
+                data-navigate-once
+                nonce="{{ $cspNonce ?? '' }}"
+            ></script>
+        @endif
+    @endassets
 
     <div
         class="templates-page template-builder-page"
@@ -520,7 +533,7 @@
                         </article>
                     </template>
 
-                    <div class="tpl-forms-empty" x-show="fields.length === 0" x-cloak>
+                    <div class="tpl-forms-empty" x-show="fields.length === 0">
                         <x-ui.empty-state
                             title="No questions yet"
                             description="{{ $questionsReadOnly ? 'This template has no questions.' : 'Add a short answer, paragraph, or other question type to start building this template.' }}"
@@ -551,7 +564,7 @@
 
             {{-- Floating add toolbar --}}
             @unless ($questionsReadOnly)
-                <aside class="tpl-forms-fab" aria-label="Add content" x-show="!patientView" x-cloak>
+                <aside class="tpl-forms-fab" aria-label="Add content" x-show="!patientView">
                     <button
                         type="button"
                         class="tpl-forms-fab__btn"

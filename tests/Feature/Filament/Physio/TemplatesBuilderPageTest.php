@@ -59,6 +59,10 @@ it('creates a custom template with normalized field definitions from the consoli
         ->assertSeeHtml('template-builder-back')
         ->assertSeeHtml('templateBuilderDraft')
         ->assertSeeHtml('tpl-forms-canvas')
+        ->assertSeeHtml('aside class="tpl-forms-fab"')
+        ->assertSeeHtml('title="Add section"')
+        ->assertSee('Save template')
+        ->assertSee('Cancel')
         ->assertSeeHtml(\App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio'))
         ->set('newTemplate_name', 'follow-up checklist')
         ->set('newTemplate_fields', [
