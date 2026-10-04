@@ -110,6 +110,15 @@ final class BookingServiceProvider extends ServiceProvider
         // The clinic card in the header of the public booking pages.
         View::composer('booking.layout', BookingHeaderComposer::class);
 
+        // The therapist's display name on every booking page: the same one the WhatsApp reminders use.
+        View::composer('booking.*', function (\Illuminate\Contracts\View\View $view): void {
+            $therapist = $view->getData()['therapist'] ?? null;
+
+            if ($therapist instanceof \App\Domains\Users\Models\User && ! array_key_exists('therapistName', $view->getData())) {
+                $view->with('therapistName', \App\Domains\Booking\Support\BookingTherapistName::for($therapist));
+            }
+        });
+
         $this->defineRateLimiters();
     }
 

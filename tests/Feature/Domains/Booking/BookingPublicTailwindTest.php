@@ -27,7 +27,7 @@ it('keeps the public site fonts and palette in the Tailwind entry', function ():
 
     expect($css)->toContain("@source '../views/booking'")
         ->and($css)->toContain("'Manrope'")->toContain("'IBM Plex Sans Arabic'")
-        ->and($css)->toContain('#207fbf')->toContain('#4caf93')->toContain('#ebf5ee');
+        ->and(strtolower($css))->toContain('#207fbf')->toContain('#4caf93')->toContain('#ebf5ee');
 
     // The same font files the public site loads.
     foreach (['fonts/manrope/manrope-latin-wght-normal.woff2', 'fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2'] as $font) {
@@ -49,7 +49,7 @@ it('renders the booking pages with Tailwind utilities, the language switch and t
     [, , $slug] = publicFlowSetUp();
 
     $this->get("/book/{$slug}")->assertOk()
-        ->assertSee('bg-tl-canvas', false)->assertSee('max-w-[960px]', false)->assertSee('tlb-choice', false)
+        ->assertSee('tlb-card', false)->assertSee('max-w-[960px]', false)->assertSee('tlb-choice', false)
         ->assertSee('fonts/manrope/manrope-latin-wght-normal.woff2', false)
         ->assertSee('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2', false)
         ->assertSee('?lang=ar', false);
@@ -60,8 +60,8 @@ it('renders the manage page and the unknown link page with the same layout', fun
     createRequestVerify($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
 
-    $this->get('/booking/'.$created->plainToken)->assertOk()->assertSee('bg-tl-canvas', false)->assertSee('rounded-2xl', false);
-    $this->get('/booking/'.str_repeat('z', 48))->assertNotFound()->assertSee('bg-tl-canvas', false);
+    $this->get('/booking/'.$created->plainToken)->assertOk()->assertSee('tlb-card', false)->assertSee('data-booking-footer', false);
+    $this->get('/booking/'.str_repeat('z', 48))->assertNotFound()->assertSee('tlb-card', false);
     expect(BookingRequest::query()->count())->toBe(1);
 });
 

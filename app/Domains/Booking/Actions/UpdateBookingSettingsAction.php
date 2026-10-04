@@ -94,7 +94,7 @@ final class UpdateBookingSettingsAction
             'new_duration_min.*' => 'New patient session length must be 15 to 180 minutes, in steps of 5.',
             'returning_duration_min.*' => 'Returning patient session length must be 15 to 180 minutes, in steps of 5.',
             'buffer_min.*' => 'Buffer after a session must be 0 to 60 minutes.',
-            'slot_step_min.*' => 'Choose 15 minutes, 30 minutes, or the same as the session length.',
+            'slot_step_min.*' => 'Choose 15 minutes, 30 minutes, or Automatic.',
             'min_notice_hours.*' => 'Minimum notice must be 0 to 72 hours.',
             'horizon_days.*' => 'Booking horizon must be 1 to 90 days.',
             'daily_cap.*' => 'Daily limit must be 1 to 30, or empty for no limit.',

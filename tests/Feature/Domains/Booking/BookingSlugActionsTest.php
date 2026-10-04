@@ -115,7 +115,8 @@ it('shows the same inactive page for a reset code and a code that never existed'
     $unknown = test()->get('/book/ZZZZ-9999');
 
     $reset->assertNotFound()->assertSee('This link is no longer active');
-    expect(str_replace($first, 'X', $reset->getContent()))->toBe(str_replace('ZZZZ-9999', 'X', $unknown->getContent()));
+    $normalise = fn (string $html, string $slug): string => (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', str_replace($slug, 'X', $html));
+    expect($normalise($reset->getContent(), $first))->toBe($normalise($unknown->getContent(), 'ZZZZ-9999'));
 });
 
 // ─── Older name based links ────────────────────────────────────────────────

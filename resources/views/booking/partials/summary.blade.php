@@ -2,7 +2,7 @@
      Needs: $summary = [
         'therapist' => string, 'date' => ?CarbonImmutable, 'time' => ?string (H:i), 'duration' => int, 'zone' => ?string,
         'location' => ?object (name, address), 'directions' => ?string, 'patient' => ?string, 'type' => ?string ]. --}}
-<dl class="my-0 grid gap-px overflow-hidden rounded-2xl border border-tl-line bg-tl-line [&>div]:grid [&>div]:grid-cols-[6.5rem_1fr] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
+<dl class="my-0 grid gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border [&>div]:grid [&>div]:grid-cols-[6.5rem_1fr] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
     @if (! empty($summary['therapist']))
         <div><dt>{{ __('booking.review.with') }}</dt><dd>{{ $summary['therapist'] }}</dd></div>
     @endif

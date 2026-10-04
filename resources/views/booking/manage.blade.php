@@ -17,7 +17,7 @@
             <div class="tlb-alert tlb-alert--warn mt-0" role="alert">{{ __('booking.manage.notice_not_allowed') }}</div>
         @endif
 
-        <div class="mb-5 rounded-2xl border border-tl-line bg-tl-canvas p-4 [&_p]:my-1">
+        <div class="mb-5 rounded-brand-card border border-tl-border bg-tl-tint p-4 [&_p]:my-1">
             <p class="font-bold">{{ __('booking.manage.status_'.$state) }}</p>
             <p class="text-tl-muted">{{ __('booking.manage.lead_'.$state) }}</p>
             @if ($state === 'rejected' && $view->rejectReason)

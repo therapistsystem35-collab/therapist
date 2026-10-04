@@ -74,7 +74,7 @@ it('returns the next slots after a taken time, up to the limit', function (): vo
     $service = app(IAvailabilityService::class);
     $query = availabilityQuery($user, $loc, '2026-11-04');
 
-    expect(array_map(fn ($s) => $s->startTime, $service->nextSlots($query, '10:00')))->toBe(['12:00', '13:00', '14:00'])
+    expect(array_map(fn ($s) => $s->startTime, $service->nextSlots($query, '10:00')))->toBe(['12:00', '12:30', '13:00'])
         ->and(array_map(fn ($s) => $s->startTime, $service->nextSlots($query, '10:00', 1)))->toBe(['12:00'])
         ->and($service->nextSlots($query, '16:00'))->toBe([]);
 });

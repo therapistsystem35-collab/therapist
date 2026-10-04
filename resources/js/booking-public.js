@@ -5,6 +5,8 @@
  *                  arrow keys, paste of the whole code.
  *  - [data-resend] the "Resend in 0:45" countdown on the resend button.
  *  - [data-country] the flag next to the country code follows the selected country.
+ *  - [data-booking-calendar] picking a day loads its times in place (GET /book/{code}/times?date=)
+ *                  instead of reloading the page. Any failure falls back to following the day's link.
  */
 
 function initOtp(root) {
@@ -126,6 +128,60 @@ function initCountry(select) {
     });
 }
 
+function initCalendar(root) {
+    const url = root.dataset.timesUrl;
+    const slot = root.querySelector('[data-times-slot]');
+
+    if (!url || !slot) {
+        return;
+    }
+
+    const pick = async (date, link) => {
+        slot.querySelector('[data-times]')?.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await fetch(`${url}?date=${encodeURIComponent(date)}`, {
+                credentials: 'same-origin',
+                headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+
+            if (!response.ok) {
+                window.location.assign(link.href);
+
+                return;
+            }
+
+            slot.innerHTML = await response.text();
+            root.querySelectorAll('[data-cal-day]').forEach((day) => {
+                day.setAttribute('aria-pressed', day.dataset.calDay === date ? 'true' : 'false');
+            });
+            window.history.replaceState(null, '', link.href);
+        } catch (error) {
+            window.location.assign(link.href);
+        }
+    };
+
+    root.addEventListener('click', (event) => {
+        const link = event.target.closest('[data-cal-day], [data-next-day]');
+
+        if (!link || event.metaKey || event.ctrlKey || event.shiftKey) {
+            return;
+        }
+
+        const date = link.dataset.calDay ?? link.dataset.nextDay;
+        const day = root.querySelector(`[data-cal-day="${date}"]`);
+
+        // A next day in another month is a normal page load, so the calendar shows that month.
+        if (!day) {
+            return;
+        }
+
+        event.preventDefault();
+        pick(date, day);
+    });
+}
+
 document.querySelectorAll('[data-otp]').forEach(initOtp);
+document.querySelectorAll('[data-booking-calendar]').forEach(initCalendar);
 document.querySelectorAll('[data-resend]').forEach(initResend);
 document.querySelectorAll('[data-country]').forEach(initCountry);

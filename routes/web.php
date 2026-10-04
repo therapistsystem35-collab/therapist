@@ -145,6 +145,7 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::post('/location', [BookingPublicController::class, 'chooseLocation'])->name('location.choose');
         Route::get('/time', [BookingPublicController::class, 'time'])->name('time');
         Route::post('/time', [BookingPublicController::class, 'chooseSlot'])->name('time.choose');
+        Route::get('/times', [BookingPublicController::class, 'times'])->name('times');
         Route::get('/phone', [BookingPublicController::class, 'phone'])->name('phone');
         Route::post('/phone', [BookingPublicController::class, 'sendCode'])->name('phone.send');
         Route::post('/phone/verify', [BookingPublicController::class, 'verifyCode'])->name('phone.verify');

@@ -184,6 +184,13 @@ class TherapistRepository
             ->update(['reminder_display_name' => $name]);
     }
 
+    public function updateTitle(int $therapistProfileId, ?string $title): void
+    {
+        TherapistProfile::query()
+            ->whereKey($therapistProfileId)
+            ->update(['title' => $title]);
+    }
+
     public function updateReminderTiming(int $therapistProfileId, string $reminderMode, ?string $reminderTime): void
     {
         TherapistProfile::query()

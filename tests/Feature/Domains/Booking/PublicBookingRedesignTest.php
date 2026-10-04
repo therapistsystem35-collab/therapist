@@ -147,8 +147,9 @@ it('lists locations as cards with address, next available day and directions', f
         ->assertSee('Hamra Clinic')->assertSee('Hamra Street 5')
         ->assertSee('Next available: Monday 2 November')
         ->assertSee('Get directions')
-        ->assertSee('type="radio" name="location_id"', false)
-        ->assertSee('Continue');
+        ->assertSee('name="location_id" value="'.$a->id.'"', false)
+        ->assertSee('data-location-choice', false)
+        ->assertDontSee('>Continue<', false);
 });
 
 // ─── Date and time ─────────────────────────────────────────────────────────
@@ -160,8 +161,10 @@ it('shows a day strip with today marked, times as chips by part of day, and the 
 
     $html = $this->get("/book/{$slug}/time?date=2026-11-04")->assertOk()->getContent();
 
-    expect($html)->toContain('data-day="on"')
-        ->and($html)->toContain('Today')
+    expect($html)->toContain('aria-pressed="true"')
+        ->and($html)->toContain('tlb-day--today')
+        ->and($html)->toContain('Available times, Wednesday 4 November')
+        ->and($html)->not->toContain('data-day="')
         ->and($html)->toContain('Morning')->toContain('Afternoon')->toContain('Evening')
         ->and($html)->toContain('class="tlb-chip"')
         ->and($html)->toContain('type="radio" data-slot name="time"')
@@ -176,7 +179,7 @@ it('greys out days with no times', function (): void {
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
 
-    $this->get("/book/{$slug}/time")->assertSee('data-day="off"', false)->assertSee('aria-disabled="true"', false);
+    $this->get("/book/{$slug}/time")->assertSee('data-day-off="2026-11-08"', false)->assertDontSee('data-cal-day="2026-11-08"', false);
 });
 
 it('says No times left this day and offers the next available day as a button', function (): void {

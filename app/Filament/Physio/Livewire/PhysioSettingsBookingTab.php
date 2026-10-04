@@ -965,7 +965,7 @@ final class PhysioSettingsBookingTab extends Component
             'response_window_hours' => $this->numericOptions(self::RESPONSE_HOURS, $saved['response_window_hours'] ?? null, $f['response_window_hours'] ?? null, $hours),
             'cancel_cutoff_hours' => $this->numericOptions(self::CANCEL_HOURS, $saved['cancel_cutoff_hours'] ?? null, $f['cancel_cutoff_hours'] ?? null, $hours),
             'buffer_min' => $this->numericOptions(self::BUFFER_MINUTES, $saved['buffer_min'] ?? null, $f['buffer_min'] ?? null, fn (int $n): string => $n === 0 ? 'None' : "{$n} minutes"),
-            'slot_step_min' => $this->numericOptions(self::SLOT_STEPS, $saved['slot_step_min'] ?? null, $f['slot_step_min'] ?? null, $minutes, 'Same as session length'),
+            'slot_step_min' => $this->numericOptions(self::SLOT_STEPS, $saved['slot_step_min'] ?? null, $f['slot_step_min'] ?? null, $minutes, 'Automatic (every 30 minutes, 15 for short sessions)'),
             'daily_cap' => $this->numericOptions(range(1, 30), $saved['daily_cap'] ?? null, $f['daily_cap'] ?? null, fn (int $n): string => (string) $n, 'No limit'),
             'strike_limit' => $this->numericOptions(range(1, 5), $saved['strike_limit'] ?? null, $f['strike_limit'] ?? null, fn (int $n): string => (string) $n),
             'max_upcoming_per_phone' => $this->numericOptions(range(1, 5), $saved['max_upcoming_per_phone'] ?? null, $f['max_upcoming_per_phone'] ?? null, fn (int $n): string => (string) $n),

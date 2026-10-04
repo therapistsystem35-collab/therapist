@@ -963,3 +963,41 @@ it('falls back to plain address text in variable five when neither a link nor a 
 
     expect($this->channel->messages[0]->variables['5'])->toBe('123 Hamra Street');
 });
+
+// ─── Therapist title (booking pass UX3) ────────────────────────────────────
+
+it('keeps every reminder variable byte identical when the therapist has no title', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    expect($profile->fresh()->title)->toBeNull();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-09-02',
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+    $variables = $this->channel->messages[0]->variables;
+
+    // Variable 4 is still exactly the account name, as before titles existed.
+    expect($variables['4'])->toBe('Maya Haddad')
+        ->and($variables['4'])->toBe($therapist->fullName())
+        ->and($variables['2'])->toBe('Sep 2, 2026')
+        ->and($variables['3'])->toBe('2:30 PM');
+});
+
+it('puts the chosen title before the name in reminder variable four, and a custom name still wins', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->forceFill(['title' => 'dr'])->save();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId, 'location_type' => AppointmentLocationType::Private->value]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+    expect($this->channel->messages[0]->variables['4'])->toBe('Dr. Maya Haddad');
+
+    $profile->forceFill(['reminder_display_name' => 'Maya Physio Clinic'])->save();
+    expect(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($profile->fresh(), $therapist))->toBe('Maya Physio Clinic');
+});

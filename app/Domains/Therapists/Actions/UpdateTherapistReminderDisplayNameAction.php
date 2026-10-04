@@ -6,6 +6,7 @@ namespace App\Domains\Therapists\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
+use App\Domains\Therapists\Enums\TherapistTitle;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Models\User;
@@ -62,7 +63,8 @@ final class UpdateTherapistReminderDisplayNameAction
 
         $accountName = trim($user?->fullName() ?? '');
 
-        if ($accountName !== '' && $trimmed === $accountName) {
+        // The default name, with or without the profile title, is not a custom name.
+        if ($accountName !== '' && in_array($trimmed, [$accountName, TherapistTitle::prefix($user?->therapistProfile?->title, $accountName)], true)) {
             return null;
         }
 

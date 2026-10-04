@@ -12,6 +12,25 @@
                                 <p class="tm-settings-form-section__label">Personal details</p>
                                 <div class="tm-grid tm-grid--profile-names">
                                     <div class="tm-field">
+                                        <label for="profile-title" class="tm-label">Title</label>
+                                        <select
+                                            id="profile-title"
+                                            class="tm-input @error('formProfile.title') is-invalid @enderror"
+                                            wire:model.blur="formProfile.title"
+                                            aria-describedby="profile-title-hint"
+                                        >
+                                            <option value="">None</option>
+                                            @foreach (\App\Domains\Therapists\Enums\TherapistTitle::cases() as $titleOption)
+                                                <option value="{{ $titleOption->value }}">{{ $titleOption->label() }}</option>
+                                            @endforeach
+                                        </select>
+                                        <span id="profile-title-hint" class="tm-hint">Shown before your name in reminders and on your booking page.</span>
+                                        @error('formProfile.title')
+                                            <span class="tm-error">{{ $message }}</span>
+                                        @enderror
+                                    </div>
+
+                                    <div class="tm-field">
                                         <label for="profile-first-name" class="tm-label">
                                             First name <span class="tm-required">*</span>
                                         </label>
