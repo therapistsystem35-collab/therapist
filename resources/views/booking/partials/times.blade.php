@@ -21,14 +21,14 @@
             @endif
         </div>
     @else
-        <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}">
+        <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}" class="tlb-form">
             @csrf
             <input type="hidden" name="date" value="{{ $date }}">
             @foreach (['morning', 'afternoon', 'evening'] as $part)
                 @if (! empty($grouped[$part]))
                     <fieldset class="m-0 mb-4 border-0 p-0">
                         <legend class="mb-2 p-0 text-[0.95rem] font-semibold text-tl-muted">{{ __('booking.time.'.$part) }}</legend>
-                        <div class="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
+                        <div class="tlb-chips">
                             @foreach ($grouped[$part] as $slot)
                                 <label class="tlb-chip">
                                     <input type="radio" data-slot name="time" value="{{ $slot->startTime }}" required>
@@ -40,7 +40,7 @@
                 @endif
             @endforeach
 
-            <div class="tlb-continue mt-6">
+            <div class="tlb-actionbar tlb-continue">
                 <button type="submit" class="tlb-btn tlb-btn--primary">{{ __('booking.continue') }}</button>
             </div>
         </form>

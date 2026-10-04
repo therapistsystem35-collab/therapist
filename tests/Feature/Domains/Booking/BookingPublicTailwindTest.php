@@ -49,7 +49,7 @@ it('renders the booking pages with Tailwind utilities, the language switch and t
     [, , $slug] = publicFlowSetUp();
 
     $this->get("/book/{$slug}")->assertOk()
-        ->assertSee('tlb-card', false)->assertSee('max-w-[960px]', false)->assertSee('tlb-choice', false)
+        ->assertSee('tlb-card', false)->assertSee('max-w-[640px]', false)->assertSee('tlb-choice', false)
         ->assertSee('fonts/manrope/manrope-latin-wght-normal.woff2', false)
         ->assertSee('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2', false)
         ->assertSee('?lang=ar', false);

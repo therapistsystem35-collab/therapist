@@ -3,11 +3,11 @@
 @php($callUrl = \App\Domains\Booking\Support\BookingContactLinks::tel($clinicPhone ?? ''))
 @php($whatsAppUrl = \App\Domains\Booking\Support\BookingContactLinks::whatsApp($clinicPhone ?? ''))
 @if ($callUrl !== null)
-    <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <a class="tlb-btn tlb-btn--primary" href="{{ $callUrl }}" dir="ltr">
+    <div class="flex flex-col gap-3 sm:flex-row sm:justify-center" data-clinic-buttons>
+        <a class="tlb-btn tlb-btn--primary w-full sm:w-auto" href="{{ $callUrl }}" dir="ltr">
             <x-heroicon-o-phone class="size-5" aria-hidden="true" /><span>{{ __('booking.call_clinic', ['phone' => $clinicPhone]) }}</span>
         </a>
-        <a class="tlb-btn tlb-btn--secondary" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">
+        <a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">
             <x-heroicon-o-chat-bubble-left-ellipsis class="size-5" aria-hidden="true" /><span>{{ __('booking.whatsapp_clinic') }}</span>
         </a>
     </div>

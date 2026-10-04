@@ -2,7 +2,7 @@
      Needs: $summary = [
         'therapist' => string, 'date' => ?CarbonImmutable, 'time' => ?string (H:i), 'duration' => int, 'zone' => ?string,
         'location' => ?object (name, address), 'directions' => ?string, 'patient' => ?string, 'type' => ?string ]. --}}
-<dl class="my-0 grid gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border [&>div]:grid [&>div]:grid-cols-[6.5rem_1fr] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
+<dl class="my-0 grid w-full gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border [&>div]:grid [&>div]:grid-cols-[minmax(4.5rem,6.5rem)_minmax(0,1fr)] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
     @if (! empty($summary['therapist']))
         <div><dt>{{ __('booking.review.with') }}</dt><dd>{{ $summary['therapist'] }}</dd></div>
     @endif
@@ -20,7 +20,7 @@
             <dd>
                 {{ $summary['location']->name }}
                 @if (trim((string) $summary['location']->address) !== '')<br><span class="font-normal text-tl-muted">{{ $summary['location']->address }}</span>@endif
-                @if (! empty($summary['directions']))<br><a class="tlb-link font-semibold" href="{{ $summary['directions'] }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>@endif
+                @if (! empty($summary['directions']))<br><a class="tlb-link tlb-tap font-semibold" href="{{ $summary['directions'] }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>@endif
             </dd></div>
     @endif
     @if (! empty($summary['patient']))

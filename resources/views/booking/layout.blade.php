@@ -2,7 +2,7 @@
 <html lang="{{ $locale ?? 'en' }}" dir="{{ $direction ?? 'ltr' }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#FFFFFF">
@@ -22,10 +22,10 @@
         'ar' => request()->fullUrlWithQuery(['lang' => 'ar']),
     ];
 @endphp
-<body class="flex min-h-screen min-h-svh flex-col font-sans text-base leading-relaxed text-tl-text antialiased">
+<body class="flex flex-col font-sans text-base leading-relaxed text-tl-text antialiased">
     {{-- Top bar: logo to the public home page, language switch. --}}
     <header class="bg-white" data-public-nav data-booking-header>
-        <div class="mx-auto flex max-w-[960px] items-center justify-between gap-4 px-4 py-2">
+        <div class="tlb-gutter mx-auto flex min-h-14 max-w-[640px] items-center justify-between gap-3 py-1.5">
             <a class="tl-nav__logo" href="{{ route('public.home', ['locale' => $currentLocale]) }}">
                 <span class="tl-nav__logo-crop">
                     <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async">
@@ -42,9 +42,9 @@
     </header>
     <script src="{{ asset('js/filament/public/public-nav.js') }}?v={{ filemtime(public_path('js/filament/public/public-nav.js')) }}" nonce="{{ $cspNonce ?? '' }}"></script>
 
-    <main class="mx-auto w-full max-w-[960px] flex-1 px-4 pt-5 pb-10 sm:pt-8" id="main-content" tabindex="-1">
-        {{-- Therapist card: who you book with and where. --}}
-        <section class="tlb-card mb-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="{{ __('booking.online_booking') }}">
+    <main class="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content" tabindex="-1">
+        {{-- Who you book with and where. Phone: flat, the location on one line. Tablet and up: a card. --}}
+        <section class="tlb-card tlb-headcard flex flex-col gap-3" aria-label="{{ __('booking.online_booking') }}">
             <div class="flex min-w-0 items-center gap-3">
                 @if (! empty($headerPhotoUrl))
                     <img class="size-12 flex-none rounded-full object-cover" src="{{ $headerPhotoUrl }}" alt="" width="48" height="48" data-therapist-photo>
@@ -58,26 +58,25 @@
             </div>
 
             @if (($headerLocation ?? null) || ($headerLocationCount ?? 0) > 1)
-                <div class="flex min-w-0 items-start gap-2.5 rounded-brand-control border border-tl-border bg-tl-tint px-3.5 py-2.5 text-sm sm:max-w-[20rem]">
-                    <x-heroicon-o-map-pin class="mt-0.5 size-5 flex-none text-tl-blue" aria-hidden="true" />
-                    <div class="min-w-0">
-                        @if ($headerLocation ?? null)
-                            <p class="m-0 truncate font-bold">{{ $headerLocation->name }}</p>
-                            @if (trim((string) $headerLocation->address) !== '')
-                                <p class="m-0 text-tl-muted">{{ $headerLocation->address }}</p>
-                            @endif
-                            @if ($headerDirections ?? null)
-                                <a class="tlb-link inline-flex min-h-8 items-center font-semibold" href="{{ $headerDirections }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>
-                            @endif
-                        @else
-                            <p class="m-0 font-bold">{{ __('booking.landing.locations_count', ['count' => $headerLocationCount]) }}</p>
+                {{-- Phone: pin, name and Directions on one line. Tablet and up: the address under the name. --}}
+                <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-2.5 sm:rounded-brand-control sm:border sm:border-tl-border sm:bg-tl-tint sm:px-3.5 sm:py-2.5" data-header-location>
+                    <x-heroicon-o-map-pin class="size-5 flex-none text-tl-blue sm:row-span-3 sm:self-start" aria-hidden="true" />
+                    @if ($headerLocation ?? null)
+                        <p class="m-0 truncate font-bold">{{ $headerLocation->name }}</p>
+                        @if (trim((string) $headerLocation->address) !== '')
+                            <p class="m-0 hidden text-tl-muted sm:col-start-2 sm:block">{{ $headerLocation->address }}</p>
                         @endif
-                    </div>
+                        @if ($headerDirections ?? null)
+                            <a class="tlb-link tlb-tap font-semibold sm:col-start-2" href="{{ $headerDirections }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>
+                        @endif
+                    @else
+                        <p class="m-0 font-bold">{{ __('booking.landing.locations_count', ['count' => $headerLocationCount]) }}</p>
+                    @endif
                 </div>
             @endif
         </section>
 
-        <div class="tlb-card p-5 sm:p-8">
+        <div class="tlb-card sm:p-8" data-booking-step>
             @yield('content')
         </div>
     </main>
@@ -85,11 +84,11 @@
     {{-- Footer bar, pinned to the bottom when the page is short. --}}
     <footer class="bg-white" data-booking-footer>
         <div class="tlb-brand-rule" aria-hidden="true"></div>
-        <div class="mx-auto flex max-w-[960px] flex-col items-center gap-2 px-4 py-3 text-sm text-tl-muted sm:flex-row sm:justify-between">
+        <div class="tlb-gutter mx-auto flex max-w-[640px] flex-col items-center gap-1 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-xs text-tl-muted sm:flex-row sm:justify-between sm:gap-2 sm:text-start sm:text-sm">
             <p class="m-0">{{ \App\Support\Localization\PublicTranslator::trans('booking.copyright', ['year' => (int) now()->year]) }}</p>
-            <nav class="flex items-center gap-1" aria-label="{{ __('booking.footer_links') }}">
-                <a class="tlb-link inline-flex min-h-11 min-w-11 items-center justify-center px-2" href="{{ route('policies', ['locale' => $currentLocale]) }}">{{ __('booking.terms') }}</a>
-                <a class="tlb-link inline-flex min-h-11 min-w-11 items-center justify-center px-2" href="{{ route('policies', ['locale' => $currentLocale]) }}#security-and-privacy">{{ __('booking.privacy') }}</a>
+            <nav class="flex items-center justify-center gap-2" aria-label="{{ __('booking.footer_links') }}">
+                <a class="tlb-link tlb-tap justify-center px-2" href="{{ route('policies', ['locale' => $currentLocale]) }}">{{ __('booking.terms') }}</a>
+                <a class="tlb-link tlb-tap justify-center px-2" href="{{ route('policies', ['locale' => $currentLocale]) }}#security-and-privacy">{{ __('booking.privacy') }}</a>
             </nav>
             <p class="m-0 inline-flex items-center gap-2">
                 <span>{{ __('booking.powered_by') }}</span>

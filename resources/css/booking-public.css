@@ -103,9 +103,16 @@ html[dir='rtl'] {
     html {
         -webkit-text-size-adjust: 100%;
         overflow-x: clip;
+        /* A focused field scrolls into view above the sticky action bar, not under it. */
+        scroll-padding-block-end: 7rem;
+        -webkit-tap-highlight-color: color-mix(in srgb, var(--tl-blue) 14%, transparent);
     }
 
+    /* Guard: nothing on a booking page may make the page scroll sideways (iOS Safari, in-app browsers). */
     body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: clip;
         font-family: var(--tl-font);
         /* The public site's section tint at the top, fading to white. */
         background: linear-gradient(180deg, var(--tl-section-tint-blue) 0, var(--tl-surface) 28rem) no-repeat, var(--tl-surface);
@@ -115,9 +122,33 @@ html[dir='rtl'] {
         background: var(--tl-green);
         color: var(--tl-surface);
     }
+
+    /* Long words (Arabic, file numbers, emails) wrap instead of pushing the page wider. */
+    h1, h2, p, dd, label, .tlb-btn, .tlb-choice {
+        overflow-wrap: anywhere;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+
+        .tlb-btn:active, .tlb-choice:active, .tlb-chip:active, .tlb-day:active {
+            transform: none !important;
+        }
+    }
 }
 
 @layer components {
+    /* One content column: 16px gutters on a phone (more where the notch or the home bar needs it in
+       landscape), a centred 640px column from tablet up. */
+    .tlb-gutter {
+        padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
     /* ─── Header and footer ─────────────────────────────────────────────── */
     .tlb-brand-rule {
         height: 3px;
@@ -138,7 +169,7 @@ html[dir='rtl'] {
         align-items: center;
         justify-content: flex-start;
         flex: 0 0 auto;
-        width: 10.75rem;
+        width: 6.5rem;
         height: 2.45rem;
         overflow: hidden;
         direction: ltr;
@@ -177,8 +208,8 @@ html[dir='rtl'] {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        min-height: 2.25rem;
-        padding: 0.35rem 0.7rem 0.35rem 0.65rem;
+        min-height: 2.75rem;
+        padding: 0.35rem 0.8rem 0.35rem 0.75rem;
         border: 1px solid color-mix(in srgb, var(--tl-blue) 24%, transparent);
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.88);
@@ -193,7 +224,6 @@ html[dir='rtl'] {
             box-shadow 160ms ease;
     }
 
-    .tl-nav__locale-trigger:hover,
     .tl-nav__locale-trigger:focus-visible {
         border-color: color-mix(in srgb, var(--tl-blue) 42%, transparent);
         background: #fff;
@@ -254,7 +284,7 @@ html[dir='rtl'] {
         z-index: 40;
         display: grid;
         gap: 0.15rem;
-        min-width: 11.5rem;
+        min-width: min(11.5rem, calc(100vw - 2rem));
         padding: 0.35rem;
         border: 1px solid color-mix(in srgb, var(--tl-blue) 16%, transparent);
         border-radius: 0.95rem;
@@ -269,7 +299,7 @@ html[dir='rtl'] {
         grid-template-columns: 1.1rem minmax(0, 1fr) auto;
         align-items: center;
         gap: 0.55rem;
-        min-height: 2.5rem;
+        min-height: 2.75rem;
         padding: 0.45rem 0.65rem;
         border-radius: 0.7rem;
         color: var(--tl-text);
@@ -282,7 +312,6 @@ html[dir='rtl'] {
             color 140ms ease;
     }
 
-    .tl-nav__locale-option:hover,
     .tl-nav__locale-option:focus-visible {
         background: var(--tl-pale-blue);
         color: var(--tl-blue-dark);
@@ -322,11 +351,29 @@ html[dir='rtl'] {
     }
 
     /* ─── Cards ─────────────────────────────────────────────────────────── */
-    .tlb-card {
-        border: 1px solid var(--tl-border);
-        border-radius: var(--tl-radius-card);
-        background: var(--tl-surface);
-        box-shadow: var(--tl-shadow-soft);
+    /* Phone: the header block and the step sit flat on the page, so there are no boxes inside boxes.
+       The cards that matter (choices, summary) stay boxed. Tablet and up: the soft card. */
+    @media (min-width: 40rem) {
+        .tlb-card {
+            background: var(--tl-surface);
+            border: 1px solid var(--tl-border);
+            border-radius: var(--tl-radius-card);
+            box-shadow: var(--tl-shadow-soft);
+        }
+    }
+
+    /* The therapist block: a rule under it on a phone, a card with padding from tablet. */
+    .tlb-headcard {
+        margin-block-end: 1rem;
+        border-block-end: 1px solid var(--tl-border);
+        padding-block-end: 1rem;
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-headcard {
+            margin-block-end: 1.25rem;
+            padding: 1.25rem;
+        }
     }
 
     /* ─── Buttons: the public site's .tl-btn ─────────────────────────────── */
@@ -351,12 +398,13 @@ html[dir='rtl'] {
             color 0.18s ease;
     }
 
-    .tlb-btn:hover {
-        transform: translateY(-1px);
+    .tlb-btn:active {
+        transform: scale(0.98);
     }
 
-    .tlb-btn:active {
-        transform: translateY(0);
+    .tlb-btn--secondary:active {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
     }
 
     .tlb-btn:focus-visible {
@@ -377,13 +425,45 @@ html[dir='rtl'] {
         box-shadow: var(--tl-shadow-button);
     }
 
-    .tlb-btn--primary:hover {
-        background: var(--tl-blue-dark);
-        box-shadow: var(--tl-shadow-button-hover);
-    }
-
     .tlb-btn--primary:active {
         background: var(--tl-blue-deep);
+    }
+
+    /* The step's main action. Phone: a bar stuck to the bottom of the screen above the in-app browser's
+       own bar, full width, with the home-indicator safe area. Tablet and up: an ordinary inline button. */
+    /* The form drops out of the layout so the sticky bar's containing block is the whole step, not the short
+       form: otherwise the bar could not leave the form and would not stay on screen. */
+    .tlb-form {
+        display: contents;
+    }
+
+    .tlb-actionbar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-block-start: 1.5rem;
+        margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
+        border-block-start: 1px solid var(--tl-border);
+        background: color-mix(in srgb, var(--tl-surface) 96%, transparent);
+        padding: 0.75rem max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom));
+    }
+
+    .tlb-actionbar .tlb-btn {
+        width: 100%;
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-actionbar {
+            position: static;
+            margin-inline: 0;
+            border: 0;
+            background: none;
+            padding: 0;
+        }
+
+        .tlb-actionbar .tlb-btn--primary {
+            width: auto;
+        }
     }
 
     .tlb-btn--primary:is(:disabled, [aria-disabled='true']) {
@@ -397,11 +477,6 @@ html[dir='rtl'] {
         color: var(--tl-blue-dark);
     }
 
-    .tlb-btn--secondary:hover {
-        border-color: var(--tl-blue);
-        background: var(--tl-pale-blue);
-    }
-
     @media (min-width: 40rem) {
         .tlb-btn--primary {
             width: auto;
@@ -409,14 +484,18 @@ html[dir='rtl'] {
         }
     }
 
+    /* A text link that is its own tap target: 44px tall. */
+    .tlb-tap {
+        display: inline-flex;
+        min-height: 2.75rem;
+        min-width: 2.75rem;
+        align-items: center;
+    }
+
     .tlb-link {
         color: var(--tl-blue);
         text-decoration: underline;
         text-underline-offset: 2px;
-    }
-
-    .tlb-link:hover {
-        color: var(--tl-blue-dark);
     }
 
     .tlb-link:focus-visible {
@@ -436,11 +515,14 @@ html[dir='rtl'] {
         display: block;
         min-height: 3rem;
         width: 100%;
+        max-width: 100%;
         border: 1px solid var(--tl-input-border);
         border-radius: var(--tl-radius-control);
         background: var(--tl-surface);
         padding: 0.625rem 0.75rem;
         color: inherit;
+        /* 16px or more: below that iOS Safari zooms the page when a field is focused. */
+        font-size: max(16px, 1rem);
     }
 
     .tlb-input:focus-visible {
@@ -488,15 +570,17 @@ html[dir='rtl'] {
         border: 2px solid var(--tl-input-border);
         border-radius: var(--tl-radius-card);
         background: var(--tl-surface);
+        min-height: 2.75rem;
         padding: 1rem;
         color: inherit;
         text-align: start;
         transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .tlb-choice:hover {
+    .tlb-choice:active:not(:has(:disabled)) {
         border-color: var(--tl-blue);
-        box-shadow: var(--tl-shadow-button);
+        background: var(--tl-pale-blue);
+        transform: scale(0.99);
     }
 
     .tlb-choice:has(:checked) {
@@ -519,9 +603,9 @@ html[dir='rtl'] {
     .tlb-choice > input[type='radio'],
     .tlb-choice > input[type='checkbox'] {
         flex: none;
-        width: 1.25rem;
-        height: 1.25rem;
-        margin-block-start: 0.125rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-block-start: 0;
         accent-color: var(--tl-blue);
     }
 
@@ -550,14 +634,14 @@ html[dir='rtl'] {
         color: var(--tl-blue);
     }
 
-    .tlb-cal__nav:hover {
-        border-color: var(--tl-blue);
-        background: var(--tl-pale-blue);
-    }
-
     .tlb-cal__nav[aria-disabled='true'] {
         color: var(--tl-input-border);
         pointer-events: none;
+    }
+
+    .tlb-cal__nav:active {
+        border-color: var(--tl-blue);
+        background: var(--tl-pale-blue);
     }
 
     .tlb-cal__nav:focus-visible {
@@ -565,17 +649,20 @@ html[dir='rtl'] {
         outline-offset: 2px;
     }
 
+    /* Seven columns have to fit 288px (a 320px screen less the gutters): 41px each. The 1px transparent
+       border keeps the painted face apart from its neighbour without shrinking the tap target. */
     .tlb-day {
         position: relative;
         display: flex;
-        aspect-ratio: 1;
         width: 100%;
-        max-width: 2.9rem;
-        min-height: 2.25rem;
+        max-width: 3rem;
+        height: 2.75rem;
         margin-inline: auto;
         align-items: center;
         justify-content: center;
-        border-radius: var(--tl-radius-control);
+        border: 1px solid transparent;
+        background-clip: padding-box;
+        border-radius: 10px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         text-decoration: none;
@@ -591,8 +678,8 @@ html[dir='rtl'] {
         cursor: pointer;
     }
 
-    .tlb-day--open:hover {
-        box-shadow: inset 0 0 0 2px var(--tl-blue);
+    .tlb-day--open:active {
+        background: color-mix(in srgb, var(--tl-blue) 22%, var(--tl-surface));
     }
 
     .tlb-day--open:focus-visible {
@@ -610,10 +697,12 @@ html[dir='rtl'] {
         background: currentColor;
     }
 
+    /* Selected: filled, bold and ringed, so it reads without the colour. */
     .tlb-day[aria-pressed='true'] {
         background: var(--tl-blue);
         color: var(--tl-surface);
-        box-shadow: var(--tl-shadow-button);
+        font-weight: 800;
+        box-shadow: 0 0 0 2px var(--tl-surface), 0 0 0 4px var(--tl-blue-deep);
     }
 
     /* ─── Time chips: the radio is hidden, the label is the target ─────── */
@@ -621,9 +710,12 @@ html[dir='rtl'] {
         position: relative;
         display: flex;
         min-height: 3rem;
+        min-width: 0;
         cursor: pointer;
         align-items: center;
         justify-content: center;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
         border: 1px solid color-mix(in srgb, var(--tl-blue) 48%, transparent);
         border-radius: var(--tl-radius-control);
         background: var(--tl-surface);
@@ -632,16 +724,26 @@ html[dir='rtl'] {
         transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .tlb-chip:hover {
+    .tlb-chip:active {
         border-color: var(--tl-blue);
         background: var(--tl-pale-blue);
     }
 
+    /* Selected: filled, a thicker ring and a tick in the corner, so it reads without the colour. */
     .tlb-chip:has(:checked) {
-        border-color: var(--tl-blue);
+        border-color: var(--tl-blue-deep);
         background: var(--tl-blue);
         color: var(--tl-surface);
-        box-shadow: var(--tl-shadow-button);
+        box-shadow: inset 0 0 0 1px var(--tl-blue-deep), var(--tl-shadow-button);
+    }
+
+    .tlb-chip:has(:checked)::after {
+        content: '\2713';
+        position: absolute;
+        inset-block-start: 3px;
+        inset-inline-end: 6px;
+        font-size: 0.7rem;
+        line-height: 1;
     }
 
     .tlb-chip:has(:focus-visible) {
@@ -668,6 +770,25 @@ html[dir='rtl'] {
     @supports not selector(:has(*)) {
         .tlb-times .tlb-continue {
             visibility: visible;
+        }
+    }
+
+    /* 3 chips per row from 320 to 413px, 4 from 414px, as many as fit from tablet. Same width each. */
+    .tlb-chips {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    @media (min-width: 414px) {
+        .tlb-chips {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 48rem) {
+        .tlb-chips {
+            grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
         }
     }
 
@@ -702,6 +823,16 @@ html[dir='rtl'] {
         background: var(--tl-brand-rule);
     }
 
+    /* The bot check never grows past its column; the compact size is chosen below 360px (turnstile.blade.php). */
+    .tlb-turnstile {
+        max-width: 100%;
+        overflow: hidden;
+    }
+
+    .tlb-turnstile iframe {
+        max-width: 100%;
+    }
+
     .tlb-otp__box {
         height: 3.5rem;
         width: 100%;
@@ -714,8 +845,76 @@ html[dir='rtl'] {
         font-weight: 700;
     }
 
+    /* Done and manage pages: the booking link, selectable when the clipboard is not available. */
+    .tlb-linkfield {
+        width: 100%;
+        min-height: 3rem;
+        border: 1px solid var(--tl-input-border);
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-surface);
+        padding: 0.5rem 0.75rem;
+        font-size: max(16px, 1rem);
+        direction: ltr;
+        text-align: start;
+        -webkit-user-select: all;
+        user-select: all;
+    }
+
     .tlb-otp__box:focus-visible {
         border-color: var(--tl-blue);
         outline: 3px solid color-mix(in srgb, var(--tl-blue) 35%, transparent);
+    }
+
+    /* ─── Hover only on devices that have a hover; touch gets the :active states above ─── */
+    @media (hover: hover) {
+        .tl-nav__locale-trigger:hover {
+            border-color: color-mix(in srgb, var(--tl-blue) 42%, transparent);
+            background: #fff;
+            box-shadow: 0 8px 18px rgba(31, 42, 55, 0.08);
+            outline: none;
+        }
+
+        .tl-nav__locale-option:hover {
+            background: var(--tl-pale-blue);
+            color: var(--tl-blue-dark);
+            outline: none;
+        }
+
+        .tlb-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .tlb-btn--primary:hover {
+            background: var(--tl-blue-dark);
+            box-shadow: var(--tl-shadow-button-hover);
+        }
+
+        .tlb-btn--secondary:hover {
+            border-color: var(--tl-blue);
+            background: var(--tl-pale-blue);
+        }
+
+        .tlb-link:hover {
+            color: var(--tl-blue-dark);
+        }
+
+        .tlb-choice:hover {
+            border-color: var(--tl-blue);
+            box-shadow: var(--tl-shadow-button);
+        }
+
+        .tlb-cal__nav:hover {
+            border-color: var(--tl-blue);
+            background: var(--tl-pale-blue);
+        }
+
+        .tlb-day--open:not([aria-pressed='true']):hover {
+            box-shadow: inset 0 0 0 2px var(--tl-blue);
+        }
+
+        .tlb-chip:not(:has(:checked)):hover {
+            border-color: var(--tl-blue);
+            background: var(--tl-pale-blue);
+        }
     }
 }
