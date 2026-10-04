@@ -146,35 +146,54 @@ it('rejects another therapist\'s location and a soft deleted location when savin
     expect(BookingWorkingHours::query()->count())->toBe(0);
 });
 
-it('copies Monday to Tuesday through Saturday in the form and persists only on save', function (): void {
+it('copies the first open day to every day in the form and persists only on save', function (): void {
     [$user, , $locations] = bookingSetupTherapist();
     $locationId = $locations[0]->id;
 
     $component = Livewire::test(PhysioSettingsBookingTab::class)
         ->set("hours.{$locationId}.1", [['start' => '09:00', 'end' => '13:00'], ['start' => '15:00', 'end' => '18:00']])
-        ->call('copyMondayToWeekdays', $locationId);
+        ->call('copyToAllDays', $locationId);
 
-    foreach ([2, 3, 4, 5, 6] as $weekday) {
+    foreach ([0, 1, 2, 3, 4, 5, 6] as $weekday) {
         expect($component->get("hours.{$locationId}.{$weekday}"))->toBe([
             ['start' => '09:00', 'end' => '13:00'],
             ['start' => '15:00', 'end' => '18:00'],
         ]);
     }
-    expect($component->get("hours.{$locationId}.0") ?? [])->toBe([])
-        ->and(BookingWorkingHours::query()->count())->toBe(0);
+    expect(BookingWorkingHours::query()->count())->toBe(0);
 
-    $component->call('saveHours', $locationId)->assertHasNoErrors();
+    $component->call('saveChanges')->assertHasNoErrors();
 
-    expect(BookingWorkingHours::query()->where('therapist_id', $user->id)->count())->toBe(12);
+    expect(BookingWorkingHours::query()->where('therapist_id', $user->id)->count())->toBe(14);
 });
 
-it('ignores a tampered location id in the hours form without a server error', function (): void {
+it('applies the Weekdays 9 to 5 preset and closes the weekend', function (): void {
+    [$user, , $locations] = bookingSetupTherapist();
+    $locationId = $locations[0]->id;
+
+    $component = Livewire::test(PhysioSettingsBookingTab::class)
+        ->set("hours.{$locationId}.0", [['start' => '10:00', 'end' => '12:00']])
+        ->call('applyWeekdayPreset', $locationId);
+
+    foreach ([1, 2, 3, 4, 5] as $weekday) {
+        expect($component->get("hours.{$locationId}.{$weekday}"))->toBe([['start' => '09:00', 'end' => '17:00']]);
+    }
+    expect($component->get("hours.{$locationId}.6"))->toBe([])
+        ->and($component->get("hours.{$locationId}.0"))->toBe([]);
+
+    $component->call('saveChanges')->assertHasNoErrors();
+
+    expect(BookingWorkingHours::query()->where('therapist_id', $user->id)->count())->toBe(5);
+});
+
+it('ignores hours sent for a location that is not the therapist\'s, without a server error', function (): void {
     [, , $theirs] = bookingSetupTherapist();
     bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->call('saveHours', $theirs[0]->id)
-        ->assertHasErrors(['location']);
+        ->set("hours.{$theirs[0]->id}.1", [['start' => '09:00', 'end' => '12:00']])
+        ->call('saveChanges')
+        ->assertHasNoErrors();
 
     expect(BookingWorkingHours::query()->count())->toBe(0);
 });

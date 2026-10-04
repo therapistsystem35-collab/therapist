@@ -2,16 +2,26 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditActorType;
+use App\Core\Audit\Models\AuditLog;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
+use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\PhysioSettingsBookingTab;
 use App\Filament\Physio\Pages\Settings;
 use Livewire\Livewire;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
+
+/** True when the rendered HTML holds this option, selected or not. */
+function bookingTabHasOption(string $html, string $value, string $label, bool $selected): bool
+{
+    return preg_match('/<option value="'.preg_quote($value, '/').'"\s*'.($selected ? 'selected' : '').'\s*>'.preg_quote($label, '/').'<\/option>/', $html) === 1;
+}
 
 it('hides the Booking tab when the flag is off', function (): void {
     config()->set('booking.enabled', false);
@@ -46,27 +56,60 @@ it('forbids the Settings page and its Booking tab for a patient', function (): v
     Livewire::test(Settings::class)->assertForbidden();
 });
 
-it('creates default settings when the tab first opens and shows every section', function (): void {
+it('creates default settings when the tab first opens and shows every section in the new order', function (): void {
     config()->set('booking.enabled', true);
     [$user] = bookingSetupTherapist(2);
 
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('General')
-        ->assertSee('Locations')
-        ->assertSee('Weekly hours')
+    $html = Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSee('Accept online bookings')
+        ->assertSee('Where and when')
+        ->assertSee('Session length')
         ->assertSee('Time off')
-        ->assertSee('Your booking link')
+        ->assertSee('More options')
         ->assertSee('Clinic 1')
         ->assertSee('Clinic 2')
         ->assertSee('Offered online')
-        ->assertSee('Patients at the same time')
         ->assertSee('Copy link')
         ->assertSee('Share on WhatsApp')
         ->assertSee('Change link')
         ->assertSee('Reset link')
-        ->assertSee('/book/rana-haddad');
+        ->assertSee('/book/rana-haddad')
+        // The old cards and their own save buttons are gone.
+        ->assertDontSee('Weekly hours')
+        ->assertDontSee('Save general settings')
+        ->assertDontSee('Save locations')
+        ->assertDontSee('Save notification setting')
+        ->assertDontSee('Save hours for')
+        ->html();
+
+    // Status first, then locations, session length, time off, more options.
+    $positions = array_map(fn (string $needle): int => (int) strpos($html, $needle), [
+        'Accept online bookings', 'Where and when', 'Session length', 'Time off', 'More options',
+    ]);
+    $sorted = $positions;
+    sort($sorted);
+    expect($positions)->toBe($sorted);
 
     expect(BookingSettings::query()->where('therapist_id', $user->id)->count())->toBe(1);
+});
+
+it('shows the v1.2 header copy and not the old approval sentence', function (): void {
+    config()->set('booking.enabled', true);
+    bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSee('Patients book from your link. Returning patients are confirmed right away, new patients wait for your approval.')
+        ->assertDontSee('You approve each request from your Appointments page');
+});
+
+it('keeps More options closed on load', function (): void {
+    config()->set('booking.enabled', true);
+    bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSeeHtml('more: false')
+        ->assertSeeHtml('aria-controls="bkset-more-panel"')
+        ->assertSeeHtml('id="bkset-more-panel" class="bkset__more-panel" x-show="more"');
 });
 
 it('does not list soft deleted locations and keeps their stored settings', function (): void {
@@ -95,52 +138,335 @@ it('shows the WhatsApp warning only when the therapist phone is blank', function
         ->assertSee('Add your WhatsApp number in Profile to get new request alerts on WhatsApp.');
 });
 
-it('saves general settings from the tab and reports a blocked enable as an error', function (): void {
+it('saves every setting from one Save changes click and audits it like the Action does', function (): void {
     config()->set('booking.enabled', true);
     [$user] = bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->set('form.buffer_min', 15)
-        ->call('saveGeneral')
-        ->assertHasNoErrors();
+        ->set('form.new_duration_min', 45)
+        ->set('form.returning_duration_min', 30)
+        ->set('form.buffer_min', 10)
+        ->set('form.slot_step_min', '30')
+        ->set('form.min_notice_hours', 24)
+        ->set('form.horizon_days', 60)
+        ->set('form.daily_cap', 8)
+        ->set('form.response_window_hours', 12)
+        ->set('form.cancel_cutoff_hours', 6)
+        ->set('form.strike_limit', 3)
+        ->set('form.max_upcoming_per_phone', 1)
+        ->set('form.intake_enabled', false)
+        ->set('form.notify_email', false)
+        ->call('saveChanges')
+        ->assertHasNoErrors()
+        ->assertSet('failedParts', []);
 
-    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('buffer_min'))->toBe(15);
+    $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
+    expect($settings->new_duration_min)->toBe(45)
+        ->and($settings->returning_duration_min)->toBe(30)
+        ->and($settings->buffer_min)->toBe(10)
+        ->and($settings->slot_step_min)->toBe(30)
+        ->and($settings->min_notice_hours)->toBe(24)
+        ->and($settings->horizon_days)->toBe(60)
+        ->and($settings->daily_cap)->toBe(8)
+        ->and($settings->response_window_hours)->toBe(12)
+        ->and($settings->cancel_cutoff_hours)->toBe(6)
+        ->and($settings->strike_limit)->toBe(3)
+        ->and($settings->max_upcoming_per_phone)->toBe(1)
+        ->and($settings->intake_enabled)->toBeFalse()
+        ->and($settings->notify_email)->toBeFalse();
+
+    $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
+    expect($log->actor_type)->toBe(AuditActorType::Therapist)
+        ->and($log->user_id)->toBe($user->id)
+        ->and($log->old_values)->toMatchArray(['new_duration_min' => 60, 'buffer_min' => 0, 'notify_email' => true])
+        ->and($log->new_values)->toMatchArray(['new_duration_min' => 45, 'buffer_min' => 10, 'notify_email' => false]);
+});
+
+it('keeps a saved value that is not on a dropdown list and does not change it on save', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+    app(BookingSetupService::class)->bootstrap($user);
+    BookingSettings::query()->where('therapist_id', $user->id)->update([
+        'new_duration_min' => 50,
+        'returning_duration_min' => 35,
+        'buffer_min' => 20,
+        'min_notice_hours' => 5,
+        'horizon_days' => 45,
+        'response_window_hours' => 10,
+        'cancel_cutoff_hours' => 4,
+        'daily_cap' => 7,
+    ]);
+
+    $component = Livewire::test(PhysioSettingsBookingTab::class);
+    $html = $component->html();
+
+    // Each stored value is a choice in its list and is the selected one.
+    foreach ([['50', '50 minutes'], ['35', '35 minutes'], ['20', '20 minutes'], ['5', '5 hours'], ['45', '45 days'], ['10', '10 hours'], ['4', '4 hours'], ['7', '7']] as [$value, $label]) {
+        expect(bookingTabHasOption($html, $value, $label, true))->toBeTrue("{$label} should be offered and selected");
+    }
+
+    // Opening the tab is not a change.
+    $component->assertDontSee('Save changes');
+
+    // Change something else; the odd values must come through untouched.
+    $component->set('form.intake_enabled', false)->assertSee('Save changes')->call('saveChanges')->assertHasNoErrors();
+
+    $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
+    expect($settings->new_duration_min)->toBe(50)
+        ->and($settings->returning_duration_min)->toBe(35)
+        ->and($settings->buffer_min)->toBe(20)
+        ->and($settings->min_notice_hours)->toBe(5)
+        ->and($settings->horizon_days)->toBe(45)
+        ->and($settings->response_window_hours)->toBe(10)
+        ->and($settings->cancel_cutoff_hours)->toBe(4)
+        ->and($settings->daily_cap)->toBe(7)
+        ->and($settings->intake_enabled)->toBeFalse();
+
+    $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
+    expect(array_keys($log->new_values))->toBe(['intake_enabled']);
+});
+
+it('keeps the listed dropdown choices and still offers the stored odd value after another pick', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+    app(BookingSetupService::class)->bootstrap($user);
+    BookingSettings::query()->where('therapist_id', $user->id)->update(['buffer_min' => 20]);
+
+    $html = Livewire::test(PhysioSettingsBookingTab::class)->set('form.buffer_min', 15)->html();
+
+    expect(bookingTabHasOption($html, '20', '20 minutes', false))->toBeTrue()
+        ->and(bookingTabHasOption($html, '15', '15 minutes', true))->toBeTrue()
+        ->and(bookingTabHasOption($html, '0', 'None', false))->toBeTrue();
+});
+
+it('shows the Save bar only when the form is dirty and Discard puts everything back', function (): void {
+    config()->set('booking.enabled', true);
+    [$user, , $locations] = bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertDontSee('Save changes')
+        ->assertDontSee('Discard')
+        ->set('form.buffer_min', 15)
+        ->assertSee('Save changes')
+        ->assertSee('Discard')
+        ->set('form.buffer_min', 0)
+        ->assertDontSee('Save changes')
+        // A new therapist starts with every location offered.
+        ->set('locationRows.0.offered', false)
+        ->assertSee('Save changes')
+        ->call('applyWeekdayPreset', $locations[0]->id)
+        ->call('discardChanges')
+        ->assertDontSee('Save changes')
+        ->assertSet('locationRows.0.offered', true)
+        ->assertSet("hours.{$locations[0]->id}", []);
+
+    expect(BookingLocationSettings::query()->where('therapist_id', $user->id)->where('offered', true)->exists())->toBeTrue()
+        ->and(BookingWorkingHours::query()->count())->toBe(0);
+});
+
+it('saves settings, the offered location and its hours together and turns booking on', function (): void {
+    config()->set('booking.enabled', true);
+    [$user, , $locations] = bookingSetupTherapist();
+    $locationId = $locations[0]->id;
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('locationRows.0.offered', true)
+        ->set('locationRows.0.capacity', 3)
+        ->call('applyWeekdayPreset', $locationId)
+        ->set('form.buffer_min', 15)
+        ->set('form.enabled', true)
+        ->call('saveChanges')
+        ->assertHasNoErrors()
+        ->assertSet('failedParts', [])
+        ->assertSet('persistedEnabled', true)
+        ->assertDontSee('Save changes');
+
+    $location = BookingLocationSettings::query()->where('therapist_location_id', $locationId)->firstOrFail();
+    expect($location->offered)->toBeTrue()
+        ->and($location->capacity)->toBe(3)
+        ->and(BookingWorkingHours::query()->where('therapist_location_id', $locationId)->count())->toBe(5);
+
+    $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
+    expect($settings->enabled)->toBeTrue()->and($settings->buffer_min)->toBe(15);
+
+    $sections = AuditLog::query()->where('action', 'booking_settings.updated')->get()
+        ->map(fn (AuditLog $log): string => (string) ($log->new_values['section'] ?? 'settings'))->sort()->values()->all();
+    expect($sections)->toBe(['locations', 'settings', 'working_hours']);
+});
+
+it('names the part that failed, keeps its values, and still saves the other parts', function (): void {
+    config()->set('booking.enabled', true);
+    [$user, , $locations] = bookingSetupTherapist();
+    $locationId = $locations[0]->id;
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('locationRows.0.offered', true)
+        ->set("hours.{$locationId}.1", [['start' => '13:00', 'end' => '13:00']])
+        ->set('form.buffer_min', 15)
+        ->call('saveChanges')
+        ->assertSet('failedParts', ['Weekly hours for Clinic 1'])
+        ->assertHasErrors(["hours.{$locationId}"])
+        ->assertSet("hours.{$locationId}.1", [['start' => '13:00', 'end' => '13:00']])
+        ->assertSee('Not saved: Weekly hours for Clinic 1')
+        ->assertSee('Save changes');
+
+    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('buffer_min'))->toBe(15)
+        ->and(BookingLocationSettings::query()->where('therapist_location_id', $locationId)->value('offered'))->toBeTrue()
+        ->and(BookingWorkingHours::query()->count())->toBe(0);
+});
+
+it('shows an inline error for a range that ends before it starts and never saves it', function (): void {
+    config()->set('booking.enabled', true);
+    [, , $locations] = bookingSetupTherapist();
+    $locationId = $locations[0]->id;
+
+    foreach ([['09:00', '09:00'], ['14:00', '10:00']] as [$start, $end]) {
+        Livewire::test(PhysioSettingsBookingTab::class)
+            ->set('locationRows.0.offered', true)
+            ->set("hours.{$locationId}.2", [['start' => $start, 'end' => $end]])
+            ->assertSee('The end time must be after the start time. Change the end time, or remove this range.')
+            ->call('saveChanges')
+            ->assertHasErrors(["hours.{$locationId}"]);
+
+        expect(BookingWorkingHours::query()->count())->toBe(0);
+    }
+});
+
+it('adds the next free range and never a zero length one', function (): void {
+    config()->set('booking.enabled', true);
+    [, , $locations] = bookingSetupTherapist();
+    $locationId = $locations[0]->id;
+
+    $component = Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('locationRows.0.offered', true)
+        ->call('toggleDay', $locationId, 1)
+        ->assertSet("hours.{$locationId}.1", [['start' => '09:00', 'end' => '17:00']])
+        ->call('addRange', $locationId, 1)
+        ->call('addRange', $locationId, 1);
+
+    $day = $component->get("hours.{$locationId}.1");
+    expect($day)->toBe([
+        ['start' => '09:00', 'end' => '17:00'],
+        ['start' => '18:00', 'end' => '20:00'],
+        ['start' => '21:00', 'end' => '23:00'],
+    ]);
+
+    foreach ($day as $range) {
+        expect($range['start'] < $range['end'])->toBeTrue();
+    }
+
+    // Nothing is left after 23:45, so the button says so instead of adding a range.
+    $component
+        ->set("hours.{$locationId}.2", [['start' => '20:00', 'end' => '23:45']])
+        ->call('addRange', $locationId, 2)
+        ->assertHasErrors(["hours.{$locationId}.2"])
+        ->assertSet("hours.{$locationId}.2", [['start' => '20:00', 'end' => '23:45']]);
+
+    // Closing a day removes its ranges.
+    $component->call('toggleDay', $locationId, 1)->assertSet("hours.{$locationId}.1", []);
+});
+
+it('disables the Accept online bookings switch with a reason until the offered locations have hours', function (): void {
+    config()->set('booking.enabled', true);
+    [, , $locations] = bookingSetupTherapist();
+    $locationId = $locations[0]->id;
+    $switchTag = fn (string $html): string => preg_match('/<input[^>]*id="bkset-enabled"[^>]*>/s', $html, $m) === 1 ? $m[0] : '';
+
+    // A new therapist starts with every location offered, but with no hours yet.
+    $component = Livewire::test(PhysioSettingsBookingTab::class);
+    expect($switchTag($component->html()))->toContain('disabled');
+    $component->assertSee('Set hours for Clinic 1 below first.');
+    expect($component->viewData('status')['canEnable'])->toBeFalse();
+
+    $component->set('locationRows.0.offered', false);
+    expect($switchTag($component->html()))->toContain('disabled');
+    $component->assertSee('Turn on "Offered online" for a location below first.');
+
+    $component->set('locationRows.0.offered', true)->call('toggleDay', $locationId, 1);
+    expect($switchTag($component->html()))->not->toContain('disabled');
+    $component->assertDontSee('Set hours for Clinic 1 below first.');
+    expect($component->viewData('status')['canEnable'])->toBeTrue();
+
+    // A range that is broken does not count as hours.
+    $component->set("hours.{$locationId}.1", [['start' => '10:00', 'end' => '10:00']]);
+    expect($switchTag($component->html()))->toContain('disabled');
+
+    // Once booking is on, the switch can always be turned off.
+    $component->call('applyWeekdayPreset', $locationId)->set('form.enabled', true)->call('saveChanges')->assertHasNoErrors();
+    foreach ([1, 2, 3, 4, 5] as $weekday) {
+        $component->call('toggleDay', $locationId, $weekday);
+    }
+    expect($component->viewData('status')['canEnable'])->toBeFalse()
+        ->and($switchTag($component->html()))->not->toContain('disabled');
+});
+
+it('still refuses to turn booking on from the server without hours', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
         ->set('form.enabled', true)
-        ->call('saveGeneral')
+        ->call('saveChanges')
         ->assertHasErrors(['enabled'])
         ->assertSet('form.enabled', false);
 
     expect(BookingSettings::query()->where('therapist_id', $user->id)->value('enabled'))->toBeFalse();
 });
 
-it('shows a field error with a next step for an out of range value', function (): void {
+it('shows the three step checklist with done states while booking is off and hides it once on', function (): void {
+    config()->set('booking.enabled', true);
+    [$user, , $locations] = bookingSetupTherapist();
+    $done = fn ($component): array => array_column($component->viewData('status')['steps'], 'done');
+
+    $component = Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSee('Choose where you see patients')
+        ->assertSee('Set your hours')
+        ->assertSee('Turn on online booking');
+    expect($done($component))->toBe([true, false, false]);
+
+    $component->set('locationRows.0.offered', false);
+    expect($done($component))->toBe([false, false, false]);
+
+    $component->set('locationRows.0.offered', true);
+    expect($done($component))->toBe([true, false, false]);
+
+    $component->call('applyWeekdayPreset', $locations[0]->id);
+    expect($done($component))->toBe([true, true, false]);
+
+    $component->set('form.enabled', true)->call('saveChanges')->assertHasNoErrors()
+        ->assertDontSee('Choose where you see patients');
+});
+
+it('shows an error with a next step for an out of range value', function (): void {
     config()->set('booking.enabled', true);
     bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
         ->set('form.horizon_days', 500)
-        ->call('saveGeneral')
-        ->assertHasErrors(['horizon_days']);
+        ->call('saveChanges')
+        ->assertHasErrors(['horizon_days'])
+        ->assertSet('failedParts', ['Settings'])
+        ->assertSee('Booking horizon must be 1 to 90 days.');
 });
 
-it('saves locations from the tab and rejects a tampered location id without a server error', function (): void {
+it('saves the location capacity from More options and rejects a tampered location id without a server error', function (): void {
     config()->set('booking.enabled', true);
     [, , $theirs] = bookingSetupTherapist();
     [$user, , $mine] = bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('locationRows.0.offered', true)
         ->set('locationRows.0.capacity', 4)
-        ->call('saveLocations')
+        ->call('saveChanges')
         ->assertHasNoErrors();
 
     expect(BookingLocationSettings::query()->where('therapist_location_id', $mine[0]->id)->value('capacity'))->toBe(4);
 
     Livewire::test(PhysioSettingsBookingTab::class)
         ->set('locationRows.0.location_id', $theirs[0]->id)
-        ->call('saveLocations')
-        ->assertHasErrors(['locations']);
+        ->call('saveChanges')
+        ->assertHasErrors(['locations'])
+        ->assertSet('failedParts', ['Locations']);
 
     expect(BookingLocationSettings::query()->where('therapist_location_id', $theirs[0]->id)->exists())->toBeFalse();
 });
@@ -187,23 +513,38 @@ it('deletes a block from the tab and cannot delete another therapist\'s block', 
         ->and(BookingBlock::query()->whereKey($mine->id)->exists())->toBeFalse();
 });
 
-it('saves only the booking email toggle from the Notifications card', function (): void {
+it('saves the booking email switch with the rest and audits it', function (): void {
     config()->set('booking.enabled', true);
     [$user] = bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('Notifications')
         ->assertSee('Email me about online bookings')
         ->assertSet('form.notify_email', true)
-        // An unsaved edit in the General card must not be saved by the toggle.
-        ->set('form.buffer_min', 25)
         ->set('form.notify_email', false)
-        ->call('saveNotifications')
+        ->call('saveChanges')
         ->assertHasNoErrors();
 
     $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
     expect($settings->notify_email)->toBeFalse()
         ->and($settings->buffer_min)->toBe(0);
+
+    $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
+    expect($log->old_values)->toBe(['notify_email' => true])->and($log->new_values)->toBe(['notify_email' => false]);
+});
+
+it('opens Add time off in a window and tells the page to close it after the block is saved', function (): void {
+    config()->set('booking.enabled', true);
+    bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSee('Add time off')
+        ->assertSeeHtml('x-on:bkset-block-saved.window="blockOpen = false"')
+        ->set('blockForm.start_date', now()->addDays(9)->toDateString())
+        ->call('submitBlock')
+        ->assertHasNoErrors()
+        ->assertDispatched('bkset-block-saved');
+
+    expect(BookingBlock::query()->count())->toBe(1);
 });
 
 it('no longer offers an approval mode choice', function (): void {

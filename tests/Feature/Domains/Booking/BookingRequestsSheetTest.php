@@ -36,10 +36,22 @@ it('shows the Booking requests button with a count on the Appointments page and 
     acceptPending($therapist, $location, '71 100 002');
 
     Livewire::test(Appointments::class)->assertSeeLivewire(BookingRequestsSheet::class);
-    Livewire::test(BookingRequestsSheet::class)->assertSee('Requests')->assertSeeHtml('aria-label="2 waiting"');
+    Livewire::test(BookingRequestsSheet::class)
+        ->assertSee('Booking requests')
+        ->assertSeeHtml('aria-label="Booking requests, 2 waiting"')
+        ->assertSeeHtml('<span class="brs__badge" aria-hidden="true">2</span>');
 
     config()->set('booking.enabled', false);
     Livewire::test(Appointments::class)->assertDontSeeLivewire(BookingRequestsSheet::class);
+});
+
+it('hides the count badge when no request is waiting', function (): void {
+    acceptSetUp(capacities: [3]);
+
+    Livewire::test(BookingRequestsSheet::class)
+        ->assertSee('Booking requests')
+        ->assertDontSeeHtml('brs__badge')
+        ->assertSeeHtml('aria-label="Booking requests"');
 });
 
 // ─── Rows ──────────────────────────────────────────────────────────────────

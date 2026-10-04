@@ -33,7 +33,7 @@ final class BookingSetupService
         $existing = $this->settings->findForTherapist($therapist->id);
         $isFirstAccess = $existing === null;
 
-        $settings = $existing ?? $this->settings->getOrCreate($therapist->id, $this->slugs->generateFor($therapist));
+        $settings = $existing ?? $this->settings->getOrCreate($therapist->id, $this->slugs->generateCode());
 
         $known = $this->locations->settingsByLocation($therapist->id);
 
@@ -60,7 +60,7 @@ final class BookingSetupService
         $offered = $owned->filter(fn ($location): bool => (bool) ($settingsByLocation->get($location->id)?->offered));
 
         if ($offered->isEmpty()) {
-            return ['Offer at least one location online before turning booking on. Switch a location to "Offered online" under Locations and save.'];
+            return ['Offer at least one location online before turning booking on. Switch a location to "Offered online" under Where and when, then save.'];
         }
 
         $withHours = $this->hours->locationIdsWithHours($therapist->id)->flip();

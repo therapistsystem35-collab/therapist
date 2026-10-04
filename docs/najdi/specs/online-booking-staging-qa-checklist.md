@@ -12,9 +12,9 @@ For Najdi, before any production release. Staging only. Nothing here has been ru
 
 ## Therapist setup (Settings, Booking tab)
 
-1. Turn booking on with no hours: it must refuse. Add hours per location, then turn it on.
-2. Set capacity, session lengths, notice, horizon, response window, cancel cutoff, strike limit, intake on or off, "Email me about online bookings" on.
-3. Add a block over a day that has a waiting request: the warning must offer "Reject all with message" and "Keep them".
+1. With no hours the "Accept online bookings" switch is disabled and says why. Add hours per offered location under "Where and when", turn the switch on, then use "Save changes" at the bottom.
+2. Set the session lengths, then under "More options" the capacity, notice, horizon, response window, cancel cutoff, strike limit, intake on or off, "Email me about online bookings" on. Save once with "Save changes".
+3. Use "Add time off" over a day that has a waiting request: the warning must offer "Reject all with message" and "Keep them".
 4. Change the slug: the old link redirects (301). Reset the link: the old link shows "no longer active".
 5. Add and remove a blocked number.
 
@@ -29,7 +29,7 @@ For Najdi, before any production release. Staging only. Nothing here has been ru
 
 ## Therapist daily use (Appointments page)
 
-1. The "Requests" button shows a count. Open the sheet: soonest first, time left, phone, no-shows, intake.
+1. The "Booking requests" button shows a count (no badge when nothing waits). Open the sheet: soonest first, time left, phone, no-shows, intake.
 2. Accept a new patient. Accept for a phone that already has an account: Link to existing and Create as dependent.
 3. Reject with each reason and with free text. Bulk reject two.
 4. Add a manual appointment into a full slot: "Save anyway" appears, then the waiting request shows as a conflict.

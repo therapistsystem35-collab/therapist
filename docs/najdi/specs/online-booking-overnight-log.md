@@ -155,3 +155,6 @@ Branch: booking-appointment. git status: clean before this entry. git log --onel
 6. **Still needs a native read or a real device:** Arabic wording, the calendar badge and placeholder CSS, the two calendar JS edits (syntax checked only), real WhatsApp templates (SIDs empty, nothing sent).
 7. Decisions to confirm: therapist emails use the app locale (no locale column exists on users or therapist profiles); the portal stores the request locale because the patient panel has no language setting; a purged request is left without phone, name and intake but keeps phone_hash.
 8. SendMonthlyNeglectedCases flaky test: 20 of 20 passes, not caused by booking.
+
+## UX rework: Booking settings tab and Requests button
+Test database therapist_testing_booking only, dev database not touched. Full suite excluding Browser, run A and run B: 5140 passed, 8 skipped, 0 failed (22668 assertions) both times. Alpine inline x-data (More options, Add time off window, reset modal, copy link) checked in jsdom, no errors. Not checked in a real browser (none available here): layout, widths, RTL, sticky Save bar.

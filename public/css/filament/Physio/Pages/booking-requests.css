@@ -1,12 +1,23 @@
 /* Booking requests sheet on the Appointments page (spec 10). Scoped to .brs. */
-.brs { display: inline-block; position: relative; }
+.brs { display: inline-flex; position: relative; }
 
-.brs__trigger { position: relative; display: inline-flex; align-items: center; gap: 6px; }
-.brs__trigger-label { font-size: 0.8125rem; font-weight: 600; }
+/* One toolbar button: icon, label, count badge. Height, border, radius and colours come from
+   .appt-icon-btn (same as the search button); only the fixed square width is lifted so the
+   content fits inside the button instead of spilling out of it. */
+.appointments-page .appt-row2 .brs .brs__trigger {
+    inline-size: auto;
+    min-inline-size: 32px;
+    box-sizing: border-box;
+    padding-block: 0;
+    padding-inline: 10px;
+    gap: 6px;
+    white-space: nowrap;
+}
+.brs__trigger-label { font-size: 0.8125rem; font-weight: 600; line-height: 1; }
 .brs__badge {
-    display: inline-flex; align-items: center; justify-content: center;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     min-inline-size: 18px; block-size: 18px; padding-inline: 5px; border-radius: 9px;
-    background: #d9480f; color: #fff; font-size: 0.6875rem; font-weight: 700;
+    background: #d9480f; color: #fff; font-size: 0.6875rem; font-weight: 700; line-height: 1;
 }
 
 .brs__overlay { position: fixed; inset: 0; background: rgba(15, 34, 48, 0.35); z-index: 60; }
@@ -54,6 +65,21 @@
 .brs__error { color: #a12727; font-size: 0.8125rem; margin: 6px 0 0; }
 .brs__dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 14px; }
 
-@media (max-width: 640px) {
+/* Phone: icon and badge only. The toolbar grid gets a fifth, content sized column for this button. */
+@media (max-width: 767px) {
     .brs__trigger-label { display: none; }
+
+    .appointments-page .appt-row2__left:has(.brs) {
+        grid-template-columns: minmax(0, 1fr) repeat(3, 44px) auto;
+    }
+
+    .appointments-page .appt-row2__left .brs {
+        grid-column: 5;
+        grid-row: 1;
+    }
+
+    .appointments-page .appt-row2 .brs .brs__trigger {
+        min-inline-size: 44px;
+        padding-inline: 8px;
+    }
 }
