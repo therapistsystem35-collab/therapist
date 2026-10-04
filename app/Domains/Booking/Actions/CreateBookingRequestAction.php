@@ -141,6 +141,7 @@ final class CreateBookingRequestAction
             utm: null,
             intake: null,
             source: BookingRequestSource::PatientPortal,
+            locale: $data->locale,
         );
 
         $errors = $this->validate($portal, $fullName);
@@ -279,6 +280,7 @@ final class CreateBookingRequestAction
                 intake: $intake,
                 source: $data->source,
                 utm: $data->utm,
+                locale: $data->locale,
             ));
 
             if ($result->status === BookingConfirmationResult::CONFIRMED) {
@@ -348,6 +350,7 @@ final class CreateBookingRequestAction
             'status' => BookingRequestStatus::Pending->value,
             'phone_e164' => $phone->e164,
             'phone_hash' => $phone->hash,
+            'locale' => $data->locale,
             'full_name' => $fullName,
             'utm' => $data->utm,
             'intake' => $intake,

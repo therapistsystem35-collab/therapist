@@ -78,6 +78,7 @@ function concurrencyRun(array $jobs, ?Closure $whileRunning = null): array
         'BROADCAST_CONNECTION' => 'null',
         'BOOKING_ENABLED' => 'true',
         'BOOKING_PHONE_HASH_KEY' => 'test-booking-phone-hash-key',
+        'BOOKING_MANAGE_TOKEN_KEY' => 'test-booking-manage-token-key-do-not-use',
         'PULSE_ENABLED' => 'false',
         'NIGHTWATCH_ENABLED' => 'false',
         'OPENAI_LOG_ENABLED' => 'false',

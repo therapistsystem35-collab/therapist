@@ -44,5 +44,6 @@ final readonly class BookingConfirmationInput
         public ?string $requestUuid = null,
         /** Cleaned intake for the new request (insert path). */
         public ?array $intake = null,
+        public string $locale = 'en',
     ) {}
 }

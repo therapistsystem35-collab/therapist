@@ -17,6 +17,7 @@ use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
+use App\Support\Localization\PublicLocale;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Notifications\Notification;
@@ -144,6 +145,7 @@ class BookAppointment extends Page
             turnstileToken: '',
             honeypot: null,
             ip: request()->ip(),
+            locale: PublicLocale::normalize(app()->getLocale()),
         ), $viewer);
 
         $this->nextSlots = [];

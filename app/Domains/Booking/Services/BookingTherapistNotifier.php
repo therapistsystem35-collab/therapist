@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\Mail;
  * What the therapist hears about a booking (spec 5.5, 12.1.3, 12.1.4): an email when
  * `booking_settings.notify_email` is on, and an in-app notification always. System notices use the
  * therapist's own id as sender and recipient (decision 11). Emails are queued Mailables and carry no
- * phone, intake or other identity data. They are built in the therapist's panel language.
+ * phone, intake or other identity data. They are built in the application locale: neither `users` nor `therapist_profiles` stores a language
+ * preference, so there is nothing per therapist to read (review decision 2). Add a column there and read it in announce().
  *
  * Failures here never touch the booking: the in-app notice is written first, the email is queued, and
  * a mail outage lands in failed_jobs (edge 30).

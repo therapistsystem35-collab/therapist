@@ -21,6 +21,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
+require_once __DIR__.'/Support/OtpTestHelpers.php';
 
 function sweepExpire(): array
 {
@@ -214,7 +215,7 @@ function purgeable(App\Domains\Users\Models\User $therapist, App\Domains\Therapi
     return $request->refresh();
 }
 
-it('purges name and intake 30 days after a final non accepted status and keeps the row, the status and the phone hash', function (string $state): void {
+it('purges name, intake and phone number 30 days after a final non accepted status and keeps the row, the status and the phone hash', function (string $state): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = purgeable($therapist, $location, $state, now()->subDays(31)->toDateTimeString());
     $hash = $request->phone_hash;
@@ -227,6 +228,7 @@ it('purges name and intake 30 days after a final non accepted status and keeps t
     expect($result['purged'])->toBe(1)
         ->and($request->full_name)->toBeNull()
         ->and($request->intake)->toBeNull()
+        ->and($request->phone_e164)->toBeNull()
         ->and($request->purged_at)->not->toBeNull()
         ->and($request->phone_hash)->toBe($hash)
         ->and($request->status->isFinal())->toBeTrue()
@@ -249,6 +251,57 @@ it('does not purge before 30 days, pending, accepted or already purged rows', fu
         ->and($accepted->refresh()->full_name)->toBe('Accepted Person')
         ->and($old->refresh()->purged_at)->not->toBeNull()
         ->and(AuditLog::query()->where('action', 'booking_request.purged')->count())->toBe(1);
+});
+
+it('never purges an accepted request, however old: name, intake and phone stay', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $accepted = BookingRequest::factory()->withIntake()->accepted()->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'full_name' => 'Accepted Person', 'phone_e164' => '+96171123456',
+    ]);
+    $old = now()->subDays(400)->toDateTimeString();
+    DB::table('booking_requests')->where('id', $accepted->id)->update(['updated_at' => $old, 'decided_at' => $old]);
+
+    expect(app(PurgeBookingRequestDataAction::class)->execute()['purged'])->toBe(0);
+
+    $accepted->refresh();
+    expect($accepted->full_name)->toBe('Accepted Person')
+        ->and($accepted->phone_e164)->toBe('+96171123456')
+        ->and($accepted->intake)->not->toBeNull()
+        ->and($accepted->purged_at)->toBeNull();
+});
+
+it('does not touch the phone of a final request younger than 30 days or of a pending one', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+    $young = purgeable($therapist, $location, 'rejected', now()->subDays(29)->toDateTimeString());
+    $pending = BookingRequest::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'phone_e164' => '+96171222333']);
+
+    app(PurgeBookingRequestDataAction::class)->execute();
+
+    expect($young->refresh()->phone_e164)->not->toBeNull()->and($pending->refresh()->phone_e164)->toBe('+96171222333');
+});
+
+it('removes the phone number from a request an older purge already stripped of name and intake', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = purgeable($therapist, $location, 'rejected', now()->subDays(45)->toDateTimeString());
+    $request->forceFill(['full_name' => null, 'intake' => null, 'purged_at' => now()->subDays(10)])->saveQuietly();
+    expect($request->refresh()->phone_e164)->not->toBeNull();
+    $purgedAt = $request->purged_at->toDateTimeString();
+
+    expect(app(PurgeBookingRequestDataAction::class)->execute()['purged'])->toBe(1);
+
+    expect($request->refresh()->phone_e164)->toBeNull()->and($request->purged_at->toDateTimeString())->toBe($purgedAt);
+});
+
+it('sends no patient message for a request whose phone number was purged', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = purgeable($therapist, $location, 'rejected', now()->subDays(45)->toDateTimeString());
+    app(PurgeBookingRequestDataAction::class)->execute();
+    $channel = new OtpRecordingChannel;
+    app()->instance(App\Domains\Automation\Interface\Channels\IMessageChannel::class, $channel);
+
+    app(App\Domains\Booking\Services\BookingPatientMessageService::class)->deliver('rejected', (int) $request->id);
+
+    expect($channel->sent)->toBe([]);
 });
 
 it('purges at exactly the boundary of 30 days', function (): void {

@@ -56,6 +56,23 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | Manage link key
+    |---------------------------------------------------------------------------
+    |
+    | HMAC-SHA256 secret the patient's manage link token is derived from
+    | (spec 13.2). Its own key on purpose: never APP_KEY, and there is no
+    | fallback to it, so a missing value fails loudly instead of quietly
+    | weakening the links. Rotating it changes the token of every request from
+    | then on; links already handed out keep working because only their hash is
+    | stored, but a later message about an older request carries a new link
+    | that does not match.
+    |
+    */
+
+    'manage_token_key' => env('BOOKING_MANAGE_TOKEN_KEY'),
+
+    /*
+    |---------------------------------------------------------------------------
     | Phone verification (spec 7.2 step 4, 16.8)
     |---------------------------------------------------------------------------
     |

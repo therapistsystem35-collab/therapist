@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * plaintext into a column that is read back through the decrypter, corrupting it
  * irreversibly (spec rule 15.5.1, 11.1.6).
  *
- * `phone_e164` stays encrypted and is never queried; lookups use `phone_hash`,
+ * `phone_e164` stays encrypted, is nulled by the purge job and is never queried; lookups use `phone_hash`,
  * which is indexed. Patient matching is a separate concern and goes through
  * `users.phone_normalized` (decision 8).
  */
@@ -57,6 +57,7 @@ class BookingRequest extends Model
         'status',
         'phone_e164',
         'phone_hash',
+        'locale',
         'full_name',
         'intake',
         'utm',

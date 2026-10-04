@@ -5,12 +5,12 @@
 @section('title', $confirmed ? __('booking.done.confirmed_title') : __('booking.done.pending_title'))
 
 @section('content')
-    <div class="bk-done @if ($confirmed) bk-done--ok @endif">
-        <h1 class="bk-title">{{ $confirmed ? __('booking.done.confirmed_title') : __('booking.done.pending_title') }}</h1>
-        <p class="bk-lead">{{ $confirmed ? __('booking.done.confirmed_lead') : __('booking.done.pending_lead') }}</p>
+    <div>
+        <h1 class="mt-2 mb-2 text-2xl leading-tight font-bold @if ($confirmed) text-emerald-700 @endif">{{ $confirmed ? __('booking.done.confirmed_title') : __('booking.done.pending_title') }}</h1>
+        <p class="mb-4 text-tl-muted">{{ $confirmed ? __('booking.done.confirmed_lead') : __('booking.done.pending_lead') }}</p>
     </div>
 
-    <dl class="bk-summary">
+    <dl class="my-4 grid gap-px overflow-hidden rounded-2xl border border-tl-line bg-tl-line [&>div]:grid [&>div]:grid-cols-[90px_1fr] [&>div]:gap-3 [&>div]:bg-white [&>div]:px-3.5 [&>div]:py-3 [&_dt]:text-[0.9rem] [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
         <div><dt>{{ __('booking.done.when') }}</dt>
             <dd>
                 {{ $dateCarbon->translatedFormat('l j F Y') }}<br>
@@ -21,22 +21,22 @@
                 <dd>
                     {{ $result['location_name'] }}
                     @if (($result['location_address'] ?? '') !== '')<br>{{ $result['location_address'] }}@endif
-                    @if (! empty($result['directions_url']))<br><a class="bk-link" href="{{ $result['directions_url'] }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>@endif
+                    @if (! empty($result['directions_url']))<br><a class="text-tl-blue underline" href="{{ $result['directions_url'] }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>@endif
                 </dd></div>
         @endif
     </dl>
 
     @if ($manageUrl)
-        <div class="bk-card">
+        <div class="my-3 rounded-2xl border border-tl-line bg-white p-4 [&_p]:my-1">
             <p><strong>{{ __('booking.done.manage') }}</strong></p>
-            <p class="bk-link-box" dir="ltr">{{ $manageUrl }}</p>
-            <p class="bk-muted">{{ __('booking.done.manage_note') }}</p>
+            <p class="rounded-lg bg-tl-page p-2.5 font-mono text-[0.85rem] break-all text-start" dir="ltr">{{ $manageUrl }}</p>
+            <p class="my-1 text-tl-muted">{{ __('booking.done.manage_note') }}</p>
         </div>
     @endif
 
     @if (($result['clinic_phone'] ?? '') !== '')
-        <p class="bk-muted">{{ __('booking.clinic_phone_line', ['phone' => $result['clinic_phone']]) }}</p>
+        <p class="my-1 text-tl-muted">{{ __('booking.clinic_phone_line', ['phone' => $result['clinic_phone']]) }}</p>
     @endif
 
-    <p><a class="bk-link" href="{{ route('booking.public.landing', ['slug' => $slug]) }}">{{ __('booking.done.another') }}</a></p>
+    <p><a class="text-tl-blue underline" href="{{ route('booking.public.landing', ['slug' => $slug]) }}">{{ __('booking.done.another') }}</a></p>
 @endsection

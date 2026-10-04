@@ -101,12 +101,12 @@ it('does not mistake a lock held by another session for its own', function (): v
     DB::purge('pgsql_booking_holder');
 });
 
-it('generates 48 character url safe tokens and hashes them with sha256', function (): void {
+it('derives 48 character url safe tokens and hashes them with sha256', function (): void {
     $tokens = app(BookingTokenService::class);
     $seen = [];
 
     for ($i = 0; $i < 50; $i++) {
-        $token = $tokens->generate();
+        $token = $tokens->forRequest((string) Illuminate\Support\Str::uuid());
         expect($token)->toMatch('/^[A-Za-z0-9_-]{48}$/')->and($tokens->hash($token))->toBe(hash('sha256', $token));
         $seen[$token] = true;
     }

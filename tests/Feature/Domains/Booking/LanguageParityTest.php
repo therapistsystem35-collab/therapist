@@ -151,14 +151,20 @@ it('renders every public booking page in Arabic with dir rtl, Arabic text and no
     expect(count($pages))->toBe(11);
 });
 
-it('uses logical CSS properties so right to left needs no second stylesheet', function (): void {
-    $css = (string) file_get_contents(public_path('css/booking/booking.css'));
+it('uses logical Tailwind utilities so right to left needs no second stylesheet', function (): void {
+    $physical = '/(?<![\w:-])(?:-?(?:m|p)[lr]-|-?(?:left|right)-|text-(?:left|right)\b|float-(?:left|right)|clear-(?:left|right)|border-[lr](?:-|\b)|rounded-[lr](?:-|\b)|rounded-t[lr]-|rounded-b[lr]-|scroll-[mp][lr]-|space-x-|divide-x)/';
 
-    // Physical left and right in margins, padding, positions and alignment would break RTL.
-    expect($css)->not->toMatch('/\b(margin|padding)-(left|right)\s*:/')
-        ->and($css)->not->toMatch('/(?<![a-z-])(left|right)\s*:\s*-?\d/')
-        ->and($css)->not->toMatch('/text-align\s*:\s*(left|right)/')
-        ->and($css)->not->toMatch('/border-(left|right)\s*:/');
+    foreach (glob(resource_path('views/booking/{,partials/}*.blade.php'), GLOB_BRACE) as $file) {
+        preg_match_all('/class="([^"]*)"/', (string) file_get_contents($file), $matches);
+
+        foreach ($matches[1] as $classes) {
+            expect([basename($file) => preg_match($physical, $classes) === 1 ? $classes : ''])->toBe([basename($file) => '']);
+        }
+    }
+
+    $entry = (string) file_get_contents(resource_path('css/booking-public.css'));
+    expect($entry)->not->toMatch('/\b(margin|padding)-(left|right)\s*:/')
+        ->and($entry)->not->toMatch('/text-align\s*:\s*(left|right)/');
 });
 
 it('switches language by link and remembers it in the cookie across pages', function (): void {
