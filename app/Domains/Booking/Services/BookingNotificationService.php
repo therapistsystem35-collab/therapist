@@ -19,6 +19,7 @@ use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
  *   expired, voided        patient: rejected with the fixed system reason.
  *   appointment cancelled  therapist: in-app, email if on.
  *   request cancelled      therapist: in-app only.
+ *   link paused (30 live)  therapist: in-app, at most once every 6 hours.
  */
 final class BookingNotificationService
 {
@@ -54,6 +55,11 @@ final class BookingNotificationService
     public function voided(int $requestId): void
     {
         SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::REJECTED, $requestId, BookingPatientMessageService::REASON_VOID);
+    }
+
+    public function linkPaused(int $therapistId): void
+    {
+        $this->therapist->linkPaused($therapistId);
     }
 
     public function appointmentCancelledByPatient(int $requestId): void

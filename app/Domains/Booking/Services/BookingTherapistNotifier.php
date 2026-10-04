@@ -16,6 +16,7 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -48,6 +49,26 @@ final class BookingTherapistNotifier
     public function appointmentCancelledByPatient(int $requestId): void
     {
         $this->announce($requestId, SystemNotificationType::BOOKING_CANCELLED, 'cancelled', true);
+    }
+
+    /**
+     * The link stopped taking requests because 30 or more are waiting (spec 15.2, edge 33). In-app only, and
+     * at most once every 6 hours per therapist, so a busy link does not bury the inbox.
+     */
+    public function linkPaused(int $therapistId): void
+    {
+        if (! Cache::add('booking:link-paused-notified:'.$therapistId, true, 6 * 3600)) {
+            return;
+        }
+
+        $this->notifications->create(new CreateNotificationData(
+            type: SystemNotificationType::BOOKING_LINK_PAUSED,
+            toUserId: $therapistId,
+            fromUserId: $therapistId,
+            title: 'Your booking link is paused',
+            message: 'Thirty or more booking requests are waiting, so new requests are paused. Answer some in Booking requests on your Appointments page and the link opens again.',
+            metadata: null,
+        ));
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingConfirmedDirectly;
+use App\Domains\Booking\Events\BookingLinkPaused;
 use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\IBlocklistRepository;
@@ -242,6 +243,8 @@ final class CreateBookingRequestAction
         }
 
         if ($this->requests->countLivePendingForTherapist($therapistId, $now) >= self::LINK_PAUSE_AT) {
+            DB::afterCommit(fn () => BookingLinkPaused::dispatch($therapistId));
+
             return new CreateBookingRequestResult(CreateBookingRequestResult::LINK_PAUSED);
         }
 
