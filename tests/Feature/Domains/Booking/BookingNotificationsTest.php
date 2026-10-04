@@ -453,16 +453,39 @@ it('does not break the booking when the mail queue fails (edge 30)', function ()
 
 // ─── Language and content ──────────────────────────────────────────────────
 
-it('picks the Arabic template for an Arabic name and falls back to the other language when one is missing', function (): void {
+it('picks the template of the stored request locale and falls back to the other language when one is missing', function (): void {
     [$therapist, [$location], $channel] = notifySetUp(capacities: [2]);
     createRequestVerify($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['fullName' => 'أحمد ناصر']);
+    createRequestSubmit($therapist, $location, ['locale' => 'ar']);
     expect(sentSids($channel))->toBe(['HXbookingrequest_receivedar']);
 
     config()->set('services.twilio.whatsapp_booking_request_received_template_ar', '');
     createRequestVerify($therapist, '71 222 333');
-    createRequestSubmit($therapist, $location, ['fullName' => 'سارة عون', 'startTime' => '12:00']);
+    createRequestSubmit($therapist, $location, ['locale' => 'ar', 'startTime' => '12:00']);
     expect(sentSids($channel)[1])->toBe('HXbookingrequest_receiveden');
+});
+
+it('never guesses the language from the name: an Arabic name on an English request gets English', function (): void {
+    [$therapist, [$location], $channel] = notifySetUp(capacities: [2]);
+    createRequestVerify($therapist, '71 123 456');
+    createRequestSubmit($therapist, $location, ['fullName' => 'أحمد ناصر', 'locale' => 'en']);
+    createRequestVerify($therapist, '71 222 333');
+    createRequestSubmit($therapist, $location, ['fullName' => 'Rami Khoury', 'locale' => 'ar', 'startTime' => '12:00']);
+
+    expect(sentSids($channel))->toBe(['HXbookingrequest_receiveden', 'HXbookingrequest_receivedar'])
+        ->and(BookingRequest::query()->orderBy('id')->pluck('locale')->all())->toBe(['en', 'ar'])
+        ->and(method_exists(App\Domains\Booking\Support\BookingMessageText::class, 'localeForName'))->toBeFalse();
+});
+
+it('sends the accept, reject and expiry messages in the locale stored on the request', function (): void {
+    [$therapist, [$location], $channel] = notifySetUp(capacities: [3]);
+    createRequestVerify($therapist, '71 123 456');
+    $request = BookingRequest::query()->findOrFail(createRequestSubmit($therapist, $location, ['locale' => 'ar'])->request->id);
+    $channel->sent = [];
+
+    app(App\Domains\Booking\Services\BookingPatientMessageService::class)->deliver('rejected', (int) $request->id, 'Fully booked');
+
+    expect(sentSids($channel))->toBe(['HXbookingrejectedar']);
 });
 
 it('caps and cleans every WhatsApp variable', function (): void {

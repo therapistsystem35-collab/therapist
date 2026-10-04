@@ -9,6 +9,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/filament-panel.css',
+                'resources/css/booking-public.css',
                 'resources/js/filament/appointments-calendar.js',
                 'resources/js/filament/physio/template-survey-preview.js',
                 'resources/js/filament/filament-realtime.js',

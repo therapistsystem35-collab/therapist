@@ -173,7 +173,7 @@ it('lists days with slots grouped by part of day, shows the session length and z
         ->assertSee('Session length: 60 min')
         ->assertSee('Beirut time')
         ->assertSee('10:00 AM')
-        ->assertSee('bk-day--off', false);
+        ->assertSee('data-day="off"', false);
 });
 
 it('shows only slots valid for the chosen patient type (edge 18)', function (): void {
@@ -474,7 +474,7 @@ it('shows "This time was just taken" with the next three times and lets the pati
     $taken = publicFlowSubmit($slug);
 
     $taken->assertOk()->assertSee('This time was just taken')->assertSee('Pick another day');
-    expect(substr_count($taken->getContent(), 'class="bk-slot"'))->toBe(3)
+    expect(substr_count($taken->getContent(), 'data-slot'))->toBe(3)
         ->and(BookingRequest::query()->count())->toBe(0);
 
     $this->post("/book/{$slug}/time", ['slot' => '2026-11-04|11:00'])->assertRedirect(route('booking.public.review', ['slug' => $slug]));
@@ -573,7 +573,7 @@ it('keeps picks when the patient goes back (spec 7.2 steps 1 to 3.2)', function 
     publicFlowToReview($slug, $therapist->id);
 
     $this->get("/book/{$slug}/identity")->assertSee('value="Rami Khoury"', false);
-    $this->get("/book/{$slug}/time")->assertOk()->assertSee('bk-day--on', false);
+    $this->get("/book/{$slug}/time")->assertOk()->assertSee('data-day="on"', false);
 });
 
 it('uses no tracking scripts and loads only the Turnstile script from outside', function (): void {

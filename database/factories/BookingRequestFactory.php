@@ -48,6 +48,7 @@ class BookingRequestFactory extends Factory
             'status' => BookingRequestStatus::Pending->value,
             'phone_e164' => '+9617'.fake()->numerify('#######'),
             'phone_hash' => bin2hex(random_bytes(32)),
+            'locale' => 'en',
             'full_name' => fake()->name(),
             'intake' => null,
             'utm' => null,
@@ -186,12 +187,13 @@ class BookingRequestFactory extends Factory
     }
 
     /**
-     * Identity and intake stripped 30 days after a final status (spec 15.4.5).
+     * Identity, intake and phone number stripped 30 days after a final status (spec 15.4.5).
      */
     public function purged(): static
     {
         return $this->state(fn (array $attributes): array => [
             'full_name' => null,
+            'phone_e164' => null,
             'intake' => null,
             'purged_at' => now(),
         ]);

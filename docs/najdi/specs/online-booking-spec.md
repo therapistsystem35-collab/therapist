@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.2.2, October 2026 (implementation notes after the build, see section 25 and 26)
+Version 1.3, October 2026 (review decisions closed, see sections 23, 25 and 26)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -706,6 +706,11 @@ Every interface bound in `BookingServiceProvider`.
 | 13 | What a new patient enters | Name and phone only (plus optional intake). No account. Therapist completes the profile after accept |
 | 14 | Therapist channel for booking alerts | Email + in-app. No therapist WhatsApp. Emails can be turned off, in-app can't |
 | 15 | Marking online appointments | "Online booked" badge from `appointment_schedules.source` |
+| 16 | Patient message language | Stored on the request: `booking_requests.locale` (varchar(5), NOT NULL, default `en`). Set at submit from the public page locale (`tl_locale`, `PublicLocale`), or from the signed in user's locale in the portal flow. Every patient message uses it. The language is never guessed from the name |
+| 17 | Therapist email language | The language preference of the therapist when `users` or `therapist_profiles` stores one. Neither does today, so the application locale is used until one exists |
+| 18 | Purge scope | `PurgeBookingRequestDataAction` also nulls `phone_e164` (nullable column) on final, not accepted requests older than 30 days. `phone_hash` stays. An accepted request is never purged |
+| 19 | Manage token | HMAC of the request uuid under its own key `BOOKING_MANAGE_TOKEN_KEY`: never `APP_KEY`, no fallback, throws when missing like `BOOKING_PHONE_HASH_KEY`. At least 40 URL safe characters (48 today), only its hash is stored, the uuid alone never opens the page, the token never appears in logs or audit payloads. Rotating the key: links already handed out keep working (their hash is stored), but a link derived later for an older request no longer matches |
+| 20 | Styling of the public pages | Tailwind, built by Vite from `resources/css/booking-public.css`, on the public site's fonts (Manrope, IBM Plex Sans Arabic) and palette, with logical utilities only so right to left needs no second stylesheet. The plain stylesheet is gone. Physio panel CSS is unchanged |
 
 ---
 
@@ -734,6 +739,11 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.3 (review decisions closed)
+
+1. Decisions 16 to 20 added to section 23, folding in the open items of section 26: patient message language stored on the request, therapist email language, purge also removes the phone number, manage token key and rules, Tailwind for the public pages.
+2. Items 1, 2, 3 and 7 of section 26 now point to those decisions. No other rule changed.
 
 ### v1.2.1 (spec text fixes)
 
@@ -777,13 +787,13 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 
 Written after the overnight build of T5 to T14. These record where the code made a choice the spec left open or chose a simpler form. None changes a rule in sections 2 to 24. Details and reasons are in the per task recon files under `docs/najdi/audits/online-booking-tN-recon.md`.
 
-1. **Styling (section 4, 7.3).** The public pages use one plain stylesheet (`public/css/booking/booking.css`) with logical properties, not Tailwind. Tailwind here is built by Vite and the build output is not tracked, so a Tailwind entry would make every render depend on a build artifact.
-2. **Manage token (13.2).** Derived from the request uuid with an HMAC under the app key (48 characters), stored only as its sha256. This lets a message sent after a therapist accept carry the same link the done screen showed. Still a 288 bit secret, never stored in plain.
-3. **Languages (12, 7.3).** Requests carry no language column, so a patient message is Arabic when the patient's name is written in Arabic, otherwise English, and falls back to the other language's template. Therapist emails follow the app locale, because there is no per user locale. A stored language per request and per user is the better design and needs a schema change.
+1. **Styling (section 4, 7.3).** Closed in v1.3, see decision 20.
+2. **Manage token (13.2).** Closed in v1.3, see decision 19.
+3. **Languages (12, 7.3).** Closed in v1.3, see decisions 16 and 17.
 4. **Intake (7.2 step 6).** Pain area is a checklist of 18 body regions, not a drawn body map.
 5. **Accept re-check (11.1.3).** `SlotQueryData::$isRecheck` skips the minimum notice and the "booking enabled" switch for a request that already waited. Without it the notice rule would refuse every request answered inside the notice window, and edge 11 could not hold.
 6. **Link pause (15.2, edge 33).** The therapist is told in-app, at most once every 6 hours.
-7. **Purge (15.4.6, 18).** Name and intake are removed. `phone_e164` stays, because the spec keeps the status row and the hash and a schema change was not in scope.
+7. **Purge (15.4.6, 18).** Closed in v1.3, see decision 18.
 8. **Blocklist (14.5, 16.7).** The number cannot be shown again (only its hash is stored), so the card asks for a note.
 9. **Statuses.** `appointment_status_events.source` gets the value `patient` for a patient cancel from the manage link (the column is `varchar(20)` with no constraint). No new appointment status.
 10. **Patient portal (8).** The portal books with the profile phone and asks for the same consent. The patient panel page is English only because the patient panel has no Arabic yet.

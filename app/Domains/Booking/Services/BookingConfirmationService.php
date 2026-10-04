@@ -98,6 +98,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
             'status' => BookingRequestStatus::Accepted->value,
             'phone_e164' => $input->phoneE164,
             'phone_hash' => $input->phoneHash,
+            'locale' => $input->locale,
             // A returning patient never types a name. The patient relation carries it.
             'full_name' => null,
             'utm' => $input->utm,

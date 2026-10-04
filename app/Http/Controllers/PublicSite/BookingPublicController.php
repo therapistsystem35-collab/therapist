@@ -29,6 +29,7 @@ use App\Domains\Booking\Support\BookingIntake;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\VerifiedPhone;
 use App\Domains\Users\Models\User;
+use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -649,6 +650,7 @@ final class BookingPublicController
             ip: $request->ip(),
             utm: $state->utm(),
             intake: $state->intake(),
+            locale: PublicLocale::normalize(app()->getLocale()),
         ));
 
         $review = redirect()->route('booking.public.review', ['slug' => $slug]);

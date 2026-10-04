@@ -41,5 +41,7 @@ final readonly class CreateBookingRequestData
         public ?array $intake = null,
         /** The portal passes PatientPortal. Everything else is the public link. */
         public BookingRequestSource $source = BookingRequestSource::PublicLink,
+        /** The patient's language, en or ar. Every message about the request uses it. */
+        public string $locale = 'en',
     ) {}
 }

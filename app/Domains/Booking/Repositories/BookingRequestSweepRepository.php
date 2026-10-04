@@ -53,7 +53,8 @@ final class BookingRequestSweepRepository implements IBookingRequestSweepReposit
         $cutoff = $before->setTimezone((string) config('app.timezone'));
 
         return BookingRequest::query()
-            ->whereNull('purged_at')
+            // Not purged yet, or purged before the phone number was part of the purge.
+            ->where(fn ($query) => $query->whereNull('purged_at')->orWhereNotNull('phone_e164'))
             ->whereIn('status', [
                 BookingRequestStatus::Rejected->value,
                 BookingRequestStatus::Expired->value,

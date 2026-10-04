@@ -8,19 +8,21 @@
     <meta name="theme-color" content="#0A1F2E">
     <title>@yield('title', __('booking.meta_title'))</title>
     @include('partials.favicon')
-    <link rel="stylesheet" href="{{ asset('css/booking/booking.css') }}?v={{ filemtime(public_path('css/booking/booking.css')) }}">
+    <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    @vite('resources/css/booking-public.css')
     @stack('head')
 </head>
-<body class="bk-body">
-    <header class="bk-header">
-        <span class="bk-brand">{{ __('booking.brand') }}</span>
-        <a class="bk-lang" lang="{{ __('booking.language_switch_target') }}" href="{{ request()->fullUrlWithQuery(['lang' => __('booking.language_switch_target')]) }}">{{ __('booking.language_switch') }}</a>
+<body class="bg-tl-page font-sans text-base leading-relaxed text-tl-text antialiased">
+    <header class="flex items-center justify-between bg-tl-navy px-4 py-3 text-white">
+        <span class="font-bold tracking-wide">{{ __('booking.brand') }}</span>
+        <a class="inline-flex min-h-8 items-center text-white underline" lang="{{ __('booking.language_switch_target') }}" href="{{ request()->fullUrlWithQuery(['lang' => __('booking.language_switch_target')]) }}">{{ __('booking.language_switch') }}</a>
     </header>
 
-    <main class="bk-main" id="main-content" tabindex="-1">
+    <main class="mx-auto max-w-[560px] px-4 pt-5 pb-12 sm:pt-8" id="main-content" tabindex="-1">
         @if (isset($therapist))
-            <p class="bk-therapist">
-                <span class="bk-avatar" aria-hidden="true">{{ $therapist->initials() }}</span>
+            <p class="mb-2 flex items-center gap-2.5 font-semibold text-tl-muted">
+                <span class="inline-flex size-9 items-center justify-center rounded-full bg-tl-blue text-sm font-bold text-white" aria-hidden="true">{{ $therapist->initials() }}</span>
                 <span>{{ $therapist->fullName() }}</span>
             </p>
         @endif

@@ -33,7 +33,7 @@ interface IBookingRequestSweepRepository
     public function pendingIdsForTherapist(int $therapistId, int $limit): array;
 
     /**
-     * Rejected, expired, cancelled and void requests not purged yet whose final time is older than $before.
+     * Rejected, expired, cancelled and void requests not purged yet, or purged but still holding a phone number, whose final time is older than $before.
      * The final time is `decided_at`, or `updated_at` for the statuses that have no decision.
      *
      * @return list<int>

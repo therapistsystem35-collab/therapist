@@ -41,7 +41,7 @@ final class LogRedactor
             'file' => $e->getFile(),
             'line' => $e->getLine(),
             'trace' => $trace,
-            'url' => $url,
+            'url' => $url === null ? null : self::maskManageLinkToken($url),
             'user_id' => $userId,
         ];
     }
@@ -60,7 +60,16 @@ final class LogRedactor
             $value,
         ) ?? $value;
 
-        return $value;
+        return self::maskManageLinkToken($value);
+    }
+
+    /**
+     * The online booking manage link carries its secret in the path (/booking/{token}). Wherever a URL or
+     * a message ends up in a log or an error row, the secret is replaced.
+     */
+    public static function maskManageLinkToken(string $value): string
+    {
+        return preg_replace('#(/booking/)[A-Za-z0-9_-]{40,}#', '$1[token]', $value) ?? $value;
     }
 
     /**

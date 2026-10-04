@@ -53,7 +53,8 @@ final class BookingPatientMessageService
     {
         $request = $this->requests->findById($requestId);
 
-        if ($request === null) {
+        // A purged request has no phone number any more (spec 15.4.6): there is nobody to message.
+        if ($request === null || $request->phone_e164 === null) {
             return;
         }
 
@@ -93,7 +94,7 @@ final class BookingPatientMessageService
      */
     private function sendTemplate(string $template, BookingRequest $request, array $variables): void
     {
-        $locale = BookingMessageText::localeForName($this->patientName($request));
+        $locale = BookingMessageText::normalizeLocale($request->locale);
         $sid = $this->sid($template, $locale);
 
         if ($sid === null && config('services.message_channel') !== 'log') {
