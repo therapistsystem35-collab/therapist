@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Support;
 
 /**
- * WhatsApp Content Variables must be single line strings without tabs (spec 12.1.2).
+ * WhatsApp Content Variables must be single line strings without tabs.
  *
  * Extracted from AppointmentReminderService::sanitizeReminderVariables(). With no length cap
  * (`$maxLength = null`) the output is byte for byte what the reminder code produced, which is how
- * reminders call it. Booking messages use the default cap of 200 characters per variable, so a long
- * free text value (a reject reason, a location line) cannot break a template.
+ * reminders call it. Other callers get the default cap of 200 characters per variable, so a long
+ * free text value cannot break a template.
  *
  * Steps per variable: line breaks and tabs become one space, the value is trimmed, runs of five or
  * more spaces collapse to four, an optional cap is applied, and an empty result takes the fallback

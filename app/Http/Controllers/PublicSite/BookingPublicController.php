@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\Actions\ResolveBookingLinkAction;
-use App\Domains\Booking\Actions\SendBookingOtpAction;
+use App\Domains\Booking\Actions\SubmitBookingDetailsAction;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
+use App\Domains\Booking\DTO\BookingDetailsData;
+use App\Domains\Booking\DTO\BookingDetailsResult as Details;
 use App\Domains\Booking\DTO\BookingLinkResolution;
 use App\Domains\Booking\DTO\CreateBookingRequestData;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
-use App\Domains\Booking\DTO\SendBookingOtpData;
-use App\Domains\Booking\DTO\SendBookingOtpResult as Otp;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult as Verify;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Interface\IBookingSettingsRepository;
+use App\Domains\Booking\Interface\IBookingLinkVisitRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingOtpService;
-use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
-use App\Domains\Booking\Support\BookingIntake;
+use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
-use App\Domains\Booking\Support\VerifiedPhone;
 use App\Domains\Users\Models\User;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
@@ -39,19 +39,23 @@ use Illuminate\View\View;
 
 /**
  * The public booking pages (spec 7.1). Thin: every rule lives in an Action or Service. This class
- * resolves the slug, keeps the picks in BookingFlowState, and maps results to screens.
+ * resolves the link, keeps the picks in BookingFlowState, and maps results to screens.
  *
- * Submit outcomes and the screen (and next step) each one gets:
+ * Steps: landing, location (more than one offered), date and time, details (returning: phone and
+ * file number; new: name and phone), code (new patients, only with booking.otp_enabled), review, done.
  *
- *   CONFIRMED         done, "Your appointment is confirmed", manage link, details come on WhatsApp
- *   PENDING           done, "Request sent, waiting for approval", manage link
+ * Submit outcomes and the screen each one gets:
+ *
+ *   CONFIRMED         done, "Your appointment is confirmed", manage link
+ *   PENDING           done, "Request sent. The clinic will contact you to confirm.", manage link
  *   HONEYPOT          the same screen as PENDING, without a link, nothing was created
  *   REPLAYED          the screen of the first submit (kept in the session), or a link free version
+ *   FILE_NOT_FOUND    back to details with the neutral no match message (counts as a failed match)
  *   SLOT_UNAVAILABLE  "This time was just taken" with the next three times as buttons
  *   CLOSED            "not accepting online bookings" with the clinic phone
  *   BLOCKED           one generic message with the clinic phone, no reason
- *   NOT_VERIFIED      back to the phone step
- *   PENDING_LIMIT     "you already have a request waiting", clinic phone
+ *   NOT_VERIFIED      back to the details step
+ *   PENDING_LIMIT     "you already have a request waiting" (edge 55), clinic phone
  *   UPCOMING_LIMIT    "you have the maximum number of upcoming bookings", clinic phone
  *   LINK_PAUSED       "not accepting new requests right now", clinic phone
  *   RATE_LIMITED      "too many attempts", wait time, clinic phone
@@ -64,12 +68,13 @@ final class BookingPublicController
         private readonly ResolveBookingLinkAction $links,
         private readonly BookingPublicPageService $pages,
         private readonly IAvailabilityService $availability,
-        private readonly SendBookingOtpAction $sendOtp,
+        private readonly SubmitBookingDetailsAction $details,
         private readonly VerifyBookingOtpAction $verifyOtp,
         private readonly BookingOtpService $otps,
-        private readonly BookingPhoneService $phones,
         private readonly IReturningPatientMatcher $matcher,
         private readonly CreateBookingRequestAction $create,
+        private readonly IBookingLinkVisitRepository $visits,
+        private readonly IAppointmentClock $clock,
     ) {}
 
     // ─── Step 1: landing ─────────────────────────────────────────────────────
@@ -82,16 +87,22 @@ final class BookingPublicController
             return $this->notActive($link, $slug);
         }
 
-        $state = BookingFlowState::for((int) $link->settings->therapist_id);
+        $therapistId = (int) $link->settings->therapist_id;
+        $state = BookingFlowState::for($therapistId);
         $state->captureUtm($request->query());
 
-        $therapistId = (int) $link->settings->therapist_id;
+        // One visit per browser session, a plain daily counter with no personal data.
+        if ($state->firstVisit()) {
+            $this->visits->increment($therapistId, $this->clock->nowFor($therapistId)->toDateString());
+        }
+
         $locations = $this->pages->offeredLocations($therapistId, BookingPatientType::New);
 
         return view('booking.landing', [
             'slug' => $slug,
             'therapist' => $link->therapist,
             'locations' => $locations,
+            'nextAvailable' => $this->pages->nextAvailable($therapistId, $locations),
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist),
             'chosen' => $state->patientType(),
         ]);
@@ -101,7 +112,7 @@ final class BookingPublicController
     {
         [$link, $state] = $this->active($slug);
 
-        if ($link instanceof Response || $link instanceof View || $link instanceof RedirectResponse) {
+        if ($this->isResponse($link)) {
             return $link;
         }
 
@@ -112,21 +123,11 @@ final class BookingPublicController
                 ->withErrors(['patient_type' => __('booking.errors.pick_type')]);
         }
 
-        if ($state->patientType() !== $type) {
-            // Another session length: the picked time may no longer be valid.
-            $state->clearSlot();
-            $state->setIdentity(null, null);
-        }
-
+        // Another type is another session length and another details step.
         $state->setPatientType($type);
 
-        return $this->afterType($link->settings, $state, $slug);
-    }
-
-    private function afterType(BookingSettings $settings, BookingFlowState $state, string $slug): RedirectResponse
-    {
-        $therapistId = (int) $settings->therapist_id;
-        $locations = $this->pages->offeredLocations($therapistId, $state->patientType() ?? BookingPatientType::New);
+        $therapistId = (int) $link->settings->therapist_id;
+        $locations = $this->pages->offeredLocationsList($therapistId);
 
         if ($locations === []) {
             return redirect()->route('booking.public.landing', ['slug' => $slug]);
@@ -134,7 +135,7 @@ final class BookingPublicController
 
         if (count($locations) === 1) {
             // Spec 7.1 step 2: skipped and auto selected when there is one.
-            $state->setLocationId((int) $locations[0]['location']->id);
+            $state->setLocationId((int) $locations[0]->id);
 
             return redirect()->route('booking.public.time', ['slug' => $slug]);
         }
@@ -160,7 +161,7 @@ final class BookingPublicController
 
         return view('booking.location', [
             'slug' => $slug,
-            'progress' => $this->progress('location', $link->settings, $slug),
+            'progress' => $this->progress('location', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
             'rows' => $rows,
             'directions' => collect($rows)->mapWithKeys(fn (array $row): array => [$row['location']->id => $this->pages->directionsUrl($row['location'])])->all(),
@@ -250,7 +251,7 @@ final class BookingPublicController
         }
 
         $horizon = (int) $link->settings->horizon_days;
-        $zone = app(\App\Domains\Appointments\Interface\Services\IAppointmentClock::class)->practiceZone($therapistId);
+        $zone = $this->clock->practiceZone($therapistId);
         $today = CarbonImmutable::now($zone)->startOfDay();
         $last = $today->addDays($horizon);
         $available = $this->availability->availableDates($therapistId, (int) $location->id, $type, $today->toDateString(), $last->toDateString());
@@ -295,11 +296,11 @@ final class BookingPublicController
 
         return [
             'slug' => $slug,
-            'progress' => $this->progress('time', $link->settings, $slug),
+            'progress' => $this->progress('time', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
             'location' => $location,
             'multipleLocations' => $this->pages->offeredCount($therapistId) > 1,
-            'calendar' => $this->calendar($month, $today, $last, $availableSet, $date, $firstMonth, $lastMonth),
+            'calendar' => $this->calendar($month, $today, $availableSet, $date, $firstMonth, $lastMonth),
             'date' => $date,
             'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
             'grouped' => $grouped,
@@ -318,7 +319,7 @@ final class BookingPublicController
      * @param  array<string, int>  $availableSet
      * @return array{label: string, month: string, prev: ?string, next: ?string, weekdays: list<string>, weeks: list<list<array{date: string, day: int, inMonth: bool, open: bool, today: bool, selected: bool, label: string}>>}
      */
-    private function calendar(CarbonImmutable $month, CarbonImmutable $today, CarbonImmutable $last, array $availableSet, ?string $date, CarbonImmutable $firstMonth, CarbonImmutable $lastMonth): array
+    private function calendar(CarbonImmutable $month, CarbonImmutable $today, array $availableSet, ?string $date, CarbonImmutable $firstMonth, CarbonImmutable $lastMonth): array
     {
         $start = $month->startOfWeek(CarbonImmutable::MONDAY);
         $end = $month->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
@@ -372,7 +373,7 @@ final class BookingPublicController
             [$date, $time] = explode('|', $combined, 2);
         }
 
-        // The selected slot is not held yet: check it is still on offer (spec 7.2 steps 1 to 3.1).
+        // The selected slot is not held: check it is still on offer (spec 7.2 steps 1 to 3.1).
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1
             || preg_match('/^\d{2}:\d{2}$/', $time) !== 1
             || ! $this->availability->isSlotAvailable(new SlotQueryData($therapistId, (int) $location->id, $date, $type), $time)) {
@@ -385,9 +386,9 @@ final class BookingPublicController
         return $this->resume($link->settings, $state, $slug);
     }
 
-    // ─── Step 4: phone and code ──────────────────────────────────────────────
+    // ─── Step 4: details ─────────────────────────────────────────────────────
 
-    public function phone(Request $request, string $slug): View|RedirectResponse|Response
+    public function details(Request $request, string $slug): View|RedirectResponse|Response
     {
         [$link, $state] = $this->active($slug);
 
@@ -395,75 +396,169 @@ final class BookingPublicController
             return $link;
         }
 
-        if ($state->date() === null || $state->time() === null) {
-            return redirect()->route('booking.public.time', ['slug' => $slug]);
+        if ($state->patientType() === null || $state->date() === null || $state->time() === null) {
+            return $this->resume($link->settings, $state, $slug);
         }
 
         $therapistId = (int) $link->settings->therapist_id;
-
-        if ($this->otps->isVerified($therapistId) !== null) {
-            return redirect()->route('booking.public.identity', ['slug' => $slug]);
-        }
-
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
+        $returning = $state->patientType() === BookingPatientType::Returning;
+        $outcome = session('booking_details');
 
-        $countries = $this->pages->phoneCountries();
-
-        return view('booking.phone', [
+        return view('booking.details', [
             'slug' => $slug,
-            'progress' => $this->progress('phone', $link->settings, $slug),
+            'progress' => $this->progress('details', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
-            'codeSent' => $state->phoneInput() !== null,
-            'countries' => $countries,
-            'phoneNational' => $this->nationalPart(session('booking_phone_retry'), $countries),
-            'cooldown' => BookingRateLimits::cooldownSeconds(),
+            'returning' => $returning,
+            'countries' => $this->pages->phoneCountries(),
+            'phoneNational' => BookingPhoneFormatter::national((string) $state->phone()?->e164),
+            'fullName' => $state->fullName(),
+            // The neutral answer and the lock (spec 7.2 step 4 items 4 and 5). A locked IP shows it at once.
+            'noMatch' => $outcome === Details::NO_MATCH,
+            'locked' => $returning && ($outcome === Details::LOCKED || BookingRateLimits::fileMatchIpLocked(BookingRateLimits::ipHash($request->ip()))),
+            'otp' => ! $returning && (bool) config('booking.otp_enabled'),
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
         ]);
     }
 
-    public function sendCode(Request $request, string $slug): View|RedirectResponse|Response
+    public function saveDetails(Request $request, string $slug): View|RedirectResponse|Response
     {
         [$link, $state] = $this->active($slug);
 
         if ($this->isResponse($link)) {
             return $link;
+        }
+
+        $type = $state->patientType();
+
+        if ($type === null || $state->date() === null || $state->time() === null) {
+            return $this->resume($link->settings, $state, $slug);
         }
 
         $therapistId = (int) $link->settings->therapist_id;
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
         $typed = trim((string) $request->input('phone'));
-        $phoneInput = $this->withCountryCode($typed, (string) $request->input('country', ''));
 
-        $result = $this->sendOtp->execute(new SendBookingOtpData(
-            $therapistId,
-            $phoneInput,
-            (string) $request->input('cf-turnstile-response', ''),
-            $this->honeypot($request),
-            $request->ip(),
+        $result = $this->details->execute(new BookingDetailsData(
+            therapistId: $therapistId,
+            patientType: $type,
+            phone: $this->withCountryCode($typed, (string) $request->input('country', '')),
+            fileNumber: $type === BookingPatientType::Returning ? (string) $request->input('file_number') : null,
+            fullName: $type === BookingPatientType::New ? (string) $request->input('full_name') : null,
+            turnstileToken: (string) $request->input('cf-turnstile-response', ''),
+            honeypot: $this->honeypot($request),
+            ip: $request->ip(),
         ));
 
-        $back = redirect()->route('booking.public.phone', ['slug' => $slug]);
-
-        return match ($result->status) {
-            Otp::SENT => $this->codeSent($state, $phoneInput, $back, $request),
-            Otp::INVALID_PHONE => $back->withInput(['phone' => $typed])->withErrors(['phone' => $this->phoneError((string) $result->phoneError)]),
-            Otp::TURNSTILE_FAILED => $back->withInput(['phone' => $typed])->withErrors(['turnstile' => __('booking.errors.turnstile')]),
-            Otp::RATE_LIMITED => $back->withInput(['phone' => $typed])->withErrors(['phone' => __('booking.errors.otp_rate_limited', ['minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60))])]),
-            Otp::BLOCKED => response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'blocked'), 200),
-            default => response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'closed'), 200),
-        };
-    }
-
-    private function codeSent(BookingFlowState $state, string $phoneInput, RedirectResponse $back, Request $request): RedirectResponse
-    {
-        // The honeypot case also answers "sent". Only a real send stores the number.
-        if (trim($this->honeypot($request)) !== '') {
-            return $back->with('booking_status', 'code_sent');
+        // The phone is kept for every answer that parsed it, so "Try again" and "Continue as a new
+        // patient" do not ask for it twice. The file number is never kept after a miss.
+        if ($result->phone !== null) {
+            $state->setPhone($result->phone);
         }
 
-        $state->setPhoneInput($phoneInput);
+        $back = redirect()->route('booking.public.details', ['slug' => $slug]);
+        $input = ['phone' => $typed, 'full_name' => (string) $request->input('full_name')];
 
-        return $back->with('booking_status', 'code_sent');
+        switch ($result->status) {
+            case Details::MATCHED:
+                $state->setFileMatch((int) $result->patientId, (string) $result->fileNumber);
+
+                return $this->resume($link->settings, $state, $slug);
+
+            case Details::ACCEPTED:
+            case Details::CODE_SENT:
+                $state->setFullName((string) $result->fullName);
+
+                return $this->resume($link->settings, $state, $slug);
+
+            case Details::NO_MATCH:
+            case Details::LOCKED:
+                $state->clearFileMatch();
+
+                return $back->withInput($input)->with('booking_details', $result->status);
+
+            case Details::INVALID_PHONE:
+                return $back->withInput($input)->withErrors(['phone' => $this->phoneError((string) $result->phoneError)]);
+
+            case Details::INVALID_FILE_NUMBER:
+                return $back->withInput($input)->withErrors(['file_number' => __('booking.errors.file_number')]);
+
+            case Details::INVALID_NAME:
+                return $back->withInput($input)->withErrors(['full_name' => __('booking.errors.name')]);
+
+            case Details::TURNSTILE_FAILED:
+                return $back->withInput($input)->withErrors(['turnstile' => __('booking.errors.turnstile')]);
+
+            case Details::RATE_LIMITED:
+                return $back->withInput($input)->withErrors(['phone' => __('booking.errors.otp_rate_limited', ['minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60))])]);
+
+            case Details::HONEYPOT:
+                // A bot sees the normal "request sent" screen. Nothing was looked up or stored.
+                $state->rememberResult($state->idempotencyKey(), $this->botPayload($link, $state, $location));
+
+                return redirect()->route('booking.public.done', ['slug' => $slug]);
+
+            case Details::BLOCKED:
+                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'blocked'));
+
+            case Details::CLOSED:
+            default:
+                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'closed'));
+        }
+    }
+
+    /**
+     * "Continue as a new patient" after a miss or the lock (spec 7.2 step 4 item 6): the phone stays,
+     * the patient adds a name, and the time is checked again for the longer first visit (edge 17).
+     */
+    public function continueAsNew(Request $request, string $slug): RedirectResponse|View|Response
+    {
+        [$link, $state] = $this->active($slug);
+
+        if ($this->isResponse($link)) {
+            return $link;
+        }
+
+        $therapistId = (int) $link->settings->therapist_id;
+        $state->continueAsNew();
+
+        $location = $this->pages->offeredLocation($therapistId, $state->locationId());
+        $stillFits = $location !== null && $state->date() !== null && $state->time() !== null
+            && $this->availability->isSlotAvailable(new SlotQueryData($therapistId, (int) $location->id, (string) $state->date(), BookingPatientType::New), (string) $state->time());
+
+        if (! $stillFits) {
+            $state->clearSlot();
+
+            return redirect()->route('booking.public.time', ['slug' => $slug])
+                ->with('booking_notice', __('booking.errors.slot_gone_new'));
+        }
+
+        return redirect()->route('booking.public.details', ['slug' => $slug]);
+    }
+
+    // ─── Step 5: code (only with booking.otp_enabled, new patients) ─────────
+
+    public function code(Request $request, string $slug): View|RedirectResponse|Response
+    {
+        [$link, $state] = $this->active($slug);
+
+        if ($this->isResponse($link)) {
+            return $link;
+        }
+
+        if ($this->resumeStep((int) $link->settings->therapist_id, $state) !== 'code') {
+            return $this->resume($link->settings, $state, $slug);
+        }
+
+        $location = $this->pages->offeredLocation((int) $link->settings->therapist_id, $state->locationId());
+
+        return view('booking.code', [
+            'slug' => $slug,
+            'progress' => $this->progress('code', $link->settings, $state, $slug),
+            'therapist' => $link->therapist,
+            'cooldown' => BookingRateLimits::cooldownSeconds(),
+            'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
+        ]);
     }
 
     public function verifyCode(Request $request, string $slug): View|RedirectResponse|Response
@@ -475,201 +570,24 @@ final class BookingPublicController
         }
 
         $therapistId = (int) $link->settings->therapist_id;
-        $phone = $state->phoneInput();
-        $back = redirect()->route('booking.public.phone', ['slug' => $slug]);
+        $phone = $state->phone();
 
-        if ($phone === null) {
-            return $back;
+        if ($phone === null || $this->resumeStep($therapistId, $state) !== 'code') {
+            return $this->resume($link->settings, $state, $slug);
         }
 
-        $result = $this->verifyOtp->execute($therapistId, $phone, (string) $request->input('code'));
+        $back = redirect()->route('booking.public.code', ['slug' => $slug]);
+        $result = $this->verifyOtp->execute($therapistId, $phone->e164, (string) $request->input('code'));
 
         return match ($result->status) {
-            Verify::VERIFIED => redirect()->route('booking.public.identity', ['slug' => $slug]),
+            Verify::VERIFIED => $this->resume($link->settings, $state, $slug),
             Verify::WRONG_CODE => $back->withErrors(['code' => __('booking.errors.code_wrong', ['left' => $result->attemptsLeft])]),
-            Verify::LOCKED => $this->dropPhone($state, $back)->withErrors(['code' => __('booking.errors.code_locked')]),
-            default => $this->dropPhone($state, $back)->withErrors(['code' => __('booking.errors.code_expired')]),
+            Verify::LOCKED => redirect()->route('booking.public.details', ['slug' => $slug])->withErrors(['code' => __('booking.errors.code_locked')]),
+            default => redirect()->route('booking.public.details', ['slug' => $slug])->withErrors(['code' => __('booking.errors.code_expired')]),
         };
     }
 
-    public function changePhone(Request $request, string $slug): RedirectResponse
-    {
-        [$link, $state] = $this->active($slug);
-
-        if ($this->isResponse($link)) {
-            return $link;
-        }
-
-        $previous = $state->phoneInput();
-        $state->setPhoneInput(null);
-
-        // "Send a new code" and "Use a different number" land on the number field with the last number filled in.
-        return redirect()->route('booking.public.phone', ['slug' => $slug])->with('booking_phone_retry', $previous);
-    }
-
-    private function dropPhone(BookingFlowState $state, RedirectResponse $back): RedirectResponse
-    {
-        $state->setPhoneInput(null);
-
-        return $back;
-    }
-
-    // ─── Step 5: identity ────────────────────────────────────────────────────
-
-    public function identity(Request $request, string $slug): View|RedirectResponse|Response
-    {
-        [$link, $state] = $this->active($slug);
-
-        if ($this->isResponse($link)) {
-            return $link;
-        }
-
-        $therapistId = (int) $link->settings->therapist_id;
-        $verified = $this->verified($therapistId);
-
-        if ($verified === null) {
-            return redirect()->route('booking.public.phone', ['slug' => $slug]);
-        }
-
-        $type = $state->patientType();
-
-        // Masked names appear only here, after the code was verified (spec 15.4.2).
-        $candidates = $type === BookingPatientType::Returning
-            ? $this->matcher->candidatesFor($therapistId, $this->phones->parse($verified->e164)->comparable)
-            : [];
-
-        return view('booking.identity', [
-            'slug' => $slug,
-            'progress' => $this->progress('identity', $link->settings, $slug),
-            'therapist' => $link->therapist,
-            'type' => $type,
-            'candidates' => $candidates,
-            'selectedPatientId' => $state->patientId(),
-            'fullName' => old('full_name', $state->fullName()),
-        ]);
-    }
-
-    public function saveIdentity(Request $request, string $slug): View|RedirectResponse|Response
-    {
-        [$link, $state] = $this->active($slug);
-
-        if ($this->isResponse($link)) {
-            return $link;
-        }
-
-        $therapistId = (int) $link->settings->therapist_id;
-        $verified = $this->verified($therapistId);
-
-        if ($verified === null || $state->patientType() === null) {
-            return redirect()->route('booking.public.phone', ['slug' => $slug]);
-        }
-
-        $back = redirect()->route('booking.public.identity', ['slug' => $slug]);
-        $choice = (string) $request->input('choice', 'new');
-
-        if ($state->patientType() === BookingPatientType::Returning && str_starts_with($choice, 'patient:')) {
-            $patientId = (int) substr($choice, 8);
-            $comparable = $this->phones->parse($verified->e164)->comparable;
-
-            if (! $this->matcher->isCandidate($therapistId, $comparable, $patientId)) {
-                return $back->withErrors(['choice' => __('booking.errors.pick_file')]);
-            }
-
-            $state->setIdentity($patientId, null);
-
-            return $this->resume($link->settings, $state, $slug);
-        }
-
-        $name = trim((string) preg_replace('/\s+/u', ' ', (string) $request->input('full_name')));
-
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || preg_match('/^[\p{L}\p{M}][\p{L}\p{M} \'.\-]*$/u', $name) !== 1) {
-            return $back->withInput(['full_name' => $name])->withErrors(['full_name' => __('booking.errors.name')]);
-        }
-
-        if ($state->patientType() === BookingPatientType::Returning) {
-            // "Someone new", or no file found: becomes a new patient booking (spec 7.2 step 5.3, edge 17).
-            $state->setPatientType(BookingPatientType::New);
-
-            $location = $this->pages->offeredLocation($therapistId, $state->locationId());
-            $stillFits = $location !== null && $state->date() !== null && $state->time() !== null
-                && $this->availability->isSlotAvailable(new SlotQueryData($therapistId, (int) $location->id, $state->date(), BookingPatientType::New), $state->time());
-
-            $state->setIdentity(null, $name);
-
-            if (! $stillFits) {
-                $state->clearSlot();
-
-                return redirect()->route('booking.public.time', ['slug' => $slug])
-                    ->with('booking_notice', __('booking.errors.slot_gone_new'));
-            }
-
-            return $this->resume($link->settings, $state, $slug);
-        }
-
-        $state->setIdentity(null, $name);
-
-        return $this->resume($link->settings, $state, $slug);
-    }
-
-    // ─── Step 6: intake (optional) ───────────────────────────────────────────
-
-    public function intake(Request $request, string $slug): View|RedirectResponse|Response
-    {
-        [$link, $state] = $this->active($slug);
-
-        if ($this->isResponse($link)) {
-            return $link;
-        }
-
-        $therapistId = (int) $link->settings->therapist_id;
-
-        if ($this->resumeStepBefore($therapistId, $state) !== null) {
-            return redirect()->route('booking.public.'.$this->resumeStepBefore($therapistId, $state), ['slug' => $slug]);
-        }
-
-        if (! (bool) $link->settings->intake_enabled) {
-            return redirect()->route('booking.public.review', ['slug' => $slug]);
-        }
-
-        return view('booking.intake', [
-            'slug' => $slug,
-            'progress' => $this->progress('intake', $link->settings, $slug),
-            'therapist' => $link->therapist,
-            'returning' => $state->patientType() === BookingPatientType::Returning,
-            'areas' => BookingIntake::AREAS,
-            'maxText' => BookingIntake::TEXT_MAX_LENGTH,
-            'values' => old() !== [] ? old() : ($state->intake() ?? []),
-        ]);
-    }
-
-    public function saveIntake(Request $request, string $slug): View|RedirectResponse|Response
-    {
-        [$link, $state] = $this->active($slug);
-
-        if ($this->isResponse($link)) {
-            return $link;
-        }
-
-        $therapistId = (int) $link->settings->therapist_id;
-
-        if ($this->resumeStepBefore($therapistId, $state) !== null) {
-            return redirect()->route('booking.public.'.$this->resumeStepBefore($therapistId, $state), ['slug' => $slug]);
-        }
-
-        // "Skip for now" is always there (spec 7.2 step 6). Both buttons end the step.
-        if ($request->has('skip') || ! (bool) $link->settings->intake_enabled) {
-            $state->setIntake(null);
-
-            return redirect()->route('booking.public.review', ['slug' => $slug]);
-        }
-
-        $raw = $request->only(['main_complaint', 'pain_areas', 'pain_level', 'progression', 'medical_history', 'allergies', 'medications']);
-        $state->setIntake(BookingIntake::sanitize($raw, $state->patientType() === BookingPatientType::Returning));
-
-        return redirect()->route('booking.public.review', ['slug' => $slug]);
-    }
-
-    // ─── Step 7: review and submit ───────────────────────────────────────────
+    // ─── Step 6: review and submit ───────────────────────────────────────────
 
     public function review(Request $request, string $slug): View|RedirectResponse|Response
     {
@@ -680,29 +598,18 @@ final class BookingPublicController
         }
 
         $therapistId = (int) $link->settings->therapist_id;
-        $resume = $this->resumeStep($therapistId, $state);
 
-        if ($resume !== 'review') {
-            return redirect()->route('booking.public.'.$resume, ['slug' => $slug]);
+        if ($this->resumeStep($therapistId, $state) !== 'review') {
+            return $this->resume($link->settings, $state, $slug);
         }
 
-        $verified = $this->verified($therapistId);
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
         $type = $state->patientType() ?? BookingPatientType::New;
         $duration = $type === BookingPatientType::Returning ? (int) $link->settings->returning_duration_min : (int) $link->settings->new_duration_min;
-        $candidate = null;
-
-        if ($state->patientId() !== null && $verified !== null) {
-            foreach ($this->matcher->candidatesFor($therapistId, $this->phones->parse($verified->e164)->comparable) as $c) {
-                if ($c->patientId === $state->patientId()) {
-                    $candidate = $c->maskedName;
-                }
-            }
-        }
 
         return view('booking.review', [
             'slug' => $slug,
-            'progress' => $this->progress('review', $link->settings, $slug),
+            'progress' => $this->progress('review', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
             'summary' => [
                 'therapist' => BookingTherapistName::for($link->therapist),
@@ -712,7 +619,8 @@ final class BookingPublicController
                 'zone' => $this->zoneLabel($therapistId),
                 'location' => $location,
                 'directions' => $location !== null ? $this->pages->directionsUrl($location) : null,
-                'patient' => $candidate ?? $state->fullName(),
+                // A returning patient only ever sees the file's name masked (spec 7.2 step 4 item 3).
+                'patient' => $state->patientId() !== null ? $this->matcher->maskedName((int) $state->patientId()) : $state->fullName(),
                 'type' => $type->value,
             ],
             'cutoffHours' => (int) $link->settings->cancel_cutoff_hours,
@@ -729,30 +637,30 @@ final class BookingPublicController
         }
 
         $therapistId = (int) $link->settings->therapist_id;
-        $resume = $this->resumeStep($therapistId, $state);
 
-        if ($resume !== 'review') {
-            return redirect()->route('booking.public.'.$resume, ['slug' => $slug]);
+        if ($this->resumeStep($therapistId, $state) !== 'review') {
+            return $this->resume($link->settings, $state, $slug);
         }
 
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
         $key = $state->idempotencyKey();
+        $type = $state->patientType() ?? BookingPatientType::New;
 
         $result = $this->create->execute(new CreateBookingRequestData(
             therapistId: $therapistId,
             therapistLocationId: (int) $state->locationId(),
             date: (string) $state->date(),
             startTime: (string) $state->time(),
-            patientType: $state->patientType() ?? BookingPatientType::New,
-            patientId: $state->patientId(),
-            fullName: $state->fullName(),
+            patientType: $type,
+            patientId: null,
+            fullName: $type === BookingPatientType::New ? $state->fullName() : null,
             consent: $request->boolean('consent'),
             idempotencyKey: $key,
             turnstileToken: (string) $request->input('cf-turnstile-response', ''),
             honeypot: $this->honeypot($request),
             ip: $request->ip(),
             utm: $state->utm(),
-            intake: $state->intake(),
+            fileNumber: $type === BookingPatientType::Returning ? $state->fileNumber() : null,
             locale: PublicLocale::normalize(app()->getLocale()),
         ));
 
@@ -768,7 +676,7 @@ final class BookingPublicController
 
             case R::HONEYPOT:
                 // A bot sees the normal "request sent" screen. Nothing was created.
-                $state->rememberResult($key, $this->donePayload($result, $link, $state, $location, null) + ['status' => 'pending']);
+                $state->rememberResult($key, $this->botPayload($link, $state, $location));
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
@@ -783,6 +691,13 @@ final class BookingPublicController
 
                 return redirect()->route('booking.public.done', ['slug' => $slug]);
 
+            case R::FILE_NOT_FOUND:
+                // The same neutral answer as the details step (spec 11.2.4, edge 43).
+                $state->clearFileMatch();
+
+                return redirect()->route('booking.public.details', ['slug' => $slug])
+                    ->with('booking_details', BookingRateLimits::fileMatchIpLocked(BookingRateLimits::ipHash($request->ip())) ? Details::LOCKED : Details::NO_MATCH);
+
             case R::SLOT_UNAVAILABLE:
                 $state->clearSlot();
 
@@ -793,7 +708,7 @@ final class BookingPublicController
                 ]);
 
             case R::NOT_VERIFIED:
-                return redirect()->route('booking.public.phone', ['slug' => $slug])
+                return redirect()->route('booking.public.details', ['slug' => $slug])
                     ->withErrors(['phone' => __('booking.errors.verify_again')]);
 
             case R::TURNSTILE_FAILED:
@@ -829,8 +744,8 @@ final class BookingPublicController
     {
         $errors = $result->errors;
 
-        if (isset($errors['full_name']) || isset($errors['patient_id'])) {
-            return redirect()->route('booking.public.identity', ['slug' => $slug])->withErrors($errors);
+        if (isset($errors['full_name']) || isset($errors['file_number']) || isset($errors['patient_id'])) {
+            return redirect()->route('booking.public.details', ['slug' => $slug])->withErrors($errors);
         }
 
         if (isset($errors['date']) || isset($errors['start_time'])) {
@@ -848,23 +763,41 @@ final class BookingPublicController
     private function donePayload(R $result, BookingLinkResolution $link, BookingFlowState $state, mixed $location, ?string $token): array
     {
         $request = $result->request;
-        $therapistId = (int) $link->settings->therapist_id;
         $confirmed = $result->status === R::CONFIRMED
-            || ($result->status === R::REPLAYED && $request?->status === \App\Domains\Booking\Enums\BookingRequestStatus::Accepted);
-        $date = $request?->date?->toDateString() ?? (string) $state->date();
-        $time = substr((string) ($request?->start_time ?? $state->time()), 0, 5);
+            || ($result->status === R::REPLAYED && $request?->status === BookingRequestStatus::Accepted);
 
         return [
             'status' => $confirmed ? 'confirmed' : 'pending',
-            'date' => $date,
-            'time' => $time,
+            'date' => $request?->date?->toDateString() ?? (string) $state->date(),
+            'time' => substr((string) ($request?->start_time ?? $state->time()), 0, 5),
             'duration' => (int) ($request?->duration_min ?? 0),
             'location_name' => (string) ($location?->name ?? ''),
             'location_address' => (string) ($location?->address ?? ''),
             'directions_url' => $location !== null ? $this->pages->directionsUrl($location) : null,
             'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
-            'zone_label' => $this->zoneLabel($therapistId),
+            'zone_label' => $this->zoneLabel((int) $link->settings->therapist_id),
             'token' => $token,
+        ];
+    }
+
+    /**
+     * What a bot is shown: the normal "request sent" screen, without a link.
+     *
+     * @return array<string, mixed>
+     */
+    private function botPayload(BookingLinkResolution $link, BookingFlowState $state, mixed $location): array
+    {
+        return [
+            'status' => 'pending',
+            'date' => (string) ($state->date() ?? CarbonImmutable::now()->toDateString()),
+            'time' => (string) ($state->time() ?? ''),
+            'duration' => 0,
+            'location_name' => (string) ($location?->name ?? ''),
+            'location_address' => (string) ($location?->address ?? ''),
+            'directions_url' => null,
+            'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
+            'zone_label' => $this->zoneLabel((int) $link->settings->therapist_id),
+            'token' => null,
         ];
     }
 
@@ -897,6 +830,9 @@ final class BookingPublicController
             return redirect()->route('booking.public.landing', ['slug' => $slug]);
         }
 
+        $token = (string) ($result['token'] ?? '');
+        $location = (object) ['name' => (string) ($result['location_name'] ?? ''), 'address' => (string) ($result['location_address'] ?? '')];
+
         return view('booking.done', [
             'slug' => $slug,
             'therapist' => $link->therapist,
@@ -907,10 +843,15 @@ final class BookingPublicController
                 'time' => (string) $result['time'],
                 'duration' => (int) ($result['duration'] ?? 0),
                 'zone' => (string) ($result['zone_label'] ?? ''),
-                'location' => ($result['location_name'] ?? '') !== '' ? (object) ['name' => $result['location_name'], 'address' => $result['location_address'] ?? ''] : null,
+                'location' => $location->name !== '' ? $location : null,
                 'directions' => $result['directions_url'] ?? null,
             ],
-            'manageUrl' => ! empty($result['token']) ? url('/booking/'.$result['token']) : null,
+            'manageUrl' => $token !== '' ? route('booking.manage.show', ['token' => $token]) : null,
+            'calendarUrls' => $token !== '' && ($result['status'] ?? '') === 'confirmed' ? [
+                'google' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'google']),
+                'ics' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'ics']),
+            ] : null,
+            'clinicPhone' => (string) ($result['clinic_phone'] ?? ''),
         ]);
     }
 
@@ -938,7 +879,7 @@ final class BookingPublicController
     private function notActive(BookingLinkResolution $link, string $slug): RedirectResponse|Response
     {
         if ($link->status === BookingLinkResolution::REDIRECT) {
-            // Old slug after a slug change keeps working (edge 25). The rest of the path is kept.
+            // Old name based link after it moved to a code (edge 25). The rest of the path is kept.
             $path = substr((string) request()->getPathInfo(), strlen('/book/'.$slug));
             $query = request()->getQueryString();
 
@@ -956,9 +897,18 @@ final class BookingPublicController
         return response()->view('booking.inactive', [], 404);
     }
 
-    private function verified(int $therapistId): ?VerifiedPhone
+    /**
+     * Codes are asked for only from new patients, and only with booking.otp_enabled on (spec 7.4).
+     */
+    private function needsCode(int $therapistId, BookingFlowState $state): bool
     {
-        return $this->otps->isVerified($therapistId);
+        if (! (bool) config('booking.otp_enabled') || $state->patientType() !== BookingPatientType::New) {
+            return false;
+        }
+
+        $verified = $this->otps->verifiedPhone($therapistId);
+
+        return $verified === null || $verified->phoneHash !== $state->phone()?->phoneHash;
     }
 
     /**
@@ -978,30 +928,19 @@ final class BookingPublicController
             return 'time';
         }
 
-        if ($this->verified($therapistId) === null) {
-            return 'phone';
+        $returning = $state->patientType() === BookingPatientType::Returning;
+
+        if ($state->phone() === null
+            || ($returning && ($state->patientId() === null || $state->fileNumber() === null))
+            || (! $returning && $state->fullName() === null)) {
+            return 'details';
         }
 
-        if ($state->patientId() === null && $state->fullName() === null) {
-            return 'identity';
-        }
-
-        // Step 6, only when the therapist collects intake and the patient has not answered or skipped yet.
-        if (! $state->intakeDone() && (bool) app(IBookingSettingsRepository::class)->findForTherapist($therapistId)?->intake_enabled) {
-            return 'intake';
+        if ($this->needsCode($therapistId, $state)) {
+            return 'code';
         }
 
         return 'review';
-    }
-
-    /**
-     * The step that must come before intake, or null when intake may be shown: slot, phone and identity are done.
-     */
-    private function resumeStepBefore(int $therapistId, BookingFlowState $state): ?string
-    {
-        $step = $this->resumeStep($therapistId, $state);
-
-        return in_array($step, ['intake', 'review'], true) ? null : $step;
     }
 
     private function resume(BookingSettings $settings, BookingFlowState $state, string $slug): RedirectResponse
@@ -1011,8 +950,7 @@ final class BookingPublicController
 
     private function zoneLabel(int $therapistId): string
     {
-        $zone = app(\App\Domains\Appointments\Interface\Services\IAppointmentClock::class)->practiceZone($therapistId);
-        $name = last(explode('/', $zone));
+        $name = last(explode('/', $this->clock->practiceZone($therapistId)));
 
         return str_replace('_', ' ', $name).' time';
     }
@@ -1042,24 +980,25 @@ final class BookingPublicController
     }
 
     /**
-     * "Step 2 of 6" and the Back link for a step. The location step only counts when more than one
-     * location is offered; the intake step only when the therapist collects it.
+     * "Step 2 of 4" and the Back link for a step (spec 7.1). The count starts after the landing page.
+     * The location step counts only when more than one location is offered, the code step only when
+     * a new patient is asked for one.
      *
      * @return array{step: int, total: int, back: string}
      */
-    private function progress(string $step, BookingSettings $settings, string $slug): array
+    private function progress(string $step, BookingSettings $settings, BookingFlowState $state, string $slug): array
     {
         $multiple = $this->pages->offeredCount((int) $settings->therapist_id) > 1;
-        $intake = (bool) $settings->intake_enabled;
+        $code = (bool) config('booking.otp_enabled') && $state->patientType() === BookingPatientType::New;
 
-        $steps = ['type', ...($multiple ? ['location'] : []), 'time', 'phone', 'identity', ...($intake ? ['intake'] : []), 'review'];
+        $steps = [...($multiple ? ['location'] : []), 'time', 'details', ...($code ? ['code'] : []), 'review'];
 
         $back = match ($step) {
             'location' => 'landing',
             'time' => $multiple ? 'location' : 'landing',
-            'phone', 'identity' => 'time',
-            'intake' => 'identity',
-            default => $intake ? 'intake' : 'identity',
+            'details' => 'time',
+            'code' => 'details',
+            default => $code ? 'code' : 'details',
         };
 
         return [
@@ -1082,23 +1021,5 @@ final class BookingPublicController
         }
 
         return '+'.$dial.' '.ltrim($input, '0 ');
-    }
-
-    /**
-     * What goes back into the number field: the stored number without its country code.
-     *
-     * @param  list<array{code: string, dial: string, name: string}>  $countries
-     */
-    private function nationalPart(mixed $stored, array $countries): string
-    {
-        $number = trim((string) $stored);
-
-        foreach ($countries as $country) {
-            if (str_starts_with($number, '+'.$country['dial'])) {
-                return ltrim(substr($number, strlen($country['dial']) + 1));
-            }
-        }
-
-        return $number;
     }
 }

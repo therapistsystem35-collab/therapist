@@ -177,6 +177,8 @@ final class AuditActionCatalog
         'therapist.reminder_timing_updated',
         'therapist.storage_quota_changed',
         'therapist.title_updated',
+        'therapist.photo_updated',
+        'therapist.photo_removed',
         'therapist.subscription_assigned',
         'therapist.subscription_cancelled',
         'therapist.subscription_expiry_whatsapp_sent',

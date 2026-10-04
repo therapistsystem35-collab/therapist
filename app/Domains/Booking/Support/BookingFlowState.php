@@ -9,10 +9,12 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Str;
 
 /**
- * What the patient has picked so far on the public flow (spec 7.2 steps 1 to 3,
- * "Back navigation keeps entered data in the session"). One bag per therapist,
- * so two links open in one browser never mix. Holds no phone: the verified
- * phone lives in BookingOtpService's own session entry.
+ * What the patient has picked so far on the public flow (spec 7.2, "Back navigation keeps entered data
+ * in the session"). One bag per therapist, so two links open in one browser never mix.
+ *
+ * The phone from the details step lives here, as E.164 and hash. The file number of a returning
+ * patient lives here too, normalized, only so the submit can match it again under the lock. Neither
+ * is ever logged or written to the request row.
  */
 final class BookingFlowState
 {
@@ -32,9 +34,26 @@ final class BookingFlowState
         return BookingPatientType::tryFrom((string) $this->get('patient_type'));
     }
 
+    /**
+     * Another type is another session length and another details step: the time and the details go.
+     */
     public function setPatientType(BookingPatientType $type): void
     {
+        if ($this->patientType() !== $type) {
+            $this->forget(['date', 'time', 'idempotency_key', 'file_number', 'patient_id', 'full_name']);
+        }
+
         $this->set('patient_type', $type->value);
+    }
+
+    /**
+     * "Continue as a new patient" (spec 7.2 step 4 item 6): the phone stays, the time stays when it
+     * still fits (the caller checks), the file match goes.
+     */
+    public function continueAsNew(): void
+    {
+        $this->forget(['file_number', 'patient_id', 'idempotency_key']);
+        $this->set('patient_type', BookingPatientType::New->value);
     }
 
     public function locationId(): ?int
@@ -50,7 +69,7 @@ final class BookingFlowState
     public function setLocationId(int $locationId): void
     {
         if ($this->locationId() !== $locationId) {
-            $this->forget(['date', 'time']);
+            $this->forget(['date', 'time', 'idempotency_key']);
         }
 
         $this->set('location_id', $locationId);
@@ -83,11 +102,55 @@ final class BookingFlowState
         $this->forget(['date', 'time', 'idempotency_key']);
     }
 
+    /**
+     * The phone from the details step. Never verified by a code here: that lives in BookingOtpService.
+     */
+    public function phone(): ?SessionPhone
+    {
+        $phone = $this->get('phone');
+
+        if (! is_array($phone) || ! is_string($phone['e164'] ?? null) || ! is_string($phone['hash'] ?? null)) {
+            return null;
+        }
+
+        return new SessionPhone($this->therapistId, $phone['hash'], $phone['e164'], otpVerified: false);
+    }
+
+    public function setPhone(BookingPhone $phone): void
+    {
+        if ($this->phone()?->phoneHash !== $phone->hash) {
+            $this->forget(['file_number', 'patient_id', 'idempotency_key']);
+        }
+
+        $this->set('phone', ['e164' => $phone->e164, 'hash' => $phone->hash]);
+    }
+
     public function patientId(): ?int
     {
         $id = $this->get('patient_id');
 
         return is_numeric($id) ? (int) $id : null;
+    }
+
+    /**
+     * The normalized file number of a returning patient whose file matched (spec 7.2 step 4).
+     */
+    public function fileNumber(): ?string
+    {
+        $number = $this->get('file_number');
+
+        return is_string($number) && $number !== '' ? $number : null;
+    }
+
+    public function setFileMatch(int $patientId, string $fileNumber): void
+    {
+        $this->set('patient_id', $patientId);
+        $this->set('file_number', $fileNumber);
+    }
+
+    public function clearFileMatch(): void
+    {
+        $this->forget(['patient_id', 'file_number', 'idempotency_key']);
     }
 
     public function fullName(): ?string
@@ -97,54 +160,9 @@ final class BookingFlowState
         return is_string($name) && $name !== '' ? $name : null;
     }
 
-    public function setIdentity(?int $patientId, ?string $fullName): void
+    public function setFullName(string $fullName): void
     {
-        $this->set('patient_id', $patientId);
         $this->set('full_name', $fullName);
-    }
-
-    /**
-     * The intake the patient filled in, or null (skipped or none yet).
-     *
-     * @return array<string, mixed>|null
-     */
-    public function intake(): ?array
-    {
-        $intake = $this->get('intake');
-
-        return is_array($intake) ? $intake : null;
-    }
-
-    /**
-     * True once the patient filled the step in or chose "Skip for now".
-     */
-    public function intakeDone(): bool
-    {
-        return $this->get('intake_done') === true;
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $intake
-     */
-    public function setIntake(?array $intake): void
-    {
-        $this->set('intake', $intake);
-        $this->set('intake_done', true);
-    }
-
-    /**
-     * The phone as the patient typed it, only to pre-fill the code step after "Send code".
-     */
-    public function phoneInput(): ?string
-    {
-        $phone = $this->get('phone_input');
-
-        return is_string($phone) ? $phone : null;
-    }
-
-    public function setPhoneInput(?string $phone): void
-    {
-        $this->set('phone_input', $phone);
     }
 
     public function utm(): ?array
@@ -176,6 +194,20 @@ final class BookingFlowState
 
         $this->set('utm', $utm);
         $this->set('utm_captured', true);
+    }
+
+    /**
+     * True the first time it is asked in this session: the landing page counts one visit per session.
+     */
+    public function firstVisit(): bool
+    {
+        if ($this->get('visit_counted') === true) {
+            return false;
+        }
+
+        $this->set('visit_counted', true);
+
+        return true;
     }
 
     /**
@@ -214,11 +246,12 @@ final class BookingFlowState
     }
 
     /**
-     * Starts a new booking after a finished one. Keeps UTM so the next request still carries it.
+     * Starts a new booking after a finished one. Keeps UTM and the phone, so a second booking does not
+     * ask for the number again.
      */
     public function resetBooking(): void
     {
-        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'full_name', 'phone_input', 'idempotency_key', 'intake', 'intake_done']);
+        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'file_number', 'full_name', 'idempotency_key']);
     }
 
     private function get(string $key): mixed

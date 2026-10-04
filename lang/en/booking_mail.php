@@ -16,7 +16,7 @@ return [
     ],
     'request' => [
         'subject' => ':patient wants to book an appointment on :date at :time',
-        'line' => ':patient wants to book an appointment on :date at :time at :location. Review the request.',
+        'line' => ':patient wants to book an appointment on :date at :time at :location. Contact them to confirm, then accept or reject the request.',
         'button' => 'Review the request',
     ],
     'cancelled' => [

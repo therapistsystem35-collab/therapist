@@ -11,11 +11,10 @@ use Livewire\Livewire;
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
-function localeFlowToReview(string $slug, int $therapistId): void
+function localeFlowToReview(string $slug): void
 {
     publicFlowPickSlot($slug);
-    publicFlowVerify($slug, $therapistId);
-    test()->post("/book/{$slug}/identity", ['choice' => 'new', 'full_name' => 'Rami Khoury'])->assertRedirect();
+    publicFlowNewDetails($slug)->assertRedirect();
 }
 
 function localeFlowSubmit(string $slug): Illuminate\Testing\TestResponse
@@ -24,32 +23,32 @@ function localeFlowSubmit(string $slug): Illuminate\Testing\TestResponse
 }
 
 /**
- * Review decision 1: the request stores the patient's language at submit, and every later patient
- * message uses it (BookingNotificationsTest covers the messages).
+ * Decision 16: the request stores the patient's language at submit. The therapist's WhatsApp prefill
+ * text on the pending sheet uses it (BookingRequestsSheetTest covers the text).
  */
 it('stores the page language of the public flow on the request, English by default', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(capacities: [2]);
+    [, , $slug] = publicFlowSetUp(capacities: [2]);
 
-    localeFlowToReview($slug, $therapist->id);
+    localeFlowToReview($slug);
     localeFlowSubmit($slug)->assertRedirect();
     expect(BookingRequest::query()->sole()->locale)->toBe('en');
 });
 
 it('stores Arabic when the patient used the Arabic page (tl_locale cookie or ?lang=ar)', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp(capacities: [2]);
+    [, , $slug] = publicFlowSetUp(capacities: [2]);
 
     $this->withCookie('tl_locale', 'ar');
-    localeFlowToReview($slug, $therapist->id);
+    localeFlowToReview($slug);
     localeFlowSubmit($slug)->assertRedirect();
 
     expect(BookingRequest::query()->sole()->locale)->toBe('ar');
 });
 
 it('stores a supported locale only: a junk cookie falls back to English', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
+    [, , $slug] = publicFlowSetUp();
 
     $this->withCookie('tl_locale', 'fr');
-    localeFlowToReview($slug, $therapist->id);
+    localeFlowToReview($slug);
     localeFlowSubmit($slug)->assertRedirect();
 
     expect(BookingRequest::query()->sole()->locale)->toBe('en');
@@ -57,11 +56,11 @@ it('stores a supported locale only: a junk cookie falls back to English', functi
 
 it('stores the locale of a direct confirm too', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $patient = createRequestPatient($therapist, '71 123 456');
 
     $result = createRequestSubmit($therapist, $location, [
-        'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null, 'locale' => 'ar',
+        'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null, 'locale' => 'ar',
     ]);
 
     expect($result->status)->toBe('confirmed')->and(BookingRequest::query()->sole()->locale)->toBe('ar');
@@ -109,7 +108,7 @@ it('makes phone_e164 nullable and reverses by filling the purged rows', function
     expect($nullable())->toBe('YES');
 });
 
-it('removed the name script guess from the code', function (): void {
-    expect(file_get_contents(base_path('app/Domains/Booking/Services/BookingPatientMessageService.php')))
-        ->not->toContain('localeForName')->not->toContain('p{Arabic}');
+it('never guesses the language from the name', function (): void {
+    expect(method_exists(App\Domains\Booking\Support\BookingMessageText::class, 'localeForName'))->toBeFalse()
+        ->and((string) file_get_contents(base_path('app/Domains/Booking/Services/BookingRequestSheetService.php')))->not->toContain('p{Arabic}');
 });

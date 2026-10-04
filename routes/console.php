@@ -115,14 +115,14 @@ Schedule::call(static function (): void {
 })->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();
 
 // Online booking (spec 18). Both jobs exit at once while BOOKING_ENABLED is off.
-// Expire pending requests past their hold, and void the pending requests of locked out therapists.
+// Expire pending requests past their response window, and void the pending requests of locked out therapists.
 Schedule::job(new ExpireBookingRequestsJob)
     ->everyFiveMinutes()
     ->name('booking-expire-requests')
     ->withoutOverlapping()
     ->onOneServer();
 
-// Purge names and intake 30 days after a request closed, and delete booking OTPs older than 24 hours.
+// Purge names and phone numbers 30 days after a request closed, and delete booking OTPs older than 24 hours.
 Schedule::job(new PurgeBookingRequestDataJob)
     ->dailyAt('03:15')
     ->name('booking-purge-request-data')

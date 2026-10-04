@@ -10,10 +10,8 @@ use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingRequest;
-use App\Domains\Booking\Support\BookingIntake;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Users\Models\User;
 
@@ -71,8 +69,8 @@ final class BookingPatientResolver
         // 4.2 The phone has an owner: the therapist must choose.
         if ($owner !== null) {
             return match ($data->resolution) {
-                BookingAcceptResolution::LinkExisting => $this->linkExisting($therapistId, $owner, $request),
-                BookingAcceptResolution::CreateDependent => $this->createDependent($therapistId, $owner, $name, $data->relationship, $request),
+                BookingAcceptResolution::LinkExisting => $this->linkExisting($therapistId, $owner),
+                BookingAcceptResolution::CreateDependent => $this->createDependent($therapistId, $owner, $name, $data->relationship),
                 default => new AcceptBookingRequestResult(
                     AcceptBookingRequestResult::CHOICE_REQUIRED,
                     'This phone number already belongs to a TheraLink user. Choose "Link to existing" or "Create as dependent".',
@@ -89,16 +87,11 @@ final class BookingPatientResolver
             dateOfBirth: '',
             gender: '',
             phone: (string) $request->phone_e164,
-        ), null, $request);
+        ), null);
     }
 
-    private function linkExisting(int $therapistId, User $owner, BookingRequest $request): int|AcceptBookingRequestResult
+    private function linkExisting(int $therapistId, User $owner): int|AcceptBookingRequestResult
     {
-        // createForTherapist returns a reloaded row, so wasRecentlyCreated cannot tell a new link from an
-        // existing or restored one. Ask first: a row for this user and therapist, trashed or not, means the
-        // accept links or restores and must not write intake (spec rule 6).
-        $existedBefore = Patient::withTrashed()->where('user_id', $owner->id)->where('therapist_id', $therapistId)->exists();
-
         // The user row is untouched. createForTherapist creates or restores the link for this therapist.
         return $this->create($therapistId, new CreatePatientData(
             therapistUserId: $therapistId,
@@ -108,13 +101,13 @@ final class BookingPatientResolver
             dateOfBirth: '',
             gender: '',
             phone: (string) $owner->phone,
-        ), (int) $owner->id, $request, createsRow: ! $existedBefore);
+        ), (int) $owner->id);
     }
 
     /**
      * @param  array{first: string, last: string}  $name
      */
-    private function createDependent(int $therapistId, User $owner, array $name, ?string $relationship, BookingRequest $request): int|AcceptBookingRequestResult
+    private function createDependent(int $therapistId, User $owner, array $name, ?string $relationship): int|AcceptBookingRequestResult
     {
         $relationship = trim((string) $relationship);
 
@@ -135,10 +128,10 @@ final class BookingPatientResolver
             guardianLastName: (string) $owner->last_name,
             guardianPhone: (string) $owner->phone,
             guardianRelationship: $relationship,
-        ), null, $request);
+        ), null);
     }
 
-    private function create(int $therapistId, CreatePatientData $data, ?int $existingUserId, BookingRequest $request, bool $createsRow = true): int|AcceptBookingRequestResult
+    private function create(int $therapistId, CreatePatientData $data, ?int $existingUserId): int|AcceptBookingRequestResult
     {
         try {
             $patient = $this->patientService->createForTherapist($data, $therapistId, $existingUserId);
@@ -149,30 +142,7 @@ final class BookingPatientResolver
             );
         }
 
-        $this->copyIntake($patient, $request, $createsRow);
-
         return (int) $patient->id;
-    }
-
-    /**
-     * Spec 11.1 step 6 and rule 6: intake goes only into a patients row this accept just inserted. A new
-     * user (no owner, or a dependent) always gets a new row. Linking an existing user gets one only when no
-     * row existed for that user and therapist, trashed or not. Eloquent only, so the encrypted casts apply.
-     * Pain area, level and progression stay on the request.
-     */
-    private function copyIntake(Patient $patient, BookingRequest $request, bool $createsRow): void
-    {
-        $intake = $request->intake;
-
-        if (! $createsRow || ! is_array($intake) || $intake === []) {
-            return;
-        }
-
-        $fields = BookingIntake::patientFields($intake);
-
-        if ($fields !== []) {
-            $patient->forceFill($fields)->save();
-        }
     }
 
     /**

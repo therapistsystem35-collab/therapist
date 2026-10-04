@@ -11,7 +11,6 @@ use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Events\BookingRequestAccepted;
 use App\Domains\Booking\Exceptions\BookingAcceptStopped;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
@@ -64,7 +63,7 @@ final class AcceptBookingRequestAction
                     return new R(R::ALREADY_HANDLED, 'This request was already handled.', $request);
                 }
 
-                // The hold ended (response window or slot start). The expiry job flips the status later (T10).
+                // The request ran out (response window or slot start). The expiry job flips the status later.
                 if ($request->expires_at === null || CarbonImmutable::instance($request->expires_at)->lte(CarbonImmutable::now())) {
                     return new R(R::EXPIRED, 'This request has expired.', $request);
                 }
@@ -127,9 +126,7 @@ final class AcceptBookingRequestAction
 
     private function accepted(BookingConfirmationResult $confirmed): R
     {
-        $id = (int) $confirmed->request->id;
-        DB::afterCommit(fn () => BookingRequestAccepted::dispatch($id));
-
+        // Nothing goes to the patient (spec 12). AppointmentService::create() armed the normal reminder.
         return new R(R::ACCEPTED, 'Appointment booked.', $confirmed->request, $confirmed->appointment);
     }
 }

@@ -2295,3 +2295,61 @@ html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
 .stg-exercise-library .switch {
     margin-top: 2px;
 }
+
+/* Profile photo (Profile settings): optional, shown on the booking pages and as the panel avatar. */
+.tm-settings-sheet__body--photo {
+    padding-block-end: 0;
+}
+
+.pph__row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.pph__avatar {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.pph__avatar--initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--physio-primary-soft, #e8f0fa);
+    color: var(--physio-primary, #1a6b9e);
+    font-weight: 600;
+}
+
+.pph__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pph__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pph__upload {
+    position: relative;
+    cursor: pointer;
+}
+
+.pph__input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.pph__upload:focus-within {
+    outline: 2px solid var(--physio-primary, #1a6b9e);
+    outline-offset: 2px;
+}

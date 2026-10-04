@@ -17,7 +17,7 @@ final readonly class AcceptBookingRequestResult
     /** Not pending any more: accepted, rejected or expired in another tab. */
     public const string ALREADY_HANDLED = 'already_handled';
 
-    /** The hold ran out (response window or slot start). Nothing to accept. */
+    /** The request ran out (response window or slot start). Nothing to accept. */
     public const string EXPIRED = 'expired';
 
     /** The slot fails the availability check now. Reject is still possible. */

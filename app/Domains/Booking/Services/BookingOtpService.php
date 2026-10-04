@@ -13,14 +13,15 @@ use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Support\BookingOtpTemplate;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
-use App\Domains\Booking\Support\VerifiedPhone;
+use App\Domains\Booking\Support\SessionPhone;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * One-time codes for the public booking flow (spec 7.2 step 4, 16.8). Same
- * shape as PasswordRecoveryService: random_int, Hash::make, TTL, attempts.
+ * One-time codes for the public booking flow, only used when booking.otp_enabled
+ * is on (spec 7.4, 16.8). Same shape as PasswordRecoveryService: random_int,
+ * Hash::make, TTL, attempts.
  *
  * The plain code exists only in this process and in the encrypted queued job.
  * It is never logged, audited or put in an exception message.
@@ -141,9 +142,9 @@ final class BookingOtpService
         return $result;
     }
 
-    // ─── Verified session (spec 7.2 step 4.7) ────────────────────────────────
+    // ─── Verified session (spec 7.4) ─────────────────────────────────────────
 
-    public function isVerified(int $therapistId): ?VerifiedPhone
+    public function verifiedPhone(int $therapistId): ?SessionPhone
     {
         $stored = session()->get($this->sessionKey($therapistId));
 
@@ -159,7 +160,7 @@ final class BookingOtpService
             return null;
         }
 
-        return new VerifiedPhone($therapistId, (string) $stored['phone_hash'], (string) $stored['e164'], $expiresAt);
+        return new SessionPhone($therapistId, (string) $stored['phone_hash'], (string) $stored['e164'], otpVerified: true);
     }
 
     public function forgetVerified(int $therapistId): void

@@ -73,18 +73,12 @@ it('has every translation key the views build at run time, in both languages', f
     $en = flatLang('booking', 'en');
     $ar = flatLang('booking', 'ar');
 
-    $keys = [];
-    foreach (App\Domains\Booking\Support\BookingIntake::AREAS as $area) {
-        $keys[] = "intake.areas.{$area}";
-    }
-    foreach (['better', 'same', 'worse'] as $option) {
-        $keys[] = "intake.progression_{$option}";
-    }
+    $keys = ['prefill.request', 'calendar.google', 'calendar.ics', 'manage.calendar_title', 'manage.book_again', 'whatsapp_clinic', 'landing.next_available'];
     foreach (['closed', 'blocked', 'pending_limit', 'upcoming_limit', 'link_paused', 'rate_limited', 'rate_limited_slots'] as $kind) {
         $keys[] = "notice.{$kind}_title";
         $keys[] = "notice.{$kind}_lead";
     }
-    foreach (['pending', 'confirmed', 'passed', 'rejected', 'expired', 'cancelled_by_patient', 'appointment_cancelled', 'closed'] as $state) {
+    foreach (['pending', 'confirmed', 'passed', 'rejected', 'expired', 'voided', 'cancelled_by_patient', 'appointment_cancelled', 'closed'] as $state) {
         $keys[] = "manage.status_{$state}";
         $keys[] = "manage.lead_{$state}";
     }
@@ -114,7 +108,7 @@ it('uses only translation keys that exist for the mail views', function (): void
 // ─── Every public page in Arabic, right to left ────────────────────────────
 
 it('renders every public booking page in Arabic with dir rtl, Arabic text and no raw translation keys', function (): void {
-    [$therapist, [$location], $slug] = publicFlowSetUp(['intake_enabled' => true]);
+    [$therapist, , $slug] = publicFlowSetUp(otp: true);
     $patient = createRequestPatient($therapist, '71 123 456');
     $pages = [];
     $grab = function (string $name, $response) use (&$pages): void {
@@ -123,15 +117,21 @@ it('renders every public booking page in Arabic with dir rtl, Arabic text and no
     };
 
     $grab('landing', $this->get("/book/{$slug}?lang=ar"));
+    // A new patient with codes on: details and code, then the same browser goes back as returning.
+    $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
+    $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '12:00']);
+    $grab('details-new', $this->get("/book/{$slug}/details?lang=ar"));
+    Illuminate\Support\Facades\Queue::fake([App\Domains\Booking\Jobs\SendBookingOtpJob::class]);
+    publicFlowNewDetails($slug, 'Rami Khoury', '71 999 999');
+    $grab('code', $this->get("/book/{$slug}/code?lang=ar"));
+
     $this->post("/book/{$slug}/type", ['patient_type' => 'returning']);
     $grab('time', $this->get("/book/{$slug}/time?lang=ar"));
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '10:00']);
-    $grab('phone', $this->get("/book/{$slug}/phone?lang=ar"));
-    publicFlowVerify($slug, $therapist->id);
-    $grab('identity', $this->get("/book/{$slug}/identity?lang=ar"));
-    $this->post("/book/{$slug}/identity", ['choice' => 'patient:'.$patient->id]);
-    $grab('intake', $this->get("/book/{$slug}/intake?lang=ar"));
-    $this->post("/book/{$slug}/intake", ['skip' => '1']);
+    $grab('details-returning', $this->get("/book/{$slug}/details?lang=ar"));
+    publicFlowReturningDetails($slug, '000', '71 123 456');
+    $grab('details-no-match', $this->get("/book/{$slug}/details?lang=ar"));
+    publicFlowReturningDetails($slug, $patient->file_no, '71 123 456');
     $grab('review', $this->get("/book/{$slug}/review?lang=ar"));
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
     $grab('done', $this->get("/book/{$slug}/done?lang=ar"));
@@ -148,7 +148,8 @@ it('renders every public booking page in Arabic with dir rtl, Arabic text and no
         expect([$name => preg_match('/booking\.[a-z_]+\.[a-z_]+/', $html) === 1])->toBe([$name => false]);
     }
 
-    expect(count($pages))->toBe(11);
+    expect(count($pages))->toBe(12)
+        ->and($pages['details-no-match'])->toContain('لم نجد ملفاً بهذه البيانات.');
 });
 
 it('uses logical Tailwind utilities so right to left needs no second stylesheet', function (): void {

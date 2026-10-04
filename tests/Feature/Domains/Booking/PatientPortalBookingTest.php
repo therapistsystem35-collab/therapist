@@ -160,7 +160,7 @@ it('needs consent and refuses a tampered patient id without creating anything', 
 
     Livewire::test(BookAppointment::class)
         ->set('patientId', $stranger->id)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book')
-        ->assertSee('Pick one of the files shown');
+        ->assertSee('This patient can no longer be booked online. Please contact the clinic.');
 
     expect(AppointmentSchedule::query()->count())->toBe(0)->and(BookingRequest::query()->count())->toBe(0);
 });
@@ -213,6 +213,8 @@ it('applies the same limits as the public link: strikes, blocklist, upcoming and
 
     BookingStrike::query()->delete();
     BookingBlocklistEntry::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'note' => null, 'created_by' => $therapist->id, 'created_at' => now()]);
+    // Three submits per IP per day (spec 15.2): this is the fourth from the test client.
+    Illuminate\Support\Facades\RateLimiter::clear(App\Domains\Booking\Support\BookingRateLimits::submitKey(App\Domains\Booking\Support\BookingRateLimits::ipHash('127.0.0.1')));
 
     Livewire::test(BookAppointment::class)->set('date', '2026-11-06')->call('chooseTime', '10:00')->set('consent', true)->call('book')
         ->assertSee('Online booking is not available for this number');
@@ -246,8 +248,8 @@ it('keeps capacity with the lock: the portal and the public link cannot both tak
     [$therapist, $location, $viewer, $patient] = portalSetUp([], '71 123 456');
     $other = createRequestPatient($therapist, '71 222 222');
     // Capacity 2 at location 1 in portalSetUp's scenario is 1 for the first location.
-    createRequestVerify($therapist, '71 222 222');
-    expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $other->id, 'fullName' => null])->status)->toBe(R::CONFIRMED);
+    createRequestPhone($therapist, '71 222 222');
+    expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $other->file_no, 'fullName' => null])->status)->toBe(R::CONFIRMED);
 
     Livewire::test(BookAppointment::class)->set('locationId', $location->id)->set('date', '2026-11-04')->set('time', '10:00')->set('consent', true)->call('book')
         ->assertSee('This time was just taken');
@@ -259,11 +261,11 @@ it('keeps capacity with the lock: the portal and the public link cannot both tak
 
 it('lists the viewer own requests, including ones made on the public link with the same number, and no one else', function (): void {
     [$therapist, $location, $viewer] = portalSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     createRequestSubmit($therapist, $location, ['date' => '2026-11-05']);
 
     $other = createRequestPatient($therapist, '71 999 999', 'Other', 'Viewer');
-    createRequestVerify($therapist, '71 999 999');
+    createRequestPhone($therapist, '71 999 999');
     createRequestSubmit($therapist, $location, ['date' => '2026-11-06', 'fullName' => 'Hidden Person']);
 
     Livewire::test(BookAppointment::class)
@@ -273,7 +275,7 @@ it('lists the viewer own requests, including ones made on the public link with t
 
 it('cancels a pending request from the portal and an appointment before the cutoff', function (): void {
     [$therapist, $location, $viewer] = portalSetUp(['max_upcoming_per_phone' => 3]);
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $pending = createRequestSubmit($therapist, $location, ['date' => '2026-11-05'])->request;
 
     $page = Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
@@ -310,12 +312,12 @@ it('refuses to cancel inside the cutoff, a past booking, or someone else booking
 
 it('hides bookings older than the manage link window', function (): void {
     [$therapist, $location, $viewer] = portalSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $request = createRequestSubmit($therapist, $location, ['date' => '2026-11-05'])->request;
     $request->update(['status' => 'rejected', 'decided_at' => now()]);
 
-    Livewire::test(BookAppointment::class)->assertSee('Not accepted');
+    Livewire::test(BookAppointment::class)->assertSee('Not confirmed');
 
     $this->travel(8)->days();
-    Livewire::test(BookAppointment::class)->assertDontSee('Not accepted');
+    Livewire::test(BookAppointment::class)->assertDontSee('Not confirmed');
 });

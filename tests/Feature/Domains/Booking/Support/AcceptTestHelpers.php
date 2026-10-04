@@ -33,7 +33,7 @@ if (! function_exists('acceptPending')) {
      */
     function acceptPending(User $therapist, TherapistLocation $location, string $phone = '71 123 456', ?string $name = 'Rami Khoury', array $overrides = []): BookingRequest
     {
-        createRequestVerify($therapist, $phone);
+        createRequestPhone($therapist, $phone);
         $result = createRequestSubmit($therapist, $location, array_merge(['fullName' => $name], $overrides));
 
         expect($result->status)->toBeIn(['pending']);

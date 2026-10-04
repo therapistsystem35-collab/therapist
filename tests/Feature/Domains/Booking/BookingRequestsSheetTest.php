@@ -326,8 +326,8 @@ it('drops the placeholder once the request is accepted and shows a normal appoin
 it('marks a directly confirmed appointment online booked and a manual one not', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
-    createRequestVerify($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null]);
+    createRequestPhone($therapist, '71 123 456');
+    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
     availabilityAppointment($therapist, $location, '2026-11-05', '14:00');
 
     $events = collect(pageEvents())->keyBy(fn ($e) => $e['start']);
@@ -341,8 +341,8 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
 it('keeps the badge after the therapist reschedules the appointment (edge 47)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
-    createRequestVerify($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null]);
+    createRequestPhone($therapist, '71 123 456');
+    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
     $appointment = AppointmentSchedule::query()->sole();
 
     $page = Livewire::test(Appointments::class)->instance();

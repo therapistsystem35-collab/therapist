@@ -21,7 +21,6 @@
             </label>
             @include('booking.partials.turnstile')
             <button type="submit" class="tlb-btn tlb-btn--primary">{{ $summary['type'] === 'returning' ? __('booking.review.submit_returning') : __('booking.review.submit_new') }}</button>
-            <p class="mt-3 mb-0 text-sm text-tl-muted">{{ __('booking.review.whatsapp_note') }}</p>
         </form>
     </div>
 @endsection

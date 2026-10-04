@@ -7,20 +7,23 @@ namespace App\Domains\Booking\DTO;
 use App\Domains\Booking\Models\BookingRequest;
 
 /**
- * What T5 maps to a screen. Every outcome has a next step for the patient.
+ * What the public controller maps to a screen. Every outcome has a next step for the patient.
  *
  * Enumeration (spec 15.4.1): no outcome or timing depends on whether the phone
  * belongs to an existing user. CLOSED covers every reason a page is closed,
  * SLOT_UNAVAILABLE hides why a slot failed, BLOCKED covers blocklist and
- * strikes alike.
+ * strikes alike, FILE_NOT_FOUND covers every reason a file did not match.
  */
 final readonly class CreateBookingRequestResult
 {
     /** Direct confirm: appointment created, request accepted. Carries the plain token. */
     public const string CONFIRMED = 'confirmed';
 
-    /** Pending request with a hold. Also a returning booking that fell back (edge 43). */
+    /** Pending request for the therapist. Holds a place only when its phone passed a code. */
     public const string PENDING = 'pending';
+
+    /** Returning: the file did not match under the lock (edge 43). Counted as a failed match. */
+    public const string FILE_NOT_FOUND = 'file_not_found';
 
     /** Same idempotency key as an earlier submit. No token: it is stored hashed. */
     public const string REPLAYED = 'replayed';
@@ -43,7 +46,7 @@ final readonly class CreateBookingRequestResult
 
     public const string TURNSTILE_FAILED = 'turnstile_failed';
 
-    /** A bot filled the hidden field. T5 renders the normal "request sent" screen. */
+    /** A bot filled the hidden field. The controller renders the normal "request sent" screen. */
     public const string HONEYPOT = 'honeypot';
 
     public const string INVALID_INPUT = 'invalid_input';

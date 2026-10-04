@@ -73,7 +73,24 @@ return [
             'throw' => true,
         ],
 
+        // Therapist profile photos only, never patient documents. A bucket of its own: the app
+        // streams the images through a cached route, so the bucket itself can stay private.
+        'r2_avatars' => [
+            'driver' => 's3',
+            'key' => env('CLOUDFLARE_R2_ACCESS_KEY_ID'),
+            'secret' => env('CLOUDFLARE_R2_SECRET_ACCESS_KEY'),
+            'region' => env('CLOUDFLARE_R2_DEFAULT_REGION', 'auto'),
+            'bucket' => env('CLOUDFLARE_R2_AVATARS_BUCKET'),
+            'endpoint' => env('CLOUDFLARE_R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
     ],
+
+    // Where therapist photos are stored: 'public' locally, 'r2_avatars' in production.
+    'avatars_disk' => env('AVATARS_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------

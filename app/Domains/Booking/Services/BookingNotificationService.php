@@ -4,19 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
-
 /**
- * The one place that turns a booking event into messages (spec 12, 17). Called from the listeners in
- * BookingNotificationSubscriber, which run after commit. Patient messages are queued jobs (retries,
- * failed_jobs). The therapist's in-app notice and email are written here, right away, because they
- * are cheap and must not depend on a worker being up.
+ * The one place that turns a booking event into notices (spec 12, 17). Called from the listeners in
+ * BookingNotificationSubscriber, which run after commit. Only the therapist hears anything: an in-app
+ * notice always and an email when notify_email is on. TheraLink sends the patient nothing about a
+ * booking; the done screen and the manage link show the status.
  *
- *   request created        patient: received. therapist: in-app, email if on.
- *   confirmed directly     patient: confirmation (reminder window rule). therapist: in-app, email if on.
- *   accepted by therapist  patient: confirmation (reminder window rule).
- *   rejected               patient: rejected with the reason.
- *   expired, voided        patient: rejected with the fixed system reason.
+ *   request created        therapist: in-app, email if on.
+ *   confirmed directly     therapist: in-app, email if on.
  *   appointment cancelled  therapist: in-app, email if on.
  *   request cancelled      therapist: in-app only.
  *   link paused (30 live)  therapist: in-app, at most once every 6 hours.
@@ -27,34 +22,12 @@ final class BookingNotificationService
 
     public function requestCreated(int $requestId): void
     {
-        SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::RECEIVED, $requestId);
         $this->therapist->requestReceived($requestId);
     }
 
     public function confirmedDirectly(int $requestId): void
     {
-        SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::CONFIRMED, $requestId);
         $this->therapist->bookedDirectly($requestId);
-    }
-
-    public function accepted(int $requestId): void
-    {
-        SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::CONFIRMED, $requestId);
-    }
-
-    public function rejected(int $requestId): void
-    {
-        SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::REJECTED, $requestId);
-    }
-
-    public function expired(int $requestId): void
-    {
-        SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::REJECTED, $requestId, BookingPatientMessageService::REASON_EXPIRED);
-    }
-
-    public function voided(int $requestId): void
-    {
-        SendBookingPatientMessageJob::dispatch(BookingPatientMessageService::REJECTED, $requestId, BookingPatientMessageService::REASON_VOID);
     }
 
     public function linkPaused(int $therapistId): void

@@ -31,9 +31,23 @@ it('saves normally when nothing is exceeded', function (): void {
     expect(AppointmentSchedule::query()->count())->toBe(1);
 });
 
-it('warns instead of saving when the slot is full of waiting requests and "Save anyway" saves it (edge 3)', function (): void {
+it('does not warn for an unverified waiting request: it takes no place (decision 1)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
+
+    Livewire::test(AppointmentBookingModal::class)
+        ->call('saveAppointmentFromClient', manualDraft($location->id))
+        ->assertSet('capacityWarning', null);
+
+    expect(AppointmentSchedule::query()->count())->toBe(1)
+        ->and(app(App\Domains\Booking\Services\BookingRequestSheetService::class)->conflictFor($request->refresh()))->toBe('slot');
+});
+
+it('warns instead of saving when the slot is full of held requests and "Save anyway" saves it (edge 3, codes on)', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    config()->set('booking.otp_enabled', true);
+    createRequestPhone($therapist, '71 123 456', otpVerified: true);
+    $request = createRequestSubmit($therapist, $location)->request;
 
     $modal = Livewire::test(AppointmentBookingModal::class)
         ->call('saveAppointmentFromClient', manualDraft($location->id));

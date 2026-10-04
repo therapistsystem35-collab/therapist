@@ -87,19 +87,22 @@ it('handles a single word name', function (): void {
         ->and(User::query()->findOrFail(Patient::query()->sole()->user_id)->first_name)->toBe('Madonna');
 });
 
-it('keeps the accepted appointment in the calendar and frees the hold into a real booking', function (): void {
+it('keeps the accepted appointment in the calendar and fills the time: a new request for it is refused', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
 
-    // The hold fills the slot, the appointment replaces it, capacity 1 is still exactly full.
-    createRequestVerify($therapist, '71 222 333');
-    expect(createRequestSubmit($therapist, $location)->status)->toBe('slot_unavailable');
+    // An unverified pending request takes no place: a second one for the same time is fine (edge 52).
+    createRequestPhone($therapist, '71 222 333');
+    $second = createRequestSubmit($therapist, $location);
+    expect($second->status)->toBe('pending');
 
     accept($request);
 
-    createRequestVerify($therapist, '71 222 333');
+    // The appointment fills capacity 1: the second request now shows as a conflict and can only be rejected.
+    createRequestPhone($therapist, '71 444 555');
     expect(createRequestSubmit($therapist, $location)->status)->toBe('slot_unavailable')
-        ->and(AppointmentSchedule::query()->count())->toBe(1);
+        ->and(AppointmentSchedule::query()->count())->toBe(1)
+        ->and(app(App\Domains\Booking\Services\BookingRequestSheetService::class)->conflictFor($second->request->refresh()))->toBe('slot');
 });
 
 // ─── Phone owner (step 4.2) ────────────────────────────────────────────────
@@ -188,8 +191,8 @@ it('refuses a dependent without a relationship and creates nothing', function ()
 it('accepts a returning fallback request on the existing file without creating a patient', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
-    createRequestVerify($therapist, '71 123 456');
-    $created = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null]);
+    createRequestPhone($therapist, '71 123 456');
+    $created = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'fileNumber' => $patient->file_no, 'fullName' => null]);
     // A direct confirm happened. Make a request that went pending instead by deleting then restoring.
     expect($created->status)->toBe('confirmed');
 

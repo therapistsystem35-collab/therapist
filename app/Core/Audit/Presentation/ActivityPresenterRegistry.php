@@ -22,13 +22,12 @@ final class ActivityPresenterRegistry
     ];
 
     /**
-     * Booking events never show a phone, phone hash, intake or identity field, whatever a writer put in the
-     * payload (spec 21.3). The allowlists below already exclude them: this is a second lock.
+     * Booking events never show a phone, phone hash, file number or identity field, whatever a writer put in
+     * the payload (spec 21.3, 15.4.7). The allowlists below already exclude them: this is a second lock.
      */
     private const BOOKING_REDACTED_FIELDS = [
         'phone', 'phone_e164', 'phone_hash', 'full_name', 'name', 'dob', 'date_of_birth', 'gender', 'email', 'heard_from',
-        'intake', 'main_complaint', 'medical_history', 'allergies', 'medications', 'pain_areas', 'pain_level', 'progression',
-        'manage_token', 'token',
+        'file_number', 'file_no', 'manage_token', 'token',
     ];
 
     /** @var array<string, list<string>> */
@@ -47,12 +46,13 @@ final class ActivityPresenterRegistry
         'admin.analytics_' => ['format'],
         'admin.broadcast_' => ['audience', 'recipient_count', 'title', 'plan_name'],
         'system.backup_' => ['filename', 'status'],
+        // Settings the tab no longer shows stay listed: older audit rows carry them.
         'booking_settings.' => [
             'enabled', 'new_duration_min', 'returning_duration_min', 'buffer_min', 'slot_step_min',
             'min_notice_hours', 'horizon_days', 'daily_cap', 'response_window_hours',
             'cancel_cutoff_hours', 'strike_limit', 'max_upcoming_per_phone', 'intake_enabled', 'notify_email', 'section',
         ],
-        'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent', 'reason'],
+        'booking_request.' => ['status', 'patient_type', 'date', 'start_time', 'duration_min', 'consent', 'reason', 'verification', 'otp_verified'],
         'booking_link.' => ['slug'],
         'booking_strike.' => ['appointment_schedule_id', 'date', 'removed'],
         'booking_blocklist.' => ['has_note'],

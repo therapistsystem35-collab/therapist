@@ -4,6 +4,9 @@
                         <h2 id="settings-profile-heading" class="tm-settings-sheet__title">Profile</h2>
                         <p class="tm-settings-sheet__lede">Name and contact details used on patient records and reminders.</p>
                     </header>
+                        <div class="tm-settings-sheet__body tm-settings-sheet__body--photo">
+                            @livewire(\App\Filament\Physio\Livewire\PhysioProfilePhoto::class, key('physio-profile-photo'))
+                        </div>
                         <form
                             class="tm-settings-sheet__body"
                             x-on:submit.prevent="requestSettingsSave('saveProfile', 'Profile', $el)"

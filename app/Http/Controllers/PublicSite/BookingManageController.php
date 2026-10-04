@@ -20,8 +20,8 @@ use Illuminate\View\View;
 /**
  * The patient's private page for one booking (spec 13). No login: the token in the URL is the
  * credential. An unknown, malformed or expired token gets one identical page. The page never shows
- * intake or any other patient, and carries no tracking scripts. No referrer leaves it
- * (BookingPublicPage middleware).
+ * any other patient, and carries no tracking scripts. No referrer leaves it (BookingPublicPage
+ * middleware). TheraLink sends no booking messages, so this page is where the patient reads the answer.
  */
 final class BookingManageController
 {
@@ -87,6 +87,37 @@ final class BookingManageController
     }
 
     /**
+     * Add to calendar for a confirmed appointment: Google Calendar or an .ics file.
+     */
+    public function calendar(Request $request, string $token, string $kind): Response|RedirectResponse
+    {
+        if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
+            return response()->view('booking.manage-limited', [], 429);
+        }
+
+        $view = $this->links->viewFor($token);
+
+        if ($view->state === ManageLinkView::GONE) {
+            return response()->view('booking.manage-gone', [], 404);
+        }
+
+        $event = $this->links->calendarEventFor($view);
+
+        if ($event === null) {
+            return redirect()->route('booking.manage.show', ['token' => $token]);
+        }
+
+        if ($kind === 'google') {
+            return redirect()->away($event->googleUrl());
+        }
+
+        return response($event->ics(), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="appointment.ics"',
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function data(ManageLinkView $view, string $token): array
@@ -117,6 +148,11 @@ final class BookingManageController
                 'directions' => $directionsUrl,
             ],
             'clinicPhone' => $view->therapist !== null ? $this->pages->clinicPhoneInternational($view->therapist, $view->location) : '',
+            'bookUrl' => $this->links->bookUrlFor($view),
+            'calendarUrls' => $this->links->calendarEventFor($view) !== null ? [
+                'google' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'google']),
+                'ics' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'ics']),
+            ] : null,
             'notice' => session('manage_notice'),
         ];
     }

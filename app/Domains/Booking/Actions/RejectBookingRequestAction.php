@@ -10,7 +10,6 @@ use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\RejectBookingRequestResult;
 use App\Domains\Booking\Enums\BookingRejectReason;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Events\BookingRequestRejected;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Support\BookingText;
@@ -23,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Each request is its own transaction: lock, row lock, verify pending, set rejected, store the
  * sanitized reason, audit. One that is no longer pending, or is not the therapist's, is skipped
- * and reported, never an error for the rest. The patient message goes out after commit in T8.
+ * and reported, never an error for the rest. Nothing is sent to the patient (spec 11.3).
  */
 final class RejectBookingRequestAction
 {
@@ -76,8 +75,6 @@ final class RejectBookingRequestAction
                     entityId: (int) $request->id,
                     actorType: AuditActorType::Therapist,
                 );
-
-                DB::afterCommit(fn () => BookingRequestRejected::dispatch($id));
 
                 return true;
             });

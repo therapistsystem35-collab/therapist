@@ -12,12 +12,15 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingCalendarEvent;
+use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * What a manage token means right now (spec 13.2 to 13.5, edges 23, 24, 39).
+ * What a manage token means right now (spec 13.2 to 13.5, edges 23, 24, 39, 54). This page is how the
+ * patient learns the answer: TheraLink sends no booking messages.
  *
  * Validity: until the appointment ends, or 7 days after a final status that is not an accepted
  * appointment. An unknown token, and one past its 7 days, both answer GONE, so the two cannot be
@@ -61,7 +64,6 @@ final class BookingManageLinkService
             canCancelAppointment: $extra['canCancelAppointment'] ?? false,
             insideCutoff: $extra['insideCutoff'] ?? false,
             cutoffHours: $cutoff,
-            rejectReason: $extra['rejectReason'] ?? null,
         );
 
         if ($therapist === null) {
@@ -77,15 +79,17 @@ final class BookingManageLinkService
             }
 
             return match ($request->status) {
-                BookingRequestStatus::Rejected => $make(ManageLinkView::REJECTED, ['rejectReason' => $request->reject_reason]),
+                // The reject reason stays with the therapist (decision 7).
+                BookingRequestStatus::Rejected => $make(ManageLinkView::REJECTED),
                 BookingRequestStatus::Expired => $make(ManageLinkView::EXPIRED),
                 BookingRequestStatus::CancelledByPatient => $make(ManageLinkView::CANCELLED_BY_PATIENT),
+                BookingRequestStatus::Void => $make(ManageLinkView::VOIDED),
                 default => $make(ManageLinkView::CLOSED),
             };
         }
 
         if ($request->status === BookingRequestStatus::Pending) {
-            // Past its hold and waiting for the expiry job: the patient sees the expired state already.
+            // Past its expiry and waiting for the expiry job: the patient sees the expired state already.
             if ($request->expires_at !== null && CarbonImmutable::instance($request->expires_at)->lte($now)) {
                 return $make(ManageLinkView::EXPIRED);
             }
@@ -124,5 +128,37 @@ final class BookingManageLinkService
             'canCancelAppointment' => $canCancel,
             'insideCutoff' => ! $canCancel,
         ]);
+    }
+
+    /**
+     * "Book another time": the therapist's current booking link, or null when it has none.
+     */
+    public function bookUrlFor(ManageLinkView $view): ?string
+    {
+        $slug = $view->request !== null ? $this->settings->findForTherapist((int) $view->request->therapist_id)?->slug : null;
+
+        return $slug !== null ? route('booking.public.landing', ['slug' => $slug]) : null;
+    }
+
+    /**
+     * Add to calendar, for a confirmed appointment only (done and manage pages).
+     */
+    public function calendarEventFor(ManageLinkView $view): ?BookingCalendarEvent
+    {
+        if ($view->state !== ManageLinkView::CONFIRMED || $view->appointment === null || $view->request === null) {
+            return null;
+        }
+
+        $therapistId = (int) $view->request->therapist_id;
+        $zone = $this->clock->practiceZone($therapistId);
+        $place = array_filter([trim((string) $view->location?->name), trim((string) $view->location?->address)]);
+
+        return new BookingCalendarEvent(
+            uid: $view->request->uuid.'@theralink',
+            start: $this->clock->startAt($view->appointment, $zone),
+            end: $this->clock->endAt($view->appointment, $zone),
+            title: __('booking.manage.calendar_title', ['therapist' => $view->therapist !== null ? BookingTherapistName::for($view->therapist) : '']),
+            location: implode(', ', $place),
+        );
     }
 }

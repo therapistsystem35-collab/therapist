@@ -29,10 +29,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 /**
  * Spec 11.1 steps 3, 5, 7 and 8. Two paths over one appointment creation:
  *
- * 1. Insert (direct confirm, T6): the request does not exist yet. Step 4.1 is checked here, the
+ * 1. Insert (direct confirm): the request does not exist yet. Step 4.1 is checked here, the
  *    request is created already accepted, the actor is the system.
- * 2. Update (therapist accept, T7): the locked pending request is marked accepted. The patient
+ * 2. Update (therapist accept): the locked pending request is marked accepted. The patient
  *    was resolved by AcceptBookingRequestAction (steps 4.1 to 4.5) before this call.
+ *
+ * Nothing is sent to the patient (spec 12). AppointmentService::create() arms the normal reminder.
  *
  * Preconditions, enforced: inside a transaction that already holds the
  * therapist lock (assertHeldForTherapist reads pg_locks), so a future caller
@@ -67,7 +69,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
             return new BookingConfirmationResult(BookingConfirmationResult::SLOT_FULL);
         }
 
-        // Step 4.1: still reachable from the verified phone right now.
+        // Step 4.1: still reachable from the phone right now.
         if (! $this->matcher->isCandidate($input->therapistId, $this->normalizer->comparable($input->phoneE164), $input->patientId)) {
             return new BookingConfirmationResult(BookingConfirmationResult::PATIENT_UNRESOLVABLE);
         }
@@ -102,7 +104,6 @@ final class BookingConfirmationService implements IBookingConfirmationService
             // A returning patient never types a name. The patient relation carries it.
             'full_name' => null,
             'utm' => $input->utm,
-            'intake' => $input->intake,
             'manage_token_hash' => $input->manageTokenHash,
             'idempotency_key' => $input->storedIdempotencyKey,
             'expires_at' => null,
@@ -112,11 +113,13 @@ final class BookingConfirmationService implements IBookingConfirmationService
             'ip_hash' => $input->ipHash,
         ]);
 
-        // Step 8. No phone, name or intake in the payload (spec 21.3).
+        // Step 8. No phone, file number or name in the payload (spec 21.3). The method says how the
+        // patient proved the file.
         $this->audit->log(
             action: 'booking_request.confirmed_direct',
             actorId: $input->actorUserId,
-            newValues: [
+            newValues: array_filter([
+                'verification' => $input->verificationMethod,
                 'status' => BookingRequestStatus::Accepted->value,
                 'source' => $input->source->value,
                 'patient_type' => $input->patientType->value,
@@ -126,7 +129,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
                 'therapist_location_id' => $input->therapistLocationId,
                 'appointment_schedule_id' => (int) $appointment->id,
                 'consent' => $input->consent,
-            ],
+            ], fn (mixed $value): bool => $value !== null),
             entityType: 'booking_request',
             entityId: (int) $request->id,
             actorType: $input->actorType,

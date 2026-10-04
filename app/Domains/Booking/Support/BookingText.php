@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Support;
 
 /**
- * Free text the therapist types that is later sent to a patient (spec 7.2 step 5.7, decision 7).
- * One line, no control characters, no runs of spaces. T8 still runs the value through
- * WhatsAppVariableSanitizer before it reaches a template.
+ * Free text the therapist types (a reject reason, a blocklist note): one line, no control characters,
+ * no runs of spaces.
  */
 final class BookingText
 {

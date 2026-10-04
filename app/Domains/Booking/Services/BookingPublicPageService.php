@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use libphonenumber\PhoneNumberUtil;
 
 /**
@@ -48,6 +50,44 @@ final class BookingPublicPageService
         }
 
         return $rows;
+    }
+
+    /**
+     * The earliest free time across the offered locations for a first visit, the longer session: the
+     * landing page's "Next available" line. Null when nothing is free in the horizon.
+     *
+     * @param  list<array{location: TherapistLocation, nextDate: ?string}>  $locations  from offeredLocations()
+     * @return array{date: CarbonImmutable, time: string, location: TherapistLocation}|null
+     */
+    public function nextAvailable(int $therapistId, array $locations): ?array
+    {
+        $best = null;
+
+        foreach ($locations as $row) {
+            if ($row['nextDate'] === null) {
+                continue;
+            }
+
+            $slot = $this->availability->slotsForDate(new SlotQueryData($therapistId, (int) $row['location']->id, $row['nextDate'], BookingPatientType::New))[0] ?? null;
+
+            if ($slot === null) {
+                continue;
+            }
+
+            $key = $row['nextDate'].' '.$slot->startTime;
+
+            if ($best === null || $key < $best['key']) {
+                $best = ['key' => $key, 'date' => CarbonImmutable::parse($row['nextDate']), 'time' => $slot->startTime, 'location' => $row['location']];
+            }
+        }
+
+        if ($best === null) {
+            return null;
+        }
+
+        unset($best['key']);
+
+        return $best;
     }
 
     public function offeredLocation(int $therapistId, ?int $locationId): ?TherapistLocation

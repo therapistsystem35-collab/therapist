@@ -74,30 +74,6 @@ it('treats every status except pending as final, and finals have no exits', func
     }
 });
 
-it('holds a slot only while pending', function (): void {
-    expect(BookingRequestStatus::Pending->holdsSlot())->toBeTrue();
-
-    foreach (BookingRequestStatus::cases() as $status) {
-        if ($status === BookingRequestStatus::Pending) {
-            continue;
-        }
-
-        expect($status->holdsSlot())->toBeFalse(
-            "{$status->value} must not hold a slot",
-        );
-    }
-});
-
-it('exposes accepted as not holding a slot, because the appointment row holds it', function (): void {
-    // Guards against the double-count bug: if both the accepted request and its
-    // appointment counted, capacity would be consumed twice by one booking.
-    expect(BookingRequestStatus::Accepted->holdsSlot())->toBeFalse();
-});
-
-it('lists exactly pending as the holding values for query scopes', function (): void {
-    expect(BookingRequestStatus::holdingValues())->toBe(['pending']);
-});
-
 it('covers the six statuses of spec 9.1 and nothing else', function (): void {
     expect(BookingRequestStatus::values())->toBe([
         'pending',

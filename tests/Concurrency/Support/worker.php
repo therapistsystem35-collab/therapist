@@ -31,9 +31,9 @@ use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IVerifiedPhoneResolver;
+use App\Domains\Booking\Interface\Services\ISessionPhoneResolver;
 use App\Domains\Booking\Services\BookingPhoneService;
-use App\Domains\Booking\Support\VerifiedPhone;
+use App\Domains\Booking\Support\SessionPhone;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -86,15 +86,18 @@ $app->bind(
 );
 
 // Decision workers (accept, reject) have no patient phone. The resolver is only used by submit.
+// A job with 'otp' on runs with codes enabled and a phone that passed one (spec 7.4).
 $phone = $app->make(BookingPhoneService::class)->parse($job['phone'] ?? '71 000 000');
+$otp = (bool) ($job['otp'] ?? false);
+config(['booking.otp_enabled' => $otp]);
 
-$app->bind(IVerifiedPhoneResolver::class, fn () => new class($phone) implements IVerifiedPhoneResolver
+$app->bind(ISessionPhoneResolver::class, fn () => new class($phone, $otp) implements ISessionPhoneResolver
 {
-    public function __construct(private readonly App\Domains\Booking\Support\BookingPhone $phone) {}
+    public function __construct(private readonly App\Domains\Booking\Support\BookingPhone $phone, private readonly bool $otp) {}
 
-    public function resolve(int $therapistId): VerifiedPhone
+    public function resolve(int $therapistId): SessionPhone
     {
-        return new VerifiedPhone($therapistId, $this->phone->hash, $this->phone->e164, CarbonImmutable::now()->addMinutes(30));
+        return new SessionPhone($therapistId, $this->phone->hash, $this->phone->e164, otpVerified: $this->otp);
     }
 });
 
@@ -188,6 +191,11 @@ if (($job['fail_insert'] ?? false) === true) {
         {
             return $this->inner->countUpcomingOnlineForPhone($therapistId, $phoneHash, $nowLocal);
         }
+
+        public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int
+        {
+            return $this->inner->countCreatedBetween($therapistId, $from, $to);
+        }
     });
 }
 
@@ -232,13 +240,14 @@ $data = new CreateBookingRequestData(
     date: $job['date'],
     startTime: $job['time'],
     patientType: BookingPatientType::from($job['patient_type']),
-    patientId: $job['patient_id'] !== null ? (int) $job['patient_id'] : null,
+    patientId: null,
     fullName: $job['patient_type'] === 'new' ? 'Concurrent Patient' : null,
     consent: true,
     idempotencyKey: $job['idempotency_key'],
     turnstileToken: 'ok',
     honeypot: null,
     ip: $job['ip'],
+    fileNumber: $job['file_number'] ?? null,
 );
 
 try {

@@ -28,15 +28,16 @@ use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
-use App\Domains\Booking\Interface\Services\IVerifiedPhoneResolver;
+use App\Domains\Booking\Interface\Services\ISessionPhoneResolver;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingTokenService;
-use App\Domains\Booking\Support\BookingIntake;
+use App\Domains\Booking\Support\BookingFileNumber;
+use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
-use App\Domains\Booking\Support\VerifiedPhone;
+use App\Domains\Booking\Support\SessionPhone;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -45,33 +46,31 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Send request" on the review screen (spec 7.2 steps 7 and 8, 11.1, 11.2, 15.3).
+ * "Confirm booking" or "Send request" on the review screen (spec 7.2 step 6, 11.1, 11.2, 15.3).
  *
- * Before the transaction: honeypot, Turnstile, input shape, submit rate limit.
+ * Before the transaction: honeypot, Turnstile, input shape, submit rate limit (3 per IP per day).
  * Abusive traffic never queues on the lock.
  *
- * Inside one transaction, the therapist lock is the first statement. Everything
- * that decides the outcome runs after it: the open gate, location, verified
- * session, blocklist and strikes, idempotency replay, the route, the limits and
- * the slot. The commit releases the lock. This class holds no availability rule
- * of its own: IAvailabilityService is the one engine.
+ * Inside one transaction, the therapist lock is the first statement. Everything that decides the
+ * outcome runs after it: the open gate, location, session phone, the file match, blocklist and
+ * strikes, idempotency replay, the limits and the slot. The commit releases the lock. This class
+ * holds no availability rule of its own: IAvailabilityService is the one engine.
  *
- * Routes: a verified returning patient who picked a file reachable from the
- * phone is confirmed directly if the slot has room. Everything else is a
- * pending request with a hold. Nothing is created when the slot is gone.
+ * Routes: a returning patient whose phone and file number match a file of this therapist is
+ * confirmed directly if the slot has room; no match creates nothing and counts as a failed match.
+ * A new patient gets a pending request, which holds a place only when its phone passed a code.
+ * Nothing is sent to the patient.
  */
 final class CreateBookingRequestAction
 {
     private const int LINK_PAUSE_AT = 30;
-
-    private const int NAME_MIN_LENGTH = 2;
 
     public function __construct(
         private readonly VerifyTurnstileTokenAction $turnstile,
         private readonly IBookingLockService $lock,
         private readonly BookingOpenGate $gate,
         private readonly ILocationSettingsRepository $locations,
-        private readonly IVerifiedPhoneResolver $verifiedPhones,
+        private readonly ISessionPhoneResolver $sessionPhones,
         private readonly BookingPhoneService $phones,
         private readonly IBlocklistRepository $blocklist,
         private readonly IStrikeRepository $strikes,
@@ -117,11 +116,10 @@ final class CreateBookingRequestAction
     }
 
     /**
-     * The patient portal (spec 8): the viewer is signed in, so there is no bot check and no OTP. The phone is
-     * the viewer's own, the patient is one of the viewer's visible patients (own file or an active guardian
-     * link, ReturningPatientMatcher), always a returning patient, and the same limits, strikes, blocklist,
-     * capacity lock and slot check apply as on the public link. Confirmed directly when the slot has room,
-     * pending when the file cannot be confirmed.
+     * The patient portal (spec 8): the viewer is signed in, so there is no bot check, no file number
+     * and no code. The phone is the viewer's own, the patient is one of the viewer's visible patients
+     * (own file or an active guardian link), always a returning patient, and the same limits, strikes,
+     * blocklist, capacity lock and slot check apply as on the public link.
      */
     public function executeForPortal(CreateBookingRequestData $data, User $viewer): CreateBookingRequestResult
     {
@@ -138,8 +136,6 @@ final class CreateBookingRequestAction
             turnstileToken: '',
             honeypot: null,
             ip: $data->ip,
-            utm: null,
-            intake: null,
             source: BookingRequestSource::PatientPortal,
             locale: $data->locale,
         );
@@ -154,7 +150,7 @@ final class CreateBookingRequestAction
             $phone = $this->phones->parse((string) $viewer->phone);
         } catch (InvalidBookingPhoneException) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::INVALID_INPUT, errors: [
-                'phone' => ['Add a mobile number that works on WhatsApp to your profile to book online.'],
+                'phone' => ['Add a valid mobile number to your profile to book online.'],
             ]);
         }
 
@@ -167,14 +163,15 @@ final class CreateBookingRequestAction
             );
         }
 
-        $verified = new VerifiedPhone($portal->therapistId, $phone->hash, $phone->e164, CarbonImmutable::now()->addMinutes(30));
+        $sessionPhone = new SessionPhone($portal->therapistId, $phone->hash, $phone->e164, otpVerified: false);
 
-        return DB::transaction(fn (): CreateBookingRequestResult => $this->decide($portal, null, $ipHash, $verified));
+        return DB::transaction(fn (): CreateBookingRequestResult => $this->decide($portal, null, $ipHash, $sessionPhone));
     }
 
-    private function decide(CreateBookingRequestData $data, ?string $fullName, string $ipHash, ?VerifiedPhone $portalPhone = null): CreateBookingRequestResult
+    private function decide(CreateBookingRequestData $data, ?string $fullName, string $ipHash, ?SessionPhone $portalPhone = null): CreateBookingRequestResult
     {
         $therapistId = $data->therapistId;
+        $portal = $data->source === BookingRequestSource::PatientPortal;
 
         // First statement: every read below sees what the previous holder committed.
         $this->lock->acquireForTherapist($therapistId);
@@ -194,11 +191,30 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::CLOSED);
         }
 
-        $verified = $portalPhone ?? $this->verifiedPhones->resolve($therapistId);
-        $phone = $verified !== null ? $this->parseVerified($verified) : null;
+        $session = $portalPhone ?? $this->sessionPhones->resolve($therapistId);
+        $phone = $session !== null ? $this->parseSession($session) : null;
 
-        if ($verified === null || $phone === null) {
+        if ($session === null || $phone === null) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
+        }
+
+        // With codes on, a new patient's phone must have passed one (spec 7.4).
+        if (! $portal && $data->patientType === BookingPatientType::New && (bool) config('booking.otp_enabled') && ! $session->otpVerified) {
+            return new CreateBookingRequestResult(CreateBookingRequestResult::NOT_VERIFIED);
+        }
+
+        $patientId = null;
+
+        if ($data->patientType === BookingPatientType::Returning) {
+            // The file match again, under the lock (spec 7.2 step 4, 11.2). Before the blocklist, so a
+            // blocked message is only ever shown to someone who matched a file.
+            $patientId = $portal
+                ? ($this->matcher->isCandidate($therapistId, $phone->comparable, (int) $data->patientId) ? (int) $data->patientId : null)
+                : $this->matchFile($therapistId, $phone, (string) $data->fileNumber, $ipHash);
+
+            if ($patientId === null) {
+                return $this->fileNotFound($therapistId, $phone, $ipHash, $portal);
+            }
         }
 
         if ($this->blocklist->isBlocked($therapistId, $phone->hash)
@@ -215,24 +231,10 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::REPLAYED, request: $existing);
         }
 
-        $direct = false;
-
-        if ($data->patientType === BookingPatientType::Returning) {
-            // A returning submit names a patient. One that would never have been shown
-            // (another therapist's, not reachable from this phone) is refused outright;
-            // one that was shown a moment ago but cannot be confirmed now goes pending.
-            if (! $this->matcher->isPlausible($therapistId, $phone->comparable, (int) $data->patientId)) {
-                return new CreateBookingRequestResult(CreateBookingRequestResult::INVALID_INPUT, errors: [
-                    'patient_id' => ['Pick one of the files shown, or continue as a new patient.'],
-                ]);
-            }
-
-            $direct = $this->matcher->isCandidate($therapistId, $phone->comparable, (int) $data->patientId);
-        }
-
+        $direct = $patientId !== null;
         $now = CarbonImmutable::now();
 
-        // A direct confirm adds no pending row, so the one pending per phone limit skips it.
+        // A direct confirm adds no pending row, so the one pending per phone limit skips it (edge 55).
         if (! $direct && $this->requests->countLivePendingForPhone($therapistId, $phone->hash, $now) >= 1) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::PENDING_LIMIT);
         }
@@ -251,10 +253,6 @@ final class CreateBookingRequestAction
 
         $uuid = (string) Str::uuid();
         $token = $this->tokens->forRequest($uuid);
-        // Only when the therapist collects intake. Anything posted otherwise is dropped, never stored.
-        $intake = (bool) $settings->intake_enabled
-            ? BookingIntake::sanitize($data->intake, $data->patientType === BookingPatientType::Returning)
-            : null;
         $duration = $data->patientType === BookingPatientType::Returning
             ? (int) $settings->returning_duration_min
             : (int) $settings->new_duration_min;
@@ -267,7 +265,7 @@ final class CreateBookingRequestAction
                 date: $data->date,
                 startTime: $data->startTime,
                 patientType: $data->patientType,
-                patientId: (int) $data->patientId,
+                patientId: $patientId,
                 durationMin: $duration,
                 phoneHash: $phone->hash,
                 phoneE164: $phone->e164,
@@ -276,34 +274,19 @@ final class CreateBookingRequestAction
                 storedIdempotencyKey: $storedKey,
                 manageTokenHash: $this->tokens->hash($token),
                 consent: $data->consent,
-                requestUuid: $uuid,
-                intake: $intake,
                 source: $data->source,
                 utm: $data->utm,
+                requestUuid: $uuid,
                 locale: $data->locale,
+                verificationMethod: $portal ? 'portal' : 'file_number',
             ));
 
-            if ($result->status === BookingConfirmationResult::CONFIRMED) {
-                $confirmedId = (int) $result->request->id;
-                DB::afterCommit(fn () => BookingConfirmedDirectly::dispatch($confirmedId));
-
-                return new CreateBookingRequestResult(
-                    CreateBookingRequestResult::CONFIRMED,
-                    request: $result->request,
-                    plainToken: $token,
-                    appointmentId: (int) $result->appointment?->id,
-                );
-            }
-
-            if ($result->status === BookingConfirmationResult::SLOT_FULL) {
-                return $this->slotUnavailable($data);
-            }
-
-            // PATIENT_UNRESOLVABLE: fall through to a pending request for the therapist (spec 11.2.4).
-            // The pending route has its own slot check and its own pending limit.
-            if ($this->requests->countLivePendingForPhone($therapistId, $phone->hash, $now) >= 1) {
-                return new CreateBookingRequestResult(CreateBookingRequestResult::PENDING_LIMIT);
-            }
+            return match ($result->status) {
+                BookingConfirmationResult::CONFIRMED => $this->confirmed($result, $token),
+                BookingConfirmationResult::SLOT_FULL => $this->slotUnavailable($data),
+                // The file went between the match and the appointment (spec 11.2.4): nothing is created.
+                default => $this->fileNotFound($therapistId, $phone, $ipHash, $portal),
+            };
         }
 
         $query = new SlotQueryData($therapistId, $data->therapistLocationId, $data->date, $data->patientType);
@@ -312,13 +295,55 @@ final class CreateBookingRequestAction
             return $this->slotUnavailable($data);
         }
 
-        return $this->createPending($data, $settings, $phone, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash, $intake);
+        return $this->createPending($data, $settings, $phone, $session->otpVerified, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash);
+    }
+
+    /**
+     * The public file match, refused outright while the file number option is locked (spec 7.2 step 4.5).
+     */
+    private function matchFile(int $therapistId, BookingPhone $phone, string $fileNumber, string $ipHash): ?int
+    {
+        if (BookingRateLimits::fileMatchLocked($therapistId, $phone->hash, $ipHash)) {
+            return null;
+        }
+
+        return $this->matcher->matchFile($therapistId, $phone->comparable, $fileNumber);
+    }
+
+    /**
+     * One answer for every reason a file did not match. On the public link it counts toward the lock.
+     */
+    private function fileNotFound(int $therapistId, BookingPhone $phone, string $ipHash, bool $portal): CreateBookingRequestResult
+    {
+        if ($portal) {
+            return new CreateBookingRequestResult(CreateBookingRequestResult::INVALID_INPUT, errors: [
+                'patient_id' => ['This patient can no longer be booked online. Please contact the clinic.'],
+            ]);
+        }
+
+        BookingRateLimits::hitFileMatchFailure($therapistId, $phone->hash, $ipHash);
+
+        return new CreateBookingRequestResult(CreateBookingRequestResult::FILE_NOT_FOUND);
+    }
+
+    private function confirmed(BookingConfirmationResult $result, string $token): CreateBookingRequestResult
+    {
+        $confirmedId = (int) $result->request->id;
+        DB::afterCommit(fn () => BookingConfirmedDirectly::dispatch($confirmedId));
+
+        return new CreateBookingRequestResult(
+            CreateBookingRequestResult::CONFIRMED,
+            request: $result->request,
+            plainToken: $token,
+            appointmentId: (int) $result->appointment?->id,
+        );
     }
 
     private function createPending(
         CreateBookingRequestData $data,
         BookingSettings $settings,
         BookingPhone $phone,
+        bool $phoneVerified,
         string $storedKey,
         string $uuid,
         string $token,
@@ -326,7 +351,6 @@ final class CreateBookingRequestAction
         ?int $ownerId,
         ?string $fullName,
         string $ipHash,
-        ?array $intake,
     ): CreateBookingRequestResult {
         $zone = $this->clock->practiceZone($data->therapistId);
         $slotStart = $this->clock->localToInstant($data->date, $data->startTime, $zone);
@@ -350,10 +374,10 @@ final class CreateBookingRequestAction
             'status' => BookingRequestStatus::Pending->value,
             'phone_e164' => $phone->e164,
             'phone_hash' => $phone->hash,
+            'phone_verified' => $phoneVerified,
             'locale' => $data->locale,
             'full_name' => $fullName,
             'utm' => $data->utm,
-            'intake' => $intake,
             'manage_token_hash' => $this->tokens->hash($token),
             'idempotency_key' => $storedKey,
             // A naive timestamp stored in the app zone, like the engine reads it.
@@ -372,6 +396,7 @@ final class CreateBookingRequestAction
                 'duration_min' => $duration,
                 'therapist_location_id' => $data->therapistLocationId,
                 'consent' => $data->consent,
+                'otp_verified' => $phoneVerified,
             ],
             entityType: 'booking_request',
             entityId: (int) $request->id,
@@ -396,18 +421,18 @@ final class CreateBookingRequestAction
     }
 
     /**
-     * Rebuilds the phone from the verified session and refuses a mismatch, so a
-     * phone never comes from the client and a stale session cannot be reused.
+     * Rebuilds the phone from the session and refuses a mismatch, so a phone never comes from the
+     * client and a tampered session cannot be reused.
      */
-    private function parseVerified(VerifiedPhone $verified): ?BookingPhone
+    private function parseSession(SessionPhone $session): ?BookingPhone
     {
         try {
-            $phone = $this->phones->parse($verified->e164);
+            $phone = $this->phones->parse($session->e164);
         } catch (InvalidBookingPhoneException) {
             return null;
         }
 
-        return hash_equals($verified->phoneHash, $phone->hash) ? $phone : null;
+        return hash_equals($session->phoneHash, $phone->hash) ? $phone : null;
     }
 
     /**
@@ -438,22 +463,25 @@ final class CreateBookingRequestAction
             $errors['idempotency_key'] = ['Please reload the page and try again.'];
         }
 
+        $portal = $data->source === BookingRequestSource::PatientPortal;
+
         if ($data->patientType === BookingPatientType::Returning) {
-            if ($data->patientId === null || $data->patientId < 1) {
-                $errors['patient_id'] = ['Pick one of the files shown, or continue as a new patient.'];
+            if ($portal && ($data->patientId === null || $data->patientId < 1)) {
+                $errors['patient_id'] = ['Pick the patient to book for.'];
+            }
+
+            if (! $portal && BookingFileNumber::forms((string) $data->fileNumber) === []) {
+                $errors['file_number'] = ['Enter your patient file number.'];
             }
         } else {
-            if ($data->patientId !== null) {
+            if ($data->patientId !== null || $data->fileNumber !== null) {
                 $errors['patient_id'] = ['A new patient does not pick an existing file.'];
             }
 
-            $name = trim((string) preg_replace('/\s+/u', ' ', (string) $data->fullName));
-            $length = mb_strlen($name);
+            $fullName = BookingPatientName::clean($data->fullName);
 
-            if ($length < self::NAME_MIN_LENGTH || $length > 100 || preg_match('/^[\p{L}\p{M}][\p{L}\p{M} \'.\-]*$/u', $name) !== 1) {
+            if ($fullName === null) {
                 $errors['full_name'] = ['Enter the patient\'s full name, 2 to 100 letters.'];
-            } else {
-                $fullName = $name;
             }
         }
 

@@ -9,9 +9,8 @@ return [
     | Feature flag
     |---------------------------------------------------------------------------
     |
-    | Master switch for the whole online booking feature (spec 12.3.1,
-    | decision 2). Off everywhere by default; staging turns it on while the Meta
-    | templates are still unapproved. There is no Pennant in this project and a
+    | Master switch for the whole online booking feature (spec 12.3.1).
+    | Off everywhere by default; staging turns it on first. There is no Pennant in this project and a
     | single boolean does not justify adding it, so this follows the existing
     | env-driven pattern (WHISH_ENABLED, PULSE_ENABLED).
     |
@@ -23,13 +22,27 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | Phone verification by code (spec 7.4, decision 25)
+    |---------------------------------------------------------------------------
+    |
+    | Off by default: no code step, no code is sent, and a new patient's
+    | request is saved unverified (it holds no capacity). On: a new patient
+    | proves the phone with a WhatsApp code before review, and that request
+    | holds its place. Returning patients use their file number either way.
+    |
+    */
+
+    'otp_enabled' => (bool) env('BOOKING_OTP_ENABLED', false),
+
+    /*
+    |---------------------------------------------------------------------------
     | Allowed country codes
     |---------------------------------------------------------------------------
     |
     | ISO 3166-1 alpha-2 codes a booking phone may belong to (spec 7.2.4.2).
-    | Deliberately narrow: an open list invites OTP pumping fraud, where an
-    | attacker drives paid WhatsApp sends to premium numbers abroad
-    | (spec 19.20). Validation happens at the booking boundary in T4.
+    | Deliberately narrow: it keeps spam and, with codes on, OTP pumping to
+    | premium numbers abroad out (spec 15.1, 19.20). Validated at the booking
+    | boundary by BookingPhoneService.
     |
     */
 
@@ -64,8 +77,8 @@ return [
     | fallback to it, so a missing value fails loudly instead of quietly
     | weakening the links. Rotating it changes the token of every request from
     | then on; links already handed out keep working because only their hash is
-    | stored, but a later message about an older request carries a new link
-    | that does not match.
+    | stored, but a link derived later for an older request no longer
+    | matches.
     |
     */
 
@@ -73,7 +86,7 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Phone verification (spec 7.2 step 4, 16.8)
+    | Phone verification codes (spec 7.4, 16.8), only with otp_enabled
     |---------------------------------------------------------------------------
     |
     | One-time codes are 6 digits, stored hashed, and die after the TTL or the

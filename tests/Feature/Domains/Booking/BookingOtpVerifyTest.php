@@ -35,11 +35,17 @@ it('verifies the right code, marks it used and opens a verified session', functi
     expect($result->status)->toBe(VerifyBookingOtpResult::VERIFIED)
         ->and(BookingOtp::query()->sole()->verified_at)->not->toBeNull();
 
-    $verified = app(BookingOtpService::class)->isVerified($therapist->id);
+    $verified = app(BookingOtpService::class)->verifiedPhone($therapist->id);
     expect($verified)->not->toBeNull()
         ->and($verified->phoneHash)->toBe(app(BookingPhoneService::class)->parse('71 123 456')->hash)
         ->and($verified->e164)->toBe('+96171123456')
-        ->and($verified->expiresAt->getTimestamp())->toBe(now()->addMinutes(30)->getTimestamp());
+        ->and($verified->otpVerified)->toBeTrue();
+
+    // The verified session lasts 30 minutes.
+    $this->travel(31)->minutes();
+    expect(app(BookingOtpService::class)->verifiedPhone($therapist->id))->toBeNull();
+    $this->travelBack();
+    $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 2)->setTime(10, 0));
 
     // A used code cannot be used twice.
     expect(otpVerify($therapist->id, '71 123 456', $code)->status)->toBe(VerifyBookingOtpResult::EXPIRED_OR_MISSING);
@@ -51,17 +57,17 @@ it('binds the verified session to one therapist, ends it after 30 minutes and ca
     otpVerify($therapist->id, '71 123 456', otpSendAndCapture($therapist->id, '71 123 456'));
     $service = app(BookingOtpService::class);
 
-    expect($service->isVerified($other->id))->toBeNull();
+    expect($service->verifiedPhone($other->id))->toBeNull();
 
     $this->travel(29)->minutes();
-    expect($service->isVerified($therapist->id))->not->toBeNull();
+    expect($service->verifiedPhone($therapist->id))->not->toBeNull();
 
     $this->travel(61)->seconds();
-    expect($service->isVerified($therapist->id))->toBeNull();
+    expect($service->verifiedPhone($therapist->id))->toBeNull();
 
     otpVerify($therapist->id, '71 123 456', otpSendAndCapture($therapist->id, '71 123 456'));
     $service->forgetVerified($therapist->id);
-    expect($service->isVerified($therapist->id))->toBeNull();
+    expect($service->verifiedPhone($therapist->id))->toBeNull();
 });
 
 it('counts down wrong codes and locks the code at the 5th wrong attempt', function (): void {
@@ -81,7 +87,7 @@ it('counts down wrong codes and locks the code at the 5th wrong attempt', functi
 
     // Even the right code is refused now.
     expect(otpVerify($therapist->id, '71 123 456', $code)->status)->toBe(VerifyBookingOtpResult::EXPIRED_OR_MISSING)
-        ->and(app(BookingOtpService::class)->isVerified($therapist->id))->toBeNull();
+        ->and(app(BookingOtpService::class)->verifiedPhone($therapist->id))->toBeNull();
 });
 
 it('counts malformed input as a wrong attempt', function (): void {

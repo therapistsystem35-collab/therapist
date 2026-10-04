@@ -12,15 +12,18 @@ use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingContactLinks;
+use App\Domains\Booking\Support\BookingMessageText;
+use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
  * Read model of the pending sheet (spec 10): the live pending requests of one therapist, soonest
- * slot first, each with what the therapist needs to decide. Conflicts are computed live with the
- * availability engine and never stored (spec 10.5, decision 10).
+ * slot first, each with what the therapist needs to decide and the WhatsApp and Call links to reach
+ * the patient. Conflicts are computed live with the availability engine and never stored (spec 10.5).
+ * Several pending requests may ask for the same time (decision 1): each row says so.
  */
 final class BookingRequestSheetService
 {
@@ -38,7 +41,7 @@ final class BookingRequestSheetService
     ) {}
 
     /**
-     * Pending requests that still hold a slot. One past `expires_at` is waiting for the expiry job
+     * Pending requests that can still be answered. One past `expires_at` is waiting for the expiry job
      * and is not shown, because it cannot be accepted any more.
      *
      * @return Collection<int, BookingRequest>
@@ -49,7 +52,7 @@ final class BookingRequestSheetService
             ->where('therapist_id', $therapistId)
             ->pending()
             ->where('expires_at', '>', CarbonImmutable::now()->setTimezone((string) config('app.timezone')))
-            ->with(['patient.user', 'therapistLocation', 'phoneOwner'])
+            ->with(['patient.user', 'therapistLocation', 'phoneOwner', 'therapist.therapistProfile'])
             ->orderBy('date')
             ->orderBy('start_time')
             ->orderBy('id')
@@ -70,13 +73,46 @@ final class BookingRequestSheetService
      */
     public function rows(int $therapistId): array
     {
-        $offered = $this->locations->settingsByLocation($therapistId);
         $now = CarbonImmutable::now();
+        $pending = $this->pendingRequests($therapistId);
 
-        return $this->pendingRequests($therapistId)
-            ->map(fn (BookingRequest $request): array => $this->row($request, $offered, $now))
+        return $pending
+            ->map(fn (BookingRequest $request): array => $this->row($request, $now, $this->sameTimeCount($request, $pending)))
             ->values()
             ->all();
+    }
+
+    /**
+     * Other pending requests at the same location whose times overlap this one (spec 10.4).
+     *
+     * @param  Collection<int, BookingRequest>  $pending
+     */
+    private function sameTimeCount(BookingRequest $request, Collection $pending): int
+    {
+        [$start, $end] = $this->minutes($request);
+
+        return $pending->filter(function (BookingRequest $other) use ($request, $start, $end): bool {
+            if ($other->id === $request->id
+                || $other->therapist_location_id !== $request->therapist_location_id
+                || ! $other->date->isSameDay($request->date)) {
+                return false;
+            }
+
+            [$otherStart, $otherEnd] = $this->minutes($other);
+
+            return $otherStart < $end && $start < $otherEnd;
+        })->count();
+    }
+
+    /**
+     * @return array{0: int, 1: int} start and end, in minutes from midnight
+     */
+    private function minutes(BookingRequest $request): array
+    {
+        [$hours, $minutes] = array_map('intval', explode(':', substr((string) $request->start_time, 0, 5)));
+        $start = $hours * 60 + $minutes;
+
+        return [$start, $start + (int) $request->duration_min];
     }
 
     /**
@@ -107,10 +143,9 @@ final class BookingRequestSheetService
     }
 
     /**
-     * @param  Collection<int, \App\Domains\Booking\Models\BookingLocationSettings>  $offered
      * @return array<string, mixed>
      */
-    private function row(BookingRequest $request, Collection $offered, CarbonImmutable $now): array
+    private function row(BookingRequest $request, CarbonImmutable $now, int $sameTime): array
     {
         $conflict = $this->conflictFor($request);
         $start = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5));
@@ -146,6 +181,9 @@ final class BookingRequestSheetService
             'locationName' => (string) ($request->therapistLocation?->name ?? ''),
             'locationDeleted' => $request->therapistLocation?->trashed() ?? true,
             'phone' => $this->phoneFormatter->format((string) $request->phone_e164),
+            'whatsAppUrl' => BookingContactLinks::whatsApp($request->phone_e164, $this->prefill($request, $name)),
+            'callUrl' => BookingContactLinks::tel($request->phone_e164),
+            'sameTime' => $sameTime,
             'strikes' => $this->strikes->countFor((int) $request->therapist_id, (string) $request->phone_hash),
             'timeLeft' => $minutesLeft >= 60 ? intdiv($minutesLeft, 60).'h '.($minutesLeft % 60).'m' : $minutesLeft.'m',
             'expiresSoon' => $minutesLeft < 120,
@@ -160,52 +198,24 @@ final class BookingRequestSheetService
             // New patient on a phone that already has an account: the therapist must choose (spec 11.1 step 4.2).
             'needsChoice' => ($owner !== null && $request->patient_id === null) || $unresolvable,
             'unresolvable' => $unresolvable,
-            'intake' => $this->intakeText($request->intake),
         ];
     }
 
     /**
-     * The intake as the therapist reads it, one labelled line per answer. Null when there is none, or
-     * after the purge removed it.
-     *
-     * @param  array<string, mixed>|null  $intake
+     * The WhatsApp text, in the language the patient booked in (spec 10.7, decision 16).
      */
-    private function intakeText(?array $intake): ?string
+    private function prefill(BookingRequest $request, string $name): string
     {
-        if (! is_array($intake) || $intake === []) {
-            return null;
-        }
+        $locale = BookingMessageText::normalizeLocale($request->locale);
+        $start = CarbonImmutable::parse($request->date->toDateString().' '.substr((string) $request->start_time, 0, 5))->locale($locale);
+        $firstName = (string) (preg_split('/\s+/u', $name, 2, PREG_SPLIT_NO_EMPTY)[0] ?? '');
 
-        $lines = [];
-        $labels = [
-            'main_complaint' => 'Main complaint',
-            'medical_history' => 'Medical history',
-            'allergies' => 'Allergies',
-            'medications' => 'Current medications',
-        ];
-
-        foreach ($labels as $key => $label) {
-            if (! empty($intake[$key])) {
-                $lines[] = $label.': '.$intake[$key];
-            }
-        }
-
-        if (! empty($intake['pain_areas']) && is_array($intake['pain_areas'])) {
-            $lines[] = 'Pain area: '.implode(', ', array_map(fn ($a): string => Str::headline((string) $a), $intake['pain_areas']));
-        }
-
-        if (isset($intake['pain_level'])) {
-            $lines[] = 'Pain level: '.(int) $intake['pain_level'].' of 10';
-        }
-
-        if (! empty($intake['progression'])) {
-            $lines[] = 'Since the last visit: '.match ((string) $intake['progression']) {
-                'better' => 'better',
-                'worse' => 'worse',
-                default => 'about the same',
-            };
-        }
-
-        return $lines === [] ? null : implode("\n", $lines);
+        return __('booking.prefill.request', [
+            'name' => $firstName,
+            'therapist' => $request->therapist !== null ? BookingTherapistName::for($request->therapist) : '',
+            'day' => $start->translatedFormat('l j F'),
+            'time' => $start->translatedFormat('g:i A'),
+            'location' => (string) ($request->therapistLocation?->name ?? ''),
+        ], $locale);
     }
 }

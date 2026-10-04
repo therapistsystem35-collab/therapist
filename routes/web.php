@@ -14,6 +14,7 @@ use App\Http\Controllers\PublicSite\BookingPublicController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\HomeController;
+use App\Http\Controllers\PublicSite\TherapistPhotoController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\BookingPublicPage;
@@ -132,6 +133,12 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->name('admin.api.exercises.session-usage');
     });
 
+// Therapist profile photos (booking pages, panel avatar). Versioned URLs, cached for a year.
+Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class, 'show'])
+    ->whereNumber('therapist')
+    ->where('size', '512|128')
+    ->name('therapist-photo');
+
 // Online booking, public flow (spec 7). Outside the {locale} prefix: the language comes from the
 // tl_locale cookie. 404 while BOOKING_ENABLED is off.
 Route::middleware(['web', BookingPublicPage::class])
@@ -146,14 +153,11 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::get('/time', [BookingPublicController::class, 'time'])->name('time');
         Route::post('/time', [BookingPublicController::class, 'chooseSlot'])->name('time.choose');
         Route::get('/times', [BookingPublicController::class, 'times'])->name('times');
-        Route::get('/phone', [BookingPublicController::class, 'phone'])->name('phone');
-        Route::post('/phone', [BookingPublicController::class, 'sendCode'])->name('phone.send');
-        Route::post('/phone/verify', [BookingPublicController::class, 'verifyCode'])->name('phone.verify');
-        Route::post('/phone/change', [BookingPublicController::class, 'changePhone'])->name('phone.change');
-        Route::get('/identity', [BookingPublicController::class, 'identity'])->name('identity');
-        Route::post('/identity', [BookingPublicController::class, 'saveIdentity'])->name('identity.save');
-        Route::get('/intake', [BookingPublicController::class, 'intake'])->name('intake');
-        Route::post('/intake', [BookingPublicController::class, 'saveIntake'])->name('intake.save');
+        Route::get('/details', [BookingPublicController::class, 'details'])->name('details');
+        Route::post('/details', [BookingPublicController::class, 'saveDetails'])->name('details.save');
+        Route::post('/details/new', [BookingPublicController::class, 'continueAsNew'])->name('details.new');
+        Route::get('/code', [BookingPublicController::class, 'code'])->name('code');
+        Route::post('/code', [BookingPublicController::class, 'verifyCode'])->name('code.verify');
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
         Route::post('/review', [BookingPublicController::class, 'submit'])->name('submit');
         Route::get('/done', [BookingPublicController::class, 'done'])->name('done');
@@ -168,4 +172,5 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::get('/', [BookingManageController::class, 'show'])->name('show');
         Route::get('/cancel/{kind}', [BookingManageController::class, 'confirm'])->where('kind', 'request|appointment')->name('confirm');
         Route::post('/cancel/{kind}', [BookingManageController::class, 'cancel'])->where('kind', 'request|appointment')->name('cancel');
+        Route::get('/calendar/{kind}', [BookingManageController::class, 'calendar'])->where('kind', 'google|ics')->name('calendar');
     });

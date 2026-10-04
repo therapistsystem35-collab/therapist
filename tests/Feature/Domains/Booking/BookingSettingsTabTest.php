@@ -92,12 +92,12 @@ it('creates default settings when the tab first opens and shows every section in
     expect(BookingSettings::query()->where('therapist_id', $user->id)->count())->toBe(1);
 });
 
-it('shows the v1.2 header copy and not the old approval sentence', function (): void {
+it('shows the v1.6 header copy and not the old approval sentence', function (): void {
     config()->set('booking.enabled', true);
     bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('Patients book from your link. Returning patients are confirmed right away, new patients wait for your approval.')
+        ->assertSee('Returning patients confirm with their phone and file number and are booked right away. New patients send a request, and you contact them to confirm.')
         ->assertDontSee('You approve each request from your Appointments page');
 });
 
@@ -124,17 +124,27 @@ it('does not list soft deleted locations and keeps their stored settings', funct
     expect(BookingLocationSettings::query()->where('therapist_location_id', $locations[1]->id)->exists())->toBeTrue();
 });
 
-it('shows the WhatsApp warning only when the therapist phone is blank', function (): void {
+it('no longer asks for a WhatsApp number for request alerts, since therapists get email and in-app only', function (): void {
     config()->set('booking.enabled', true);
     [$user] = bookingSetupTherapist();
-
-    Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertDontSee('Add your WhatsApp number in Profile');
-
     $user->forceFill(['phone' => null])->save();
 
+    Livewire::test(PhysioSettingsBookingTab::class)->assertDontSee('Add your WhatsApp number in Profile');
+});
+
+it('no longer shows the daily limit, no-show limit, upcoming per number, response window, start time spacing or intake', function (): void {
+    config()->set('booking.enabled', true);
+    bookingSetupTherapist();
+
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('Add your WhatsApp number in Profile to get new request alerts on WhatsApp.');
+        ->assertDontSee('Most online bookings per day')
+        ->assertDontSee('Block a number after')
+        ->assertDontSee('One number can have up to')
+        ->assertDontSee('New patient requests expire after')
+        ->assertDontSee('Offer a new start time every')
+        ->assertDontSee('Ask patients for medical details')
+        ->assertSee('Blocked numbers')
+        ->assertSee('Email me about online bookings');
 });
 
 it('saves every setting from one Save changes click and audits it like the Action does', function (): void {
@@ -145,15 +155,9 @@ it('saves every setting from one Save changes click and audits it like the Actio
         ->set('form.new_duration_min', 45)
         ->set('form.returning_duration_min', 30)
         ->set('form.buffer_min', 10)
-        ->set('form.slot_step_min', '30')
         ->set('form.min_notice_hours', 24)
         ->set('form.horizon_days', 60)
-        ->set('form.daily_cap', 8)
-        ->set('form.response_window_hours', 12)
         ->set('form.cancel_cutoff_hours', 6)
-        ->set('form.strike_limit', 3)
-        ->set('form.max_upcoming_per_phone', 1)
-        ->set('form.intake_enabled', false)
         ->set('form.notify_email', false)
         ->call('saveChanges')
         ->assertHasNoErrors()
@@ -163,16 +167,16 @@ it('saves every setting from one Save changes click and audits it like the Actio
     expect($settings->new_duration_min)->toBe(45)
         ->and($settings->returning_duration_min)->toBe(30)
         ->and($settings->buffer_min)->toBe(10)
-        ->and($settings->slot_step_min)->toBe(30)
         ->and($settings->min_notice_hours)->toBe(24)
         ->and($settings->horizon_days)->toBe(60)
-        ->and($settings->daily_cap)->toBe(8)
-        ->and($settings->response_window_hours)->toBe(12)
         ->and($settings->cancel_cutoff_hours)->toBe(6)
-        ->and($settings->strike_limit)->toBe(3)
-        ->and($settings->max_upcoming_per_phone)->toBe(1)
-        ->and($settings->intake_enabled)->toBeFalse()
-        ->and($settings->notify_email)->toBeFalse();
+        ->and($settings->notify_email)->toBeFalse()
+        // The settings the tab no longer shows keep their defaults.
+        ->and($settings->slot_step_min)->toBeNull()
+        ->and($settings->daily_cap)->toBeNull()
+        ->and($settings->response_window_hours)->toBe(24)
+        ->and($settings->strike_limit)->toBe(2)
+        ->and($settings->max_upcoming_per_phone)->toBe(2);
 
     $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)
@@ -200,7 +204,7 @@ it('keeps a saved value that is not on a dropdown list and does not change it on
     $html = $component->html();
 
     // Each stored value is a choice in its list and is the selected one.
-    foreach ([['50', '50 minutes'], ['35', '35 minutes'], ['20', '20 minutes'], ['5', '5 hours'], ['45', '45 days'], ['10', '10 hours'], ['4', '4 hours'], ['7', '7']] as [$value, $label]) {
+    foreach ([['50', '50 minutes'], ['35', '35 minutes'], ['20', '20 minutes'], ['5', '5 hours'], ['45', '45 days'], ['4', '4 hours']] as [$value, $label]) {
         expect(bookingTabHasOption($html, $value, $label, true))->toBeTrue("{$label} should be offered and selected");
     }
 
@@ -208,7 +212,7 @@ it('keeps a saved value that is not on a dropdown list and does not change it on
     $component->assertDontSee('Save changes');
 
     // Change something else; the odd values must come through untouched.
-    $component->set('form.intake_enabled', false)->assertSee('Save changes')->call('saveChanges')->assertHasNoErrors();
+    $component->set('form.notify_email', false)->assertSee('Save changes')->call('saveChanges')->assertHasNoErrors();
 
     $settings = BookingSettings::query()->where('therapist_id', $user->id)->firstOrFail();
     expect($settings->new_duration_min)->toBe(50)
@@ -219,10 +223,10 @@ it('keeps a saved value that is not on a dropdown list and does not change it on
         ->and($settings->response_window_hours)->toBe(10)
         ->and($settings->cancel_cutoff_hours)->toBe(4)
         ->and($settings->daily_cap)->toBe(7)
-        ->and($settings->intake_enabled)->toBeFalse();
+        ->and($settings->notify_email)->toBeFalse();
 
     $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
-    expect(array_keys($log->new_values))->toBe(['intake_enabled']);
+    expect(array_keys($log->new_values))->toBe(['notify_email']);
 });
 
 it('keeps the listed dropdown choices and still offers the stored odd value after another pick', function (): void {

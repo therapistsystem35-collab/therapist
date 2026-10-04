@@ -65,11 +65,20 @@
                                 <p class="brs__conflict" role="alert">{{ $row['conflictText'] }}</p>
                             @endif
 
-                            @if ($row['intake'])
-                                <button type="button" class="brs__link" wire:click="toggleExpanded({{ $row['id'] }})">{{ in_array($row['id'], $expanded, true) ? 'Hide intake' : 'View intake' }}</button>
-                                @if (in_array($row['id'], $expanded, true))
-                                    <div class="brs__intake">{{ $row['intake'] }}</div>
-                                @endif
+                            @if ($row['sameTime'] > 0)
+                                <p class="brs__hint">Same time: {{ $row['sameTime'] }} other {{ \Illuminate\Support\Str::plural('request', $row['sameTime']) }} at this location. Accepting one may fill the time for the others.</p>
+                            @endif
+
+                            {{-- Contact the patient from your own phone. TheraLink sends nothing (spec 10.7). --}}
+                            @if ($row['whatsAppUrl'] || $row['callUrl'])
+                                <div class="brs__contact">
+                                    @if ($row['whatsAppUrl'])
+                                        <a class="tm-btn brs__contact-btn" href="{{ $row['whatsAppUrl'] }}" target="_blank" rel="noopener noreferrer"><x-heroicon-o-chat-bubble-left-ellipsis class="brs__contact-icon" aria-hidden="true" />WhatsApp</a>
+                                    @endif
+                                    @if ($row['callUrl'])
+                                        <a class="tm-btn brs__contact-btn" href="{{ $row['callUrl'] }}"><x-heroicon-o-phone class="brs__contact-icon" aria-hidden="true" />Call</a>
+                                    @endif
+                                </div>
                             @endif
 
                             <div class="brs__actions">
@@ -87,7 +96,7 @@
         <div class="brs__dialog-wrap" role="dialog" aria-modal="true" aria-labelledby="brs-reject-title">
             <div class="brs__dialog">
                 <h3 id="brs-reject-title" class="brs__dialog-title">{{ count($rejectIds) > 1 ? 'Reject '.count($rejectIds).' requests' : 'Reject this request' }}</h3>
-                <p class="brs__hint">The patient is told the reason on WhatsApp.</p>
+                <p class="brs__hint">The reason stays in your records. TheraLink does not message the patient: their booking link shows that the time was not confirmed.</p>
                 @foreach ($rejectReasons as $reason)
                     <label class="brs__radio">
                         <input type="radio" wire:model.live="rejectReason" value="{{ $reason->value }}">

@@ -49,7 +49,7 @@ it('makes tokens of at least 40 URL safe characters that depend on the key and t
 
 it('stores only the sha256 hash of the token, never the token', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
     $row = (array) Illuminate\Support\Facades\DB::table('booking_requests')->where('id', $created->request->id)->first();
 
@@ -59,7 +59,7 @@ it('stores only the sha256 hash of the token, never the token', function (): voi
 
 it('does not open the manage page with the uuid, the stored hash or a made up token', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
     $request = BookingRequest::query()->findOrFail($created->request->id);
 
@@ -72,7 +72,7 @@ it('does not open the manage page with the uuid, the stored hash or a made up to
 
 it('keeps links already handed out working after the key rotates, but a later derived link no longer matches', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
     $request = BookingRequest::query()->findOrFail($created->request->id);
 
@@ -85,7 +85,7 @@ it('keeps links already handed out working after the key rotates, but a later de
 
 it('never writes the token into an audit row', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    createRequestVerify($therapist, '71 123 456');
+    createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
     $this->get('/booking/'.$created->plainToken)->assertOk();
     $this->post('/booking/'.$created->plainToken.'/cancel/request');

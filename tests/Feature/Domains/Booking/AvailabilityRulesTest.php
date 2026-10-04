@@ -266,6 +266,25 @@ it('counts only pending holds that have not expired', function (string $status, 
     'void' => [BookingRequestStatus::Void->value, false, false],
 ]);
 
+it('never lets an unverified pending request take a place, here or at another location (decision 1)', function (): void {
+    [$user, , [$a, $b]] = availabilityScenario([], [1, 1]);
+    availabilityHours($user, $a, 3, '09:00', '11:00');
+    availabilityHold($user, $a, AV_WED, '10:00', 60, ['phone_verified' => false]);
+    availabilityHold($user, $a, AV_WED, '10:00', 60, ['phone_verified' => false]);
+    availabilityHold($user, $b, AV_WED, '09:00', 60, ['phone_verified' => false]);
+
+    expect(availabilityTimes($user, $a, AV_WED))->toBe(['09:00', '09:30', '10:00']);
+});
+
+it('does not count unverified pending requests toward the daily cap (edge 31)', function (): void {
+    [$user, , [$loc]] = availabilityScenario(['daily_cap' => 1]);
+    availabilityHours($user, $loc, 3, '09:00', '17:00');
+    availabilityHold($user, $loc, AV_WED, '16:00', 60, ['phone_verified' => false]);
+
+    expect(availability()->diagnose(availabilityQuery($user, $loc, AV_WED))->closedReason)->toBeNull()
+        ->and(availabilityTimes($user, $loc, AV_WED))->not->toBe([]);
+});
+
 it('ignores its own hold when re-checking a request', function (): void {
     [$user, , [$loc]] = availabilityScenario();
     availabilityHours($user, $loc, 3, '09:00', '11:00');

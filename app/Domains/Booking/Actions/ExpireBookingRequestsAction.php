@@ -7,8 +7,6 @@ namespace App\Domains\Booking\Actions;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Events\BookingRequestExpired;
-use App\Domains\Booking\Events\BookingRequestVoided;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IBookingRequestSweepRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
@@ -25,8 +23,8 @@ use Illuminate\Support\Facades\DB;
  * Safe to run twice and while a therapist is deciding. Each request is its own transaction: the
  * therapist lock, then a row lock, then the same checks again. "Claiming" is the status change itself
  * under that row lock, so a request answered a moment earlier (accept, reject, patient cancel) is
- * skipped, and the after commit event fires only for the run that really changed it, which makes the
- * patient message exactly once (spec 6 of edge cases, accept and expiry racing: only one wins).
+ * skipped (edge 6, accept and expiry racing: only one wins). Nothing is sent to the patient: the
+ * manage link page shows the new status (spec 12, 13).
  */
 final class ExpireBookingRequestsAction
 {
@@ -113,10 +111,6 @@ final class ExpireBookingRequestsAction
                 actorType: AuditActorType::System,
                 withoutActor: true,
             );
-
-            DB::afterCommit(fn () => $to === BookingRequestStatus::Expired
-                ? BookingRequestExpired::dispatch((int) $request->id, $therapistId)
-                : BookingRequestVoided::dispatch((int) $request->id, $therapistId));
 
             return true;
         });

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Support;
 
 /**
- * Small formatting helpers shared by the patient message and the therapist email.
+ * Small formatting helpers shared by the pending sheet's WhatsApp text and the therapist email.
  */
 final class BookingMessageText
 {

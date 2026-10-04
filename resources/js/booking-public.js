@@ -1,9 +1,10 @@
 /*
- * Public booking pages: three small progressive enhancements. Every page works without this file.
+ * Public booking pages: small progressive enhancements. Every page works without this file.
  *
  *  - [data-otp]    six digit boxes in place of the single code field: auto advance, backspace goes back,
  *                  arrow keys, paste of the whole code.
- *  - [data-resend] the "Resend in 0:45" countdown on the resend button.
+ *  - [data-resend] the "Resend in 0:45" countdown on the resend link.
+ *  - [data-copy]   "Copy link" for the manage link on the done page. Hidden without the clipboard API.
  *  - [data-country] the flag next to the country code follows the selected country.
  *  - [data-booking-calendar] picking a day loads its times in place (GET /book/{code}/times?date=)
  *                  instead of reloading the page. Any failure falls back to following the day's link.
@@ -94,7 +95,12 @@ function initResend(button) {
         button.textContent = waiting.replace(':time', time);
     };
 
-    button.disabled = true;
+    // A link cannot be disabled: it is marked and its clicks are ignored until the countdown ends.
+    const hold = (event) => event.preventDefault();
+
+    button.setAttribute('aria-disabled', 'true');
+    button.classList.add('opacity-60');
+    button.addEventListener('click', hold);
     label();
 
     const timer = window.setInterval(() => {
@@ -102,7 +108,9 @@ function initResend(button) {
 
         if (left <= 0) {
             window.clearInterval(timer);
-            button.disabled = false;
+            button.removeAttribute('aria-disabled');
+            button.classList.remove('opacity-60');
+            button.removeEventListener('click', hold);
             button.textContent = ready;
 
             return;
@@ -110,6 +118,27 @@ function initResend(button) {
 
         label();
     }, 1000);
+}
+
+function initCopy(button) {
+    if (!navigator.clipboard) {
+        return;
+    }
+
+    const label = button.textContent;
+    button.hidden = false;
+
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(button.dataset.copy ?? '');
+            button.textContent = button.dataset.copiedLabel ?? label;
+            window.setTimeout(() => {
+                button.textContent = label;
+            }, 2000);
+        } catch (error) {
+            button.hidden = true;
+        }
+    });
 }
 
 function initCountry(select) {
@@ -185,3 +214,4 @@ document.querySelectorAll('[data-otp]').forEach(initOtp);
 document.querySelectorAll('[data-booking-calendar]').forEach(initCalendar);
 document.querySelectorAll('[data-resend]').forEach(initResend);
 document.querySelectorAll('[data-country]').forEach(initCountry);
+document.querySelectorAll('[data-copy]').forEach(initCopy);

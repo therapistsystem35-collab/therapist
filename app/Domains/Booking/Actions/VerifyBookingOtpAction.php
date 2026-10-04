@@ -11,7 +11,7 @@ use App\Domains\Booking\Services\BookingPhoneService;
 
 /**
  * "Verify" on the public booking page. On success the phone is remembered in
- * the session for this therapist (BookingOtpService::isVerified()).
+ * the session for this therapist (BookingOtpService::verifiedPhone()).
  */
 final class VerifyBookingOtpAction
 {

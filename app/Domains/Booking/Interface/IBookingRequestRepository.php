@@ -36,12 +36,12 @@ interface IBookingRequestRepository
     public function save(BookingRequest $request): BookingRequest;
 
     /**
-     * Pending requests that still hold a slot (`expires_at` in the future) for one phone.
+     * Pending requests that can still be answered (`expires_at` in the future) for one phone.
      */
     public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int;
 
     /**
-     * Pending requests that still hold a slot, on one therapist's link.
+     * Pending requests that can still be answered, on one therapist's link.
      */
     public function countLivePendingForTherapist(int $therapistId, CarbonImmutable $now): int;
 
@@ -50,4 +50,9 @@ interface IBookingRequestRepository
      * after $nowLocal (practice local wall clock). Direct confirms and accepts count alike.
      */
     public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int;
+
+    /**
+     * Requests of every status created within [$from, $to): direct confirms and pending requests alike.
+     */
+    public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int;
 }

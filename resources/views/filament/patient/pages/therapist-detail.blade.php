@@ -42,6 +42,10 @@
                     {{ $isCaseActive ? 'Active' : 'Inactive' }}
                 </span>
                 <span class="admin-page-header__badge admin-page-header__badge--muted">Access approved</span>
+                @if ($relationship->file_no)
+                    {{-- Needed to book online as a returning patient (online booking spec 7.5). --}}
+                    <span class="admin-page-header__badge admin-page-header__badge--muted td-file-no" data-file-no>File number <span dir="ltr">{{ $relationship->file_no }}</span></span>
+                @endif
             </x-slot:meta>
         </x-ui.admin-page-header>
 

@@ -151,7 +151,6 @@ function concurrencyJob(User $therapist, TherapistLocation $location, string $da
         'date' => $date,
         'time' => '10:00',
         'patient_type' => 'new',
-        'patient_id' => null,
         'phone' => $phone,
         'idempotency_key' => 'concurrency-key-'.$n.'-'.bin2hex(random_bytes(4)),
         'ip' => '203.0.113.'.($n % 250 + 1),
@@ -177,30 +176,39 @@ function concurrencyPhone(int $i): string
 }
 
 /**
- * Pending holds plus appointments, the two things that occupy capacity.
+ * Holds (pending requests whose phone passed a code) plus appointments: what occupies capacity.
  */
 function concurrencyOccupancy(User $therapist): int
 {
-    return BookingRequest::query()->where('therapist_id', $therapist->id)->where('status', BookingRequestStatus::Pending->value)->count()
+    return BookingRequest::query()->where('therapist_id', $therapist->id)->where('status', BookingRequestStatus::Pending->value)->where('phone_verified', true)->count()
         + AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count();
 }
 
 // ─── Pending only ──────────────────────────────────────────────────────────
 
-it('creates exactly one pending request for capacity 1 when six patients race', function (): void {
+it('saves every racing new patient as pending when codes are off: unverified requests take no place (decision 1)', function (): void {
     [$therapist, [$location], $date] = concurrencySetUp([1]);
 
     $results = concurrencyRun(array_map(fn (int $i) => concurrencyJob($therapist, $location, $date, concurrencyPhone($i)), range(1, 6)));
+
+    expect(concurrencyCounts($results))->toBe(['pending' => 6])
+        ->and(concurrencyOccupancy($therapist))->toBe(0);
+});
+
+it('creates exactly one held request for capacity 1 when six verified patients race (codes on)', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([1]);
+
+    $results = concurrencyRun(array_map(fn (int $i) => concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['otp' => true]), range(1, 6)));
     $counts = concurrencyCounts($results);
 
     expect($counts)->toBe(['pending' => 1, 'slot_unavailable' => 5])
         ->and(concurrencyOccupancy($therapist))->toBe(1);
 });
 
-it('creates exactly three pending requests for capacity 3 when eight patients race', function (): void {
+it('creates exactly three held requests for capacity 3 when eight verified patients race (codes on)', function (): void {
     [$therapist, [$location], $date] = concurrencySetUp([3]);
 
-    $results = concurrencyRun(array_map(fn (int $i) => concurrencyJob($therapist, $location, $date, concurrencyPhone($i)), range(1, 8)));
+    $results = concurrencyRun(array_map(fn (int $i) => concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['otp' => true]), range(1, 8)));
     $counts = concurrencyCounts($results);
 
     expect($counts)->toBe(['pending' => 3, 'slot_unavailable' => 5])
@@ -215,7 +223,7 @@ it('direct confirms exactly one appointment for capacity 1 when six returning pa
     $jobs = [];
     foreach (range(1, 6) as $i) {
         $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
-        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'file_number' => $patient->file_no]);
     }
 
     $counts = concurrencyCounts(concurrencyRun($jobs));
@@ -232,7 +240,7 @@ it('direct confirms exactly three appointments for capacity 3 when seven returni
     $jobs = [];
     foreach (range(1, 7) as $i) {
         $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
-        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'file_number' => $patient->file_no]);
     }
 
     $counts = concurrencyCounts(concurrencyRun($jobs));
@@ -244,16 +252,16 @@ it('direct confirms exactly three appointments for capacity 3 when seven returni
 
 // ─── Mixed ─────────────────────────────────────────────────────────────────
 
-it('keeps pending holds plus confirmed appointments at exactly capacity 3 when both kinds race', function (): void {
+it('keeps holds plus confirmed appointments at exactly capacity 3 when both kinds race (codes on)', function (): void {
     [$therapist, [$location], $date] = concurrencySetUp([3]);
 
     $jobs = [];
     foreach (range(1, 4) as $i) {
         $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
-        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'file_number' => $patient->file_no, 'otp' => true]);
     }
     foreach (range(5, 8) as $i) {
-        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i));
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['otp' => true]);
     }
 
     $counts = concurrencyCounts(concurrencyRun($jobs));
@@ -272,7 +280,7 @@ it('confirms one of two returning patients racing for the last free place (edge 
     $jobs = [];
     foreach ([1, 2] as $i) {
         $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
-        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+        $jobs[] = concurrencyJob($therapist, $location, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'file_number' => $patient->file_no]);
     }
 
     $counts = concurrencyCounts(concurrencyRun($jobs));
@@ -283,16 +291,16 @@ it('confirms one of two returning patients racing for the last free place (edge 
 
 // ─── Two locations ─────────────────────────────────────────────────────────
 
-it('allows one booking in total across two locations at the same time, pending and direct together', function (): void {
+it('allows one booking in total across two locations at the same time, held and direct together (codes on)', function (): void {
     [$therapist, [$a, $b], $date] = concurrencySetUp([1, 1]);
 
     $jobs = [];
     foreach ([1, 2] as $i) {
         $patient = createRequestPatient($therapist, concurrencyPhone($i), 'Patient', 'Number'.$i);
-        $jobs[] = concurrencyJob($therapist, $i === 1 ? $a : $b, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'patient_id' => $patient->id]);
+        $jobs[] = concurrencyJob($therapist, $i === 1 ? $a : $b, $date, concurrencyPhone($i), ['patient_type' => 'returning', 'file_number' => $patient->file_no, 'otp' => true]);
     }
     foreach ([3, 4] as $i) {
-        $jobs[] = concurrencyJob($therapist, $i === 3 ? $a : $b, $date, concurrencyPhone($i));
+        $jobs[] = concurrencyJob($therapist, $i === 3 ? $a : $b, $date, concurrencyPhone($i), ['otp' => true]);
     }
 
     $counts = concurrencyCounts(concurrencyRun($jobs));
@@ -353,7 +361,7 @@ it('pushes no job when a direct confirm rolls back, and pushes jobs only after a
     $working = createRequestPatient($therapist, concurrencyPhone(2), 'Patient', 'Working');
 
     $failed = concurrencyRun([concurrencyJob($therapist, $location, $date, concurrencyPhone(1), [
-        'patient_type' => 'returning', 'patient_id' => $failing->id, 'fail_insert' => true, 'sleep_ms' => 0,
+        'patient_type' => 'returning', 'file_number' => $failing->file_no, 'fail_insert' => true, 'sleep_ms' => 0,
     ])]);
 
     expect($failed[0]['status'])->toBe('exception')
@@ -362,7 +370,7 @@ it('pushes no job when a direct confirm rolls back, and pushes jobs only after a
 
     // Control: the same path with a commit does queue jobs, so the zero above means something.
     $ok = concurrencyRun([concurrencyJob($therapist, $location, $date, concurrencyPhone(2), [
-        'patient_type' => 'returning', 'patient_id' => $working->id, 'sleep_ms' => 0,
+        'patient_type' => 'returning', 'file_number' => $working->file_no, 'sleep_ms' => 0,
     ])]);
 
     expect($ok[0]['status'])->toBe('confirmed')
@@ -413,17 +421,28 @@ it('lets exactly one of an accept and a reject on the same request win', functio
         ->and($request->refresh()->status)->toBe($accepted ? BookingRequestStatus::Accepted : BookingRequestStatus::Rejected);
 });
 
-it('never fills a slot past capacity when an accept races a new submit for the same place', function (): void {
+it('never fills a slot past capacity when an accept races verified submits for the same place', function (): void {
     [$therapist, [$location], $date] = concurrencySetUp([1]);
     $request = concurrencyPendingRequest($therapist, $location, $date, concurrencyPhone(1));
 
     $results = concurrencyRun([
         ['mode' => 'accept', 'therapist_id' => $therapist->id, 'request_id' => $request->id, 'sleep_ms' => 0],
-        concurrencyJob($therapist, $location, $date, concurrencyPhone(2)),
-        concurrencyJob($therapist, $location, $date, concurrencyPhone(3)),
+        concurrencyJob($therapist, $location, $date, concurrencyPhone(2), ['otp' => true]),
+        concurrencyJob($therapist, $location, $date, concurrencyPhone(3), ['otp' => true]),
     ]);
+    $counts = concurrencyCounts($results);
 
-    expect(concurrencyCounts($results)['accepted'])->toBe(1)
-        ->and(concurrencyCounts($results)['slot_unavailable'])->toBe(2)
+    // Whoever takes the lock first wins the one place: the accept, or one held request.
+    expect(($counts['accepted'] ?? 0) + ($counts['pending'] ?? 0))->toBe(1)
         ->and(concurrencyOccupancy($therapist))->toBe(1);
 });
+
+it('accepts exactly capacity of several pending requests for the same time when accepts race (edges 52, 53)', function (int $capacity): void {
+    [$therapist, [$location], $date] = concurrencySetUp([$capacity]);
+    $requests = array_map(fn (int $i) => concurrencyPendingRequest($therapist, $location, $date, concurrencyPhone($i)), range(1, $capacity + 2));
+
+    $jobs = array_map(fn (BookingRequest $r) => ['mode' => 'accept', 'therapist_id' => $therapist->id, 'request_id' => $r->id, 'sleep_ms' => CONCURRENCY_SLEEP_MS], $requests);
+
+    expect(concurrencyCounts(concurrencyRun($jobs)))->toBe(['accepted' => $capacity, 'slot_full' => 2])
+        ->and(AppointmentSchedule::query()->where('therapist_id', $therapist->id)->count())->toBe($capacity);
+})->with([1, 3]);

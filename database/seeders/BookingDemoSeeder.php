@@ -52,6 +52,9 @@ class BookingDemoSeeder extends Seeder
 
     public const RETURNING_PATIENT_PHONE = '71 555 001';
 
+    /** Typed with the phone on the public link to book as returning (spec 7.2 step 4). */
+    public const RETURNING_PATIENT_FILE_NO = 'DEMO-LAYLA';
+
     public const NEW_PATIENT_PHONE = '71 555 002';
 
     public function run(): void
@@ -66,7 +69,9 @@ class BookingDemoSeeder extends Seeder
             }
         }
 
-        if (User::query()->where('email', self::THERAPIST_EMAIL)->exists() || BookingSettings::query()->where('slug', self::SLUG)->exists()) {
+        if (User::query()->where('email', self::THERAPIST_EMAIL)->exists()
+            || BookingSettings::query()->where('slug', self::SLUG)->exists()
+            || Patient::query()->withTrashed()->where('file_no', self::RETURNING_PATIENT_FILE_NO)->exists()) {
             $this->command?->warn('The booking demo therapist or link already exists. Nothing was written.');
 
             return;
@@ -146,7 +151,7 @@ class BookingDemoSeeder extends Seeder
                 'last_name' => 'Demo',
                 'phone' => $returning->e164,
             ]);
-            $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+            $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id, 'file_no' => self::RETURNING_PATIENT_FILE_NO]);
 
             // Two waiting requests: a new patient at the capacity 1 clinic, a returning patient at the capacity 2 clinic.
             $links['New patient request (Rami Demo, '.$locations[0]->name.')'] = $this->pendingRequest(
@@ -160,7 +165,7 @@ class BookingDemoSeeder extends Seeder
         $this->command?->info('Booking demo created.');
         $this->command?->line('  Therapist login: '.self::THERAPIST_EMAIL.' / '.self::PASSWORD);
         $this->command?->line('  Public link:     '.url('/book/'.self::SLUG));
-        $this->command?->line('  Returning patient phone: '.self::RETURNING_PATIENT_PHONE.' (verify it with the code from the log to book as returning)');
+        $this->command?->line('  Returning patient: phone '.self::RETURNING_PATIENT_PHONE.', file number '.self::RETURNING_PATIENT_FILE_NO);
 
         foreach ($links as $label => $url) {
             $this->command?->line("  {$label}: {$url}");

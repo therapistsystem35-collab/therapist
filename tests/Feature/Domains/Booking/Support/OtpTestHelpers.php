@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Booking\Actions\SendBookingOtpAction;
-use App\Domains\Booking\DTO\SendBookingOtpData;
+use App\Domains\Booking\Actions\SubmitBookingDetailsAction;
+use App\Domains\Booking\DTO\BookingDetailsData;
+use App\Domains\Booking\DTO\BookingDetailsResult;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -15,12 +17,13 @@ use Illuminate\Support\Facades\Queue;
 
 if (! function_exists('otpSetUp')) {
     /**
-     * Booking on, a known hash key, and a recording channel so no test can
-     * reach Twilio.
+     * Booking on with codes on (spec 7.4), a known hash key, and a recording
+     * channel so no test can reach Twilio.
      */
     function otpSetUp(): OtpRecordingChannel
     {
         config()->set('booking.enabled', true);
+        config()->set('booking.otp_enabled', true);
         config()->set('booking.phone_hash_key', 'test-booking-phone-hash-key');
         // The password reset template is set on purpose: booking must never use it.
         config()->set('services.twilio.whatsapp_otp_template', 'HXpasswordresetotp00000000000000');
@@ -48,9 +51,30 @@ if (! function_exists('otpTherapist')) {
 }
 
 if (! function_exists('otpSend')) {
+    /**
+     * A new patient's details step with codes on, which sends the code. The answer is read as the
+     * code send result, so the send rules read the same as before the details step existed.
+     */
     function otpSend(int $therapistId, string $phone, string $ip = '203.0.113.7', string $token = 'turnstile-ok', ?string $honeypot = null): SendBookingOtpResult
     {
-        return app(SendBookingOtpAction::class)->execute(new SendBookingOtpData($therapistId, $phone, $token, $honeypot, $ip));
+        $result = app(SubmitBookingDetailsAction::class)->execute(new BookingDetailsData(
+            therapistId: $therapistId,
+            patientType: BookingPatientType::New,
+            phone: $phone,
+            fileNumber: null,
+            fullName: 'Rami Khoury',
+            turnstileToken: $token,
+            honeypot: $honeypot,
+            ip: $ip,
+        ));
+
+        return match ($result->status) {
+            BookingDetailsResult::CODE_SENT => SendBookingOtpResult::sent(),
+            BookingDetailsResult::CLOSED => new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE),
+            BookingDetailsResult::INVALID_PHONE => new SendBookingOtpResult(SendBookingOtpResult::INVALID_PHONE, phoneError: $result->phoneError),
+            BookingDetailsResult::RATE_LIMITED => new SendBookingOtpResult(SendBookingOtpResult::RATE_LIMITED, $result->retryAfterSeconds),
+            default => new SendBookingOtpResult($result->status),
+        };
     }
 }
 

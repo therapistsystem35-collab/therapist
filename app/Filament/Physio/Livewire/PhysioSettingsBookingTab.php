@@ -24,9 +24,11 @@ use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingBlockImpactService;
+use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Services\BookingPageStatusService;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
+use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Concerns\InteractsWithPhysioSettingsSupport;
 use App\Filament\Physio\Pages\Subscription;
@@ -38,6 +40,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Booking tab of Physio Settings (spec 5). Setup screen only: this component
@@ -60,13 +63,9 @@ final class PhysioSettingsBookingTab extends Component
 
     public const array HORIZON_DAYS = [7, 14, 30, 60, 90];
 
-    public const array RESPONSE_HOURS = [2, 6, 12, 24, 48, 72];
-
     public const array CANCEL_HOURS = [0, 2, 6, 12, 24, 48, 72];
 
     public const array BUFFER_MINUTES = [0, 5, 10, 15, 30, 45, 60];
-
-    public const array SLOT_STEPS = [15, 30];
 
     /** First and last minute of the day a range can start or end on (the Action stores HH:MM, so no 24:00). */
     private const int LAST_MINUTE = 23 * 60 + 45;
@@ -160,10 +159,10 @@ final class PhysioSettingsBookingTab extends Component
             'dayNames' => array_map(fn (int $d): string => SaveWorkingHoursAction::dayName($d), range(0, 6)),
             'blocks' => $this->upcomingBlocks($therapist),
             'locationNames' => collect($this->locationRows)->pluck('name', 'location_id')->all(),
-            'phoneMissing' => trim((string) $therapist->phone) === '',
             'linkUrl' => $links->url($this->currentSlug),
             'linkDisplay' => $links->display($this->currentSlug),
             'whatsAppUrl' => $links->whatsAppShareUrl($this->currentSlug),
+            'monthStats' => app(BookingLinkStatsService::class)->thisMonth((int) $therapist->id),
             'today' => $this->today($therapist)->toDateString(),
             'practiceTimezone' => $this->timezoneName($therapist),
             'blocklist' => app(IBlocklistRepository::class)->listFor((int) $therapist->id),
@@ -534,6 +533,27 @@ final class PhysioSettingsBookingTab extends Component
             ->send();
     }
 
+    /**
+     * The booking link as a QR code: PNG to share, SVG to print. Made on the server, nothing leaves it.
+     */
+    public function downloadQr(string $format): ?StreamedResponse
+    {
+        if (! in_array($format, ['png', 'svg'], true) || $this->currentSlug === '') {
+            return null;
+        }
+
+        $url = app(BookingLinkBuilder::class)->url($this->currentSlug);
+        $body = $format === 'png' ? BookingQrCode::png($url) : BookingQrCode::svg($url);
+
+        return response()->streamDownload(
+            function () use ($body): void {
+                echo $body;
+            },
+            'booking-link-qr.'.$format,
+            ['Content-Type' => $format === 'png' ? 'image/png' : 'image/svg+xml'],
+        );
+    }
+
     // ─── Loading ─────────────────────────────────────────────────────────────
 
     private function load(): void
@@ -560,15 +580,9 @@ final class PhysioSettingsBookingTab extends Component
             'new_duration_min' => $settings->new_duration_min,
             'returning_duration_min' => $settings->returning_duration_min,
             'buffer_min' => $settings->buffer_min,
-            'slot_step_min' => $settings->slot_step_min === null ? '' : (string) $settings->slot_step_min,
             'min_notice_hours' => $settings->min_notice_hours,
             'horizon_days' => $settings->horizon_days,
-            'daily_cap' => $settings->daily_cap === null ? '' : $settings->daily_cap,
-            'response_window_hours' => $settings->response_window_hours,
             'cancel_cutoff_hours' => $settings->cancel_cutoff_hours,
-            'strike_limit' => $settings->strike_limit,
-            'max_upcoming_per_phone' => $settings->max_upcoming_per_phone,
-            'intake_enabled' => (bool) $settings->intake_enabled,
             'notify_email' => (bool) $settings->notify_email,
         ];
         $this->saved['form'] = $this->normalForm($this->form);
@@ -671,9 +685,7 @@ final class PhysioSettingsBookingTab extends Component
 
         foreach ($form as $key => $value) {
             $out[$key] = match ($key) {
-                'enabled', 'intake_enabled', 'notify_email' => (bool) $value,
-                'slot_step_min' => (string) ($value ?? ''),
-                'daily_cap' => $value === null || $value === '' ? '' : $number($value),
+                'enabled', 'notify_email' => (bool) $value,
                 default => $number($value),
             };
         }
@@ -962,13 +974,8 @@ final class PhysioSettingsBookingTab extends Component
             'returning_duration_min' => $this->numericOptions(range(15, 180, 15), $saved['returning_duration_min'] ?? null, $f['returning_duration_min'] ?? null, $minutes),
             'min_notice_hours' => $this->numericOptions(self::NOTICE_HOURS, $saved['min_notice_hours'] ?? null, $f['min_notice_hours'] ?? null, $hours),
             'horizon_days' => $this->numericOptions(self::HORIZON_DAYS, $saved['horizon_days'] ?? null, $f['horizon_days'] ?? null, fn (int $n): string => $n === 1 ? '1 day' : "{$n} days"),
-            'response_window_hours' => $this->numericOptions(self::RESPONSE_HOURS, $saved['response_window_hours'] ?? null, $f['response_window_hours'] ?? null, $hours),
             'cancel_cutoff_hours' => $this->numericOptions(self::CANCEL_HOURS, $saved['cancel_cutoff_hours'] ?? null, $f['cancel_cutoff_hours'] ?? null, $hours),
             'buffer_min' => $this->numericOptions(self::BUFFER_MINUTES, $saved['buffer_min'] ?? null, $f['buffer_min'] ?? null, fn (int $n): string => $n === 0 ? 'None' : "{$n} minutes"),
-            'slot_step_min' => $this->numericOptions(self::SLOT_STEPS, $saved['slot_step_min'] ?? null, $f['slot_step_min'] ?? null, $minutes, 'Automatic (every 30 minutes, 15 for short sessions)'),
-            'daily_cap' => $this->numericOptions(range(1, 30), $saved['daily_cap'] ?? null, $f['daily_cap'] ?? null, fn (int $n): string => (string) $n, 'No limit'),
-            'strike_limit' => $this->numericOptions(range(1, 5), $saved['strike_limit'] ?? null, $f['strike_limit'] ?? null, fn (int $n): string => (string) $n),
-            'max_upcoming_per_phone' => $this->numericOptions(range(1, 5), $saved['max_upcoming_per_phone'] ?? null, $f['max_upcoming_per_phone'] ?? null, fn (int $n): string => (string) $n),
             'capacity' => $capacity,
         ];
     }
@@ -978,7 +985,7 @@ final class PhysioSettingsBookingTab extends Component
      * @param  Closure(int): string  $label
      * @return list<array{value: string, label: string}>
      */
-    private function numericOptions(array $base, mixed $saved, mixed $current, Closure $label, ?string $blankLabel = null): array
+    private function numericOptions(array $base, mixed $saved, mixed $current, Closure $label): array
     {
         $values = $base;
 
@@ -990,9 +997,7 @@ final class PhysioSettingsBookingTab extends Component
 
         sort($values);
 
-        $options = array_map(fn (int $n): array => ['value' => (string) $n, 'label' => $label($n)], $values);
-
-        return $blankLabel === null ? $options : [['value' => '', 'label' => $blankLabel], ...$options];
+        return array_map(fn (int $n): array => ['value' => (string) $n, 'label' => $label($n)], $values);
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
@@ -1020,15 +1025,9 @@ final class PhysioSettingsBookingTab extends Component
             newDurationMin: $this->int($f['new_duration_min'] ?? null),
             returningDurationMin: $this->int($f['returning_duration_min'] ?? null),
             bufferMin: $this->int($f['buffer_min'] ?? null),
-            slotStepMin: $this->nullableInt($f['slot_step_min'] ?? null),
             minNoticeHours: $this->int($f['min_notice_hours'] ?? null),
             horizonDays: $this->int($f['horizon_days'] ?? null),
-            dailyCap: $this->nullableInt($f['daily_cap'] ?? null),
-            responseWindowHours: $this->int($f['response_window_hours'] ?? null),
             cancelCutoffHours: $this->int($f['cancel_cutoff_hours'] ?? null),
-            strikeLimit: $this->int($f['strike_limit'] ?? null),
-            maxUpcomingPerPhone: $this->int($f['max_upcoming_per_phone'] ?? null),
-            intakeEnabled: (bool) ($f['intake_enabled'] ?? false),
             notifyEmail: (bool) ($f['notify_email'] ?? true),
         );
     }
@@ -1064,15 +1063,6 @@ final class PhysioSettingsBookingTab extends Component
 
     private function int(mixed $value): int
     {
-        return is_numeric($value) ? (int) $value : 0;
-    }
-
-    private function nullableInt(mixed $value): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
         return is_numeric($value) ? (int) $value : 0;
     }
 

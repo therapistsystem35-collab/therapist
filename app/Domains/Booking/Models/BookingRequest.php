@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A patient's request for a slot (spec 16.5).
  *
- * Identity and intake are encrypted at rest. Because the casts are `encrypted`,
+ * Identity is encrypted at rest. Because the casts are `encrypted`,
  * every write must go through Eloquent — a query builder `update()` would store
  * plaintext into a column that is read back through the decrypter, corrupting it
  * irreversibly (spec rule 15.5.1, 11.1.6).
@@ -50,6 +50,7 @@ class BookingRequest extends Model
         'source',
         'patient_type',
         'confirmed_directly',
+        'phone_verified',
         'date',
         'start_time',
         'duration_min',
@@ -59,7 +60,6 @@ class BookingRequest extends Model
         'phone_hash',
         'locale',
         'full_name',
-        'intake',
         'utm',
         'reject_reason',
         'manage_token_hash',
@@ -81,13 +81,13 @@ class BookingRequest extends Model
             'date' => 'date',
             'duration_min' => 'integer',
             'confirmed_directly' => 'boolean',
+            'phone_verified' => 'boolean',
             'expires_at' => 'datetime',
             'decided_at' => 'datetime',
             'purged_at' => 'datetime',
             // Encrypted at rest (spec 15.4.4). Eloquent-only writes.
             'phone_e164' => 'encrypted',
             'full_name' => 'encrypted',
-            'intake' => 'encrypted:array',
             'utm' => 'array',
         ];
     }
@@ -145,16 +145,6 @@ class BookingRequest extends Model
     // ─── Scopes ──────────────────────────────────────────────────────────────
 
     /**
-     * Requests that occupy capacity (spec 6.1.7).
-     *
-     * @param  Builder<self>  $query
-     */
-    public function scopeHoldingSlot(Builder $query): void
-    {
-        $query->whereIn('status', BookingRequestStatus::holdingValues());
-    }
-
-    /**
      * @param  Builder<self>  $query
      */
     public function scopePending(Builder $query): void
@@ -164,18 +154,13 @@ class BookingRequest extends Model
 
     // ─── Derived state ───────────────────────────────────────────────────────
 
-    public function holdsSlot(): bool
-    {
-        return $this->status->holdsSlot();
-    }
-
     public function isFinal(): bool
     {
         return $this->status->isFinal();
     }
 
     /**
-     * Identity and intake already stripped by the purge job (spec 15.4.5).
+     * Name and phone already stripped by the purge job (spec 15.4.6).
      */
     public function isPurged(): bool
     {

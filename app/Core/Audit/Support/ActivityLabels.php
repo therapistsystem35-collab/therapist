@@ -109,6 +109,8 @@ final class ActivityLabels
         'therapist.reminder_display_name_updated' => 'Reminder Display Name Updated',
         'therapist.reminder_timing_updated' => 'Reminder Timing Updated',
         'therapist.title_updated' => 'Title Updated',
+        'therapist.photo_updated' => 'Photo Updated',
+        'therapist.photo_removed' => 'Photo Removed',
         'therapist.password_reset_by_admin' => 'Password Reset By Admin',
         'therapist.profile_updated' => 'Therapist Profile Updated',
         'therapist.quota_limit_added' => 'Therapist Quota Added',
