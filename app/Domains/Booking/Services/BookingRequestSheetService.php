@@ -15,6 +15,7 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Read model of the pending sheet (spec 10): the live pending requests of one therapist, soonest
@@ -159,8 +160,52 @@ final class BookingRequestSheetService
             // New patient on a phone that already has an account: the therapist must choose (spec 11.1 step 4.2).
             'needsChoice' => ($owner !== null && $request->patient_id === null) || $unresolvable,
             'unresolvable' => $unresolvable,
-            // T13 fills this in.
-            'intake' => null,
+            'intake' => $this->intakeText($request->intake),
         ];
+    }
+
+    /**
+     * The intake as the therapist reads it, one labelled line per answer. Null when there is none, or
+     * after the purge removed it.
+     *
+     * @param  array<string, mixed>|null  $intake
+     */
+    private function intakeText(?array $intake): ?string
+    {
+        if (! is_array($intake) || $intake === []) {
+            return null;
+        }
+
+        $lines = [];
+        $labels = [
+            'main_complaint' => 'Main complaint',
+            'medical_history' => 'Medical history',
+            'allergies' => 'Allergies',
+            'medications' => 'Current medications',
+        ];
+
+        foreach ($labels as $key => $label) {
+            if (! empty($intake[$key])) {
+                $lines[] = $label.': '.$intake[$key];
+            }
+        }
+
+        if (! empty($intake['pain_areas']) && is_array($intake['pain_areas'])) {
+            $lines[] = 'Pain area: '.implode(', ', array_map(fn ($a): string => Str::headline((string) $a), $intake['pain_areas']));
+        }
+
+        if (isset($intake['pain_level'])) {
+            $lines[] = 'Pain level: '.(int) $intake['pain_level'].' of 10';
+        }
+
+        if (! empty($intake['progression'])) {
+            $lines[] = 'Since the last visit: '.match ((string) $intake['progression']) {
+                'better' => 'better',
+                'worse' => 'worse',
+                default => 'about the same',
+            };
+        }
+
+        return $lines === [] ? null : implode("\n", $lines);
     }
 }

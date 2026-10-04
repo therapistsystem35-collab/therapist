@@ -151,6 +151,8 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::post('/phone/change', [BookingPublicController::class, 'changePhone'])->name('phone.change');
         Route::get('/identity', [BookingPublicController::class, 'identity'])->name('identity');
         Route::post('/identity', [BookingPublicController::class, 'saveIdentity'])->name('identity.save');
+        Route::get('/intake', [BookingPublicController::class, 'intake'])->name('intake');
+        Route::post('/intake', [BookingPublicController::class, 'saveIntake'])->name('intake.save');
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
         Route::post('/review', [BookingPublicController::class, 'submit'])->name('submit');
         Route::get('/done', [BookingPublicController::class, 'done'])->name('done');

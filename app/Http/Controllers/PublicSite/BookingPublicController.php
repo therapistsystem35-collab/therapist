@@ -17,6 +17,7 @@ use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult as Verify;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
+use App\Domains\Booking\Interface\IBookingSettingsRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingSettings;
@@ -24,6 +25,7 @@ use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
+use App\Domains\Booking\Support\BookingIntake;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\VerifiedPhone;
 use App\Domains\Users\Models\User;
@@ -475,7 +477,7 @@ final class BookingPublicController
 
             $state->setIdentity($patientId, null);
 
-            return redirect()->route('booking.public.review', ['slug' => $slug]);
+            return $this->resume($link->settings, $state, $slug);
         }
 
         $name = trim((string) preg_replace('/\s+/u', ' ', (string) $request->input('full_name')));
@@ -501,10 +503,67 @@ final class BookingPublicController
                     ->with('booking_notice', __('booking.errors.slot_gone_new'));
             }
 
-            return redirect()->route('booking.public.review', ['slug' => $slug]);
+            return $this->resume($link->settings, $state, $slug);
         }
 
         $state->setIdentity(null, $name);
+
+        return $this->resume($link->settings, $state, $slug);
+    }
+
+    // ─── Step 6: intake (optional) ───────────────────────────────────────────
+
+    public function intake(Request $request, string $slug): View|RedirectResponse|Response
+    {
+        [$link, $state] = $this->active($slug);
+
+        if ($this->isResponse($link)) {
+            return $link;
+        }
+
+        $therapistId = (int) $link->settings->therapist_id;
+
+        if ($this->resumeStepBefore($therapistId, $state) !== null) {
+            return redirect()->route('booking.public.'.$this->resumeStepBefore($therapistId, $state), ['slug' => $slug]);
+        }
+
+        if (! (bool) $link->settings->intake_enabled) {
+            return redirect()->route('booking.public.review', ['slug' => $slug]);
+        }
+
+        return view('booking.intake', [
+            'slug' => $slug,
+            'therapist' => $link->therapist,
+            'returning' => $state->patientType() === BookingPatientType::Returning,
+            'areas' => BookingIntake::AREAS,
+            'maxText' => BookingIntake::TEXT_MAX_LENGTH,
+            'values' => old() !== [] ? old() : ($state->intake() ?? []),
+        ]);
+    }
+
+    public function saveIntake(Request $request, string $slug): View|RedirectResponse|Response
+    {
+        [$link, $state] = $this->active($slug);
+
+        if ($this->isResponse($link)) {
+            return $link;
+        }
+
+        $therapistId = (int) $link->settings->therapist_id;
+
+        if ($this->resumeStepBefore($therapistId, $state) !== null) {
+            return redirect()->route('booking.public.'.$this->resumeStepBefore($therapistId, $state), ['slug' => $slug]);
+        }
+
+        // "Skip for now" is always there (spec 7.2 step 6). Both buttons end the step.
+        if ($request->has('skip') || ! (bool) $link->settings->intake_enabled) {
+            $state->setIntake(null);
+
+            return redirect()->route('booking.public.review', ['slug' => $slug]);
+        }
+
+        $raw = $request->only(['main_complaint', 'pain_areas', 'pain_level', 'progression', 'medical_history', 'allergies', 'medications']);
+        $state->setIntake(BookingIntake::sanitize($raw, $state->patientType() === BookingPatientType::Returning));
 
         return redirect()->route('booking.public.review', ['slug' => $slug]);
     }
@@ -589,6 +648,7 @@ final class BookingPublicController
             honeypot: $this->honeypot($request),
             ip: $request->ip(),
             utm: $state->utm(),
+            intake: $state->intake(),
         ));
 
         $review = redirect()->route('booking.public.review', ['slug' => $slug]);
@@ -813,7 +873,22 @@ final class BookingPublicController
             return 'identity';
         }
 
+        // Step 6, only when the therapist collects intake and the patient has not answered or skipped yet.
+        if (! $state->intakeDone() && (bool) app(IBookingSettingsRepository::class)->findForTherapist($therapistId)?->intake_enabled) {
+            return 'intake';
+        }
+
         return 'review';
+    }
+
+    /**
+     * The step that must come before intake, or null when intake may be shown: slot, phone and identity are done.
+     */
+    private function resumeStepBefore(int $therapistId, BookingFlowState $state): ?string
+    {
+        $step = $this->resumeStep($therapistId, $state);
+
+        return in_array($step, ['intake', 'review'], true) ? null : $step;
     }
 
     private function resume(BookingSettings $settings, BookingFlowState $state, string $slug): RedirectResponse

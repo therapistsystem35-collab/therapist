@@ -67,3 +67,10 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - 12:40 T11: built. AppointmentStatusChanged event (Appointments domain, after commit from updateStatus), SyncStrikeForAppointmentAction and listener (7 day window to the minute, removal when moved off missed, edge 40), ResetStrikesAction, BlockPhoneAction, UnblockPhoneAction, repositories extended, 5 audit events registered, UI in the pending sheet, a Blocked numbers card on the Booking tab, and PatientBookingStrikes on the patient profile. 30 tests.
 - Decision to review: the blocklist cannot show a number again (only the HMAC is stored), so the card asks for a note. Strike management lives in the patient profile and the sheet; a number at the limit cannot submit so the profile is where it is found.
 - Test counts, full suite excluding Browser: run A 4956 passed, 8 skipped, 0 failed (20872 assertions); run B identical.
+- 12:45 T11 committed: eca8cf24 T11(booking): strikes and blocklist. Finished.
+
+## T13 intake step and mapping
+- 12:46 T13 started.
+- 13:40 T13: built. Intake step 6 in the public flow (all fields optional, Skip for now, off when the therapist turned it off), BookingIntake sanitizer and mapper, intake encrypted on the request for pending and direct routes, mapping into pmh, referral_medication and note only for a patients row the accept created, intake summary in the pending sheet, Arabic strings, 23 tests.
+- Decisions to review: pain area is a checklist of 18 body regions, not a drawn body map (needs JS and an asset, no browser here); "created" is decided before the call for linked users because PatientService returns a reloaded row (wasRecentlyCreated is always false there).
+- Test counts, full suite excluding Browser: run A 4979 passed, 8 skipped, 0 failed (21043 assertions); run B identical.
