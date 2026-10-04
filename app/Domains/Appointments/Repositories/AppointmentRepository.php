@@ -264,7 +264,15 @@ class AppointmentRepository
             $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
 
             $therapistId = (int) $appointment->therapist_id;
-            DB::afterCommit(fn () => AppointmentStatusChanged::dispatch($id, $therapistId, $from, $status));
+            // The status is already committed. A listener that cannot even be built must not turn a
+            // finished status change (calendar drag, no show, auto close, cancel) into an error.
+            DB::afterCommit(function () use ($id, $therapistId, $from, $status): void {
+                try {
+                    AppointmentStatusChanged::dispatch($id, $therapistId, $from, $status);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
         });
     }
 

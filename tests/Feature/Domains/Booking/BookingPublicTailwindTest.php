@@ -66,7 +66,7 @@ it('renders the manage page and the unknown link page with the same layout', fun
 });
 
 it('uses the fake Vite in booking tests, so no build output is needed', function (): void {
-    expect(public_path('build/manifest.json'))->not->toBeNull();
+    expect(get_class(app(Illuminate\Foundation\Vite::class)))->not->toBe(Illuminate\Foundation\Vite::class);
 
     $this->get('/book/'.publicFlowSetUp()[2])->assertOk()->assertDontSee('/build/assets', false);
 });
