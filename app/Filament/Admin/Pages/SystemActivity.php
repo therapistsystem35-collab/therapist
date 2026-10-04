@@ -131,7 +131,7 @@ final class SystemActivity extends Page
 
     public function updatedActorId(string $value): void
     {
-        $this->actorId = $value === 'system' || array_key_exists($value, $this->actorOptions) ? $value : 'all';
+        $this->actorId = in_array($value, ['system', 'patient'], true) || array_key_exists($value, $this->actorOptions) ? $value : 'all';
         $this->resetPage('systemActivityPage');
     }
 
@@ -189,7 +189,7 @@ final class SystemActivity extends Page
 
     public function selectActorId(string $value): void
     {
-        $this->actorId = $value === 'system' || array_key_exists($value, $this->actorOptions) ? $value : 'all';
+        $this->actorId = in_array($value, ['system', 'patient'], true) || array_key_exists($value, $this->actorOptions) ? $value : 'all';
         $this->resetPage('systemActivityPage');
     }
 
@@ -297,7 +297,7 @@ final class SystemActivity extends Page
      */
     public function getVisibleActorOptionsProperty(): array
     {
-        if ($this->actorId !== 'all' && $this->actorId !== 'system' && array_key_exists($this->actorId, $this->actorOptions)) {
+        if (! in_array($this->actorId, ['all', 'system', 'patient'], true) && array_key_exists($this->actorId, $this->actorOptions)) {
             return [$this->actorId => $this->actorOptions[$this->actorId]] + array_slice($this->actorOptions, 0, 7, true);
         }
 

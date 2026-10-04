@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Presentation;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Audit\Support\AuditActionCatalog;
@@ -18,6 +19,16 @@ final class ActivityPresenterRegistry
         'content_sid', 'template_sid', 'exception_class', 'error', 'ip_address',
         'user_agent', 'clinical_note', 'notes', 'diagnosis', 'diagnose',
         'chief_complaint', 'sleep_pattern',
+    ];
+
+    /**
+     * Booking events never show a phone, phone hash, intake or identity field, whatever a writer put in the
+     * payload (spec 21.3). The allowlists below already exclude them: this is a second lock.
+     */
+    private const BOOKING_REDACTED_FIELDS = [
+        'phone', 'phone_e164', 'phone_hash', 'full_name', 'name', 'dob', 'date_of_birth', 'gender', 'email', 'heard_from',
+        'intake', 'main_complaint', 'medical_history', 'allergies', 'medications', 'pain_areas', 'pain_level', 'progression',
+        'manage_token', 'token',
     ];
 
     /** @var array<string, list<string>> */
@@ -65,15 +76,26 @@ final class ActivityPresenterRegistry
         $action = (string) $log->action;
         $actor = $context->actor($log->user_id !== null ? (int) $log->user_id : null);
         $subject = $context->subject($log->entity_type, $log->entity_id !== null ? (int) $log->entity_id : null);
-        $actorName = $actor === null ? 'TheraLink' : $actor['name'].($actor['deleted'] ? ' (deleted)' : '');
-        $actorRole = $actor === null ? 'Automatic' : $actor['role'];
+        // A patient acting through a booking link has no user row. It must read as "Patient", never as the
+        // system (spec 21.4), so the audit actor type decides when there is no user.
+        $isPatientActor = $actor === null && $log->actor_type === AuditActorType::Patient;
+        $actorName = match (true) {
+            $isPatientActor => 'Patient',
+            $actor === null => 'TheraLink',
+            default => $actor['name'].($actor['deleted'] ? ' (deleted)' : ''),
+        };
+        $actorRole = match (true) {
+            $isPatientActor => 'Patient',
+            $actor === null => 'Automatic',
+            default => $actor['role'],
+        };
         $about = $this->about($log, $subject);
         $headline = $this->headline($log, $actorName, $subject, $about, $context);
 
         return [
             'headline' => $headline,
             'badge_label' => $this->labels->actionLabel($action),
-            'actor_name' => $actor === null ? 'TheraLink (automatic)' : $actorName,
+            'actor_name' => $actor === null && ! $isPatientActor ? 'TheraLink (automatic)' : $actorName,
             'actor_role' => $actorRole,
             'about' => $about,
             'details' => $this->details($action, is_array($log->new_values) ? $log->new_values : []),
@@ -238,7 +260,7 @@ final class ActivityPresenterRegistry
             if (! array_key_exists($field, $values) || $values[$field] === null || $values[$field] === '') {
                 continue;
             }
-            if (in_array($field, self::HIDDEN_FIELDS, true)) {
+            if (in_array($field, self::HIDDEN_FIELDS, true) || ($this->isBookingAction($action) && in_array($field, self::BOOKING_REDACTED_FIELDS, true))) {
                 continue;
             }
 
@@ -567,5 +589,10 @@ final class ActivityPresenterRegistry
         }
 
         return mb_substr($local, 0, 1).'***@'.$domain;
+    }
+
+    private function isBookingAction(string $action): bool
+    {
+        return str_starts_with($action, 'booking_') || $action === 'appointment.cancelled_by_patient';
     }
 }

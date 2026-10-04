@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.2.1, October 2026 (flow update after review and spec text fixes, see section 25)
+Version 1.2.2, October 2026 (implementation notes after the build, see section 25 and 26)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -770,3 +770,27 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 13. STOP gate runs use an isolated test database. Work branches from `dev`.
 14. `booking_requests.therapist_location_id` is SET NULL, not CASCADE, so a hard location delete never erases request history.
 15. Branching: work happens on `booking-appointment`. The branch stays isolated and is never merged into `play` or `dev` until Najdi decides to release. `dev` is merged into it periodically with a merge, never a rebase.
+
+---
+
+## 26. Implementation notes (v1.2.2)
+
+Written after the overnight build of T5 to T14. These record where the code made a choice the spec left open or chose a simpler form. None changes a rule in sections 2 to 24. Details and reasons are in the per task recon files under `docs/najdi/audits/online-booking-tN-recon.md`.
+
+1. **Styling (section 4, 7.3).** The public pages use one plain stylesheet (`public/css/booking/booking.css`) with logical properties, not Tailwind. Tailwind here is built by Vite and the build output is not tracked, so a Tailwind entry would make every render depend on a build artifact.
+2. **Manage token (13.2).** Derived from the request uuid with an HMAC under the app key (48 characters), stored only as its sha256. This lets a message sent after a therapist accept carry the same link the done screen showed. Still a 288 bit secret, never stored in plain.
+3. **Languages (12, 7.3).** Requests carry no language column, so a patient message is Arabic when the patient's name is written in Arabic, otherwise English, and falls back to the other language's template. Therapist emails follow the app locale, because there is no per user locale. A stored language per request and per user is the better design and needs a schema change.
+4. **Intake (7.2 step 6).** Pain area is a checklist of 18 body regions, not a drawn body map.
+5. **Accept re-check (11.1.3).** `SlotQueryData::$isRecheck` skips the minimum notice and the "booking enabled" switch for a request that already waited. Without it the notice rule would refuse every request answered inside the notice window, and edge 11 could not hold.
+6. **Link pause (15.2, edge 33).** The therapist is told in-app, at most once every 6 hours.
+7. **Purge (15.4.6, 18).** Name and intake are removed. `phone_e164` stays, because the spec keeps the status row and the hash and a schema change was not in scope.
+8. **Blocklist (14.5, 16.7).** The number cannot be shown again (only its hash is stored), so the card asks for a note.
+9. **Statuses.** `appointment_status_events.source` gets the value `patient` for a patient cancel from the manage link (the column is `varchar(20)` with no constraint). No new appointment status.
+10. **Patient portal (8).** The portal books with the profile phone and asks for the same consent. The patient panel page is English only because the patient panel has no Arabic yet.
+11. **Events.** Booking listens to `AppointmentStatusChanged` (new, Appointments domain) for strikes (14.2). Booking events for messages are dispatched after commit by the Actions.
+
+### Changelog
+
+#### v1.2.2 (implementation notes)
+
+1. Section 26 added. No rule changed.

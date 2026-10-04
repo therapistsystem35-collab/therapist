@@ -81,3 +81,21 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - 14:35 T12: built. Patient panel page BookAppointment (404 when flag off, patients only), BookingPortalService (bookable therapists, own bookings), CreateBookingRequestAction::executeForPortal (no bot check or OTP, viewer's own phone, same transaction and limits), portal variants of both patient cancel actions with an ownership check, link from the reports page, source patient_portal, 19 tests.
 - Decisions to review: the portal books with the profile phone and requires consent; the page is English only (the patient panel has no Arabic); the slot listing rate limit is consumed per render.
 - Test counts, full suite excluding Browser: run A 4998 passed, 8 skipped, 0 failed (21113 assertions); run B identical.
+- 14:40 T12 committed: 130ee04d T12(booking): patient portal booking. Finished.
+
+## T14 hardening
+- 14:41 T14 started.
+- 15:50 T14: done. Edge case matrix (all 47 mapped to tests, 5 gaps filled), link pause notification for the therapist (was missing, edge 33), audit presentation for all 19 section 21 events with Patient shown as Patient and a System / Patient actor filter split, booking redaction in the presenter, Arabic and RTL tests (key parity, placeholders, 11 pages rtl, logical CSS, emails), staging QA checklist, spec section 26 (v1.2.2).
+- Test counts, full suite excluding Browser: run A 5077 passed, 8 skipped, 0 failed (22032 assertions); run B identical.
+
+## Summary for the morning
+
+All ten tasks are committed on booking-appointment, nothing was pushed or merged. BOOKING_ENABLED is still off by default everywhere. No real WhatsApp, SMS or email was sent, and the dev database was never touched (all runs used therapist_testing_booking).
+
+Review first, in this order:
+1. Open decisions that need you: patient message language is guessed from the name script and therapist email language is the app locale (no language columns); phone_e164 stays after a purge; the manage token is now an HMAC of the request uuid instead of random.
+2. AcceptBookingRequestAction, BookingPatientResolver and CreateBookingRequestAction (they create users, patients and appointments), and the AppointmentService / AuditLogService optional parameters.
+3. Shared files I touched: ApplySecurityHeaders (Referrer-Policy), tests/Pest.php and phpunit.xml (Concurrency suite and a log channel beforeEach for booking tests), AppointmentRepository::updateStatus (new event), ManagesAppointmentBooking (capacity warning), the Appointments calendar page, css and js, the patient profile and reports pages, the System Activity actor filter, the Notifications system type enum.
+4. Things no test could check: how any page looks (no browser), the calendar badge and placeholder CSS, the two small calendar JS edits, all Arabic wording, real WhatsApp templates.
+5. Known flaky test outside booking: SendMonthlyNeglectedCases command test failed once in one run (Mockery log expectation), passes alone and in the rerun.
+6. Not done by design: see docs/najdi/specs/online-booking-staging-qa-checklist.md.

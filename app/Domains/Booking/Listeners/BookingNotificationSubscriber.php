@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Listeners;
 
 use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Events\BookingConfirmedDirectly;
+use App\Domains\Booking\Events\BookingLinkPaused;
 use App\Domains\Booking\Events\BookingRequestAccepted;
 use App\Domains\Booking\Events\BookingRequestCancelledByPatient;
 use App\Domains\Booking\Events\BookingRequestCreated;
@@ -32,6 +33,7 @@ final class BookingNotificationSubscriber
         $events->listen(BookingConfirmedDirectly::class, fn (BookingConfirmedDirectly $e) => $this->safely(fn () => $this->notifications->confirmedDirectly($e->bookingRequestId)));
         $events->listen(BookingRequestAccepted::class, fn (BookingRequestAccepted $e) => $this->safely(fn () => $this->notifications->accepted($e->bookingRequestId)));
         $events->listen(BookingRequestRejected::class, fn (BookingRequestRejected $e) => $this->safely(fn () => $this->notifications->rejected($e->bookingRequestId)));
+        $events->listen(BookingLinkPaused::class, fn (BookingLinkPaused $e) => $this->safely(fn () => $this->notifications->linkPaused($e->therapistId)));
         $events->listen(BookingRequestExpired::class, fn (BookingRequestExpired $e) => $this->safely(fn () => $this->notifications->expired($e->bookingRequestId)));
         $events->listen(BookingRequestVoided::class, fn (BookingRequestVoided $e) => $this->safely(fn () => $this->notifications->voided($e->bookingRequestId)));
         $events->listen(AppointmentCancelledByPatient::class, fn (AppointmentCancelledByPatient $e) => $this->safely(fn () => $this->notifications->appointmentCancelledByPatient($e->bookingRequestId)));
