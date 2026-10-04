@@ -27,6 +27,7 @@ use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Booking\Support\BookingIntake;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Booking\Support\VerifiedPhone;
 use App\Domains\Users\Models\User;
 use App\Support\Localization\PublicLocale;
@@ -193,6 +194,39 @@ final class BookingPublicController
 
     public function time(Request $request, string $slug): View|RedirectResponse|Response
     {
+        $data = $this->timeScreen($request, $slug);
+
+        return is_array($data) ? view('booking.time', $data) : $data;
+    }
+
+    /**
+     * The times under the calendar for one day, as an HTML fragment. The calendar fetches it when a day
+     * is picked, so the page does not reload. A day without times is refused (422), never rendered.
+     */
+    public function times(Request $request, string $slug): View|RedirectResponse|Response
+    {
+        $requested = (string) $request->query('date', '');
+        $data = $this->timeScreen($request, $slug, fragment: true);
+
+        if (! is_array($data)) {
+            return $data;
+        }
+
+        if ($data['date'] !== $requested) {
+            return response('', 422);
+        }
+
+        return view('booking.partials.times', $data);
+    }
+
+    /**
+     * Everything the date and time step shows: the month calendar (Monday first), the picked day and
+     * its times grouped by part of the day.
+     *
+     * @return array<string, mixed>|View|RedirectResponse|Response
+     */
+    private function timeScreen(Request $request, string $slug, bool $fragment = false): array|View|RedirectResponse|Response
+    {
         [$link, $state] = $this->active($slug);
 
         if ($this->isResponse($link)) {
@@ -204,11 +238,11 @@ final class BookingPublicController
         $location = $this->pages->offeredLocation($therapistId, $state->locationId());
 
         if ($type === null) {
-            return redirect()->route('booking.public.landing', ['slug' => $slug]);
+            return $fragment ? response('', 409) : redirect()->route('booking.public.landing', ['slug' => $slug]);
         }
 
         if ($location === null) {
-            return redirect()->route('booking.public.location', ['slug' => $slug]);
+            return $fragment ? response('', 409) : redirect()->route('booking.public.location', ['slug' => $slug]);
         }
 
         if (! BookingRateLimits::attemptSlots(BookingRateLimits::ipHash($request->ip()))) {
@@ -222,50 +256,95 @@ final class BookingPublicController
         $available = $this->availability->availableDates($therapistId, (int) $location->id, $type, $today->toDateString(), $last->toDateString());
         $availableSet = array_flip($available);
 
+        // The month on screen: asked for, else the month of the asked day, else the first month. Never
+        // before this month or after the month the booking horizon ends in.
+        $firstMonth = $today->startOfMonth();
+        $lastMonth = $last->startOfMonth();
         $requested = (string) $request->query('date', $state->date() ?? '');
-        $date = isset($availableSet[$requested]) ? $requested : ($available[0] ?? null);
+        $monthParam = (string) $request->query('month', '');
+
+        if (preg_match('/^\d{4}-\d{2}$/', $monthParam) === 1) {
+            $month = CarbonImmutable::createFromFormat('!Y-m', $monthParam, $zone);
+        } elseif (isset($availableSet[$requested])) {
+            $month = CarbonImmutable::parse($requested, $zone)->startOfMonth();
+        } else {
+            $month = isset($available[0]) ? CarbonImmutable::parse($available[0], $zone)->startOfMonth() : $firstMonth;
+        }
+
+        $month = $month->lt($firstMonth) ? $firstMonth : ($month->gt($lastMonth) ? $lastMonth : $month);
+        $inMonth = fn (string $day): bool => str_starts_with($day, $month->format('Y-m'));
+
+        // The picked day: the asked one when it has times, else the first day with times in this month.
+        $date = isset($availableSet[$requested]) && ($monthParam === '' || $inMonth($requested))
+            ? $requested
+            : (collect($available)->first($inMonth) ?? ($monthParam === '' ? ($available[0] ?? null) : null));
 
         $slots = $date !== null
             ? $this->availability->slotsForDate(new SlotQueryData($therapistId, (int) $location->id, $date, $type))
             : [];
-
-        $days = [];
-        for ($d = $today; $d->lte($last); $d = $d->addDay()) {
-            $days[] = ['date' => $d->toDateString(), 'carbon' => $d, 'available' => isset($availableSet[$d->toDateString()])];
-        }
 
         $grouped = ['morning' => [], 'afternoon' => [], 'evening' => []];
         foreach ($slots as $slot) {
             $grouped[$slot->partOfDay][] = $slot;
         }
 
-        // The next day with times after the one on screen, or the first one when this is the last.
-        $nextDate = null;
-        foreach ($available as $candidate) {
-            if ($date === null || $candidate > $date) {
-                $nextDate = ['date' => $candidate, 'carbon' => CarbonImmutable::parse($candidate)];
-                break;
-            }
-        }
+        // The next day with times after the one on screen.
+        $after = $date ?? $month->subDay()->endOfMonth()->toDateString();
+        $next = collect($available)->first(fn (string $day): bool => $day > $after);
+        $nextDate = $next !== null ? ['date' => $next, 'carbon' => CarbonImmutable::parse($next), 'month' => substr($next, 0, 7)] : null;
 
-        return view('booking.time', [
+        return [
             'slug' => $slug,
             'progress' => $this->progress('time', $link->settings, $slug),
             'therapist' => $link->therapist,
             'location' => $location,
-            'today' => $today->toDateString(),
-            'nextDate' => $nextDate,
-            'multipleLocations' => count($this->pages->offeredLocations($therapistId, $type)) > 1,
-            'days' => $days,
+            'multipleLocations' => $this->pages->offeredCount($therapistId) > 1,
+            'calendar' => $this->calendar($month, $today, $last, $availableSet, $date, $firstMonth, $lastMonth),
             'date' => $date,
             'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
             'grouped' => $grouped,
+            'nextDate' => $nextDate,
             'duration' => $slots[0]->durationMin ?? ($type === BookingPatientType::Returning ? $link->settings->returning_duration_min : $link->settings->new_duration_min),
             'zoneLabel' => $slots[0]->zoneLabel ?? $this->zoneLabel($therapistId),
             'hasAny' => $available !== [],
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
             'notice' => session('booking_notice'),
-        ]);
+        ];
+    }
+
+    /**
+     * One month, Monday first, as weeks of seven days. A day is open only when it has times.
+     *
+     * @param  array<string, int>  $availableSet
+     * @return array{label: string, month: string, prev: ?string, next: ?string, weekdays: list<string>, weeks: list<list<array{date: string, day: int, inMonth: bool, open: bool, today: bool, selected: bool, label: string}>>}
+     */
+    private function calendar(CarbonImmutable $month, CarbonImmutable $today, CarbonImmutable $last, array $availableSet, ?string $date, CarbonImmutable $firstMonth, CarbonImmutable $lastMonth): array
+    {
+        $start = $month->startOfWeek(CarbonImmutable::MONDAY);
+        $end = $month->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
+        $days = [];
+
+        for ($d = $start; $d->lte($end); $d = $d->addDay()) {
+            $key = $d->toDateString();
+            $days[] = [
+                'date' => $key,
+                'day' => (int) $d->day,
+                'inMonth' => $d->month === $month->month,
+                'open' => $d->month === $month->month && isset($availableSet[$key]),
+                'today' => $key === $today->toDateString(),
+                'selected' => $key === $date,
+                'label' => $d->translatedFormat('l j F'),
+            ];
+        }
+
+        return [
+            'label' => $month->translatedFormat('F Y'),
+            'month' => $month->format('Y-m'),
+            'prev' => $month->gt($firstMonth) ? $month->subMonth()->format('Y-m') : null,
+            'next' => $month->lt($lastMonth) ? $month->addMonth()->format('Y-m') : null,
+            'weekdays' => array_map(fn (int $i): string => $start->addDays($i)->isoFormat('dd'), range(0, 6)),
+            'weeks' => array_chunk($days, 7),
+        ];
     }
 
     public function chooseSlot(Request $request, string $slug): View|RedirectResponse|Response
@@ -626,7 +705,7 @@ final class BookingPublicController
             'progress' => $this->progress('review', $link->settings, $slug),
             'therapist' => $link->therapist,
             'summary' => [
-                'therapist' => $link->therapist->fullName(),
+                'therapist' => BookingTherapistName::for($link->therapist),
                 'date' => CarbonImmutable::parse((string) $state->date()),
                 'time' => (string) $state->time(),
                 'duration' => $duration,
@@ -823,7 +902,7 @@ final class BookingPublicController
             'therapist' => $link->therapist,
             'result' => $result,
             'summary' => [
-                'therapist' => $link->therapist->fullName(),
+                'therapist' => BookingTherapistName::for($link->therapist),
                 'date' => CarbonImmutable::parse((string) $result['date']),
                 'time' => (string) $result['time'],
                 'duration' => (int) ($result['duration'] ?? 0),

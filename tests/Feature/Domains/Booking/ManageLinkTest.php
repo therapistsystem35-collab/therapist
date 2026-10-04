@@ -79,7 +79,12 @@ it('sends noindex, no referrer and no cache and uses no tracking scripts', funct
 
     $response->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Referrer-Policy', 'no-referrer');
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
-    expect($response->getContent())->not->toContain('<script')->not->toContain('gtag')->not->toContain('fbq');
+    // Only the app's own scripts (language switch), nothing inline and nothing from a third party.
+    preg_match_all('/<script([^>]*)>/', $response->getContent(), $scripts);
+    foreach ($scripts[1] as $attributes) {
+        expect($attributes)->toMatch('#src="'.preg_quote(url('/'), '#').'/(js|build)/#');
+    }
+    expect($response->getContent())->not->toContain('gtag')->not->toContain('fbq');
 });
 
 it('limits manage page requests per IP', function (): void {

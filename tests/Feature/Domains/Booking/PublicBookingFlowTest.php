@@ -92,7 +92,7 @@ it('shows the same "link no longer active" page for a reset link and an unknown 
     $unknown = $this->get('/book/never-existed');
 
     $dead->assertNotFound()->assertSee('This link is no longer active');
-    $normalise = fn (string $html, string $slug): string => str_replace($slug, 'SLUG', $html);
+    $normalise = fn (string $html, string $slug): string => (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', str_replace($slug, 'SLUG', $html));
     expect($normalise($dead->getContent(), 'dead-link'))->toBe($normalise($unknown->getContent(), 'never-existed'));
 });
 
@@ -173,7 +173,7 @@ it('lists days with slots grouped by part of day, shows the session length and z
         ->assertSee('Session length: 60 min')
         ->assertSee('Beirut time')
         ->assertSee('10:00 AM')
-        ->assertSee('data-day="off"', false);
+        ->assertSee('data-day-off=', false);
 });
 
 it('shows only slots valid for the chosen patient type (edge 18)', function (): void {
@@ -573,7 +573,7 @@ it('keeps picks when the patient goes back (spec 7.2 steps 1 to 3.2)', function 
     publicFlowToReview($slug, $therapist->id);
 
     $this->get("/book/{$slug}/identity")->assertSee('value="Rami Khoury"', false);
-    $this->get("/book/{$slug}/time")->assertOk()->assertSee('data-day="on"', false);
+    $this->get("/book/{$slug}/time")->assertOk()->assertSee('aria-pressed="true"', false);
 });
 
 it('uses no tracking scripts and loads only the Turnstile script from outside', function (): void {
@@ -583,6 +583,8 @@ it('uses no tracking scripts and loads only the Turnstile script from outside', 
     $html = $this->get("/book/{$slug}/phone")->getContent();
     preg_match_all('/<script[^>]+src="([^"]+)"/', $html, $m);
 
-    expect($m[1])->each->toStartWith('https://challenges.cloudflare.com/');
+    foreach ($m[1] as $src) {
+        expect(str_starts_with($src, 'https://challenges.cloudflare.com/') || str_starts_with($src, url('/js/')) || str_starts_with($src, url('/build/')))->toBeTrue($src);
+    }
     expect($html)->not->toContain('google-analytics')->not->toContain('gtag')->not->toContain('fbq');
 });

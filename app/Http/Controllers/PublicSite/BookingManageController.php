@@ -108,7 +108,7 @@ final class BookingManageController
             'headerLocation' => $view->location,
             'dateCarbon' => $dateCarbon,
             'summary' => [
-                'therapist' => $view->therapist?->fullName(),
+                'therapist' => $view->therapist !== null ? \App\Domains\Booking\Support\BookingTherapistName::for($view->therapist) : null,
                 'date' => $dateCarbon,
                 'time' => $time !== '' ? $time : null,
                 'duration' => (int) ($appointment?->duration ?? $request?->duration_min ?? 0),

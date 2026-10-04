@@ -1,6 +1,6 @@
 @extends('booking.layout')
 
-@section('title', __('booking.landing.title', ['name' => $therapist->fullName()]))
+@section('title', __('booking.landing.title', ['name' => $therapistName]))
 
 @section('content')
     @include('booking.partials.errors')

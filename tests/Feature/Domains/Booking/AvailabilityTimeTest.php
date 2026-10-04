@@ -106,5 +106,5 @@ it('applies the minimum notice in the practice zone, not the app zone', function
     [$user, , [$loc]] = availabilityScenario(['min_notice_hours' => 3], [1], 'America/New_York');
     availabilityHours($user, $loc, 1, '02:00', '07:00');
 
-    expect(availabilityTimes($user, $loc, '2026-11-02'))->toBe(['04:00', '05:00', '06:00']);
+    expect(availabilityTimes($user, $loc, '2026-11-02'))->toBe(['04:00', '04:30', '05:00', '05:30', '06:00']);
 });

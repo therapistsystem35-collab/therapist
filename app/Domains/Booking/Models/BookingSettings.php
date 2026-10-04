@@ -80,14 +80,24 @@ class BookingSettings extends Model
         return $this->hasMany(BookingWorkingHours::class, 'therapist_id', 'therapist_id');
     }
 
+    /** Automatic start time spacing (spec 5.1): every 30 minutes, every 15 for sessions under 30 minutes. */
+    public const int AUTO_STEP_MIN = 30;
+
+    public const int AUTO_STEP_SHORT_MIN = 15;
+
     /**
-     * Slot step defaults to the session length when unset (spec 5.1).
-     * Read-only derivation; no write path depends on it.
+     * How often a new start time is offered. A chosen step (15 or 30) wins; unset is automatic: 30
+     * minutes, or 15 when the session is under 30 minutes, so a 45 minute session offers 9:00, 9:30,
+     * 10:00 and not 9:00, 9:45, 10:30. Read-only derivation; no write path depends on it.
      */
     public function effectiveSlotStepMin(int $sessionLengthMin): int
     {
         $step = $this->slot_step_min;
 
-        return $step !== null && $step > 0 ? $step : $sessionLengthMin;
+        if ($step !== null && $step > 0) {
+            return $step;
+        }
+
+        return $sessionLengthMin < self::AUTO_STEP_MIN ? self::AUTO_STEP_SHORT_MIN : self::AUTO_STEP_MIN;
     }
 }

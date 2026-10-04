@@ -142,7 +142,7 @@ final class BookingPatientMessageService
             '1' => $this->firstName($request),
             '2' => $request->date->format('D, M j'),
             '3' => CarbonImmutable::createFromFormat('H:i', substr((string) $request->start_time, 0, 5))->format('g:i A'),
-            '4' => (string) $request->therapist?->fullName(),
+            '4' => $request->therapist !== null ? \App\Domains\Booking\Support\BookingTherapistName::for($request->therapist) : '',
             '5' => $address !== '' ? "{$line}, {$address}" : $line,
             '6' => url('/booking/'.$this->tokens->forRequest((string) $request->uuid)),
         ];

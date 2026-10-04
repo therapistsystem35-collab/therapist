@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.4, October 2026 (link codes, info icons, public page redesign, see section 25)
+Version 1.5, October 2026 (brand, calendar flow, therapist title, start time spacing, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -104,7 +104,7 @@ Lives as a fourth tab on `app/Filament/Physio/Pages/Settings.php`, mapped from `
 | New patient session length | 60 min | 15 to 180, step 5 |
 | Returning patient session length | 45 min | 15 to 180, step 5 |
 | Buffer after session | 0 min | 0 to 60 |
-| Slot step | Equal to session length | 15, 30, or session length |
+| Slot step (start time spacing) | Automatic | 15, 30, or Automatic. Automatic offers a start every 30 minutes, every 15 when the session is under 30 minutes, so a 45 minute session gives 9:00, 9:30, 10:00 (not 9:00, 9:45, 10:30). Overlapping starts are fine: capacity still decides what fits |
 | Minimum notice | 3 hours | 0 to 72 hours |
 | Booking horizon | 30 days | 1 to 90 days |
 | Daily online cap | None | Optional, 1 to 30 per day |
@@ -176,6 +176,7 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 1. New patient: new patient session length.
 2. Returning patient: returning session length.
 3. The duration is snapshotted on the request. Later setting changes do not change it.
+4. Start times (v1.5): every slot step from the start of each working range. With the step unset (Automatic) the step is 30 minutes, or 15 when the session is under 30 minutes, never the session length. A start is offered only if the whole session (plus buffer) fits the range and capacity.
 
 ### 6.3 Time handling
 
@@ -199,8 +200,8 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 | Step | Screen | Notes |
 |---|---|---|
 | 1 | Landing | Header: therapist initials circle (there is no therapist photo in the data model yet), name and an "Online booking" subtitle, the location card with "Get directions" when there is one location or "Available at N locations" when there are more, and the language switch. Body: "Are you a new or returning patient?" with two equal whole-card choices |
-| 2 | Location | Shown when more than one location is offered, skipped and auto selected when there is only one |
-| 3 | Date and time | Slots computed for the chosen patient type and location |
+| 2 | Location | Shown when more than one location is offered, as cards; choosing a card goes straight on. Skipped and auto selected when there is only one |
+| 3 | Date and time | One screen: a month calendar (Monday first, previous arrow off on the current month, next arrow off past the horizon, days without times greyed and not links, today marked, first day with times picked) and under it "Available times, <day>" as chips by Morning, Afternoon, Evening. Picking a day loads its times in place (`GET /book/{code}/times?date=`, refused with 422 for a day without times). Continue shows once a time is picked |
 | 4 | Phone and OTP | Phone input with country code, Turnstile check, OTP sent via WhatsApp |
 | 5 | Identity | New: full name only. Returning: pick from masked matches or "Someone new" |
 | 6 | Intake (optional) | Main complaint, pain area (body map), pain level, progression (returning only), medical history, allergies, current medications. "Skip for now" always visible |
@@ -263,11 +264,12 @@ There is no approval mode setting. The rule is fixed: verified returning patient
 1. Arabic and English, full RTL support. The booking routes sit outside the `{locale}` prefix, so the switch uses the `tl_locale` cookie and `PublicLocale`, with `dir` set from the locale like the other public pages.
 2. Mobile first, checked at 360px. Most traffic comes from Instagram and WhatsApp in-app browsers.
 3. `noindex` on every booking page.
-4. Layout: a white header bar, a light grey page, one white content card up to about 960px. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the intake step only when the therapist collects it), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
-5. Date and time: a day strip with unavailable days greyed and today marked, times as radio chips under Morning, Afternoon and Evening, the session length and the zone shown once. An empty day says "No times left this day. Try another day." with the next available day as a button.
+4. Layout (v1.5): a white top bar with the TheraLink logo (to the public home page) and the public site's language switcher (same markup, same `tl_locale` cookie, keeps the step), a blue to green brand rule, a therapist card (initials, the therapist display name, "Online booking", the location card), one white content card up to about 960px on the public site's section tint, and a white footer bar pinned to the bottom ("© <year> TheraLink", Terms, Privacy, the logo). All colours, radii, shadows and fonts are the public site's tokens. Every step after the first shows "Step N of M" (the location step counts only when more than one location is offered, the intake step only when the therapist collects it), a thin progress bar, a Back link, one title and one primary button, full width on a phone.
+5. Date and time: see 7.1 step 3. The session length and the zone are shown once under the times title. An empty day says "No times left this day. Try another day." with the next available day as a button.
 6. Phone: country code select (default +961 with its flag), number field, bot check, "We'll send a code on WhatsApp". Code: six digit boxes with auto advance and paste, a resend countdown, the clinic phone as a fallback. Without JavaScript a single code field is used.
 7. Closed, inactive, limit and error pages, and the manage page, use the same header, footer and summary card. Clinic phones are shown in libphonenumber INTERNATIONAL format as a `tel:` button.
-8. Footer: "Powered by TheraLink" with Terms and Privacy linking to the public policies page.
+8. Footer: see item 4. Terms and Privacy link to the public policies page.
+9. Therapist name: everywhere a patient sees the therapist (booking pages, booking messages, WhatsApp reminders variable 4) it is `TherapistProfilePresenter::reminderDisplayName`: the custom reminder display name when set, otherwise the optional title (None, Dr., Mr., Ms., Mrs., `therapist_profiles.title`, set in Profile settings) and the account name. With no title the text is unchanged.
 
 ---
 
@@ -561,6 +563,7 @@ Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `sta
 1. `appointment_schedules.source varchar(20) NOT NULL DEFAULT 'manual'` (`manual`, `online_booking`). Existing rows take the default, nothing else is rewritten. This column drives the "Online booked" badge.
 2. `audit_logs.actor_type varchar(20) NULL` (`patient`, `therapist`, `system`, `admin`). Existing rows stay null. `AuditLogService::log()` gets an optional `actorType` parameter; existing callers are unchanged.
 3. No new appointment status.
+4. `therapist_profiles.title varchar(10) NULL` (`dr`, `mr`, `ms`, `mrs`), v1.5. Existing rows stay null, so no reminder text changes.
 
 All migrations additive and reversible. Production migrations are run manually over SSH (known CI gap).
 
@@ -746,6 +749,13 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.5 (brand, calendar flow, therapist title, start time spacing)
+
+1. Start time spacing: unset now means Automatic, every 30 minutes (15 under 30 minute sessions), not the session length (5.1).
+2. Date and time on one screen with a month calendar; times load without a page reload; location cards go straight on (7.1).
+3. Public pages on the public site's brand tokens, top bar with logo and the public language switcher, therapist card, sticky footer (7.3).
+4. Optional therapist title (`therapist_profiles.title`, nullable), shown the same way in reminders and on the booking pages (7.3 item 9).
 
 ### v1.4 (link codes, info icons, public page redesign)
 

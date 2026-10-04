@@ -205,10 +205,14 @@ it('scopes requests that hold a slot to pending only', function (): void {
         ->and(BookingRequest::query()->pending()->count())->toBe(1);
 });
 
-it('derives the slot step from the session length when unset', function (): void {
+it('steps every 30 minutes when unset, every 15 for sessions under 30, and keeps a chosen step', function (): void {
     $settings = BookingSettings::factory()->create(['slot_step_min' => null]);
 
-    expect($settings->effectiveSlotStepMin(45))->toBe(45);
+    expect($settings->effectiveSlotStepMin(45))->toBe(30)
+        ->and($settings->effectiveSlotStepMin(60))->toBe(30)
+        ->and($settings->effectiveSlotStepMin(30))->toBe(30)
+        ->and($settings->effectiveSlotStepMin(25))->toBe(15)
+        ->and($settings->effectiveSlotStepMin(15))->toBe(15);
 
     $explicit = BookingSettings::factory()->create(['slot_step_min' => 15]);
 

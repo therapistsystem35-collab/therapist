@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Models;
 
+use App\Domains\Therapists\Enums\TherapistTitle;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ class TherapistProfile extends Model
         'lbp_rate',
         'panel_theme',
         'reminder_display_name',
+        'title',
         'reminder_mode',
         'reminder_time',
         'timezone',
@@ -79,7 +81,7 @@ class TherapistProfile extends Model
 
         $name = trim($this->user?->fullName() ?? '');
 
-        return $name !== '' ? $name : 'Therapist';
+        return $name !== '' ? TherapistTitle::prefix($this->title, $name) : 'Therapist';
     }
 
     public function getPhoneAttribute(): ?string

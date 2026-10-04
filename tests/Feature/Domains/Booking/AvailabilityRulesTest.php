@@ -37,12 +37,12 @@ function availability(): IAvailabilityService
 
 // ─── 6.1 Working ranges and slot steps ─────────────────────────────────────
 
-it('offers slots from every range of the day, stepping by the session length', function (): void {
+it('offers slots from every range of the day, every 30 minutes when the step is unset', function (): void {
     [$user, , [$loc]] = availabilityScenario();
     availabilityHours($user, $loc, 3, '09:00', '12:00');
     availabilityHours($user, $loc, 3, '14:00', '16:00');
 
-    expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00', '10:00', '11:00', '14:00', '15:00']);
+    expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00', '09:30', '10:00', '10:30', '11:00', '14:00', '14:30', '15:00']);
 });
 
 it('steps by 30 minutes and keeps a last slot that exactly fits', function (): void {
@@ -62,11 +62,11 @@ it('steps by 15 minutes and drops a start that overflows the range by its buffer
     expect($diag->rejected[AvailabilityDiagnostics::REJECT_RANGE])->toBe(4);
 });
 
-it('uses the returning session length as the step when the step is unset', function (): void {
+it('steps every 30 minutes for a 45 minute returning session when the step is unset, not by the session length', function (): void {
     [$user, , [$loc]] = availabilityScenario();
     availabilityHours($user, $loc, 3, '09:00', '11:00');
 
-    expect(availabilityTimes($user, $loc, AV_WED, 'returning'))->toBe(['09:00', '09:45']);
+    expect(availabilityTimes($user, $loc, AV_WED, 'returning'))->toBe(['09:00', '09:30', '10:00']);
 });
 
 it('fills in end time, duration, part of day and zone label', function (): void {
@@ -92,14 +92,14 @@ it('applies the minimum notice today, keeping a start exactly at the notice edge
     [$user, , [$loc]] = availabilityScenario(['min_notice_hours' => 3]);
     availabilityHours($user, $loc, 1, '09:00', '14:00');
 
-    expect(availabilityTimes($user, $loc, '2026-11-02'))->toBe(['11:00', '12:00', '13:00']);
+    expect(availabilityTimes($user, $loc, '2026-11-02'))->toBe(['11:00', '11:30', '12:00', '12:30', '13:00']);
 });
 
 it('offers today from now when the notice is zero', function (): void {
     [$user, , [$loc]] = availabilityScenario(['min_notice_hours' => 0]);
     availabilityHours($user, $loc, 1, '07:00', '10:00');
 
-    expect(availabilityTimes($user, $loc, '2026-11-02'))->toBe(['08:00', '09:00']);
+    expect(availabilityTimes($user, $loc, '2026-11-02'))->toBe(['08:00', '08:30', '09:00']);
 });
 
 it('refuses past dates and dates past the horizon, and keeps the horizon edge', function (): void {
@@ -108,7 +108,7 @@ it('refuses past dates and dates past the horizon, and keeps the horizon edge', 
 
     expect(availabilityTimes($user, $loc, '2026-11-01'))->toBe([])
         ->and(availability()->diagnose(availabilityQuery($user, $loc, '2026-11-01'))->closedReason)->toBe(AvailabilityDiagnostics::CLOSED_DATE_RANGE)
-        ->and(availabilityTimes($user, $loc, '2026-12-02'))->toBe(['09:00', '10:00'])
+        ->and(availabilityTimes($user, $loc, '2026-12-02'))->toBe(['09:00', '09:30', '10:00'])
         ->and(availabilityTimes($user, $loc, '2026-12-03'))->toBe([]);
 });
 
@@ -139,7 +139,7 @@ it('closes a fully blocked day', function (): void {
     availabilityBlock($user->id, null, AV_WED, AV_WED);
 
     $diag = availability()->diagnose(availabilityQuery($user, $loc, AV_WED));
-    expect($diag->slots)->toBe([])->and($diag->rejected[AvailabilityDiagnostics::REJECT_BLOCK])->toBe(3);
+    expect($diag->slots)->toBe([])->and($diag->rejected[AvailabilityDiagnostics::REJECT_BLOCK])->toBe(5);
 });
 
 it('closes every day of a date range block and only those', function (): void {
@@ -150,7 +150,7 @@ it('closes every day of a date range block and only those', function (): void {
     expect(availabilityTimes($user, $loc, '2026-11-03'))->toBe([])
         ->and(availabilityTimes($user, $loc, AV_WED))->toBe([])
         ->and(availabilityTimes($user, $loc, '2026-11-05'))->toBe([])
-        ->and(availabilityTimes($user, $loc, '2026-11-06'))->toBe(['09:00', '10:00']);
+        ->and(availabilityTimes($user, $loc, '2026-11-06'))->toBe(['09:00', '09:30', '10:00']);
 });
 
 it('removes only the times a partial day block overlaps', function (): void {
@@ -168,7 +168,7 @@ it('applies a one location block to that location only', function (): void {
     availabilityBlock($user->id, $a->id, AV_WED, AV_WED);
 
     expect(availabilityTimes($user, $a, AV_WED))->toBe([])
-        ->and(availabilityTimes($user, $b, AV_WED))->toBe(['13:00', '14:00']);
+        ->and(availabilityTimes($user, $b, AV_WED))->toBe(['13:00', '13:30', '14:00']);
 });
 
 // ─── 6.4 Capacity ──────────────────────────────────────────────────────────
@@ -241,8 +241,8 @@ it('applies the buffer around appointments at another location', function (): vo
     availabilityHours($user, $b, 3, '09:00', '14:00');
     availabilityAppointment($user, $a, AV_WED, '10:00');
 
-    // Busy 10:00 to 11:15. Each candidate needs 75 minutes.
-    expect(availabilityTimes($user, $b, AV_WED))->toBe(['12:00']);
+    // Busy 10:00 to 11:15. Each candidate needs 75 minutes and must end by 14:00.
+    expect(availabilityTimes($user, $b, AV_WED))->toBe(['11:30', '12:00', '12:30']);
 });
 
 // ─── 6.6 and 6.7 Holds and non occupying appointments ──────────────────────
@@ -272,7 +272,7 @@ it('ignores its own hold when re-checking a request', function (): void {
     $hold = availabilityHold($user, $loc, AV_WED, '10:00');
 
     expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00'])
-        ->and(availabilityTimes($user, $loc, AV_WED, 'new', $hold->id))->toBe(['09:00', '10:00'])
+        ->and(availabilityTimes($user, $loc, AV_WED, 'new', $hold->id))->toBe(['09:00', '09:30', '10:00'])
         ->and(availability()->isSlotAvailable(availabilityQuery($user, $loc, AV_WED, 'new', $hold->id), '10:00'))->toBeTrue();
 });
 
@@ -282,7 +282,7 @@ it('never lets cancelled or missed appointments occupy anything', function (stri
     availabilityAppointment($user, $a, AV_WED, '09:00', 60, ['status' => $status]);
     availabilityAppointment($user, $b, AV_WED, '10:00', 60, ['status' => $status]);
 
-    expect(availabilityTimes($user, $a, AV_WED))->toBe(['09:00', '10:00']);
+    expect(availabilityTimes($user, $a, AV_WED))->toBe(['09:00', '09:30', '10:00']);
 })->with([AppointmentStatus::Cancelled->value, AppointmentStatus::Missed->value]);
 
 it('lets completed appointments occupy like scheduled ones', function (): void {
@@ -315,7 +315,7 @@ it('does not count manual, cancelled or other day appointments toward the daily 
     availabilityAppointment($user, $loc, AV_WED, '09:00', 60, ['source' => AppointmentSource::OnlineBooking->value, 'status' => AppointmentStatus::Cancelled->value]);
     availabilityAppointment($user, $loc, '2026-11-05', '09:00', 60, ['source' => AppointmentSource::OnlineBooking->value]);
 
-    expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00', '10:00']);
+    expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00', '09:30', '10:00']);
 });
 
 // ─── 6.9 Patient type ──────────────────────────────────────────────────────
@@ -364,7 +364,7 @@ it('keeps offering slots during the post expiry grace window', function (): void
     availabilityHours($user, $loc, 3, '09:00', '11:00');
     $profile->forceFill(['subscription_ends_at' => now()->subDay()])->save();
 
-    expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00', '10:00']);
+    expect(availabilityTimes($user, $loc, AV_WED))->toBe(['09:00', '09:30', '10:00']);
 });
 
 it('returns nothing for a malformed date or time instead of throwing', function (): void {

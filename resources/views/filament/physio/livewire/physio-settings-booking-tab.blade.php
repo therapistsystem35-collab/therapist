@@ -399,7 +399,7 @@
                         'field' => 'slot_step_min',
                         'label' => 'Offer a new start time every',
                         'choices' => $options['slot_step_min'],
-                        'hint' => 'How often a new start time is offered.',
+                        'hint' => 'How often a new start time is offered. Automatic is every 30 minutes, or every 15 for sessions under 30 minutes.',
                     ])
                     @foreach ($locationRows as $i => $row)
                         @if ($row['offered'])

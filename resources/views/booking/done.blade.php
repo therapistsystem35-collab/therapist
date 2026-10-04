@@ -7,7 +7,7 @@
 @section('content')
     <div class="mx-auto max-w-xl">
         <div class="text-center">
-            <span class="mx-auto flex size-20 items-center justify-center rounded-full @if ($confirmed) bg-emerald-100 text-tl-ok @else bg-tl-tint text-tl-blue @endif" aria-hidden="true"><x-heroicon-o-check-circle class="size-12" /></span>
+            <span class="mx-auto flex size-20 items-center justify-center rounded-full @if ($confirmed) bg-tl-pale-green text-tl-green-dark @else bg-tl-tint text-tl-blue @endif" aria-hidden="true"><x-heroicon-o-check-circle class="size-12" /></span>
             <h1 class="mt-5 mb-2 text-2xl leading-tight font-bold sm:text-[1.75rem]">{{ $confirmed ? __('booking.done.confirmed_title') : __('booking.done.pending_title') }}</h1>
             <p class="mx-auto mt-0 mb-6 max-w-md text-tl-muted">{{ $confirmed ? __('booking.done.confirmed_lead') : __('booking.done.pending_lead') }}</p>
         </div>
