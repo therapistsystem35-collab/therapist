@@ -2,30 +2,33 @@
 
 declare(strict_types=1);
 
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
-use Illuminate\Support\Facades\Cache;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 
-it('resolves AdminAnalyticsService via container auto-wiring', function (): void {
-    expect(app(AdminAnalyticsService::class))->toBeInstanceOf(AdminAnalyticsService::class);
-});
-it('caches summary data under admin:analytics keys', function (): void {
-    Cache::flush();
-
+it('uses a v2 section cache key that includes every filter', function (): void {
     $service = app(AdminAnalyticsService::class);
-    $filter = $service->buildFilter('monthly', '', '');
+    $cache = app(AdminAnalyticsSectionCache::class);
+    $plan = SubscriptionPlan::factory()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
 
-    $service->getSummary($filter);
+    $base = $service->buildFilter('30_days');
+    $baseKey = $cache->key('overview', $base);
+    $changed = [
+        $service->buildFilter('7_days'),
+        $service->buildFilter('30_days', compare: false),
+        $service->buildFilter('30_days', planId: $plan->id),
+        $service->buildFilter('30_days', therapistId: $therapist->id),
+    ];
 
-    expect(Cache::has('admin:analytics:summary:'.$filter->from->toDateString().':'.$filter->to->toDateString()))
-        ->toBeTrue()
-        ->and($service->cacheTtlSeconds())->toBe(120);
-});
+    expect($service)->toBeInstanceOf(AdminAnalyticsService::class)
+        ->and($service->cacheTtlSeconds())->toBe(120)
+        ->and($baseKey)->toStartWith('admin-analytics:v2:overview:');
 
-it('reports insufficient revenue data when paid payments are below threshold', function (): void {
-    Cache::flush();
-
-    $availability = app(AdminAnalyticsService::class)->getRevenueAvailability();
-
-    expect($availability->hasSufficientData)->toBeFalse()
-        ->and($availability->message)->toContain('Revenue analytics will populate');
+    foreach ($changed as $filter) {
+        expect($cache->key('overview', $filter))->not->toBe($baseKey);
+    }
 });

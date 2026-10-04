@@ -14,13 +14,40 @@ use Carbon\Carbon;
 final class ExportAdminAnalyticsAction
 {
     public function __construct(
-        private readonly AdminAnalyticsService $adminAnalyticsService,
+        private readonly AdminAnalyticsService $analytics,
         private readonly AuditLogService $auditLogService,
     ) {}
 
     public function generate(AdminAnalyticsExportData $data): ExportBinary
     {
-        $rows = $this->buildRowsForData($data);
+        $overview = $this->analytics->getOverview($data->filter);
+        $rows = [
+            ['Section', 'Metric', 'Value', 'Currency', 'Change'],
+            ['Meta', 'Generated at', Carbon::now()->toDateTimeString(), '', ''],
+            ['Meta', 'Period start', $data->filter->from->setTimezone($data->filter->timezone)->toDateString(), '', ''],
+            ['Meta', 'Period end (exclusive)', $data->filter->to->setTimezone($data->filter->timezone)->toDateString(), '', ''],
+            ['Meta', 'Current plan filter', $data->planId ?? 'All', '', ''],
+            ['Meta', 'Therapist filter', $data->therapistId ?? 'All', '', ''],
+        ];
+
+        foreach (array_merge($overview['current_state'] ?? [], $overview['events'] ?? []) as $card) {
+            $rows[] = [
+                'Overview',
+                (string) $card['label'],
+                $card['value'] ?? '',
+                '',
+                (string) ($card['change']['label'] ?? 'Current'),
+            ];
+        }
+
+        foreach ($overview['revenue'] ?? [] as $revenue) {
+            $rows[] = ['Revenue', 'Gross paid revenue', $revenue['amount'], $revenue['currency'], (string) ($revenue['change']['label'] ?? '')];
+            $rows[] = ['Revenue', 'Average revenue per paying therapist', $revenue['average_per_paying_therapist'], $revenue['currency'], ''];
+        }
+
+        foreach ($overview['refunds'] ?? [] as $refund) {
+            $rows[] = ['Revenue', 'Refunded', $refund['amount'], $refund['currency'], ''];
+        }
 
         $this->auditLogService->log(
             'admin.analytics_exported',
@@ -28,9 +55,12 @@ final class ExportAdminAnalyticsAction
             $data->adminUserId,
             [],
             [
-                'period' => $data->period,
-                'from' => $data->filter->from->toDateString(),
-                'to' => $data->filter->to->toDateString(),
+                'preset' => $data->period,
+                'from' => $data->filter->from->toIso8601String(),
+                'to' => $data->filter->to->toIso8601String(),
+                'compare' => $data->compare,
+                'plan_id' => $data->planId,
+                'therapist_id' => $data->therapistId,
                 'format' => 'csv',
             ],
             'admin_analytics',
@@ -38,11 +68,12 @@ final class ExportAdminAnalyticsAction
         );
 
         $handle = fopen('php://temp', 'r+');
+
         if ($handle === false) {
             throw new \RuntimeException('Unable to create temporary CSV buffer.');
         }
 
-        foreach ($rows as $row) {
+        foreach (SpreadsheetFormulaGuard::sanitizeRows($rows, [1, 2, 3, 4]) as $row) {
             fputcsv($handle, $row);
         }
 
@@ -52,124 +83,8 @@ final class ExportAdminAnalyticsAction
 
         return new ExportBinary(
             contents: $contents,
-            fileName: $this->filename($data),
+            fileName: 'theralink-admin-analytics-'.$data->period.'-'.Carbon::now()->format('Y-m-d').'.csv',
             mimeType: 'text/csv; charset=UTF-8',
         );
-    }
-
-    /**
-     * @return list<list<string|int|float>>
-     */
-    private function buildRowsForData(AdminAnalyticsExportData $data): array
-    {
-        $summary = $this->adminAnalyticsService->getSummary($data->filter)->toArray();
-        $therapistGrowth = $this->adminAnalyticsService->getTherapistGrowth($data->filter)->toChartArray();
-        $patientGrowth = $this->adminAnalyticsService->getPatientGrowth($data->filter)->toChartArray();
-        $subscriptionBreakdown = $this->adminAnalyticsService->getSubscriptionBreakdown()->toChartArray();
-        $therapistLimits = array_map(
-            static fn ($row): array => $row->toArray(),
-            $this->adminAnalyticsService->getTherapistLimits(50),
-        );
-        $storage = $this->adminAnalyticsService->getStorageOverview();
-
-        return $this->buildRows(
-            $data,
-            $summary,
-            $therapistGrowth,
-            $patientGrowth,
-            $subscriptionBreakdown,
-            $therapistLimits,
-            $storage,
-        );
-    }
-
-    /**
-     * @param  array<string, mixed>  $summary
-     * @param  array<string, mixed>  $therapistGrowth
-     * @param  array<string, mixed>  $patientGrowth
-     * @param  array<string, mixed>  $subscriptionBreakdown
-     * @param  list<array<string, mixed>>  $therapistLimits
-     * @param  array<string, mixed>  $storage
-     * @return list<list<string|int|float>>
-     */
-    private function buildRows(
-        AdminAnalyticsExportData $data,
-        array $summary,
-        array $therapistGrowth,
-        array $patientGrowth,
-        array $subscriptionBreakdown,
-        array $therapistLimits,
-        array $storage,
-    ): array {
-        $periodLabel = blank($data->dateFrom) || blank($data->dateTo)
-            ? $data->period
-            : $data->dateFrom.' to '.$data->dateTo;
-
-        $rows = [
-            ['Section', 'Metric', 'Value'],
-            ['Meta', 'Generated at', Carbon::now()->toDateTimeString()],
-            ['Meta', 'Period', $periodLabel],
-            ['Meta', 'From', $data->filter->from->toDateString()],
-            ['Meta', 'To', $data->filter->to->toDateString()],
-            ['Summary', 'New therapists', (int) ($summary['new_therapists'] ?? 0)],
-            ['Summary', 'New therapists trend', (string) ($summary['new_therapists_trend'] ?? '')],
-            ['Summary', 'New patients', (int) ($summary['new_patients'] ?? 0)],
-            ['Summary', 'New patients trend', (string) ($summary['new_patients_trend'] ?? '')],
-            ['Summary', 'Subscriptions expiring soon', (int) ($summary['subscriptions_expiring_soon'] ?? 0)],
-            ['Summary', 'Storage at limit', (int) ($summary['storage_at_limit'] ?? 0)],
-            ['Summary', 'Storage near limit', (int) ($summary['storage_near_limit'] ?? 0)],
-            ['Summary', 'Total storage used bytes', (int) ($storage['total_used_bytes'] ?? 0)],
-        ];
-
-        if ($therapistGrowth['has_data'] ?? false) {
-            foreach (($therapistGrowth['labels'] ?? []) as $index => $label) {
-                $rows[] = [
-                    'Therapist growth',
-                    SpreadsheetFormulaGuard::sanitize((string) $label),
-                    (int) ($therapistGrowth['counts'][$index] ?? 0),
-                ];
-            }
-        }
-
-        if ($patientGrowth['has_data'] ?? false) {
-            foreach (($patientGrowth['labels'] ?? []) as $index => $label) {
-                $rows[] = [
-                    'Patient growth',
-                    SpreadsheetFormulaGuard::sanitize((string) $label),
-                    (int) ($patientGrowth['counts'][$index] ?? 0),
-                ];
-            }
-        }
-
-        foreach (($subscriptionBreakdown['status']['legend'] ?? []) as $segment) {
-            $rows[] = [
-                'Subscription status',
-                SpreadsheetFormulaGuard::sanitize((string) ($segment['label'] ?? '')),
-                (int) ($segment['value'] ?? 0),
-            ];
-        }
-
-        foreach ($therapistLimits as $limitRow) {
-            $rows[] = [
-                'Therapist limit',
-                SpreadsheetFormulaGuard::sanitize((string) ($limitRow['name'] ?? '')),
-                SpreadsheetFormulaGuard::sanitize((string) ($limitRow['limit_type_label'] ?? '')),
-                SpreadsheetFormulaGuard::sanitize((string) ($limitRow['storage_label'] ?? '')),
-                SpreadsheetFormulaGuard::sanitize((string) ($limitRow['subscription_ends_at'] ?? '—')),
-            ];
-        }
-
-        return SpreadsheetFormulaGuard::sanitizeRows($rows, [1, 2, 3, 4]);
-    }
-
-    private function filename(AdminAnalyticsExportData $data): string
-    {
-        $dateStamp = Carbon::now()->format('Y-m-d');
-
-        if (! blank($data->dateFrom) && ! blank($data->dateTo)) {
-            return "theralink-admin-analytics-{$data->dateFrom}-to-{$data->dateTo}.csv";
-        }
-
-        return "theralink-admin-analytics-{$data->period}-{$dateStamp}.csv";
     }
 }

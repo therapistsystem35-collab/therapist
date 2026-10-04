@@ -12,5 +12,8 @@ final readonly class AdminAnalyticsExportData
         public string $period,
         public string $dateFrom,
         public string $dateTo,
+        public bool $compare = true,
+        public ?int $planId = null,
+        public ?int $therapistId = null,
     ) {}
 }

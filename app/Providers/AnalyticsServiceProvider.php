@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminAnalyticsRepository;
 use App\Domains\Analytics\Physio\Listeners\BustAnalyticsOnPatientHardDeleted;
 use App\Domains\Analytics\Physio\Observers\AppointmentScheduleAnalyticsObserver;
 use App\Domains\Analytics\Physio\Observers\InjuryAnalyticsObserver;
@@ -21,6 +23,11 @@ use Illuminate\Support\ServiceProvider;
 
 class AnalyticsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(IAdminAnalyticsRepository::class, AdminAnalyticsRepository::class);
+    }
+
     public function boot(): void
     {
         AppointmentSchedule::observe(AppointmentScheduleAnalyticsObserver::class);

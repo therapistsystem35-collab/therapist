@@ -1,530 +1,186 @@
 <x-filament::page>
     @push('styles')
-        <link rel="stylesheet" href="{{ asset('css/filament/Admin/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Admin/Pages/analytics.css')) }}">
+        <style nonce="{{ $cspNonce }}">
+            .admin-analytics { --aa-bg:#fff;--aa-text:#111827;--aa-muted:#64748b;--aa-border:#e2e8f0;--aa-soft:#f8fafc;--aa-blue:#3e6ab3;--aa-green:#15803d;--aa-green-bg:#dcfce7;--aa-red:#b91c1c;--aa-red-bg:#fee2e2;--aa-grey-bg:#f1f5f9; container-type:inline-size;display:grid;gap:1.5rem;color:var(--aa-text) }
+            .dark .admin-analytics { --aa-bg:#0f172a;--aa-text:#f8fafc;--aa-muted:#94a3b8;--aa-border:#293548;--aa-soft:#111c2f;--aa-green:#86efac;--aa-green-bg:#14532d66;--aa-red:#fca5a5;--aa-red-bg:#7f1d1d66;--aa-grey-bg:#334155 }
+            .admin-analytics__header h1 { margin:0;font-size:1.65rem;font-weight:750;letter-spacing:-.025em }
+            .admin-analytics__header p { margin:.25rem 0 0;color:var(--aa-muted);font-size:.875rem }
+            .admin-analytics__panel { border:1px solid var(--aa-border);border-radius:1rem;background:var(--aa-bg);box-shadow:0 1px 2px rgb(15 23 42/.04) }
+            .admin-analytics__filters { display:grid;gap:1rem;padding:1rem }
+            .admin-analytics__presets { display:flex;flex-wrap:wrap;gap:.45rem }
+            .admin-analytics__preset { border:1px solid var(--aa-border);border-radius:999px;background:var(--aa-bg);padding:.42rem .8rem;color:var(--aa-muted);font-size:.78rem;font-weight:650;cursor:pointer }
+            .admin-analytics__preset.is-active { border-color:var(--aa-blue);background:color-mix(in srgb,var(--aa-blue) 12%,transparent);color:var(--aa-blue) }
+            .admin-analytics__controls { display:grid;grid-template-columns:1fr;gap:.75rem }
+            .admin-analytics__field { display:grid;gap:.35rem }
+            .admin-analytics__field label,.admin-analytics__filter-title { color:var(--aa-muted);font-size:.7rem;font-weight:700;letter-spacing:.055em;text-transform:uppercase }
+            .admin-analytics__field input,.admin-analytics__field select { min-height:2.4rem;border:1px solid var(--aa-border);border-radius:.55rem;background:var(--aa-bg);color:var(--aa-text);padding:.4rem .65rem;font-size:.82rem }
+            .admin-analytics__compare { display:flex;align-items:center;gap:.5rem;color:var(--aa-text);font-size:.82rem }
+            .admin-analytics__actions { display:flex;flex-wrap:wrap;align-items:end;gap:.55rem }
+            .admin-analytics__button { min-height:2.4rem;border:1px solid var(--aa-blue);border-radius:.55rem;background:var(--aa-blue);color:#fff;padding:.45rem .9rem;font-size:.8rem;font-weight:700;cursor:pointer }
+            .admin-analytics__button--secondary { background:var(--aa-bg);color:var(--aa-blue) }
+            .admin-analytics__error { margin:.25rem 0 0;color:var(--aa-red);font-size:.76rem }
+            .admin-analytics__section-head { display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.7rem }
+            .admin-analytics__section-head h2 { margin:0;font-size:.8rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--aa-muted) }
+            .admin-analytics__section-head span { color:var(--aa-muted);font-size:.72rem }
+            .admin-analytics__grid { display:grid;grid-template-columns:1fr;gap:.85rem }
+            .admin-analytics__card { min-width:0;padding:1rem 1.05rem }
+            .admin-analytics__card-head { display:flex;align-items:center;justify-content:space-between;gap:.5rem }
+            .admin-analytics__label { color:var(--aa-muted);font-size:.74rem;font-weight:650 }
+            .admin-analytics__badge { border-radius:999px;background:var(--aa-grey-bg);padding:.18rem .48rem;color:var(--aa-muted);font-size:.66rem;font-weight:700 }
+            .admin-analytics__value { display:block;margin-top:.4rem;font-size:1.8rem;font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums }
+            .admin-analytics__change { display:inline-flex;align-items:center;margin-top:.5rem;border-radius:999px;background:var(--aa-grey-bg);padding:.2rem .5rem;color:var(--aa-muted);font-size:.7rem;font-weight:700 }
+            .admin-analytics__change.is-up { background:var(--aa-green-bg);color:var(--aa-green) }
+            .admin-analytics__change.is-down { background:var(--aa-red-bg);color:var(--aa-red) }
+            .admin-analytics__detail { margin:.45rem 0 0;color:var(--aa-muted);font-size:.72rem }
+            .admin-analytics__no-data { padding:1.5rem;text-align:center;color:var(--aa-muted);font-size:.84rem }
+            .admin-analytics__skeleton { min-height:8.2rem;overflow:hidden;position:relative;background:var(--aa-soft) }
+            .admin-analytics__skeleton::after { content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgb(148 163 184/.16),transparent);animation:admin-analytics-shimmer 1.25s infinite }
+            @keyframes admin-analytics-shimmer { to { transform:translateX(100%) } }
+            @media (prefers-reduced-motion:reduce) { .admin-analytics__skeleton::after { animation:none } }
+            @container (min-width:42rem) { .admin-analytics__controls { grid-template-columns:repeat(2,minmax(0,1fr)) }.admin-analytics__grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+            @container (min-width:70rem) { .admin-analytics__controls { grid-template-columns:repeat(4,minmax(0,1fr)) }.admin-analytics__grid { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+        </style>
     @endpush
 
-<div class="admin-analytics" wire:loading.class="is-loading">
-    <header class="admin-analytics__header">
-        <h1 class="admin-analytics__title">Analytics</h1>
-        <p class="admin-analytics__subtitle">Platform growth, subscriptions, and storage insights across all therapists.</p>
-    </header>
+    <div class="admin-analytics">
+        <header class="admin-analytics__header">
+            <h1>Analytics</h1>
+            <p>Business and platform performance in plain language.</p>
+        </header>
 
-    <div
-        class="admin-analytics__live-region"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-    >
-        @if (! empty($summary))
-            Analytics updated for {{ blank($dateFrom) || blank($dateTo) ? $period : ($dateFrom.' to '.$dateTo) }} period.
-        @endif
-    </div>
-
-    <section class="admin-analytics__card admin-analytics__toolbar" aria-label="Analytics period filters">
-        <div class="admin-analytics__toolbar-main">
-            <div class="admin-analytics__filter-group">
-                <span class="admin-analytics__filter-label" id="admin-analytics-period-label">Period</span>
-                <div class="admin-analytics__period-pills" role="group" aria-labelledby="admin-analytics-period-label">
-                    <button
-                        type="button"
-                        class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                        wire:click="setPeriod('weekly')"
-                        wire:loading.attr="disabled"
-                        wire:target="setPeriod, applyFilters, clearDateRange"
-                    >Weekly</button>
-                    <button
-                        type="button"
-                        class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                        wire:click="setPeriod('monthly')"
-                        wire:loading.attr="disabled"
-                        wire:target="setPeriod, applyFilters, clearDateRange"
-                    >Monthly</button>
-                    <button
-                        type="button"
-                        class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
-                        wire:click="setPeriod('yearly')"
-                        wire:loading.attr="disabled"
-                        wire:target="setPeriod, applyFilters, clearDateRange"
-                    >Yearly</button>
+        <section class="admin-analytics__panel admin-analytics__filters" aria-label="Analytics filters">
+            <div>
+                <span class="admin-analytics__filter-title">Date range</span>
+                <div class="admin-analytics__presets" role="group" aria-label="Date range presets">
+                    @foreach (['7_days' => '7 days', '30_days' => '30 days', '90_days' => '90 days', '12_months' => '12 months', 'custom' => 'Custom'] as $key => $label)
+                        <button type="button" class="admin-analytics__preset {{ $period === $key ? 'is-active' : '' }}" wire:click="setPeriod('{{ $key }}')">{{ $label }}</button>
+                    @endforeach
                 </div>
             </div>
 
-                <div class="admin-analytics__filter-group">
-                <label class="admin-analytics__filter-label" for="admin-analytics-date-from">Custom date range</label>
-                <div class="admin-analytics__date-range">
-                    <input
-                        type="date"
-                        id="admin-analytics-date-from"
-                        wire:model.live="dateFrom"
-                        aria-label="From date"
-                    >
-                    <span class="admin-analytics__date-separator" aria-hidden="true">to</span>
-                    <input
-                        type="date"
-                        id="admin-analytics-date-to"
-                        wire:model.live="dateTo"
-                        aria-label="To date"
-                    >
-                    <button
-                        type="button"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                        wire:click="applyFilters"
-                        @disabled(! $this->canApplyCustomDateRange())
-                        wire:loading.attr="disabled"
-                        wire:target="applyFilters"
-                    >
-                        <span class="pcd-btn__label">Apply</span>
-                    </button>
-                    @if (! blank($dateFrom) && ! blank($dateTo))
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--ghost pcd-btn--section-edit"
-                            wire:click="clearDateRange"
-                            aria-label="Clear date range"
-                        >
-                            <span class="pcd-btn__label">Clear</span>
-                        </button>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        <div class="admin-analytics__toolbar-actions">
-            <x-physio.export-form
-                route="filament.admin.exports.analytics"
-                :fields="array_filter([
-                    'period' => $period,
-                    'date_from' => $dateFrom !== '' ? $dateFrom : null,
-                    'date_to' => $dateTo !== '' ? $dateTo : null,
-                ])"
-                button-class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                label="Export CSV"
-            />
-        </div>
-    </section>
-
-    <section aria-labelledby="admin-analytics-summary-heading">
-        <div class="admin-analytics__section-head">
-            <h2 id="admin-analytics-summary-heading" class="admin-analytics__section-title">Platform summary</h2>
-            <p class="admin-analytics__cache-note">{{ $this->cacheMeta['label'] }}</p>
-        </div>
-        <div
-            class="admin-analytics__stats"
-            wire:loading.class="admin-analytics__stats--loading"
-            wire:target="setPeriod, applyFilters, clearDateRange"
-        >
-            <article class="admin-analytics__stat" aria-label="New therapists in period: {{ $summary['new_therapists'] ?? 0 }}">
-                <span class="admin-analytics__stat-label">New therapists</span>
-                <span class="admin-analytics__stat-value">{{ number_format($summary['new_therapists'] ?? 0) }}</span>
-                <span class="admin-analytics__stat-trend {{ ($summary['new_therapists_trend_up'] ?? false) ? 'is-positive' : (str_starts_with($summary['new_therapists_trend'] ?? '', '-') ? 'is-negative' : '') }}">
-                    @if ($summary['new_therapists_trend_up'] ?? false)
-                        <span aria-hidden="true">&uarr;</span>
-                    @elseif (str_starts_with($summary['new_therapists_trend'] ?? '', '-'))
-                        <span aria-hidden="true">&darr;</span>
-                    @endif
-                    {{ $summary['new_therapists_trend'] ?? '' }}
-                </span>
-            </article>
-            <article class="admin-analytics__stat" aria-label="New patient accounts in period: {{ $summary['new_patients'] ?? 0 }}">
-                <span class="admin-analytics__stat-label">New patients</span>
-                <span class="admin-analytics__stat-value">{{ number_format($summary['new_patients'] ?? 0) }}</span>
-                <span class="admin-analytics__stat-trend {{ ($summary['new_patients_trend_up'] ?? false) ? 'is-positive' : (str_starts_with($summary['new_patients_trend'] ?? '', '-') ? 'is-negative' : '') }}">
-                    @if ($summary['new_patients_trend_up'] ?? false)
-                        <span aria-hidden="true">&uarr;</span>
-                    @elseif (str_starts_with($summary['new_patients_trend'] ?? '', '-'))
-                        <span aria-hidden="true">&darr;</span>
-                    @endif
-                    {{ $summary['new_patients_trend'] ?? '' }}
-                </span>
-            </article>
-            <article class="admin-analytics__stat" aria-label="Subscriptions expiring within 30 days: {{ $summary['subscriptions_expiring_soon'] ?? 0 }}">
-                <span class="admin-analytics__stat-label">Expiring soon</span>
-                <span class="admin-analytics__stat-value">{{ number_format($summary['subscriptions_expiring_soon'] ?? 0) }}</span>
-                <span class="admin-analytics__stat-trend">Within 30 days</span>
-            </article>
-            <article class="admin-analytics__stat" aria-label="Therapists at storage limit: {{ $summary['storage_at_limit'] ?? 0 }}">
-                <span class="admin-analytics__stat-label">Storage at limit</span>
-                <span class="admin-analytics__stat-value">{{ number_format($summary['storage_at_limit'] ?? 0) }}</span>
-                <span class="admin-analytics__stat-trend">{{ $summary['storage_near_limit'] ?? 0 }} near limit</span>
-            </article>
-        </div>
-    </section>
-
-    <section aria-labelledby="admin-analytics-growth-heading">
-        <h2 id="admin-analytics-growth-heading" class="admin-analytics__section-title">Growth trends</h2>
-        @php
-            $chartsReady = $chartsLoaded === true;
-            $hasTherapistGrowth = (bool) ($chartUi['has_data']['therapistGrowth'] ?? false);
-            $hasPatientGrowth = (bool) ($chartUi['has_data']['patientGrowth'] ?? false);
-            $hasSubscriptionBreakdown = (bool) ($chartUi['has_data']['subscriptionBreakdown'] ?? false);
-        @endphp
-        <div class="admin-analytics__charts">
-            <article class="admin-analytics__card admin-analytics__chart-card" aria-label="Therapist sign-ups over selected period">
-                <h3 class="admin-analytics__chart-title">Therapist sign-ups</h3>
-                <div class="admin-analytics__chart-canvas-wrap">
-                    @if (! $chartsReady)
-                        <p class="admin-analytics__stat-trend">Loading chart…</p>
-                    @elseif ($hasTherapistGrowth)
-                        <canvas id="admin-chart-therapist-growth" wire:ignore role="img" aria-label="Line chart of therapist sign-ups"></canvas>
-                    @else
-                        <x-ui.empty-state
-                            title="No therapist sign-ups in this period"
-                            description="Try a wider date range to see platform growth."
-                            icon="chart-bar"
-                            size="compact"
-                        />
-                    @endif
-                </div>
-            </article>
-
-            <article class="admin-analytics__card admin-analytics__chart-card" aria-label="New patient accounts over selected period">
-                <h3 class="admin-analytics__chart-title">Patient account growth</h3>
-                <div class="admin-analytics__chart-canvas-wrap">
-                    @if (! $chartsReady)
-                        <p class="admin-analytics__stat-trend">Loading chart…</p>
-                    @elseif ($hasPatientGrowth)
-                        <canvas id="admin-chart-patient-growth" wire:ignore role="img" aria-label="Line chart of new patient accounts"></canvas>
-                    @else
-                        <x-ui.empty-state
-                            title="No new patient accounts in this period"
-                            description="Patient counts use account creation dates only — no clinical data."
-                            icon="chart-bar"
-                            size="compact"
-                        />
-                    @endif
-                </div>
-            </article>
-        </div>
-    </section>
-
-    <section aria-labelledby="admin-analytics-subscriptions-heading">
-        <h2 id="admin-analytics-subscriptions-heading" class="admin-analytics__section-title">Subscriptions</h2>
-        <div class="admin-analytics__charts admin-analytics__charts--subscriptions">
-            <article class="admin-analytics__card admin-analytics__chart-card admin-analytics__chart-card--donut" aria-label="Subscription status breakdown">
-                <h3 class="admin-analytics__chart-title">
-                    Status breakdown
-                    <span class="admin-analytics__chart-title-meta">All time</span>
-                </h3>
-                <div class="admin-analytics__chart-canvas-wrap admin-analytics__chart-canvas-wrap--donut">
-                    @if (! $chartsReady)
-                        <p class="admin-analytics__stat-trend">Loading chart…</p>
-                    @elseif ($hasSubscriptionBreakdown)
-                        <canvas id="admin-chart-subscription-status" wire:ignore role="img" aria-label="Donut chart of subscription statuses (all time)"></canvas>
-                    @else
-                        <x-ui.empty-state
-                            title="No subscriptions yet"
-                            description="Subscription records will appear once therapists are assigned plans."
-                            icon="chart-pie"
-                            size="compact"
-                        />
-                    @endif
-                </div>
-            </article>
-
-            <article class="admin-analytics__card admin-analytics__placeholder-card" aria-label="Revenue analytics availability">
-                <h3 class="admin-analytics__chart-title">Revenue analytics</h3>
-                @if ($revenueAvailability['has_sufficient_data'] ?? false)
-                    <x-ui.empty-state
-                        title="Revenue charts coming soon"
-                        description="Sufficient payment history detected. MRR and revenue-by-plan charts will ship with the Billing module."
-                        icon="banknotes"
-                        size="compact"
-                    />
-                @else
-                    <x-ui.empty-state
-                        title="Insufficient payment data"
-                        description="{{ $revenueAvailability['message'] ?? 'Revenue analytics will populate once the Billing module is live.' }}"
-                        icon="banknotes"
-                        size="compact"
-                    />
+            <div class="admin-analytics__controls">
+                @if ($period === 'custom')
+                    <div class="admin-analytics__field">
+                        <label for="admin-analytics-from">From</label>
+                        <input id="admin-analytics-from" type="date" wire:model="dateFrom">
+                        @error('dateFrom') <p class="admin-analytics__error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="admin-analytics__field">
+                        <label for="admin-analytics-to">To</label>
+                        <input id="admin-analytics-to" type="date" wire:model="dateTo">
+                        @error('dateTo') <p class="admin-analytics__error">{{ $message }}</p> @enderror
+                    </div>
                 @endif
-            </article>
-        </div>
-    </section>
+                <div class="admin-analytics__field">
+                    <label for="admin-analytics-plan">Current plan</label>
+                    <select id="admin-analytics-plan" wire:model="planId">
+                        <option value="">All plans</option>
+                        @foreach ($planOptions as $plan)
+                            <option value="{{ $plan['id'] }}">{{ $plan['name'] }}</option>
+                        @endforeach
+                    </select>
+                    @error('planId') <p class="admin-analytics__error">{{ $message }}</p> @enderror
+                </div>
+                <div class="admin-analytics__field">
+                    <label for="admin-analytics-therapist">Therapist</label>
+                    <select id="admin-analytics-therapist" wire:model="therapistId">
+                        <option value="">All therapists</option>
+                        @foreach ($therapistOptions as $therapist)
+                            <option value="{{ $therapist['id'] }}">{{ $therapist['name'] }}</option>
+                        @endforeach
+                    </select>
+                    @error('therapistId') <p class="admin-analytics__error">{{ $message }}</p> @enderror
+                </div>
+            </div>
 
-    <section aria-labelledby="admin-analytics-limits-heading">
-        <h2 id="admin-analytics-limits-heading" class="admin-analytics__section-title">Therapists nearing limits</h2>
-        <div class="admin-analytics__card">
-            @if (count($therapistLimits) > 0)
-                <div class="admin-analytics__table-wrap">
-                    <table class="admin-analytics__table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Therapist</th>
-                                <th scope="col">Alert</th>
-                                <th scope="col">Storage</th>
-                                <th scope="col">Subscription ends</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($therapistLimits as $row)
-                                <tr wire:key="admin-analytics-limit-{{ $row['profile_id'] }}">
-                                    <td>{{ $row['name'] }}</td>
-                                    <td>
-                                        <span class="admin-analytics__badge {{ str_contains($row['limit_type_label'], 'limit') ? 'admin-analytics__badge--danger' : 'admin-analytics__badge--warning' }}">
-                                            {{ $row['limit_type_label'] }}
-                                        </span>
-                                    </td>
-                                    <td>{{ $row['storage_label'] }} ({{ number_format($row['storage_percent'], 1) }}%)</td>
-                                    <td>{{ $row['subscription_ends_at'] ?? '—' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+            <label class="admin-analytics__compare">
+                <input type="checkbox" wire:model="compare">
+                Compare with the previous period
+            </label>
+
+            <div class="admin-analytics__actions">
+                <button type="button" class="admin-analytics__button" wire:click="applyFilters">Apply filters</button>
+                @if ($period === 'custom')
+                    <button type="button" class="admin-analytics__button admin-analytics__button--secondary" wire:click="clearDateRange">Clear dates</button>
+                @endif
+                <x-physio.export-form
+                    route="filament.admin.exports.analytics"
+                    :fields="array_filter([
+                        'period' => $period,
+                        'date_from' => $dateFrom ?: null,
+                        'date_to' => $dateTo ?: null,
+                        'compare' => $compare ? '1' : '0',
+                        'plan_id' => $planId ?: null,
+                        'therapist_id' => $therapistId ?: null,
+                    ], fn ($value) => $value !== null)"
+                    button-class="admin-analytics__button admin-analytics__button--secondary"
+                    label="Export CSV"
+                />
+            </div>
+        </section>
+
+        <section aria-labelledby="admin-analytics-overview-heading">
+            <div class="admin-analytics__section-head">
+                <h2 id="admin-analytics-overview-heading">Overview</h2>
+                <span>{{ $this->cacheMeta['label'] }}</span>
+            </div>
+
+            @if (! $overviewReady)
+                <div class="admin-analytics__grid" aria-label="Loading analytics overview" aria-busy="true">
+                    @for ($i = 0; $i < 9; $i++)
+                        <div class="admin-analytics__panel admin-analytics__skeleton"></div>
+                    @endfor
                 </div>
             @else
-                <x-ui.empty-state
-                    title="No therapists nearing limits"
-                    description="Therapists within 80% storage usage or expiring within 30 days will appear here."
-                    icon="exclamation-triangle"
-                    size="compact"
-                />
+                <div class="admin-analytics__grid">
+                    @foreach (($overview['current_state'] ?? []) as $card)
+                        <article class="admin-analytics__panel admin-analytics__card">
+                            <div class="admin-analytics__card-head">
+                                <span class="admin-analytics__label">{{ $card['label'] }}</span>
+                                @if ($card['current_badge']) <span class="admin-analytics__badge">Current</span> @endif
+                            </div>
+                            <strong class="admin-analytics__value">{{ number_format($card['value']) }}</strong>
+                            @if (! $card['current_badge']) <span class="admin-analytics__change">Current total</span> @endif
+                        </article>
+                    @endforeach
+
+                    @foreach (($overview['events'] ?? []) as $card)
+                        <article class="admin-analytics__panel admin-analytics__card" @if($card['tooltip']) title="{{ $card['tooltip'] }}" @endif>
+                            <span class="admin-analytics__label">{{ $card['label'] }}</span>
+                            <strong class="admin-analytics__value">{{ $card['value'] === null ? '—' : number_format((float) $card['value'], $card['suffix'] === '%' ? 1 : 0).$card['suffix'] }}</strong>
+                            @if ($card['change'])
+                                <span class="admin-analytics__change is-{{ $card['change']['direction'] }}">
+                                    @if ($card['change']['direction'] === 'up') ↑ @elseif ($card['change']['direction'] === 'down') ↓ @endif
+                                    {{ $card['change']['label'] }}
+                                </span>
+                            @endif
+                        </article>
+                    @endforeach
+
+                    @forelse (($overview['revenue'] ?? []) as $revenue)
+                        <article class="admin-analytics__panel admin-analytics__card">
+                            <span class="admin-analytics__label">Gross paid revenue · {{ $revenue['currency'] }}</span>
+                            <strong class="admin-analytics__value">{{ number_format($revenue['amount'], 2) }} {{ $revenue['currency'] }}</strong>
+                            @if ($revenue['change'])
+                                <span class="admin-analytics__change is-{{ $revenue['change']['direction'] }}">
+                                    @if ($revenue['change']['direction'] === 'up') ↑ @elseif ($revenue['change']['direction'] === 'down') ↓ @endif
+                                    {{ $revenue['change']['label'] }}
+                                </span>
+                            @endif
+                            <p class="admin-analytics__detail">Average per paying therapist: {{ number_format($revenue['average_per_paying_therapist'], 2) }} {{ $revenue['currency'] }}</p>
+                        </article>
+                    @empty
+                        <article class="admin-analytics__panel admin-analytics__no-data">No paid revenue was recorded in this period.</article>
+                    @endforelse
+
+                    @foreach (($overview['refunds'] ?? []) as $refund)
+                        <article class="admin-analytics__panel admin-analytics__card">
+                            <span class="admin-analytics__label">Refunded · {{ $refund['currency'] }}</span>
+                            <strong class="admin-analytics__value">{{ number_format($refund['amount'], 2) }} {{ $refund['currency'] }}</strong>
+                        </article>
+                    @endforeach
+                </div>
             @endif
-        </div>
-    </section>
-</div>
-
-{{-- Full series embed once per loadChartSeries (wire:ignore keeps it across later round-trips). --}}
-<script
-    type="application/json"
-    id="admin-analytics-chart-payload"
-    wire:ignore
-    wire:key="admin-analytics-charts-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ $chartsRevision }}"
->
-    @json($embeddedChartPayload ?? new \stdClass())
-</script>
-
-<x-chart-js-script :dataAttributes="['admin-analytics-chartjs' => '1']" async />
-
-@script
-<script nonce="{{ $cspNonce }}">
-    (function () {
-        var chartInstances = window.__adminAnalyticsChartInstances || {};
-        window.__adminAnalyticsChartInstances = chartInstances;
-
-        function themeToken(name, fallback) {
-            var root = document.querySelector('.admin-analytics');
-
-            if (!root) {
-                return fallback;
-            }
-
-            var value = getComputedStyle(root).getPropertyValue(name).trim();
-
-            return value !== '' ? value : fallback;
-        }
-
-        function themeColors() {
-            return {
-                primary: themeToken('--admin-dash-primary', '#3e6ab3'),
-                muted: themeToken('--admin-dash-muted', '#6b7280'),
-                border: themeToken('--admin-dash-border', '#e5e7eb'),
-            };
-        }
-
-        function withAlpha(color, alpha) {
-            var match = /^#([0-9a-f]{6})$/i.exec(color);
-
-            if (!match) {
-                return color;
-            }
-
-            var value = parseInt(match[1], 16);
-
-            return 'rgba(' + ((value >> 16) & 255) + ', ' + ((value >> 8) & 255) + ', ' + (value & 255) + ', ' + alpha + ')';
-        }
-
-        function destroyCharts() {
-            Object.keys(chartInstances).forEach(function (key) {
-                if (chartInstances[key]) {
-                    chartInstances[key].destroy();
-                    delete chartInstances[key];
-                }
-            });
-        }
-
-        function readPayload() {
-            var node = document.getElementById('admin-analytics-chart-payload');
-
-            if (!node || !node.textContent) {
-                return {};
-            }
-
-            try {
-                return JSON.parse(node.textContent);
-            } catch (error) {
-                return {};
-            }
-        }
-
-        function createLineChart(canvasId, labels, counts, label, theme) {
-            var canvas = document.getElementById(canvasId);
-
-            if (!canvas || typeof Chart === 'undefined') {
-                return null;
-            }
-
-            var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            return new Chart(canvas, {
-                type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: label,
-                        data: counts,
-                        borderColor: theme.primary,
-                        backgroundColor: withAlpha(theme.primary, 0.12),
-                        fill: true,
-                        tension: 0.3,
-                        pointRadius: 3,
-                    }],
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: reducedMotion ? false : undefined,
-                    plugins: {
-                        legend: { display: false },
-                    },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } },
-                    },
-                },
-            });
-        }
-
-        function createDonutChart(canvasId, segments) {
-            var canvas = document.getElementById(canvasId);
-
-            if (!canvas || typeof Chart === 'undefined') {
-                return null;
-            }
-
-            var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            return new Chart(canvas, {
-                type: 'doughnut',
-                data: {
-                    labels: segments.map(function (segment) { return segment.label; }),
-                    datasets: [{
-                        data: segments.map(function (segment) { return segment.value; }),
-                        backgroundColor: segments.map(function (segment) { return segment.color; }),
-                        borderWidth: 0,
-                    }],
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: reducedMotion ? false : undefined,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                boxWidth: 10,
-                                padding: 10,
-                                font: { size: 11 },
-                            },
-                        },
-                    },
-                },
-            });
-        }
-
-        function ensureChartJs(callback) {
-            if (typeof Chart !== 'undefined') {
-                callback();
-                return;
-            }
-
-            var script = document.querySelector('script[data-admin-analytics-chartjs="1"]');
-
-            if (!script) {
-                callback();
-                return;
-            }
-
-            script.addEventListener('load', callback, { once: true });
-        }
-
-        function bootstrapCharts() {
-            if (!document.querySelector('.admin-analytics')) {
-                destroyCharts();
-                return;
-            }
-
-            destroyCharts();
-
-            var payload = readPayload();
-            var theme = themeColors();
-
-            if (typeof Chart !== 'undefined') {
-                Chart.defaults.color = theme.muted;
-            }
-
-            if (payload.therapistGrowth && payload.therapistGrowth.has_data) {
-                chartInstances.therapistGrowth = createLineChart(
-                    'admin-chart-therapist-growth',
-                    payload.therapistGrowth.labels,
-                    payload.therapistGrowth.counts,
-                    'Therapist sign-ups',
-                    theme,
-                );
-            }
-
-            if (payload.patientGrowth && payload.patientGrowth.has_data) {
-                chartInstances.patientGrowth = createLineChart(
-                    'admin-chart-patient-growth',
-                    payload.patientGrowth.labels,
-                    payload.patientGrowth.counts,
-                    'New patient accounts',
-                    theme,
-                );
-            }
-
-            if (payload.subscriptionBreakdown && payload.subscriptionBreakdown.has_data) {
-                chartInstances.subscriptionStatus = createDonutChart(
-                    'admin-chart-subscription-status',
-                    payload.subscriptionBreakdown.status.donut_data,
-                );
-            }
-        }
-
-        ensureChartJs(function () {
-            if (typeof Chart !== 'undefined') {
-                Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
-                Chart.defaults.font.size = 12;
-            }
-
-            bootstrapCharts();
-        });
-
-        $wire.on('admin-analytics-updated', function () {
-            ensureChartJs(bootstrapCharts);
-        });
-
-        if (!window.__adminAnalyticsDarkObserver) {
-            var wasDark = document.documentElement.classList.contains('dark');
-
-            var darkObserver = new MutationObserver(function () {
-                var isDark = document.documentElement.classList.contains('dark');
-
-                if (isDark === wasDark) {
-                    return;
-                }
-
-                wasDark = isDark;
-
-                if (document.querySelector('.admin-analytics')) {
-                    ensureChartJs(bootstrapCharts);
-                }
-            });
-
-            darkObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-            window.__adminAnalyticsDarkObserver = darkObserver;
-        }
-    })();
-</script>
-@endscript
+        </section>
+    </div>
 </x-filament::page>
