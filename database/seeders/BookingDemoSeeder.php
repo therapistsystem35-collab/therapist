@@ -46,7 +46,7 @@ class BookingDemoSeeder extends Seeder
 {
     public const THERAPIST_EMAIL = 'booking.demo@example.test';
 
-    public const SLUG = 'booking-demo';
+    public const SLUG = 'DMXP-7K2R';
 
     public const PASSWORD = 'password';
 

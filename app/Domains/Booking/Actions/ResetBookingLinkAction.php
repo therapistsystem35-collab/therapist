@@ -16,7 +16,7 @@ use App\Domains\Booking\Support\WritesBookingAudit;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Replaces the link with a new random one and kills every old ending, redirects
+ * Replaces the link with a new random code and kills every old ending, redirects
  * included (spec 5.3.2). Used when a link is abused.
  */
 final class ResetBookingLinkAction
@@ -46,7 +46,7 @@ final class ResetBookingLinkAction
                 ->firstOrFail();
 
             $oldSlug = (string) $settings->slug;
-            $newSlug = $this->slugRules->randomFallback();
+            $newSlug = $this->slugRules->generateCode();
 
             $this->slugs->markAllHistoryDead($therapist->id);
             $this->slugs->addHistory($therapist->id, $oldSlug, BookingSlugHistory::MODE_DEAD);

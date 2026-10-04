@@ -79,7 +79,7 @@ docker exec myproject-app-1 php artisan db:seed --class=BookingDemoSeeder
 
 It creates:
 
-- a therapist `booking.demo@example.test`, password `password`, booking enabled, link `booking-demo`, with the Starter plan when that plan exists (otherwise it warns and carries on);
+- a therapist `booking.demo@example.test`, password `password`, booking enabled, link `DMXP-7K2R`, with the Starter plan when that plan exists (otherwise it warns and carries on);
 - two offered locations: **Demo Clinic Hamra** (capacity 1) and **Demo Clinic Verdun** (capacity 2);
 - weekly working hours, 09:00 to 17:00 every day at both locations, so each of the next 14 days has slots;
 - one whole day block (label "Demo day off") 7 days from today at all locations;
@@ -92,8 +92,8 @@ At the end the seeder prints the login, the public link and the two manage links
 
 | What | URL |
 |---|---|
-| Public booking link (English) | `http://localhost:8080/book/booking-demo` |
-| Same, Arabic (sets the language cookie) | `http://localhost:8080/book/booking-demo?lang=ar` and `?lang=en` to switch back |
+| Public booking link (English) | `http://localhost:8080/book/DMXP-7K2R` |
+| Same, Arabic (sets the language cookie) | `http://localhost:8080/book/DMXP-7K2R?lang=ar` and `?lang=en` to switch back |
 | Manage links of the two seeded requests | printed by the seeder, `http://localhost:8080/booking/<token>` |
 | Therapist login | `http://localhost:8080/login` with `booking.demo@example.test` / `password` |
 | Appointments page (calendar, Booking requests sheet) | `http://localhost:8080/physio-dashboard/appointments` |
@@ -124,7 +124,7 @@ To see what the slot engine offers for a day without the browser: `docker exec m
 
 Do each block three times: **desktop** (a normal window), **phone width** (browser devtools device mode, 390 px wide, check there is no sideways scrolling and the tap targets are easy to hit) and **Arabic** (`?lang=ar`: text right to left, buttons and the back arrow on the correct side, phone numbers and the manage link still read left to right, Arabic wording sounds right). Tick each line in each mode.
 
-### Public flow (`/book/booking-demo`)
+### Public flow (`/book/DMXP-7K2R`)
 
 - [ ] Landing: therapist name and initials, "New patient" and "Returning patient" choices, the locations line says "available at 2 locations".
 - [ ] Location step: both clinics listed with address, next available day, directions link where there is one. Choose one.
@@ -147,7 +147,7 @@ Do each block three times: **desktop** (a normal window), **phone width** (brows
 
 ### Therapist screens, signed in as the demo therapist
 
-- [ ] **Booking tab**: the status card at the top (the "Accept online bookings" switch, the link with Copy link, Share on WhatsApp, Change link and Reset link; the switch stays disabled with a reason until every offered location has hours; switch it off and on: the public link then shows the "closed" page with the clinic phone), "Where and when" (a card per location with Offered online and the weekly hours, Copy to all days, Weekdays 9 to 5), session lengths, "Add time off", and under "More options" (closed on load) notice, horizon, response window, cancel cutoff, buffer, start times, capacity, daily limit, no-show limit, "Email me about online bookings" and blocked numbers. Changes in the form show one "Save changes" bar at the bottom; Discard puts everything back. Change the link: the old link redirects.
+- [ ] **Booking tab**: the status card at the top (the "Accept online bookings" switch, the "Your booking page" line, the link (a random code) with Copy link, Share on WhatsApp and Reset link; the switch stays disabled with a reason until every offered location has hours; switch it off and on: the public link then shows the "closed" page with the clinic phone), "Where and when" (a card per location with Offered online, the weekly hours and a Quick fill menu with Copy to all days and Weekdays 9 to 5), session lengths, "Add time off", and under "More options" (closed on load) notice, horizon, response window, cancel cutoff, buffer, start times, capacity, daily limit, no-show limit, "Email me about online bookings" and blocked numbers. Changes in the form show one "Save changes" bar at the bottom; Discard puts everything back. Setting descriptions are in the (i) icons. Reset the link: the old link shows "no longer active".
 - [ ] **Calendar**: the two pending requests are faded, dashed placeholders titled "... (request)", not draggable. Clicking one opens the requests sheet. The legend lists "Booking request waiting" and "Online booked".
 - [ ] **Booking requests sheet**: button shows the count (2 at the start). Each row has name, phone, location, time, new/returning, conflict warnings if any, Accept and Reject. Accept Rami: the placeholder becomes a normal appointment with the **Online** badge in the calendar and the "Online booked" row in the detail modal. Reject Layla's request with a reason: the log gets the rejection message with your reason.
 - [ ] **Calendar badge**: the confirmed returning booking from the public flow shows the Online badge too, in week, month agenda and the detail modal.

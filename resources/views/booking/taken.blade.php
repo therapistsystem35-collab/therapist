@@ -3,23 +3,29 @@
 @section('title', __('booking.taken.title'))
 
 @section('content')
-    <h1 class="mt-2 mb-2 text-2xl leading-tight font-bold">{{ __('booking.taken.title') }}</h1>
+    <div class="mx-auto max-w-xl">
+        <h1 class="mt-0 mb-2 text-2xl leading-tight font-bold">{{ __('booking.taken.title') }}</h1>
 
-    @if (count($slots) > 0)
-        <p class="mb-4 text-tl-muted">{{ __('booking.taken.lead') }}</p>
-        <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}">
-            @csrf
-            <div class="mt-2 mb-4 grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
-                @foreach ($slots as $slot)
-                    <button type="submit" data-slot name="slot" value="{{ $slot->date }}|{{ $slot->startTime }}" class="min-h-12 cursor-pointer rounded-xl border border-tl-blue bg-white font-bold text-tl-blue hover:bg-tl-blue hover:text-white focus-visible:bg-tl-blue focus-visible:text-white">
-                        {{ \Carbon\CarbonImmutable::createFromFormat('H:i', $slot->startTime)->translatedFormat('g:i A') }}
-                    </button>
-                @endforeach
-            </div>
-        </form>
-    @else
-        <p class="mb-4 text-tl-muted">{{ __('booking.taken.none') }}</p>
-    @endif
+        @if (count($slots) > 0)
+            <p class="mt-0 mb-5 text-tl-muted">{{ __('booking.taken.lead') }}</p>
+            <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}">
+                @csrf
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+                    @foreach ($slots as $slot)
+                        <label class="tlb-chip">
+                            <input type="radio" data-slot name="slot" value="{{ $slot->date }}|{{ $slot->startTime }}" required>
+                            <span>{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $slot->startTime)->translatedFormat('g:i A') }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <div class="mt-8">
+                    <button type="submit" class="tlb-btn tlb-btn--primary">{{ __('booking.continue') }}</button>
+                </div>
+            </form>
+        @else
+            <p class="mt-0 mb-5 text-tl-muted">{{ __('booking.taken.none') }}</p>
+        @endif
 
-    <p><a class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-5 py-2.5 font-bold no-underline border-tl-blue bg-white text-tl-blue transition-colors hover:bg-tl-blue/10 disabled:cursor-not-allowed disabled:opacity-50" href="{{ route('booking.public.time', ['slug' => $slug]) }}">{{ __('booking.taken.pick_other_day') }}</a></p>
+        <p class="mt-5 mb-0"><a class="tlb-btn tlb-btn--secondary" href="{{ route('booking.public.time', ['slug' => $slug]) }}">{{ __('booking.taken.pick_other_day') }}</a></p>
+    </div>
 @endsection

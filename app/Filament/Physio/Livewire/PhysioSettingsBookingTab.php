@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Livewire;
 
 use App\Domains\Booking\Actions\BlockPhoneAction;
-use App\Domains\Booking\Actions\ChangeBookingSlugAction;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
+use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
@@ -24,10 +24,12 @@ use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingBlockImpactService;
+use App\Domains\Booking\Services\BookingPageStatusService;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Concerns\InteractsWithPhysioSettingsSupport;
+use App\Filament\Physio\Pages\Subscription;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Notifications\Notification;
@@ -101,10 +103,6 @@ final class PhysioSettingsBookingTab extends Component
     /** @var array{appointments: list<array<string, string>>, requests: list<array<string, string>>}|null */
     public ?array $blockPreview = null;
 
-    public string $slugInput = '';
-
-    public bool $slugEditing = false;
-
     public string $currentSlug = '';
 
     public bool $persistedEnabled = false;
@@ -171,6 +169,7 @@ final class PhysioSettingsBookingTab extends Component
             'blocklist' => app(IBlocklistRepository::class)->listFor((int) $therapist->id),
             'dirty' => $this->isDirty(),
             'status' => $this->statusData(),
+            'pageStatus' => $this->pageStatus(),
             'rangeProblems' => $this->rangeProblems(),
             'options' => $this->optionLists(),
         ]);
@@ -188,6 +187,7 @@ final class PhysioSettingsBookingTab extends Component
         UpdateBookingSettingsAction $settingsAction,
         SaveLocationSettingsAction $locationsAction,
         SaveWorkingHoursAction $hoursAction,
+        MigrateBookingSlugToCodeAction $migrateLink,
     ): void {
         $this->resetErrorBag();
         $this->failedParts = [];
@@ -195,6 +195,13 @@ final class PhysioSettingsBookingTab extends Component
         if (! $this->isDirty()) {
             return;
         }
+
+        // An older link made of a name moves to a random code on the next save. The old one redirects.
+        $settings = $migrateLink->execute(
+            app(BookingSetupService::class)->bootstrap($this->therapist()),
+            (int) $this->therapist()->id,
+        );
+        $this->currentSlug = (string) $settings->slug;
 
         if ($this->locationsChanged()) {
             $this->savePart('Locations', function () use ($locationsAction): void {
@@ -506,42 +513,6 @@ final class PhysioSettingsBookingTab extends Component
 
     // ─── Link ────────────────────────────────────────────────────────────────
 
-    public function startSlugEdit(): void
-    {
-        $this->slugEditing = true;
-        $this->slugInput = $this->currentSlug;
-    }
-
-    public function cancelSlugEdit(): void
-    {
-        $this->slugEditing = false;
-        $this->slugInput = '';
-        $this->resetErrorBag('slug');
-    }
-
-    public function changeSlug(ChangeBookingSlugAction $action): void
-    {
-        $this->resetErrorBag();
-
-        try {
-            $settings = $action->execute($this->slugInput);
-        } catch (ValidationException $e) {
-            $this->surface($e);
-
-            return;
-        }
-
-        $this->currentSlug = (string) $settings->slug;
-        $this->slugEditing = false;
-        $this->slugInput = '';
-
-        Notification::make()
-            ->title('Link changed')
-            ->body('Your old link now forwards to the new one.')
-            ->success()
-            ->send();
-    }
-
     public function resetLink(ResetBookingLinkAction $action): void
     {
         $this->resetErrorBag();
@@ -555,7 +526,6 @@ final class PhysioSettingsBookingTab extends Component
         }
 
         $this->currentSlug = (string) $settings->slug;
-        $this->slugEditing = false;
 
         Notification::make()
             ->title('Link reset')
@@ -938,6 +908,29 @@ final class PhysioSettingsBookingTab extends Component
                 ['label' => 'Turn on online booking', 'done' => (bool) ($this->form['enabled'] ?? false)],
             ],
         ];
+    }
+
+    /**
+     * The "Your booking page" line: the real reason the public page is open or closed, in plain words.
+     * Therapist only. Unsaved edits come first, because the page runs on what is saved.
+     *
+     * @return array{state: string, tone: string, text: string, linkLabel: ?string, linkUrl: ?string}
+     */
+    private function pageStatus(): array
+    {
+        $key = $this->isDirty()
+            ? 'unsaved'
+            : app(BookingPageStatusService::class)->statusFor($this->therapist());
+
+        return match ($key) {
+            BookingPageStatusService::LIVE => ['state' => $key, 'tone' => 'ok', 'text' => 'Live, patients can book.', 'linkLabel' => 'Open your page', 'linkUrl' => app(BookingLinkBuilder::class)->url($this->currentSlug)],
+            BookingPageStatusService::SWITCHED_OFF => ['state' => $key, 'tone' => 'warn', 'text' => 'Off, turn on Accept online bookings.', 'linkLabel' => 'Go to the switch', 'linkUrl' => '#bkset-enabled'],
+            BookingPageStatusService::SUBSCRIPTION_ENDED => ['state' => $key, 'tone' => 'bad', 'text' => 'Your subscription has ended.', 'linkLabel' => 'Renew your subscription', 'linkUrl' => Subscription::getUrl(panel: 'physio')],
+            BookingPageStatusService::NO_LOCATION => ['state' => $key, 'tone' => 'warn', 'text' => 'No location is offered online.', 'linkLabel' => 'Choose a location', 'linkUrl' => '#bkset-where-and-when'],
+            BookingPageStatusService::NO_HOURS => ['state' => $key, 'tone' => 'warn', 'text' => 'No hours set for any offered location.', 'linkLabel' => 'Set your hours', 'linkUrl' => '#bkset-where-and-when'],
+            'unsaved' => ['state' => $key, 'tone' => 'warn', 'text' => 'Changes not saved yet.', 'linkLabel' => 'Save changes', 'linkUrl' => '#bkset-savebar'],
+            default => ['state' => $key, 'tone' => 'warn', 'text' => 'Online booking is switched off for the whole site.', 'linkLabel' => null, 'linkUrl' => null],
+        };
     }
 
     /**

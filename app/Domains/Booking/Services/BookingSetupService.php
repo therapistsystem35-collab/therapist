@@ -47,6 +47,25 @@ final class BookingSetupService
     }
 
     /**
+     * How many locations are saved as offered online, and the names of those without weekly hours.
+     *
+     * @return array{offered: int, missing: list<string>}
+     */
+    public function readiness(User $therapist): array
+    {
+        $owned = $this->locations->ownedLocations($therapist->id)->keyBy('id');
+        $settingsByLocation = $this->locations->settingsByLocation($therapist->id);
+
+        $offered = $owned->filter(fn ($location): bool => (bool) ($settingsByLocation->get($location->id)?->offered));
+        $withHours = $this->hours->locationIdsWithHours($therapist->id)->flip();
+
+        return [
+            'offered' => $offered->count(),
+            'missing' => $offered->filter(fn ($location): bool => ! $withHours->has($location->id))->pluck('name')->values()->all(),
+        ];
+    }
+
+    /**
      * Plain sentences describing what stops booking from being turned on.
      * Empty when it can be enabled (spec 5.4.1).
      *
@@ -54,20 +73,14 @@ final class BookingSetupService
      */
     public function enablingProblems(User $therapist): array
     {
-        $owned = $this->locations->ownedLocations($therapist->id)->keyBy('id');
-        $settingsByLocation = $this->locations->settingsByLocation($therapist->id);
+        $ready = $this->readiness($therapist);
 
-        $offered = $owned->filter(fn ($location): bool => (bool) ($settingsByLocation->get($location->id)?->offered));
-
-        if ($offered->isEmpty()) {
+        if ($ready['offered'] === 0) {
             return ['Offer at least one location online before turning booking on. Switch a location to "Offered online" under Where and when, then save.'];
         }
 
-        $withHours = $this->hours->locationIdsWithHours($therapist->id)->flip();
-        $missing = $offered->filter(fn ($location): bool => ! $withHours->has($location->id))->pluck('name')->values();
-
-        if ($missing->isNotEmpty()) {
-            return ['Add weekly hours before turning booking on. These offered locations have none: '.$missing->implode(', ').'.'];
+        if ($ready['missing'] !== []) {
+            return ['Add weekly hours before turning booking on. These offered locations have none: '.implode(', ', $ready['missing']).'.'];
         }
 
         return [];

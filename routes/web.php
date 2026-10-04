@@ -136,7 +136,7 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
 // tl_locale cookie. 404 while BOOKING_ENABLED is off.
 Route::middleware(['web', BookingPublicPage::class])
     ->prefix('book/{slug}')
-    ->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
+    ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
     ->name('booking.public.')
     ->group(function (): void {
         Route::get('/', [BookingPublicController::class, 'landing'])->name('landing');

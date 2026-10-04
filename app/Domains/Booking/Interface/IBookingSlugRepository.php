@@ -11,7 +11,7 @@ interface IBookingSlugRepository
 {
     /**
      * Whether the slug is the live slug or a retired slug of any therapist
-     * other than `$exceptTherapistId`.
+     * other than `$exceptTherapistId`. Compared case insensitively.
      */
     public function isTakenByAnother(string $slug, ?int $exceptTherapistId = null): bool;
 
@@ -23,8 +23,6 @@ interface IBookingSlugRepository
     public function historyFor(int $therapistUserId): Collection;
 
     public function addHistory(int $therapistUserId, string $slug, string $mode): BookingSlugHistory;
-
-    public function removeHistory(BookingSlugHistory $entry): void;
 
     /**
      * Turns every redirect row of this therapist into a dead one.

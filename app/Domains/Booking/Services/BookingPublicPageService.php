@@ -7,8 +7,10 @@ namespace App\Domains\Booking\Services;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use libphonenumber\PhoneNumberUtil;
 
 /**
  * What the public pages show: the therapist, the offered locations with the next
@@ -69,6 +71,59 @@ final class BookingPublicPageService
         $phone = trim((string) ($location?->phone ?? ''));
 
         return $phone !== '' ? $phone : trim((string) $therapist->phone);
+    }
+
+    /**
+     * The clinic phone as people read it: libphonenumber INTERNATIONAL format.
+     */
+    public function clinicPhoneInternational(User $therapist, ?TherapistLocation $location = null): string
+    {
+        return BookingPhoneFormatter::international($this->clinicPhone($therapist, $location));
+    }
+
+    /**
+     * The locations the link offers right now, without looking up their times.
+     *
+     * @return list<TherapistLocation>
+     */
+    public function offeredLocationsList(int $therapistId): array
+    {
+        $settings = $this->locations->settingsByLocation($therapistId);
+
+        return $this->locations->ownedLocations($therapistId)
+            ->filter(fn (TherapistLocation $location): bool => (bool) ($settings->get($location->id)?->offered ?? false))
+            ->values()
+            ->all();
+    }
+
+    public function offeredCount(int $therapistId): int
+    {
+        return count($this->offeredLocationsList($therapistId));
+    }
+
+    /**
+     * Countries a booking phone may belong to, for the code select on the phone step. The first one is
+     * the default.
+     *
+     * @return list<array{code: string, dial: string, name: string}>
+     */
+    public function phoneCountries(): array
+    {
+        $util = PhoneNumberUtil::getInstance();
+        $countries = [];
+
+        foreach ((array) config('booking.allowed_country_codes', ['LB']) as $region) {
+            $region = strtoupper((string) $region);
+            $name = class_exists(\Locale::class) ? \Locale::getDisplayRegion('-'.$region, app()->getLocale()) : $region;
+
+            $countries[] = [
+                'code' => $region,
+                'dial' => (string) $util->getCountryCodeForRegion($region),
+                'name' => $name !== '' ? $name : $region,
+            ];
+        }
+
+        return $countries;
     }
 
     /**
