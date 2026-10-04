@@ -165,6 +165,20 @@ final class BookingPhoneService
     }
 
     /**
+     * Whether a signed in user made this request with their own phone (patient portal, spec 8.6). Compared
+     * by the booking hash of their profile phone, so a request made on the public link with the same
+     * number shows up for them too.
+     */
+    public function ownsRequest(User $user, \App\Domains\Booking\Models\BookingRequest $request): bool
+    {
+        try {
+            return hash_equals((string) $request->phone_hash, $this->parse((string) $user->phone)->hash);
+        } catch (InvalidBookingPhoneException) {
+            return false;
+        }
+    }
+
+    /**
      * The existing user who owns this phone, if any (spec 3, "Phone owner").
      * Read only. Queried directly: PatientSearchService is another domain's
      * service and the cross-domain guard does not allow importing it.

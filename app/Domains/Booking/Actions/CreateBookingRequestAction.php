@@ -36,6 +36,7 @@ use App\Domains\Booking\Support\BookingIntake;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\VerifiedPhone;
+use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -114,7 +115,62 @@ final class CreateBookingRequestAction
         return DB::transaction(fn (): CreateBookingRequestResult => $this->decide($data, $fullName, $ipHash));
     }
 
-    private function decide(CreateBookingRequestData $data, ?string $fullName, string $ipHash): CreateBookingRequestResult
+    /**
+     * The patient portal (spec 8): the viewer is signed in, so there is no bot check and no OTP. The phone is
+     * the viewer's own, the patient is one of the viewer's visible patients (own file or an active guardian
+     * link, ReturningPatientMatcher), always a returning patient, and the same limits, strikes, blocklist,
+     * capacity lock and slot check apply as on the public link. Confirmed directly when the slot has room,
+     * pending when the file cannot be confirmed.
+     */
+    public function executeForPortal(CreateBookingRequestData $data, User $viewer): CreateBookingRequestResult
+    {
+        $portal = new CreateBookingRequestData(
+            therapistId: $data->therapistId,
+            therapistLocationId: $data->therapistLocationId,
+            date: $data->date,
+            startTime: $data->startTime,
+            patientType: BookingPatientType::Returning,
+            patientId: $data->patientId,
+            fullName: null,
+            consent: $data->consent,
+            idempotencyKey: $data->idempotencyKey,
+            turnstileToken: '',
+            honeypot: null,
+            ip: $data->ip,
+            utm: null,
+            intake: null,
+            source: BookingRequestSource::PatientPortal,
+        );
+
+        $errors = $this->validate($portal, $fullName);
+
+        if ($errors !== []) {
+            return new CreateBookingRequestResult(CreateBookingRequestResult::INVALID_INPUT, errors: $errors);
+        }
+
+        try {
+            $phone = $this->phones->parse((string) $viewer->phone);
+        } catch (InvalidBookingPhoneException) {
+            return new CreateBookingRequestResult(CreateBookingRequestResult::INVALID_INPUT, errors: [
+                'phone' => ['Add a mobile number that works on WhatsApp to your profile to book online.'],
+            ]);
+        }
+
+        $ipHash = BookingRateLimits::ipHash($data->ip);
+
+        if (! BookingRateLimits::attemptSubmit($ipHash)) {
+            return new CreateBookingRequestResult(
+                CreateBookingRequestResult::RATE_LIMITED,
+                retryAfterSeconds: RateLimiter::availableIn(BookingRateLimits::submitKey($ipHash)),
+            );
+        }
+
+        $verified = new VerifiedPhone($portal->therapistId, $phone->hash, $phone->e164, CarbonImmutable::now()->addMinutes(30));
+
+        return DB::transaction(fn (): CreateBookingRequestResult => $this->decide($portal, null, $ipHash, $verified));
+    }
+
+    private function decide(CreateBookingRequestData $data, ?string $fullName, string $ipHash, ?VerifiedPhone $portalPhone = null): CreateBookingRequestResult
     {
         $therapistId = $data->therapistId;
 
@@ -136,7 +192,7 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::CLOSED);
         }
 
-        $verified = $this->verifiedPhones->resolve($therapistId);
+        $verified = $portalPhone ?? $this->verifiedPhones->resolve($therapistId);
         $phone = $verified !== null ? $this->parseVerified($verified) : null;
 
         if ($verified === null || $phone === null) {
@@ -218,7 +274,7 @@ final class CreateBookingRequestAction
                 consent: $data->consent,
                 requestUuid: $uuid,
                 intake: $intake,
-                source: BookingRequestSource::PublicLink,
+                source: $data->source,
                 utm: $data->utm,
             ));
 
@@ -279,7 +335,7 @@ final class CreateBookingRequestAction
             'therapist_location_id' => $data->therapistLocationId,
             'patient_id' => $data->patientType === BookingPatientType::Returning ? $data->patientId : null,
             'phone_owner_user_id' => $ownerId,
-            'source' => BookingRequestSource::PublicLink->value,
+            'source' => $data->source->value,
             'patient_type' => $data->patientType->value,
             'confirmed_directly' => false,
             'date' => $data->date,
@@ -303,7 +359,7 @@ final class CreateBookingRequestAction
             action: 'booking_request.created',
             newValues: [
                 'status' => BookingRequestStatus::Pending->value,
-                'source' => BookingRequestSource::PublicLink->value,
+                'source' => $data->source->value,
                 'patient_type' => $data->patientType->value,
                 'date' => $data->date,
                 'start_time' => $data->startTime,

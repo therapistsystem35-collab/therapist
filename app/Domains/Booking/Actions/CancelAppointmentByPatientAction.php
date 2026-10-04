@@ -15,6 +15,8 @@ use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
+use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +32,7 @@ final class CancelAppointmentByPatientAction
         private readonly IBookingLockService $lock,
         private readonly IBookingRequestRepository $requests,
         private readonly BookingManageLinkService $links,
+        private readonly BookingPhoneService $phones,
         private readonly AppointmentService $appointments,
         private readonly AuditLogService $audit,
     ) {}
@@ -42,11 +45,29 @@ final class CancelAppointmentByPatientAction
             return new ManageCancelResult(ManageCancelResult::GONE);
         }
 
-        return DB::transaction(function () use ($view): ManageCancelResult {
-            $therapistId = (int) $view->request->therapist_id;
+        return $this->cancel((int) $view->request->id, (int) $view->request->therapist_id);
+    }
+
+    /**
+     * From the patient portal (spec 8.6): only a request made with the viewer's own phone.
+     */
+    public function executeForPortal(int $requestId, User $viewer): ManageCancelResult
+    {
+        $request = $this->requests->findById($requestId);
+
+        if ($request === null || ! $this->phones->ownsRequest($viewer, $request)) {
+            return new ManageCancelResult(ManageCancelResult::GONE);
+        }
+
+        return $this->cancel($requestId, (int) $request->therapist_id);
+    }
+
+    private function cancel(int $requestId, int $therapistId): ManageCancelResult
+    {
+        return DB::transaction(function () use ($requestId, $therapistId): ManageCancelResult {
             $this->lock->acquireForTherapist($therapistId);
 
-            $request = $this->requests->findForUpdate((int) $view->request->id);
+            $request = $this->requests->findForUpdate($requestId);
 
             if ($request === null || $request->appointment_schedule_id === null) {
                 return new ManageCancelResult(ManageCancelResult::NOT_ALLOWED);

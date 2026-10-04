@@ -74,3 +74,10 @@ The saved preference "run only the changed feature's tests, at the end" is overr
 - 13:40 T13: built. Intake step 6 in the public flow (all fields optional, Skip for now, off when the therapist turned it off), BookingIntake sanitizer and mapper, intake encrypted on the request for pending and direct routes, mapping into pmh, referral_medication and note only for a patients row the accept created, intake summary in the pending sheet, Arabic strings, 23 tests.
 - Decisions to review: pain area is a checklist of 18 body regions, not a drawn body map (needs JS and an asset, no browser here); "created" is decided before the call for linked users because PatientService returns a reloaded row (wasRecentlyCreated is always false there).
 - Test counts, full suite excluding Browser: run A 4979 passed, 8 skipped, 0 failed (21043 assertions); run B identical.
+- 13:45 T13 committed: e8e70369 T13(booking): intake step and mapping on accept. Finished.
+
+## T12 patient portal booking
+- 13:46 T12 started.
+- 14:35 T12: built. Patient panel page BookAppointment (404 when flag off, patients only), BookingPortalService (bookable therapists, own bookings), CreateBookingRequestAction::executeForPortal (no bot check or OTP, viewer's own phone, same transaction and limits), portal variants of both patient cancel actions with an ownership check, link from the reports page, source patient_portal, 19 tests.
+- Decisions to review: the portal books with the profile phone and requires consent; the page is English only (the patient panel has no Arabic); the slot listing rate limit is consumed per render.
+- Test counts, full suite excluding Browser: run A 4998 passed, 8 skipped, 0 failed (21113 assertions); run B identical.
