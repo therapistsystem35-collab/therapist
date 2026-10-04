@@ -1,9 +1,9 @@
 <div class="brs" wire:poll.60s>
-    <button type="button" class="appt-icon-btn brs__trigger" wire:click="openSheet" title="Booking requests" aria-label="Booking requests">
+    <button type="button" class="appt-icon-btn brs__trigger" wire:click="openSheet" title="Booking requests" aria-label="Booking requests{{ $pendingCount > 0 ? ', '.$pendingCount.' waiting' : '' }}">
         <x-heroicon-o-inbox class="appt-icon appt-icon--sm" aria-hidden="true" />
-        <span class="brs__trigger-label">Requests</span>
+        <span class="brs__trigger-label">Booking requests</span>
         @if ($pendingCount > 0)
-            <span class="brs__badge" aria-label="{{ $pendingCount }} waiting">{{ $pendingCount }}</span>
+            <span class="brs__badge" aria-hidden="true">{{ $pendingCount }}</span>
         @endif
     </button>
 
