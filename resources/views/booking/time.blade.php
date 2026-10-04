@@ -8,7 +8,7 @@
     <p class="mt-0 mb-5 text-tl-muted">
         {{ __('booking.time.location', ['name' => $location->name]) }}
         @if ($multipleLocations)
-            · <a class="tlb-link" href="{{ route('booking.public.location', ['slug' => $slug]) }}">{{ __('booking.time.change_location') }}</a>
+            · <a class="tlb-link tlb-tap" href="{{ route('booking.public.location', ['slug' => $slug]) }}">{{ __('booking.time.change_location') }}</a>
         @endif
     </p>
 
@@ -22,7 +22,7 @@
             'clinicPhone' => $clinicPhone,
         ])
     @else
-        <div class="grid gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" data-booking-calendar data-times-url="{{ route('booking.public.times', ['slug' => $slug]) }}">
+        <div class="grid gap-8" data-booking-calendar data-times-url="{{ route('booking.public.times', ['slug' => $slug]) }}">
             @include('booking.partials.calendar')
             <div data-times-slot>
                 @include('booking.partials.times')

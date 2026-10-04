@@ -3,14 +3,14 @@
 @section('title', __('booking.taken.title'))
 
 @section('content')
-    <div class="mx-auto max-w-xl">
-        <h1 class="mt-0 mb-2 text-2xl leading-tight font-bold">{{ __('booking.taken.title') }}</h1>
+    <div class="w-full">
+        <h1 class="mt-0 mb-2 text-[clamp(1.375rem,6vw,1.75rem)] text-balance leading-tight font-bold">{{ __('booking.taken.title') }}</h1>
 
         @if (count($slots) > 0)
             <p class="mt-0 mb-5 text-tl-muted">{{ __('booking.taken.lead') }}</p>
-            <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}">
+            <form method="post" action="{{ route('booking.public.time.choose', ['slug' => $slug]) }}" class="tlb-form">
                 @csrf
-                <div class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+                <div class="tlb-chips">
                     @foreach ($slots as $slot)
                         <label class="tlb-chip">
                             <input type="radio" data-slot name="slot" value="{{ $slot->date }}|{{ $slot->startTime }}" required>
@@ -18,7 +18,7 @@
                         </label>
                     @endforeach
                 </div>
-                <div class="mt-8">
+                <div class="tlb-actionbar">
                     <button type="submit" class="tlb-btn tlb-btn--primary">{{ __('booking.continue') }}</button>
                 </div>
             </form>

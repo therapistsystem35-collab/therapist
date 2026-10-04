@@ -129,7 +129,7 @@ it('shows Continue only after a time is picked, in space kept for it', function 
     $html = $this->get("/book/{$slug}/time?date=2026-11-04")->getContent();
     $css = (string) file_get_contents(resource_path('css/booking-public.css'));
 
-    expect($html)->toContain('class="tlb-continue')
+    expect($html)->toContain('class="tlb-actionbar tlb-continue')
         ->and($css)->toContain(".tlb-times:has(input[name='time']:checked) .tlb-continue")
         ->and($css)->toContain('visibility: hidden');
 });
@@ -176,7 +176,7 @@ it('puts the same footer with the year, Terms, Privacy and the logo on every boo
 
         expect([$path => str_contains($html, 'data-booking-footer') && str_contains($html, '© 2026 TheraLink')])->toBe([$path => true])
             ->and($html)->toContain('href="'.url('/en/policies').'"')->toContain('#security-and-privacy')
-            ->and($html)->toContain('min-h-11')
+            ->and($html)->toContain('tlb-tap')
             ->and($html)->toContain('data-booking-header');
     }
 

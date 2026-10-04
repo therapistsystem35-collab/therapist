@@ -35,7 +35,7 @@
             @foreach ($calendar['weeks'] as $week)
                 <tr>
                     @foreach ($week as $day)
-                        <td class="p-0.5">
+                        <td class="p-0">
                             @if (! $day['inMonth'])
                                 <span class="tlb-day" aria-hidden="true"></span>
                             @elseif ($day['open'])

@@ -111,9 +111,12 @@ final class BookingManageController
             return redirect()->away($event->googleUrl());
         }
 
+        // Inline, not attachment: iOS Safari then opens its "Add to Calendar" sheet straight away, and Android
+        // browsers, which cannot show a calendar, download the file and offer it to the calendar app.
         return response($event->ics(), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="appointment.ics"',
+            'Content-Disposition' => 'inline; filename="appointment.ics"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

@@ -49,3 +49,7 @@ storage/debugbar/
 
 # Local backup restore dry-run artifacts (PHI — never commit)
 /storage/app/restore-test/
+
+# Mobile pass screenshots and HTML dumps: local verification only, deleted after testing
+/docs/najdi/audits/mobile-screens/
+/storage/app/mobile-screens/

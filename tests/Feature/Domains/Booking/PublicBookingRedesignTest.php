@@ -61,7 +61,7 @@ it('has a white header with the therapist, the Online booking subtitle, the loca
         ->and($html)->toContain('?lang=ar')
         ->and($html)->not->toContain('bg-tl-navy')
         ->and($html)->toContain('bg-white')
-        ->and($html)->toContain('max-w-[960px]');
+        ->and($html)->toContain('max-w-[640px]');
 });
 
 it('says Available at N locations in the header when several are offered', function (): void {
@@ -87,7 +87,7 @@ it('uses the same header and footer on the inactive page and the manage page', f
     $created = createRequestSubmit($therapist, $location);
 
     foreach (['/book/ZZZZ-9999', '/booking/'.$created->plainToken, '/booking/'.str_repeat('z', 48)] as $path) {
-        $this->get($path)->assertSee('Online booking')->assertSee('Powered by')->assertSee('max-w-[960px]', false)->assertDontSee('bg-tl-navy', false);
+        $this->get($path)->assertSee('Online booking')->assertSee('Powered by')->assertSee('max-w-[640px]', false)->assertDontSee('bg-tl-navy', false);
     }
 
     $this->get('/booking/'.$created->plainToken)->assertSee($therapist->fullName())->assertSee('Date')->assertSee('Time');
@@ -103,7 +103,7 @@ it('opens with two equal whole-card choices for a new or returning patient', fun
     expect($html)->toContain('Are you a new or returning patient?')
         ->and($html)->toContain('First time visiting')->toContain('I&#039;ve been here before')
         ->and(substr_count($html, 'class="tlb-choice'))->toBe(2)
-        ->and($html)->toContain('sm:grid-cols-2')
+        ->and($html)->toContain('min-[600px]:grid-cols-2')
         ->and($html)->not->toContain('Step 1 of');
 });
 

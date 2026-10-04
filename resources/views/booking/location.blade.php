@@ -8,7 +8,7 @@
     @include('booking.partials.errors')
 
     {{-- Choosing a card goes straight on. --}}
-    <form method="post" action="{{ route('booking.public.location.choose', ['slug' => $slug]) }}" class="grid gap-3 sm:grid-cols-2">
+    <form method="post" action="{{ route('booking.public.location.choose', ['slug' => $slug]) }}" class="grid gap-3">
         @csrf
         @foreach ($rows as $row)
             @php($location = $row['location'])
@@ -27,7 +27,7 @@
                     @endif
                 </span>
                 @if ($directions[$location->id] ?? null)
-                    <a class="tlb-link relative z-10 inline-flex min-h-8 w-fit items-center text-sm font-semibold" href="{{ $directions[$location->id] }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>
+                    <a class="tlb-link tlb-tap relative z-10 w-fit text-sm font-semibold" href="{{ $directions[$location->id] }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>
                 @endif
             </div>
         @endforeach
