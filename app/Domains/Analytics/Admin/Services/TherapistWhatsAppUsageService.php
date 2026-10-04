@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Audit\Repositories\AuditLogRepository;
+use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Analytics\Admin\DTO\TherapistWhatsAppUsageDTO;
-use App\Domains\Analytics\Admin\Support\AdminAnalyticsDateRangeResolver;
 use Carbon\Carbon;
 
 /**
@@ -17,7 +17,6 @@ final class TherapistWhatsAppUsageService
 {
     public function __construct(
         private readonly AuditLogRepository $auditLogRepository,
-        private readonly AdminAnalyticsDateRangeResolver $dateRangeResolver,
     ) {}
 
     public function getUsage(
@@ -30,7 +29,7 @@ final class TherapistWhatsAppUsageService
         $toInput = $dateTo ?? '';
         $isCustom = ! blank($fromInput) && ! blank($toInput);
 
-        [$from, $to] = $this->dateRangeResolver->resolve($period, $fromInput, $toInput);
+        [$from, $to] = $this->resolveLegacyRange($period, $fromInput, $toInput);
 
         $counts = $this->auditLogRepository->whatsAppUsageCounts($therapistUserId, $from, $to);
 
@@ -40,6 +39,23 @@ final class TherapistWhatsAppUsageService
             total: $counts['activation'] + $counts['reminders'],
             periodLabel: $this->periodLabel($period, $from, $to, $isCustom),
         );
+    }
+
+    /** @return array{Carbon, Carbon} */
+    private function resolveLegacyRange(string $period, string $dateFrom, string $dateTo): array
+    {
+        if ($dateFrom !== '' && $dateTo !== '') {
+            return [Carbon::parse($dateFrom)->startOfDay(), Carbon::parse($dateTo)->endOfDay()];
+        }
+
+        $now = Carbon::now();
+
+        return match ($period) {
+            'daily' => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
+            'weekly' => ResolvesPeriodDateRange::currentWeek($now),
+            'yearly' => [$now->copy()->startOfYear(), $now->copy()->endOfYear()],
+            default => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
+        };
     }
 
     private function periodLabel(string $period, Carbon $from, Carbon $to, bool $isCustom): string

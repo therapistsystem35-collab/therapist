@@ -66,7 +66,8 @@ it('serves admin analytics without dashboard or case-detail css', function (): v
 
     $html = $this->actingAs($admin)->get('/admin-dashboard/analytics')->assertOk()->getContent();
 
-    assertHeadContainsCss($html, 'analytics.css');
+    expect($html)->toMatch('/<style nonce="[^"]+">\s*\.admin-analytics/');
+    assertHeadDoesNotContainCss($html, 'filament/Admin/Pages/analytics.css');
     assertHeadContainsCss($html, 'form-modal.css');
     assertHeadContainsCss($html, 'physio-pcd-components.css');
     assertHeadDoesNotContainCss($html, 'admin-dashboard.css');

@@ -29,15 +29,21 @@ final class AdminExportController extends Controller
     public function analytics(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'period' => ['nullable', 'string', 'max:32'],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'period' => ['nullable', Rule::in(['7_days', '30_days', '90_days', '12_months', 'custom', 'weekly', 'monthly', 'yearly'])],
+            'date_from' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'compare' => ['nullable', 'boolean'],
+            'plan_id' => ['nullable', 'integer', Rule::exists('subscription_plans', 'id')],
+            'therapist_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'therapist')->whereNull('deleted_at')],
         ]);
 
         return $this->queueExport(AdminExportType::AnalyticsCsv, [
-            'period' => (string) ($validated['period'] ?? 'monthly'),
+            'period' => (string) ($validated['period'] ?? '30_days'),
             'date_from' => (string) ($validated['date_from'] ?? ''),
             'date_to' => (string) ($validated['date_to'] ?? ''),
+            'compare' => (bool) ($validated['compare'] ?? true),
+            'plan_id' => isset($validated['plan_id']) ? (int) $validated['plan_id'] : null,
+            'therapist_id' => isset($validated['therapist_id']) ? (int) $validated['therapist_id'] : null,
         ]);
     }
 
