@@ -99,3 +99,4 @@ Review first, in this order:
 4. Things no test could check: how any page looks (no browser), the calendar badge and placeholder CSS, the two small calendar JS edits, all Arabic wording, real WhatsApp templates.
 5. Known flaky test outside booking: SendMonthlyNeglectedCases command test failed once in one run (Mockery log expectation), passes alone and in the rerun.
 6. Not done by design: see docs/najdi/specs/online-booking-staging-qa-checklist.md.
+- 15:55 T14 committed: 3dd4964c T14(booking): hardening, edge case sweep, audit presentation, Arabic and RTL pass.
