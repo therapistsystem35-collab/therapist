@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\DTO;
 
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestSource;
 
 /**
  * Everything T5 sends on submit. The phone is deliberately absent: the action
@@ -38,5 +39,7 @@ final readonly class CreateBookingRequestData
         public ?array $utm = null,
         /** Raw optional intake (spec 7.2 step 6). Cleaned by BookingIntake::sanitize() inside the action. */
         public ?array $intake = null,
+        /** The portal passes PatientPortal. Everything else is the public link. */
+        public BookingRequestSource $source = BookingRequestSource::PublicLink,
     ) {}
 }
