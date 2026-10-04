@@ -134,3 +134,24 @@ Started 2026-10-04 (local, EEST) on branch booking-appointment, starting HEAD b9
 - docs/najdi/specs/online-booking-local-qa.md: env lines, backup, migrate (not run), seeder command (not run), URLs, where the OTP code is in storage/logs/messages-*.log, per screen checklist for desktop, phone width and Arabic, calendar badge, pending placeholders, capacity warning, flag off check.
 - The migrate and the seeder were NOT run on the dev database. Tests ran on therapist_testing_booking only.
 - Tests: tests/Feature/Domains/Booking directory 848 passed (5091 assertions). The full suite was not repeated for R3 (only a seeder, a doc and a test file were added, nothing in app code changed).
+
+## Finish
+
+Branch: booking-appointment. git status: clean before this entry. git log --oneline origin/booking-appointment..HEAD (local ref, nothing fetched; this log's own final commit comes after it):
+
+```
+5ccf50b7 R3(booking): local QA kit, demo seeder and manual test steps
+6ff8e887 R2(booking): shared code review, guarded status event, concurrency suite out of the default run
+2311ba6b R1(booking): request locale, purge phone, manage token key, Tailwind public pages, spec 1.3
+```
+
+## Summary: what needs your eyes first
+
+1. **Tailwind premise was wrong.** The existing public site is not Tailwind (hand written CSS under public/css, the panel entry says so). I built the booking pages on a new Tailwind Vite entry using the public site's fonts, palette and radii, but there were no Tailwind public layouts to reuse, and I did not reuse the marketing nav and footer on purpose. Please look at the pages in a browser (desktop, phone, Arabic): nothing visual could be checked here. Run npm run build (or npm run dev) first.
+2. **Manage token was not compliant** (it used APP_KEY). Now BOOKING_MANAGE_TOKEN_KEY, add it to your .env before testing. Rotating it breaks the link in any message sent after the rotation for older requests (existing links keep working). Details in the R1 section above.
+3. **Real bug fixed in shared code:** a listener that cannot be built could have made a finished status change (drag, no show, auto complete, cancel) throw. Now guarded. Review the 9 line diff in AppointmentRepository::updateStatus.
+4. **Default test run:** the Concurrency suite is out of phpunit.xml (it only works on therapist_testing_booking). Run it with -c phpunit.concurrency.xml. Default full run is now 5120 passed, 8 skipped.
+5. **Run these yourself:** migrate on the dev DB (3 new booking migrations since T14 included in the pending set), then the seeder, following docs/najdi/specs/online-booking-local-qa.md. Neither was run here.
+6. **Still needs a native read or a real device:** Arabic wording, the calendar badge and placeholder CSS, the two calendar JS edits (syntax checked only), real WhatsApp templates (SIDs empty, nothing sent).
+7. Decisions to confirm: therapist emails use the app locale (no locale column exists on users or therapist profiles); the portal stores the request locale because the patient panel has no language setting; a purged request is left without phone, name and intake but keeps phone_hash.
+8. SendMonthlyNeglectedCases flaky test: 20 of 20 passes, not caused by booking.
