@@ -32,6 +32,7 @@ use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Booking\Support\BookingIntake;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\VerifiedPhone;
@@ -190,6 +191,10 @@ final class CreateBookingRequestAction
 
         $uuid = (string) Str::uuid();
         $token = $this->tokens->forRequest($uuid);
+        // Only when the therapist collects intake. Anything posted otherwise is dropped, never stored.
+        $intake = (bool) $settings->intake_enabled
+            ? BookingIntake::sanitize($data->intake, $data->patientType === BookingPatientType::Returning)
+            : null;
         $duration = $data->patientType === BookingPatientType::Returning
             ? (int) $settings->returning_duration_min
             : (int) $settings->new_duration_min;
@@ -212,6 +217,7 @@ final class CreateBookingRequestAction
                 manageTokenHash: $this->tokens->hash($token),
                 consent: $data->consent,
                 requestUuid: $uuid,
+                intake: $intake,
                 source: BookingRequestSource::PublicLink,
                 utm: $data->utm,
             ));
@@ -245,7 +251,7 @@ final class CreateBookingRequestAction
             return $this->slotUnavailable($data);
         }
 
-        return $this->createPending($data, $settings, $phone, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash);
+        return $this->createPending($data, $settings, $phone, $storedKey, $uuid, $token, $duration, $ownerId !== null ? (int) $ownerId : null, $fullName, $ipHash, $intake);
     }
 
     private function createPending(
@@ -259,6 +265,7 @@ final class CreateBookingRequestAction
         ?int $ownerId,
         ?string $fullName,
         string $ipHash,
+        ?array $intake,
     ): CreateBookingRequestResult {
         $zone = $this->clock->practiceZone($data->therapistId);
         $slotStart = $this->clock->localToInstant($data->date, $data->startTime, $zone);
@@ -284,6 +291,7 @@ final class CreateBookingRequestAction
             'phone_hash' => $phone->hash,
             'full_name' => $fullName,
             'utm' => $data->utm,
+            'intake' => $intake,
             'manage_token_hash' => $this->tokens->hash($token),
             'idempotency_key' => $storedKey,
             // A naive timestamp stored in the app zone, like the engine reads it.

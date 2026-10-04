@@ -173,3 +173,9 @@ html { -webkit-text-size-adjust: 100%; }
     .bk-main { padding-block-start: 32px; }
     .bk-choices { grid-template-columns: 1fr 1fr; }
 }
+
+.bk-input--area { min-block-size: 96px; resize: vertical; }
+.bk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 6px; }
+.bk-chip { display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 6px 12px; background: var(--bk-card); border: 1px solid var(--bk-line); border-radius: 20px; cursor: pointer; }
+.bk-chip input { inline-size: 18px; block-size: 18px; }
+.bk-button--skip { inline-size: 100%; margin-block-start: 8px; border-color: var(--bk-line); color: var(--bk-muted); }

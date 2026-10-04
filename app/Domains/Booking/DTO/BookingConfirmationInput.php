@@ -42,5 +42,7 @@ final readonly class BookingConfirmationInput
         public ?int $existingRequestId = null,
         /** The uuid the manage token was derived from. Generated here when absent. */
         public ?string $requestUuid = null,
+        /** Cleaned intake for the new request (insert path). */
+        public ?array $intake = null,
     ) {}
 }

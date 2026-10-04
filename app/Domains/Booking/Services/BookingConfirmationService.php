@@ -101,6 +101,7 @@ final class BookingConfirmationService implements IBookingConfirmationService
             // A returning patient never types a name. The patient relation carries it.
             'full_name' => null,
             'utm' => $input->utm,
+            'intake' => $input->intake,
             'manage_token_hash' => $input->manageTokenHash,
             'idempotency_key' => $input->storedIdempotencyKey,
             'expires_at' => null,

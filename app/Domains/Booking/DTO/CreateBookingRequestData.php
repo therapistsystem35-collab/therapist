@@ -36,5 +36,7 @@ final readonly class CreateBookingRequestData
         public ?string $honeypot,
         public ?string $ip,
         public ?array $utm = null,
+        /** Raw optional intake (spec 7.2 step 6). Cleaned by BookingIntake::sanitize() inside the action. */
+        public ?array $intake = null,
     ) {}
 }

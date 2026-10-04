@@ -104,6 +104,35 @@ final class BookingFlowState
     }
 
     /**
+     * The intake the patient filled in, or null (skipped or none yet).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function intake(): ?array
+    {
+        $intake = $this->get('intake');
+
+        return is_array($intake) ? $intake : null;
+    }
+
+    /**
+     * True once the patient filled the step in or chose "Skip for now".
+     */
+    public function intakeDone(): bool
+    {
+        return $this->get('intake_done') === true;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $intake
+     */
+    public function setIntake(?array $intake): void
+    {
+        $this->set('intake', $intake);
+        $this->set('intake_done', true);
+    }
+
+    /**
      * The phone as the patient typed it, only to pre-fill the code step after "Send code".
      */
     public function phoneInput(): ?string
@@ -189,7 +218,7 @@ final class BookingFlowState
      */
     public function resetBooking(): void
     {
-        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'full_name', 'phone_input', 'idempotency_key']);
+        $this->forget(['patient_type', 'location_id', 'date', 'time', 'patient_id', 'full_name', 'phone_input', 'idempotency_key', 'intake', 'intake_done']);
     }
 
     private function get(string $key): mixed

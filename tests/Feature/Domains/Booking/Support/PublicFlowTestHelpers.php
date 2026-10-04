@@ -22,7 +22,8 @@ if (! function_exists('publicFlowSetUp')) {
     function publicFlowSetUp(array $settings = [], array $capacities = [1]): array
     {
         otpSetUp();
-        [$therapist, $locations] = createRequestSetUp($settings, $capacities);
+        // Intake is its own test file. The older flow tests go identity to review.
+        [$therapist, $locations] = createRequestSetUp(array_merge(['intake_enabled' => false], $settings), $capacities);
 
         return [$therapist, $locations, BookingSettings::query()->where('therapist_id', $therapist->id)->value('slug')];
     }
