@@ -49,8 +49,8 @@ use Livewire\WithFileUploads;
 class Exercises extends Page
 {
     use HandlesPhysioExerciseWrite;
-    use MapsExerciseDocumentRows;
     use ManagesPhysioExerciseCreateForm;
+    use MapsExerciseDocumentRows;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
     use WithFileUploads;
