@@ -41,33 +41,12 @@
                 'legacy' => [],
             ])
 
-            <div class="tm-section">
-                <div class="tm-grid">
-                    <div class="tm-field tm-field--full">
-                        <x-loading.upload-progress>
-                            <label for="{{ $createExerciseFieldIdPrefix }}-attachments" class="tm-label">Attachments</label>
-                            <input
-                                id="{{ $createExerciseFieldIdPrefix }}-attachments"
-                                type="file"
-                                multiple
-                                accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                                class="tm-input tm-input--file @error('createDocuments') is-invalid @enderror @error('createDocuments.*') is-invalid @enderror"
-                                wire:model="createDocuments"
-                            />
-                            @error('createDocuments') <span class="tm-error">{{ $message }}</span> @enderror
-                            @error('createDocuments.*') <span class="tm-error">{{ $message }}</span> @enderror
-                            <p class="tm-hint">Optional · PDF, JPEG, PNG, or WebP — max 5 files, 20 MB each</p>
-                            <p
-                                class="tm-hint"
-                                x-show="typeof {{ $createExerciseDraftRestoredVar }} !== 'undefined' && {{ $createExerciseDraftRestoredVar }} && typeof {{ $createExerciseDraftHadAttachmentsVar }} !== 'undefined' && {{ $createExerciseDraftHadAttachmentsVar }}"
-                                x-cloak
-                            >
-                                Previous attachment selections could not be restored. Please re-attach them before saving.
-                            </p>
-                        </x-loading.upload-progress>
-                    </div>
-                </div>
-            </div>
+            @include('filament.physio.pages.partials.exercise-form-attachments', [
+                'wireProperty' => 'createDocuments',
+                'idPrefix' => $createExerciseFieldIdPrefix,
+                'draftRestoredVar' => $createExerciseDraftRestoredVar,
+                'draftHadAttachmentsVar' => $createExerciseDraftHadAttachmentsVar,
+            ])
         </fieldset>
 
         <div class="tm-footer">

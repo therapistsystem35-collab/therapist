@@ -303,7 +303,7 @@ final class SessionExerciseLogModal extends Component
             return;
         }
 
-        $uploadError = $this->uploadCreateDocumentsForExercise((int) $exercise->id);
+        $uploadError = $this->uploadDocumentsForExercise((int) $exercise->id, $this->createDocuments);
 
         $this->resetCreateForm();
         $this->exerciseForm_exercise_id = (int) $exercise->id;
