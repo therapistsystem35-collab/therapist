@@ -26,9 +26,9 @@ readonly class UpdateExerciseData
 
     /**
      * @param  list<string>|null  $provided  Column names the caller actually supplied.
-     *                                        A column that is not listed is left unchanged;
-     *                                        a listed column with a null value is cleared.
-     *                                        null means every column was supplied.
+     *                                       A column that is not listed is left unchanged;
+     *                                       a listed column with a null value is cleared.
+     *                                       null means every column was supplied.
      */
     public function __construct(
         public int $id,
