@@ -39,13 +39,12 @@
                 'wirePrefix' => 'createData',
                 'idPrefix' => $createExerciseFieldIdPrefix,
                 'legacy' => [],
-            ])
-
-            @include('filament.physio.pages.partials.exercise-form-attachments', [
-                'wireProperty' => 'createDocuments',
-                'idPrefix' => $createExerciseFieldIdPrefix,
-                'draftRestoredVar' => $createExerciseDraftRestoredVar,
-                'draftHadAttachmentsVar' => $createExerciseDraftHadAttachmentsVar,
+                'attachments' => [
+                    'wireProperty' => 'createDocuments',
+                    'idPrefix' => $createExerciseFieldIdPrefix,
+                    'draftRestoredVar' => $createExerciseDraftRestoredVar,
+                    'draftHadAttachmentsVar' => $createExerciseDraftHadAttachmentsVar,
+                ],
             ])
         </fieldset>
 

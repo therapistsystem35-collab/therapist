@@ -2625,7 +2625,23 @@ html[data-theme='dark'] .tm-prefill-card__meta,
     text-overflow: ellipsis;
     white-space: nowrap;
     color: inherit;
+    font-size: 0.875rem;
     text-decoration: underline;
+}
+
+.exercise-attachment-list__item .tm-hint {
+    font-size: 0.78rem;
+}
+
+.exercise-attachment-list__actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.exercise-attachment-list__ask {
+    font-size: 0.8rem;
 }
 
 html[data-theme='dark'] .exercise-attachment-list__item {

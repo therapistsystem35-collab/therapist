@@ -251,6 +251,7 @@ class Exercises extends Page
         $this->editLegacy = ExerciseFormRules::offCatalogChoices($exercise->only(ExerciseFormRules::CHOICE_COLUMNS));
         $this->editDocuments = [];
         $this->refreshEditDocuments();
+        $this->dispatch('attachments-reset');
 
         return true;
     }
@@ -292,6 +293,7 @@ class Exercises extends Page
         $this->editLegacy = [];
         $this->editDocuments = [];
         $this->editExistingDocuments = [];
+        $this->dispatch('attachments-reset');
 
         return $result;
     }
