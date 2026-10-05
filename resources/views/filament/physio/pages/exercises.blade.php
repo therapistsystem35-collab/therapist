@@ -99,6 +99,7 @@
         x-on:close-create-exercise-modal.window="createModalOpen = false; typeof createExerciseDraftHandleSaved === 'function' && createExerciseDraftHandleSaved($wire)"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="refreshLibraryFromJson(false, false, true)"
+        x-on:exercise-attachments-changed.window="refreshLibraryFromJson(true, false, true)"
         x-on:exercise-pin-toggled.window="
             if ($event.detail && $event.detail.exerciseId != null && serverStats) {
                 const id = Number($event.detail.exerciseId);
