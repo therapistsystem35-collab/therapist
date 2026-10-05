@@ -64,10 +64,10 @@ final class ExerciseFormRules
      * Physio library / details / session-create payload rules (flat keys).
      *
      * @param  array<string, mixed>  $storedChoices  Values currently stored on the exercise being edited
-     *                                                (target_munscle, body_area, difficulety_klevel). A stored
-     *                                                value outside the catalog stays valid for that field so a
-     *                                                save that leaves it alone does not fail or clear it. Any
-     *                                                other off-catalog value is still rejected. Create passes none.
+     *                                               (target_munscle, body_area, difficulety_klevel). A stored
+     *                                               value outside the catalog stays valid for that field so a
+     *                                               save that leaves it alone does not fail or clear it. Any
+     *                                               other off-catalog value is still rejected. Create passes none.
      * @return array<string, list<mixed>>
      */
     public static function physioPayloadRules(array $storedChoices = []): array
