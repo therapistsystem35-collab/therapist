@@ -10,7 +10,7 @@
                 name="name"
                 type="text"
                 class="tm-input"
-                x-model="editDraft.name"
+                wire:model.blur="editData.name"
                 required
                 maxlength="255"
                 autocomplete="off"
@@ -25,7 +25,7 @@
                 id="physio-library-edit-desc"
                 name="desc"
                 class="tm-input"
-                x-model="editDraft.desc"
+                wire:model.blur="editData.desc"
                 rows="3"
                 maxlength="5000"
                 placeholder="Short description"
@@ -38,12 +38,15 @@
                 id="physio-library-edit-target"
                 name="target_munscle"
                 class="tm-input"
-                x-model="editDraft.target_munscle"
+                wire:model.blur="editData.target_munscle"
             >
                 <option value="Not specified">Not specified</option>
                 @foreach ($this->getTargetMuscleOptions() as $targetMuscleOption)
                     <option value="{{ $targetMuscleOption['value'] }}">{{ $targetMuscleOption['label'] }}</option>
                 @endforeach
+                <template x-if="$wire.editLegacy.target_munscle">
+                    <option x-bind:value="$wire.editLegacy.target_munscle" x-text="$wire.editLegacy.target_munscle"></option>
+                </template>
             </select>
         </div>
 
@@ -54,7 +57,7 @@
                 name="equipment_needed"
                 type="text"
                 class="tm-input"
-                x-model="editDraft.equipment_needed"
+                wire:model.blur="editData.equipment_needed"
                 maxlength="255"
                 placeholder="e.g. Resistance band"
             />
@@ -66,12 +69,15 @@
                 id="physio-library-edit-body"
                 name="body_area"
                 class="tm-input"
-                x-model="editDraft.body_area"
+                wire:model.blur="editData.body_area"
             >
                 <option value="Not specified">Not specified</option>
                 @foreach ($this->getBodyAreaOptions() as $bodyAreaOption)
                     <option value="{{ $bodyAreaOption['value'] }}">{{ $bodyAreaOption['label'] }}</option>
                 @endforeach
+                <template x-if="$wire.editLegacy.body_area">
+                    <option x-bind:value="$wire.editLegacy.body_area" x-text="$wire.editLegacy.body_area"></option>
+                </template>
             </select>
         </div>
 
@@ -81,13 +87,16 @@
                 id="physio-library-edit-difficulty"
                 name="difficulety_klevel"
                 class="tm-input"
-                x-model="editDraft.difficulety_klevel"
+                wire:model.blur="editData.difficulety_klevel"
                 required
             >
                 <option value="Not specified">Not specified</option>
                 @foreach ($this->getDifficultyLevelOptions() as $difficultyOption)
                     <option value="{{ $difficultyOption['value'] }}">{{ $difficultyOption['label'] }}</option>
                 @endforeach
+                <template x-if="$wire.editLegacy.difficulety_klevel">
+                    <option x-bind:value="$wire.editLegacy.difficulety_klevel" x-text="$wire.editLegacy.difficulety_klevel"></option>
+                </template>
             </select>
         </div>
 
@@ -97,7 +106,7 @@
                 id="physio-library-edit-instructions"
                 name="instructions"
                 class="tm-input"
-                x-model="editDraft.instructions"
+                wire:model.blur="editData.instructions"
                 rows="5"
                 maxlength="65000"
                 placeholder="Therapist instructions"
@@ -112,7 +121,7 @@
                 type="url"
                 maxlength="2048"
                 class="tm-input"
-                x-model="editDraft.video_url"
+                wire:model.blur="editData.video_url"
                 placeholder="https://…"
             />
         </div>
@@ -120,9 +129,9 @@
         <div class="tm-field tm-field--full">
             <label class="tm-label" for="physio-library-edit-active">Status</label>
             <label class="exercise-toggle" for="physio-library-edit-active">
-                <input id="physio-library-edit-active" type="checkbox" x-model="editDraft.is_active" />
+                <input id="physio-library-edit-active" type="checkbox" wire:model.live="editData.is_active" />
                 <span class="exercise-toggle-track" aria-hidden="true"></span>
-                <span class="exercise-toggle-label" x-text="editDraft.is_active ? 'Active' : 'Inactive'"></span>
+                <span class="exercise-toggle-label" x-text="!!$wire.editData.is_active ? 'Active' : 'Inactive'"></span>
             </label>
         </div>
     </div>

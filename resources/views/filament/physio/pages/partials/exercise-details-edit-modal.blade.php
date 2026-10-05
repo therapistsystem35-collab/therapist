@@ -1,3 +1,4 @@
+@php($legacyChoices = $this->legacyChoices())
 <x-form-modal
     title="Edit exercise"
     subtitle="Update this exercise in your therapist library."
@@ -49,6 +50,9 @@
                             @foreach ($this->getTargetMuscleOptions() as $targetMuscleOption)
                                 <option value="{{ $targetMuscleOption['value'] }}">{{ $targetMuscleOption['label'] }}</option>
                             @endforeach
+                            @isset($legacyChoices['target_munscle'])
+                                <option value="{{ $legacyChoices['target_munscle'] }}">{{ $legacyChoices['target_munscle'] }}</option>
+                            @endisset
                         </select>
                         @error('editData.target_munscle') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>
@@ -76,6 +80,9 @@
                             @foreach ($this->getBodyAreaOptions() as $bodyAreaOption)
                                 <option value="{{ $bodyAreaOption['value'] }}">{{ $bodyAreaOption['label'] }}</option>
                             @endforeach
+                            @isset($legacyChoices['body_area'])
+                                <option value="{{ $legacyChoices['body_area'] }}">{{ $legacyChoices['body_area'] }}</option>
+                            @endisset
                         </select>
                         @error('editData.body_area') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>
@@ -92,6 +99,9 @@
                             @foreach ($this->getDifficultyLevelOptions() as $difficultyOption)
                                 <option value="{{ $difficultyOption['value'] }}">{{ $difficultyOption['label'] }}</option>
                             @endforeach
+                            @isset($legacyChoices['difficulety_klevel'])
+                                <option value="{{ $legacyChoices['difficulety_klevel'] }}">{{ $legacyChoices['difficulety_klevel'] }}</option>
+                            @endisset
                         </select>
                         @error('editData.difficulety_klevel') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>

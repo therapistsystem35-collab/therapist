@@ -173,18 +173,7 @@ trait ManagesPhysioExerciseCreateForm
     protected function createExerciseFormMessages(): array
     {
         return [
-            'createData.name.required' => 'Exercise name is required.',
-            'createData.name.max' => 'Exercise name must be at most 255 characters.',
-            'createData.desc.max' => 'Description must be at most 5000 characters.',
-            'createData.instructions.max' => 'Instructions are too long.',
-            'createData.video_url.url' => 'Video URL must be a valid URL.',
-            'createData.video_url.max' => 'Video URL must be at most 2048 characters.',
-            'createData.target_munscle.in' => 'Invalid target muscle.',
-            'createData.body_area.in' => 'Invalid body area.',
-            'createData.difficulety_klevel.required' => 'Please choose a difficulty level.',
-            'createData.difficulety_klevel.in' => 'Invalid difficulty level.',
-            'createData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
-            'createData.is_active.required' => 'Please choose exercise status.',
+            ...ExerciseFormRules::physioMessages('createData'),
             'createDocuments.max' => 'You can attach at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' files.',
             'createDocuments.*.file' => 'Each attachment must be a valid file.',
             'createDocuments.*.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',

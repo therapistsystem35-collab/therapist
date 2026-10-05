@@ -128,3 +128,17 @@ it('exposes shared form limits for views', function (): void {
         ->and($limits['notSpecified'])->toBe('Not specified')
         ->and($limits['videoUrlMax'])->toBe(2048);
 });
+
+
+it('marks only the keys present in the payload as provided on update', function (): void {
+    $partial = ExercisePayloadNormalizer::toUpdateData(['desc' => 'x'], id: 1, userId: 1, isDefault: false);
+
+    expect($partial->provided)->toBe(['desc'])
+        ->and($partial->provides('video_url'))->toBeFalse();
+
+    $cleared = ExercisePayloadNormalizer::toUpdateData(['video_url' => null, 'desc' => ''], id: 1, userId: 1, isDefault: false);
+
+    expect($cleared->provides('video_url'))->toBeTrue()
+        ->and($cleared->videoUrl)->toBeNull()
+        ->and($cleared->provides('desc'))->toBeTrue();
+});
