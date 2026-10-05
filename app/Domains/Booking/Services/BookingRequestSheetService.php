@@ -156,11 +156,18 @@ final class BookingRequestSheetService
 
         $unresolvable = false;
         $comparable = null;
+        $ownFileNames = [];
 
         try {
             $comparable = $this->phones->parse((string) $request->phone_e164)->comparable;
         } catch (InvalidBookingPhoneException) {
             $unresolvable = false;
+        }
+
+        // Privacy: the owner's name is never shown unless the owner already has a file with THIS therapist.
+        // An account without a file here, or with files only at other therapists, is just "has an account".
+        if ($owner !== null && $comparable !== null) {
+            $ownFileNames = $this->matcher->reachableFileNames((int) $request->therapist_id, $comparable);
         }
 
         if ($request->patient_id !== null && $comparable !== null) {
@@ -194,7 +201,10 @@ final class BookingRequestSheetService
                 default => null,
             },
             'canAccept' => $conflict === null,
-            'ownerHint' => $owner !== null ? trim((string) $owner->fullName()) : null,
+            // Only ever this therapist's own patients' names, for requests made before new patient requests on
+            // a file phone were refused, or in code mode edge cases. Null when the owner has no file here.
+            'ownerPatientName' => $ownFileNames !== [] ? implode(', ', $ownFileNames) : null,
+            'ownerHasAccount' => $owner !== null,
             // New patient on a phone that already has an account: the therapist must choose (spec 11.1 step 4.2).
             'needsChoice' => ($owner !== null && $request->patient_id === null) || $unresolvable,
             'unresolvable' => $unresolvable,

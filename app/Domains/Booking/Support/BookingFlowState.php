@@ -56,6 +56,17 @@ final class BookingFlowState
         $this->set('patient_type', BookingPatientType::New->value);
     }
 
+    /**
+     * "Book as returning patient" after a new patient request was refused because the phone already has a
+     * file here: the phone, the date and the time stay when the time still fits (the caller checks). The
+     * name goes, the file number is asked next.
+     */
+    public function continueAsReturning(): void
+    {
+        $this->forget(['file_number', 'patient_id', 'full_name', 'idempotency_key']);
+        $this->set('patient_type', BookingPatientType::Returning->value);
+    }
+
     public function locationId(): ?int
     {
         $id = $this->get('location_id');

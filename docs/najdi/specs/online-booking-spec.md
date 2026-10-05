@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.6.1, October 2026 (file number flow, no booking messages to patients, intake removed, therapist photo and link extras, see section 25)
+Version 1.6.2, October 2026 (new patient on a phone that already has a file here is refused, pending sheet privacy, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -267,9 +267,10 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 **Step 4: new path, name and phone**
 
 1. The patient enters their full name and phone. No account, password, DOB, gender or email is asked for. The booking is always pending.
-2. A phone that already has a phone owner is allowed. The request stores the phone owner hint. The therapist resolves it at accept (section 11.1 step 4). No auto merge, and never a second user with the same phone.
-3. Name: 2 to 100 chars, letters, spaces, Arabic allowed. Children are allowed (parent books) with the note "Booking for a child? Enter the child's name."
-4. All free text is trimmed, newline sanitized where it reaches email or the WhatsApp prefill text, and length capped.
+2. **Phone already linked to a file at this clinic: refused.** At submit, inside the locked transaction, after Turnstile, the honeypot and the phone validation, the phone owner (the `users` row with `phone_normalized` = comparable phone) is checked against this therapist only: a non deleted `patients` row of the owner, or an active guardian link from the owner to a non deleted patient of this therapist. If either exists nothing is created. The patient sees "This number is already linked to a file at this clinic. Please book as a returning patient with your file number." with a "Book as returning patient" button (back to the returning details step, phone, date and time kept, the time re-checked for the returning length) and, below it, "Booking for a family member who is new to the clinic? Contact the clinic." with the WhatsApp and Call buttons. The message carries no name, no file number and nothing else about the file. It is an enumeration surface by design (it says the phone has a file here), so it is limited exactly like any submit: it spends the 3 submits per IP per day limiter before the check (15.2), and Turnstile and the honeypot run first. It is not logged, not audited and writes nothing. It adds no failed match count, so it cannot be used to lock a real patient out of the file number option.
+3. A phone whose owner has an account but no file at this therapist (no patients row here, files only at other therapists, or only soft deleted files here) is allowed as a new patient. The request stores the phone owner hint. The therapist resolves it at accept (section 11.1 step 4). No auto merge, and never a second user with the same phone. The therapist sees only that the number has an account, never whose (section 10, 15.4).
+4. Name: 2 to 100 chars, letters, spaces, Arabic allowed. Children are allowed (parent books) with the note "Booking for a child? Enter the child's name."
+5. All free text is trimmed, newline sanitized where it reaches email or the WhatsApp prefill text, and length capped.
 
 **Step 5: review and submit**
 
@@ -361,7 +362,7 @@ A pending request expires at the earliest of:
 1. A "Booking requests" button in the Appointments page toolbar with a count badge. It opens a side sheet, built as its own Livewire component so the calendar island does not re-render.
 2. The sheet holds pending requests only, so mostly new patients. Directly confirmed returning bookings never appear here, they go straight to the calendar.
 3. Sorted by slot start, soonest first. Shows time left before expiry.
-4. Each row shows patient name, new or returning badge, requested date, time, duration and location, phone, strike count, the phone owner hint, and a "Same time" note when other pending requests ask for an overlapping time at the same location.
+4. Each row shows patient name, new or returning badge, requested date, time, duration and location, phone, strike count, the phone owner hint ("This number already has a TheraLink account. When you accept, choose how to add this patient.", with no name; only when the owner already has a file with this therapist, "This number belongs to your patient {name}", since the therapist already holds that file), and a "Same time" note when other pending requests ask for an overlapping time at the same location.
 5. Conflict flag when the slot now fails the availability check (manual appointment, an accepted request filling the time, block, capacity change, location not offered or deleted). Conflicts are computed live with the availability engine, not stored. Accept is disabled on conflicted rows.
 6. Actions: WhatsApp, Call, Accept, Reject (with reason).
 7. **WhatsApp** opens `https://wa.me/{digits}` (the request's E.164 phone without the `+`) in a new tab with a prefilled message in the request's locale (decision 16): "Hi {name}, this is {therapist display name}'s clinic about your booking request for {day} at {time} at {location}." Arabic uses the same content in Arabic. The display name is `TherapistProfilePresenter::reminderDisplayName`. Variables are newline sanitized and URL encoded. **Call** is a `tel:` link to the E.164 phone. Nothing is sent by TheraLink; both open the therapist's own apps.
@@ -530,6 +531,8 @@ Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumbe
 7. Manage tokens and OTPs stored hashed only. File numbers entered on the public page are never logged or stored on the request; only the matched `patient_id` is stored.
 8. Booking pages send `noindex`, no referrer leakage of tokens, and no tracking scripts on the manage link page.
 9. Therapist emails carry no phone or identity data beyond the patient name (section 12.1.3).
+10. **No other user's name in the therapist's booking surfaces.** The pending sheet, the accept modal, the calendar placeholder, the in-app notification, the therapist email, the audit presenter and System Activity show a name only from the request itself (what the requester typed) or from a patient of this therapist. A phone owner who is not this therapist's patient is "an account", never a name, a therapist, a file number or any detail held by another therapist. The audit stores no phone owner field.
+11. A refused new patient submit (7.2) reveals only that the phone has a file at this clinic, to someone who passed Turnstile and spent a submit of the IP's 3 per day.
 
 ### 15.5 Integrity
 
@@ -647,9 +650,9 @@ Every interface bound in `BookingServiceProvider`.
 | 11 | Online booking disabled with pending requests | Existing requests stay actionable, page closed to new ones |
 | 12 | Practice time zone changed | Requests and appointments keep their date and time, labels unchanged |
 | 13 | DST gap or overlap day | Non existent times skipped, duplicate times shown once |
-| 14 | Family members share one phone | One user per phone. Each family member with a file books as returning with the shared phone and their own file number (edge 50). A member without a file continues as new, pending, then accept as Link to existing or Create as dependent |
+| 14 | Family members share one phone | One user per phone. Each family member with a file books as returning with the shared phone and their own file number (edge 50). A member new to the clinic cannot book as new while the shared phone's owner has a file here: refused with the contact the clinic message (7.2, edge 16). If the owner has no file at this therapist the member continues as new, pending, then accept as Link to existing or Create as dependent |
 | 15 | Returning patient whose number changed | No file match, neutral message. Continues as new (pending). No phone owner hint |
-| 16 | New patient whose phone already belongs to a user | Pending. Accept modal requires Link to existing or Create as dependent. Never a second user with that phone |
+| 16 | New patient whose phone already belongs to a user | If the owner has a non deleted file here, or is the active guardian of one: refused at submit, nothing created, "Book as returning patient" and the clinic phone shown, counts toward the 3 submits per IP per day, no name or file number shown (7.2). If the owner has no file at this therapist (account only, or files at other therapists only): pending. The sheet says only "This number already has a TheraLink account". Accept modal requires Link to existing or Create as dependent. Never a second user with that phone |
 | 17 | Patient changes from returning to new mid flow ("Continue as a new patient") | Phone kept, name asked, duration changes, slot re-validated, back to step 3 if it no longer fits. Booking becomes pending |
 | 18 | Slot fits for returning duration but not new | Only valid slots for the chosen type are listed |
 | 19 | OTP not delivered (only with `booking.otp_enabled`) | Resend after cooldown, the clinic phone shown as fallback |
@@ -771,6 +774,8 @@ Every interface bound in `BookingServiceProvider`.
 | 29 | Anti spam without OTP | Turnstile and honeypot on submit, libphonenumber and the country allowlist, 1 pending request per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link, blocklist and strike limit |
 | 30 | Where the file number is shown | Physio patient profile header with a copy button, and the patient portal. No new column |
 | 31 | Therapist channels | Unchanged: email (toggle `notify_email`) and in-app |
+| 32 | New patient on a phone that already has a file here | Refused at submit under the lock (7.2). Own non deleted file or active guardian of a non deleted dependent, this therapist only. Message and buttons in 7.2. Nothing created, logged or audited. Counts through the existing 3 per IP per day submit limiter, not the failed file match counters (so it cannot lock a real patient out) |
+| 33 | Phone owner hint on the pending sheet | No name unless the owner has a file with this therapist: then "This number belongs to your patient {name}". Otherwise "This number already has a TheraLink account. When you accept, choose how to add this patient." Link to existing still files the account holder's own identity (names live on `users`, not `patients`): open question recorded in the v1.6.2 changelog |
 
 ---
 
@@ -800,6 +805,13 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.6.2 (new patient on a file phone, pending sheet privacy)
+
+1. A new patient request on a phone that already has a non deleted file with this therapist, or whose owner is the active guardian of one, is refused at submit and creates nothing. The patient is offered "Book as returning patient" (phone, date and time kept) and the clinic WhatsApp and Call buttons for a family member who is new. Phones that only belong to other therapists' patients, or to accounts with no file here, stay allowed (7.2, edge 14 and 16, decision 32).
+2. The refusal spends the existing 3 submits per IP per day limiter, adds no file match failures, logs and audits nothing.
+3. The pending sheet and accept modal never show another account's name. "This number already has a TheraLink account" replaces "This number already belongs to {name}"; the name appears only when the owner is already this therapist's patient (10.4, 15.4.10, decision 33).
+4. Surfaces checked for the same leak: pending sheet, accept modal, calendar placeholder and tooltip, in-app notification, therapist emails, audit presenter and System Activity. Only the sheet and the modal leaked.
 
 ### v1.6.1 (T15 cleanup: intake removed, photo, extras)
 

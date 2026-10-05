@@ -173,7 +173,7 @@ it('renders the bot check compact below 360px and keeps it inside its column', f
     $html = $this->get("/book/{$slug}/details")->getContent();
     $css = (string) file_get_contents(resource_path('css/booking-public.css'));
 
-    expect($html)->toContain('data-turnstile-box')->toContain("window.innerWidth < 360")->toContain("'data-size', 'compact'")
+    expect($html)->toContain('data-turnstile-box')->toContain('window.innerWidth < 360')->toContain("'data-size', 'compact'")
         ->and($css)->toContain('.tlb-turnstile')->toContain('max-width: 100%');
 });
 

@@ -464,14 +464,16 @@ it('stores the phone owner hint and gives the same outcome with or without an ow
         ->and(array_keys((array) $with))->toBe(array_keys((array) $without));
 });
 
-it('never confirms a new patient directly even when the phone owns a file at the therapist', function (): void {
+it('never confirms a new patient directly when the phone owns a file at the therapist: it is refused and nothing is created (spec 7.2)', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
 
     $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::New, 'fullName' => 'Someone New']);
 
-    expect($result->status)->toBe(R::PENDING)
+    expect($result->status)->toBe(R::PHONE_HAS_FILE)
+        ->and($result->request)->toBeNull()
+        ->and(BookingRequest::query()->count())->toBe(0)
         ->and(AppointmentSchedule::query()->count())->toBe(0);
 });
 

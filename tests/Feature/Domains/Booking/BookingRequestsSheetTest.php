@@ -72,7 +72,7 @@ it('lists pending requests soonest first with the details a therapist needs', fu
         ->assertDontSee('Dr Hidden');
 });
 
-it('shows the phone owner hint, strike count and returning badge', function (): void {
+it('shows the account hint without a name, the strike count and the returning badge', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     User::factory()->patient()->create(['first_name' => 'Nada', 'middle_name' => null, 'last_name' => 'Fares', 'phone' => '+96171123456']);
     $request = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
@@ -80,7 +80,8 @@ it('shows the phone owner hint, strike count and returning badge', function (): 
     App\Domains\Booking\Models\BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $request->phone_hash, 'appointment_schedule_id' => $appointment->id]);
 
     Livewire::test(BookingRequestsSheet::class)->call('openSheet')
-        ->assertSee('This number already belongs to Nada Fares')
+        ->assertSee('This number already has a TheraLink account. When you accept, choose how to add this patient.')
+        ->assertDontSee('Nada')
         ->assertSee('1 missed booking');
 });
 

@@ -222,6 +222,14 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
         }
 
+        // After the blocklist, so a blocked number only ever gets the blocked answer. A new patient on a phone that already has a file here (own file, or guardian of a dependent) books
+        // as a returning patient. Under the lock, after the phone was validated. The submit limiter was
+        // already spent in execute(), so scanning numbers this way costs the same as any submit. Nothing is
+        // created, logged or audited, and the answer carries nothing about the file.
+        if (! $portal && $data->patientType === BookingPatientType::New && $this->matcher->phoneHasFile($therapistId, $phone->comparable)) {
+            return new CreateBookingRequestResult(CreateBookingRequestResult::PHONE_HAS_FILE);
+        }
+
         // Same patient, same key: the first answer again. Skips the limits so a second
         // submit cannot fail "1 pending per phone" against itself.
         $storedKey = hash('sha256', $therapistId.'|'.$phone->hash.'|'.$data->idempotencyKey);

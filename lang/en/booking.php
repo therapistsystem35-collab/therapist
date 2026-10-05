@@ -149,6 +149,13 @@ return [
         'lead' => 'The clinic may have changed its booking link. Please ask the clinic for the new one.',
     ],
 
+    'has_file' => [
+        'title' => 'This number is already linked to a file',
+        'lead' => 'This number is already linked to a file at this clinic. Please book as a returning patient with your file number.',
+        'returning_button' => 'Book as returning patient',
+        'family' => 'Booking for a family member who is new to the clinic? Contact the clinic.',
+    ],
+
     'notice' => [
         'closed_title' => 'Not accepting online bookings',
         'closed_lead' => 'This clinic is not taking online bookings right now. Please call to book.',

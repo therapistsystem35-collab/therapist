@@ -57,6 +57,32 @@ final class ReturningPatientMatcher implements IReturningPatientMatcher
         return $this->reachable($therapistId, $owner)->whereKey($patientId)->exists();
     }
 
+    public function phoneHasFile(int $therapistId, string $comparablePhone): bool
+    {
+        $owner = $this->owner($comparablePhone);
+
+        return $owner !== null && $this->reachable($therapistId, $owner)->exists();
+    }
+
+    public function reachableFileNames(int $therapistId, string $comparablePhone): array
+    {
+        $owner = $this->owner($comparablePhone);
+
+        if ($owner === null) {
+            return [];
+        }
+
+        return $this->reachable($therapistId, $owner)
+            ->with('user:id,first_name,last_name')
+            ->orderBy('id')
+            ->limit(3)
+            ->get()
+            ->map(fn (Patient $patient): string => trim((string) $patient->user?->fullName()))
+            ->filter(fn (string $name): bool => $name !== '')
+            ->values()
+            ->all();
+    }
+
     public function maskedName(int $patientId): ?string
     {
         $patient = Patient::query()->with('user:id,first_name,last_name')->find($patientId);

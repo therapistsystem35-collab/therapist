@@ -52,6 +52,12 @@ final readonly class CreateBookingRequestResult
     public const string INVALID_INPUT = 'invalid_input';
 
     /**
+     * New patient on a phone that already has a file with this therapist (spec 7.2): nothing was created.
+     * The patient is sent to the returning path. No name, no file number, nothing about the file.
+     */
+    public const string PHONE_HAS_FILE = 'phone_has_file';
+
+    /**
      * @param  list<SlotData>  $nextSlots
      * @param  array<string, list<string>>  $errors
      */
