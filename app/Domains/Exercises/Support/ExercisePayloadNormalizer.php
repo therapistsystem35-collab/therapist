@@ -103,13 +103,21 @@ final class ExercisePayloadNormalizer
     }
 
     /**
+     * A key missing from $validated is left unchanged by the update; a key that is
+     * present (even null or empty) is written, which is how a field is cleared.
+     *
      * @param  array<string, mixed>  $validated
      */
     public static function toUpdateData(array $validated, int $id, ?int $userId, bool $isDefault): UpdateExerciseData
     {
+        $provided = array_values(array_filter(
+            UpdateExerciseData::PARTIAL_COLUMNS,
+            static fn (string $column): bool => array_key_exists($column, $validated),
+        ));
+
         return new UpdateExerciseData(
             id: $id,
-            name: trim((string) $validated['name']),
+            name: trim((string) ($validated['name'] ?? '')),
             desc: self::trimmedOrNull(self::stringOrNull($validated, 'desc')),
             instructions: self::trimmedOrNull(self::stringOrNull($validated, 'instructions')),
             targetMuscle: self::choiceOrNull(self::stringOrNull($validated, 'target_munscle')),
@@ -120,6 +128,7 @@ final class ExercisePayloadNormalizer
             isActive: (bool) ($validated['is_active'] ?? true),
             isDefault: $isDefault,
             videoUrl: self::trimmedOrNull(self::stringOrNull($validated, 'video_url')),
+            provided: $provided,
         );
     }
 

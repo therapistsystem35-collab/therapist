@@ -35,6 +35,9 @@ final class ExerciseFormRules
 
     public const NOT_SPECIFIED = 'Not specified';
 
+    /** Catalog-backed columns on the exercise table. */
+    public const CHOICE_COLUMNS = ['target_munscle', 'body_area', 'difficulety_klevel'];
+
     /**
      * Admin library / details payload rules (flat keys, no Livewire prefix).
      *
@@ -59,21 +62,61 @@ final class ExerciseFormRules
     /**
      * Physio library / details / session-create payload rules (flat keys).
      *
+     * @param  array<string, mixed>  $storedChoices  Values currently stored on the exercise being edited
+     *                                                (target_munscle, body_area, difficulety_klevel). A stored
+     *                                                value outside the catalog stays valid for that field so a
+     *                                                save that leaves it alone does not fail or clear it. Any
+     *                                                other off-catalog value is still rejected. Create passes none.
      * @return array<string, list<mixed>>
      */
-    public static function physioPayloadRules(): array
+    public static function physioPayloadRules(array $storedChoices = []): array
     {
+        $legacy = self::offCatalogChoices($storedChoices);
+
         return [
             'name' => ['required', 'string', 'min:1', 'max:'.self::NAME_MAX],
             'desc' => ['nullable', 'string', 'max:'.self::DESC_MAX],
             'instructions' => ['nullable', 'string', 'max:'.self::INSTRUCTIONS_MAX],
             'video_url' => ['nullable', 'url', 'max:'.self::VIDEO_URL_MAX],
-            'target_munscle' => ['nullable', 'string', Rule::in(ExerciseTargetMuscles::physioValidationValues())],
-            'body_area' => ['nullable', 'string', Rule::in(ExerciseBodyAreas::physioValidationValues())],
-            'difficulety_klevel' => ['required', 'string', Rule::in(ExerciseDifficultyLevels::physioValidationValues())],
+            'target_munscle' => ['nullable', 'string', Rule::in([...ExerciseTargetMuscles::physioValidationValues(), ...(isset($legacy['target_munscle']) ? [$legacy['target_munscle']] : [])])],
+            'body_area' => ['nullable', 'string', Rule::in([...ExerciseBodyAreas::physioValidationValues(), ...(isset($legacy['body_area']) ? [$legacy['body_area']] : [])])],
+            'difficulety_klevel' => ['required', 'string', Rule::in([...ExerciseDifficultyLevels::physioValidationValues(), ...(isset($legacy['difficulety_klevel']) ? [$legacy['difficulety_klevel']] : [])])],
             'equipment_needed' => ['nullable', 'string', 'max:'.self::EQUIPMENT_MAX],
             'is_active' => ['required', 'boolean'],
         ];
+    }
+
+    /**
+     * The stored choice values that are not in their catalog, keyed by column.
+     * These are legacy or imported values; they are shown as an extra option in the edit
+     * select and accepted unchanged, never rewritten.
+     *
+     * @param  array<string, mixed>  $stored
+     * @return array<string, string>
+     */
+    public static function offCatalogChoices(array $stored): array
+    {
+        $catalogs = [
+            'target_munscle' => ExerciseTargetMuscles::values(),
+            'body_area' => ExerciseBodyAreas::values(),
+            'difficulety_klevel' => ExerciseDifficultyLevels::values(),
+        ];
+
+        $off = [];
+
+        foreach ($catalogs as $column => $values) {
+            $value = $stored[$column] ?? null;
+
+            if (! is_string($value) || trim($value) === '' || $value === self::NOT_SPECIFIED) {
+                continue;
+            }
+
+            if (! in_array($value, $values, true)) {
+                $off[$column] = $value;
+            }
+        }
+
+        return $off;
     }
 
     /**
@@ -91,6 +134,29 @@ final class ExerciseFormRules
         }
 
         return $prefixed;
+    }
+
+    /**
+     * Validation messages for the physio exercise fields under a Livewire prefix.
+     *
+     * @return array<string, string>
+     */
+    public static function physioMessages(string $prefix): array
+    {
+        return [
+            "{$prefix}.name.required" => 'Exercise name is required.',
+            "{$prefix}.name.max" => 'Exercise name must be at most 255 characters.',
+            "{$prefix}.desc.max" => 'Description must be at most 5000 characters.',
+            "{$prefix}.instructions.max" => 'Instructions are too long.',
+            "{$prefix}.video_url.url" => 'Video URL must be a valid URL.',
+            "{$prefix}.video_url.max" => 'Video URL must be at most 2048 characters.',
+            "{$prefix}.target_munscle.in" => 'Invalid target muscle.',
+            "{$prefix}.body_area.in" => 'Invalid body area.',
+            "{$prefix}.difficulety_klevel.required" => 'Please choose a difficulty level.',
+            "{$prefix}.difficulety_klevel.in" => 'Invalid difficulty level.',
+            "{$prefix}.equipment_needed.max" => 'Equipment field must be at most 255 characters.',
+            "{$prefix}.is_active.required" => 'Please choose exercise status.',
+        ];
     }
 
     /**

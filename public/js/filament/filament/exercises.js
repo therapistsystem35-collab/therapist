@@ -46,11 +46,6 @@ window.physioExercisesPage = function (options) {
         return 'Request failed.';
     }
 
-    function selectValueOrNotSpecified(value) {
-        var s = value === null || value === undefined ? '' : String(value).trim();
-        return s === '' ? 'Not specified' : s;
-    }
-
     function trimmed(value) {
         return value === null || value === undefined ? '' : String(value).trim();
     }
@@ -110,23 +105,6 @@ window.physioExercisesPage = function (options) {
             has_more_pages: false,
             capped: false,
             full_total: 0,
-        };
-    }
-
-    function clonePlainPayload(obj) {
-        return JSON.parse(JSON.stringify(obj));
-    }
-
-    function emptyEditDraft() {
-        return {
-            name: '',
-            desc: '',
-            instructions: '',
-            target_munscle: 'Not specified',
-            body_area: 'Not specified',
-            difficulety_klevel: 'Not specified',
-            equipment_needed: '',
-            is_active: true,
         };
     }
 
@@ -263,7 +241,6 @@ window.physioExercisesPage = function (options) {
         createExerciseDraftHadAttachments: false,
         editExerciseDraftRestored: false,
         editExerciseDraftNote: '',
-        editDraft: emptyEditDraft(),
         openCreateExerciseModal: function () {
             if (!options.enableCreateExerciseDraft) {
                 this.createModalOpen = true;
@@ -390,19 +367,17 @@ window.physioExercisesPage = function (options) {
                     key: function (wire, component) {
                         return 'modal-edit-exercise:' + (component.editingExerciseIdLocal ?? 0);
                     },
-                    fields: [],
-                    snapshotExtra: function (wire, component) {
-                        return {
-                            editDraft: clonePlainPayload(component.editDraft),
-                            editingExerciseIdLocal: component.editingExerciseIdLocal,
-                        };
-                    },
-                    applyExtra: function (wire, draft, component) {
-                        component.editingExerciseIdLocal = draft.editingExerciseIdLocal ?? null;
-                        component.editDraft = draft.editDraft
-                            ? clonePlainPayload(draft.editDraft)
-                            : emptyEditDraft();
-                    },
+                    fields: [
+                        'editData.name',
+                        'editData.desc',
+                        'editData.instructions',
+                        'editData.video_url',
+                        'editData.target_munscle',
+                        'editData.body_area',
+                        'editData.difficulety_klevel',
+                        'editData.equipment_needed',
+                        'editData.is_active',
+                    ],
                     alpineShow: 'editModalOpen',
                     isSubmitting: function (component) {
                         return component.editSubmitting;
@@ -1136,63 +1111,71 @@ window.physioExercisesPage = function (options) {
                 ? 'every exercise matching your current filters, including ones not loaded on screen'
                 : 'every exercise in your library';
         },
-        openEditModal(exercise) {
+        async openEditModal(exercise) {
             if (!exercise || !exercise.can_edit) {
                 return;
             }
 
-            var draftKey = 'modal-edit-exercise:' + exercise.id;
-            var hasDraft = window.Alpine
-                && window.Alpine.store('formDrafts')
-                && window.Alpine.store('formDrafts').get(draftKey) != null;
-
-            if (hasDraft) {
-                this.editingExerciseIdLocal = exercise.id;
-                this.editModalOpen = true;
-                var self = this;
-                this.$nextTick(function () {
-                    var wire = resolveWire(self);
-                    if (wire && typeof self.editExerciseDraftRestore === 'function') {
-                        self.editExerciseDraftRestore(wire);
-                    }
-                });
+            var wire = resolveWire(this);
+            if (!wire || typeof wire.openEditExercise !== 'function') {
+                if (wire && typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError('Could not connect to the page. Please refresh.');
+                }
 
                 return;
             }
 
             this.editingExerciseIdLocal = exercise.id;
-            this.editDraft = {
-                name: exercise.name || '',
-                desc: '',
-                instructions: '',
-                target_munscle: selectValueOrNotSpecified(exercise.target_munscle),
-                body_area: selectValueOrNotSpecified(exercise.body_area),
-                difficulety_klevel: selectValueOrNotSpecified(exercise.difficulety_klevel),
-                equipment_needed: exercise.equipment_needed || '',
-                is_active: exercise.is_active !== false,
-            };
 
-            var selfOpen = this;
-            var wire = resolveWire(this);
-            if (!wire || typeof wire.loadExerciseEditFields !== 'function') {
-                this.editModalOpen = true;
+            try {
+                // The server fills editData from the record, so every field (video URL included)
+                // is prefilled the same way as on the details page.
+                await wire.openEditExercise(Number(exercise.id));
+            } catch (e) {
+                this.editingExerciseIdLocal = null;
+                if (typeof wire.notifyClientError === 'function') {
+                    wire.notifyClientError(formatWireError(e));
+                }
 
                 return;
             }
 
-            wire.loadExerciseEditFields(Number(exercise.id)).then(function (fields) {
-                if (selfOpen.editingExerciseIdLocal !== exercise.id) {
-                    return;
-                }
+            if (this.editingExerciseIdLocal !== exercise.id) {
+                return;
+            }
 
-                if (fields && typeof fields === 'object') {
-                    selfOpen.editDraft.desc = fields.desc || '';
-                    selfOpen.editDraft.instructions = fields.instructions || '';
-                }
+            this.editModalOpen = true;
+            await this.$nextTick();
+            this.pushEditSelectsFromWire(wire);
 
-                selfOpen.editModalOpen = true;
-            }).catch(function () {
-                selfOpen.editModalOpen = true;
+            if (typeof this.editExerciseDraftHasStored === 'function' && this.editExerciseDraftHasStored(wire)) {
+                var self = this;
+                this.$nextTick(function () {
+                    self.editExerciseDraftRestore(wire);
+                    self.$nextTick(function () {
+                        self.pushEditSelectsFromWire(wire);
+                    });
+                });
+            }
+        },
+        // The selects can carry a stored off-catalog value as an extra option rendered after the
+        // value arrives; set the DOM value again once that option exists so it stays selected.
+        pushEditSelectsFromWire(wire) {
+            var map = {
+                '#physio-library-edit-target': 'target_munscle',
+                '#physio-library-edit-body': 'body_area',
+                '#physio-library-edit-difficulty': 'difficulety_klevel',
+            };
+            var data = wire && wire.editData ? wire.editData : null;
+            if (!data) {
+                return;
+            }
+            Object.keys(map).forEach(function (selector) {
+                var el = document.querySelector(selector);
+                var value = data[map[selector]];
+                if (el && value !== undefined && value !== null && value !== '') {
+                    el.value = String(value);
+                }
             });
         },
         closeEditModal() {
@@ -1212,28 +1195,6 @@ window.physioExercisesPage = function (options) {
         closeEditModalFromServer() {
             this.editModalOpen = false;
             this.editingExerciseIdLocal = null;
-            this.editDraft = emptyEditDraft();
-        },
-        editDraftPayload() {
-            function optionalTrim(value) {
-                if (value === null || value === undefined) {
-                    return null;
-                }
-                var t = String(value).trim();
-
-                return t === '' ? null : t;
-            }
-
-            return {
-                name: String(this.editDraft.name || '').trim(),
-                desc: optionalTrim(this.editDraft.desc),
-                instructions: optionalTrim(this.editDraft.instructions),
-                target_munscle: this.editDraft.target_munscle,
-                body_area: this.editDraft.body_area,
-                difficulety_klevel: this.editDraft.difficulety_klevel,
-                equipment_needed: optionalTrim(this.editDraft.equipment_needed),
-                is_active: !!this.editDraft.is_active,
-            };
         },
         async submitEditExercise(formEl) {
             if (this.editSubmitting) {
@@ -1256,7 +1217,7 @@ window.physioExercisesPage = function (options) {
             }
 
             var wire = resolveWire(this);
-            if (!wire || typeof wire.updateExercise !== 'function') {
+            if (!wire || typeof wire.saveEditExercise !== 'function') {
                 if (wire && typeof wire.notifyClientError === 'function') {
                     wire.notifyClientError('Could not connect to the page. Please refresh.');
                 }
@@ -1264,10 +1225,13 @@ window.physioExercisesPage = function (options) {
                 return;
             }
 
-            var payload = this.editDraftPayload();
+            if (typeof window.theralinkSyncMappedFormToWire === 'function') {
+                window.theralinkSyncMappedFormToWire(wire, formEl);
+            }
+
             this.editSubmitting = true;
             try {
-                var updateResult = await wire.updateExercise(this.editingExerciseIdLocal, payload);
+                var updateResult = await wire.saveEditExercise();
                 if (updateResult && updateResult.ok) {
                     await this.refreshLibraryFromJson(true, false, true);
                     if (typeof this.editExerciseDraftHandleSaved === 'function') {

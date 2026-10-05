@@ -364,15 +364,7 @@ it('forbids physio therapists from updating default library exercises', function
     $this->actingAs($user);
 
     Livewire::test(Exercises::class)
-        ->call('updateExercise', (int) $defaultExercise->getKey(), [
-            'name' => 'Should Not Save',
-            'desc' => 'x',
-            'body_area' => 'shoulder',
-            'difficulety_klevel' => 'beginner',
-            'instructions' => null,
-            'target_munscle' => null,
-            'equipment_needed' => null,
-        ])
+        ->call('openEditExercise', (int) $defaultExercise->getKey())
         ->assertForbidden();
 
     expect($defaultExercise->fresh()?->name)->toBe('Locked Default');
@@ -398,16 +390,19 @@ it('allows physio therapists to update their own custom exercises', function ():
     $this->actingAs($user);
 
     Livewire::test(Exercises::class)
-        ->call('updateExercise', (int) $row->getKey(), [
+        ->call('openEditExercise', (int) $row->getKey())
+        ->set('editData', [
             'name' => 'Updated Name',
             'desc' => 'Updated description',
             'body_area' => 'core',
             'difficulety_klevel' => 'advanced',
             'instructions' => 'Go slow.',
+            'video_url' => '',
             'target_munscle' => 'rectus_abdominis',
             'equipment_needed' => 'Mat',
             'is_active' => false,
         ])
+        ->call('saveEditExercise')
         ->assertNotified();
 
     $row->refresh();
@@ -613,4 +608,320 @@ it('rejects pinning a default exercise from the manage page', function (): void 
     Livewire::test(Exercises::class)
         ->call('togglePin', (int) $default->getKey())
         ->assertForbidden();
+});
+
+
+function physioWithVideoExercise(array $overrides = []): array
+{
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $exercise = Exercise::query()->create(array_merge([
+        'name' => 'Video Exercise',
+        'desc' => 'Original description',
+        'instructions' => 'Step one. Step two.',
+        'video_url' => 'https://example.com/original',
+        'target_munscle' => 'rectus_abdominis',
+        'body_area' => 'core',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => 'Mat',
+        'user_id' => $user->getKey(),
+        'is_default' => false,
+        'is_active' => true,
+    ], $overrides));
+
+    return [$user, $exercise];
+}
+
+it('prefills every field, including the video url, when the library edit modal opens', function (): void {
+    [$user, $exercise] = physioWithVideoExercise();
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->assertSet('editingExerciseId', (int) $exercise->getKey())
+        ->assertSet('editData.name', 'Video Exercise')
+        ->assertSet('editData.desc', 'Original description')
+        ->assertSet('editData.instructions', 'Step one. Step two.')
+        ->assertSet('editData.video_url', 'https://example.com/original')
+        ->assertSet('editData.target_munscle', 'rectus_abdominis')
+        ->assertSet('editData.body_area', 'core')
+        ->assertSet('editData.difficulety_klevel', 'beginner')
+        ->assertSet('editData.equipment_needed', 'Mat')
+        ->assertSet('editData.is_active', true);
+});
+
+it('keeps the video url when a library edit only changes the description', function (): void {
+    [$user, $exercise] = physioWithVideoExercise();
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->set('editData.desc', 'Changed description')
+        ->call('saveEditExercise')
+        ->assertNotified();
+
+    $exercise->refresh();
+
+    expect($exercise->desc)->toBe('Changed description')
+        ->and($exercise->video_url)->toBe('https://example.com/original')
+        ->and($exercise->instructions)->toBe('Step one. Step two.')
+        ->and($exercise->body_area)->toBe('core')
+        ->and($exercise->target_munscle)->toBe('rectus_abdominis')
+        ->and($exercise->equipment_needed)->toBe('Mat');
+});
+
+it('clears the video url when the library edit empties it', function (): void {
+    [$user, $exercise] = physioWithVideoExercise();
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->set('editData.video_url', '')
+        ->call('saveEditExercise');
+
+    expect($exercise->fresh()->video_url)->toBeNull();
+});
+
+it('rejects an invalid video url on library edit and keeps the stored one', function (): void {
+    [$user, $exercise] = physioWithVideoExercise();
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->set('editData.video_url', 'not a url')
+        ->call('saveEditExercise');
+
+    expect($exercise->fresh()->video_url)->toBe('https://example.com/original');
+});
+
+it('does not let a therapist open another therapists exercise for editing', function (): void {
+    [, $exercise] = physioWithVideoExercise();
+    $other = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $other->id]);
+    $this->actingAs($other);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->assertForbidden();
+});
+
+it('creates an exercise from the library with a video url and every field', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->set('createData', [
+            'name' => 'Library Video Create',
+            'desc' => 'Desc',
+            'instructions' => 'Do it',
+            'video_url' => 'https://example.com/watch?v=1',
+            'target_munscle' => 'Not specified',
+            'body_area' => 'shoulder',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => 'Band',
+            'is_active' => true,
+        ])
+        ->call('submitCreateExercise')
+        ->assertHasNoErrors();
+
+    $row = Exercise::query()->where('name', 'Library Video Create')->firstOrFail();
+
+    expect($row->video_url)->toBe('https://example.com/watch?v=1')
+        ->and($row->desc)->toBe('Desc')
+        ->and($row->instructions)->toBe('Do it')
+        ->and($row->body_area)->toBe('shoulder')
+        ->and($row->equipment_needed)->toBe('Band')
+        ->and((int) $row->user_id)->toBe((int) $user->getKey())
+        ->and((bool) $row->is_default)->toBeFalse();
+});
+
+it('rejects an invalid video url when creating from the library', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->set('createData', [
+            'name' => 'Bad Url Create',
+            'desc' => '',
+            'instructions' => '',
+            'video_url' => 'javascript:alert(1)',
+            'target_munscle' => 'Not specified',
+            'body_area' => 'Not specified',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => '',
+            'is_active' => true,
+        ])
+        ->call('submitCreateExercise')
+        ->assertHasErrors(['createData.video_url']);
+
+    expect(Exercise::query()->where('name', 'Bad Url Create')->exists())->toBeFalse();
+});
+
+it('keeps the video url when the details page edit saves', function (): void {
+    [$user, $exercise] = physioWithVideoExercise();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->assertSet('editData.video_url', 'https://example.com/original')
+        ->set('editData.desc', 'Edited on details page')
+        ->call('updateExerciseFromForm');
+
+    $exercise->refresh();
+
+    expect($exercise->desc)->toBe('Edited on details page')
+        ->and($exercise->video_url)->toBe('https://example.com/original');
+});
+
+dataset('legacyOptionalChoiceFields', [
+    'body_area' => ['body_area', 'thoracic'],
+    'body_area casing' => ['body_area', 'Shoulder'],
+    'target_munscle' => ['target_munscle', 'shoulders'],
+]);
+
+dataset('legacyChoiceFields', [
+    'body_area' => ['body_area', 'thoracic', 'knee'],
+    'body_area casing' => ['body_area', 'Shoulder', 'shoulder'],
+    'target_munscle' => ['target_munscle', 'shoulders', 'quadriceps'],
+    'difficulety_klevel' => ['difficulety_klevel', 'novice', 'advanced'],
+]);
+
+it('keeps a legacy select value through a description-only save from the library edit', function (string $column, string $legacy): void {
+    [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->assertSet("editData.{$column}", $legacy)
+        ->assertSet("editLegacy.{$column}", $legacy)
+        ->set('editData.desc', 'Only the description changed')
+        ->call('saveEditExercise');
+
+    $exercise->refresh();
+
+    expect($exercise->desc)->toBe('Only the description changed')
+        ->and($exercise->getAttribute($column))->toBe($legacy);
+})->with('legacyChoiceFields');
+
+it('keeps a legacy select value through a description-only save from the details edit', function (string $column, string $legacy): void {
+    [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->assertSet("editData.{$column}", $legacy)
+        ->assertSee('value="'.$legacy.'"', false)
+        ->set('editData.desc', 'Only the description changed')
+        ->call('updateExerciseFromForm')
+        ->assertHasNoErrors();
+
+    $exercise->refresh();
+
+    expect($exercise->desc)->toBe('Only the description changed')
+        ->and($exercise->getAttribute($column))->toBe($legacy);
+})->with('legacyChoiceFields');
+
+it('lets a legacy value be changed to a catalog value from the library edit', function (string $column, string $legacy, string $catalog): void {
+    [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->set("editData.{$column}", $catalog)
+        ->call('saveEditExercise');
+
+    expect($exercise->fresh()->getAttribute($column))->toBe($catalog);
+})->with('legacyChoiceFields');
+
+it('lets a legacy value be changed to a catalog value from the details edit', function (string $column, string $legacy, string $catalog): void {
+    [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->set("editData.{$column}", $catalog)
+        ->call('updateExerciseFromForm')
+        ->assertHasNoErrors();
+
+    expect($exercise->fresh()->getAttribute($column))->toBe($catalog);
+})->with('legacyChoiceFields');
+
+it('lets a legacy optional value be cleared from the library and details edits', function (string $column, string $legacy): void {
+    [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->set("editData.{$column}", 'Not specified')
+        ->call('saveEditExercise');
+
+    expect($exercise->fresh()->getAttribute($column))->toBeNull();
+
+    $exercise->update([$column => $legacy]);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->set("editData.{$column}", 'Not specified')
+        ->call('updateExerciseFromForm');
+
+    expect($exercise->fresh()->getAttribute($column))->toBeNull();
+})->with('legacyOptionalChoiceFields');
+
+it('rejects an off-catalog value that differs from the stored one', function (string $column, string $legacy): void {
+    [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->set("editData.{$column}", 'something-else-off-catalog')
+        ->call('saveEditExercise');
+
+    expect($exercise->fresh()->getAttribute($column))->toBe($legacy);
+
+    Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
+        ->test(ExerciseDetails::class)
+        ->set("editData.{$column}", 'something-else-off-catalog')
+        ->call('updateExerciseFromForm')
+        ->assertHasErrors(["editData.{$column}"]);
+
+    expect($exercise->fresh()->getAttribute($column))->toBe($legacy);
+})->with('legacyChoiceFields');
+
+it('rejects an off-catalog value on an exercise whose stored value is in the catalog', function (): void {
+    [$user, $exercise] = physioWithVideoExercise();
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->call('openEditExercise', (int) $exercise->getKey())
+        ->assertSet('editLegacy', [])
+        ->set('editData.body_area', 'thoracic')
+        ->call('saveEditExercise');
+
+    expect($exercise->fresh()->body_area)->toBe('core');
+});
+
+it('keeps create catalog-only so a legacy value cannot be created', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $this->actingAs($user);
+
+    Livewire::test(Exercises::class)
+        ->set('createData', [
+            'name' => 'Legacy Create Attempt',
+            'desc' => '',
+            'instructions' => '',
+            'video_url' => '',
+            'target_munscle' => 'Not specified',
+            'body_area' => 'thoracic',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => '',
+            'is_active' => true,
+        ])
+        ->call('submitCreateExercise')
+        ->assertHasErrors(['createData.body_area']);
+
+    expect(Exercise::query()->where('name', 'Legacy Create Attempt')->exists())->toBeFalse();
 });
