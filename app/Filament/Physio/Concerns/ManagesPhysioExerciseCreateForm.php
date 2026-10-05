@@ -12,6 +12,7 @@ use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
@@ -92,9 +93,19 @@ trait ManagesPhysioExerciseCreateForm
         return true;
     }
 
-    protected function persistPhysioExerciseFromCreateForm(): Exercise
+    /**
+     * Null when the create rate limit was hit (the therapist has been told).
+     */
+    protected function persistPhysioExerciseFromCreateForm(): ?Exercise
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('createExercise', 30, 60)) {
+            $this->notifyError('Too many exercise create requests. Please wait a moment and try again.');
+
+            return null;
+        }
+
         $this->authorize('create', Exercise::class);
 
         $validated = $this->validate(
@@ -173,7 +184,7 @@ trait ManagesPhysioExerciseCreateForm
     protected function createExerciseFormMessages(): array
     {
         return [
-            ...ExerciseFormRules::physioMessages('createData'),
+            ...ExerciseFormRules::messages('createData'),
             'createDocuments.max' => 'You can attach at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' files.',
             'createDocuments.*.file' => 'Each attachment must be a valid file.',
             'createDocuments.*.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
