@@ -125,12 +125,15 @@ trait ManagesPhysioExerciseCreateForm
     }
 
     /**
+     * Uploads the given temporary files as attachments of an exercise (create and library edit).
+     *
+     * @param  array<int, mixed>  $uploads
      * @return string|null First upload error message, or null on full success / no files
      */
-    protected function uploadCreateDocumentsForExercise(int $exerciseId): ?string
+    protected function uploadDocumentsForExercise(int $exerciseId, array $uploads): ?string
     {
         $files = array_values(array_filter(
-            $this->createDocuments,
+            $uploads,
             static fn (mixed $file): bool => $file instanceof TemporaryUploadedFile,
         ));
 
