@@ -156,6 +156,7 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::get('/details', [BookingPublicController::class, 'details'])->name('details');
         Route::post('/details', [BookingPublicController::class, 'saveDetails'])->name('details.save');
         Route::post('/details/new', [BookingPublicController::class, 'continueAsNew'])->name('details.new');
+        Route::post('/details/returning', [BookingPublicController::class, 'continueAsReturning'])->name('details.returning');
         Route::get('/code', [BookingPublicController::class, 'code'])->name('code');
         Route::post('/code', [BookingPublicController::class, 'verifyCode'])->name('code.verify');
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');

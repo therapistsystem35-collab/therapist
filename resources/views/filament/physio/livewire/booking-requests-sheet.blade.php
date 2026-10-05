@@ -55,8 +55,10 @@
                             @endif
                             <button type="button" class="brs__link" wire:click="startBlock({{ $row['id'] }})">Block this number</button>
 
-                            @if ($row['ownerHint'])
-                                <p class="brs__hint">This number already belongs to {{ $row['ownerHint'] }} on TheraLink. You choose how to add this patient when you accept.</p>
+                            @if ($row['ownerPatientName'])
+                                <p class="brs__hint">This number belongs to your patient {{ $row['ownerPatientName'] }}.</p>
+                            @elseif ($row['ownerHasAccount'])
+                                <p class="brs__hint">This number already has a TheraLink account. When you accept, choose how to add this patient.</p>
                             @endif
                             @if ($row['unresolvable'])
                                 <p class="brs__hint brs__hint--warn">The patient file picked for this request was removed. Link the phone owner or add a dependent, or reject.</p>
@@ -122,19 +124,21 @@
             <div class="brs__dialog">
                 <h3 id="brs-accept-title" class="brs__dialog-title">Add {{ $acceptRow['name'] }} as a patient</h3>
                 <p class="brs__hint">
-                    @if ($acceptRow['ownerHint'])
-                        This number already belongs to {{ $acceptRow['ownerHint'] }}. TheraLink never creates a second account for one number.
+                    @if ($acceptRow['ownerPatientName'])
+                        This number belongs to your patient {{ $acceptRow['ownerPatientName'] }}. TheraLink never creates a second account for one number.
+                    @elseif ($acceptRow['ownerHasAccount'])
+                        This number already has a TheraLink account. TheraLink never creates a second account for one number.
                     @else
                         Choose how to add this patient.
                     @endif
                 </p>
                 <label class="brs__radio">
                     <input type="radio" wire:model.live="acceptChoice" value="link_existing">
-                    <span>Link to existing: use {{ $acceptRow['ownerHint'] ?: 'the account' }} as the patient</span>
+                    <span>Link to existing: use {{ $acceptRow['ownerPatientName'] ?: 'the account' }} as the patient</span>
                 </label>
                 <label class="brs__radio">
                     <input type="radio" wire:model.live="acceptChoice" value="create_dependent">
-                    <span>Create as dependent: a new patient linked to {{ $acceptRow['ownerHint'] ?: 'the account' }} as guardian</span>
+                    <span>Create as dependent: a new patient linked to {{ $acceptRow['ownerPatientName'] ?: 'the account' }} as guardian</span>
                 </label>
                 @if ($acceptChoice === 'create_dependent')
                     <label class="brs__label" for="brs-accept-rel">Relationship to the guardian</label>

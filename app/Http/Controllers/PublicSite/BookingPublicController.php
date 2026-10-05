@@ -536,6 +536,35 @@ final class BookingPublicController
         return redirect()->route('booking.public.details', ['slug' => $slug]);
     }
 
+    /**
+     * "Book as returning patient" after a new patient request hit a phone that already has a file here:
+     * the phone, the date and the time stay when the time still fits the returning session length.
+     */
+    public function continueAsReturning(Request $request, string $slug): RedirectResponse|View|Response
+    {
+        [$link, $state] = $this->active($slug);
+
+        if ($this->isResponse($link)) {
+            return $link;
+        }
+
+        $therapistId = (int) $link->settings->therapist_id;
+        $state->continueAsReturning();
+
+        $location = $this->pages->offeredLocation($therapistId, $state->locationId());
+        $stillFits = $location !== null && $state->date() !== null && $state->time() !== null
+            && $this->availability->isSlotAvailable(new SlotQueryData($therapistId, (int) $location->id, (string) $state->date(), BookingPatientType::Returning), (string) $state->time());
+
+        if (! $stillFits) {
+            $state->clearSlot();
+
+            return redirect()->route('booking.public.time', ['slug' => $slug])
+                ->with('booking_notice', __('booking.errors.slot_gone'));
+        }
+
+        return redirect()->route('booking.public.details', ['slug' => $slug]);
+    }
+
     // ─── Step 5: code (only with booking.otp_enabled, new patients) ─────────
 
     public function code(Request $request, string $slug): View|RedirectResponse|Response
@@ -721,6 +750,9 @@ final class BookingPublicController
                 return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'rate_limited', [
                     'minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60)),
                 ]), 429);
+
+            case R::PHONE_HAS_FILE:
+                return response()->view('booking.has-file', $this->notice($slug, $link->therapist, $location, 'has_file'));
 
             case R::PENDING_LIMIT:
                 return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'pending_limit'));

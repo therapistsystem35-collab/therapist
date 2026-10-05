@@ -28,4 +28,19 @@ interface IReturningPatientMatcher
      * The file's name masked, for example "Ah***d N.", or null when the patient does not exist.
      */
     public function maskedName(int $patientId): ?string;
+
+    /**
+     * The phone owner has a file with this therapist: their own non deleted patients row, or an active
+     * guardian link to a non deleted patient of this therapist. A new patient request is refused when
+     * this is true (spec 7.2). Patients of other therapists never count. Pure read.
+     */
+    public function phoneHasFile(int $therapistId, string $comparablePhone): bool;
+
+    /**
+     * The names of this therapist's own files the phone reaches, for the pending sheet hint. Only ever
+     * this therapist's patients, never another therapist's and never an account without a file here.
+     *
+     * @return list<string>
+     */
+    public function reachableFileNames(int $therapistId, string $comparablePhone): array;
 }

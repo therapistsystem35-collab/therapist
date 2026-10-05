@@ -17,6 +17,7 @@ use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\BookAppointment;
 use App\Filament\Patient\Pages\Reports;
@@ -37,6 +38,28 @@ function portalSetUp(array $settings = [], string $phone = '71 123 456'): array
     test()->actingAs($viewer);
 
     return [$therapist, $location, $viewer, $patient];
+}
+
+/**
+ * A pending request on the viewer's own phone, as the public link made it before a new patient on a file
+ * phone was refused (spec 7.2). Built directly, because the public link can no longer create one.
+ *
+ * @param  array<string, mixed>  $o  date, startTime, fullName
+ */
+function portalPending(User $therapist, TherapistLocation $location, array $o = [], string $phone = '71 123 456'): BookingRequest
+{
+    $parsed = app(App\Domains\Booking\Services\BookingPhoneService::class)->parse($phone);
+
+    return BookingRequest::factory()->create([
+        'therapist_id' => $therapist->id,
+        'therapist_location_id' => $location->id,
+        'date' => $o['date'] ?? '2026-11-04',
+        'start_time' => ($o['startTime'] ?? '10:00').':00',
+        'full_name' => $o['fullName'] ?? 'Rami Khoury',
+        'phone_e164' => $parsed->e164,
+        'phone_hash' => $parsed->hash,
+        'expires_at' => now()->addHours(24),
+    ]);
 }
 
 function portalPage(?User $viewer = null): Livewire\Features\SupportTesting\Testable
@@ -262,11 +285,11 @@ it('keeps capacity with the lock: the portal and the public link cannot both tak
 it('lists the viewer own requests, including ones made on the public link with the same number, and no one else', function (): void {
     [$therapist, $location, $viewer] = portalSetUp();
     createRequestPhone($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['date' => '2026-11-05']);
+    portalPending($therapist, $location, ['date' => '2026-11-05']);
 
     $other = createRequestPatient($therapist, '71 999 999', 'Other', 'Viewer');
     createRequestPhone($therapist, '71 999 999');
-    createRequestSubmit($therapist, $location, ['date' => '2026-11-06', 'fullName' => 'Hidden Person']);
+    portalPending($therapist, $location, ['date' => '2026-11-06', 'fullName' => 'Hidden Person'], '71 999 999');
 
     Livewire::test(BookAppointment::class)
         ->assertSee('Your bookings')->assertSee('Thu 5 Nov 2026')->assertSee('Waiting for the clinic')
@@ -276,7 +299,7 @@ it('lists the viewer own requests, including ones made on the public link with t
 it('cancels a pending request from the portal and an appointment before the cutoff', function (): void {
     [$therapist, $location, $viewer] = portalSetUp(['max_upcoming_per_phone' => 3]);
     createRequestPhone($therapist, '71 123 456');
-    $pending = createRequestSubmit($therapist, $location, ['date' => '2026-11-05'])->request;
+    $pending = portalPending($therapist, $location, ['date' => '2026-11-05']);
 
     $page = Livewire::test(BookAppointment::class)->set('date', '2026-11-04')->call('chooseTime', '10:00')->set('consent', true)->call('book');
     $appointment = AppointmentSchedule::query()->sole();
@@ -313,7 +336,7 @@ it('refuses to cancel inside the cutoff, a past booking, or someone else booking
 it('hides bookings older than the manage link window', function (): void {
     [$therapist, $location, $viewer] = portalSetUp();
     createRequestPhone($therapist, '71 123 456');
-    $request = createRequestSubmit($therapist, $location, ['date' => '2026-11-05'])->request;
+    $request = portalPending($therapist, $location, ['date' => '2026-11-05']);
     $request->update(['status' => 'rejected', 'decided_at' => now()]);
 
     Livewire::test(BookAppointment::class)->assertSee('Not confirmed');
