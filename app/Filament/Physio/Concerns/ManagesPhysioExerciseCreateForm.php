@@ -74,6 +74,7 @@ trait ManagesPhysioExerciseCreateForm
             'is_active' => true,
         ];
         $this->createDocuments = [];
+        $this->dispatch('attachments-reset');
     }
 
     protected function validateCreateExerciseProperty(string $propertyName): bool
