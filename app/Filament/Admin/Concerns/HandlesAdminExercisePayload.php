@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Concerns;
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Filament\Concerns\MapsExerciseFormPayload;
 use Illuminate\Support\Facades\Validator;
@@ -22,11 +23,27 @@ trait HandlesAdminExercisePayload
     use MapsExerciseFormPayload;
 
     /**
+     * @param  array<string, mixed>  $storedChoices
      * @return array<string, mixed>
      */
-    protected function adminExercisePayloadRules(): array
+    protected function adminExercisePayloadRules(array $storedChoices = []): array
     {
-        return ExerciseFormRules::adminPayloadRules();
+        return ExerciseFormRules::adminPayloadRules($storedChoices);
+    }
+
+    /**
+     * The catalog-backed values currently stored on an exercise, so an edit that leaves a
+     * legacy (off-catalog) value alone still validates.
+     *
+     * @return array<string, mixed>
+     */
+    protected function adminStoredChoices(?int $exerciseId): array
+    {
+        if ($exerciseId === null || $exerciseId <= 0) {
+            return [];
+        }
+
+        return app(ExerciseRepository::class)->findById($exerciseId)?->only(ExerciseFormRules::CHOICE_COLUMNS) ?? [];
     }
 
     /**
@@ -100,7 +117,7 @@ trait HandlesAdminExercisePayload
         $hadCreaterPayload = array_key_exists('creater_type', $payload);
         $payload = $this->prepareAdminExercisePayload($payload, $hadCreaterPayload);
 
-        $rules = $this->adminExercisePayloadRules();
+        $rules = $this->adminExercisePayloadRules($exercise->only(ExerciseFormRules::CHOICE_COLUMNS));
         if ($hadCreaterPayload) {
             $rules = array_merge($rules, $this->adminExerciseCreaterRules(true));
         }

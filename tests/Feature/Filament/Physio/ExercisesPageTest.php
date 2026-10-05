@@ -35,16 +35,18 @@ it('allows physio therapists to create an exercise', function (): void {
     $this->actingAs($user);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', [
             'name' => 'Band Pull Apart',
             'desc' => 'Postural correction drill.',
             'body_area' => 'shoulder',
             'difficulety_klevel' => 'beginner',
             'instructions' => 'Control tempo.',
+            'video_url' => '',
             'target_munscle' => 'rhomboids',
             'equipment_needed' => 'Resistance band',
             'is_active' => true,
         ])
+        ->call('submitCreateExercise')
         ->assertNotified();
 
     $row = Exercise::query()->where('name', 'Band Pull Apart')->first();
@@ -111,12 +113,19 @@ it('does not create an exercise when validation fails', function (): void {
     $this->actingAs($user);
 
     Livewire::test(Exercises::class)
-        ->call('createExercise', [
+        ->set('createData', [
             'name' => '',
             'desc' => 'Missing name',
+            'instructions' => '',
+            'video_url' => '',
             'body_area' => 'shoulder',
+            'target_munscle' => 'Not specified',
             'difficulety_klevel' => 'beginner',
-        ]);
+            'equipment_needed' => '',
+            'is_active' => true,
+        ])
+        ->call('submitCreateExercise')
+        ->assertHasErrors(['createData.name']);
 
     expect(Exercise::query()->where('desc', 'Missing name')->exists())->toBeFalse();
 });
@@ -776,12 +785,6 @@ it('keeps the video url when the details page edit saves', function (): void {
         ->and($exercise->video_url)->toBe('https://example.com/original');
 });
 
-dataset('legacyOptionalChoiceFields', [
-    'body_area' => ['body_area', 'thoracic'],
-    'body_area casing' => ['body_area', 'Shoulder'],
-    'target_munscle' => ['target_munscle', 'shoulders'],
-]);
-
 dataset('legacyChoiceFields', [
     'body_area' => ['body_area', 'thoracic', 'knee'],
     'body_area casing' => ['body_area', 'Shoulder', 'shoulder'],
@@ -849,7 +852,7 @@ it('lets a legacy value be changed to a catalog value from the details edit', fu
     expect($exercise->fresh()->getAttribute($column))->toBe($catalog);
 })->with('legacyChoiceFields');
 
-it('lets a legacy optional value be cleared from the library and details edits', function (string $column, string $legacy): void {
+it('lets a legacy value be cleared from the library and details edits', function (string $column, string $legacy): void {
     [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);
     $this->actingAs($user);
 
@@ -868,7 +871,7 @@ it('lets a legacy optional value be cleared from the library and details edits',
         ->call('updateExerciseFromForm');
 
     expect($exercise->fresh()->getAttribute($column))->toBeNull();
-})->with('legacyOptionalChoiceFields');
+})->with('legacyChoiceFields');
 
 it('rejects an off-catalog value that differs from the stored one', function (string $column, string $legacy): void {
     [$user, $exercise] = physioWithVideoExercise([$column => $legacy]);

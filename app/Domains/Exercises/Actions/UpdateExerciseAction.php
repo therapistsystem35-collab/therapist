@@ -35,6 +35,10 @@ class UpdateExerciseAction
             $this->changedChoice($data, 'target_munscle', $data->targetMuscle, $exercise->target_munscle),
             $this->changedChoice($data, 'difficulety_klevel', $data->difficultyLevel, $exercise->difficulety_klevel),
             $data->provides('video_url') ? $data->videoUrl : null,
+            $data->provides('desc') ? $data->desc : null,
+            $data->provides('instructions') ? $data->instructions : null,
+            $data->provides('body_area') ? $data->bodyArea : null,
+            $data->provides('equipment_needed') ? $data->equipmentNeeded : null,
         );
 
         $values = [

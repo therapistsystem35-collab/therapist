@@ -421,18 +421,7 @@ class ExerciseDetails extends Page
     protected function messages(): array
     {
         return [
-            'editData.name.required' => 'Exercise name is required.',
-            'editData.name.max' => 'Exercise name must be at most 255 characters.',
-            'editData.desc.max' => 'Description must be at most 5000 characters.',
-            'editData.instructions.max' => 'Instructions are too long.',
-            'editData.video_url.url' => 'Video URL must be a valid URL.',
-            'editData.video_url.max' => 'Video URL must be at most 2048 characters.',
-            'editData.target_munscle.in' => 'Invalid target muscle.',
-            'editData.body_area.in' => 'Invalid body area.',
-            'editData.difficulety_klevel.required' => 'Please choose a difficulty level.',
-            'editData.difficulety_klevel.in' => 'Invalid difficulty level.',
-            'editData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
-            'editData.is_active.required' => 'Please choose exercise status.',
+            ...ExerciseFormRules::messages('editData'),
             'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
             'uploadDocument.max' => 'File size may not exceed 20MB.',
         ];

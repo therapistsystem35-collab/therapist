@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\PinExerciseAction;
 use App\Domains\Exercises\Actions\SetExerciseVisibilityAction;
@@ -25,7 +24,6 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
-use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -38,8 +36,6 @@ use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
@@ -195,6 +191,11 @@ class Exercises extends Page
     public function submitCreateExercise(): void
     {
         $exercise = $this->persistPhysioExerciseFromCreateForm();
+
+        if ($exercise === null) {
+            return;
+        }
+
         $uploadError = $this->uploadCreateDocumentsForExercise((int) $exercise->id);
         $exerciseRow = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id());
 
@@ -207,62 +208,6 @@ class Exercises extends Page
         $this->resetCreateForm();
         $this->dispatch('exercise-created', exercise: $exerciseRow);
         $this->dispatch('close-create-exercise-modal');
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array{ok: bool, exercise?: array<string, mixed>, error?: string}
-     */
-    public function createExercise(array $payload): array
-    {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        if (! ExerciseRateLimiter::attemptLivewire('createExercise', 30, 60)) {
-            $message = 'Too many exercise create requests. Please wait a moment and try again.';
-            $this->notifyError($message);
-
-            return ['ok' => false, 'error' => $message];
-        }
-
-        $this->authorize('create', Exercise::class);
-
-        $payload = $this->prepareExercisePayload($payload);
-
-        try {
-            $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
-        } catch (ValidationException $exception) {
-            $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
-            $this->notifyError($first);
-
-            return ['ok' => false, 'error' => $first];
-        }
-
-        $dto = ExercisePayloadNormalizer::toCreateData(
-            $validated,
-            userId: (int) auth()->id(),
-            isDefault: false,
-        );
-
-        try {
-            $exercise = app(CreateExerciseAction::class)->execute($dto);
-        } catch (\Throwable $e) {
-            report($e);
-
-            $body = config('app.debug')
-                ? $e->getMessage()
-                : 'Something went wrong. Please try again.';
-
-            $this->notifyError($body);
-
-            return ['ok' => false, 'error' => $body];
-        }
-
-        $this->notifySuccess($exercise->name.' was saved to your library.');
-
-        return [
-            'ok' => true,
-            'exercise' => ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id()),
-        ];
     }
 
     /**
