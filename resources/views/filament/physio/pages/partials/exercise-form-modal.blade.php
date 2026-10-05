@@ -20,7 +20,6 @@
     dialog-id="physio-edit-exercise-library"
 >
     <form
-        wire:ignore
         data-wire-sync-map="{{ json_encode($editExerciseFormSyncMap, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) }}"
         x-on:submit.prevent="submitEditExercise($el)"
     >
@@ -31,7 +30,11 @@
             x-on:input.debounce.400ms="editExerciseDraftQueueSave($wire)"
             x-on:change="editExerciseDraftQueueSave($wire)"
         >
-            @include('filament.physio.pages.partials.physio-exercise-edit-form-fields')
+            @include('filament.physio.pages.partials.exercise-form-fields', [
+                'wirePrefix' => 'editData',
+                'idPrefix' => 'physio-library-edit',
+                'legacy' => $this->editLegacy,
+            ])
         </fieldset>
 
         <div class="tm-footer">

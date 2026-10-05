@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -58,7 +59,7 @@ it('allows normal admin exercise json usage within the per-minute limit', functi
     }
 });
 
-it('blocks physio createExercise livewire calls after the per-minute limit', function (): void {
+it('blocks physio create calls after the per-minute limit', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
     $this->actingAs($user);
@@ -67,30 +68,33 @@ it('blocks physio createExercise livewire calls after the per-minute limit', fun
 
     $payload = [
         'name' => 'Rate Limited Drill',
-        'desc' => null,
+        'desc' => '',
         'body_area' => 'knee',
         'difficulety_klevel' => 'beginner',
-        'instructions' => null,
+        'instructions' => '',
+        'video_url' => '',
         'target_munscle' => 'Not specified',
-        'equipment_needed' => null,
+        'equipment_needed' => '',
         'is_active' => true,
     ];
 
     $component = Livewire::test(PhysioExercises::class);
 
     for ($i = 0; $i < 30; $i++) {
-        $payload['name'] = "Rate Limited Drill {$i}";
-        $component->call('createExercise', $payload)
-            ->assertReturned(fn (mixed $result): bool => is_array($result) && ($result['ok'] ?? null) !== false);
+        $component->set('createData', array_merge($payload, ['name' => "Rate Limited Drill {$i}"]))
+            ->call('submitCreateExercise');
     }
 
-    $component->call('createExercise', array_merge($payload, ['name' => 'Blocked Drill']))
-        ->assertReturned(fn (mixed $result): bool => is_array($result)
-            && ($result['ok'] ?? null) === false
-            && str_contains((string) ($result['error'] ?? ''), 'Too many exercise create requests'));
+    expect(Exercise::query()->where('name', 'like', 'Rate Limited Drill %')->count())->toBe(30);
+
+    $component->set('createData', array_merge($payload, ['name' => 'Blocked Drill']))
+        ->call('submitCreateExercise')
+        ->assertNotDispatched('exercise-created');
+
+    expect(Exercise::query()->where('name', 'Blocked Drill')->exists())->toBeFalse();
 });
 
-it('allows normal physio createExercise usage within the per-minute limit', function (): void {
+it('allows normal physio create usage within the per-minute limit', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
     $this->actingAs($user);
@@ -98,17 +102,21 @@ it('allows normal physio createExercise usage within the per-minute limit', func
     ExerciseRateLimiter::clearLivewire((int) $user->id, 'createExercise');
 
     Livewire::test(PhysioExercises::class)
-        ->call('createExercise', [
+        ->set('createData', [
             'name' => 'Normal Usage Drill',
-            'desc' => null,
+            'desc' => '',
             'body_area' => 'knee',
             'difficulety_klevel' => 'beginner',
-            'instructions' => null,
+            'instructions' => '',
+            'video_url' => '',
             'target_munscle' => 'Not specified',
-            'equipment_needed' => null,
+            'equipment_needed' => '',
             'is_active' => true,
         ])
-        ->assertReturned(fn (mixed $result): bool => is_array($result) && ($result['ok'] ?? null) === true);
+        ->call('submitCreateExercise')
+        ->assertDispatched('exercise-created');
+
+    expect(Exercise::query()->where('name', 'Normal Usage Drill')->exists())->toBeTrue();
 });
 
 it('blocks physio togglePin livewire calls after the per-minute limit', function (): void {
