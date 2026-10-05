@@ -95,7 +95,6 @@ it('throws when the exercise does not exist', function () {
         ->toThrow(ModelNotFoundException::class);
 });
 
-
 function storedExerciseForPartialUpdate(): Exercise
 {
     return Exercise::query()->create([

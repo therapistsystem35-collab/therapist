@@ -619,7 +619,6 @@ it('rejects pinning a default exercise from the manage page', function (): void 
         ->assertForbidden();
 });
 
-
 function physioWithVideoExercise(array $overrides = []): array
 {
     $user = User::factory()->therapist()->create();

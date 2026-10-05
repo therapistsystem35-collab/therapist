@@ -136,7 +136,6 @@ it('exposes shared form limits for views', function (): void {
         ->and($limits['videoUrlMax'])->toBe(2048);
 });
 
-
 it('marks only the keys present in the payload as provided on update', function (): void {
     $partial = ExercisePayloadNormalizer::toUpdateData(['desc' => 'x'], id: 1, userId: 1, isDefault: false);
 
@@ -149,7 +148,6 @@ it('marks only the keys present in the payload as provided on update', function 
         ->and($cleared->videoUrl)->toBeNull()
         ->and($cleared->provides('desc'))->toBeTrue();
 });
-
 
 it('shares one rule set between admin and physio apart from is_default and free-text body_area', function (): void {
     $physio = ExerciseFormRules::physioPayloadRules();
