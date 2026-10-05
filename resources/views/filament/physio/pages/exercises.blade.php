@@ -320,7 +320,9 @@
 
         <div wire:ignore>
             @include('filament.physio.pages.partials.create-exercise-modal')
-            @include('filament.physio.pages.partials.exercise-form-modal')
         </div>
+
+        {{-- Not wire:ignore: the edit form renders the stored legacy select options server-side. --}}
+        @include('filament.physio.pages.partials.exercise-form-modal')
     </div>
 </x-filament::page>

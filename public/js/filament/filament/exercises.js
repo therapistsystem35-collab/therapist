@@ -1145,38 +1145,13 @@ window.physioExercisesPage = function (options) {
             }
 
             this.editModalOpen = true;
-            await this.$nextTick();
-            this.pushEditSelectsFromWire(wire);
 
             if (typeof this.editExerciseDraftHasStored === 'function' && this.editExerciseDraftHasStored(wire)) {
                 var self = this;
                 this.$nextTick(function () {
                     self.editExerciseDraftRestore(wire);
-                    self.$nextTick(function () {
-                        self.pushEditSelectsFromWire(wire);
-                    });
                 });
             }
-        },
-        // The selects can carry a stored off-catalog value as an extra option rendered after the
-        // value arrives; set the DOM value again once that option exists so it stays selected.
-        pushEditSelectsFromWire(wire) {
-            var map = {
-                '#physio-library-edit-target': 'target_munscle',
-                '#physio-library-edit-body': 'body_area',
-                '#physio-library-edit-difficulty': 'difficulety_klevel',
-            };
-            var data = wire && wire.editData ? wire.editData : null;
-            if (!data) {
-                return;
-            }
-            Object.keys(map).forEach(function (selector) {
-                var el = document.querySelector(selector);
-                var value = data[map[selector]];
-                if (el && value !== undefined && value !== null && value !== '') {
-                    el.value = String(value);
-                }
-            });
         },
         closeEditModal() {
             if (this.editSubmitting) {
