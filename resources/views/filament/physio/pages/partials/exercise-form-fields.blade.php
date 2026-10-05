@@ -7,6 +7,7 @@
     @param string $wirePrefix  Livewire property holding the form state.
     @param string $idPrefix    DOM id prefix for the inputs: {idPrefix}-name, -desc, -target, -equipment,
                                -body, -difficulty, -instructions, -video-url, -active.
+    @param array|null $attachments  Params for exercise-form-attachments; omit for no attachments field.
     @param array  $legacy      Stored off-catalog values of the record being edited, keyed by column
                                (see ExerciseFormRules::offCatalogChoices). Each is rendered as an extra,
                                preselected option so a save keeps it. Empty on create.
@@ -140,6 +141,10 @@
             />
             @error($wirePrefix.'.video_url') <span class="tm-error">{{ $message }}</span> @enderror
         </div>
+
+        @isset($attachments)
+            @include('filament.physio.pages.partials.exercise-form-attachments', $attachments)
+        @endisset
 
         <div class="tm-field tm-field--full">
             <label class="tm-label" for="{{ $idPrefix }}-active">Status</label>

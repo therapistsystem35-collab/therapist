@@ -34,13 +34,12 @@
                 'wirePrefix' => 'editData',
                 'idPrefix' => 'physio-library-edit',
                 'legacy' => $this->editLegacy,
-            ])
-
-            @include('filament.physio.pages.partials.exercise-form-attachments', [
-                'wireProperty' => 'editDocuments',
-                'idPrefix' => 'physio-library-edit',
-                'existing' => $this->editExistingDocuments,
-                'removeAction' => 'removeEditDocument',
+                'attachments' => [
+                    'wireProperty' => 'editDocuments',
+                    'idPrefix' => 'physio-library-edit',
+                    'existing' => $this->editExistingDocuments,
+                    'removeAction' => 'removeEditDocument',
+                ],
             ])
         </fieldset>
 
