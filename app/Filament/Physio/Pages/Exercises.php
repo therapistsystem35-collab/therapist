@@ -24,6 +24,7 @@ use App\Domains\Exercises\Exceptions\ExercisePinLimitExceededException;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
@@ -40,6 +41,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
 
 class Exercises extends Page
@@ -117,6 +119,34 @@ class Exercises extends Page
      * @var array<string, list<string>>
      */
     public array $targetMusclesByBodyArea = [];
+
+    /**
+     * Library edit modal state; the same shape as the details page's $editData.
+     *
+     * @var array<string, mixed>
+     */
+    public array $editData = [
+        'name' => '',
+        'desc' => '',
+        'instructions' => '',
+        'video_url' => '',
+        'target_munscle' => 'Not specified',
+        'body_area' => 'Not specified',
+        'difficulety_klevel' => 'Not specified',
+        'equipment_needed' => '',
+        'is_active' => true,
+    ];
+
+    #[Locked]
+    public ?int $editingExerciseId = null;
+
+    /**
+     * Stored select values of the exercise being edited that are not in the catalog
+     * (legacy or imported). Shown as an extra option so a save keeps them.
+     *
+     * @var array<string, string>
+     */
+    public array $editLegacy = [];
 
     public function mount(): void
     {
@@ -236,12 +266,37 @@ class Exercises extends Page
     }
 
     /**
-     * @param  array<string, mixed>  $payload
+     * Loads one of the therapist's own exercises into $editData for the edit modal.
+     * The library card rows omit the long fields, so everything is read from the record here.
+     */
+    public function openEditExercise(int $id): bool
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
+        $this->authorize('update', $exercise);
+
+        $this->resetValidation();
+        $this->editingExerciseId = (int) $exercise->getKey();
+        $this->editData = [
+            ...$this->clinicalFieldsFromLibraryRow(ExerciseLibraryRowPresenter::toArray($exercise)),
+            'is_active' => (bool) $exercise->is_active,
+        ];
+        $this->editLegacy = ExerciseFormRules::offCatalogChoices($exercise->only(ExerciseFormRules::CHOICE_COLUMNS));
+
+        return true;
+    }
+
+    /**
      * @return array{ok: bool, exercise?: array<string, mixed>, error?: string}
      */
-    public function updateExercise(int $id, array $payload): array
+    public function saveEditExercise(): array
     {
-        abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if ($this->editingExerciseId === null) {
+            return ['ok' => false, 'error' => 'No exercise is being edited.'];
+        }
 
         if (! ExerciseRateLimiter::attemptLivewire('updateExercise', 30, 60)) {
             $message = 'Too many exercise update requests. Please wait a moment and try again.';
@@ -250,7 +305,14 @@ class Exercises extends Page
             return ['ok' => false, 'error' => $message];
         }
 
-        return $this->updatePhysioExercise($id, $payload);
+        $result = $this->updatePhysioExercise($this->editingExerciseId, $this->editData);
+
+        if ($result['ok'] ?? false) {
+            $this->editingExerciseId = null;
+            $this->editLegacy = [];
+        }
+
+        return $result;
     }
 
     /**
@@ -367,25 +429,6 @@ class Exercises extends Page
     public function notifyClientError(string $message): void
     {
         $this->notifyError($message);
-    }
-
-    /**
-     * Long text fields omitted from library card JSON — fetch on edit open.
-     *
-     * @return array{desc: string, instructions: string, video_url: string}
-     */
-    public function loadExerciseEditFields(int $id): array
-    {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
-        $this->authorize('update', $exercise);
-
-        return [
-            'desc' => (string) ($exercise->desc ?? ''),
-            'instructions' => (string) ($exercise->instructions ?? ''),
-            'video_url' => (string) ($exercise->video_url ?? ''),
-        ];
     }
 
     public function togglePin(int $exerciseId): void

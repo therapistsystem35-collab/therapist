@@ -93,7 +93,7 @@ trait HandlesPhysioExerciseWrite
         $payload = $this->prepareExercisePayload($payload);
 
         try {
-            $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
+            $validated = Validator::make($payload, $this->exercisePayloadRules($exercise->only(ExerciseFormRules::CHOICE_COLUMNS)))->validate();
         } catch (ValidationException $exception) {
             $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
             $this->notifyError($first);
@@ -143,11 +143,12 @@ trait HandlesPhysioExerciseWrite
     }
 
     /**
+     * @param  array<string, mixed>  $storedChoices
      * @return array<string, mixed>
      */
-    protected function exercisePayloadRules(): array
+    protected function exercisePayloadRules(array $storedChoices = []): array
     {
-        return ExerciseFormRules::physioPayloadRules();
+        return ExerciseFormRules::physioPayloadRules($storedChoices);
     }
 
     /**

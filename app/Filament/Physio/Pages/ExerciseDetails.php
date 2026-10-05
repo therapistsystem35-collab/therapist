@@ -10,6 +10,7 @@ use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
@@ -383,13 +384,31 @@ class ExerciseDetails extends Page
     /**
      * @return array<string, mixed>
      */
+    private function storedChoices(): array
+    {
+        return array_intersect_key($this->exercise, array_flip(ExerciseFormRules::CHOICE_COLUMNS));
+    }
+
+    /**
+     * Stored select values outside the catalog; the edit modal lists them as an extra option.
+     *
+     * @return array<string, string>
+     */
+    public function legacyChoices(): array
+    {
+        return ExerciseFormRules::offCatalogChoices($this->storedChoices());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         $rules = [
             'uploadDocument' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
             'uploadCategory' => ['required', 'in:image,pdf,document'],
         ];
-        foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
+        foreach ($this->exercisePayloadRules($this->storedChoices()) as $key => $ruleSet) {
             $rules['editData.'.$key] = $ruleSet;
         }
 
