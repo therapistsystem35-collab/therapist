@@ -174,7 +174,12 @@ class AdminPatientRepository
             ->with([
                 'patients' => function ($q) use ($therapistMatcher): void {
                     $q->withoutGlobalScopes()
-                        ->with(['therapist.therapistProfile']);
+                        ->with([
+                            'therapist.therapistProfile',
+                            'guardianLinks' => fn ($guardianLinks) => $guardianLinks
+                                ->active()
+                                ->with('guardianUser'),
+                        ]);
 
                     // When filtering by therapist, only eager-load matching
                     // relationships so the table's patients->first() shows the
