@@ -49,6 +49,7 @@ final class ActivityLabels
         'patient.created' => 'Patient Created',
         'patient.document_uploaded' => 'Patient Document Uploaded',
         'patient.guardian_portal_access_transferred' => 'Guardian Portal Access Transferred',
+        'patient.guardian_phone_updated' => 'Guardian Phone Updated',
         'patient.guardian_relationship_removed' => 'Guardian Relationship Removed',
         'patient.identity_field_updated' => 'Patient Identity Updated',
         'patient.identity_updated' => 'Patient Profile Updated',

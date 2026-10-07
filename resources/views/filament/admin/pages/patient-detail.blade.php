@@ -22,6 +22,7 @@
         class="patient-detail"
         x-data="{
             removeGuardianModalOpen: @entangle('showRemoveGuardianModal'),
+            editGuardianModalOpen: @entangle('showEditGuardianModal'),
             removeGuardianSubmitting: false,
             saveIdentitySubmitting: false,
             runWire(flag, callback) {
@@ -31,6 +32,10 @@
                 if (this.removeGuardianSubmitting) return;
                 this.removeGuardianModalOpen = false;
                 $wire.cancelRemoveGuardianRelationship();
+            },
+            closeEditGuardianModal() {
+                this.editGuardianModalOpen = false;
+                $wire.cancelEditGuardianContact();
             },
             async confirmRemoveGuardian() {
                 if (this.removeGuardianSubmitting) return;
@@ -42,7 +47,7 @@
                 }
             },
         }"
-        x-effect="document.body.style.overflow = removeGuardianModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (removeGuardianModalOpen || editGuardianModalOpen) ? 'hidden' : ''"
     >
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -312,6 +317,7 @@
                                     'guardianLinks' => $guardianLinks,
                                     'wrapperClass' => 'patient-detail__guardian-details',
                                     'allowRemove' => true,
+                                    'allowEdit' => true,
                                     'patientPhone' => trim((string) ($patient['phone'] ?? '')),
                                 ])
                             </article>
@@ -477,6 +483,48 @@
                         idle-label="Remove guardian"
                         busy-label="Removing…"
                     />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
+        <x-confirm-modal
+            title="Edit guardian contact"
+            subtitle="Update the guardian contact used for portal access and WhatsApp messages."
+            alpine-show="editGuardianModalOpen"
+            alpine-close-method="closeEditGuardianModal()"
+            dialog-id="edit-guardian-modal"
+        >
+            <div class="patient-detail__edit-grid">
+                <div class="patient-detail__edit-field">
+                    <label for="edit-guardian-first-name" class="patient-detail__kv-label">First name</label>
+                    <input id="edit-guardian-first-name" type="text" wire:model="editGuardianFirstName" class="patient-detail__input @error('editGuardianFirstName') is-invalid @enderror" x-name-capitalize />
+                    @error('editGuardianFirstName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="patient-detail__edit-field">
+                    <label for="edit-guardian-last-name" class="patient-detail__kv-label">Last name</label>
+                    <input id="edit-guardian-last-name" type="text" wire:model="editGuardianLastName" class="patient-detail__input @error('editGuardianLastName') is-invalid @enderror" x-name-capitalize />
+                    @error('editGuardianLastName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                    <label for="edit-guardian-phone" class="patient-detail__kv-label">Phone</label>
+                    <x-phone-country-input id="edit-guardian-phone" model="editGuardianPhone" :value="$editGuardianPhone" class="patient-detail__input @error('editGuardianPhone') is-invalid @enderror" />
+                    @error('editGuardianPhone')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="patient-detail__edit-field patient-detail__edit-field--full">
+                    <label for="edit-guardian-relationship" class="patient-detail__kv-label">Relationship</label>
+                    <input id="edit-guardian-relationship" type="text" wire:model="editGuardianRelationship" class="patient-detail__input @error('editGuardianRelationship') is-invalid @enderror" />
+                    @error('editGuardianRelationship')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
+                </div>
+            </div>
+            @if ($this->editingGuardianActivePatientCount > 1)
+                <p class="patient-detail__field-note">This guardian is linked to {{ $this->editingGuardianActivePatientCount }} active patients. Contact changes apply to all of them.</p>
+            @endif
+            @if ($this->editingGuardianHasClaimedAccount)
+                <p class="patient-detail__field-note">This guardian has activated their account. Changing this phone also changes their login phone.</p>
+            @endif
+            <x-slot name="footer">
+                <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeEditGuardianModal()">Cancel</button>
+                <button type="button" class="tm-btn tm-btn--primary" wire:click="saveGuardianContact" wire:loading.attr="disabled" wire:target="saveGuardianContact">
+                    <x-loading.busy-button wire-target="saveGuardianContact" idle-label="Save" busy-label="Saving…" />
                 </button>
             </x-slot>
         </x-confirm-modal>

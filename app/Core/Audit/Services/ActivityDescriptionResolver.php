@@ -60,6 +60,7 @@ final class ActivityDescriptionResolver
             'patient.created' => "{$actor} created {$target}.",
             'patient.document_uploaded' => "{$actor} uploaded a patient document to {$target}.",
             'patient.guardian_portal_access_transferred' => "{$actor} transferred guardian portal access for {$target}.",
+            'patient.guardian_phone_updated' => "{$actor} changed guardian phone for {$target}.",
             'patient.guardian_relationship_removed' => "{$actor} removed a guardian relationship for {$target}.",
             'patient.identity_field_updated' => "{$actor} updated {$target}".($this->value($new, 'field') !== null ? "'s ".$this->readableField((string) $this->value($new, 'field')) : '').'.',
             'patient.identity_updated' => "{$actor} updated {$target}'s profile".$this->changedFieldsSuffix($old, $new).'.',
