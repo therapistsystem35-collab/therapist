@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 it('loads the correct patient identity and assigned therapist on patient detail', function (): void {
@@ -160,6 +164,118 @@ it('shows the padded local phone in the form after saving identity edits', funct
         ->assertSet('editPhone', '03123456');
 
     expect($patientUser->fresh()->phone)->toBe('03123456');
+});
+
+it('allows an admin to update a guardian phone and invalidates pending activation links', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $patientUser = User::factory()->patient()->create(['phone' => null, 'first_name' => 'Taym', 'last_name' => 'Saleh']);
+    $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+    $guardian = User::factory()->patient()->create(['phone' => '+23283333308', 'first_name' => 'Roland', 'last_name' => 'Issa']);
+    $link = GuardianPatient::factory()->create(['patient_id' => $patient->id, 'guardian_user_id' => $guardian->id, 'relationship' => 'father']);
+    $token = app(AccountActivationService::class)->issueActivationLinkData($patientUser);
+    $windowStart = intdiv(now()->timestamp, 3600) * 3600;
+    Cache::put('portal-activation:'.$guardian->id.':'.$windowStart, 1, 3600);
+
+    $component = Livewire::actingAs($admin)
+        ->withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('openEditGuardianModal', $link->id)
+        ->set('editGuardianPhone', '+96171110001')
+        ->call('saveGuardianContact')
+        ->assertHasNoErrors();
+
+    expect($guardian->fresh()->phone)->toBe('+96171110001')
+        ->and(app(AccountActivationService::class)->inspectToken($token->token)->value)->toBe('invalid')
+        ->and(Cache::has('portal-activation:'.$guardian->id.':'.$windowStart))->toBeFalse();
+
+    $component->assertSet('activationSendPhone', '+96171110001');
+});
+
+it('rejects a guardian phone already used by another account', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $patientUser = User::factory()->patient()->create(['phone' => null]);
+    $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+    $guardian = User::factory()->patient()->create(['phone' => '+96171110002']);
+    $link = GuardianPatient::factory()->create(['patient_id' => $patient->id, 'guardian_user_id' => $guardian->id]);
+    User::factory()->patient()->create(['phone' => '+96171110003']);
+
+    Livewire::actingAs($admin)
+        ->withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('openEditGuardianModal', $link->id)
+        ->set('editGuardianPhone', '+96171110003')
+        ->call('saveGuardianContact')
+        ->assertHasErrors(['editGuardianPhone' => 'This number is already used by another account.']);
+});
+
+it('rejects an invalid guardian phone', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $patientUser = User::factory()->patient()->create(['phone' => null]);
+    $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+    $guardian = User::factory()->patient()->create(['phone' => '+96171110005']);
+    $link = GuardianPatient::factory()->create(['patient_id' => $patient->id, 'guardian_user_id' => $guardian->id]);
+
+    Livewire::actingAs($admin)
+        ->withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('openEditGuardianModal', $link->id)
+        ->set('editGuardianPhone', 'not a phone')
+        ->call('saveGuardianContact')
+        ->assertHasErrors(['editGuardianPhone']);
+});
+
+it('allows an admin to clear optional DOB and gender without corrupting the encrypted address', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $patientUser = User::factory()->patient()->create([
+        'date_of_birth' => '1990-01-01', 'gender' => 'male', 'middle_name' => 'M',
+        'email' => 'clear-fields@example.test', 'phone' => '+96171110004', 'address' => 'Hamra',
+    ]);
+    $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+
+    Livewire::actingAs($admin)
+        ->withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('startEditIdentity')
+        ->set('editMiddleName', '')
+        ->set('editDob', '')
+        ->set('editGender', '')
+        ->set('editEmail', '')
+        ->set('editPhone', '')
+        ->set('editNationality', '')
+        ->set('editBloodType', '')
+        ->set('editAddress', '')
+        ->call('saveIdentity')
+        ->assertHasNoErrors();
+
+    $patientUser->refresh();
+    expect($patientUser->date_of_birth)->toBeNull()->and($patientUser->gender)->toBeNull()
+        ->and($patientUser->address)->toBeNull()
+        ->and(DB::table('users')->where('id', $patientUser->id)->value('address'))->toBeNull();
+});
+
+it('keeps optional identity format validation when values are supplied', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $patientUser = User::factory()->patient()->create();
+    $patient = Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $therapist->id]);
+
+    Livewire::actingAs($admin)
+        ->withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('startEditIdentity')
+        ->set('editEmail', 'not-an-email')
+        ->set('editDob', now()->addDay()->toDateString())
+        ->call('saveIdentity')
+        ->assertHasErrors(['editEmail', 'editDob']);
 });
 
 it('scopes detail data to the patient record from the query param when the user has multiple therapists', function (): void {

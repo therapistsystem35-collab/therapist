@@ -2,6 +2,7 @@
     /** @var \Illuminate\Support\Collection<int, \App\Domains\Patients\Models\GuardianPatient> $guardianLinks */
     $wrapperClass = $wrapperClass ?? '';
     $allowRemove = (bool) ($allowRemove ?? false);
+    $allowEdit = (bool) ($allowEdit ?? false);
     $patientHasPhone = trim((string) ($patientPhone ?? '')) !== '';
     $anyGuardianHasPhone = $guardianLinks->contains(
         fn ($link): bool => trim((string) ($link->guardianUser?->phone ?? '')) !== ''
@@ -68,6 +69,18 @@
                             @endif
                         </p>
                     </div>
+                    @if ($allowEdit || $allowRemove)
+                        <div class="patient-guardian-details__actions">
+                    @endif
+                    @if ($allowEdit)
+                        <button
+                            type="button"
+                            class="patient-guardian-details__remove"
+                            wire:click="openEditGuardianModal({{ $guardianLink->id }})"
+                        >
+                            Edit
+                        </button>
+                    @endif
                     @if ($allowRemove)
                         <button
                             type="button"
@@ -76,6 +89,9 @@
                         >
                             Remove
                         </button>
+                    @endif
+                    @if ($allowEdit || $allowRemove)
+                        </div>
                     @endif
                 </article>
             @endforeach
