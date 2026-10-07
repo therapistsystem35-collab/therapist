@@ -6,16 +6,12 @@ use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 it('loads the correct patient identity and assigned therapist on patient detail', function (): void {
