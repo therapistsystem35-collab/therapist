@@ -506,7 +506,9 @@
                 </div>
                 <div class="patient-detail__edit-field patient-detail__edit-field--full">
                     <label for="edit-guardian-phone" class="patient-detail__kv-label">Phone</label>
-                    <x-phone-country-input id="edit-guardian-phone" model="editGuardianPhone" :value="$editGuardianPhone" class="patient-detail__input @error('editGuardianPhone') is-invalid @enderror" />
+                    <div wire:key="edit-guardian-phone-{{ $editingGuardianPatientId ?? 'none' }}-{{ md5($editGuardianPhone) }}">
+                        <x-phone-country-input id="edit-guardian-phone" model="editGuardianPhone" :value="$editGuardianPhone" class="patient-detail__input @error('editGuardianPhone') is-invalid @enderror" />
+                    </div>
                     @error('editGuardianPhone')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                 </div>
                 <div class="patient-detail__edit-field patient-detail__edit-field--full">
