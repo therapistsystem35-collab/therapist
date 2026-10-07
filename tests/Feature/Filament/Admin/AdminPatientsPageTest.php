@@ -409,6 +409,31 @@ describe('admin patients list filters — Apply button', function (): void {
             ->assertSet('paginators.page', 1);
     });
 
+    it('shows the linked guardian phone as the contact for a phone-less patient', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = makeTherapistProfile();
+        $patientUser = User::factory()->patient()->create([
+            'first_name' => 'Guardian',
+            'last_name' => 'Contact',
+            'phone' => null,
+        ]);
+        $patient = Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $therapist->user_id,
+        ]);
+        $guardian = User::factory()->patient()->create(['phone' => '+23283333330']);
+        GuardianPatient::factory()->create([
+            'patient_id' => $patient->id,
+            'guardian_user_id' => $guardian->id,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->assertSee('+232 833 333 30')
+            ->assertSee('Guardian');
+    });
+
 });
 
 describe('admin add patient modal — search field minimum', function (): void {
