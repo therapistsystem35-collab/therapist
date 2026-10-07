@@ -383,9 +383,12 @@ class PatientDetail extends Page
             throw $exception;
         }
 
+        // Keep the visible activation form in sync in this Livewire response.
+        // The activation context is recomputed on the following render, but its
+        // phone input is independently hydrated state.
+        $this->activationSendPhone = $this->editGuardianPhone;
         $this->showEditGuardianModal = false;
         $this->resetGuardianEditFields();
-        $this->syncActivationSendPhoneFromPatient();
 
         Notification::make()->title('Guardian contact updated')->success()->duration(3000)->send();
     }
