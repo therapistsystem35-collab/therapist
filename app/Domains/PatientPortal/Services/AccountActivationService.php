@@ -172,25 +172,6 @@ final class AccountActivationService
         )->validate();
     }
 
-    public function recordActivationPhone(User $patientUser, string $phone): User
-    {
-        $phone = trim($phone);
-        $phoneUser = $this->resolveActivationPhoneUser($patientUser);
-
-        if ($phoneUser === null) {
-            $patientUser->forceFill(['phone' => $phone])->save();
-            $phoneUser = $this->resolveActivationPhoneUser($patientUser->fresh());
-        }
-
-        if ($phoneUser === null) {
-            throw new RuntimeException('No phone destination available. Add a patient or guardian phone number first.');
-        }
-
-        $phoneUser->forceFill(['phone' => $phone])->save();
-
-        return $phoneUser;
-    }
-
     public function assertActivationSendAllowed(User $targetUser, ?int $actorUserId = null): void
     {
         $settings = $this->adminSettingService->getOrCreate();
@@ -325,8 +306,6 @@ final class AccountActivationService
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             return;
         }
-
-        $this->recordActivationPhone($patientUser, $phone);
 
         $targetUser = $this->resolveActivationTargetUser($patientUser->fresh() ?? $patientUser);
         $this->assertActivationSendAllowed($targetUser, $actorUserId);
