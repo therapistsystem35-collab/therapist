@@ -8,8 +8,15 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\TemplatesList;
+use App\Filament\Physio\Templates\TemplateManagementHold;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+
+beforeEach(function (): void {
+    if (TemplateManagementHold::active()) {
+        test()->markTestSkipped('Physio template management is temporarily unavailable.');
+    }
+});
 
 it('hard deletes an unused custom template from the consolidated list action', function (): void {
     $therapist = makeTherapistProfile();

@@ -23,6 +23,7 @@ use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Patients\Concerns\GuardsAssignableExercise;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\MountsAuthorizedSessionContext;
+use App\Filament\Physio\Patients\Concerns\PicksSessionExercises;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -41,6 +42,7 @@ final class SessionExerciseLogModal extends Component
     use ManagesPhysioExerciseCreateForm;
     use MountsAuthorizedSessionContext;
     use NotifiesWithFilament;
+    use PicksSessionExercises;
     use WithFileUploads;
 
     /**
@@ -81,8 +83,6 @@ final class SessionExerciseLogModal extends Component
     public string $exercisePickerBodyArea = '';
 
     public string $exercisePickerTargetMuscle = '';
-
-    public const int EXERCISE_PICKER_LIMIT = 40;
 
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
@@ -141,31 +141,6 @@ final class SessionExerciseLogModal extends Component
             ->listForSession($this->sessionId);
     }
 
-    /**
-     * Exercises not yet assigned to this session, narrowed by the picker's
-     * search and "Find by" filters. Assigned ids are excluded in SQL, before
-     * the cap.
-     */
-    public function availableExercisesForSelect(): Collection
-    {
-        $assignedIds = $this->exercises
-            ->pluck('exercise_id')
-            ->filter(static fn ($id): bool => $id !== null)
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
-
-        return app(ExerciseRepository::class)->paginateOrSearchForPhysioSessionPicker(
-            $this->therapistUserId(),
-            $this->exercisePickerSearch,
-            self::EXERCISE_PICKER_LIMIT,
-            $this->exercisePickerBodyArea,
-            $this->exercisePickerTargetMuscle,
-            $assignedIds,
-        );
-    }
-
     public function getExercisePickerFilterOptionsProperty(): ExercisePickerFilterOptions
     {
         return ExercisePickerFilterOptions::fromPairs(
@@ -180,7 +155,10 @@ final class SessionExerciseLogModal extends Component
      */
     public function exercisePickerRows(): array
     {
-        return $this->availableExercisesForSelect()
+        return $this->availableExercisesForSelect(
+            bodyArea: $this->exercisePickerBodyArea,
+            targetMuscle: $this->exercisePickerTargetMuscle,
+        )
             ->map(static fn ($exercise): array => [
                 'id' => (int) $exercise->id,
                 'name' => (string) $exercise->name,
@@ -291,7 +269,12 @@ final class SessionExerciseLogModal extends Component
         }
 
         $exercise = $this->persistPhysioExerciseFromCreateForm();
-        $uploadError = $this->uploadCreateDocumentsForExercise((int) $exercise->id);
+
+        if ($exercise === null) {
+            return;
+        }
+
+        $uploadError = $this->uploadDocumentsForExercise((int) $exercise->id, $this->createDocuments);
 
         $this->resetCreateForm();
         $this->exerciseForm_exercise_id = (int) $exercise->id;

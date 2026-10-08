@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -22,6 +21,7 @@ use Livewire\Attributes\On;
 trait ManagesSessionPanelExercises
 {
     use GuardsAssignableExercise;
+    use PicksSessionExercises;
 
     /**
      * #[Locked] — security identifier. Used by updateExercise() to look
@@ -63,8 +63,6 @@ trait ManagesSessionPanelExercises
 
     /** @var list<int> */
     private const EXERCISE_PER_PAGE_OPTIONS = [10, 25, 50];
-
-    private const int EXERCISE_PICKER_LIMIT = 40;
 
     #[On('session-exercises-changed')]
     public function refreshSessionExercises(): void
@@ -127,45 +125,6 @@ trait ManagesSessionPanelExercises
     public function gotoExercisePage(int $page): void
     {
         $this->exercisePage = max(1, min($page, $this->exercisesLastPage));
-    }
-
-    /**
-     * Exercises not yet assigned to this session. When editing, pass the
-     * current library exercise id so it remains selectable.
-     */
-    public function availableExercisesForSelect(?int $keepExerciseId = null): Collection
-    {
-        $assignedIds = $this->exercises
-            ->pluck('exercise_id')
-            ->filter(static fn ($id): bool => $id !== null)
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values();
-
-        if ($keepExerciseId !== null) {
-            $assignedIds = $assignedIds->filter(
-                static fn (int $id): bool => $id !== $keepExerciseId
-            );
-        }
-
-        $repo = app(ExerciseRepository::class);
-        $results = $repo->paginateOrSearchForPhysioSessionPicker(
-            $this->therapistUserId(),
-            $this->exercisePickerSearch,
-            self::EXERCISE_PICKER_LIMIT,
-            excludeIds: $assignedIds->values()->all(),
-        );
-
-        if ($keepExerciseId !== null && ! $results->contains(
-            static fn ($exercise): bool => (int) $exercise->id === $keepExerciseId
-        )) {
-            $kept = $repo->findById($keepExerciseId);
-            if ($kept !== null) {
-                $results->prepend($kept);
-            }
-        }
-
-        return $results;
     }
 
     /**

@@ -132,6 +132,9 @@ class Exercises extends Page
 
         foreach ($base as $field => $fieldRules) {
             $rules['createData.'.$field] = $fieldRules;
+        }
+
+        foreach ($this->adminExercisePayloadRules($this->adminStoredChoices($this->editingExerciseId)) as $field => $fieldRules) {
             $rules['editData.'.$field] = $fieldRules;
         }
 
