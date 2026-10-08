@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Models;
 
+use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,15 +17,22 @@ class Template extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'status' => 'published',
+        'allows_repeat' => true,
+    ];
+
     protected $fillable = [
         'user_id',
         'name',
         'desc',
         'is_default',
         'type',
+        'status',
         'applies_to_case',
         'applies_to_session',
         'is_active',
+        'allows_repeat',
     ];
 
     protected function casts(): array
@@ -32,10 +40,21 @@ class Template extends Model
         return [
             'is_default' => 'boolean',
             'is_active' => 'boolean',
+            'allows_repeat' => 'boolean',
             'applies_to_case' => 'boolean',
             'applies_to_session' => 'boolean',
             'type' => TemplateType::class,
+            'status' => TemplatePublicationStatus::class,
         ];
+    }
+
+    /**
+     * @param  Builder<Template>  $query
+     * @return Builder<Template>
+     */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', TemplatePublicationStatus::Published->value);
     }
 
     public function isActive(): bool

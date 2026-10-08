@@ -8,10 +8,12 @@
     var DRAG_THRESHOLD_PX = 4;
     var SHIFT_MS = 180;
 
+    function isShownFieldCard(el) {
+        return !!(el.matches && el.matches('[data-field-key]') && el.style.display !== 'none');
+    }
+
     function fieldCards(container) {
-        return Array.prototype.filter.call(container.children, function (el) {
-            return el.matches && el.matches('[data-field-key]');
-        });
+        return Array.prototype.filter.call(container.children, isShownFieldCard);
     }
 
     function collectFieldKeys(container, draggedKey) {
@@ -23,6 +25,10 @@
                     keys.push(draggedKey);
                 }
 
+                return;
+            }
+
+            if (!isShownFieldCard(el)) {
                 return;
             }
 

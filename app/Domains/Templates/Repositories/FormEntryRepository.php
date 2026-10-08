@@ -119,6 +119,42 @@ class FormEntryRepository
         );
     }
 
+    public function hasActiveAssignment(int $templateId, ?int $injuryId, ?int $sessionId): bool
+    {
+        return FormEntry::query()
+            ->where('template_id', $templateId)
+            ->where('is_active', true)
+            ->when(
+                $injuryId !== null,
+                static fn (Builder $query): Builder => $query->where('injury_id', $injuryId)->whereNull('session_id'),
+            )
+            ->when(
+                $sessionId !== null,
+                static fn (Builder $query): Builder => $query->where('session_id', $sessionId),
+            )
+            ->exists();
+    }
+
+    public function deleteAnswer(int $formEntryId, int $templateFieldId): void
+    {
+        FormAnswer::query()
+            ->where('form_entry_id', $formEntryId)
+            ->where('template_field_id', $templateFieldId)
+            ->delete();
+    }
+
+    public function clearFilledAt(int $formEntryId): void
+    {
+        FormEntry::query()
+            ->whereKey($formEntryId)
+            ->update(['filled_at' => null]);
+    }
+
+    public function deleteEntry(FormEntry $entry): void
+    {
+        $entry->delete();
+    }
+
     public function touchFilledAt(int $formEntryId): void
     {
         FormEntry::query()

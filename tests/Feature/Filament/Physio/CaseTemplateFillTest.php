@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use Livewire\Livewire;
@@ -67,9 +69,16 @@ it('assigns fills and reloads a case template entry', function (): void {
 
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('7')
         ->and($entry->fresh()->filled_at)->not->toBeNull();
+
+    $component->assertSeeHtml('tpl-fillout-delete')
+        ->assertSee('Delete response')
+        ->call('deleteFillAnswer', (int) $field->id);
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->exists())->toBeFalse()
+        ->and($component->html())->not->toContain('tpl-fillout-delete');
 });
 
-it('persists the last rapid edit to the same field', function (): void {
+it('keeps the first saved answer when the same field is saved again', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -94,7 +103,8 @@ it('persists the last rapid edit to the same field', function (): void {
         ->call('persistFillAnswer', (int) $field->id, 'first')
         ->call('persistFillAnswer', (int) $field->id, 'second');
 
-    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('second');
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('first')
+        ->and($component->get('fillFieldErrors')[(int) $field->id])->toBe('This question already has an answer.');
 });
 
 it('shows an inline field error without blocking sibling field saves', function (): void {
@@ -207,7 +217,30 @@ it('does not render archived fields in the fill modal', function (): void {
         ->assertSee('Visible')
         ->assertDontSee('Hidden archived');
 
-    expect(array_keys($component->get('fillAnswers')))->toBe([(int) $activeField->id]);
+    $kept = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Kept answer',
+        'field_key' => 'kept_answer',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 3,
+    ]);
+    app(FormEntryService::class)->saveAnswer(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $kept->id,
+        value: 'Still here',
+        therapistUserId: (int) $therapist->user_id,
+    ));
+    $kept->update(['archived_at' => now()]);
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->assertSee('Kept answer')
+        ->assertDontSee('Hidden archived');
+
+    expect($component->html())->toMatch('/id="tpl-field-'.$kept->id.'"[^>]*disabled/');
+
+    expect(array_keys($component->get('fillAnswers')))->toBe([(int) $activeField->id, (int) $kept->id])
+        ->and($component->get('fillAnswers')[(int) $kept->id])->toBe('Still here');
 });
 
 it('blocks assign and fill mutations on a closed case', function (): void {
@@ -414,7 +447,7 @@ it('opens filled entries in preview mode without persisting edits', function ():
         ->assertSet('fillIsDirty', false)
         ->assertDontSeeHtml('x-on:click="saveFill()"');
 
-    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('3');
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('8');
 });
 
 /**
@@ -597,7 +630,7 @@ it('persists grid values typed cell-by-cell through the real wire:model binding 
     ]);
 });
 
-it('unassigns a case template entry without deleting the template definition', function (): void {
+it('deletes a case template assignment and its answers without deleting the template', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -615,7 +648,7 @@ it('unassigns a case template entry without deleting the template definition', f
         ->call('removeAssignedTemplate')
         ->assertSet('removeAssignedTemplateEntryId', null);
 
-    expect($entry->fresh()->isActive())->toBeFalse()
+    expect(FormEntry::query()->whereKey($entry->id)->exists())->toBeFalse()
         ->and(Template::query()->whereKey($template->id)->exists())->toBeTrue()
-        ->and(FormEntry::query()->where('injury_id', $case->id)->where('is_active', true)->count())->toBe(0);
+        ->and(FormEntry::query()->where('injury_id', $case->id)->count())->toBe(0);
 });

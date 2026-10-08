@@ -1,7 +1,7 @@
 # TheraLink — Coloring audit & phase plan
 
 **Date:** 2026-10-03  
-**Type:** Baseline color audit + phased remediation tracker (⬜ todo · 🟡 in progress · ✅ done · ⛔ skip / low ROI)  
+**Type:** Baseline color audit + phased remediation tracker (⬜ todo · 🟡 in progress · ✅ done · ⚠️ leftover · ⛔ skip / low ROI)  
 **Scope:** Panel shells (Admin / Physio / Patient), shared Pattern A / loading / toast / notification chrome, public marketing, auth (`login.css`).  
 **Out of scope:** Chart series redesign as a product feature, print/PDF layout redesign (token alignment only), third-party widget skins (SurveyJS/FullCalendar deep themes beyond brand hooks).  
 **Authority:**
@@ -129,13 +129,13 @@ Fill once; every provider and token file must match. **Proposed default = curren
 
 | Phase | Name | Depends on | Status | Outcome |
 |------:|------|------------|--------|---------|
-| 0 | Authority lock + inventory | — | ⬜ | Signed brand card; gap list closed |
-| 1 | Panel token remap (providers + roots) | 0 | ⬜ | Admin/Physio/Patient primaries match authority |
-| 2 | 60-30-10 shell rebalance | 1 | ⬜ | Sidebars/sections quiet; accent sparse |
-| 3 | Leak & competing-palette sweep | 1 | ⬜ | Cross-panel hex / Tailwind defaults cleaned on hot paths |
-| 4 | Contrast, status semantics, guards | 2–3 | ⬜ | AA-minded muted text; success≠wrong brand; optional CI guard |
-| 5 | Public + auth alignment | 0 | ⬜ | Decision A/B implemented + documented |
-| 6 | Hardening / drift prevention | 4–5 | ⬜ | Token-only rule for new UI; checklist in PR review |
+| 0 | Authority lock + inventory | — | ⚠️ | Signed brand card; gap list closed |
+| 1 | Panel token remap (providers + roots) | 0 | ⚠️ | Admin/Physio/Patient primaries match authority |
+| 2 | 60-30-10 shell rebalance | 1 | ⚠️ | Sidebars/sections quiet; accent sparse |
+| 3 | Leak & competing-palette sweep | 1 | ⚠️ | Cross-panel hex / Tailwind defaults cleaned on hot paths |
+| 4 | Contrast, status semantics, guards | 2–3 | ⚠️ | AA-minded muted text; success≠wrong brand; optional CI guard |
+| 5 | Public + auth alignment | 0 | ⚠️ | Decision A/B implemented + documented |
+| 6 | Hardening / drift prevention | 4–5 | ⚠️ | Token-only rule for new UI; checklist in PR review |
 
 Mark ✅ in this table as each phase closes; keep finding-level detail in §7–§8.
 
@@ -158,6 +158,8 @@ Mark ✅ in this table as each phase closes; keep finding-level detail in §7–
 Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or cross-panel failure · **Medium** = real drift/competing palette · **Low** = hygiene.
 
 ### Phase-mapped finding index
+
+Every finding below is still ⚠️. The Physio page pass in §11 did not close C-01–C-20. Those still need the authority remap (documented Physio green, Patient sky, quiet shells).
 
 | ID | Sev | Surface | Short problem | Primary phase |
 |----|-----|---------|---------------|---------------|
@@ -307,7 +309,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ## 8. Phases (detailed)
 
-### Phase 0 — Authority lock + inventory · ⬜
+### Phase 0 — Authority lock + inventory · ⚠️
 
 **Goal:** One signed brand card; no more conflicting “correct” hexes.
 
@@ -328,7 +330,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ---
 
-### Phase 1 — Panel token remap · ⬜
+### Phase 1 — Panel token remap · ⚠️
 
 **Goal:** Runtime primaries match the authority card end-to-end for Filament + Pattern A + Patient `--pt-*`.
 
@@ -351,7 +353,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ---
 
-### Phase 2 — 60-30-10 shell rebalance · ⬜
+### Phase 2 — 60-30-10 shell rebalance · ⚠️
 
 **Goal:** Chrome stops eating the accent budget; healthcare calm restored.
 
@@ -371,7 +373,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ---
 
-### Phase 3 — Leak & competing-palette sweep · ⬜
+### Phase 3 — Leak & competing-palette sweep · ⚠️
 
 **Goal:** Kill cross-panel contamination and Tailwind/default rainbows on hot paths.
 
@@ -393,7 +395,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ---
 
-### Phase 4 — Contrast, status semantics, guards · ⬜
+### Phase 4 — Contrast, status semantics, guards · ⚠️
 
 **Goal:** Status means status; text stays readable; drift gets harder.
 
@@ -414,7 +416,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ---
 
-### Phase 5 — Public + auth alignment · ⬜
+### Phase 5 — Public + auth alignment · ⚠️
 
 **Goal:** Marketing and login obey the Phase 0 decision without breaking the public composition.
 
@@ -433,7 +435,7 @@ Severity: **Critical** = wrong identity at scale · **High** = clear 60-30-10 or
 
 ---
 
-### Phase 6 — Hardening / drift prevention · ⬜
+### Phase 6 — Hardening / drift prevention · ⚠️
 
 **Goal:** New UI cannot reintroduce a fourth blue.
 
@@ -500,69 +502,71 @@ From `skill.md`:
 | **Route** | Under `/physio-dashboard/…` |
 | **#1a6b9e density** | Approx hardcoded count in that CSS (signal only) |
 
-### 11.1 Global chrome (affects every Physio page)
+### 11.1 Global chrome (affects every Physio page) · ⚠️
 
-Do this **first** — otherwise every page still paints blue.
+Not retokened in the page pass. Provider, sidebar frame, and shared `--tm-brand` still sit on clinical blue. Pattern A modal chrome already uses that blue, so dialogs on passed pages inherit it.
 
 | Surface | Files | What’s wrong | Sev |
 |---------|-------|--------------|-----|
-| Filament colors | `app/Providers/Filament/PhysioPanelProvider.php` (~47–50) | `primary` + `success` = `#1A6B9E` | Critical |
-| Theme tokens | `public/css/filament/Physio/theme-tokens.css` | `--tl-panel-accent: #1a6b9e`; sidebar/frame `#2080be`; assessment purple `#5b6abf`; white theme → Admin blue | Critical |
-| Panel aliases | `public/css/filament/Physio/physio-panel.css` | `--physio-primary` / `--physio-success` ← blue accent | Critical |
-| Sidebar | `public/css/filament/Physio/laralcn-sidebar.css` | Saturated blue→green frame; breaks 60-30-10 (accent used as ~30% chrome) | High |
-| FOUC bootstrap | `resources/views/filament/physio/theme-bootstrap.blade.php` | Critical CSS still `#2080be` sidebar / blue→green frame | High |
-| Pattern A modals | `public/css/filament/form-modal.css` (`html:has(.fi-panel-physio)` ~33–44) | `--tm-brand: #1a6b9e` on all Physio modals | Critical |
-| Loading / toasts | `loading.css`, `shared/filament-toast.css` | Physio primary stack = `#1a6b9e` | High |
-| PCD shared | `public/css/filament/Physio/physio-pcd-components.css` (~46×) | Section edits, pain controls, accents — used by most clinical pages | High |
-| Daily briefing | `daily-briefing.css` + mount on every page | `--briefing-primary: #1a6b9e` | Medium |
-| Shared fallbacks | `panel-page-search.css`, `breadcrumb.css`, `pagination-footer.css`, … | `#1a6b9e` fallbacks | Medium |
+| ⚠️ Filament colors | `app/Providers/Filament/PhysioPanelProvider.php` (~47–50) | `primary` + `success` = `#1A6B9E` | Critical |
+| ⚠️ Theme tokens | `public/css/filament/Physio/theme-tokens.css` | `--tl-panel-accent: #1a6b9e`; sidebar/frame `#2080be`; assessment purple `#5b6abf`; white theme → Admin blue | Critical |
+| ⚠️ Panel aliases | `public/css/filament/Physio/physio-panel.css` | `--physio-primary` / `--physio-success` ← blue accent | Critical |
+| ⚠️ Sidebar | `public/css/filament/Physio/laralcn-sidebar.css` | Saturated blue→green frame; breaks 60-30-10 (accent used as ~30% chrome) | High |
+| ⚠️ FOUC bootstrap | `resources/views/filament/physio/theme-bootstrap.blade.php` | Critical CSS still `#2080be` sidebar / blue→green frame | High |
+| ⚠️ Pattern A modals | `public/css/filament/form-modal.css` (`html:has(.fi-panel-physio)` ~33–44) | `--tm-brand: #1a6b9e` on all Physio modals | Critical |
+| ⚠️ Loading / toasts | `loading.css`, `shared/filament-toast.css` | Physio primary stack = `#1a6b9e` | High |
+| ⚠️ PCD shared | `public/css/filament/Physio/physio-pcd-components.css` (~46×) | Section edits, pain controls, accents — used by most clinical pages | High |
+| ⚠️ Daily briefing | `daily-briefing.css` + mount on every page | `--briefing-primary: #1a6b9e` | Medium |
+| ⚠️ Shared fallbacks | `panel-page-search.css`, `breadcrumb.css`, `pagination-footer.css`, … | `#1a6b9e` fallbacks | Medium |
 
 **60-30-10 on Physio shell today:** page bg/cards are fine (~60%); **sidebar is a saturated brand fill** (too loud for secondary); CTAs/focus/nav spend the “10% accent” on **blue instead of green**.
 
 ### 11.2 Page-by-page inventory
 
+**Pass key (2026-10-09):** ✅ means the named Physio surface got the 60-30-10 pass: quiet `#F8FAFC`, clinical blue `#1A6B9E` as the in-page accent, olive for completed/positive status, red and amber left semantic. ⚠️ means that surface was not passed. This pass did **not** switch Physio to documented green `#4CAF93`.
+
 | Priority | Page | Route | Blade (main) | CSS (main) | Problems | Fix type | Sev |
 |---------:|------|-------|--------------|------------|----------|----------|-----|
-| 1 | **Patients list** | `/patients` | `pages/patients.blade.php`, `partials/add-patient-modal.blade.php` | `Pages/patients.css` (~55×) | `--patients-primary` blue; header gradient blue; purple avatar `#8b5cf6`; modal emerald/sky Tailwind | Page-local | Critical |
-| 2 | **Case detail** | `/patients/case` | `patients/cases/detail.blade.php` + PCD islands | `Patient/patientCaseDetail.css` (~47×) + `physio-pcd-components.css` | Section-edit blues; saturated section accents; assessment purple; pain `#1A6B9E` | Mixed | Critical |
-| 3 | **Appointments** | `/appointments` | `pages/appointments.blade.php` | `Pages/appointments.css` (~21×), `appointments-fullcalendar.css` | `--appt-primary` + **`--appt-success: #1a6b9e`**; purple type legend `#7c3aed` | Page-local | Critical |
-| 4 | **Patient profile** | `/patients/profile` | `patients/profile.blade.php` | `Patient/patientDetails.css` (~37×), `patientCase.css` | `--pp-primary` blue; folder tabs/CTAs; emerald status chips in cases list | Page-local | Critical |
-| 5 | **Templates library** | `/templates` | `pages/templates.blade.php` | `Pages/templates.css` (~35× blue; also mixed `#4caf93`) | Hero blue gradients; Tailwind `#1d4ed8`; violet `#8b5cf6` | Page-local | Critical |
-| 6 | **Template builder / SurveyJS** | `/templates/create` | `templates/edit-template.blade.php` | `Pages/surveyjs-physio.css`, `templates.css` | `--sjs-form-accent: #1a6b9e` full SurveyJS cascade | Page-local | Critical |
-| 7 | **Session workspace** | on case / legacy `/patients/session` | `patients/livewire/*` session hosts | `Patient/patientSessionDetail.css` (~10×) | Blue section edits; **indigo templates card** `#6366f1`; treatment card already green (good) | Page-local | High |
-| 8 | **Exercises** | `/exercises` | `pages/exercises.blade.php` | `Pages/exercises.css` (~28×) | CTA fills; saturated gradients `#2590d4→#1a6b9e` | Page-local | High |
-| 9 | **Exercise details** | `/exercises/details` | `pages/exercise-details.blade.php` | `Pages/exercise-details.css` (~12×) | `--ed-primary` / CTA blues | Page-local | High |
-| 10 | **Dashboard** | `/` (`/physio-dashboard`) | `pages/dashboard.blade.php` | `Pages/dashboard.css` | `--dash-blue` owns links/pills/CTAs; `--dash-green` underused | Mixed | High |
-| 11 | **Medical history** | `/patients/medical-history` | `patients/folders/medical-history.blade.php` | `Patient/patientMedicalHistory.css` (~9×) | Heading/button blues; Blade `text-emerald-600` / `bg-sky-50` | Page-local | High |
-| 12 | **Subjective info** | `/patients/subjective-info` | `patients/folders/subjective-info.blade.php` | `Patient/patientSubjectiveInfo.css` | `--si-primary: #1A6B9E`; left border/hover blues | Page-local | High |
-| 13 | **Patient appointments chain** | `/patients/appointments` | `patients/folders/appointments-chain.blade.php` | `Patient/patientAppointmentsChain.css` + appointments CSS | `--pac-primary` blue; inherits success=blue dots | Page-local | High |
-| 14 | **Assigned templates** | case/session section | assigned-templates section blades | `Patient/assigned-templates.css` (~6×) | Link/button blues; often under indigo section head | Page-local | High |
-| 15 | **Template fillout** | case/session modals | fill-template hosts | `Patient/template-fillout.css` (~12×) | Primary buttons/borders/focus blue | Page-local | High |
-| 16 | **Analytics** | `/analysis` | `pages/analysis.blade.php` | `Pages/analytics.css` | CTAs `#1a6b9e`; series mix `#207FBF` / `#4CAF93` | Page-local | High |
-| 17 | **My Income** | `/income-statement` | `pages/finance/income-statement.blade.php` | `Pages/income-statement.css` | `--is-blue` drives chrome; green only for positive metrics | Page-local | High |
-| 18 | **Subscription** | `/subscription` | `pages/subscription.blade.php` | `Pages/subscription.css` | `--color-primary` blue; progress gradient blue | Page-local | High |
-| 19 | **Settings** | `/settings` | `pages/settings.blade.php` + Livewire tabs | `Pages/settings.css` (~12×) | Active tab border/fill `#1A6B9E`; mixed green fallbacks | Page-local | High |
-| 20 | **Notifications** | `/notifications` | `filament/shared/pages/notifications.blade.php` | `shared/notifications.css` (Physio block ~1432+) | `--notif-primary: #1A6B9E` | Mixed | Medium |
-| 21 | **Pain map** | case modal | `patients/partials/pain-map-modal.blade.php` | `Patient/painMap.css` + PCD pain vars | Active control / fill/thumb `#1a6b9e` | Page-local | Medium |
-| 22 | **Daily briefing** | every page mount | `daily-briefing-mount.blade.php` | `daily-briefing.css` | `--briefing-primary: #1a6b9e` | Global local | Medium |
-| 23 | **Mobile patient flow** | list/profile/folders/case | blades with `data-physio-patient-flow` | `Patient/mobile-flow.css` | Mostly `var(--physio-primary)` → wrong until globals fixed | Global | Medium |
-| 24 | **Case documents** | `/patients/case-documents` | `patients/cases/documents.blade.php` | inherits PCD / MH | No dedicated CSS; still blue via shared primaries | Inherits | Medium |
-| 25 | **Responsive utils** | patient helpers | `patients/_responsive-utils.blade.php` | `Patient/responsive-utils.css` | `.bg-blue-600 { #1a6b9e }` polyfill cements wrong brand | Page-local | Medium |
-| — | **Case agent brief** | case sheet | `patients/livewire/case-agent-brief-sheet.blade.php` | `Patient/case-agent-brief.css` | **`--agent-brief-primary: #4caf93`** — already correct; use as reference | — | Low (OK) |
+| 1 | ✅ **Patients list** | `/patients` | `pages/patients.blade.php`, `partials/add-patient-modal.blade.php` | `Pages/patients.css` (~55×) | Passed under `.physio-patients-layout` | Page-local | Critical |
+| 2 | ✅ **Case detail** | `/patients/case` | `patients/cases/detail.blade.php` + PCD islands | `Patient/patientCaseDetail.css` (~47×) + `physio-pcd-components.css` | Passed under `.pcd-case-page`, including the session body on this page | Mixed | Critical |
+| 3 | ✅ **Appointments** | `/appointments` | `pages/appointments.blade.php` | `Pages/appointments.css` (~21×), `appointments-fullcalendar.css` | Calendar only, under `.appointments-page`. Chain is row 13 | Page-local | Critical |
+| 4 | ✅ **Patient profile** | `/patients/profile` | `patients/profile.blade.php` | `Patient/patientDetails.css` (~37×), `patientCase.css` | Passed under `.pp-profile` | Page-local | Critical |
+| 5 | ⚠️ **Templates library** | `/templates` | `pages/templates.blade.php` | `Pages/templates.css` (~35× blue; also mixed `#4caf93`) | Hero blue gradients; Tailwind `#1d4ed8`; violet `#8b5cf6` | Page-local | Critical |
+| 6 | ⚠️ **Template builder / SurveyJS** | `/templates/create` | `templates/edit-template.blade.php` | `Pages/surveyjs-physio.css`, `templates.css` | `--sjs-form-accent: #1a6b9e` full SurveyJS cascade. Fillout preview shares `template-fillout.css` (row 15) | Page-local | Critical |
+| 7 | ⚠️ **Session workspace** | on case / legacy `/patients/session` | `patients/livewire/*` session hosts | `Patient/patientSessionDetail.css` (~10×) | Case-page session body is row 2. This host still has indigo `#6366f1` outside `.pcd-case-page` | Page-local | High |
+| 8 | ✅ **Exercises** | `/exercises` | `pages/exercises.blade.php` | `Pages/exercises.css` (~28×) | Library only, under `.exercises-library-page` | Page-local | High |
+| 9 | ✅ **Exercise details** | `/exercises/details` | `pages/exercise-details.blade.php` | `Pages/exercise-details.css` (~12×) | Passed under `.exercise-details-page` | Page-local | High |
+| 10 | ✅ **Dashboard** | `/` (`/physio-dashboard`) | `pages/dashboard.blade.php` | `Pages/dashboard.css` | Passed, including the Physio header | Mixed | High |
+| 11 | ✅ **Medical history** | `/patients/medical-history` | `patients/folders/medical-history.blade.php` | `Patient/patientMedicalHistory.css` (~9×) | Bodies and `nav.mh-tabs` chips passed | Page-local | High |
+| 12 | ✅ **Subjective info** | `/patients/subjective-info` | `patients/folders/subjective-info.blade.php` | `Patient/patientSubjectiveInfo.css` | Passed under `.si-page` | Page-local | High |
+| 13 | ⚠️ **Patient appointments chain** | `/patients/appointments` | `patients/folders/appointments-chain.blade.php` | `Patient/patientAppointmentsChain.css` + appointments CSS | `--pac-primary` still blue; type legend still purple `#7c3aed` / emerald `#059669` | Page-local | High |
+| 14 | ⚠️ **Assigned templates** | case/session section | assigned-templates section blades | `Patient/assigned-templates.css` (~6×) | Link/button blues; often under indigo section head | Page-local | High |
+| 15 | ✅ **Template fillout** | case/session modals | fill-template hosts | `Patient/template-fillout.css` (~12×) | Scale selection is a soft chip. SurveyJS builder is row 6 | Page-local | High |
+| 16 | ✅ **Analytics** | `/analysis` | `pages/analysis.blade.php` | `Pages/analytics.css` | Volume is clinical blue; closed/completed are olive | Page-local | High |
+| 17 | ✅ **My Income** | `/income-statement` | `pages/finance/income-statement.blade.php` | `Pages/income-statement.css` | Quiet cards; profit is olive. Donut slices stay categorical | Page-local | High |
+| 18 | ✅ **Subscription** | `/subscription` | `pages/subscription.blade.php` | `Pages/subscription.css` | Soft billing chips; active/discount badges olive | Page-local | High |
+| 19 | ✅ **Settings** | `/settings` | `pages/settings.blade.php` + Livewire tabs | `Pages/settings.css` (~12×) | Passed. WhatsApp message bubble in the reminder preview stays green on purpose | Page-local | High |
+| 20 | ✅ **Notifications** | `/notifications` | `filament/shared/pages/notifications.blade.php` | `shared/notifications.css` (Physio block ~1432+) | Physio block only. Admin and Patient blocks untouched | Mixed | Medium |
+| 21 | ✅ **Pain map** | case modal | `patients/partials/pain-map-modal.blade.php` | `Patient/painMap.css` + PCD pain vars | Active severity chip is soft blue. Marker dots stay semantic | Page-local | Medium |
+| 22 | ⚠️ **Daily briefing** | every page mount | `daily-briefing-mount.blade.php` | `daily-briefing.css` | `--briefing-primary: #1a6b9e` | Global local | Medium |
+| 23 | ⚠️ **Mobile patient flow** | list/profile/folders/case | blades with `data-physio-patient-flow` | `Patient/mobile-flow.css` | Record-nav chip work was undone. Still `var(--physio-primary)` | Global | Medium |
+| 24 | ⚠️ **Case documents** | `/patients/case-documents` | `patients/cases/documents.blade.php` | inherits PCD / MH | No dedicated pass. Still blue via shared primaries | Inherits | Medium |
+| 25 | ⚠️ **Responsive utils** | patient helpers | `patients/_responsive-utils.blade.php` | `Patient/responsive-utils.css` | `.bg-blue-600 { #1a6b9e }` polyfill cements wrong brand | Page-local | Medium |
+| — | ✅ **Case agent brief** | case sheet | `patients/livewire/case-agent-brief-sheet.blade.php` | `Patient/case-agent-brief.css` | `--agent-brief-primary` moved from `#4caf93` to `#1a6b9e` | Page-local | Low |
 
 ### 11.3 Physio fix order (what you should do in the UI)
 
-1. **Globals** (§11.1) — provider + `theme-tokens` + `physio-panel` + sidebar quieting + `form-modal` `--tm-brand` + loading/toasts.  
-2. **Patients list** — densest hard blues, daily traffic.  
-3. **Case detail + PCD** — clinical core.  
-4. **Appointments** — success=blue + calendar chrome.  
-5. **Patient profile + folders** (MH, subjective, appt chain).  
-6. **Templates + SurveyJS + fillout**.  
-7. **Session panel** (kill indigo `#6366f1` section).  
-8. **Exercises / exercise details**.  
-9. **Dashboard**.  
-10. **Analytics / Income / Subscription / Settings** (batch).  
-11. Quick wins: briefing, pain map, notifications override, `responsive-utils`, FOUC bootstrap.
+1. ⚠️ **Globals** (§11.1) — provider + `theme-tokens` + `physio-panel` + sidebar quieting + `form-modal` `--tm-brand` + loading/toasts.  
+2. ✅ **Patients list** — densest hard blues, daily traffic.  
+3. ✅ **Case detail + PCD** — clinical core, including the session body on that page.  
+4. ✅ **Appointments** calendar. ⚠️ Patient appointments chain still open.  
+5. ✅ **Patient profile, medical history, subjective info.** ⚠️ Appointments chain still open.  
+6. ✅ **Template fillout.** ⚠️ Templates library and SurveyJS still open.  
+7. ⚠️ **Session workspace** off the case page (indigo `#6366f1` still in `patientSessionDetail.css`).  
+8. ✅ **Exercises / exercise details**.  
+9. ✅ **Dashboard** and Physio header.  
+10. ✅ **Analytics / Income / Subscription / Settings / Notifications**.  
+11. ✅ Pain map and case brief. ⚠️ Briefing, `responsive-utils`, FOUC bootstrap, case documents, assigned templates, mobile flow.
 
 ### 11.4 Why “most of Physio” looks wrong
 
@@ -584,3 +588,4 @@ Until steps 1–3 in §11.3 land, **every** Physio screen will keep failing the 
 |------|------|
 | 2026-10-03 | Baseline audit + phase plan created from live CSS/providers against `skill.md` + stack brand table. |
 | 2026-10-03 | Added §11 Physio page-by-page fix map (routes, Blade/CSS, severity, fix order). |
+| 2026-10-09 | Marked the Physio page pass in §11. ✅ = 60-30-10 landed with in-page clinical blue `#1A6B9E` and olive status. ⚠️ = not passed. Phases 0–6 and §11.1 globals stay open; Physio was not remapped to documented green. |

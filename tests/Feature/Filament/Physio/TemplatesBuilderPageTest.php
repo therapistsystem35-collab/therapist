@@ -68,7 +68,8 @@ it('creates a custom template with normalized field definitions from the consoli
         ->assertSeeHtml('tpl-forms-canvas')
         ->assertSeeHtml('aside class="tpl-forms-fab"')
         ->assertSeeHtml('title="Add section"')
-        ->assertSee('Save template')
+        ->assertSee('Save draft')
+        ->assertSee('Publish')
         ->assertSee('Cancel')
         ->assertSeeHtml(\App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio'))
         ->set('newTemplate_name', 'follow-up checklist')
@@ -200,7 +201,7 @@ it('updates an unused custom template from the consolidated builder page', funct
                 'scale_step' => 1,
             ],
         ])
-        ->call('saveTemplate')
+        ->call('saveTemplate', null, 'published')
         ->assertHasNoErrors();
 
     $template->refresh();
@@ -229,7 +230,7 @@ it('allows metadata-only edits on a used custom template', function (): void {
         ->assertReturned(true)
         ->set('newTemplate_name', 'used builder template updated')
         ->set('newTemplate_desc', 'After metadata update')
-        ->call('saveTemplate')
+        ->call('saveTemplate', null, 'published')
         ->assertHasNoErrors();
 
     $template->refresh();
@@ -263,7 +264,7 @@ it('rejects field mutation attempts on a used custom template', function (): voi
                 'scale_step' => 1,
             ],
         ])
-        ->call('saveTemplate')
+        ->call('saveTemplate', null, 'published')
         ->assertHasErrors(['newTemplate_fields']);
 
     expect($field->fresh()->label)->toBe('Old answered field')
@@ -363,7 +364,7 @@ it('saves a client-reordered field-key payload in the submitted order', function
         ->assertSet('newTemplate_fields.2.label', 'Second');
 });
 
-it('archives an answered question but hard-deletes an unanswered question when both are removed from a template with existing answers', function (): void {
+it('refuses to delete an answered question and leaves the unanswered question in place when the save drops both', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
     $patient = makePatient((int) $therapist->user_id);
@@ -380,9 +381,6 @@ it('archives an answered question but hard-deletes an unanswered question when b
 
     $answerCount = FormAnswer::query()->where('template_field_id', $answeredField->id)->count();
 
-    // Submitting a form without either original field simulates deleting both
-    // via the builder's Delete button; a replacement field keeps the
-    // "at least one question" save rule satisfied.
     Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(EditTemplate::class)
@@ -398,11 +396,61 @@ it('archives an answered question but hard-deletes an unanswered question when b
                 'scale_step' => 1,
             ],
         ])
-        ->call('saveTemplate')
+        ->call('saveTemplate', null, 'published')
+        ->assertHasErrors('newTemplate_fields');
+
+    expect($answeredField->fresh()->archived_at)->toBeNull()
+        ->and(FormAnswer::query()->where('template_field_id', $answeredField->id)->count())->toBe($answerCount)
+        ->and(TemplateField::query()->where('id', $openField->id)->exists())->toBeTrue()
+        ->and(TemplateField::query()->where('template_id', $template->id)->where('label', 'Replacement question')->exists())->toBeFalse();
+});
+
+it('deactivates an answered question and hard-deletes an unanswered question on save', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $template = makeUsedTemplateForBuilderEdit((int) $therapist->user_id, (int) $patient->user_id);
+    $answeredField = $template->fields->firstOrFail();
+
+    $openField = $template->fields()->create([
+        'label' => 'Never answered field',
+        'field_key' => 'never_answered_field',
+        'type' => TemplateFieldType::Text->value,
+        'required' => false,
+        'order_indx' => 2,
+    ]);
+
+    Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
+        ->set('newTemplate_fields', [
+            [
+                'id' => $answeredField->id,
+                'label' => 'Old answered field',
+                'type' => TemplateFieldType::Text->value,
+                'required' => true,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+                'archived' => true,
+            ],
+            [
+                'id' => null,
+                'label' => 'Replacement question',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('saveTemplate', null, 'published')
         ->assertHasNoErrors();
 
     expect($answeredField->fresh()->archived_at)->not->toBeNull()
-        ->and(FormAnswer::query()->where('template_field_id', $answeredField->id)->count())->toBe($answerCount)
+        ->and(FormAnswer::query()->where('template_field_id', $answeredField->id)->exists())->toBeTrue()
         ->and(TemplateField::query()->where('id', $openField->id)->exists())->toBeFalse()
         ->and(TemplateField::query()->where('template_id', $template->id)->active()->pluck('label')->all())
         ->toBe(['Replacement question']);

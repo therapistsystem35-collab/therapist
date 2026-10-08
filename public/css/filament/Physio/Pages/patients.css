@@ -38,23 +38,6 @@ html[data-theme='dark'] .fi-panel-physio .patients-page {
     --patients-status-success-text: var(--tl-panel-status-success-text, #3b6d11);
 }
 
-/* Widen patient pages — use more of fi-page-content width */
-.fi-panel-physio .fi-page-content:has(.patients-page) {
-    --physio-content-inset-x: 0.625rem;
-}
-
-@media (min-width: 768px) {
-    .fi-panel-physio .fi-page-content:has(.patients-page) {
-        --physio-content-inset-x: 0.875rem;
-    }
-}
-
-@media (min-width: 1280px) {
-    .fi-panel-physio .fi-page-content:has(.patients-page) {
-        --physio-content-inset-x: 1rem;
-    }
-}
-
 .physio-patients-layout {
     display: flex;
     flex-direction: column;

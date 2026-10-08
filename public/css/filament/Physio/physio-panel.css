@@ -35,9 +35,9 @@
     --physio-radius-md: 12px;
     --physio-shadow-card: var(--tl-panel-shadow);
     --physio-sidebar-gap: 0.375rem;
-    --physio-content-inset-x: 1.25rem;
-    --physio-content-inset-y: 0.35rem;
-    --physio-content-inset-bottom: 0.75rem;
+    --physio-content-inset-x: 1rem;
+    --physio-content-inset-y: 0.75rem;
+    --physio-content-inset-bottom: 1rem;
     --tl-loading-primary: var(--physio-primary);
     --tl-loading-primary-soft: var(--tl-panel-loading-track);
     --tl-loading-accent: var(--tl-panel-accent-hover);
@@ -231,6 +231,12 @@
 
 @media (min-width: 768px) {
     .fi-panel-physio {
+        --physio-content-inset-x: 1.25rem;
+    }
+}
+
+@media (min-width: 1280px) {
+    .fi-panel-physio {
         --physio-content-inset-x: 1.5rem;
     }
 }
@@ -407,9 +413,9 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 
 @media (max-width: 640px) {
     .fi-panel-physio {
-        --physio-content-inset-x: 0.75rem;
-        --physio-content-inset-y: 0.25rem;
-        --physio-content-inset-bottom: 0.5rem;
+        --physio-content-inset-x: 1rem;
+        --physio-content-inset-y: 0.75rem;
+        --physio-content-inset-bottom: 1rem;
     }
 
     .fi-panel-physio .physio-page-shell {
@@ -475,18 +481,28 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 }
 
 .fi-panel-physio .fi-page-content > .p-4\!,
-.fi-panel-physio .fi-page-content .p-4\!,
-.fi-panel-physio .fi-page-content > .pp-page,
-.fi-panel-physio .fi-page-content > .case-detail-page,
-.fi-panel-physio .fi-page-content > .si-page,
-.fi-panel-physio .fi-page-content > .mh-page,
-.fi-panel-physio .fi-page-content > .page-container,
-.fi-panel-physio .fi-page-content > .patients-page {
+.fi-panel-physio .fi-page-content .p-4\! {
     width: 100% !important;
     max-width: none !important;
     margin-inline: 0 !important;
     box-sizing: border-box;
     padding: 0 !important;
+}
+
+/* Patient record pages zero their own root. Keep one small inset on that root. */
+.fi-panel-physio .fi-page-content > :is(
+    .pp-page,
+    .case-detail-page,
+    .si-page,
+    .mh-page,
+    .page-container,
+    .patients-page
+) {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom) !important;
 }
 
 /* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).

@@ -1,6 +1,10 @@
 @php
     $questionsReadOnly = $this->questionsReadOnly;
     $showBuilderTabs = $this->isEditing();
+    $isUnsavedTemplate = $this->templateId === null;
+    $showSaveDraft = $isUnsavedTemplate;
+    $showPublish = $isUnsavedTemplate || $this->templateStatus === 'draft';
+    $showReturnToDraft = ! $isUnsavedTemplate && $this->templateStatus === 'published';
 @endphp
 
 <x-filament::page>
@@ -47,7 +51,7 @@
             if (questionsReadOnly) return;
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
-                saveTemplate();
+                saveTemplate(templateStatus === 'published' ? 'published' : 'draft');
             }
         "
         x-on:input.debounce.200ms="markDirty()"
@@ -64,6 +68,11 @@
                     <x-heroicon-o-arrow-left class="template-builder-back__icon" aria-hidden="true" />
                     <span>Back to templates</span>
                 </a>
+                <span @class([
+                    'template-badge',
+                    'template-badge--draft' => $this->templateStatus === 'draft',
+                    'template-badge--published' => $this->templateStatus === 'published',
+                ])>{{ $this->publicationLabel() }}</span>
                 <span
                     class="builder-save-status"
                     x-cloak
@@ -86,18 +95,49 @@
                         <span class="builder-view-toggle__track" aria-hidden="true"></span>
                         <span class="builder-view-toggle__label">Patient view</span>
                     </label>
-                    <button
-                        type="button"
-                        class="create-template-btn tpl-forms-header__save"
-                        x-bind:disabled="saveSubmitting || discardSubmitting"
-                        x-on:click="saveTemplate()"
-                    >
-                        <x-loading.busy-button
-                            alpine-busy="saveSubmitting"
-                            :idle-label="$this->isEditing() ? 'Save changes' : 'Save template'"
-                            busy-label="Saving…"
-                        />
-                    </button>
+                    @if ($showSaveDraft)
+                        <button
+                            type="button"
+                            class="tpl-forms-secondary-btn"
+                            x-bind:disabled="saveSubmitting || discardSubmitting"
+                            x-on:click="saveTemplate('draft')"
+                        >
+                            <x-loading.busy-button
+                                alpine-busy="saveSubmitting && saveIntent === 'draft'"
+                                idle-label="Save draft"
+                                busy-label="Saving…"
+                            />
+                        </button>
+                    @endif
+                    @if ($showReturnToDraft)
+                        <button
+                            type="button"
+                            class="tpl-forms-secondary-btn"
+                            x-bind:disabled="saveSubmitting || discardSubmitting || !canSaveDraft"
+                            x-bind:title="canSaveDraft ? 'Take this template off the assign list' : 'This template has filled answers. Deactivate it from the library instead of returning it to draft.'"
+                            x-on:click="saveTemplate('draft')"
+                        >
+                            <x-loading.busy-button
+                                alpine-busy="saveSubmitting && saveIntent === 'draft'"
+                                idle-label="Return to draft"
+                                busy-label="Returning…"
+                            />
+                        </button>
+                    @endif
+                    @if ($showPublish)
+                        <button
+                            type="button"
+                            class="create-template-btn tpl-forms-header__save"
+                            x-bind:disabled="saveSubmitting || discardSubmitting"
+                            x-on:click="saveTemplate('published')"
+                        >
+                            <x-loading.busy-button
+                                alpine-busy="saveSubmitting && saveIntent === 'published'"
+                                idle-label="Publish"
+                                busy-label="Publishing…"
+                            />
+                        </button>
+                    @endif
                 @endunless
             </div>
         </div>
@@ -107,8 +147,8 @@
                 <button
                     type="button"
                     class="tpl-builder-tabs__tab"
-                    wire:click="setBuilderTab('questions')"
-                    @if ($this->builderTab === 'questions') aria-current="page" @endif
+                    x-on:click="formPane = 'questions'"
+                    x-bind:aria-current="formPane === 'questions' ? 'page' : false"
                 >
                     Questions
                 </button>
@@ -121,11 +161,27 @@
                 >
                     Responses
                 </button>
+                @unless ($questionsReadOnly)
+                    <button
+                        type="button"
+                        class="tpl-builder-tabs__tab"
+                        x-on:click="formPane = 'deactivated'"
+                        x-bind:aria-current="formPane === 'deactivated' ? 'page' : false"
+                    >
+                        Deactivated
+                        <span
+                            class="tpl-builder-tabs__count"
+                            x-show="deactivatedCount() > 0"
+                            x-cloak
+                            x-text="deactivatedCount()"
+                        ></span>
+                    </button>
+                @endunless
             </nav>
         @endif
 
         @if (! $showBuilderTabs || $this->builderTab === 'questions')
-        <div class="tpl-forms-stage">
+        <div class="tpl-forms-stage" x-show="formPane === 'questions'">
             <div class="tpl-forms-canvas">
                 {{-- Title / description card --}}
                 <div class="tpl-forms-card tpl-forms-card--title">
@@ -216,6 +272,13 @@
                                     <p class="builder-field-error">{{ $message }}</p>
                                 @enderror
                             </div>
+                            <label class="template-applies-toggle">
+                                <input type="checkbox" wire:model.live="newTemplate_allowsRepeat">
+                                <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Allow repeat assignment</span>
+                            </label>
                         </div>
                         @endif
                     </div>
@@ -248,7 +311,8 @@
                             x-bind:data-field-key="fieldKey(field)"
                             class="tpl-forms-card tpl-forms-q"
                             role="listitem"
-                            x-bind:class="{ 'is-active': activeIndex === index && !patientView }"
+                            x-show="!isArchived(field)"
+                            x-bind:class="{ 'is-active': activeIndex === index && !patientView, 'is-deactivated': isArchived(field) }"
                             x-on:click="if (!patientView) activeIndex = index"
                         >
                             <div
@@ -505,6 +569,7 @@
                                             type="button"
                                             class="tpl-forms-icon-btn"
                                             title="Duplicate"
+                                            x-show="canEditOrDelete(field)"
                                             x-on:click.stop="duplicateActive(index)"
                                         >
                                             <x-heroicon-o-document-duplicate class="size-5" />
@@ -514,10 +579,19 @@
                                             type="button"
                                             class="tpl-forms-icon-btn"
                                             title="Delete"
+                                            x-show="canEditOrDelete(field)"
                                             x-on:click.stop="removeField(index)"
                                         >
                                             <x-heroicon-o-trash class="size-5" />
                                             <span class="sr-only">Delete</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="tpl-forms-text-btn"
+                                            x-show="canDeactivate(field)"
+                                            x-on:click.stop="deactivateField(index)"
+                                        >
+                                            Deactivate
                                         </button>
                                     </div>
                                     <label class="tpl-forms-required" x-show="!isSection(field.type)">
@@ -533,7 +607,7 @@
                         </article>
                     </template>
 
-                    <div class="tpl-forms-empty" x-show="fields.length === 0">
+                    <div class="tpl-forms-empty" x-show="activeFieldCount() === 0">
                         <x-ui.empty-state
                             title="No questions yet"
                             description="{{ $questionsReadOnly ? 'This template has no questions.' : 'Add a short answer, paragraph, or other question type to start building this template.' }}"
@@ -587,10 +661,48 @@
             @endunless
         </div>
 
+        @if ($showBuilderTabs && ! $questionsReadOnly)
+            <div class="tpl-forms-stage" x-show="formPane === 'deactivated'" x-cloak>
+                <div class="tpl-forms-canvas">
+                    <div class="tpl-forms-empty" x-show="deactivatedCount() === 0">
+                        <x-ui.empty-state
+                            title="No deactivated questions"
+                            description="Questions you deactivate leave the form and show up here. Restore puts one back at the end of the form."
+                        />
+                    </div>
+                    <div class="tpl-deactivated-list" role="list" aria-label="Deactivated questions" x-show="deactivatedCount() > 0" x-cloak>
+                        <template x-for="(field, index) in fields" :key="'deactivated-' + fieldKey(field)">
+                            <article class="tpl-forms-card tpl-deactivated-row" role="listitem" x-show="isArchived(field)">
+                                <div class="tpl-deactivated-row__copy">
+                                    <h2 class="tpl-deactivated-row__title" x-text="field.label || 'Untitled question'"></h2>
+                                    <p class="tpl-deactivated-row__type" x-text="typeLabel(field.type)"></p>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="tpl-forms-secondary-btn"
+                                    x-on:click="restoreField(index)"
+                                >
+                                    Restore
+                                </button>
+                            </article>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         @unless ($questionsReadOnly)
         <div class="builder-footer tpl-forms-footer">
             <div class="builder-footer-copy">
-                <span x-show="saveStatus === 'idle'">Discard clears unsaved edits. Save keeps your template on this page.</span>
+                <span x-show="saveStatus === 'idle'">
+                    @if ($showReturnToDraft)
+                        Return to draft takes this template off the assign list.
+                    @elseif ($showSaveDraft)
+                        Save draft keeps this template off assignment. Publish makes it available to assign.
+                    @else
+                        Publish makes this template available to assign.
+                    @endif
+                </span>
                 <span x-show="saveStatus === 'dirty'" x-cloak>You have unsaved edits on this page.</span>
                 <span x-show="saveStatus === 'saving'" x-cloak>Saving your template…</span>
                 <span x-show="saveStatus === 'saved'" x-cloak>All changes are saved.</span>
@@ -609,18 +721,49 @@
                         busy-label="Discarding…"
                     />
                 </button>
-                <button
-                    type="button"
-                    class="create-template-btn"
-                    x-bind:disabled="saveSubmitting || discardSubmitting"
-                    x-on:click="saveTemplate()"
-                >
-                    <x-loading.busy-button
-                        alpine-busy="saveSubmitting"
-                        :idle-label="$this->isEditing() ? 'Save changes' : 'Save template'"
-                        busy-label="Saving…"
-                    />
-                </button>
+                @if ($showSaveDraft)
+                    <button
+                        type="button"
+                        class="tpl-forms-secondary-btn"
+                        x-bind:disabled="saveSubmitting || discardSubmitting"
+                        x-on:click="saveTemplate('draft')"
+                    >
+                        <x-loading.busy-button
+                            alpine-busy="saveSubmitting && saveIntent === 'draft'"
+                            idle-label="Save draft"
+                            busy-label="Saving…"
+                        />
+                    </button>
+                @endif
+                @if ($showReturnToDraft)
+                    <button
+                        type="button"
+                        class="tpl-forms-secondary-btn"
+                        x-bind:disabled="saveSubmitting || discardSubmitting || !canSaveDraft"
+                        x-bind:title="canSaveDraft ? 'Take this template off the assign list' : 'This template has filled answers. Deactivate it from the library instead of returning it to draft.'"
+                        x-on:click="saveTemplate('draft')"
+                    >
+                        <x-loading.busy-button
+                            alpine-busy="saveSubmitting && saveIntent === 'draft'"
+                            idle-label="Return to draft"
+                            busy-label="Returning…"
+                        />
+                    </button>
+                @endif
+                @if ($showPublish)
+                    <button
+                        type="button"
+                        class="create-template-btn"
+                        x-bind:disabled="saveSubmitting || discardSubmitting"
+                        x-on:click="saveTemplate('published')"
+                    >
+                        <x-loading.busy-button
+                            alpine-busy="saveSubmitting && saveIntent === 'published'"
+                            idle-label="Publish"
+                            busy-label="Publishing…"
+                        />
+                    </button>
+                @endif
             </div>
         </div>
         @endunless

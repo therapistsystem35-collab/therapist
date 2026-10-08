@@ -2090,11 +2090,74 @@
       Light pastels of the brand: blue #207FBF, green #4CAF93.
    ===================================================== */
 .tl-section--start {
-    padding-block: clamp(4.5rem, 8vw, 7.25rem);
+    position: relative;
+    padding-top: clamp(2rem, 3.5vw, 3.25rem);
+    padding-bottom: clamp(4.5rem, 8vw, 7.25rem);
+    overflow: hidden;
+}
+
+.tl-start__stairs {
+    --tl-box-w: 14.75rem;
+    --tl-box-h: 9.35rem;
+    --tl-run: 13.5rem;
+    --tl-rise: 13rem;
+    --tl-stair-count: 8;
+    --tl-stair-time: 6.8s;
+    position: absolute;
+    z-index: 0;
+    right: 0;
+    bottom: 0;
+    width: calc(var(--tl-run) + var(--tl-box-w));
+    height: calc(var(--tl-rise) + var(--tl-box-h));
     overflow: visible;
+    pointer-events: none;
+}
+
+.tl-start__stairs-track {
+    position: absolute;
+    inset: 0;
+}
+
+.tl-start__stair {
+    position: absolute;
+    left: 0;
+    bottom: calc(var(--tl-box-h) * -1);
+    width: var(--tl-box-w);
+    height: var(--tl-box-h);
+    border-radius: 1.25rem;
+    animation: tl-start-stair-climb var(--tl-stair-time) linear infinite;
+    animation-delay: calc(var(--i) * var(--tl-stair-time) / var(--tl-stair-count) * -1);
+}
+
+.tl-start__stair:nth-child(4n + 1) { background: color-mix(in srgb, var(--tl-blue) 42%, white); }
+.tl-start__stair:nth-child(4n + 2) { background: var(--tl-green); }
+.tl-start__stair:nth-child(4n + 3) { background: var(--tl-blue); }
+.tl-start__stair:nth-child(4n) { background: color-mix(in srgb, var(--tl-green) 48%, white); }
+
+@keyframes tl-start-stair-climb {
+    from {
+        z-index: 1;
+        transform: translate(0, 0);
+    }
+
+    to {
+        z-index: 24;
+        transform: translate(calc(var(--tl-run) + var(--tl-box-w)), calc((var(--tl-box-h) + var(--tl-rise)) * -1));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tl-start__stair {
+        animation: none;
+        opacity: 0.9;
+        z-index: calc(var(--i) + 1);
+        transform: translate(calc(var(--i) * 2.2rem), calc((var(--tl-box-h) + 0.45rem + var(--i) * 1.2rem) * -1));
+    }
 }
 
 .tl-start {
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 100%;
     margin-inline: auto;
@@ -2243,6 +2306,12 @@ html[dir="rtl"] .tl-start__headline {
 .tl-start__btn:focus-visible {
     outline: 2px solid var(--tl-blue);
     outline-offset: 3px;
+}
+
+@media (max-width: 1023px) {
+    .tl-start__stairs {
+        display: none;
+    }
 }
 
 @media (max-width: 640px) {

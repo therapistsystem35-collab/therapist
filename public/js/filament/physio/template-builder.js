@@ -11,6 +11,19 @@
     function createTemplateBuilderDraft(config) {
         config = config || {};
 
+        function showSystemToast(toast) {
+            if (!toast || !toast.title || typeof window.FilamentNotification !== 'function') {
+                return;
+            }
+            var notification = new window.FilamentNotification().title(String(toast.title));
+            if (toast.status === 'danger') {
+                notification.danger();
+            } else {
+                notification.success();
+            }
+            notification.send();
+        }
+
         function resolveWire(component) {
             if (component.$wire) {
                 return component.$wire;
@@ -40,6 +53,10 @@
             questionsReadOnly: !!config.questionsReadOnly,
             activeIndex: config.activeIndex === undefined ? null : config.activeIndex,
             saveStatus: 'idle',
+            saveIntent: '',
+            formPane: 'questions',
+            canSaveDraft: config.canSaveDraft !== false,
+            templateStatus: config.templateStatus || 'draft',
             savedTimer: null,
             fields: Array.isArray(config.fields) ? config.fields : [],
             lockedFieldIds: Array.isArray(config.lockedFieldIds) ? config.lockedFieldIds : [],
@@ -105,6 +122,42 @@
                 return this.lockedFieldIds.includes(Number(id));
             },
 
+            isArchived(field) {
+                return field?.archived === true || field?.archived === 1 || field?.archived === '1';
+            },
+
+            canEditOrDelete(field) {
+                if (this.questionsReadOnly || !field) return false;
+                if (this.isSection(field.type)) return true;
+                return !this.isLocked(field);
+            },
+
+            canDeactivate(field) {
+                if (this.questionsReadOnly || !field || this.isSection(field.type)) return false;
+                return this.isLocked(field) && !this.isArchived(field);
+            },
+
+            canActivate(field) {
+                if (this.questionsReadOnly || !field || this.isSection(field.type)) return false;
+                return this.isLocked(field) && this.isArchived(field);
+            },
+
+            deactivatedCount() {
+                return this.fields.filter((field) => this.isArchived(field)).length;
+            },
+
+            activeFieldCount() {
+                return this.fields.length - this.deactivatedCount();
+            },
+
+            typeLabel(type) {
+                const match = this.creatableTypeOptions.find((opt) => opt.value === type);
+                if (match && match.label) return match.label;
+                if (type === this.sectionType) return 'Section';
+                if (type === this.gridType) return 'Grid';
+                return 'Question';
+            },
+
             bearsOptions(type) {
                 return this.optionBearingTypes.includes(type);
             },
@@ -160,7 +213,7 @@
                 if (!errors || typeof errors !== 'object') return;
                 Object.entries(errors).forEach(([key, messages]) => {
                     const msg = Array.isArray(messages) ? (messages[0] || '') : String(messages || '');
-                    if (key === 'newTemplate_fields') {
+                    if (key === 'newTemplate_fields' || key === 'status') {
                         this.fieldsBagError = msg;
                         return;
                     }
@@ -188,11 +241,14 @@
                 this.activeIndex = this.fields.length > 0 ? 0 : null;
             },
 
-            saveTemplate() {
+            saveTemplate(publication) {
                 if (this.questionsReadOnly) return;
                 if (this.saveSubmitting || this.discardSubmitting) return;
+                publication = publication === 'published' ? 'published' : 'draft';
+                if (publication === 'draft' && !this.canSaveDraft) return;
                 const wire = resolveWire(this);
                 if (!wire) return;
+                this.saveIntent = publication;
                 this.saveSubmitting = true;
                 this.saveStatus = 'saving';
                 this.clearFieldErrors();
@@ -200,11 +256,20 @@
                     clearTimeout(this.savedTimer);
                     this.savedTimer = null;
                 }
-                wire.saveTemplate(this.fields).then((result) => {
+                wire.saveTemplate(this.fields, publication).then((result) => {
+                    if (result && result.toast) {
+                        showSystemToast(result.toast);
+                    }
                     if (!result || !result.ok) {
                         this.applyServerErrors(result?.errors || {});
                         this.saveStatus = 'error';
                         return;
+                    }
+                    if (typeof result.canSaveDraft === 'boolean') {
+                        this.canSaveDraft = result.canSaveDraft;
+                    }
+                    if (result.templateStatus) {
+                        this.templateStatus = result.templateStatus;
                     }
                     this.applySnapshot(result);
                     this.clearFieldErrors();
@@ -213,9 +278,11 @@
                         if (this.saveStatus === 'saved') this.saveStatus = 'idle';
                     }, 2200);
                 }).catch(() => {
+                    showSystemToast({ status: 'danger', title: 'Template could not be saved.' });
                     this.saveStatus = 'error';
                 }).finally(() => {
                     this.saveSubmitting = false;
+                    this.saveIntent = '';
                 });
             },
 
@@ -292,12 +359,13 @@
             },
 
             duplicateActive(index) {
-                if (this.questionsReadOnly) return;
                 const source = this.fields[index];
+                if (!this.canEditOrDelete(source)) return;
                 if (!source) return;
                 const clone = this.cloneDeep(source);
                 clone.id = null;
                 clone.uid = this.newUid();
+                clone.archived = false;
                 const label = String(clone.label || '').trim();
                 clone.label = label !== '' ? label + ' (copy)' : '';
                 this.fields.splice(index + 1, 0, clone);
@@ -305,8 +373,27 @@
                 this.activeIndex = index + 1;
             },
 
+            deactivateField(index) {
+                const field = this.fields[index];
+                if (!this.canDeactivate(field)) return;
+                field.archived = true;
+                this.markDirty();
+            },
+
+            restoreField(index) {
+                const field = this.fields[index];
+                if (!field || this.questionsReadOnly || !this.isArchived(field)) return;
+                field.archived = false;
+                this.fields.splice(index, 1);
+                this.fields.push(field);
+                this.activeIndex = this.fields.length - 1;
+                this.formPane = 'questions';
+                this.patientView = false;
+                this.markDirty();
+            },
+
             removeField(index) {
-                if (this.questionsReadOnly) return;
+                if (!this.canEditOrDelete(this.fields[index])) return;
                 if (!this.fields[index]) return;
                 this.fields.splice(index, 1);
                 this.markDirty();

@@ -11,7 +11,7 @@
 
 <div class="mh-page"
      x-data="{
-         activeTab: 'chronic',
+         activeTab: @entangle('selectedTab'),
          activeSection: @entangle('activeSection').live,
          sectionLoading: null,
          saveSubmitting: false,
@@ -54,8 +54,8 @@
          },
          async goToTab(tab) {
              if (this.activeTab === tab) return;
-             await $wire.cancelAddForTabSwitch(tab);
              this.activeTab = tab;
+             await $wire.cancelAddForTabSwitch(tab);
              const needsSectionLoad = tab === 'rehab' || tab === 'surgical' || tab === 'medications' || tab === 'documents';
              if (needsSectionLoad) {
                  this.sectionLoading = tab;
@@ -89,40 +89,46 @@
 
   <p class="mh-title">Health Profile</p>
 
-  <nav class="mh-tabs" role="tablist" aria-label="Medical history sections">
-    <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'chronic' }"
-            :aria-selected="(activeTab === 'chronic').toString()"
+  <nav class="mh-tabs" role="tablist" aria-label="Medical history sections" wire:ignore>
+    <button type="button" role="tab"
+            @class(['mh-tab', 'mh-tab--active' => $selectedTab === 'chronic'])
+            :class="{ 'mh-tab--active': $wire.selectedTab === 'chronic' }"
+            :aria-selected="($wire.selectedTab === 'chronic').toString()"
             aria-controls="mh-panel-chronic"
             id="mh-tab-chronic"
             x-on:click="goToTab('chronic')">Chronic Conditions</button>
-    <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'allergy' }"
-            :aria-selected="(activeTab === 'allergy').toString()"
+    <button type="button" role="tab"
+            @class(['mh-tab', 'mh-tab--active' => $selectedTab === 'allergy'])
+            :class="{ 'mh-tab--active': $wire.selectedTab === 'allergy' }"
+            :aria-selected="($wire.selectedTab === 'allergy').toString()"
             aria-controls="mh-panel-allergy"
             id="mh-tab-allergy"
             x-on:click="goToTab('allergy')">Allergies</button>
-    <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'rehab' }"
-            :aria-selected="(activeTab === 'rehab').toString()"
+    <button type="button" role="tab"
+            @class(['mh-tab', 'mh-tab--active' => $selectedTab === 'rehab'])
+            :class="{ 'mh-tab--active': $wire.selectedTab === 'rehab' }"
+            :aria-selected="($wire.selectedTab === 'rehab').toString()"
             aria-controls="mh-panel-rehab"
             id="mh-tab-rehab"
             x-on:click="goToTab('rehab')">Rehabilitation</button>
-    <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'surgical' }"
-            :aria-selected="(activeTab === 'surgical').toString()"
+    <button type="button" role="tab"
+            @class(['mh-tab', 'mh-tab--active' => $selectedTab === 'surgical'])
+            :class="{ 'mh-tab--active': $wire.selectedTab === 'surgical' }"
+            :aria-selected="($wire.selectedTab === 'surgical').toString()"
             aria-controls="mh-panel-surgical"
             id="mh-tab-surgical"
             x-on:click="goToTab('surgical')">Surgical History</button>
-    <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'medications' }"
-            :aria-selected="(activeTab === 'medications').toString()"
+    <button type="button" role="tab"
+            @class(['mh-tab', 'mh-tab--active' => $selectedTab === 'medications'])
+            :class="{ 'mh-tab--active': $wire.selectedTab === 'medications' }"
+            :aria-selected="($wire.selectedTab === 'medications').toString()"
             aria-controls="mh-panel-medications"
             id="mh-tab-medications"
             x-on:click="goToTab('medications')">Chronic medication</button>
-    <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'documents' }"
-            :aria-selected="(activeTab === 'documents').toString()"
+    <button type="button" role="tab"
+            @class(['mh-tab', 'mh-tab--active' => $selectedTab === 'documents'])
+            :class="{ 'mh-tab--active': $wire.selectedTab === 'documents' }"
+            :aria-selected="($wire.selectedTab === 'documents').toString()"
             aria-controls="mh-panel-documents"
             id="mh-tab-documents"
             x-on:click="goToTab('documents')">Documents</button>

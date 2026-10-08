@@ -635,17 +635,32 @@ html:has(.fi-body:has([data-physio-laralcn-shell])) body,
     padding-bottom: 0 !important;
 }
 
-.fi-body:has([data-physio-laralcn-shell]) {
-    --physio-content-inset-y: 0.25rem;
-}
-
 .fi-body:has([data-physio-laralcn-shell]) .fi-page-header-main-ctn {
     padding-block: 0.1rem 0.15rem !important;
 }
 
-.fi-body:has([data-physio-laralcn-shell]) .fi-page-content,
+/* One gutter for every Physio page. Page roots stay flush; this holder owns the inset.
+   Patient record roots carry the same inset themselves, so do not add it twice. */
+.fi-body:has([data-physio-laralcn-shell]) .fi-page-content:not(:has(.template-builder-page)):not(:has(
+    > :is(.pp-page, .case-detail-page, .si-page, .mh-page, .page-container, .patients-page)
+)) {
+    padding-block: var(--physio-content-inset-y) var(--physio-content-inset-bottom) !important;
+    padding-inline: var(--physio-content-inset-x) !important;
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.fi-body:has([data-physio-laralcn-shell]) .fi-page-content:has(
+    > :is(.pp-page, .case-detail-page, .si-page, .mh-page, .page-container, .patients-page)
+) {
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
 .fi-body:has([data-physio-laralcn-shell]) .physio-page-shell {
-    padding-top: var(--physio-content-inset-y) !important;
+    padding: 0 !important;
     width: 100% !important;
     max-width: none !important;
 }

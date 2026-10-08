@@ -47,7 +47,8 @@ test('physio template create builder shows save labels and section controls', fu
         ->assertPresent('button.tpl-forms-fab__btn[title="Add question"]')
         ->assertPresent('button.tpl-forms-fab__btn[title="Add section"]')
         ->assertSee('No questions yet')
-        ->assertSee('Save template')
+        ->assertSee('Save draft')
+        ->assertSee('Publish')
         ->assertSee('Cancel')
         ->assertSee('Back to templates');
 })->group('e2e', 'e2e-phase-6');
@@ -107,7 +108,8 @@ test('physio template builder survives SPA navigate from list with labeled save 
     $page->assertValue('#template-name', 'E2e Spa Builder Template')
         ->assertPresent('aside.tpl-forms-fab')
         ->assertPresent('button.tpl-forms-fab__btn[title="Add section"]')
-        ->assertSee('Save changes')
+        ->assertSee('Return to draft')
+        ->assertDontSee('Save draft')
         ->assertSee('Cancel')
         ->assertSee('Baseline pain')
         ->assertSee('Questions');
