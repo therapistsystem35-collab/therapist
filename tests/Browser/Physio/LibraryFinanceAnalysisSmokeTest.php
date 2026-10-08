@@ -21,6 +21,7 @@ use App\Filament\Physio\Pages\Notifications;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\TemplatesList;
 use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateManagementHold;
 use Carbon\Carbon;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
@@ -69,6 +70,10 @@ test('physio exercises list opens exercise details', function (): void {
 })->group('e2e', 'e2e-phase-6');
 
 test('physio templates list opens edit template', function (): void {
+    if (TemplateManagementHold::active()) {
+        $this->markTestSkipped('Physio template management is temporarily unavailable.');
+    }
+
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-tpl@example.com');
 
     $template = Template::query()->create([
@@ -300,6 +305,10 @@ test('physio marks all notifications as read from inbox', function (): void {
 })->group('e2e', 'e2e-phase-6');
 
 test('physio template builder page renders create form', function (): void {
+    if (TemplateManagementHold::active()) {
+        $this->markTestSkipped('Physio template management is temporarily unavailable.');
+    }
+
     $therapist = e2ePhysioLibraryTherapist('e2e-physio-tpl-builder@example.com');
 
     $page = AuthBrowser::loginToDashboard($therapist);
