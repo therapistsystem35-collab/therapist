@@ -20,19 +20,23 @@ function templateHoldTherapist(): User
     return $therapist;
 }
 
-it('blocks the physio template library and editor', function (): void {
+it('allows the physio template library and editor', function (): void {
+    $this->withoutVite();
+
     $therapist = templateHoldTherapist();
 
     $this->actingAs($therapist)
         ->get(TemplatesList::getUrl(panel: 'physio'))
-        ->assertForbidden();
+        ->assertOk();
 
     $this->actingAs($therapist)
         ->get(EditTemplate::getUrl(panel: 'physio'))
-        ->assertForbidden();
+        ->assertOk();
 });
 
-it('renders templates in the physio sidebar as a ghost item with an upgrading badge', function (): void {
+it('renders templates in the physio sidebar as a working link', function (): void {
+    $this->withoutVite();
+
     $therapist = templateHoldTherapist();
 
     $html = $this->actingAs($therapist)
@@ -43,12 +47,10 @@ it('renders templates in the physio sidebar as a ghost item with an upgrading ba
     $templatesUrl = TemplatesList::getUrl(panel: 'physio');
 
     expect($html)
-        ->toContain('data-nav-ghost="upgrading"')
-        ->toContain('aria-disabled="true"')
-        ->toContain('tl-nav-upgrading-badge')
-        ->toContain('Upgrading')
+        ->toContain('href="'.$templatesUrl.'"')
         ->toContain('>Templates</span>')
-        ->not->toContain('href="'.$templatesUrl.'"');
+        ->not->toContain('data-nav-ghost="upgrading"')
+        ->not->toContain('tl-nav-upgrading-badge');
 });
 
 it('renders a ghost templates item from the shared sidebar when the nav item has no url', function (): void {

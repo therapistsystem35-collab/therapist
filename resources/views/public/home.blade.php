@@ -692,32 +692,7 @@
         </div>
     </section>
 
-    {{-- ========================================================
-         FINAL CTA
-         ======================================================== --}}
-    <section class="tl-section tl-section--cta" aria-labelledby="tl-cta-heading">
-        <div class="tl-cta tl-reveal">
-            <div class="tl-cta__row">
-                <div class="tl-cta__copy">
-                    <p class="tl-kicker">{{ __('public/features.final_cta_kicker') }}</p>
-                    <h2 id="tl-cta-heading">{{ __('public/features.final_cta_heading') }}</h2>
-                    <p class="tl-cta__lead">
-                        {!! __('public/features.final_cta_copy') !!}
-                    </p>
-                </div>
-                <div class="tl-cta__actions">
-                    <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary tl-cta__btn">
-                        <span>{{ __('public/features.final_cta_primary') }}</span>
-                        <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                    <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary tl-cta__btn">
-                        <span>{{ __('public/features.final_cta_secondary') }}</span>
-                    </a>
-                </div>
-            </div>
-            <p class="tl-cta__trust">{!! __('public/features.final_cta_trust') !!}</p>
-        </div>
-    </section>
+    @include('public.partials.start-today')
 
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {

@@ -2025,3 +2025,46 @@ html[data-theme='dark'] .fi-panel-physio .pp-page .patient-guardian-details__cal
     border-color: rgba(245, 158, 11, 0.32);
     color: #fcd34d;
 }
+
+/* Patient details page only (.pp-profile). Folder pages keep their own chrome. */
+.pp-profile {
+    --pp-primary: #1a6b9e;
+    --pp-primary-hover: #155a7f;
+    --pp-primary-soft: rgba(26, 107, 158, 0.12);
+    --pp-primary-border: rgba(26, 107, 158, 0.28);
+}
+
+.pp-profile .pp-folder,
+.pp-profile .pp-folder--medical,
+.pp-profile .pp-folder--subjective {
+    --folder-tab: #155a7f;
+    --folder-face: #e8f2f8;
+    --folder-edge: #1a6b9e;
+    --folder-ink: #155a7f;
+}
+
+.pp-profile .pp-folder-visual__body {
+    background: var(--folder-face);
+    box-shadow: inset 0 0 0 1px var(--pp-primary-border);
+}
+
+.pp-profile .pp-folder-visual__glyph {
+    color: var(--folder-ink);
+}
+
+.pp-profile .pp-folder-count--filled {
+    color: var(--pp-primary-hover);
+}
+
+.pp-profile .patient-guardian-details {
+    background: var(--tl-panel-card-bg-muted, #f8fafc);
+    border-color: var(--tl-panel-border, #e5e7eb);
+}
+
+.pp-case-status--active {
+    color: var(--tl-panel-status-success-text, #3b6d11);
+}
+
+.pp-case-status--active .pp-case-status__dot {
+    background: var(--tl-panel-status-success-dot, #639922);
+}

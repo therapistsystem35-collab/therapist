@@ -259,6 +259,26 @@ it('loads public plan previews in a fixed number of queries', function (): void 
         ->and($queries)->toHaveCount(4);
 });
 
+it('closes the homepage with the start today call to action', function (): void {
+    $this->get('/en/home')
+        ->assertOk()
+        ->assertSee('Start today')
+        ->assertSee('Sign up today to get started')
+        ->assertSee('or schedule time with our team to learn more.')
+        ->assertSee('Sign up free')
+        ->assertSee('Book a demo')
+        ->assertSee(route('public.home', ['locale' => 'en']).'#waiting-list', false)
+        ->assertSee(route('contact.show', ['locale' => 'en']), false)
+        ->assertDontSee('Set up your practice workspace.');
+
+    $this->get('/ar/home')
+        ->assertOk()
+        ->assertSee('ابدأ اليوم')
+        ->assertSee('سجّل مجاناً')
+        ->assertSee('احجز عرضاً')
+        ->assertSee(route('public.home', ['locale' => 'ar']).'#waiting-list', false);
+});
+
 it('positions TheraLink for therapy practices with transparent physiotherapy-first availability', function (): void {
     $this->get('/en/home')
         ->assertOk()

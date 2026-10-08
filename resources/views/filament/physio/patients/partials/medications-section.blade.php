@@ -119,7 +119,7 @@
         @endforelse
 
         @if ($this->showAddMedication)
-          <tr wire:key="add-medication-row" class="bg-sky-50/70 dark:bg-sky-950/20">
+          <tr wire:key="add-medication-row" class="mh-add-row">
             <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
             <td data-label="Chronic medication">
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Chronic medication name *">

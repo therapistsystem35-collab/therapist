@@ -78,16 +78,16 @@ it('denies trait pages when hard-locked except Settings', function (string $page
     Carbon::setTestNow();
 })->with('physio trait pages locked out');
 
-it('keeps the templates sidebar entry while the library pages stay blocked', function (): void {
+it('opens the template library for an active subscription and hides it when hard-locked', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     traitPageTherapist(now()->addDays(14));
 
     expect(pageAccessSnapshot(TemplatesList::class))->toBe([
-        'canAccess' => false,
+        'canAccess' => true,
         'shouldRegisterNavigation' => true,
     ])->and(pageAccessSnapshot(EditTemplate::class))->toBe([
-        'canAccess' => false,
+        'canAccess' => true,
         'shouldRegisterNavigation' => false,
     ]);
 
