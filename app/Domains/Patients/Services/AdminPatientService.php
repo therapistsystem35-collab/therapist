@@ -9,6 +9,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\HardDeletePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
@@ -167,13 +168,15 @@ class AdminPatientService
             throw new RuntimeException(PatientUniqueConstraint::phoneInUseByAnotherAccountMessage());
         }
 
-        $gender = strtolower(trim($data->gender));
+        $gender = $data->gender !== null && trim($data->gender) !== ''
+            ? strtolower(trim($data->gender))
+            : null;
 
         $this->repository->updateUserIdentity($userId, [
             'first_name' => $data->firstName,
             'last_name' => $data->lastName,
             'middle_name' => $data->middleName,
-            'date_of_birth' => $data->dateOfBirth,
+            'date_of_birth' => $data->dateOfBirth !== null && trim($data->dateOfBirth) !== '' ? $data->dateOfBirth : null,
             'gender' => $gender,
             'email' => $email,
             'phone' => $phone,
@@ -187,6 +190,36 @@ class AdminPatientService
             $user,
             auth()->id(),
         );
+    }
+
+    /**
+     * @return array{guardian: User, phone_changed: bool}
+     */
+    public function updateGuardianContact(
+        AdminUpdateGuardianContactData $data,
+        int $patientId,
+        int $actorUserId,
+    ): array {
+        $result = $this->repository->updateGuardianContact($patientId, [
+            'guardian_patient_id' => $data->guardianPatientId,
+            'first_name' => $data->firstName,
+            'last_name' => $data->lastName,
+            'phone' => $data->phone,
+            'relationship' => $data->relationship,
+        ]);
+
+        if ($result['phone_changed']) {
+            $patient = Patient::query()->findOrFail($patientId);
+            $this->auditLogService->log(
+                'patient.guardian_phone_updated',
+                $patient,
+                $actorUserId,
+                [],
+                ['guardian_user_id' => (int) $result['guardian']->id],
+            );
+        }
+
+        return $result;
     }
 
     public function hasSufficientSearchCriteria(array $criteria): bool

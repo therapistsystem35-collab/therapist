@@ -372,6 +372,10 @@
                                     $initials = $user?->initials() ?? '';
                                     $initials = $initials !== '' ? $initials : '—';
                                     $fileNo = $firstPatient?->file_no ?? '—';
+                                    $guardianPhone = $firstPatient?->guardianLinks
+                                        ->first()?->guardianUser?->phone;
+                                    $usesGuardianPhone = blank($user->phone) && filled($guardianPhone);
+                                    $contactPhone = $usesGuardianPhone ? $guardianPhone : $user->phone;
                                 @endphp
                                 <tr
                                     @if ($patientDetailsUrl !== null)
@@ -442,7 +446,10 @@
                                             {{ $user->email ?? '—' }}
                                         </p>
                                         <p class="patients-page__contact-phone">
-                                            @phoneDisplay($user->phone ?? null, '—')
+                                            @phoneDisplay($contactPhone, '—')
+                                            @if ($usesGuardianPhone)
+                                                <span class="patients-page__contact-kind">Guardian</span>
+                                            @endif
                                         </p>
                                     </td>
                                     <td class="patients-page__col-status">

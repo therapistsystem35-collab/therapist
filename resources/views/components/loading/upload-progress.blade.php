@@ -14,6 +14,8 @@
     x-on:livewire-upload-finish="uploading = false; progress = 100"
     x-on:livewire-upload-error="uploading = false; progress = 0"
     x-on:livewire-upload-progress="progress = $event.detail.progress"
+    x-on:change="if ($event.target.type === 'file' && ! $event.target.files.length) { progress = 0 }"
+    x-on:attachments-reset.window="uploading = false; progress = 0"
 >
     {{ $slot }}
 

@@ -118,6 +118,27 @@ test('appointments calendar paints and opens detail for today', function (): voi
         ->assertSee($patientName);
 })->group('e2e', 'e2e-phase-5');
 
+test('appointment booking modal closes from cancel and close buttons', function (): void {
+    ['therapist' => $therapist] = physioAppointmentCalendarFixture();
+
+    $page = PhysioAppointmentsBrowser::loginAndOpen($therapist);
+
+    $page->resize(1280, 900)
+        ->assertPresent('#appt-fullcalendar');
+
+    DomClick::text($page, 'Add Appointment');
+    $page->assertSee('New appointment');
+
+    DomClick::text($page, 'Cancel', '#appointment-form');
+    $page->assertDontSee('New appointment');
+
+    DomClick::text($page, 'Add Appointment');
+    $page->assertSee('New appointment');
+
+    DomClick::selector($page, '#appointment-form [aria-label="Close"]');
+    $page->assertDontSee('New appointment');
+})->group('e2e', 'e2e-phase-5');
+
 test('appointment detail shows Paid badge for day session fees when visible', function (): void {
     ['therapist' => $therapist, 'patientName' => $patientName] = physioAppointmentCalendarFixture(withPaidSession: true);
 

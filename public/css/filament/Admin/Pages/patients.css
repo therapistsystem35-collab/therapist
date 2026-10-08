@@ -549,6 +549,14 @@
     color: #9ca3af;
 }
 
+.patients-page__contact-kind {
+    display: inline-block;
+    margin-left: 0.35rem;
+    color: #2563eb;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
 /* Row actions */
 .patients-page__row-actions {
     display: inline-flex;

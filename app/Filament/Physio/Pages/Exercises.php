@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Exercises\Actions\CreateExerciseAction;
+use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\PinExerciseAction;
 use App\Domains\Exercises\Actions\SetExerciseVisibilityAction;
 use App\Domains\Exercises\Actions\SetExerciseVisibilityForFilterAction;
 use App\Domains\Exercises\Actions\SetExerciseVisibilityForManyAction;
 use App\Domains\Exercises\Actions\UnpinExerciseAction;
+use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\ExerciseVisibilityChangeData;
 use App\Domains\Exercises\DTO\ListExerciseLibraryData;
@@ -24,9 +25,12 @@ use App\Domains\Exercises\Exceptions\ExercisePinLimitExceededException;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Requests\ExerciseFormRules;
+use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
+use App\Filament\Concerns\MapsExerciseDocumentRows;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
@@ -37,15 +41,16 @@ use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class Exercises extends Page
 {
     use HandlesPhysioExerciseWrite;
     use ManagesPhysioExerciseCreateForm;
+    use MapsExerciseDocumentRows;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
     use WithFileUploads;
@@ -118,6 +123,48 @@ class Exercises extends Page
      */
     public array $targetMusclesByBodyArea = [];
 
+    /**
+     * Library edit modal state; the same shape as the details page's $editData.
+     *
+     * @var array<string, mixed>
+     */
+    public array $editData = [
+        'name' => '',
+        'desc' => '',
+        'instructions' => '',
+        'video_url' => '',
+        'target_munscle' => 'Not specified',
+        'body_area' => 'Not specified',
+        'difficulety_klevel' => 'Not specified',
+        'equipment_needed' => '',
+        'is_active' => true,
+    ];
+
+    #[Locked]
+    public ?int $editingExerciseId = null;
+
+    /**
+     * Stored select values of the exercise being edited that are not in the catalog
+     * (legacy or imported). Shown as an extra option so a save keeps them.
+     *
+     * @var array<string, string>
+     */
+    public array $editLegacy = [];
+
+    /**
+     * Attachments of the exercise being edited (id, file name, size, url, category).
+     *
+     * @var list<array<string, mixed>>
+     */
+    public array $editExistingDocuments = [];
+
+    /**
+     * New files chosen in the edit modal; uploaded when the form is saved.
+     *
+     * @var list<TemporaryUploadedFile>|array<int, mixed>
+     */
+    public array $editDocuments = [];
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
@@ -165,7 +212,12 @@ class Exercises extends Page
     public function submitCreateExercise(): void
     {
         $exercise = $this->persistPhysioExerciseFromCreateForm();
-        $uploadError = $this->uploadCreateDocumentsForExercise((int) $exercise->id);
+
+        if ($exercise === null) {
+            return;
+        }
+
+        $uploadError = $this->uploadDocumentsForExercise((int) $exercise->id, $this->createDocuments);
         $exerciseRow = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id());
 
         if ($uploadError !== null) {
@@ -180,68 +232,40 @@ class Exercises extends Page
     }
 
     /**
-     * @param  array<string, mixed>  $payload
-     * @return array{ok: bool, exercise?: array<string, mixed>, error?: string}
+     * Loads one of the therapist's own exercises into $editData for the edit modal.
+     * The library card rows omit the long fields, so everything is read from the record here.
      */
-    public function createExercise(array $payload): array
+    public function openEditExercise(int $id): bool
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        if (! ExerciseRateLimiter::attemptLivewire('createExercise', 30, 60)) {
-            $message = 'Too many exercise create requests. Please wait a moment and try again.';
-            $this->notifyError($message);
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
+        $this->authorize('update', $exercise);
 
-            return ['ok' => false, 'error' => $message];
-        }
-
-        $this->authorize('create', Exercise::class);
-
-        $payload = $this->prepareExercisePayload($payload);
-
-        try {
-            $validated = Validator::make($payload, $this->exercisePayloadRules())->validate();
-        } catch (ValidationException $exception) {
-            $first = $exception->validator->errors()->first() ?? 'Please check the form and try again.';
-            $this->notifyError($first);
-
-            return ['ok' => false, 'error' => $first];
-        }
-
-        $dto = ExercisePayloadNormalizer::toCreateData(
-            $validated,
-            userId: (int) auth()->id(),
-            isDefault: false,
-        );
-
-        try {
-            $exercise = app(CreateExerciseAction::class)->execute($dto);
-        } catch (\Throwable $e) {
-            report($e);
-
-            $body = config('app.debug')
-                ? $e->getMessage()
-                : 'Something went wrong. Please try again.';
-
-            $this->notifyError($body);
-
-            return ['ok' => false, 'error' => $body];
-        }
-
-        $this->notifySuccess($exercise->name.' was saved to your library.');
-
-        return [
-            'ok' => true,
-            'exercise' => ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, (int) auth()->id()),
+        $this->resetValidation();
+        $this->editingExerciseId = (int) $exercise->getKey();
+        $this->editData = [
+            ...$this->clinicalFieldsFromLibraryRow(ExerciseLibraryRowPresenter::toArray($exercise)),
+            'is_active' => (bool) $exercise->is_active,
         ];
+        $this->editLegacy = ExerciseFormRules::offCatalogChoices($exercise->only(ExerciseFormRules::CHOICE_COLUMNS));
+        $this->editDocuments = [];
+        $this->refreshEditDocuments();
+        $this->dispatch('attachments-reset');
+
+        return true;
     }
 
     /**
-     * @param  array<string, mixed>  $payload
      * @return array{ok: bool, exercise?: array<string, mixed>, error?: string}
      */
-    public function updateExercise(int $id, array $payload): array
+    public function saveEditExercise(): array
     {
-        abort_unless(auth()->user()?->isPhysioTherapist() || auth()->user()?->isAdmin(), 403);
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if ($this->editingExerciseId === null) {
+            return ['ok' => false, 'error' => 'No exercise is being edited.'];
+        }
 
         if (! ExerciseRateLimiter::attemptLivewire('updateExercise', 30, 60)) {
             $message = 'Too many exercise update requests. Please wait a moment and try again.';
@@ -250,7 +274,94 @@ class Exercises extends Page
             return ['ok' => false, 'error' => $message];
         }
 
-        return $this->updatePhysioExercise($id, $payload);
+        // Reject bad or too many new files before anything is written.
+        $this->validate($this->editExerciseDocumentRules(), $this->editExerciseDocumentMessages());
+
+        $exerciseId = $this->editingExerciseId;
+        $result = $this->updatePhysioExercise($exerciseId, $this->editData);
+
+        if (! ($result['ok'] ?? false)) {
+            return $result;
+        }
+
+        $uploadError = $this->uploadDocumentsForExercise($exerciseId, $this->editDocuments);
+        if ($uploadError !== null) {
+            $this->notifyError('The exercise was saved, but an attachment failed: '.$uploadError);
+        }
+
+        $this->editingExerciseId = null;
+        $this->editLegacy = [];
+        $this->editDocuments = [];
+        $this->editExistingDocuments = [];
+        $this->dispatch('attachments-reset');
+
+        return $result;
+    }
+
+    /**
+     * Removes one attachment of the exercise being edited, right away (as on the details page).
+     */
+    public function removeEditDocument(int $documentId): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if ($this->editingExerciseId === null) {
+            return;
+        }
+
+        if (! ExerciseRateLimiter::attemptLivewire('deleteExerciseDocument', 30, 60)) {
+            $this->notifyError('Too many delete requests. Please wait a moment and try again.');
+
+            return;
+        }
+
+        $exercise = app(ExerciseRepository::class)->findByIdOrFail($this->editingExerciseId);
+        $this->authorize('update', $exercise);
+
+        $document = app(ExerciseDocumentService::class)->findById($documentId);
+        abort_unless($document !== null && (int) $document->exercise_id === (int) $exercise->getKey(), 404);
+
+        app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
+            documentId: $documentId,
+            deletedBy: (int) auth()->id(),
+        ));
+
+        $this->refreshEditDocuments();
+        $this->notifySuccess('Attachment deleted.');
+        $this->dispatch('exercise-attachments-changed');
+    }
+
+    private function refreshEditDocuments(): void
+    {
+        $this->editExistingDocuments = $this->editingExerciseId === null
+            ? []
+            : $this->mapExerciseDocuments(app(ExerciseDocumentService::class)->listForExercise($this->editingExerciseId));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function editExerciseDocumentRules(): array
+    {
+        $remaining = max(0, ExerciseDocumentCap::MAX_FILES_PER_EXERCISE - count($this->editExistingDocuments));
+
+        return [
+            'editDocuments' => ['nullable', 'array', 'max:'.$remaining],
+            'editDocuments.*' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function editExerciseDocumentMessages(): array
+    {
+        return [
+            'editDocuments.max' => 'An exercise can have at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' attachments; remove one first or choose fewer files.',
+            'editDocuments.*.file' => 'Each attachment must be a valid file.',
+            'editDocuments.*.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
+            'editDocuments.*.max' => 'Each attachment may not exceed 20 MB.',
+        ];
     }
 
     /**
@@ -367,25 +478,6 @@ class Exercises extends Page
     public function notifyClientError(string $message): void
     {
         $this->notifyError($message);
-    }
-
-    /**
-     * Long text fields omitted from library card JSON — fetch on edit open.
-     *
-     * @return array{desc: string, instructions: string, video_url: string}
-     */
-    public function loadExerciseEditFields(int $id): array
-    {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $exercise = app(ExerciseRepository::class)->findByIdOrFail($id);
-        $this->authorize('update', $exercise);
-
-        return [
-            'desc' => (string) ($exercise->desc ?? ''),
-            'instructions' => (string) ($exercise->instructions ?? ''),
-            'video_url' => (string) ($exercise->video_url ?? ''),
-        ];
     }
 
     public function togglePin(int $exerciseId): void
