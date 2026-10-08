@@ -772,11 +772,9 @@
              * Chart palette. Status colours belong to appointment status only
              * (the appointments-by-status chart). Every single-count chart uses
              * one volume colour, and a unique peak is the same hue at full
-             * strength with the rest recessed — plus the "Peak" text label —
-             * so no colour carries two meanings. Values validated with the
-             * dataviz palette checker in both modes (CVD ΔE 31.1 light / 17.3
-             * dark); the light-mode aqua sits under 3:1 contrast, so the cases
-             * legend carries visible totals.
+             * strength with the rest recessed — plus the "Peak" text label.
+             * Closed cases and completed appointments use the olive status
+             * colour. The cases legend still prints the totals.
              */
             function chartPalette() {
                 var page = document.querySelector('.analytics-page');
@@ -791,14 +789,14 @@
                 };
 
                 return {
-                    volume: readVar('--analytics-volume', '#207FBF'),
-                    volumeMuted: readVar('--analytics-volume-muted', 'rgba(32, 127, 191, 0.42)'),
-                    volumeFill: readVar('--analytics-volume-fill', 'rgba(32, 127, 191, 0.10)'),
-                    closed: readVar('--analytics-closed', '#4CAF93'),
+                    volume: readVar('--analytics-volume', '#1a6b9e'),
+                    volumeMuted: readVar('--analytics-volume-muted', 'rgba(26, 107, 158, 0.42)'),
+                    volumeFill: readVar('--analytics-volume-fill', 'rgba(26, 107, 158, 0.10)'),
+                    closed: readVar('--analytics-closed', '#639922'),
                     status: {
-                        completed: '#155a7f',
-                        missed: '#e24b4a',
-                        cancelled: '#cbd5e1',
+                        completed: readVar('--analytics-status-completed', '#639922'),
+                        missed: readVar('--analytics-status-missed', '#e24b4a'),
+                        cancelled: readVar('--analytics-status-cancelled', '#cbd5e1'),
                     },
                 };
             }

@@ -10,6 +10,7 @@ use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
@@ -75,6 +76,7 @@ class TemplateService
             'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
             'type' => $data->type,
+            'status' => TemplatePublicationStatus::Published->value,
             'applies_to_case' => $data->appliesToCase,
             'applies_to_session' => $data->appliesToSession,
             'is_default' => $data->isDefault,
@@ -111,8 +113,10 @@ class TemplateService
             'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
             'type' => 'custom',
+            'status' => $data->status->value,
             'applies_to_case' => $data->appliesToCase,
             'applies_to_session' => $data->appliesToSession,
+            'allows_repeat' => $data->allowsRepeat,
             'is_default' => false,
         ]);
 
@@ -126,7 +130,7 @@ class TemplateService
         $this->assertTemplateAppliesToAtLeastOneContext($data->appliesToCase, $data->appliesToSession);
 
         $template = Template::query()
-            ->with(['fields' => fn ($query) => $query->active()->orderBy('order_indx')])
+            ->with(['fields' => fn ($query) => $query->orderBy('order_indx')])
             ->findOrFail($data->templateId);
 
         if (! $this->canEditCustomTemplateMetadata($template, $data->therapistId)) {
@@ -135,6 +139,7 @@ class TemplateService
             ]);
         }
 
+        $this->assertCanSetPublicationStatus($template, $data->status);
         $this->assertNoAnsweredFieldMutations($template, $data->fields);
 
         $oldValues = $this->templateAuditValues($template);
@@ -142,13 +147,15 @@ class TemplateService
         $this->templateRepository->updateTemplate($template, [
             'name' => NameCasing::format($data->name) ?? $data->name,
             'desc' => $data->description,
+            'status' => $data->status->value,
             'applies_to_case' => $data->appliesToCase,
             'applies_to_session' => $data->appliesToSession,
+            'allows_repeat' => $data->allowsRepeat,
         ]);
 
         $this->syncCustomTemplateFields($template, $data->fields);
 
-        $updated = $template->fresh(['fields' => fn ($query) => $query->active()->orderBy('order_indx')]);
+        $updated = $template->fresh(['fields' => fn ($query) => $query->orderBy('order_indx')]);
 
         $this->auditLogService->log(
             'template.updated',
@@ -355,6 +362,11 @@ class TemplateService
         return $this->templateRepository->answeredFieldIds($template->fields->pluck('id')->all());
     }
 
+    public function hasAnsweredData(Template $template): bool
+    {
+        return $this->templateRepository->templateHasAnsweredData($template);
+    }
+
     /**
      * @return array{id: int|null, uid: string, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int, grid_rows: list<array{key: string, label: string}>, grid_columns: list<array{key: string, label: string}>, grid_input: array{type: string, min: int, max: int, suffix: string|null}}
      */
@@ -373,6 +385,7 @@ class TemplateService
             'grid_rows' => [],
             'grid_columns' => [],
             'grid_input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
+            'archived' => false,
         ];
     }
 
@@ -388,6 +401,7 @@ class TemplateService
         $row['label'] = (string) $field->label;
         $row['type'] = (string) $field->type;
         $row['required'] = (bool) $field->required;
+        $row['archived'] = $field->archived_at !== null;
 
         if ($type?->bearsOptions()) {
             $row['options'] = TemplateAnswerValidator::normalizeSelectOptions($optionJson);
@@ -465,9 +479,9 @@ class TemplateService
     public function removeFieldFromTemplate(TemplateField $field): void
     {
         if ($this->templateRepository->fieldHasAnsweredData($field)) {
-            $this->templateRepository->archiveField($field);
-
-            return;
+            throw ValidationException::withMessages([
+                'newTemplate_fields' => 'This question has existing patient answers, so it cannot be deleted. Deactivate it instead.',
+            ]);
         }
 
         $this->templateRepository->deleteField($field);
@@ -615,6 +629,7 @@ class TemplateService
                 'type' => $type->value,
                 'required' => $required,
                 'option_json' => $optionJson,
+                'archived' => (bool) ($field['archived'] ?? false),
             ];
         }
 
@@ -654,6 +669,7 @@ class TemplateService
                 'required' => $field['required'] ?? false,
                 'option_json' => $optionJson,
                 'order_indx' => $index + 1,
+                'archived_at' => ($field['archived'] ?? false) ? now() : null,
             ]);
         }
     }
@@ -714,11 +730,28 @@ class TemplateService
             'name' => $template->name,
             'desc' => $template->desc,
             'type' => $template->type instanceof TemplateType ? $template->type->value : $template->type,
+            'status' => $template->status instanceof TemplatePublicationStatus ? $template->status->value : $template->status,
             'applies_to_case' => (bool) $template->applies_to_case,
             'applies_to_session' => (bool) $template->applies_to_session,
+            'allows_repeat' => (bool) $template->allows_repeat,
             'is_default' => (bool) $template->is_default,
             'is_active' => (bool) $template->is_active,
         ];
+    }
+
+    private function assertCanSetPublicationStatus(Template $template, TemplatePublicationStatus $status): void
+    {
+        if ($status !== TemplatePublicationStatus::Draft) {
+            return;
+        }
+
+        if (! $this->templateRepository->templateHasAnsweredData($template)) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'status' => 'This template has filled answers, so it cannot return to draft. Deactivate it instead.',
+        ]);
     }
 
     private function assertTemplateAppliesToAtLeastOneContext(bool $appliesToCase, bool $appliesToSession): void
@@ -759,7 +792,7 @@ class TemplateService
 
             if (! $this->fieldContentMatches($existingField, $field)) {
                 throw ValidationException::withMessages([
-                    'newTemplate_fields' => 'This question has existing patient answers, so its content is locked. You can still reorder or delete it.',
+                    'newTemplate_fields' => 'This question has existing patient answers, so its content is locked. You can still reorder or deactivate it.',
                 ]);
             }
         }
@@ -781,15 +814,37 @@ class TemplateService
     /**
      * Diffs the submitted field rows against the template's current fields: kept rows
      * are updated (content locked in place for answered fields, order always allowed to
-     * change), new rows (no id) are created, and rows that dropped out of the submitted
-     * array are removed via removeFieldFromTemplate() (hard-delete if never answered,
-     * archive if answered, so filled-in history is never lost).
+     * change, archived flag deactivates or activates the row), new rows (no id) are
+     * created, and rows that dropped out of the submitted array are hard-deleted only
+     * when they have no answers. An answered question cannot be deleted.
      *
      * @param  list<array<string, mixed>>  $submittedFields
      */
     private function syncCustomTemplateFields(Template $template, array $submittedFields): void
     {
         $existingFields = $template->fields->keyBy('id');
+        $keptFieldIds = [];
+
+        foreach ($submittedFields as $field) {
+            $fieldId = $field['id'] ?? null;
+
+            if ($fieldId !== null && $existingFields->has((int) $fieldId)) {
+                $keptFieldIds[] = (int) $fieldId;
+            }
+        }
+
+        foreach ($existingFields as $fieldId => $existingField) {
+            if (in_array((int) $fieldId, $keptFieldIds, true)) {
+                continue;
+            }
+
+            if ($this->templateRepository->fieldHasAnsweredData($existingField)) {
+                throw ValidationException::withMessages([
+                    'newTemplate_fields' => 'This question has existing patient answers, so it cannot be deleted. Deactivate it instead.',
+                ]);
+            }
+        }
+
         $keptFieldIds = [];
 
         $usedFieldKeys = [];
@@ -816,6 +871,14 @@ class TemplateService
                     ];
                 }
 
+                $wantsArchived = (bool) ($field['archived'] ?? false);
+
+                if ($wantsArchived && $existingField->archived_at === null) {
+                    $attributes['archived_at'] = now();
+                } elseif (! $wantsArchived && $existingField->archived_at !== null) {
+                    $attributes['archived_at'] = null;
+                }
+
                 $this->templateRepository->updateField($existingField, $attributes);
 
                 continue;
@@ -831,6 +894,7 @@ class TemplateService
                 'required' => $field['required'] ?? false,
                 'option_json' => $optionJson,
                 'order_indx' => $index + 1,
+                'archived_at' => ($field['archived'] ?? false) ? now() : null,
             ]);
         }
 

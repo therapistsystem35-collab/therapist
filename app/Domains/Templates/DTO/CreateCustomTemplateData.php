@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\DTO;
 
+use App\Domains\Templates\Enums\TemplatePublicationStatus;
+
 readonly class CreateCustomTemplateData
 {
     /**
@@ -16,5 +18,7 @@ readonly class CreateCustomTemplateData
         public bool $appliesToCase,
         public bool $appliesToSession,
         public array $fields,
+        public TemplatePublicationStatus $status = TemplatePublicationStatus::Draft,
+        public bool $allowsRepeat = true,
     ) {}
 }

@@ -17,6 +17,8 @@
         $strengthValue = is_array($fillAnswers[$strengthFieldId] ?? null) ? $fillAnswers[$strengthFieldId] : [];
         $romSuffix = (string) ($romConfig['input']['suffix'] ?? '°');
         $strengthSuffix = (string) ($strengthConfig['input']['suffix'] ?? '/5');
+        $romEditable = $canEdit && ! $this->fillFieldIsReadOnly($fillingEntry, $romField);
+        $strengthEditable = $canEdit && ! $this->fillFieldIsReadOnly($fillingEntry, $strengthField);
     @endphp
 
     <div class="rom-strength-fill" aria-label="Range of motion and muscle strength">
@@ -42,7 +44,7 @@
                                             $cellValue = (string) ($romValue[$row['key']][$column['key']] ?? '');
                                         @endphp
                                         <td data-label="{{ $column['label'] }}">
-                                            @if ($canEdit)
+                                            @if ($romEditable)
                                                 <input
                                                     type="number"
                                                     class="tpl-fillout-grid-input @if(isset($fillFieldErrors[$romFieldId])) is-invalid @endif"
@@ -63,7 +65,12 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($canEdit && isset($fillFieldErrors[$romFieldId]))
+                @if ($canEdit && ! $romEditable)
+                    <button type="button" class="tpl-fillout-delete" x-on:click="openDeleteAnswer({{ $romFieldId }})">
+                        Delete answer
+                    </button>
+                @endif
+                @if ($romEditable && isset($fillFieldErrors[$romFieldId]))
                     <p class="rom-strength-fill__error">{{ $fillFieldErrors[$romFieldId] }}</p>
                 @endif
             </section>
@@ -89,7 +96,7 @@
                                             $cellValue = (string) ($strengthValue[$row['key']][$column['key']] ?? '');
                                         @endphp
                                         <td data-label="{{ $column['label'] }}">
-                                            @if ($canEdit)
+                                            @if ($strengthEditable)
                                                 <input
                                                     type="number"
                                                     class="tpl-fillout-grid-input @if(isset($fillFieldErrors[$strengthFieldId])) is-invalid @endif"
@@ -110,7 +117,12 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($canEdit && isset($fillFieldErrors[$strengthFieldId]))
+                @if ($canEdit && ! $strengthEditable)
+                    <button type="button" class="tpl-fillout-delete" x-on:click="openDeleteAnswer({{ $strengthFieldId }})">
+                        Delete answer
+                    </button>
+                @endif
+                @if ($strengthEditable && isset($fillFieldErrors[$strengthFieldId]))
                     <p class="rom-strength-fill__error">{{ $fillFieldErrors[$strengthFieldId] }}</p>
                 @endif
             </section>

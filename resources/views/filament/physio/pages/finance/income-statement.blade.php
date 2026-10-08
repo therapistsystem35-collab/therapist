@@ -626,8 +626,8 @@
                                 {
                                     label: 'Revenue',
                                     data: incomeData,
-                                    borderColor: '#155a7f',
-                                    backgroundColor: 'rgba(45,184,154,0.08)',
+                                    borderColor: '#1a6b9e',
+                                    backgroundColor: 'rgba(26, 107, 158, 0.10)',
                                     fill: true,
                                     tension: 0.35,
                                     pointRadius: labels.length <= 12 ? 4 : 2,

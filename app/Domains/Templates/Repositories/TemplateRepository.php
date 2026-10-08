@@ -19,6 +19,7 @@ class TemplateRepository
 
         return Template::query()
             ->active()
+            ->published()
             ->where('type', TemplateType::System->value)
             ->where($this->contextColumn($context), true)
             ->when($hiddenIds !== [], fn ($query) => $query->whereNotIn('id', $hiddenIds))
@@ -30,6 +31,7 @@ class TemplateRepository
     {
         return Template::query()
             ->active()
+            ->published()
             ->where('type', TemplateType::Custom->value)
             ->where('user_id', $therapistId)
             ->where($this->contextColumn($context), true)
@@ -94,7 +96,7 @@ class TemplateRepository
     {
         return Template::query()
             ->with([
-                'fields' => fn ($query) => $query->active()->orderBy('order_indx'),
+                'fields' => fn ($query) => $query->orderBy('order_indx'),
             ])
             ->whereKey($templateId)
             ->where(function ($query) use ($therapistId): void {

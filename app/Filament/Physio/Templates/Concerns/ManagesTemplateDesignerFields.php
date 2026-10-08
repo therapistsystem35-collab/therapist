@@ -51,8 +51,8 @@ trait ManagesTemplateDesignerFields
         };
 
         return "{$reference}, so their wording and type are locked to protect that data. "
-            .'You can still add new questions, reorder any question, and delete one — '
-            .'deleting a question that already has answers archives it instead of removing it, so its answer history is kept.';
+            .'You can still add new questions and reorder any question. '
+            .'A question that already has answers can be deactivated, not deleted.';
     }
 
     public function fieldContentIsLocked(array $field): bool

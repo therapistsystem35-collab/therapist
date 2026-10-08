@@ -76,4 +76,12 @@
             </a>
         </div>
     </div>
+
+    <div class="tl-start__stairs" aria-hidden="true">
+        <div class="tl-start__stairs-track">
+            @for ($step = 0; $step < 8; $step++)
+                <span class="tl-start__stair" style="--i: {{ $step }}"></span>
+            @endfor
+        </div>
+    </div>
 </section>

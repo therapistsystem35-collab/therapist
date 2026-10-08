@@ -5,7 +5,7 @@
     @endpush
 
     <div
-        class="exercises-page"
+        class="exercises-page exercises-library-page"
         x-data="Object.assign(
             (typeof window.physioExercisesPage === 'function'
                 ? physioExercisesPage({

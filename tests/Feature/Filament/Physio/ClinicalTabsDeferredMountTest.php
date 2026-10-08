@@ -21,6 +21,19 @@ function clinicalTabsPatient(User $therapist): Patient
     return makePatient((int) $therapist->id);
 }
 
+function mhTabClass(string $html, string $id): string
+{
+    if (! preg_match('/<button\b[^>]*\bid="'.preg_quote($id, '/').'"[^>]*>/', $html, $tag)) {
+        return '';
+    }
+
+    if (! preg_match('/\bclass="([^"]*)"/', $tag[0], $class)) {
+        return '';
+    }
+
+    return $class[1];
+}
+
 it('mounts only the chronic medical-history island on first paint', function (): void {
     $therapist = clinicalTabsPhysioUser();
     $patient = clinicalTabsPatient($therapist);
@@ -37,9 +50,19 @@ it('mounts only the chronic medical-history island on first paint', function ():
         ->assertSet('loadedTabs.documents', false)
         ->call('ensureTabMounted', 'allergy')
         ->assertSet('loadedTabs.allergy', true)
+        ->assertSet('selectedTab', 'allergy')
         ->call('ensureTabMounted', 'rehab')
         ->assertSet('loadedTabs.rehab', true)
-        ->assertSet('loadedSections.rehab', true);
+        ->assertSet('loadedSections.rehab', true)
+        ->assertSet('selectedTab', 'rehab');
+
+    $html = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientMedicalHistory::class)
+        ->call('ensureTabMounted', 'allergy')
+        ->html();
+
+    expect(mhTabClass($html, 'mh-tab-allergy'))->toContain('mh-tab--active')
+        ->and(mhTabClass($html, 'mh-tab-chronic'))->not->toContain('mh-tab--active');
 });
 
 it('mounts only the subjective overview island on first paint', function (): void {

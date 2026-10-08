@@ -12,6 +12,7 @@ use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
@@ -149,6 +150,43 @@ class FormEntryService
     }
 
     /**
+     * Fields to show for this entry: every active field, plus a deactivated
+     * field when this entry still has an answer for it.
+     *
+     * @return Collection<int, TemplateField>
+     */
+    public function visibleFields(FormEntry $entry): Collection
+    {
+        $fields = $entry->template?->fields;
+
+        if ($fields === null) {
+            return new Collection;
+        }
+
+        $answeredOnEntry = $this->answeredFieldIdsOnEntry($entry);
+
+        return $fields
+            ->filter(function (TemplateField $field) use ($answeredOnEntry): bool {
+                if ($field->archived_at === null) {
+                    return true;
+                }
+
+                return isset($answeredOnEntry[(int) $field->id]);
+            })
+            ->sortBy('order_indx')
+            ->values();
+    }
+
+    public function fieldIsReadOnlyOnEntry(FormEntry $entry, TemplateField $field): bool
+    {
+        if ($field->archived_at !== null) {
+            return true;
+        }
+
+        return isset($this->answeredFieldIdsOnEntry($entry)[(int) $field->id]);
+    }
+
+    /**
      * @return Collection<int, TemplateField>
      */
     public function answerableFields(FormEntry $entry): Collection
@@ -164,7 +202,7 @@ class FormEntryService
 
     public function fieldByKey(FormEntry $entry, string $fieldKey): ?TemplateField
     {
-        return $this->activeFields($entry)
+        return $this->visibleFields($entry)
             ->first(static fn (TemplateField $field): bool => (string) $field->field_key === $fieldKey);
     }
 
@@ -194,7 +232,13 @@ class FormEntryService
     {
         $answers = [];
 
-        foreach ($this->answerableFields($entry) as $field) {
+        foreach ($this->visibleFields($entry) as $field) {
+            $type = TemplateFieldType::tryFrom($field->type);
+
+            if ($type === null || ! $type->isAnswerable()) {
+                continue;
+            }
+
             $fieldId = (int) $field->id;
             $answers[$fieldId] = $this->decodedAnswerValue($entry, $field);
         }
@@ -287,6 +331,24 @@ class FormEntryService
         return Str::limit($label.': '.$value, 60);
     }
 
+    /**
+     * @return array<int, true>
+     */
+    private function answeredFieldIdsOnEntry(FormEntry $entry): array
+    {
+        $ids = $entry->relationLoaded('answers')
+            ? $entry->answers->pluck('template_field_id')
+            : FormAnswer::query()->where('form_entry_id', (int) $entry->id)->pluck('template_field_id');
+
+        $lookup = [];
+
+        foreach ($ids as $id) {
+            $lookup[(int) $id] = true;
+        }
+
+        return $lookup;
+    }
+
     private function previewAnswerSnippet(TemplateField $field, string $rawValue): string
     {
         if ($rawValue === '') {
@@ -316,6 +378,8 @@ class FormEntryService
             throw TemplateCannotBeAssignedException::caseNotOwned();
         }
 
+        $this->assertRepeatAllowed($template, $data->injuryId, null);
+
         $assignedAt = now();
 
         return $this->formEntryRepository->createAssignment([
@@ -343,6 +407,8 @@ class FormEntryService
             throw TemplateCannotBeAssignedException::sessionNotOwned();
         }
 
+        $this->assertRepeatAllowed($template, null, $data->sessionId);
+
         $assignedAt = now();
 
         return $this->formEntryRepository->createAssignment([
@@ -358,41 +424,7 @@ class FormEntryService
 
     public function saveAnswer(SaveFormEntryAnswerData $data): FormAnswer
     {
-        $entry = FormEntry::query()
-            ->with(['template.fields'])
-            ->find($data->formEntryId);
-
-        if ($entry === null) {
-            throw FormEntryAnswerCannotBeSavedException::entryNotFound();
-        }
-
-        if ((int) $entry->therapist_id !== $data->therapistUserId) {
-            throw FormEntryAnswerCannotBeSavedException::notOwned();
-        }
-
-        if ($entry->injury_id !== null) {
-            $injury = Injury::query()->find((int) $entry->injury_id);
-            if ($injury === null || (int) $injury->therapist_id !== $data->therapistUserId) {
-                throw FormEntryAnswerCannotBeSavedException::notOwned();
-            }
-
-            $templateName = $entry->template?->name;
-
-            if (
-                $templateName !== null
-                && in_array($templateName, PhysicalExamSystemTemplates::names(), true)
-                && CaseMutationGuard::isClosed($injury)
-            ) {
-                throw FormEntryAnswerCannotBeSavedException::closedCase();
-            }
-        }
-
-        if ($entry->session_id !== null) {
-            $session = WorkoutSession::query()->find((int) $entry->session_id);
-            if ($session === null || (int) $session->therapist_id !== $data->therapistUserId) {
-                throw FormEntryAnswerCannotBeSavedException::notOwned();
-            }
-        }
+        $entry = $this->writableEntry($data->formEntryId, $data->therapistUserId);
 
         $field = $entry->template?->fields
             ->firstWhere('id', $data->templateFieldId);
@@ -401,8 +433,17 @@ class FormEntryService
             throw FormEntryAnswerCannotBeSavedException::fieldNotOnTemplate();
         }
 
+        $alreadyAnswered = FormAnswer::query()
+            ->where('form_entry_id', (int) $entry->id)
+            ->where('template_field_id', (int) $field->id)
+            ->exists();
+
+        if ($alreadyAnswered) {
+            throw FormEntryAnswerCannotBeSavedException::alreadyAnswered();
+        }
+
         if ($field->archived_at !== null) {
-            throw FormEntryAnswerCannotBeSavedException::archivedField();
+            throw FormEntryAnswerCannotBeSavedException::deactivatedField();
         }
 
         $fieldType = TemplateFieldType::tryFrom($field->type);
@@ -430,6 +471,54 @@ class FormEntryService
         $this->formEntryRepository->touchFilledAt((int) $entry->id);
 
         return $answer;
+    }
+
+    public function deleteAnswer(int $formEntryId, int $templateFieldId, int $therapistUserId): void
+    {
+        $entry = $this->writableEntry($formEntryId, $therapistUserId);
+        $answer = FormAnswer::query()
+            ->where('form_entry_id', (int) $entry->id)
+            ->where('template_field_id', $templateFieldId)
+            ->first();
+
+        if ($answer === null) {
+            throw FormEntryAnswerCannotBeSavedException::fieldNotOnTemplate();
+        }
+
+        $this->auditLogService->log(
+            'template.answer.deleted',
+            $entry,
+            $therapistUserId,
+            [
+                'form_answer_id' => (int) $answer->id,
+                'template_field_id' => $templateFieldId,
+            ],
+            [],
+        );
+
+        $this->formEntryRepository->deleteAnswer((int) $entry->id, $templateFieldId);
+
+        $stillAnswered = FormAnswer::query()->where('form_entry_id', (int) $entry->id)->exists();
+
+        if (! $stillAnswered) {
+            $this->formEntryRepository->clearFilledAt((int) $entry->id);
+        }
+    }
+
+    public function deleteResponse(int $formEntryId, int $therapistUserId): void
+    {
+        $entry = $this->writableEntry($formEntryId, $therapistUserId);
+        $oldValues = $this->assignmentAuditValues($entry);
+
+        $this->auditLogService->log(
+            'template.response.deleted',
+            $entry,
+            $therapistUserId,
+            $oldValues,
+            [],
+        );
+
+        $this->formEntryRepository->deleteEntry($entry);
     }
 
     public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection
@@ -573,6 +662,58 @@ class FormEntryService
         return $rowSummaries !== [] ? implode('; ', $rowSummaries) : '—';
     }
 
+    private function writableEntry(int $formEntryId, int $therapistUserId): FormEntry
+    {
+        $entry = FormEntry::query()
+            ->with(['template.fields'])
+            ->find($formEntryId);
+
+        if ($entry === null) {
+            throw FormEntryAnswerCannotBeSavedException::entryNotFound();
+        }
+
+        if ((int) $entry->therapist_id !== $therapistUserId) {
+            throw FormEntryAnswerCannotBeSavedException::notOwned();
+        }
+
+        if ($entry->injury_id !== null) {
+            $injury = Injury::query()->find((int) $entry->injury_id);
+            if ($injury === null || (int) $injury->therapist_id !== $therapistUserId) {
+                throw FormEntryAnswerCannotBeSavedException::notOwned();
+            }
+
+            $templateName = $entry->template?->name;
+
+            if (
+                $templateName !== null
+                && in_array($templateName, PhysicalExamSystemTemplates::names(), true)
+                && CaseMutationGuard::isClosed($injury)
+            ) {
+                throw FormEntryAnswerCannotBeSavedException::closedCase();
+            }
+        }
+
+        if ($entry->session_id !== null) {
+            $session = WorkoutSession::query()->find((int) $entry->session_id);
+            if ($session === null || (int) $session->therapist_id !== $therapistUserId) {
+                throw FormEntryAnswerCannotBeSavedException::notOwned();
+            }
+        }
+
+        return $entry;
+    }
+
+    private function assertRepeatAllowed(Template $template, ?int $injuryId, ?int $sessionId): void
+    {
+        if ($template->allows_repeat) {
+            return;
+        }
+
+        if ($this->formEntryRepository->hasActiveAssignment((int) $template->id, $injuryId, $sessionId)) {
+            throw TemplateCannotBeAssignedException::repeatNotAllowed();
+        }
+    }
+
     private function resolveAssignableTemplate(int $templateId, int $therapistUserId): Template
     {
         $template = $this->templateService->findVisibleToTherapist($templateId, $therapistUserId);
@@ -583,6 +724,10 @@ class FormEntryService
 
         if (! $this->templateService->isActiveForTherapist($template, $therapistUserId)) {
             throw TemplateCannotBeAssignedException::inactive();
+        }
+
+        if ($template->status !== TemplatePublicationStatus::Published) {
+            throw TemplateCannotBeAssignedException::unpublished();
         }
 
         return $template;

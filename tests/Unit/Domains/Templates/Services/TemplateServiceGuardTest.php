@@ -344,16 +344,17 @@ it('hard-deletes an unanswered field via removeFieldFromTemplate', function () {
     expect(DB::table('template_fields')->where('id', $field->id)->exists())->toBeFalse();
 });
 
-it('archives an answered field via removeFieldFromTemplate instead of deleting it', function () {
+it('refuses to delete an answered field via removeFieldFromTemplate', function () {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $template = makeAnsweredCustomTemplate((int) $therapist->user_id, (int) $patient->user_id);
     $field = $template->fields->first();
 
-    app(TemplateService::class)->removeFieldFromTemplate($field);
+    expect(fn () => app(TemplateService::class)->removeFieldFromTemplate($field))
+        ->toThrow(ValidationException::class, 'This question has existing patient answers, so it cannot be deleted. Deactivate it instead.');
 
     expect(DB::table('template_fields')->where('id', $field->id)->exists())->toBeTrue()
-        ->and($field->fresh()->archived_at)->not->toBeNull()
+        ->and($field->fresh()->archived_at)->toBeNull()
         ->and(FormAnswer::query()->where('template_field_id', $field->id)->exists())->toBeTrue();
 });
 

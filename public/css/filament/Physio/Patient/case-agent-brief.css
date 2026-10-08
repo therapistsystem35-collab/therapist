@@ -4,7 +4,7 @@
  */
 
 .pcd-agent-brief {
-    --agent-brief-primary: #4caf93;
+    --agent-brief-primary: #1a6b9e;
     --agent-brief-surface: #ffffff;
     --agent-brief-border: #e5e7eb;
     --agent-brief-muted: #6b7280;
@@ -535,6 +535,7 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
 }
 
 html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief {
+    --agent-brief-primary: #5ba4e0;
     --agent-brief-surface: #111827;
     --agent-brief-border: #374151;
     --agent-brief-muted: #9ca3af;

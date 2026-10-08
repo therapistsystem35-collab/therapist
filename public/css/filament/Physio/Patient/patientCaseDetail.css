@@ -2979,3 +2979,287 @@ html[data-theme='dark'] .tl-modal-overlay .pcd-session-payment__badge,
     background: color-mix(in srgb, var(--tl-panel-accent) 14%, var(--physio-surface));
     color: var(--tl-panel-accent);
 }
+
+/* Case details only. Documents and the session workspace do not use .pcd-case-page. */
+.pcd-case-page {
+    --pcd-primary: #1a6b9e;
+    --pcd-primary-hover: #155a7f;
+    --pcd-primary-soft: rgba(26, 107, 158, 0.12);
+    --pcd-primary-border: rgba(26, 107, 158, 0.28);
+    background: #f8fafc;
+}
+
+.pcd-case-page .pcd-sessions-shell {
+    --pcd-section-accent: var(--pcd-primary);
+    --pcd-section-head-bg: #ffffff;
+    --pcd-section-head-border: #e5e7eb;
+    --pcd-sessions-surface: #ffffff;
+    border-color: #e5e7eb;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.pcd-case-page .pcd-sessions-shell > .pcd-section__head,
+.pcd-case-page .pcd-sessions-shell > .pcd-section__toolbar-row,
+.pcd-case-page .pcd-sessions-shell:has(.pcd-section-collapse--open) > .pcd-section__head,
+.pcd-case-page .pcd-sessions-shell:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row,
+.pcd-case-page .pcd-sessions-shell > .pcd-section-collapse > .pcd-section-collapse__inner,
+.pcd-case-page .pcd-sessions-shell .pcd-session-carousel,
+.pcd-case-page .pcd-session-panel-body {
+    background: #ffffff;
+    border-color: #e5e7eb;
+}
+
+.pcd-case-page .pcd-sessions-shell .pcd-section-label {
+    color: var(--physio-text, #111827);
+}
+
+.pcd-case-page .pcd-session-card--active {
+    border-color: var(--pcd-primary-border);
+    background: #e8f2f8;
+    box-shadow: inset 0 0 0 1px var(--pcd-primary-border);
+}
+
+.pcd-case-page .pcd-session-card--active .pcd-session-card__ordinal {
+    color: var(--pcd-primary-hover);
+}
+
+.pcd-case-page :is(.psd-session-info-card, .psd-exercises-card, .psd-session-treatment-card, .psd-templates-card) {
+    --pcd-section-accent: var(--pcd-primary);
+    --pcd-section-head-bg: #ffffff;
+    --pcd-section-head-border: #e5e7eb;
+}
+
+.pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block,
+.pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-referral,
+.pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-activities,
+.pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-assessment {
+    --pcd-referral-col-accent: #e5e7eb;
+    --pcd-referral-col-accent-text: #6b7280;
+    --pcd-field-label-color: #6b7280;
+    --pcd-field-value-bg: #ffffff;
+    --pcd-field-value-border: #e5e7eb;
+    border-left: 3px solid #e5e7eb;
+}
+
+.pcd-case-page .pcd-assess-col__assign,
+.pcd-case-page .pcd-assess-col__action {
+    color: var(--pcd-primary);
+}
+
+.pcd-case-page .pcd-assess-col__action--danger {
+    color: var(--tl-panel-status-danger-text, #a32d2d);
+}
+
+.pcd-case-page .pcd-btn--primary.pcd-btn--section-edit {
+    color: var(--pcd-primary-hover);
+    background: #e8f2f8;
+    border: 1px solid var(--pcd-primary-border);
+}
+
+.pcd-case-page .pcd-btn--primary.pcd-btn--section-edit:hover {
+    color: var(--pcd-primary-hover);
+    background: #d6e8f2;
+    border-color: var(--pcd-primary);
+}
+
+.pcd-case-page .pcd-btn--primary.pcd-btn--section-edit .pcd-icon {
+    color: var(--pcd-primary-hover);
+}
+
+.pcd-case-page .pcd-table__row--clickable:hover {
+    background: #f8fafc;
+}
+
+@media (min-width: 640px) {
+    .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block + .pcd-case-block {
+        border-left: 3px solid #e5e7eb;
+    }
+}
+
+@media (min-width: 1100px) {
+    .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block + .pcd-case-block,
+    .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block:nth-child(n + 3) {
+        border-left: 3px solid #e5e7eb;
+    }
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page {
+    --pcd-primary: #5ba4e0;
+    --pcd-primary-hover: #9ec9ea;
+    --pcd-primary-soft: rgba(91, 164, 224, 0.18);
+    --pcd-primary-border: rgba(91, 164, 224, 0.28);
+    background: var(--tl-panel-bg);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell > .pcd-section__toolbar-row,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell:has(.pcd-section-collapse--open) > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell > .pcd-section-collapse > .pcd-section-collapse__inner,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell .pcd-session-carousel,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel-body {
+    --pcd-sessions-surface: var(--physio-surface);
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-sessions-shell .pcd-section-label {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-card--active {
+    background: var(--pcd-primary-soft);
+    border-color: var(--pcd-primary-border);
+    box-shadow: inset 0 0 0 1px var(--pcd-primary-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-card--active .pcd-session-card__ordinal {
+    color: var(--pcd-primary-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page :is(.psd-session-info-card, .psd-exercises-card, .psd-session-treatment-card, .psd-templates-card) {
+    --pcd-section-accent: var(--pcd-primary);
+    --pcd-section-head-bg: var(--physio-surface);
+    --pcd-section-head-border: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-referral,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-activities,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-assessment {
+    --pcd-referral-col-accent: var(--physio-border);
+    --pcd-referral-col-accent-text: var(--physio-text-muted, #cbd5e1);
+    --pcd-field-label-color: var(--physio-text-muted, #cbd5e1);
+    --pcd-field-value-bg: transparent;
+    --pcd-field-value-border: var(--physio-border);
+    border-left-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-btn--primary.pcd-btn--section-edit,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-btn--primary.pcd-btn--section-edit:hover {
+    color: var(--pcd-primary-hover);
+    background: var(--pcd-primary-soft);
+    border-color: var(--pcd-primary-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-btn--primary.pcd-btn--section-edit .pcd-icon {
+    color: var(--pcd-primary-hover);
+}
+
+/* Session body inside this case page: quiet cards, one blue accent. */
+.pcd-case-page .pcd-session-panel > .pcd-section-card,
+.pcd-case-page .pcd-session-panel > .at-section.pcd-section-card,
+.pcd-case-page .pcd-session-panel .psd-layout-slot .pcd-section-card,
+.pcd-case-page .pcd-session-panel .psd-layout-slot .at-section.pcd-section-card {
+    border-left: 3px solid #e5e7eb;
+    box-shadow: none;
+}
+
+.pcd-case-page .pcd-session-panel .pcd-section-label {
+    color: var(--physio-text, #111827);
+}
+
+.pcd-case-page .pcd-session-panel > .pcd-section-card > .pcd-section__head,
+.pcd-case-page .pcd-session-panel > .pcd-section-card > .pcd-section__toolbar-row,
+.pcd-case-page .pcd-session-panel > .at-section.pcd-section-card > .at-section__toolbar,
+.pcd-case-page .pcd-session-panel > .at-section.pcd-section-card > .pcd-section__head,
+.pcd-case-page .pcd-session-panel .psd-layout-slot .pcd-section__head,
+.pcd-case-page .pcd-session-panel .psd-layout-slot .at-section__toolbar,
+.pcd-case-page .pcd-session-panel > .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+.pcd-case-page .pcd-session-panel > .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row,
+.pcd-case-page .pcd-session-panel > .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .at-section__toolbar,
+.pcd-case-page .pcd-session-panel > .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+.pcd-case-page .pcd-session-panel .psd-layout-slot .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+.pcd-case-page .pcd-session-panel .psd-layout-slot .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .at-section__toolbar {
+    background: #ffffff;
+    border-bottom-color: #e5e7eb;
+}
+
+.pcd-case-page .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit,
+.pcd-case-page .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red) {
+    color: var(--pcd-primary-hover, #155a7f);
+    background: #e8f2f8;
+    border-color: var(--pcd-primary-border, rgba(26, 107, 158, 0.28));
+}
+
+.pcd-case-page .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit:hover,
+.pcd-case-page .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red):hover {
+    color: var(--pcd-primary-hover, #155a7f);
+    background: #d6e8f2;
+    border-color: var(--pcd-primary, #1a6b9e);
+}
+
+.pcd-case-page .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit .pcd-icon,
+.pcd-case-page .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red) .pcd-icon {
+    color: var(--pcd-primary-hover, #155a7f);
+}
+
+.pcd-case-page .psd-payment-category-badge {
+    background: #e8f2f8;
+    color: var(--pcd-primary-hover, #155a7f);
+}
+
+.pcd-case-page .psd-treatment-content__more,
+.pcd-case-page .psd-treatment-content__more:hover {
+    color: var(--pcd-primary, #1a6b9e);
+}
+
+.pcd-case-page .psd-treatment-editor__input:focus {
+    border-color: var(--pcd-primary, #1a6b9e);
+    box-shadow: 0 0 0 3px var(--pcd-primary-soft, rgba(26, 107, 158, 0.12));
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .pcd-section-card,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .at-section.pcd-section-card,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .psd-layout-slot .pcd-section-card,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .psd-layout-slot .at-section.pcd-section-card {
+    border-left-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .pcd-section-label {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .pcd-section-card > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .pcd-section-card > .pcd-section__toolbar-row,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .at-section.pcd-section-card > .at-section__toolbar,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .at-section.pcd-section-card > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .psd-layout-slot .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .psd-layout-slot .at-section__toolbar,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .at-section__toolbar,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel > .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .psd-layout-slot .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .psd-layout-slot .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .at-section__toolbar {
+    background: var(--physio-surface);
+    border-bottom-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit:hover,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red),
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red):hover {
+    color: var(--pcd-primary-hover);
+    background: var(--pcd-primary-soft);
+    border-color: var(--pcd-primary-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit .pcd-icon,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red) .pcd-icon {
+    color: var(--pcd-primary-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .psd-payment-category-badge,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .psd-treatment-content__more,
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .psd-treatment-content__more:hover {
+    color: var(--pcd-primary-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-case-page .psd-payment-category-badge {
+    background: var(--pcd-primary-soft);
+}

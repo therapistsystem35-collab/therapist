@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
@@ -27,6 +28,7 @@ it('creates a custom template with fields', function () {
 
     expect($template)->toBeInstanceOf(Template::class)
         ->and($template->type)->toBe(TemplateType::Custom)
+        ->and($template->status)->toBe(TemplatePublicationStatus::Draft)
         ->and($template->user_id)->toBe($therapist->user_id)
         ->and($template->applies_to_case)->toBeTrue()
         ->and($template->applies_to_session)->toBeFalse()

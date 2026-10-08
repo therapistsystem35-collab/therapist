@@ -129,6 +129,20 @@
                                 ])>
                                     {{ $isActive ? 'Active' : 'Inactive' }}
                                 </span>
+                                @unless ($isSystem)
+                                    @php
+                                        $publication = $template->status instanceof \App\Domains\Templates\Enums\TemplatePublicationStatus
+                                            ? $template->status
+                                            : \App\Domains\Templates\Enums\TemplatePublicationStatus::Published;
+                                    @endphp
+                                    <span @class([
+                                        'template-badge',
+                                        'template-badge--draft' => $publication === \App\Domains\Templates\Enums\TemplatePublicationStatus::Draft,
+                                        'template-badge--published' => $publication === \App\Domains\Templates\Enums\TemplatePublicationStatus::Published,
+                                    ])>
+                                        {{ $publication->label() }}
+                                    </span>
+                                @endunless
                             </div>
                             <h2 class="template-title" title="{{ $template->name }}">{{ $template->name }}</h2>
                             <p class="template-description" title="{{ $template->desc ?? 'No description provided.' }}">{{ $template->desc ?? 'No description provided.' }}</p>

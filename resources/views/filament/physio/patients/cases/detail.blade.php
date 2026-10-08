@@ -641,7 +641,7 @@
 @endscript
 
 <div
-    class="case-detail-page"
+    class="case-detail-page pcd-case-page"
     data-case-assign-host
     x-data="window.physioCaseDetailPage ? physioCaseDetailPage() : {
         closeCaseModalOpen: false,
@@ -776,7 +776,7 @@
             @if ($canUseCaseBrief)
                 <button
                     type="button"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                     data-open-case-agent-brief
                     x-on:click="openCaseAgentBrief()"
                 >

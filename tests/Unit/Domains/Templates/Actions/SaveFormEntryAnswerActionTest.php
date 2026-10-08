@@ -118,7 +118,7 @@ it('rejects saves for archived fields', function (): void {
         templateFieldId: (int) $field->id,
         value: 'blocked',
         therapistUserId: (int) $therapist->user_id,
-    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'This field is no longer editable.');
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'This question is deactivated and is not on this form.');
 });
 
 it('normalizes wrapped and flat select option_json shapes', function (): void {
@@ -143,7 +143,7 @@ it('normalizes wrapped and flat select option_json shapes', function (): void {
         ->and($service->normalizeSelectOptions($choices))->toBe(['Left', 'Right']);
 });
 
-it('updates encrypted answer values on repeated saves', function (): void {
+it('rejects a second save for a question that already has an answer', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -172,17 +172,18 @@ it('updates encrypted answer values on repeated saves', function (): void {
         value: 'first',
         therapistUserId: (int) $therapist->user_id,
     ));
-    $action->saveAnswer(new SaveFormEntryAnswerData(
+
+    expect(fn () => $action->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'second',
         therapistUserId: (int) $therapist->user_id,
-    ));
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'This question already has an answer.');
 
     $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
 
-    expect($answer->fresh()->value)->toBe('second');
-    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', 'second');
+    expect($answer->fresh()->value)->toBe('first');
+    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', 'first');
 });
 
 it('rejects invalid multiselect json payloads', function (): void {

@@ -20,7 +20,7 @@
             <strong>{{ $removeAssignedTemplateName ?? 'This template' }}</strong> will no longer appear in the assigned templates list.
         </p>
         <p class="at-modal-copy">
-            If answers were already filled, they will no longer be accessible from this {{ $this->templateAssignmentContext() }} after removal.
+            Any answers on this assignment are deleted with it. They are not kept in the background.
         </p>
     </div>
 

@@ -27,7 +27,11 @@ trait ManagesTemplateSurveyPreview
     public function previewTemplate(): void
     {
         try {
-            $fields = app(TemplateService::class)->normalizeCustomTemplateFields($this->newTemplate_fields);
+            $fieldsForPreview = array_values(array_filter(
+                $this->newTemplate_fields,
+                static fn (mixed $field): bool => ! (is_array($field) && (bool) ($field['archived'] ?? false)),
+            ));
+            $fields = app(TemplateService::class)->normalizeCustomTemplateFields($fieldsForPreview);
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
             $this->resetPreviewFill();

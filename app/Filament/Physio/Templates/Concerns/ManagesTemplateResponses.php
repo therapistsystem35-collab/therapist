@@ -191,6 +191,6 @@ trait ManagesTemplateResponses
      */
     public function responseDisplayFields(FormEntry $entry): Collection
     {
-        return $this->formEntryService->activeFields($entry);
+        return $this->formEntryService->visibleFields($entry);
     }
 }

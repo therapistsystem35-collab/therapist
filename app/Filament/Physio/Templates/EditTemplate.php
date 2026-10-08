@@ -9,6 +9,7 @@ use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
@@ -59,9 +60,13 @@ class EditTemplate extends Page
     #[Locked]
     public bool $questionsReadOnly = false;
 
+    public string $templateStatus = 'draft';
+
     public string $newTemplate_name = '';
 
     public bool $newTemplate_appliesToCase = true;
+
+    public bool $newTemplate_allowsRepeat = true;
 
     public bool $newTemplate_appliesToSession = false;
 
@@ -116,6 +121,7 @@ class EditTemplate extends Page
             && $propertyName !== 'newTemplate_desc'
             && $propertyName !== 'newTemplate_appliesToCase'
             && $propertyName !== 'newTemplate_appliesToSession'
+            && $propertyName !== 'newTemplate_allowsRepeat'
         ) {
             return;
         }
@@ -138,6 +144,8 @@ class EditTemplate extends Page
             'activeIndex' => count($fields) > 0 ? 0 : null,
             'fields' => $fields,
             'lockedFieldIds' => $this->lockedFieldIds(),
+            'canSaveDraft' => $this->canSaveDraft(),
+            'templateStatus' => $this->templateStatus,
             'emptyFieldRow' => $this->templateService->emptyBuilderFieldRow(),
             'creatableTypeOptions' => collect(TemplateFieldType::creatable())
                 ->reject(static fn (TemplateFieldType $type): bool => $type === TemplateFieldType::Section)
@@ -174,12 +182,13 @@ class EditTemplate extends Page
      * Persist the template. Pass $fields from the Alpine draft; omit when
      * Livewire already holds the field state (feature tests).
      *
-     * UI feedback is the Alpine save-status badge (no Filament toast).
+     * Alpine callers show the Filament toast from the returned payload.
+     * Direct Livewire calls use Notification::send(), same as other physio pages.
      *
      * @param  list<array<string, mixed>>|null  $fields
-     * @return array{ok: bool, fields?: list<array<string, mixed>>, lockedFieldIds?: list<int>, errors?: array<string, list<string>>}
+     * @return array{ok: bool, fields?: list<array<string, mixed>>, lockedFieldIds?: list<int>, canSaveDraft?: bool, templateStatus?: string, errors?: array<string, list<string>>}
      */
-    public function saveTemplate(?array $fields = null): array
+    public function saveTemplate(?array $fields = null, string $publication = 'draft'): array
     {
         $fromClient = $fields !== null;
 
@@ -194,39 +203,146 @@ class EditTemplate extends Page
             ];
         }
 
+        $status = TemplatePublicationStatus::tryFrom($publication);
+
+        if ($status === null) {
+            return $this->templateSaveFailure(
+                $fromClient,
+                'Choose draft or published.',
+                ['status' => ['Choose draft or published.']],
+            );
+        }
+
         if ($fromClient) {
             $this->applyClientFields($fields);
         }
 
+        $previousStatus = $this->templateStatus;
+
         try {
-            $this->persistTemplate();
+            $this->persistTemplate($status);
         } catch (ValidationException $exception) {
-            if ($fromClient) {
-                return [
-                    'ok' => false,
-                    'errors' => $exception->errors(),
-                ];
+            $failure = $this->templateSaveFailure(
+                $fromClient,
+                $this->templateSaveFailureMessage($exception),
+                $exception->errors(),
+            );
+
+            if (! $fromClient) {
+                throw $exception;
             }
 
-            throw $exception;
+            return $failure;
         } catch (Throwable $throwable) {
             report($throwable);
 
-            if (! $fromClient) {
-                $message = trim($throwable->getMessage());
-                $this->notifyError($message !== '' ? $message : 'Template could not be saved.');
-            }
+            $message = trim($throwable->getMessage());
 
-            return [
-                'ok' => false,
-                'errors' => [],
-            ];
+            return $this->templateSaveFailure(
+                $fromClient,
+                $message !== '' ? $message : 'Template could not be saved.',
+                [],
+            );
+        }
+
+        $message = $this->publicationSavedMessage($status, $previousStatus);
+
+        if (! $fromClient) {
+            $this->notifySuccess($message);
         }
 
         return [
             'ok' => true,
+            'toast' => $this->templateToast('success', $message),
+            'canSaveDraft' => $this->canSaveDraft(),
+            'templateStatus' => $this->templateStatus,
             ...$this->builderFieldsSnapshot(),
         ];
+    }
+
+    /**
+     * @param  array<string, list<string>>  $errors
+     * @return array{ok: bool, errors: array<string, list<string>>, toast: array{status: string, title: string}}
+     */
+    private function templateSaveFailure(bool $fromClient, string $message, array $errors): array
+    {
+        if (! $fromClient) {
+            $this->notifyError($message);
+        }
+
+        return [
+            'ok' => false,
+            'errors' => $errors,
+            'toast' => $this->templateToast('danger', $message),
+        ];
+    }
+
+    /**
+     * @return array{status: string, title: string}
+     */
+    private function templateToast(string $status, string $title): array
+    {
+        return [
+            'status' => $status,
+            'title' => $title,
+        ];
+    }
+
+    public function canSaveDraft(): bool
+    {
+        if ($this->questionsReadOnly) {
+            return false;
+        }
+
+        if ($this->templateId === null) {
+            return true;
+        }
+
+        $template = $this->currentTemplate();
+
+        if ($template === null) {
+            return false;
+        }
+
+        if ($template->status !== TemplatePublicationStatus::Published) {
+            return true;
+        }
+
+        return ! $this->templateService->hasAnsweredData($template);
+    }
+
+    public function publicationLabel(): string
+    {
+        return TemplatePublicationStatus::tryFrom($this->templateStatus)?->label() ?? 'Draft';
+    }
+
+    private function publicationSavedMessage(TemplatePublicationStatus $status, string $previousStatus): string
+    {
+        if ($status === TemplatePublicationStatus::Published) {
+            return 'Template published.';
+        }
+
+        if ($previousStatus === TemplatePublicationStatus::Published->value) {
+            return 'Template returned to draft.';
+        }
+
+        return 'Draft saved.';
+    }
+
+    private function templateSaveFailureMessage(ValidationException $exception): string
+    {
+        $statusMessages = $exception->errors()['status'] ?? null;
+        $statusMessage = is_array($statusMessages) ? ($statusMessages[0] ?? null) : null;
+
+        if (is_string($statusMessage) && $statusMessage !== '') {
+            return $statusMessage;
+        }
+
+        $message = collect($exception->errors())->flatten()->first();
+
+        return is_string($message) && $message !== ''
+            ? $message
+            : 'Template could not be saved.';
     }
 
     /**
@@ -241,7 +357,7 @@ class EditTemplate extends Page
     /**
      * @throws ValidationException
      */
-    private function persistTemplate(): void
+    private function persistTemplate(TemplatePublicationStatus $status): void
     {
         $this->validate($this->rules(), $this->messages());
         $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
@@ -258,6 +374,8 @@ class EditTemplate extends Page
                 appliesToCase: $this->newTemplate_appliesToCase,
                 appliesToSession: $this->newTemplate_appliesToSession,
                 fields: $fields,
+                status: $status,
+                allowsRepeat: $this->newTemplate_allowsRepeat,
             ));
         } else {
             $existingTemplate = $this->templateService->findVisibleToTherapist(
@@ -276,6 +394,8 @@ class EditTemplate extends Page
                 appliesToCase: $this->newTemplate_appliesToCase,
                 appliesToSession: $this->newTemplate_appliesToSession,
                 fields: $fields,
+                status: $status,
+                allowsRepeat: $this->newTemplate_allowsRepeat,
             ));
         }
 
@@ -366,6 +486,7 @@ class EditTemplate extends Page
             $this->newTemplate_desc = null;
             $this->newTemplate_appliesToCase = true;
             $this->newTemplate_appliesToSession = false;
+            $this->newTemplate_allowsRepeat = true;
             $this->newTemplate_fields = [];
         }
 
@@ -431,6 +552,7 @@ class EditTemplate extends Page
             'newTemplate_name' => ['required', 'string', 'min:1', 'max:255'],
             'newTemplate_appliesToCase' => ['boolean', $this->atLeastOneAppliesToRule()],
             'newTemplate_appliesToSession' => ['boolean'],
+            'newTemplate_allowsRepeat' => ['boolean'],
             'newTemplate_desc' => ['nullable', 'string', 'max:5000'],
             'newTemplate_fields' => ['required', 'array', 'min:1'],
             'newTemplate_fields.*.type' => ['required', TemplateFieldType::validationInRule()],
@@ -468,9 +590,13 @@ class EditTemplate extends Page
     private function fillFromTemplate(Template $template): void
     {
         $this->templateId = (int) $template->id;
+        $this->templateStatus = $template->status instanceof TemplatePublicationStatus
+            ? $template->status->value
+            : TemplatePublicationStatus::Published->value;
         $this->newTemplate_name = (string) $template->name;
         $this->newTemplate_appliesToCase = (bool) $template->applies_to_case;
         $this->newTemplate_appliesToSession = (bool) $template->applies_to_session;
+        $this->newTemplate_allowsRepeat = (bool) $template->allows_repeat;
         $this->newTemplate_desc = $template->desc;
         $this->newTemplate_fields = $this->templateService->builderFieldRowsFromTemplate($template);
     }

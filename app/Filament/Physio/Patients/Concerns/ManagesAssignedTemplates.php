@@ -8,6 +8,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
+use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Services\FormEntryService;
@@ -165,11 +166,16 @@ trait ManagesAssignedTemplates
 
         $this->authorizeTemplateAssignmentTarget();
 
-        app(FormEntryService::class)->setAssignmentActive(
-            $this->removeAssignedTemplateEntryId,
-            $this->therapistUserId(),
-            false,
-        );
+        try {
+            app(FormEntryService::class)->deleteResponse(
+                $this->removeAssignedTemplateEntryId,
+                $this->therapistUserId(),
+            );
+        } catch (FormEntryAnswerCannotBeSavedException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
 
         if (property_exists($this, 'fillingEntryId')
             && $this->fillingEntryId === $this->removeAssignedTemplateEntryId
@@ -183,7 +189,7 @@ trait ManagesAssignedTemplates
             'close-remove-assigned-template-modal',
             context: $this->templateAssignmentContext(),
         );
-        $this->notifySuccess('Template unassigned.');
+        $this->notifySuccess('Assignment removed.');
     }
 
     public function entryPreviewText(FormEntry $entry): string

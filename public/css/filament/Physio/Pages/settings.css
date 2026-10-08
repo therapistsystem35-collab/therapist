@@ -35,9 +35,9 @@
 }
 
 .tab.active {
-    background: #1A6B9E;
-    color: white;
-    border-color: #1A6B9E;
+    background: #e8f2f8;
+    color: #155a7f;
+    border-color: rgba(26, 107, 158, 0.28);
 }
 
 .settings-content {
@@ -260,6 +260,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
+    background: #f8fafc;
 }
 
 .fi-panel-physio .tm-settings-page__header {
@@ -292,8 +293,8 @@
 .tm-settings-page .tm-settings-tab.is-active {
     background: transparent;
     border-color: transparent;
-    border-bottom-color: var(--physio-primary, #1a6b9e);
-    color: var(--physio-text, #0f172a);
+    border-bottom-color: #1a6b9e;
+    color: #155a7f;
 }
 
 .tm-settings-page .tm-settings-tab:hover:not(.is-active) {
@@ -611,7 +612,7 @@
 }
 
 .stg-password-match.is-match {
-    color: #15803d;
+    color: #3b6d11;
 }
 
 .stg-password-match.is-mismatch {
@@ -619,7 +620,7 @@
 }
 
 html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-match {
-    color: #86efac;
+    color: #b9de81;
 }
 
 html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
@@ -698,8 +699,8 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .stg-badge.normal {
-    background: #f0fdf4;
-    color: #16a34a;
+    background: #eaf3de;
+    color: #3b6d11;
 }
 
 .stg-badge.warning {
@@ -967,21 +968,21 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-timing-block__toggle .appt-template-toggle__btn:focus-visible {
-    outline: 2px solid var(--physio-primary, #4caf93);
+    outline: 2px solid #1a6b9e;
     outline-offset: 2px;
 }
 
 .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn:hover:not(.is-selected) {
-    background: color-mix(in srgb, var(--physio-primary, #4caf93) 12%, #ffffff);
-    color: var(--physio-primary, #0f766e);
+    background: #f8fafc;
+    color: #155a7f;
     box-shadow: none;
 }
 
 .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn.is-selected,
 .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn[aria-checked="true"] {
-    background: var(--physio-primary, #4caf93);
-    color: #ffffff;
-    box-shadow: 0 8px 18px color-mix(in srgb, var(--physio-primary, #4caf93) 32%, transparent);
+    background: #e8f2f8;
+    color: #155a7f;
+    box-shadow: inset 0 0 0 1px rgba(26, 107, 158, 0.28);
 }
 
 .appt-timing-block__time {
@@ -1037,9 +1038,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     padding: 1rem;
     border: 1px solid #e5edf3;
     border-radius: 18px;
-    background:
-        linear-gradient(135deg, rgba(26, 107, 158, 0.06), rgba(255, 255, 255, 0) 42%),
-        #ffffff;
+    background: #ffffff;
 }
 
 .appt-location-row__main {
@@ -1083,8 +1082,8 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-location-badge {
-    background: #e8f5ef;
-    color: #087047;
+    background: #eaf3de;
+    color: #3b6d11;
 }
 
 .appt-location-meta {
@@ -1241,11 +1240,15 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.appt-template-toggle__btn:hover,
+.appt-template-toggle__btn:hover:not(.is-selected) {
+    background: #f8fafc;
+    color: #155a7f;
+}
+
 .appt-template-toggle__btn.is-selected {
-    background: #1a6b9e;
-    color: #ffffff;
-    box-shadow: 0 10px 22px rgba(26, 107, 158, 0.18);
+    background: #e8f2f8;
+    color: #155a7f;
+    box-shadow: inset 0 0 0 1px rgba(26, 107, 158, 0.28);
 }
 
 .appt-preview-stage {
@@ -1262,9 +1265,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     width: 100%;
     box-sizing: border-box;
     border-radius: 28px;
-    background:
-        linear-gradient(135deg, rgba(26, 107, 158, 0.1), rgba(8, 112, 71, 0.08)),
-        #eef7f7;
+    background: #f8fafc;
     padding: 1.5rem 1.25rem;
     margin-top: 0.25rem;
 }
@@ -1309,7 +1310,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     border-radius: var(--appt-phone-screen-radius);
     background:
         radial-gradient(circle at 20% 8%, rgba(255, 255, 255, 0.85), transparent 24%),
-        linear-gradient(155deg, #e8f5ef 0%, #d9eee9 45%, #cde8e1 100%);
+        linear-gradient(155deg, #f8fafc 0%, #eef2f7 100%);
     overflow: hidden;
     isolation: isolate;
 }
@@ -1438,7 +1439,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     justify-content: space-between;
     gap: 0.75rem;
     padding: 1rem;
-    background: linear-gradient(135deg, #edf7fd, #ffffff);
+    background: #ffffff;
     border-bottom: 1px solid #e5edf3;
 }
 
@@ -1599,8 +1600,8 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     width: 1.9rem;
     height: 1.9rem;
     border-radius: 9px;
-    background: var(--tm-brand-soft-bg, rgba(62, 106, 179, 0.08));
-    color: var(--physio-primary, #3e6ab3);
+    background: rgba(26, 107, 158, 0.12);
+    color: var(--physio-primary, #1a6b9e);
 }
 
 .appt-location-pin__header-icon svg {
@@ -1651,7 +1652,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 .appt-location-pin__icon--ok {
     width: 1.35rem;
     height: 1.35rem;
-    color: #16a34a;
+    color: #639922;
 }
 
 .appt-location-pin__icon--warn {
@@ -1683,10 +1684,10 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.55rem 0.9rem;
-    border: 1px dashed var(--tm-brand-soft-border, rgba(62, 106, 179, 0.35));
+    border: 1px dashed rgba(26, 107, 158, 0.28);
     border-radius: 10px;
-    background: var(--tm-brand-soft-bg, rgba(62, 106, 179, 0.06));
-    color: var(--physio-primary, #3e6ab3);
+    background: rgba(26, 107, 158, 0.08);
+    color: var(--physio-primary, #1a6b9e);
     font-size: 0.86rem;
     font-weight: 600;
     cursor: pointer;
@@ -1695,13 +1696,13 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 
 .appt-location-pin__capture:hover:not(:disabled) {
     border-style: solid;
-    background: rgba(62, 106, 179, 0.12);
+    background: rgba(26, 107, 158, 0.12);
 }
 
 .appt-location-pin__capture:focus-visible,
 .appt-location-pin__icon-btn:focus-visible,
 .appt-location-pin__text-btn:focus-visible {
-    outline: 2px solid var(--physio-primary, #3e6ab3);
+    outline: 2px solid var(--physio-primary, #1a6b9e);
     outline-offset: 2px;
 }
 
@@ -1718,9 +1719,9 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     gap: 0.5rem 0.75rem;
     min-height: 2.75rem;
     padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-    border: 1px solid #bbf7d0;
+    border: 1px solid rgba(99, 153, 34, 0.28);
     border-radius: 10px;
-    background: #f0fdf4;
+    background: #eaf3de;
 }
 
 .appt-location-pin__card--confirm {
@@ -1764,7 +1765,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-location-pin__coords--link:hover {
-    color: var(--physio-primary, #3e6ab3);
+    color: var(--physio-primary, #1a6b9e);
     text-decoration: underline;
     text-underline-offset: 2px;
 }
@@ -1786,7 +1787,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     padding: 0 0.75rem;
     border: 0;
     border-radius: 8px;
-    background: var(--physio-primary, #3e6ab3);
+    background: #1a6b9e;
     color: #ffffff;
     font-size: 0.8rem;
     font-weight: 600;
@@ -1796,11 +1797,11 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 }
 
 .appt-location-pin__btn:hover {
-    background: var(--physio-primary-hover, #355a99);
+    background: #155a7f;
 }
 
 .appt-location-pin__btn:focus-visible {
-    outline: 2px solid var(--physio-primary, #3e6ab3);
+    outline: 2px solid var(--physio-primary, #1a6b9e);
     outline-offset: 2px;
 }
 
@@ -2140,6 +2141,7 @@ html[data-theme='dark'] .fi-panel-physio .settings-page :is(.tab:hover, .dev-bad
 }
 
 html[data-theme='dark'] .fi-panel-physio .tm-settings-page {
+    background: var(--tl-panel-bg);
     color: var(--physio-text);
 }
 
@@ -2162,8 +2164,8 @@ html[data-theme='dark'] .fi-panel-physio .tm-settings-page .tm-settings-tab:hove
 
 html[data-theme='dark'] .fi-panel-physio .tm-settings-page .tm-settings-tab.is-active {
     background: transparent;
-    color: var(--physio-text);
-    border-bottom-color: var(--physio-primary);
+    color: #9ec9ea;
+    border-bottom-color: #5ba4e0;
 }
 
 html[data-theme='dark'] .fi-panel-physio :is(.tm-settings-page__subtitle, .tm-settings-card__subtitle, .tm-settings-sheet__lede, .tm-settings-sheet__pane-lede, .field-help, .dev-badge) {
@@ -2224,8 +2226,8 @@ html[data-theme='dark'] .fi-panel-physio .appt-location-pin__capture {
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-location-pin__card {
-    background: rgba(22, 163, 74, 0.14);
-    border-color: rgba(74, 222, 128, 0.32);
+    background: rgba(99, 153, 34, 0.18);
+    border-color: rgba(148, 199, 72, 0.28);
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-location-pin__card--confirm {
@@ -2261,15 +2263,18 @@ html[data-theme='dark'] .fi-panel-physio :is(.appt-template-toggle, .appt-phone-
     border-color: var(--physio-border);
 }
 
-html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn:hover:not(.is-selected) {
-    background: color-mix(in srgb, var(--physio-primary, #4caf93) 18%, var(--physio-surface));
-    color: var(--physio-primary, #6ee7b7);
+html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn:hover:not(.is-selected),
+html[data-theme='dark'] .fi-panel-physio .appt-template-toggle__btn:hover:not(.is-selected) {
+    background: rgba(91, 164, 224, 0.1);
+    color: #9ec9ea;
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn.is-selected,
-html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn[aria-checked="true"] {
-    background: var(--physio-primary, #4caf93);
-    color: #ffffff;
+html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn[aria-checked="true"],
+html[data-theme='dark'] .fi-panel-physio .appt-template-toggle__btn.is-selected {
+    background: rgba(91, 164, 224, 0.18);
+    color: #9ec9ea;
+    box-shadow: inset 0 0 0 1px rgba(91, 164, 224, 0.28);
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
