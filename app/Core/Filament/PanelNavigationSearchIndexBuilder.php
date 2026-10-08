@@ -60,6 +60,10 @@ final class PanelNavigationSearchIndexBuilder
             return;
         }
 
+        if (($item->getExtraAttributes()['data-nav-ghost'] ?? null) === 'upgrading') {
+            return;
+        }
+
         $url = $item->getUrl();
 
         if ($url === null || $item->shouldOpenUrlInNewTab() || str_contains($url, '{')) {

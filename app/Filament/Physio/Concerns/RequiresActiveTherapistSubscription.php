@@ -27,6 +27,10 @@ trait RequiresActiveTherapistSubscription
 
     public static function canAccess(): bool
     {
+        if (static::deniesPageAccess()) {
+            return false;
+        }
+
         $user = auth()->user();
 
         if (! $user instanceof User || ! $user->isPhysioTherapist()) {
@@ -55,5 +59,13 @@ trait RequiresActiveTherapistSubscription
     protected static function navigationVisibleByDefault(): bool
     {
         return true;
+    }
+
+    /**
+     * Temporary page hold that still allows the sidebar entry to be registered.
+     */
+    protected static function deniesPageAccess(): bool
+    {
+        return false;
     }
 }
