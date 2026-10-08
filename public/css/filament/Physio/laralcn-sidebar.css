@@ -96,8 +96,15 @@ html.physio-nav-pending .physio-laralcn-shell .group.peer > div {
 
 .physio-laralcn-shell__header {
     --physio-header-height: 4.25rem;
+    /* Layout header only: quiet surface, clinical blue accent on controls. */
+    --header-accent: #1a6b9e;
+    --header-accent-text: #155a7f;
+    --header-accent-soft: rgba(26, 107, 158, 0.12);
+    --header-accent-border: rgba(26, 107, 158, 0.28);
 
-    background: var(--tl-panel-topbar-bg);
+    background: var(--tl-panel-topbar-bg, #ffffff);
+    color: var(--tl-panel-text, #0f172a);
+    border-bottom: 1px solid var(--tl-panel-topbar-border, #e5e7eb);
     position: sticky;
     top: 0;
     z-index: 40;
@@ -434,6 +441,73 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
     width: max-content;
     right: 0;
     left: auto;
+}
+
+/* Header accent — breadcrumbs, search focus, briefing, theme, account. */
+.physio-laralcn-shell__header a {
+    color: var(--header-accent-text);
+    text-decoration: none;
+}
+
+.physio-laralcn-shell__header a:hover {
+    color: var(--header-accent);
+}
+
+.physio-laralcn-shell__header [aria-current='page'] {
+    color: var(--tl-panel-text, #0f172a);
+    font-weight: 600;
+}
+
+.physio-laralcn-shell__header .panel-page-search__field:focus-within {
+    border-color: var(--header-accent-border);
+    box-shadow: 0 0 0 3px var(--header-accent-soft);
+}
+
+.physio-laralcn-shell__header .physio-daily-briefing-trigger {
+    color: var(--tl-panel-text-muted, #6b7280);
+}
+
+.physio-laralcn-shell__header .physio-daily-briefing-trigger:hover {
+    background: var(--header-accent-soft);
+    border-color: var(--header-accent-border);
+    color: var(--header-accent-text);
+}
+
+.physio-laralcn-shell__header .physio-theme-selector__trigger:hover,
+.physio-laralcn-shell__header .physio-theme-selector__trigger[aria-expanded='true'],
+.physio-laralcn-shell__header .physio-theme-selector__trigger:focus-visible {
+    border-color: var(--header-accent-border);
+    box-shadow: 0 0 0 3px var(--header-accent-soft);
+}
+
+.physio-laralcn-shell__header .physio-theme-selector__menu-item.is-active {
+    color: var(--header-accent-text);
+    background: var(--header-accent-soft);
+}
+
+.physio-laralcn-shell__header-avatar {
+    box-shadow: 0 0 0 2px var(--header-accent-border);
+}
+
+.physio-laralcn-shell__header .physio-theme-avatar-fallback {
+    background: var(--header-accent);
+    color: #ffffff;
+}
+
+.physio-laralcn-shell__header-avatar-btn:focus-visible {
+    box-shadow: 0 0 0 2px var(--tl-panel-topbar-bg, #ffffff), 0 0 0 4px var(--header-accent);
+}
+
+.physio-laralcn-shell__header-account [role="menu"] button:hover {
+    background: var(--header-accent-soft);
+    color: var(--header-accent-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell__header {
+    --header-accent: #5ba4e0;
+    --header-accent-text: #9ec9ea;
+    --header-accent-soft: rgba(91, 164, 224, 0.18);
+    --header-accent-border: rgba(91, 164, 224, 0.4);
 }
 
 .physio-laralcn-shell__body {

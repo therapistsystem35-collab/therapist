@@ -123,8 +123,8 @@
 
       <td class="py-3.5 px-3">
         @if($case->status === 'active')
-          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            <span class="size-1.5 rounded-full bg-emerald-500 inline-block"></span>
+          <span class="pp-case-status pp-case-status--active inline-flex items-center gap-1.5 text-xs font-medium">
+            <span class="pp-case-status__dot size-1.5 rounded-full inline-block"></span>
             Active
           </span>
         @elseif($case->status === 'on_hold')
@@ -219,8 +219,8 @@
           @endif
         </div>
         @if($case->status === 'active')
-          <span class="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-green-700">
-            <span class="w-2 h-2 rounded-full bg-green-600 inline-block"></span>
+          <span class="pp-case-status pp-case-status--active flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium">
+            <span class="pp-case-status__dot w-2 h-2 rounded-full inline-block"></span>
             Active
           </span>
         @elseif($case->status === 'on_hold')

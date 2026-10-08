@@ -245,7 +245,7 @@
     @endif
 
     <div
-        class="patients-page page-container pp-page"
+        class="patients-page page-container pp-page pp-profile"
         x-data="window.physioPatientProfilePage ? physioPatientProfilePage() : {
             createCaseModalOpen: false,
             createCaseSubmitting: false,
