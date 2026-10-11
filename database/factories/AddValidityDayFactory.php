@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -32,5 +33,12 @@ class AddValidityDayFactory extends Factory
             'to_date' => $fromDate->copy()->addDays($days),
             'notes' => fake()->optional()->sentence(),
         ];
+    }
+
+    public function source(AddValidityDaySource $source): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'source' => $source,
+        ]);
     }
 }
