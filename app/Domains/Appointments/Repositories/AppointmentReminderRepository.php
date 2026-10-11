@@ -113,6 +113,26 @@ class AppointmentReminderRepository
     }
 
     /**
+     * One patient's Scheduled, unsent appointments on or after a naive
+     * calendar date. Coarse candidate set; callers filter by instant via
+     * IAppointmentClock.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findUnsentScheduledForPatientOnOrAfterDate(int $patientId, string $fromDate): Collection
+    {
+        return AppointmentSchedule::query()
+            ->where('patient_id', $patientId)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNull('reminder_sent_at')
+            ->where('date', '>=', $fromDate)
+            ->orderBy('date')
+            ->orderBy('time')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * Scheduled, unsent, linked appointments inside an inclusive naive date
      * range. Coarse candidate set for the fixed-time batch window; callers
      * filter by instant via IAppointmentClock.
@@ -151,6 +171,46 @@ class AppointmentReminderRepository
             ->get();
     }
 
+    /**
+     * Scheduled, linked rows whose patient accepts reminders. Sent rows are
+     * included because timezone changes audit reminders that are not resent.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findReminderEligibleScheduledOnOrAfterDate(int $therapistUserId, string $fromDate): Collection
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNotNull('patient_id')
+            ->whereHas('patient', static fn (Builder $query) => $query
+                ->where(static fn (Builder $preference) => $preference
+                    ->whereNull('appointment_reminders_enabled')
+                    ->orWhere('appointment_reminders_enabled', true)))
+            ->where('date', '>=', $fromDate)
+            ->orderBy('date')
+            ->orderBy('time')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** @return Collection<int, AppointmentSchedule> */
+    public function findOptedOutUnsentScheduledOnOrAfterDate(int $therapistUserId, string $fromDate): Collection
+    {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNull('reminder_sent_at')
+            ->whereNotNull('patient_id')
+            ->whereHas('patient', static fn (Builder $query) => $query
+                ->where('appointment_reminders_enabled', false))
+            ->where('date', '>=', $fromDate)
+            ->orderBy('date')
+            ->orderBy('time')
+            ->orderBy('id')
+            ->get();
+    }
+
     public function markSentIfCurrent(int $appointmentId, string $jobId, CarbonInterface $sentAt): bool
     {
         return AppointmentSchedule::query()
@@ -173,7 +233,11 @@ class AppointmentReminderRepository
             ->where('therapist_id', $therapistUserId)
             ->where('status', AppointmentStatus::Scheduled)
             ->whereNull('reminder_sent_at')
-            ->whereNotNull('patient_id');
+            ->whereNotNull('patient_id')
+            ->whereHas('patient', static fn (Builder $query) => $query
+                ->where(static fn (Builder $preference) => $preference
+                    ->whereNull('appointment_reminders_enabled')
+                    ->orWhere('appointment_reminders_enabled', true)));
     }
 
     public function findPatientRelationship(int $patientId): ?Patient

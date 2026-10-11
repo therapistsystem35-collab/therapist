@@ -59,6 +59,9 @@
             'exerciseForm_reps',
             'exerciseForm_weight',
             'exerciseForm_duration_seconds',
+            'exerciseForm_times_per_day',
+            'exerciseForm_days_per_week',
+            'exerciseForm_side',
             'exerciseForm_equipment',
             'exerciseForm_notes',
         ]);
