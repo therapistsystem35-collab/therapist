@@ -10,8 +10,9 @@
         dialog-id="exercise-program-confirm-modal"
     >
         <p class="tm-confirm-text">
-            {{ $missingDoseCount }} {{ $missingDoseCount === 1 ? 'exercise has' : 'exercises have' }} no sets, reps or duration.
-            Your patient will only see the name and instructions. Download anyway?
+            {{ $missingDoseCount }} {{ $missingDoseCount === 1 ? 'exercise has' : 'exercises have' }} no dose.
+            A dose is sets, reps, weight, hold time, how often or side.
+            Your patient will only see the name and instructions for those. Download anyway?
         </p>
 
         <x-slot name="footer">
