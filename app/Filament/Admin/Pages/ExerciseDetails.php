@@ -126,7 +126,7 @@ class ExerciseDetails extends Page
 
     protected function rules(): array
     {
-        $base = $this->adminExercisePayloadRules();
+        $base = $this->adminExercisePayloadRules($this->adminStoredChoices($this->exerciseId));
         $createrEdit = $this->adminExerciseCreaterRules(true);
 
         $rules = [];

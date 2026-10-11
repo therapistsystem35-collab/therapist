@@ -8,6 +8,8 @@ use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
+use App\Domains\Patients\Actions\Admin\UpdateGuardianContactAction;
+use App\Domains\Patients\DTO\Patient\AdminUpdateGuardianContactData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Enums\BloodType;
@@ -33,7 +35,9 @@ use UnitEnum;
 class PatientDetail extends Page
 {
     use ConvertsFilamentBreadcrumbsToPageItems;
-    use ManagesPatientPortalActivation;
+    use ManagesPatientPortalActivation {
+        sendActivationLink as protected sendActivationLinkFromTrait;
+    }
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
@@ -52,7 +56,23 @@ class PatientDetail extends Page
 
     public bool $showRemoveGuardianModal = false;
 
+    public bool $showEditGuardianModal = false;
+
     public ?int $pendingRemoveGuardianPatientId = null;
+
+    public ?int $editingGuardianPatientId = null;
+
+    public string $editGuardianFirstName = '';
+
+    public string $editGuardianLastName = '';
+
+    public string $editGuardianPhone = '';
+
+    public string $editGuardianRelationship = '';
+
+    public int $editingGuardianActivePatientCount = 0;
+
+    public bool $editingGuardianHasClaimedAccount = false;
 
     public bool $editingIdentity = false;
 
@@ -219,8 +239,8 @@ class PatientDetail extends Page
             'editFirstName' => PersonNameRules::required(),
             'editLastName' => PersonNameRules::required(),
             'editMiddleName' => PersonNameRules::optional(),
-            'editDob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'editGender' => ['required', 'in:male,female'],
+            'editDob' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'editGender' => ['nullable', 'in:male,female'],
             'editEmail' => ['nullable', 'email', 'max:255'],
             'editPhone' => PhoneNumberRules::optional(),
             'editNationality' => ['nullable', 'string', NationalityHelper::validationRule()],
@@ -248,8 +268,8 @@ class PatientDetail extends Page
                 firstName: NameCasing::format($this->editFirstName) ?? $this->editFirstName,
                 lastName: NameCasing::format($this->editLastName) ?? $this->editLastName,
                 middleName: $this->editMiddleName !== '' ? NameCasing::format($this->editMiddleName) : null,
-                dateOfBirth: $this->editDob,
-                gender: $this->editGender,
+                dateOfBirth: $this->editDob !== '' ? $this->editDob : null,
+                gender: $this->editGender !== '' ? $this->editGender : null,
                 email: $this->editEmail !== '' ? $this->editEmail : null,
                 phone: $this->editPhone !== '' ? $this->editPhone : null,
                 nationality: $resolvedNationality !== '' ? $resolvedNationality : null,
@@ -293,6 +313,116 @@ class PatientDetail extends Page
         $this->editingIdentity = false;
         $this->resetIdentityEditFields();
         $this->resetValidation();
+    }
+
+    public function openEditGuardianModal(int $guardianPatientId): void
+    {
+        $patient = $this->resolveCurrentPatient();
+        $this->authorize('update', $patient);
+
+        $link = $this->service->listGuardianLinks((int) $patient->id)
+            ->firstWhere('id', $guardianPatientId);
+
+        if ($link === null || $link->guardianUser === null) {
+            abort(404);
+        }
+
+        $guardian = $link->guardianUser;
+        $this->editingGuardianPatientId = (int) $link->id;
+        $this->editGuardianFirstName = (string) $guardian->first_name;
+        $this->editGuardianLastName = (string) $guardian->last_name;
+        $this->editGuardianPhone = (string) $guardian->phone;
+        $this->editGuardianRelationship = (string) $link->relationship;
+        $this->editingGuardianActivePatientCount = $guardian->dependentLinks()->active()->count();
+        $this->editingGuardianHasClaimedAccount = $guardian->hasClaimedAccount();
+        $this->showEditGuardianModal = true;
+        $this->resetValidation();
+    }
+
+    public function cancelEditGuardianContact(): void
+    {
+        $this->showEditGuardianModal = false;
+        $this->resetGuardianEditFields();
+        $this->resetValidation();
+    }
+
+    public function saveGuardianContact(): void
+    {
+        if ($this->editingGuardianPatientId === null) {
+            return;
+        }
+
+        $patient = $this->resolveCurrentPatient();
+        $this->authorize('update', $patient);
+        $this->editGuardianPhone = app(PhoneE164Normalizer::class)->format($this->editGuardianPhone) ?? '';
+
+        $this->validate([
+            'editGuardianFirstName' => PersonNameRules::required(),
+            'editGuardianLastName' => PersonNameRules::required(),
+            'editGuardianPhone' => PhoneNumberRules::required(),
+            'editGuardianRelationship' => ['required', 'string', 'max:100'],
+        ], [
+            'editGuardianPhone.regex' => PhoneNumberRules::invalidMessage(),
+        ]);
+
+        try {
+            app(UpdateGuardianContactAction::class)->execute(new AdminUpdateGuardianContactData(
+                guardianPatientId: $this->editingGuardianPatientId,
+                firstName: NameCasing::format($this->editGuardianFirstName) ?? $this->editGuardianFirstName,
+                lastName: NameCasing::format($this->editGuardianLastName) ?? $this->editGuardianLastName,
+                phone: $this->editGuardianPhone,
+                relationship: trim($this->editGuardianRelationship),
+            ), (int) $patient->id, (int) auth()->id());
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() === 'This number is already used by another account.') {
+                $this->addError('editGuardianPhone', $exception->getMessage());
+
+                return;
+            }
+
+            throw $exception;
+        }
+
+        // Keep the visible activation form in sync in this Livewire response.
+        // The activation context is recomputed on the following render, but its
+        // phone input is independently hydrated state.
+        $this->activationSendPhone = $this->editGuardianPhone;
+        $this->showEditGuardianModal = false;
+        $this->resetGuardianEditFields();
+
+        Notification::make()->title('Guardian contact updated')->success()->duration(3000)->send();
+    }
+
+    public function sendActivationLink(): void
+    {
+        $patient = $this->resolvePatientForPortalActivation();
+        $context = $this->portalActivationContext;
+
+        if ($patient !== null && $context?->usesGuardianPhone && trim($this->activationSendPhone) !== trim($context->phone)) {
+            $link = $this->service->listGuardianLinks((int) $patient->id)
+                ->filter(fn ($candidate): bool => $candidate->isRevoked() === false)
+                ->sortBy('created_at')
+                ->first();
+
+            if ($link === null || $link->guardianUser === null) {
+                return;
+            }
+
+            $this->editingGuardianPatientId = (int) $link->id;
+            $this->editGuardianFirstName = (string) $link->guardianUser->first_name;
+            $this->editGuardianLastName = (string) $link->guardianUser->last_name;
+            $this->editGuardianPhone = $this->activationSendPhone;
+            $this->editGuardianRelationship = (string) $link->relationship;
+            $this->saveGuardianContact();
+
+            if ($this->getErrorBag()->has('editGuardianPhone')) {
+                $this->addError('activationSendPhone', $this->getErrorBag()->first('editGuardianPhone'));
+
+                return;
+            }
+        }
+
+        $this->sendActivationLinkFromTrait();
     }
 
     public function openRemoveGuardianModal(int $guardianPatientId): void
@@ -443,6 +573,11 @@ class PatientDetail extends Page
         return $this->service->find(EncryptedId::decode($this->encryptedPatientId));
     }
 
+    private function resolveCurrentPatient(): Patient
+    {
+        return Patient::query()->findOrFail(EncryptedId::decode($this->encryptedPatientId));
+    }
+
     private function resolveContextPatient(?User $user, int $patientId): ?Patient
     {
         if ($user === null || $patientId <= 0) {
@@ -467,6 +602,17 @@ class PatientDetail extends Page
         $this->editAddress = '';
         $this->editPassword = '';
         $this->editPasswordConfirmation = '';
+    }
+
+    private function resetGuardianEditFields(): void
+    {
+        $this->editingGuardianPatientId = null;
+        $this->editGuardianFirstName = '';
+        $this->editGuardianLastName = '';
+        $this->editGuardianPhone = '';
+        $this->editGuardianRelationship = '';
+        $this->editingGuardianActivePatientCount = 0;
+        $this->editingGuardianHasClaimedAccount = false;
     }
 
     private function applyNationalityToEditForm(string $nationality): void

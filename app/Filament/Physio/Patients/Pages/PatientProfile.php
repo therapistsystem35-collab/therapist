@@ -6,9 +6,12 @@ namespace App\Filament\Physio\Patients\Pages;
 
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
+use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
+use App\Domains\Patients\DTO\Patient\SetPatientAppointmentRemindersData;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\Exceptions\PatientRemindersTurnedOffByPatientException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Services\PatientService;
@@ -107,6 +110,61 @@ class PatientProfile extends Page
         }
 
         return app(PatientService::class)->findForTherapist($patientId, $this->therapistUserId());
+    }
+
+    public function getRemindersEnabledProperty(): bool
+    {
+        return (bool) ($this->patient?->appointment_reminders_enabled ?? true);
+    }
+
+    /**
+     * Who turned reminders off, when it was the patient or a guardian and so
+     * the therapist cannot turn them back on. Null otherwise.
+     */
+    public function getRemindersLockedByProperty(): ?string
+    {
+        $patient = $this->patient;
+
+        if ($patient === null || (bool) $patient->appointment_reminders_enabled) {
+            return null;
+        }
+
+        $by = (string) $patient->appointment_reminders_disabled_by;
+
+        return in_array($by, [SetPatientAppointmentRemindersAction::SOURCE_PATIENT, SetPatientAppointmentRemindersAction::SOURCE_GUARDIAN], true)
+            ? $by
+            : null;
+    }
+
+    public function setAppointmentReminders(bool $enabled): void
+    {
+        $patientId = $this->resolvePatientId();
+        $this->authorizePatientOwnership($patientId);
+
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        try {
+            app(SetPatientAppointmentRemindersAction::class)->execute(
+                new SetPatientAppointmentRemindersData($patientId, $this->therapistUserId(), $enabled),
+            );
+        } catch (PatientRemindersTurnedOffByPatientException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        // Both the service memo and the computed `patient` are cached for the request; drop them so the re-render sees the new state.
+        app(PatientService::class)->forgetFindForTherapistMemo($patientId, $this->therapistUserId());
+        unset($this->patient);
+
+        $this->notifySuccess($enabled
+            ? 'Appointment reminders are back on for upcoming appointments.'
+            : 'Appointment reminders are off. Scheduled reminders were cancelled.');
     }
 
     public function deletePatient(string $confirmText = ''): void

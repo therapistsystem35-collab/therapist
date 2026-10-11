@@ -178,6 +178,7 @@
                 </tr>
             </tbody>
         </table>
+        <p class="dc-time-zone-note" x-show="detail && detail.remindersEnabled === false" x-cloak>Reminders are off for this patient</p>
     </div>
 
     <div class="dc-actions" x-show="detail">

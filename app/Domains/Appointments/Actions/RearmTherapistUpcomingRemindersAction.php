@@ -8,7 +8,6 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
-use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -25,15 +24,9 @@ final class RearmTherapistUpcomingRemindersAction
 
     public const string ACTION_TIMEZONE_CHANGE_REARMED = 'reminder.timezone_change_rearmed';
 
-    private const string OUTCOME_REARMED = 'rearmed';
-
-    private const string OUTCOME_IN_FLIGHT_CLAIM = 'in_flight_claim';
-
-    private const string OUTCOME_NOT_DUE_NOW = 'not_due_now';
-
     public function __construct(
         private readonly AppointmentReminderRepository $reminderRepository,
-        private readonly AppointmentReminderService $reminderService,
+        private readonly RearmAppointmentReminderAction $rearmAppointmentReminder,
         private readonly AppointmentService $appointmentService,
         private readonly AuditLogService $auditLogService,
         private readonly IAppointmentClock $clock,
@@ -59,7 +52,7 @@ final class RearmTherapistUpcomingRemindersAction
                 continue;
             }
 
-            $this->rearmReminder($appointment, 'settings_rearm', $actorId);
+            $this->rearmAppointmentReminder->execute($appointment, 'settings_rearm', $actorId);
         }
     }
 
@@ -95,19 +88,21 @@ final class RearmTherapistUpcomingRemindersAction
             $remindersRearmed = 0;
             $closeJobsRearmed = 0;
             $completedOnChange = [];
+            $skippedOptedOut = 0;
             $skipped = [
                 'reminder_already_sent' => 0,
-                self::OUTCOME_IN_FLIGHT_CLAIM => 0,
-                self::OUTCOME_NOT_DUE_NOW => 0,
+                RearmAppointmentReminderAction::OUTCOME_IN_FLIGHT_CLAIM => 0,
+                RearmAppointmentReminderAction::OUTCOME_NOT_DUE_NOW => 0,
             ];
 
             // Two days of slack cover the widest gap between any two zones' readings.
-            $candidates = $this->reminderRepository->findScheduledOnOrAfterDate(
+            $fromDate = $now->utc()->subDays(2)->toDateString();
+            $closeCandidates = $this->reminderRepository->findScheduledOnOrAfterDate(
                 $therapistUserId,
-                $now->utc()->subDays(2)->toDateString(),
+                $fromDate,
             );
 
-            foreach ($candidates as $appointment) {
+            foreach ($closeCandidates as $appointment) {
                 if (! $appointment instanceof AppointmentSchedule) {
                     continue;
                 }
@@ -125,11 +120,35 @@ final class RearmTherapistUpcomingRemindersAction
                 if ($this->endsOnlyUnderPreviousZone($appointment, $previousZone, $zone, $now)) {
                     $completedOnChange[] = (int) $appointment->id;
                 }
+            }
+
+            $optedOutCandidates = $this->reminderRepository->findOptedOutUnsentScheduledOnOrAfterDate(
+                $therapistUserId,
+                $fromDate,
+            );
+
+            foreach ($optedOutCandidates as $appointment) {
+                if ($appointment instanceof AppointmentSchedule
+                    && ($this->clock->startAt($appointment, $previousZone)->gt($now)
+                        || $this->clock->startAt($appointment, $zone)->gt($now))) {
+                    $skippedOptedOut++;
+                }
+            }
+
+            $reminderCandidates = $this->reminderRepository->findReminderEligibleScheduledOnOrAfterDate(
+                $therapistUserId,
+                $fromDate,
+            );
+
+            foreach ($reminderCandidates as $appointment) {
+                if (! $appointment instanceof AppointmentSchedule) {
+                    continue;
+                }
 
                 $startsLater = $this->clock->startAt($appointment, $previousZone)->gt($now)
                     || $this->clock->startAt($appointment, $zone)->gt($now);
 
-                if ($appointment->patient_id === null || ! $startsLater) {
+                if (! $startsLater) {
                     continue;
                 }
 
@@ -140,9 +159,9 @@ final class RearmTherapistUpcomingRemindersAction
                     continue;
                 }
 
-                $outcome = $this->rearmReminder($appointment, 'timezone_change', $actorId);
+                $outcome = $this->rearmAppointmentReminder->execute($appointment, 'timezone_change', $actorId);
 
-                if ($outcome === self::OUTCOME_REARMED) {
+                if ($outcome === RearmAppointmentReminderAction::OUTCOME_REARMED) {
                     $remindersRearmed++;
                 } else {
                     $skipped[$outcome]++;
@@ -158,6 +177,7 @@ final class RearmTherapistUpcomingRemindersAction
                     'timezone' => $zone,
                     'reminders_rearmed' => $remindersRearmed,
                     'close_jobs_rearmed' => $closeJobsRearmed,
+                    'skipped_opted_out' => $skippedOptedOut,
                     'completed_on_change_ids' => $completedOnChange,
                     'skipped' => $skipped,
                 ],
@@ -198,30 +218,6 @@ final class RearmTherapistUpcomingRemindersAction
     ): bool {
         return $this->clock->endAt($appointment, $previousZone)->gt($now)
             && $this->clock->endAt($appointment, $newZone)->lte($now);
-    }
-
-    /**
-     * Clears the current job id (unless an in-flight send claims the row) and
-     * arms from scratch, which mints a new job id when a reminder is due.
-     */
-    private function rearmReminder(AppointmentSchedule $appointment, string $trigger, ?int $actorId): string
-    {
-        $appointmentId = (int) $appointment->id;
-
-        if (! $this->reminderRepository->clearJobIdUnlessClaimed($appointmentId)) {
-            return self::OUTCOME_IN_FLIGHT_CLAIM;
-        }
-
-        $fresh = $this->reminderRepository->findForExecution($appointmentId);
-
-        if ($fresh === null) {
-            return self::OUTCOME_NOT_DUE_NOW;
-        }
-
-        $this->reminderService->arm($fresh, $trigger, $actorId);
-
-        // arm() stamps the model only when it dispatched a new job.
-        return $fresh->reminder_job_id !== null ? self::OUTCOME_REARMED : self::OUTCOME_NOT_DUE_NOW;
     }
 
     private function auditResendSuppressed(

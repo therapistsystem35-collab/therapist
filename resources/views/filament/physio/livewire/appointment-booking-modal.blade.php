@@ -5,7 +5,7 @@
     alpine-title="isEditingLocal ? 'Edit appointment' : 'New appointment'"
     alpine-subtitle="isEditingLocal ? 'Update schedule and session details.' : 'Book a session for one of your patients.'"
     alpine-show="appointmentModalOpen"
-    alpine-close-method="appointmentDraftAccidentalClose(bookingWire())"
+    alpine-close-method="(appointmentModalOpen = false, typeof appointmentDraftAccidentalClose === 'function' && appointmentDraftAccidentalClose(bookingWire()))"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
     :modal-class="($mobileAppointmentPage ?? false) ? 'appt-phone-form' : ''"
@@ -115,6 +115,9 @@
                         <span x-show="Number(formDraft.selectedPatientId || 0) === 0">
                             Focus to browse your patients, or type to filter / use a walk-in name.
                         </span>
+                    </p>
+                    <p class="tm-hint appt-patient-picker__hint" x-show="selectedPatientRemindersOff()" x-cloak>
+                        Reminders are off for this patient.
                     </p>
                     @error('newPatient')
                         <span class="tm-error">{{ $message }}</span>
@@ -296,7 +299,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="saveAppointmentSubmitting"
-                x-on:click="if (!saveAppointmentSubmitting) appointmentDraftCancel(bookingWire())"
+                x-on:click="if (!saveAppointmentSubmitting) { appointmentModalOpen = false; typeof appointmentDraftCancel === 'function' && appointmentDraftCancel(bookingWire()); }"
             >
                 Cancel
             </button>

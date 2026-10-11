@@ -64,6 +64,8 @@ class Patient extends Model
         'panel_theme',
         'is_pinned',
         'pinned_position',
+        'appointment_reminders_enabled',
+        'appointment_reminders_disabled_by',
     ];
 
     protected function casts(): array
@@ -76,6 +78,7 @@ class Patient extends Model
             'is_private_patient' => 'boolean',
             'is_pinned' => 'boolean',
             'pinned_position' => 'integer',
+            'appointment_reminders_enabled' => 'boolean',
             'family_tel' => 'encrypted',
             'diagnosis' => 'encrypted',
             'clinical_note' => 'encrypted',

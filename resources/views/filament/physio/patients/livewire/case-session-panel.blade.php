@@ -27,6 +27,7 @@
     $exercises = $this->exercises;
     $paginatedExercises = $this->paginatedExercises;
     $exercisesTotal = $this->exercisesTotal;
+    $exercisesWithoutDoseCount = $this->exercisesWithoutDoseCount;
     $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
     $isCaseClosed = ($case?->status ?? '') === 'closed';
     $sessionPanelSessionId = (int) ($session?->id ?? 0);
@@ -404,6 +405,22 @@
         </div>
       </button>
       <div class="pcd-section__actions flex flex-wrap items-center gap-2">
+        @if ($exercisesTotal > 0)
+          <button
+            type="button"
+            @if ($exercisesWithoutDoseCount > 0)
+              x-on:click="$dispatch('open-exercise-program-confirm')"
+            @else
+              wire:click="downloadExerciseProgram"
+            @endif
+            wire:loading.attr="disabled"
+            wire:target="downloadExerciseProgram"
+            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+          >
+            <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+            <span class="pcd-btn__label">Download PDF</span>
+          </button>
+        @endif
         @unless ($isCaseClosed)
           <button
             type="button"
@@ -547,6 +564,30 @@
               </div>
             </td>
           </tr>
+          <tr wire:key="session-exercise-row-{{ $ex->id }}-frequency" class="psd-exercises-table__row">
+            <td colspan="7" class="psd-exercises-table__cell" data-label="How often">
+              <div class="pcd-row-actions">
+                <input type="number" wire:model="exerciseEditForm_times_per_day"
+                  min="1" max="10" placeholder="Times a day" aria-label="Times per day"
+                  class="psd-exercises-table__field psd-exercises-table__field--medium">
+                <input type="number" wire:model="exerciseEditForm_days_per_week"
+                  min="1" max="7" placeholder="Days a week" aria-label="Days per week"
+                  class="psd-exercises-table__field psd-exercises-table__field--medium">
+                <select wire:model="exerciseEditForm_side" aria-label="Side"
+                  class="psd-exercises-table__field psd-exercises-table__field--medium">
+                  <option value="">Side: not set</option>
+                  @foreach (\App\Domains\Sessions\Enums\ExerciseSide::cases() as $side)
+                    <option value="{{ $side->value }}">{{ $side->label() }}</option>
+                  @endforeach
+                </select>
+              </div>
+              @foreach (['times_per_day', 'days_per_week', 'side'] as $freqField)
+                @error('exerciseEditForm_'.$freqField)
+                  <p class="psd-exercises-table__field-error">{{ $message }}</p>
+                @enderror
+              @endforeach
+            </td>
+          </tr>
 
           @elseif($deletingExerciseId === $ex->id)
           {{-- DELETE CONFIRMATION ROW --}}
@@ -599,6 +640,9 @@
             </td>
             <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Duration">
               {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
+              @if ($ex->frequencyParts() !== [])
+                <span class="block text-[12px] text-gray-500">{{ implode(' · ', $ex->frequencyParts()) }}</span>
+              @endif
             </td>
             <td class="hidden xl:table-cell p-3 text-[13px] text-gray-900 dark:text-white" data-label="Notes">
               {{ $ex->notes
@@ -755,6 +799,10 @@
     </x-confirm-modal>
   </div>
   @endunless
+
+  @if ($exercisesWithoutDoseCount > 0)
+    @include('filament.physio.patients.partials.exercise-program-confirm-modal', ['missingDoseCount' => $exercisesWithoutDoseCount])
+  @endif
 
   @endif {{-- $session !== null --}}
 

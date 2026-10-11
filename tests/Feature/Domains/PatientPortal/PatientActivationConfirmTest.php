@@ -122,7 +122,7 @@ describe('B2 — AccountActivationService', function (): void {
             ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->where('user_id', $therapistUser->id)->exists())->toBeTrue();
     });
 
-    it('saves corrected phone before sending', function (): void {
+    it('uses the stored phone when sending', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient('+96171111111');
         $corrected = '+96172222222';
 
@@ -134,7 +134,7 @@ describe('B2 — AccountActivationService', function (): void {
             actorUserId: (int) $therapistUser->id,
         ));
 
-        expect($patientUser->fresh()->phone)->toBe($corrected);
+        expect($patientUser->fresh()->phone)->toBe('+96171111111');
     });
 
     it('writes resend audit when a prior token existed', function (): void {

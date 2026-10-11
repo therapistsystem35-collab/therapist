@@ -14,6 +14,7 @@ final class CaseBodyAreas
     public static function values(): array
     {
         return [
+            'Face',
             'Neck',
             'Shoulder',
             'Elbow',

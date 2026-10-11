@@ -15,5 +15,8 @@ final class AddExerciseToSessionData
         public readonly ?int $durationSeconds,
         public readonly ?string $equipment,
         public readonly ?string $notes,
+        public readonly ?int $timesPerDay = null,
+        public readonly ?int $daysPerWeek = null,
+        public readonly ?string $side = null,
     ) {}
 }
