@@ -7,6 +7,7 @@ namespace App\Filament\Admin\Concerns;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
@@ -198,6 +199,7 @@ trait ManagesAdminTherapistSubscription
                 notes: trim((string) ($this->manualDaysData['notes'] ?? '')) !== ''
                     ? trim((string) $this->manualDaysData['notes'])
                     : null,
+                source: AddValidityDaySource::Manual,
             ));
         } catch (Throwable $throwable) {
             report($throwable);
