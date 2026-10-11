@@ -70,7 +70,10 @@ Schedule::command('theralink:reconcile-stuck-admin-exports')
     ->withoutOverlapping();
 
 // Grant 3-day subscription grace and renewal notice when expiry is today or tomorrow.
-Schedule::command('theralink:grant-subscription-expiry-grace')->dailyAt('06:00');
+Schedule::command('theralink:grant-subscription-expiry-grace')
+    ->dailyAt('06:00')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Send in-app notifications for subscription expiry at 7d, 1d, and past-due.
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');

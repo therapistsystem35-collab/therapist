@@ -6,6 +6,7 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Repositories\AddValidityDayRepository;
@@ -83,6 +84,7 @@ final class TherapistSubscriptionCancellationService
                 'from_date' => $resetEndsAt,
                 'to_date' => SubscriptionDurationCalculator::extendFromCurrent($resetEndsAt, $graceDays),
                 'notes' => self::CANCELLATION_GRACE_NOTES,
+                'source' => AddValidityDaySource::CancellationGrace,
             ]);
 
             $newEndsAt = SubscriptionDurationCalculator::extendFromCurrent($resetEndsAt, $graceDays);
