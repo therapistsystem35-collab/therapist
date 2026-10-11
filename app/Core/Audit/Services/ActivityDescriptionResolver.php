@@ -53,6 +53,7 @@ final class ActivityDescriptionResolver
             'password_recovery.no_email_on_file' => 'Password recovery could not send email because no deliverable email was on file for '.$this->loginTarget($new, $target).'.',
             'password_recovery.otp_sent' => 'A password recovery code was sent'.($this->value($new, 'channel') !== null ? ' by '.$this->value($new, 'channel') : '').' for '.$target.'.',
             'password_recovery.phone_initiated' => 'Password recovery was started by phone for '.$this->loginTarget($new, $target).'.',
+            'patient.appointment_reminders_updated' => $this->appointmentRemindersDescription($actor, $target, $new),
             'patient.case_report_email_failed' => "Sending the case report email failed for {$target}.",
             'patient.case_report_email_skipped' => "The case report email was skipped for {$target}.",
             'patient.case_report_emailed' => "A case report was emailed for {$target}.",
@@ -76,12 +77,14 @@ final class ActivityDescriptionResolver
             'patient.session_report_viewed' => "{$actor} viewed a session report for {$target}.",
             'patient.unlinked' => "{$actor} unlinked {$target}.",
             'patient.user_orphan_cleanup' => "{$actor} cleaned up an orphaned user account for {$target}.",
+            'physio.exercise_program_downloaded' => "{$actor} downloaded the exercise program for {$target}.",
             'physio.export_downloaded' => "{$actor} downloaded a physio export.",
             'physio.export_expired' => "A physio export expired for {$target}.",
             'physio.export_expire_failed' => "Failed to delete R2 object while expiring a physio export for {$target}.",
             'physio.export_failed' => "A physio export failed for {$target}.",
             'physio.export_requested' => "{$actor} requested a physio export.",
             'settings.updated' => "{$actor} updated system settings".$this->changedFieldsSuffix($old, $new).'.',
+            'reminder.skipped_patient_opted_out' => 'A reminder was not sent because the patient has appointment reminders turned off.',
             'storage.r2_delete_failed' => "A storage object deletion failed for {$target}.",
             'storage.upload_blocked_quota' => $this->quotaBlockedDescription($actor, $target, $new),
             'system.backup_completed' => 'A scheduled database backup completed'.($this->value($new, 'filename') !== null ? ': '.$this->value($new, 'filename') : '').'.',
@@ -112,6 +115,20 @@ final class ActivityDescriptionResolver
             'user.password_reset_completed' => "Password reset was completed for {$target}.",
             default => $this->fallback($actor, $log),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $new
+     */
+    private function appointmentRemindersDescription(string $actor, string $target, array $new): string
+    {
+        $state = ($new['appointment_reminders_enabled'] ?? null) === true ? 'on' : 'off';
+
+        if (($new['source'] ?? null) === 'patient') {
+            return "{$target} turned {$state} their own appointment reminders.";
+        }
+
+        return "{$actor} turned {$state} appointment reminders for {$target}.";
     }
 
     private function fallback(string $actor, AuditLog $log): string
