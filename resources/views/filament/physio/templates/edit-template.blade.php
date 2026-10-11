@@ -56,7 +56,10 @@
         "
         x-on:input.debounce.200ms="markDirty()"
         x-on:change="markDirty()"
-        x-bind:class="{ 'template-builder-page--patient-view': patientView || questionsReadOnly }"
+        x-bind:class="{
+            'template-builder-page--patient-view': patientView || questionsReadOnly,
+            'is-docked-footer': $wire.builderTab !== 'responses',
+        }"
     >
         <div class="template-builder-toolbar tpl-forms-header">
             <div class="template-builder-toolbar__lead">
@@ -179,7 +182,7 @@
             </nav>
         @endif
 
-        <div @class(['tpl-builder-pane--off' => $showBuilderTabs && $this->builderTab === 'responses'])>
+        <div @class(['tpl-builder-pane', 'tpl-builder-pane--off' => $showBuilderTabs && $this->builderTab === 'responses'])>
         <div class="tpl-forms-stage" x-show="formPane === 'questions'">
             <div class="tpl-forms-canvas">
                 {{-- Title / description card --}}

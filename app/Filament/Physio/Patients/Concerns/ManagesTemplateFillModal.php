@@ -515,20 +515,4 @@ trait ManagesTemplateFillModal
     {
         return app(FormEntryService::class)->visibleFields($entry);
     }
-
-    /**
-     * @return Collection<int, TemplateField>
-     */
-    public function answerableFieldsForEntry(FormEntry $entry): Collection
-    {
-        return app(FormEntryService::class)->answerableFields($entry);
-    }
-
-    /**
-     * @return Collection<int, TemplateField>
-     */
-    public function activeFieldsForEntry(FormEntry $entry): Collection
-    {
-        return app(FormEntryService::class)->activeFields($entry);
-    }
 }

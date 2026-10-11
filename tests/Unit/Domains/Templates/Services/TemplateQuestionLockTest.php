@@ -114,6 +114,9 @@ it('hides a deactivated question from a new assignment and keeps it read-only on
     expect($forms->activeFields($freshNext)->pluck('label')->all())->toBe(['Next goal'])
         ->and($forms->visibleFields($freshNext)->pluck('label')->all())->toBe(['Next goal'])
         ->and($forms->visibleFields($filled)->pluck('label')->all())->toBe(['Pain note', 'Next goal'])
+        ->and(array_column($forms->exportFilledEntryForAgent($filled)['answers'], 'label'))->toContain('Pain note')
+        ->and(array_column($forms->draftFieldArrays($filled), 'label'))->toContain('Pain note')
+        ->and(array_column($forms->exportFilledEntryForAgent($freshNext)['answers'], 'label'))->not->toContain('Pain note')
         ->and($forms->fieldIsReadOnlyOnEntry($filled, $locked->fresh()))->toBeTrue()
         ->and($forms->decodedAnswerValue($filled, $locked->fresh()))->toBe('Still sore');
 

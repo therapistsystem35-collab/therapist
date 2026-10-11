@@ -19,7 +19,7 @@
 ])>
     <x-loading.section-overlay
         wire:loading
-        wire:target="setBuilderTab, setResponseView, openResponse, showResponseList, gotoResponsePage, openAdjacentResponse, setResponseQuestion, gotoQuestionPage, responseSearch"
+        wire:target="setBuilderTab, openResponse, showResponseList, gotoResponsePage, openAdjacentResponse, setResponseQuestion, gotoQuestionPage, responseSearch"
         message="Loading responses…"
     />
 
@@ -40,7 +40,10 @@
                 description="Publish this template before it can be assigned. Submissions will show up here after someone fills it."
             />
         @else
-            <nav class="tpl-responses-views" aria-label="Response views">
+            @php
+                $responseViewIndex = ['overview' => 0, 'questions' => 1, 'submissions' => 2][$this->responseView] ?? 2;
+            @endphp
+            <nav class="tpl-responses-views" style="--tpl-responses-index: {{ $responseViewIndex }};" aria-label="Response views">
                 @foreach (['overview' => 'Overview', 'questions' => 'Questions', 'submissions' => 'Submissions'] as $view => $label)
                     <button
                         type="button"
@@ -52,6 +55,13 @@
                     </button>
                 @endforeach
             </nav>
+
+            <div
+                class="tpl-responses-pane"
+                wire:key="response-pane-{{ $this->responseView }}"
+                wire:loading.class="is-switching"
+                wire:target="setResponseView"
+            >
 
             @if ($this->responseView === 'overview')
                 <section class="tpl-responses-metrics" aria-label="Response overview">
@@ -261,6 +271,7 @@
                     </div>
                 </div>
             @endif
+            </div>
         @endunless
     </div>
 </div>
