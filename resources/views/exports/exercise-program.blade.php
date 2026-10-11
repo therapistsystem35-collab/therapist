@@ -35,52 +35,44 @@
     .ep-howto-title { font-size: 11pt; font-weight: bold; color: #1F2937; margin-bottom: 1px; }
     .ep-howto-line { line-height: 1; }
 
-    .ep-card { border: 1px solid #E5E7EB; padding: 2.5mm 3mm; margin-bottom: 2.5mm; }
+    /* Cards: 1px light border, no fills; 14pt between cards, 10pt between the sections inside one. */
+    .ep-card { border: 1px solid #E5E7EB; padding: 10pt 11pt; margin-bottom: 14pt; }
     .ep-card--keep { page-break-inside: avoid; }
     /* Taller than a page body: it cannot be kept whole, so it starts on a fresh page and breaks only where it must. */
     .ep-card--long { page-break-before: always; }
-    .ep-card-head { page-break-inside: avoid; margin-bottom: 4px; }
-    .ep-badge { float: left; width: 26px; height: 20px; border-radius: 13px; background: #1a6b9e; color: #ffffff; text-align: center; font-size: 11pt; font-weight: bold; line-height: 1; padding-top: 5px; }
-    .ep-name { margin-left: 36px; font-size: 14pt; font-weight: bold; color: #1F2937; line-height: 1; padding-top: 1px; }
+    .ep-section { margin-top: 10pt; }
+    .ep-label { line-height: 1; font-size: 9pt; color: #6B7280; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4pt; }
+    .ep-muted { color: #6B7280; }
+
+    /* Top row: media about 150pt wide on the left, number, name and dose on the right. */
+    /* base-styles gives every table 9pt text and a top margin; the top row is body text. */
+    .ep-top { width: 100%; border-collapse: collapse; page-break-inside: avoid; font-size: 11pt; margin-top: 0; }
+    .ep-top td { vertical-align: top; padding: 0; border-bottom: 0; }
+    .ep-top-media { width: 152pt; padding-right: 12pt !important; }
+    .ep-media img { border: 1px solid #E5E7EB; }
+    .ep-strip { width: auto; border-collapse: collapse; margin-top: 0; }
+    .ep-strip td { text-align: center; vertical-align: top; padding: 0 3px 0 0; border-bottom: 0; }
+    .ep-frame-label { line-height: 1; font-size: 9pt; color: #6B7280; padding-top: 2px; }
+    .ep-name { font-size: 14pt; font-weight: bold; color: #1F2937; line-height: 1.15; }
+    .ep-number { color: #1a6b9e; }
+    .ep-dose-line { margin-top: 4pt; line-height: 1.2; }
+    .ep-empty { margin-top: 4pt; color: #6B7280; }
+
+    .ep-desc { line-height: 1.2; }
+    /* Steps: 11pt, 4pt apart, number hanging in its own column. */
+    .ep-step { margin-bottom: 4pt; line-height: 1.2; }
+    .ep-step-n { float: left; width: 18px; font-weight: bold; color: #1a6b9e; }
+    .ep-step-t { margin-left: 18px; }
+    .ep-step--rtl .ep-step-n { float: right; text-align: right; }
+    .ep-step--rtl .ep-step-t { margin-left: 0; margin-right: 18px; }
+    .ep-rtl { text-align: right; }
     .ep-clear { clear: both; }
 
-    .ep-top { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-    .ep-top td { vertical-align: top; padding: 0; border-bottom: 0; }
-    .ep-top-media { text-align: left; }
-    .ep-top-dose { padding-left: 10px; }
-    .ep-media img { border: 1px solid #E5E7EB; }
-    .ep-strip { border-collapse: collapse; }
-    .ep-strip td { text-align: center; vertical-align: top; padding: 0 4px 0 0; border-bottom: 0; }
-    .ep-frame-label { line-height: 1; font-size: 9pt; font-weight: bold; color: #4B5563; padding-top: 2px; }
+    .ep-equipment { font-size: 9.5pt; color: #6B7280; line-height: 1; }
+    .ep-note { page-break-inside: avoid; border-left: 1.5pt solid #1a6b9e; padding: 1px 0 1px 8px; line-height: 1.2; }
 
-    .ep-dose { background: #E6F4F2; padding: 5px 9px 4px 9px; }
-    .ep-dose-title { line-height: 1; font-size: 9pt; font-weight: bold; color: #1a6b9e; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
-    .ep-dose-item { margin-bottom: 2px; }
-    .ep-dose-value { font-size: 13pt; font-weight: bold; color: #1F2937; line-height: 1; }
-    .ep-label { line-height: 1; font-size: 9pt; color: #4B5563; text-transform: uppercase; letter-spacing: 0.06em; }
-    .ep-dose-how { font-size: 11pt; font-weight: bold; color: #1F2937; line-height: 1; }
-    /* No media: the dose box spans the card and its items run in a row. */
-    .ep-wide { margin-bottom: 4px; }
-    .ep-wide .ep-dose-item { float: left; margin-right: 22px; }
-    .ep-wide .ep-dose-value { font-size: 14pt; }
-
-    .ep-section-title { font-size: 11pt; font-weight: bold; color: #1F2937; margin-bottom: 2px; }
-    .ep-desc { margin-bottom: 3px; }
-    .ep-steps { margin-bottom: 4px; }
-    .ep-step { margin-bottom: 2px; line-height: 1; }
-    .ep-step-n { float: left; width: 22px; font-weight: bold; color: #1a6b9e; }
-    .ep-step-t { margin-left: 22px; }
-    .ep-step--rtl .ep-step-n { float: right; text-align: right; }
-    .ep-step--rtl .ep-step-t { margin-left: 0; margin-right: 22px; }
-    .ep-rtl { text-align: right; }
-
-    .ep-extra { margin-bottom: 4px; }
-    .ep-equipment { color: #374151; line-height: 1; }
-    .ep-note { page-break-inside: avoid; border-left: 3px solid #1a6b9e; padding: 1px 0 1px 8px; margin-top: 3px; line-height: 1; }
-    .ep-note .ep-label { color: #1a6b9e; }
-
-    .ep-button-row { margin-top: 2px; }
-    .ep-button { display: inline-block; background: #1a6b9e; color: #ffffff; font-size: 11pt; font-weight: bold; text-decoration: none; padding: 4px 14px; }
+    /* Buttons: last, compact, left aligned; each one a real link annotation. */
+    .ep-button { display: inline-block; border: 1px solid #1a6b9e; color: #1a6b9e; font-size: 10pt; font-weight: bold; text-decoration: none; padding: 3pt 9pt; margin-right: 6pt; }
 
     .ep-footer { position: fixed; bottom: -76px; left: 0; right: 0; border-top: 1px solid #E5E7EB; padding-top: 6px; font-size: 9pt; color: #4B5563; line-height: 1.45; }
     .ep-footer-contact { color: #1F2937; }
@@ -122,25 +114,16 @@
     <div class="ep-howto">
         <div class="ep-howto-title">How to use this program</div>
         <div class="ep-howto-line">Do the exercises in order and follow your dose.</div>
-        <div class="ep-howto-line">Tap Watch how to do it, where you see it, to see the movement.</div>
+        <div class="ep-howto-line">Tap Play animation to see the movement and save it to your phone.</div>
         <div class="ep-howto-line">If pain gets worse, stop and call us.</div>
     </div>
 
     @foreach ($exercises as $exercise)
-        @php
-            $media = $exercise['media'];
-            $hasDose = $exercise['dose'] !== [] || $exercise['frequency'] !== [];
-        @endphp
+        @php($media = $exercise['media'])
         <div @class(['ep-card', 'ep-card--keep' => $exercise['keepTogether'], 'ep-card--long' => ! $exercise['keepTogether']])>
-            <div class="ep-card-head">
-                <div class="ep-badge">{{ $exercise['number'] }}</div>
-                <div class="ep-name">@arabicText($exercise['name'])</div>
-                <div class="ep-clear"></div>
-            </div>
-
-            @if ($media !== null)
-                <table class="ep-top">
-                    <tr>
+            <table class="ep-top">
+                <tr>
+                    @if ($media !== null)
                         <td class="ep-top-media">
                             <div class="ep-media">
                                 @if ($media->isStrip)
@@ -159,53 +142,58 @@
                                 @endif
                             </div>
                         </td>
-                        @if ($hasDose)
-                            <td class="ep-top-dose">@include('exports.partials.exercise-dose', ['exercise' => $exercise])</td>
+                    @endif
+                    <td>
+                        <div class="ep-name"><span class="ep-number">{{ $exercise['number'] }}.</span> @arabicText($exercise['name'])</div>
+                        @foreach ($exercise['doseLines'] as $line)
+                            <div class="ep-dose-line">{{ $line }}</div>
+                        @endforeach
+                        @if ($exercise['isEmpty'])
+                            <div class="ep-empty">Your therapist will show you how to do this one.</div>
                         @endif
-                    </tr>
-                </table>
-            @elseif ($hasDose)
-                <div class="ep-wide">
-                    @include('exports.partials.exercise-dose', ['exercise' => $exercise])
-                    <div class="ep-clear"></div>
-                </div>
-            @endif
+                    </td>
+                </tr>
+            </table>
 
             @if ($exercise['description'] !== null)
-                <div class="ep-desc">
+                <div class="ep-section ep-desc">
                     @include('exports.partials.text-lines', ['text' => $exercise['description'], 'chars' => $charsFor(0)])
                 </div>
             @endif
 
             @if ($exercise['steps'] !== [])
-                <div class="ep-steps">
-                    <div class="ep-section-title">How to do it</div>
+                <div class="ep-section">
+                    <div class="ep-label">How to do it</div>
                     @foreach ($exercise['steps'] as $step)
                         @php($stepIsRtl = \App\Core\Export\ArabicTextShaper::containsArabic($step))
                         <div @class(['ep-step', 'ep-step--rtl' => $stepIsRtl])>
                             <div class="ep-step-n">{{ $loop->iteration }}.</div>
-                            <div @class(['ep-step-t', 'ep-rtl' => $stepIsRtl])>@arabicTextWrapped($step, $charsFor(22))</div>
+                            <div @class(['ep-step-t', 'ep-rtl' => $stepIsRtl])>@arabicTextWrapped($step, $charsFor(18))</div>
                         </div>
                     @endforeach
                 </div>
             @endif
 
-            @if ($exercise['equipment'] !== null || $exercise['notes'] !== null)
-                <div class="ep-extra">
-                    @if ($exercise['equipment'] !== null)
-                        <div class="ep-equipment">Equipment: @arabicText($exercise['equipment'])</div>
-                    @endif
-                    @if ($exercise['notes'] !== null)
-                        <div class="ep-note">
-                            <div class="ep-label">Note from your therapist</div>
-                            @include('exports.partials.text-lines', ['text' => $exercise['notes'], 'chars' => $charsFor(12)])
-                        </div>
-                    @endif
+            @if ($exercise['equipment'] !== null)
+                <div class="ep-section ep-equipment">Equipment: @arabicText($exercise['equipment'])</div>
+            @endif
+
+            @if ($exercise['notes'] !== null)
+                <div class="ep-section ep-note">
+                    <div class="ep-label">Note from your therapist</div>
+                    @include('exports.partials.text-lines', ['text' => $exercise['notes'], 'chars' => $charsFor(12)])
                 </div>
             @endif
 
-            @if ($exercise['videoUrl'] !== null)
-                <div class="ep-button-row"><a class="ep-button" href="{{ $exercise['videoUrl'] }}">Watch how to do it</a></div>
+            @if ($exercise['playUrl'] !== null || $exercise['videoUrl'] !== null)
+                <div class="ep-section">
+                    @if ($exercise['playUrl'] !== null)
+                        <a class="ep-button" href="{{ $exercise['playUrl'] }}">Play animation</a>
+                    @endif
+                    @if ($exercise['videoUrl'] !== null)
+                        <a class="ep-button" href="{{ $exercise['videoUrl'] }}">Watch how to do it</a>
+                    @endif
+                </div>
             @endif
         </div>
     @endforeach

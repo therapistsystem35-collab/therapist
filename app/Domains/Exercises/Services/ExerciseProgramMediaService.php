@@ -12,6 +12,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use League\Flysystem\UnableToReadFile;
 use Throwable;
 
 /**
@@ -26,13 +27,13 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
 
     private const int CACHE_DAYS = 30;
 
-    /** The media slot is the left cell of the card's top row: about 330 pt wide, a still at most 160 pt (213 px) high. */
-    public const int STILL_MAX_WIDTH_PX = 440;
+    /** The media slot is the left cell of the card's top row: about 150 pt (200 px) wide, a still at most as high. */
+    public const int STILL_MAX_WIDTH_PX = 200;
 
-    public const int STILL_MAX_HEIGHT_PX = 213;
+    public const int STILL_MAX_HEIGHT_PX = 200;
 
-    /** Three frames of about 105 pt (140 px) each fill the slot. */
-    private const int STRIP_FRAME_MAX_PX = 140;
+    /** Three frames of about 46 pt (62 px) each, with their gaps, fill the slot. */
+    public const int STRIP_FRAME_MAX_PX = 62;
 
     /** @var array<int, ExerciseProgramMedia|null> */
     private array $memo = [];
@@ -55,6 +56,8 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
 
     private function resolve(Exercise $exercise): ?ExerciseProgramMedia
     {
+        $document = null;
+
         try {
             $document = $exercise->coverImageDocument;
 
@@ -71,6 +74,16 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
             }
 
             return $this->block($uris);
+        } catch (UnableToReadFile $exception) {
+            // The row exists but its object is gone from the bucket: a data problem, not a decoding one.
+            Log::warning('Exercise program PDF: picture file is missing from storage.', [
+                'exercise_id' => $exercise->getKey(),
+                'document_id' => $document?->getKey(),
+                'file_path' => $document?->file_path,
+                'reason' => $exception::class,
+            ]);
+
+            return null;
         } catch (Throwable $exception) {
             Log::warning('Exercise program PDF: picture left out.', [
                 'exercise_id' => $exercise->getKey(),
