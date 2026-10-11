@@ -660,10 +660,10 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
 .leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
 .leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
 
-.leg-dot--type-initial      { background: #7c3aed; }
-.leg-dot--type-followup     { background: #1a6b9e; }
+.leg-dot--type-initial      { background: #1a6b9e; }
+.leg-dot--type-followup     { background: #155a7f; }
 .leg-dot--type-reassessment { background: #d97706; }
-.leg-dot--type-discharge    { background: #059669; }
+.leg-dot--type-discharge    { background: #64748b; }
 
 .dot-scheduled { background: var(--appt-status-scheduled-accent, #1a6b9e); }
 .dot-completed { background: var(--appt-status-completed-accent, #1a6b9e); }

@@ -8,7 +8,7 @@ main.fi-main:has(.company-expenses-page) {
 }
 
 .company-expenses-page {
-    --color-primary: #3E6AB3;
+    --color-primary: var(--admin-primary);
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #9CA3AF;
@@ -160,7 +160,7 @@ main.fi-main:has(.company-expenses-page) {
 
 .company-expenses-page__badge--category {
     background: #eff6ff;
-    color: #1d4ed8;
+    color: var(--admin-primary);
 }
 
 .company-expenses-page__badge--inactive {

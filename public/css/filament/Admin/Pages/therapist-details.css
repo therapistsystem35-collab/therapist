@@ -9,7 +9,7 @@
     border-radius: 1rem;
     border: 1px solid #dbe7fb;
     background: #eaf0f8;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -349,7 +349,7 @@
 
 .dark .therapist-details__btn--success {
     background: rgba(22, 163, 74, 0.18);
-    color: #86efac;
+    color: #b9de81;
     border-color: rgba(34, 197, 94, 0.35);
 }
 
@@ -363,7 +363,7 @@
 }
 
 .therapist-details__sub-end {
-    --sub-end-accent: #3e6ab3;
+    --sub-end-accent: var(--admin-primary);
     --sub-end-from: #eef3fb;
     --sub-end-to: #f7f9fd;
     --sub-end-border: rgba(62, 106, 179, 0.28);
@@ -620,7 +620,7 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .therapist-details__section-title {
@@ -717,7 +717,7 @@
 .therapist-details__license-preview-icon svg {
     width: 1.15rem;
     height: 1.15rem;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .therapist-details__license-preview-icon {
@@ -894,7 +894,7 @@
 .therapist-details__progress-bar {
     height: 100%;
     width: var(--therapist-details-progress, 0%);
-    background: #3e6ab3;
+    background: var(--admin-primary);
     border-radius: 999px;
     transition: width 0.2s ease;
 }
@@ -943,7 +943,7 @@
     width: 0.52rem;
     height: 0.52rem;
     border-radius: 999px;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     margin-top: 0.45rem;
     opacity: 0.9;
 }
@@ -1041,7 +1041,7 @@
 }
 
 .therapists-page__toggle.is-on .therapists-page__toggle-track {
-    background: #3e6ab3;
+    background: var(--admin-primary);
 }
 
 .therapists-page__toggle.is-on .therapists-page__toggle-thumb {
@@ -1056,7 +1056,7 @@
 }
 
 .therapists-page__toggle.is-on .therapists-page__toggle-label {
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .therapists-page__toggle-track {
@@ -1096,7 +1096,7 @@
     height: 100%;
     width: 45%;
     border-radius: 999px;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     animation: toggleLoadingSlide 0.85s ease-in-out infinite;
 }
 
@@ -1116,7 +1116,7 @@
 .therapists-page__toggle-label--busy {
     min-width: 1.5rem;
     letter-spacing: 0.12em;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     animation: toggleLabelPulse 0.9s ease-in-out infinite;
 }
 
@@ -1545,7 +1545,7 @@
 .therapist-details__whatsapp-preference-time-value {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #1e40af;
+    color: var(--admin-primary-hover);
 }
 
 .dark .therapist-details__whatsapp-preference-time-value {
@@ -1604,9 +1604,9 @@
 }
 
 .therapist-details__whatsapp-pill--active {
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
     background: #eff6ff;
-    color: #1e40af;
+    color: var(--admin-primary-hover);
 }
 
 .dark .therapist-details__whatsapp-pill {
@@ -1708,7 +1708,7 @@
 
 .therapist-details__whatsapp-stat--total .therapist-details__whatsapp-stat-value {
     font-size: 2.25rem;
-    color: #1e40af;
+    color: var(--admin-primary-hover);
 }
 
 .dark .therapist-details__whatsapp-stat-value {

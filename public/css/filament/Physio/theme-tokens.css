@@ -70,12 +70,12 @@
     --tl-panel-loading-track: #eef5fa;
     --tl-panel-accent-referral: var(--tl-panel-accent);
     --tl-panel-accent-referral-text: var(--tl-panel-accent-hover);
-    --tl-panel-accent-clinical: var(--tl-panel-brand-green);
-    --tl-panel-accent-clinical-text: color-mix(in srgb, var(--tl-panel-brand-green) 72%, #0f172a);
+    --tl-panel-accent-clinical: var(--tl-panel-status-success-dot);
+    --tl-panel-accent-clinical-text: var(--tl-panel-status-success-text);
     --tl-panel-accent-activities: var(--tl-panel-status-warning-dot);
     --tl-panel-accent-activities-text: var(--tl-panel-status-warning-text);
-    --tl-panel-accent-assessment: #5b6abf;
-    --tl-panel-accent-assessment-text: #434f96;
+    --tl-panel-accent-assessment: #64748b;
+    --tl-panel-accent-assessment-text: #475569;
 }
 
 html[data-theme='colored'] .fi-panel-physio {
@@ -94,10 +94,10 @@ html[data-theme='white'] .fi-panel-physio {
     --tl-panel-text-soft: #94a3b8;
     --tl-panel-border: #e5e7eb;
     --tl-panel-border-strong: #dbe3ed;
-    --tl-panel-accent: #3e6ab3;
-    --tl-panel-accent-hover: #355a99;
-    --tl-panel-accent-soft: rgba(62, 106, 179, 0.1);
-    --tl-panel-accent-soft-solid: #e8eef7;
+    --tl-panel-accent: #1a6b9e;
+    --tl-panel-accent-hover: #155a7f;
+    --tl-panel-accent-soft: rgba(26, 107, 158, 0.12);
+    --tl-panel-accent-soft-solid: #e8f2f8;
     --tl-panel-accent-contrast: #ffffff;
     --tl-panel-frame-from: #ffffff;
     --tl-panel-frame-to: #f8fafc;
@@ -109,17 +109,17 @@ html[data-theme='white'] .fi-panel-physio {
     --tl-panel-sidebar-bg: #f8fafc;
     --tl-panel-sidebar-text: #0f172a;
     --tl-panel-sidebar-border: #e5e7eb;
-    --tl-panel-sidebar-accent: #e8eef7;
-    --tl-panel-sidebar-accent-text: #0f172a;
-    --tl-panel-sidebar-ring: #3e6ab3;
+    --tl-panel-sidebar-accent: #e8f2f8;
+    --tl-panel-sidebar-accent-text: #155a7f;
+    --tl-panel-sidebar-ring: #1a6b9e;
     --tl-panel-topbar-bg: #ffffff;
     --tl-panel-topbar-border: #e5e7eb;
     --tl-panel-input-bg: #ffffff;
     --tl-panel-input-text: #0f172a;
     --tl-panel-input-border: #d1d5db;
-    --tl-panel-input-ring: rgba(62, 106, 179, 0.25);
-    --tl-panel-badge-bg: #eef2f9;
-    --tl-panel-badge-text: #355a99;
+    --tl-panel-input-ring: rgba(26, 107, 158, 0.25);
+    --tl-panel-badge-bg: #e8f2f8;
+    --tl-panel-badge-text: #155a7f;
     --tl-panel-card-bg-elevated: #ffffff;
     --tl-panel-card-bg-muted: #f8fafc;
     --tl-panel-table-head-bg: #f8fafc;
@@ -199,10 +199,10 @@ html[data-theme='dark'] .fi-panel-physio {
     --tl-panel-loading-track: rgba(91, 164, 224, 0.12);
     --tl-panel-accent-referral: var(--tl-panel-accent);
     --tl-panel-accent-referral-text: var(--tl-panel-accent-hover);
-    --tl-panel-accent-clinical: #6ec4ae;
-    --tl-panel-accent-clinical-text: #8fd4c0;
+    --tl-panel-accent-clinical: var(--tl-panel-status-success-dot);
+    --tl-panel-accent-clinical-text: var(--tl-panel-status-success-text);
     --tl-panel-accent-activities: var(--tl-panel-status-warning-dot);
     --tl-panel-accent-activities-text: var(--tl-panel-status-warning-text);
-    --tl-panel-accent-assessment: #9aa6e8;
-    --tl-panel-accent-assessment-text: #c5cdf4;
+    --tl-panel-accent-assessment: #94a3b8;
+    --tl-panel-accent-assessment-text: #cbd5e1;
 }

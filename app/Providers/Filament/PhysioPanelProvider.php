@@ -53,7 +53,7 @@ class PhysioPanelProvider extends PanelProvider
             )
             ->colors([
                 'primary' => '#1A6B9E',
-                'success' => '#1A6B9E',
+                'success' => '#639922',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)

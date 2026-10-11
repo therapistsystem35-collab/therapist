@@ -10,8 +10,8 @@
     --physio-primary-tint: color-mix(in srgb, var(--tl-panel-accent) 8%, var(--tl-panel-surface));
     --physio-primary-hover-bg: color-mix(in srgb, var(--tl-panel-accent) 16%, transparent);
     --physio-primary-hover-border: color-mix(in srgb, var(--tl-panel-accent) 38%, transparent);
-    --physio-success: var(--tl-panel-accent);
-    --physio-success-soft: var(--tl-panel-accent-soft);
+    --physio-success: var(--tl-panel-status-success-dot);
+    --physio-success-soft: var(--tl-panel-status-success-bg);
     --physio-danger: var(--tl-panel-status-danger-dot);
     --physio-danger-soft: color-mix(in srgb, var(--tl-panel-status-danger-dot) 16%, transparent);
     --physio-muted: var(--tl-panel-text-muted);

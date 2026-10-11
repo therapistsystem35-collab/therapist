@@ -9,8 +9,8 @@
     --tl-loading-primary: var(--admin-primary);
     --tl-loading-primary-soft: #eaf0f8;
     --tl-loading-accent: var(--admin-primary-hover);
-    --admin-success: #4caf93;
-    --admin-success-soft: rgba(76, 175, 147, 0.12);
+    --admin-success: #639922;
+    --admin-success-soft: rgba(99, 153, 34, 0.12);
     --admin-danger: #dc2626;
     --admin-danger-soft: rgba(220, 38, 38, 0.1);
     --admin-muted: #6b7280;
@@ -40,7 +40,7 @@
     --admin-surface: #0f172a;
     --admin-border: rgba(148, 163, 184, 0.15);
     --admin-primary-soft: rgba(62, 106, 179, 0.2);
-    --admin-success-soft: rgba(76, 175, 147, 0.15);
+    --admin-success-soft: rgba(99, 153, 34, 0.15);
     --admin-danger-soft: rgba(220, 38, 38, 0.15);
 }
 

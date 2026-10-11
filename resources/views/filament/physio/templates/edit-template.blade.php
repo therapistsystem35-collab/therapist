@@ -147,17 +147,16 @@
                 <button
                     type="button"
                     class="tpl-builder-tabs__tab"
-                    x-on:click="formPane = 'questions'"
-                    x-bind:aria-current="formPane === 'questions' ? 'page' : false"
+                    x-on:click="formPane = 'questions'; if ($wire.builderTab === 'responses') $wire.setBuilderTab('questions')"
+                    x-bind:aria-current="formPane === 'questions' && $wire.builderTab !== 'responses' ? 'page' : false"
                 >
                     Questions
                 </button>
                 <button
                     type="button"
-                    class="tpl-builder-tabs__tab tpl-builder-tabs__tab--disabled"
-                    disabled
-                    aria-disabled="true"
-                    title="Responses are not available yet"
+                    class="tpl-builder-tabs__tab"
+                    wire:click="setBuilderTab('responses')"
+                    @if ($this->builderTab === 'responses') aria-current="page" @endif
                 >
                     Responses
                 </button>
@@ -165,8 +164,8 @@
                     <button
                         type="button"
                         class="tpl-builder-tabs__tab"
-                        x-on:click="formPane = 'deactivated'"
-                        x-bind:aria-current="formPane === 'deactivated' ? 'page' : false"
+                        x-on:click="formPane = 'deactivated'; if ($wire.builderTab === 'responses') $wire.setBuilderTab('questions')"
+                        x-bind:aria-current="formPane === 'deactivated' && $wire.builderTab !== 'responses' ? 'page' : false"
                     >
                         Deactivated
                         <span
@@ -180,7 +179,7 @@
             </nav>
         @endif
 
-        @if (! $showBuilderTabs || $this->builderTab === 'questions')
+        <div @class(['tpl-builder-pane--off' => $showBuilderTabs && $this->builderTab === 'responses'])>
         <div class="tpl-forms-stage" x-show="formPane === 'questions'">
             <div class="tpl-forms-canvas">
                 {{-- Title / description card --}}
@@ -767,7 +766,7 @@
             </div>
         </div>
         @endunless
-        @endif
+        </div>
 
         @if ($showBuilderTabs && $this->builderTab === 'responses')
             @include('filament.physio.templates.partials.template-responses-panel')

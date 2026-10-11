@@ -1,6 +1,6 @@
 /* Admin AI usage — scoped layout */
 .admin-ai-usage {
-    --admin-dash-primary: #3e6ab3;
+    --admin-dash-primary: var(--admin-primary);
     --admin-dash-primary-hover: #355f9d;
     --admin-dash-primary-soft: #eaf0f8;
     --admin-dash-border: #e5e7eb;
@@ -8,7 +8,7 @@
     --admin-dash-text: #111827;
     --admin-dash-surface: #ffffff;
     --admin-dash-success: #15803d;
-    --admin-dash-success-accent: #4caf93;
+    --admin-dash-success-accent: #639922;
     --admin-dash-success-bg: #dcfce7;
     --admin-dash-success-text: #166534;
     --admin-dash-danger-bg: #fee2e2;

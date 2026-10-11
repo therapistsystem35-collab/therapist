@@ -13,7 +13,7 @@ main.fi-main:has(.admins-page) {
 }
 
 .admins-page {
-    --color-primary: #3E6AB3;
+    --color-primary: var(--admin-primary);
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;

@@ -8,7 +8,7 @@ main.fi-main:has(.leads-page) {
 }
 
 .leads-page {
-    --color-primary: #3E6AB3;
+    --color-primary: var(--admin-primary);
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;
@@ -166,7 +166,7 @@ main.fi-main:has(.leads-page) {
 }
 
 .leads-page__filter-actions .pcd-btn--secondary-blue {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     background: #eff4fb;
     border-color: rgba(62, 106, 179, 0.5);
 }
@@ -174,7 +174,7 @@ main.fi-main:has(.leads-page) {
 .leads-page__filter-actions .pcd-btn--secondary-blue:hover {
     color: #2f55a0;
     background: #e4ecf7;
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
 }
 
 @media (min-width: 1024px) {
@@ -292,12 +292,12 @@ main.fi-main:has(.leads-page) {
 
 .leads-page__badge--primary {
     background: #edf4ff;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .leads-page__badge--success {
     background: #ecfdf5;
-    color: #047857;
+    color: #3b6d11;
 }
 
 .leads-page__badge--warning {
@@ -307,7 +307,7 @@ main.fi-main:has(.leads-page) {
 
 .leads-page__badge--info {
     background: #eff6ff;
-    color: #1d4ed8;
+    color: var(--admin-primary);
 }
 
 .leads-page__badge--danger {

@@ -273,7 +273,7 @@ html[dir="rtl"] body.tl-contact-page .tl-contact-field select {
     min-height: 2.625rem;
     justify-self: start;
     border-radius: 0.625rem;
-    box-shadow: 0 8px 18px rgba(32, 127, 191, 0.16);
+    box-shadow: 0 8px 18px rgba(26, 107, 158, 0.16);
 }
 
 .tl-contact-submit[aria-disabled="true"] {
@@ -313,7 +313,7 @@ html[dir="rtl"] body.tl-contact-page .tl-contact-field select {
 }
 
 .tl-contact-alert:focus {
-    outline: 2px solid rgba(32, 127, 191, 0.35);
+    outline: 2px solid rgba(26, 107, 158, 0.35);
     outline-offset: 2px;
 }
 

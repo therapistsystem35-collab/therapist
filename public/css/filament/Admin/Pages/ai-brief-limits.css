@@ -8,7 +8,7 @@ main.fi-main:has(.ai-brief-limits) {
 }
 
 .ai-brief-limits {
-    --color-primary: #3e6ab3;
+    --color-primary: var(--admin-primary);
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;
@@ -164,7 +164,7 @@ main.fi-main:has(.ai-brief-limits) {
 
 .ai-brief-limits__badge--active {
     background: #ecfdf5;
-    color: #047857;
+    color: #3b6d11;
 }
 
 .ai-brief-limits__badge--inactive {

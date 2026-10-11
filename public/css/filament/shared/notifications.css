@@ -13,9 +13,9 @@
     font-size: 14px;
     line-height: 1.5;
     color: var(--physio-text, #111827);
-    --notif-primary: #207FBF;
-    --notif-primary-soft: rgba(32, 127, 191, 0.08);
-    --notif-primary-border: rgba(32, 127, 191, 0.22);
+    --notif-primary: #1A6B9E;
+    --notif-primary-soft: rgba(26, 107, 158, 0.08);
+    --notif-primary-border: rgba(26, 107, 158, 0.22);
     --notif-surface: #ffffff;
     --notif-border: #e5e7eb;
     --notif-muted: #6b7280;
@@ -591,7 +591,7 @@
 .notif-page__mark-all {
     font-size: 14px;
     font-weight: 500;
-    color: var(--primary-color, #207FBF);
+    color: var(--primary-color, #1A6B9E);
     text-decoration: none;
     cursor: pointer;
     background: none;
@@ -682,7 +682,7 @@
 
 .notif-filter-select:focus {
     outline: none;
-    border-color: var(--primary-color, #207FBF);
+    border-color: var(--primary-color, #1A6B9E);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, var(--notif-primary, #1a6b9e)) 15%, transparent);
 }
 
@@ -717,8 +717,8 @@
 }
 
 .notif-filter-tab.active {
-    background: var(--primary-color, #207FBF);
-    border-color: var(--primary-color, #207FBF);
+    background: var(--primary-color, #1A6B9E);
+    border-color: var(--primary-color, #1A6B9E);
     color: #FFFFFF;
 }
 
@@ -787,8 +787,8 @@
 }
 
 .notif-date-btn.active {
-    background: var(--primary-color, #207FBF);
-    border-color: var(--primary-color, #207FBF);
+    background: var(--primary-color, #1A6B9E);
+    border-color: var(--primary-color, #1A6B9E);
     color: #FFFFFF;
 }
 
@@ -868,7 +868,7 @@
 
 .notif-custom-dates input[type="date"]:focus {
     outline: none;
-    border-color: var(--primary-color, #207FBF);
+    border-color: var(--primary-color, #1A6B9E);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, var(--notif-primary, #1a6b9e)) 15%, transparent);
 }
 
@@ -1223,8 +1223,8 @@
 }
 
 .notif-checkbox input[type="checkbox"]:checked + .notif-checkbox__box {
-    border-color: var(--primary-color, #207FBF);
-    background-color: var(--primary-color, #207FBF);
+    border-color: var(--primary-color, #1A6B9E);
+    background-color: var(--primary-color, #1A6B9E);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.4 6.5 11 12.5 4.75' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-position: center;
     background-repeat: no-repeat;
@@ -1232,7 +1232,7 @@
 }
 
 .notif-checkbox input[type="checkbox"]:focus-visible + .notif-checkbox__box {
-    outline: 2px solid color-mix(in srgb, var(--primary-color, #207FBF) 45%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--primary-color, #1A6B9E) 45%, transparent);
     outline-offset: 2px;
 }
 
@@ -1385,8 +1385,8 @@
 }
 
 .notif-load-more-btn:hover {
-    border-color: var(--primary-color, #207FBF);
-    color: var(--primary-color, #207FBF);
+    border-color: var(--primary-color, #1A6B9E);
+    color: var(--primary-color, #1A6B9E);
     background: #F0F9FF;
 }
 

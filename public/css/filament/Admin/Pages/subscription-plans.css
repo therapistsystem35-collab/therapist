@@ -11,7 +11,7 @@
     gap: 0.45rem;
     padding: 0.55rem 0.95rem;
     border-radius: 0.55rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     border: 1px solid rgba(62, 106, 179, 0.45);
     color: #ffffff;
     font-size: 0.8125rem;
@@ -52,7 +52,7 @@
 .subscription-plans-page__secondary-btn:hover {
     background: #f8fafc;
     border-color: #cbd5e1;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .subscription-plans-page__secondary-btn svg {
@@ -123,7 +123,7 @@
 
 .subscription-plans-page__billing-toggle-btn:hover {
     background: rgba(62, 106, 179, 0.08);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .subscription-plans-page__billing-toggle-btn:hover {
@@ -132,7 +132,7 @@
 }
 
 .subscription-plans-page__billing-toggle-btn--active {
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
 }
 
@@ -585,7 +585,7 @@
 
 .subscription-plans-page__period-pill--on .subscription-plans-page__period-knob {
     left: 0.95rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
 }
 
 .dark .subscription-plans-page__period-pill--on .subscription-plans-page__period-knob {
@@ -602,7 +602,7 @@
 }
 
 .subscription-plans-page__period-pill--on .subscription-plans-page__period-label {
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .subscription-plans-page__period-label {
@@ -618,7 +618,7 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -661,7 +661,7 @@
     align-items: center;
     justify-content: center;
     background: rgba(62, 106, 179, 0.12);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .subscription-plans-page__check {
@@ -716,7 +716,7 @@
     border-radius: 0.9rem;
     border: 1px solid rgba(62, 106, 179, 0.45);
     background: #ffffff;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     font-weight: 600;
     font-size: 0.93rem;
     text-decoration: none;
@@ -805,7 +805,7 @@
 }
 
 .subscription-plans-page__comparison-table {
-    --primary: var(--admin-primary, #3e6ab3);
+    --primary: var(--admin-primary);
     --primary-foreground: #ffffff;
     margin-top: 0.75rem;
 }
@@ -1132,7 +1132,7 @@
     height: 2.5rem;
     border-radius: 0.75rem;
     background: rgba(62, 106, 179, 0.12);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .subscription-plans-page__addon-icon {
@@ -1165,4 +1165,13 @@
 .subscription-plans-page__plan-actions--addon {
     margin-top: 0.15rem;
     padding-top: 0;
+}
+
+.tl-status-check {
+    color: #3b6d11;
+}
+
+.dark .tl-status-check,
+html[data-theme='dark'] .tl-status-check {
+    color: #b9de81;
 }

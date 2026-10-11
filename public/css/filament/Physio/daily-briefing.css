@@ -4,7 +4,7 @@
  */
 
 .physio-daily-briefing {
-    --briefing-primary: #1a6b9e;
+    --briefing-primary: var(--physio-primary, #1a6b9e);
     --briefing-surface: #ffffff;
     --briefing-border: #e5e7eb;
     --briefing-muted: #6b7280;

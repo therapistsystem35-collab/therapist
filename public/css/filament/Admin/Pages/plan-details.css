@@ -146,7 +146,7 @@
     gap: 0.45rem;
     padding: 0.55rem 0.9rem;
     border-radius: 0.7rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     border: 1px solid rgba(62, 106, 179, 0.6);
     color: #ffffff;
     font-size: 0.85rem;
@@ -309,7 +309,7 @@
 }
 
 .plan-details-page__toggle--on .plan-details-page__toggle-track {
-    background: #4caf93;
+    background: #639922;
 }
 
 .plan-details-page__toggle--on .plan-details-page__toggle-thumb {
@@ -325,7 +325,7 @@
 }
 
 .plan-details-page__toggle:focus-visible {
-    outline: 2px solid #3e6ab3;
+    outline: 2px solid var(--admin-primary);
     outline-offset: 2px;
     border-radius: 0.4rem;
 }
@@ -339,11 +339,11 @@
 }
 
 .dark .plan-details-page__toggle--on .plan-details-page__toggle-track {
-    background: #4caf93;
+    background: #639922;
 }
 
 .dark .plan-details-page__toggle--on {
-    color: #7fd4b8;
+    color: #b9de81;
 }
 
 .dark .plan-details-page__section-title {
@@ -543,13 +543,13 @@
 }
 
 .plan-details-page__status-badge--active {
-    background: rgba(76, 175, 147, 0.15);
+    background: rgba(99, 153, 34, 0.15);
     color: #2d7a63;
 }
 
 .plan-details-page__status-badge--trial {
     background: rgba(62, 106, 179, 0.14);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .plan-details-page__status-badge--expired,
@@ -564,8 +564,8 @@
 }
 
 .dark .plan-details-page__status-badge--active {
-    background: rgba(76, 175, 147, 0.22);
-    color: #7fd4b8;
+    background: rgba(99, 153, 34, 0.22);
+    color: #b9de81;
 }
 
 .dark .plan-details-page__status-badge--trial {
@@ -590,12 +590,12 @@
 }
 
 .plan-details-page__view-btn:hover {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     background: rgba(62, 106, 179, 0.08);
 }
 
 .plan-details-page__view-btn:focus-visible {
-    outline: 2px solid #3e6ab3;
+    outline: 2px solid var(--admin-primary);
     outline-offset: 2px;
 }
 
