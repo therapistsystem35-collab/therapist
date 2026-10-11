@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -39,7 +40,8 @@ it('assigns a plan and optional extra days via the chain result', function (): v
     expect($result->succeeded)->toBeTrue()
         ->and($result->extraDaysFailed)->toBeFalse()
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->whereNotNull('plan_id')->exists())->toBeTrue()
-        ->and(AddValidityDay::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
+        ->and(AddValidityDay::query()->where('therapist_id', $profile->user_id)->count())->toBe(1)
+        ->and(AddValidityDay::query()->where('therapist_id', $profile->user_id)->value('source'))->toBe(AddValidityDaySource::PlanExtraDays);
 });
 
 it('returns a failure result for an invalid duration on the plan', function (): void {

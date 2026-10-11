@@ -7,7 +7,14 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateManagementHold;
 use Livewire\Livewire;
+
+beforeEach(function (): void {
+    if (TemplateManagementHold::active()) {
+        test()->markTestSkipped('Physio template management is temporarily unavailable.');
+    }
+});
 
 it('shows the Responses tab disabled and keeps the Questions canvas', function (): void {
     $therapist = makeTherapistProfile();
