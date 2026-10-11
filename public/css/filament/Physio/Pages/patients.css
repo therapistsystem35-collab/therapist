@@ -1081,13 +1081,13 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-card > .tl-pagin
 }
 
 .patient-avatar.secondary {
-    background: rgba(15, 159, 110, 0.12);
-    color: #0f9f6e;
+    background: #f1f5f9;
+    color: #475569;
 }
 
 .patient-avatar.accent {
-    background: rgba(139, 92, 246, 0.12);
-    color: #8b5cf6;
+    background: #e8f2f8;
+    color: #155a7f;
 }
 
 .patient-meta {
@@ -1159,13 +1159,13 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-card > .tl-pagin
 }
 
 .status.active {
-    background: #1A6B9E;
-    color: white;
+    background: #eaf3de;
+    color: #3b6d11;
 }
 
 .status.status-active {
-    background: rgba(15, 159, 110, 0.12);
-    color: #0f9f6e;
+    background: #eaf3de;
+    color: #3b6d11;
 }
 
 .status.status-recovery {

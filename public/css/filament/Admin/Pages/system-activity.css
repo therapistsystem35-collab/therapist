@@ -14,8 +14,8 @@
     --sa-danger-soft: #fceef0;
     --sa-warning: #805515;
     --sa-warning-soft: #fff5df;
-    --sa-purple: #63439b;
-    --sa-purple-soft: #f2edfa;
+    --sa-purple: var(--admin-primary);
+    --sa-purple-soft: #e8eef7;
     --sa-radius: 0.75rem;
     --sa-focus: 0 0 0 3px rgb(32 95 160 / 0.22);
     --sa-panel-topbar-offset: 0px;

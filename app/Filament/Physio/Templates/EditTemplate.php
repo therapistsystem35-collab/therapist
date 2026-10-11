@@ -12,6 +12,7 @@ use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Services\TemplateResponseService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -82,9 +83,11 @@ class EditTemplate extends Page
     public function boot(
         TemplateService $templateService,
         FormEntryService $formEntryService,
+        TemplateResponseService $templateResponseService,
     ): void {
         $this->templateService = $templateService;
         $this->formEntryService = $formEntryService;
+        $this->templateResponseService = $templateResponseService;
     }
 
     public function mount(): void

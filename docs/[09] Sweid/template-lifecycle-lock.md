@@ -151,45 +151,45 @@ Visual language stays the physio template builder (existing type, spacing, tabs,
 
 One vertical slice per phase. Domain rules land in Actions / `TemplateService` / `FormEntryService` before the page grows. Pages stay validate, authorize, DTO, Action.
 
-### Phase 1 — Draft and publish
+### Phase 1 — Draft and publish ✅
 
-- Add a template status (`draft` / `published`). Backfill existing rows to `published`.
-- Builder: **Save draft** and **Publish**. Publish validates the same field rules as save today.
-- Assignment (`assignToCase`, `assignToSession`) rejects drafts.
-- Library shows status. Drafts are not offered in the assign picker.
-- Unpublish only when the template has no remaining answers. Otherwise the action is the existing deactivate.
-- Tests: draft cannot be assigned; publish can; unpublish blocked while an answer exists; existing templates read as published.
+- ✅ Add a template status (`draft` / `published`). Backfill existing rows to `published`.
+- ✅ Builder: **Save draft** and **Publish**. Publish validates the same field rules as save today.
+- ✅ Assignment (`assignToCase`, `assignToSession`) rejects drafts.
+- ✅ Library shows status. Drafts are not offered in the assign picker.
+- ✅ Unpublish only when the template has no remaining answers. Otherwise the action is the existing deactivate.
+- ✅ Tests: draft cannot be assigned; publish can; unpublish blocked while an answer exists; existing templates read as published.
 
-### Phase 2 — Question lock, deactivate, and unlock
+### Phase 2 — Question lock, deactivate, and unlock ✅
 
-- Builder, per question: edit and delete only while that question has zero answers. Otherwise show **Deactivate** / **Activate**. Info blocks keep edit and delete.
-- Add question stays available on published templates.
-- Stop using "delete" for answered questions. Deactivate sets `archived_at` and leaves the row.
-- `answeredFieldIds` / the content lock count **remaining** answers only (already true if rows are deleted).
-- New assignment and the fill form's editable set skip deactivated questions.
-- Shared field-visibility query for "fields to show on this entry": active questions, plus deactivated questions that have an answer on this entry. Case fill, session fill, and Responses all use it.
-- Those historical questions render read-only. `saveAnswer()` rejects a field that already has an answer on that entry, and rejects a deactivated field that has no answer on that entry.
-- Tests: deactivate hides from a new assignment; old entry still shows the answer read-only; last answer deleted unlocks edit and delete; a second patient's answer keeps the lock.
+- ✅ Builder, per question: edit and delete only while that question has zero answers. Otherwise show **Deactivate** / **Activate**. Info blocks keep edit and delete.
+- ✅ Add question stays available on published templates.
+- ✅ Stop using "delete" for answered questions. Deactivate sets `archived_at` and leaves the row.
+- ✅ `answeredFieldIds` / the content lock count **remaining** answers only (already true if rows are deleted).
+- ✅ New assignment and the fill form's editable set skip deactivated questions.
+- ✅ Shared field-visibility query for "fields to show on this entry": active questions, plus deactivated questions that have an answer on this entry. Case fill, session fill, and Responses all use it.
+- ✅ Those historical questions render read-only. `saveAnswer()` rejects a field that already has an answer on that entry, and rejects a deactivated field that has no answer on that entry.
+- ✅ Tests: deactivate hides from a new assignment; old entry still shows the answer read-only; last answer deleted unlocks edit and delete; a second patient's answer keeps the lock.
 
-### Phase 3 — Delete an answer and delete a response
+### Phase 3 — Delete an answer and delete a response ✅
 
-- Case fill: read-only answered fields, with an explicit delete for one answer and for the whole response. Pattern A confirm. No in-place edit of a saved answer.
-- Delete answer and delete response go through the domain, remove the answer rows, and are audited.
-- Library "remove assignment" on a filled entry becomes this delete (answers gone), not `is_active = false` leaving answers behind. Unfilled assignments can still be removed the same way.
-- Repeat-assignment boolean on the template, default on. Enforce it in both assign methods.
-- Tests: delete question 2's answer while 1 and 3 remain; question 2 unlocks only when no other entry still has it; repeat flag off blocks a second active assignment and allows one after delete.
+- ✅ Case fill: read-only answered fields, with an explicit delete for one answer and for the whole response. Pattern A confirm. No in-place edit of a saved answer.
+- ✅ Delete answer and delete response go through the domain, remove the answer rows, and are audited.
+- ✅ Library "remove assignment" on a filled entry becomes this delete (answers gone), not `is_active = false` leaving answers behind. Unfilled assignments can still be removed the same way.
+- ✅ Repeat-assignment boolean on the template, default on. Enforce it in both assign methods.
+- ✅ Tests: delete question 2's answer while 1 and 3 remain; question 2 unlocks only when no other entry still has it; repeat flag off blocks a second active assignment and allows one after delete.
 
-### Phase 4 — Responses tab
+### Phase 4 — Responses tab ✅
 
 Reference: `docs/[09] Sweid/google-form-response.md`.
 
-- Enable the existing Responses tab on the template details page.
-- **Submissions first.** Paginate the entry list on the server. Opening a page loads that one entry's answers. Previous / next and "N of M". Read-only question/answer layout in template order, including deactivated questions this entry answered. Empty, loading, and missing-entry states.
-- **Overview.** Counts and one card per question, type-aware (distribution for select, checkboxes, scale, number; latest text list for short text and paragraph). Include deactivated questions that still have answers.
-- **Questions.** One question at a time across submissions, with server pagination for text lists. Same type-aware rendering. Do not hydrate every submission to render one question.
-- Search on Submissions (patient name). Sort newest first.
-- Mobile: list, then detail. Do not compress the desktop split.
-- Tests: tab hidden or empty on drafts; submissions page does not eager-load every entry's answers; a deactivated answered question appears on that patient's page and on Overview.
+- ✅ Enable the existing Responses tab on the template details page.
+- ✅ **Submissions first.** Paginate the entry list on the server. Opening a page loads that one entry's answers. Previous / next and "N of M". Read-only question/answer layout in template order, including deactivated questions this entry answered. Empty, loading, and missing-entry states.
+- ✅ **Overview.** Counts and one card per question, type-aware (distribution for select, checkboxes, scale, number; latest text list for short text and paragraph). Include deactivated questions that still have answers.
+- ✅ **Questions.** One question at a time across submissions, with server pagination for text lists. Same type-aware rendering. Do not hydrate every submission to render one question.
+- ✅ Search on Submissions (patient name). Sort newest first.
+- ✅ Mobile: list, then detail. Do not compress the desktop split.
+- ✅ Tests: tab hidden or empty on drafts; submissions page does not eager-load every entry's answers; a deactivated answered question appears on that patient's page and on Overview.
 
 ### Phase 5 — Close the loop
 

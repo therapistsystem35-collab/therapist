@@ -105,5 +105,5 @@
 }
 
 .physio-laralcn-shell .laralcn-sidebar-logout-btn:focus-visible {
-    box-shadow: 0 0 0 2px var(--ring, #207fbf);
+    box-shadow: 0 0 0 2px var(--ring, #1a6b9e);
 }

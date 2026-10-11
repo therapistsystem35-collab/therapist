@@ -1,6 +1,6 @@
 /* Admin dashboard overview — scoped layout */
 .admin-dashboard {
-    --admin-dash-primary: #3e6ab3;
+    --admin-dash-primary: var(--admin-primary);
     --admin-dash-primary-soft: #eaf0f8;
     --admin-dash-border: #e5e7eb;
     --admin-dash-muted: #6b7280;
@@ -175,7 +175,7 @@
 }
 
 .admin-dashboard__online-sheet-root {
-    --admin-dash-primary: #3e6ab3;
+    --admin-dash-primary: var(--admin-primary);
     --admin-dash-primary-soft: #eaf0f8;
     --admin-dash-border: #e5e7eb;
     --admin-dash-muted: #6b7280;
@@ -354,7 +354,7 @@
 
 .admin-dashboard__badge--success {
     background: #ecfdf5;
-    color: #047857;
+    color: #3b6d11;
 }
 
 .admin-dashboard__badge--warning {

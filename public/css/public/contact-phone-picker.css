@@ -44,7 +44,7 @@ body.tl-contact-page .flag-select__trigger {
 body.tl-contact-page .flag-select__trigger:focus,
 body.tl-contact-page .flag-select__trigger:focus-visible,
 body.tl-contact-page .phone-country-input__local > input:focus {
-    outline: 3px solid rgba(32, 127, 191, 0.3);
+    outline: 3px solid rgba(26, 107, 158, 0.3);
     outline-offset: 2px;
     border-color: var(--tl-blue);
     box-shadow: 0 0 0 1px var(--tl-blue);

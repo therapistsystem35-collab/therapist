@@ -517,10 +517,10 @@
                 @foreach ($searchResults as $result)
                     <div
                         wire:key="admin-add-result-{{ $result['user_id'] }}"
-                        class="rounded-lg py-2.5 px-3 flex items-center justify-between gap-3 border transition-colors {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'border-blue-300 bg-blue-50/70 dark:border-blue-500/50 dark:bg-blue-950/30' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-800/80' }}"
+                        class="admin-existing-user rounded-lg py-2.5 px-3 flex items-center justify-between gap-3 border transition-colors {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'is-selected border-gray-200' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-800/80' }}"
                     >
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="size-[34px] rounded-full shrink-0 bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 text-[11px] font-semibold flex items-center justify-center">
+                            <div class="admin-existing-user__mark size-[34px] rounded-full shrink-0 text-[11px] font-semibold flex items-center justify-center">
                                 {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                             </div>
                             <div class="min-w-0">
@@ -546,7 +546,7 @@
                         <button
                             type="button"
                             wire:click="selectExistingUser({{ $result['user_id'] }})"
-                            class="text-[11px] font-medium py-1 px-3 rounded-md text-white cursor-pointer whitespace-nowrap shrink-0 transition-colors {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700' }}"
+                            class="admin-existing-user__action text-[11px] font-medium py-1 px-3 rounded-md cursor-pointer whitespace-nowrap shrink-0 transition-colors {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'is-selected' : '' }}"
                         >
                             {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'Selected' : 'Select' }}
                         </button>

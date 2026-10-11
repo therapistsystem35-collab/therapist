@@ -98,7 +98,7 @@
 
 .bg-white { background-color: #ffffff; }
 .bg-blue-50 { background-color: #e8f2f8; }
-.bg-blue-600 { background-color: #1a6b9e; }
+.bg-blue-600 { background-color: var(--physio-primary, #1a6b9e); }
 .bg-amber-500 { background-color: #f59e0b; }
 .bg-gray-50 { background-color: #f9fafb; }
 .bg-gray-100 { background-color: #f3f4f6; }

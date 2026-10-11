@@ -5,7 +5,7 @@
     --cs-text: #374151;
     --cs-text-strong: #111827;
     --cs-text-muted: #6b7280;
-    --cs-primary: #3e6ab3;
+    --cs-primary: var(--admin-primary);
     --cs-primary-soft: #edf4ff;
 
     display: grid;
@@ -226,7 +226,7 @@
 
 .contact-submissions-page__badge--success {
     color: #166534;
-    background: rgba(76, 175, 147, 0.15);
+    background: rgba(99, 153, 34, 0.15);
 }
 
 .contact-submissions-page__badge--warning {
@@ -260,8 +260,8 @@
 }
 
 .dark .contact-submissions-page__badge--success {
-    color: #4caf93;
-    background: rgba(76, 175, 147, 0.18);
+    color: #639922;
+    background: rgba(99, 153, 34, 0.18);
 }
 
 .dark .contact-submissions-page__badge--warning {

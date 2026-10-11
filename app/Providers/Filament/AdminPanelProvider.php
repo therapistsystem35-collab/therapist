@@ -51,7 +51,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->colors([
                 'primary' => '#3E6AB3',
-                'success' => '#4CAF93',
+                'success' => '#639922',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)

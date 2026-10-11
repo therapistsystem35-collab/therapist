@@ -613,7 +613,7 @@
 }
 
 .pt-file-card--approved {
-    border-color: var(--pt-primary, #1A6B9E);
+    border-color: var(--pt-primary, #0EA5E9);
     background: var(--pt-primary-soft, #E8F2F8);
     box-shadow: 0 0 0 3px var(--pt-primary-ring, rgba(26, 107, 158,0.12)), var(--pt-shadow-xs);
 }
@@ -703,15 +703,15 @@
 }
 
 .pt-file-btn--primary {
-    background: #1A6B9E;
+    background: #0EA5E9;
     color: #fff;
-    border-color: #1A6B9E;
+    border-color: #0EA5E9;
     box-shadow: none;
 }
 
 .pt-file-btn--primary:hover:not(:disabled) {
-    background: #155A7F;
-    border-color: #155A7F;
+    background: #0284C7;
+    border-color: #0284C7;
 }
 
 .pt-file-btn--ghost {
@@ -736,13 +736,13 @@
     gap: 6px;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #1A6B9E);
+    color: var(--pt-primary, #0EA5E9);
     text-decoration: none;
     transition: color 0.14s;
 }
 
 .pt-files-back-link:hover {
-    color: var(--pt-primary-dark, #155A7F);
+    color: var(--pt-primary-dark, #0284C7);
 }
 
 .pt-files-back-link svg {
@@ -753,7 +753,7 @@
     display: flex;
     align-items: center;
     gap: 1rem;
-    border: 2px solid var(--pt-primary, #1A6B9E);
+    border: 2px solid var(--pt-primary, #0EA5E9);
     border-radius: var(--pt-radius-lg, 1.125rem);
     padding: 1.125rem 1.25rem;
     background: var(--pt-primary-soft, #E8F2F8);

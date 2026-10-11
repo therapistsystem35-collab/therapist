@@ -1,7 +1,7 @@
 .whish-pay-page {
     --whish-border: #e5e7eb;
     --whish-muted: #6b7280;
-    --whish-primary: #3e6ab3;
+    --whish-primary: var(--admin-primary);
     display: flex;
     flex-direction: column;
     gap: 1.5rem;

@@ -54,7 +54,7 @@
 
 .admin-exercise-details__badge--success {
     background-color: #ecfdf5;
-    color: #047857;
+    color: #3b6d11;
 }
 
 .admin-exercise-details__badge--muted {
@@ -64,7 +64,7 @@
 
 .admin-exercise-details__badge--neutral {
     background-color: #eff6ff;
-    color: #1d4ed8;
+    color: var(--admin-primary);
 }
 
 .admin-exercise-details__badge--outline {
@@ -392,11 +392,11 @@
 }
 
 .admin-exercise-details__usage-stat-card--records {
-    border-left-color: #3e6ab3;
+    border-left-color: var(--admin-primary);
 }
 
 .admin-exercise-details__usage-stat-card--sessions {
-    border-left-color: #4caf93;
+    border-left-color: #639922;
 }
 
 .dark .admin-exercise-details__usage-stat-card--records {
@@ -530,8 +530,8 @@
 }
 
 .admin-exercise-details__page-btn--active {
-    background: #3e6ab3;
-    border-color: #3e6ab3;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
     color: #ffffff;
 }
 
@@ -547,7 +547,7 @@
 }
 
 .dark .admin-exercise-details__page-btn--active {
-    background: #3e6ab3;
-    border-color: #3e6ab3;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
     color: #ffffff;
 }

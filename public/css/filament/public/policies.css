@@ -140,7 +140,7 @@
     width: fit-content;
     margin: 0 0 8px;
     padding: 6px 12px;
-    border: 1px solid rgba(32, 127, 191, 0.3);
+    border: 1px solid rgba(26, 107, 158, 0.3);
     border-radius: 999px;
     color: var(--policy-blue-dark);
     background: var(--policy-surface);
@@ -279,7 +279,7 @@
     height: 2rem;
     margin-bottom: 0.65rem;
     overflow: hidden;
-    border: 1px solid rgba(32, 127, 191, 0.16);
+    border: 1px solid rgba(26, 107, 158, 0.16);
     border-radius: 0.5rem;
     color: var(--policy-blue);
     background: var(--tl-pale-blue);
@@ -412,7 +412,7 @@
     position: relative;
     width: 100%;
     padding: 20px 16px;
-    border: 1px solid rgba(32, 127, 191, 0.16);
+    border: 1px solid rgba(26, 107, 158, 0.16);
     border-radius: var(--policy-radius);
     background: var(--tl-pale-blue);
     box-shadow: 0 10px 28px rgba(31, 42, 55, 0.04);
@@ -421,7 +421,7 @@
 .tl-policy-toc__title {
     margin: 0 0 14px;
     padding: 0 10px 12px;
-    border-bottom: 1px solid rgba(32, 127, 191, 0.16);
+    border-bottom: 1px solid rgba(26, 107, 158, 0.16);
     color: var(--tl-blue);
     font-size: 0.76rem;
     font-weight: 850;
@@ -481,7 +481,7 @@
 }
 
 .tl-legal-section:target {
-    box-shadow: inset 4px 0 0 rgba(32, 127, 191, 0.68);
+    box-shadow: inset 4px 0 0 rgba(26, 107, 158, 0.68);
 }
 
 .tl-legal-section h2 {
@@ -582,7 +582,7 @@
     flex: 1 1 auto;
     background: linear-gradient(
         90deg,
-        rgba(32, 127, 191, 0.24),
+        rgba(26, 107, 158, 0.24),
         rgba(76, 175, 147, 0.14),
         transparent
     );
@@ -618,7 +618,7 @@
     place-items: center;
     width: 2.6rem;
     height: 2.6rem;
-    border: 1px solid rgba(32, 127, 191, 0.16);
+    border: 1px solid rgba(26, 107, 158, 0.16);
     border-radius: 0.65rem;
     color: var(--policy-blue);
     background: var(--tl-pale-blue);
@@ -674,7 +674,7 @@
 }
 
 .tl-scenario-disclosure summary:focus-visible {
-    outline: 3px solid rgba(32, 127, 191, 0.24);
+    outline: 3px solid rgba(26, 107, 158, 0.24);
     outline-offset: 3px;
 }
 
@@ -687,7 +687,7 @@
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
-    border: 1px solid rgba(32, 127, 191, 0.18);
+    border: 1px solid rgba(26, 107, 158, 0.18);
     border-radius: 999px;
     color: var(--policy-blue-dark);
     background: var(--tl-pale-blue);
@@ -806,7 +806,7 @@
 }
 
 .tl-table-wrap:focus-visible {
-    outline: 3px solid rgba(32, 127, 191, 0.3);
+    outline: 3px solid rgba(26, 107, 158, 0.3);
     outline-offset: 3px;
 }
 
@@ -919,7 +919,7 @@
     border: 1px solid color-mix(in srgb, var(--tl-blue) 18%, transparent);
     border-radius: var(--policy-radius);
     background: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface, #fff));
-    box-shadow: 0 8px 22px rgba(32, 127, 191, 0.08);
+    box-shadow: 0 8px 22px rgba(26, 107, 158, 0.08);
 }
 
 .tl-policies-contact > div:first-child {
@@ -955,7 +955,7 @@
     color: #fff;
     background: var(--tl-blue);
     border-color: var(--tl-blue);
-    box-shadow: 0 6px 16px rgba(32, 127, 191, 0.22);
+    box-shadow: 0 6px 16px rgba(26, 107, 158, 0.22);
 }
 
 .tl-policies-contact .tl-btn--primary:hover {
@@ -967,7 +967,7 @@
 @media (hover: hover) and (pointer: fine) {
     .tl-policy-overview-card:hover,
     .tl-policy-glance-card:hover {
-        border-color: rgba(32, 127, 191, 0.36);
+        border-color: rgba(26, 107, 158, 0.36);
         box-shadow: 0 12px 28px rgba(31, 42, 55, 0.08);
         transform: translateY(-2px);
     }
@@ -987,7 +987,7 @@
         display: block;
         width: min(100%, 820px);
         margin: 0 auto 20px;
-        border: 1px solid rgba(32, 127, 191, 0.18);
+        border: 1px solid rgba(26, 107, 158, 0.18);
         border-radius: var(--policy-radius);
         background: var(--tl-pale-blue);
     }
@@ -1030,7 +1030,7 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
         padding: 8px 14px 16px;
-        border-top: 1px solid rgba(32, 127, 191, 0.12);
+        border-top: 1px solid rgba(26, 107, 158, 0.12);
     }
 
     .tl-policy-mobile-toc a {

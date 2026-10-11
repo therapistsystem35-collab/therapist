@@ -201,7 +201,7 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__filter-actions .pcd-btn--secondary-blue {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     background: #eff4fb;
     border-color: rgba(62, 106, 179, 0.5);
 }
@@ -209,7 +209,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__filter-actions .pcd-btn--secondary-blue:hover {
     color: #2f55a0;
     background: #e4ecf7;
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
 }
 
 .therapists-page__label--spacer {
@@ -325,7 +325,7 @@ main.fi-main:has(.therapists-page) {
     gap: 0.6rem;
     padding: 0.7rem 0.95rem;
     border-radius: 0.9rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     border: 1px solid rgba(62, 106, 179, 0.6);
     color: #ffffff;
     font-size: 0.93rem;
@@ -449,7 +449,7 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:hover {
-    box-shadow: inset 3px 0 0 #3E6AB3;
+    box-shadow: inset 3px 0 0 var(--admin-primary);
 }
 
 .therapists-page .therapists-page__table tbody tr.therapists-page__row--clickable:active > td {
@@ -534,7 +534,7 @@ main.fi-main:has(.therapists-page) {
     border-radius: 999px;
     background: #eaf0f8;
     border: 1px solid #dbe7fb;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -597,14 +597,14 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__copy-btn:hover {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     border-color: #93c5fd;
     background: #eff6ff;
 }
 
 .therapists-page__copy-btn.is-copied,
 .therapists-page__copy-btn.is-copied:hover {
-    color: #047857;
+    color: #3b6d11;
     border-color: #a7f3d0;
     background: #ecfdf5;
 }
@@ -671,7 +671,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__progress-bar {
     height: 100%;
     width: var(--progress, 0%);
-    background: var(--bar-color, #3e6ab3);
+    background: var(--bar-color, var(--admin-primary));
     border-radius: 999px;
     transition: width 0.2s ease;
 }
@@ -727,7 +727,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__action-btn:hover {
     background: #f8fafc;
     border-color: #d1d5db;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     transform: translateY(-1px);
 }
 
@@ -983,7 +983,7 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__name-link:hover {
     text-decoration: underline;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .therapists-page__name-link:hover {
@@ -1046,8 +1046,8 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__page-btn--active {
-    background: #3e6ab3;
-    border-color: #3e6ab3;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
     color: #ffffff;
     font-weight: 700;
     cursor: default;
@@ -1060,7 +1060,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__page-btn--arrow:hover:not(:disabled) {
     background: #eaf0f8;
     border-color: #c7d8f0;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .therapists-page__page-btn:disabled {
@@ -1076,8 +1076,8 @@ main.fi-main:has(.therapists-page) {
 }
 
 .dark .therapists-page__page-btn--active {
-    background: #3e6ab3;
-    border-color: #3e6ab3;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
     color: #ffffff;
 }
 
@@ -1122,7 +1122,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__table-loading-bar {
     height: 100%;
     width: 40%;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     border-radius: 999px;
     animation: tableLoadingSlide 1s ease-in-out infinite;
 }
@@ -1183,7 +1183,7 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__toggle.is-on .therapists-page__toggle-track {
-    background: #3e6ab3;
+    background: var(--admin-primary);
 }
 
 .therapists-page__toggle.is-on .therapists-page__toggle-thumb {
@@ -1198,7 +1198,7 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__toggle.is-on .therapists-page__toggle-label {
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .therapists-page__toggle-track {
@@ -1243,7 +1243,7 @@ main.fi-main:has(.therapists-page) {
     height: 100%;
     width: 45%;
     border-radius: 999px;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     animation: toggleLoadingSlide 0.85s ease-in-out infinite;
 }
 
@@ -1263,7 +1263,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__toggle-label--busy {
     min-width: 1.5rem;
     letter-spacing: 0.12em;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     animation: toggleLabelPulse 0.9s ease-in-out infinite;
 }
 
@@ -1374,7 +1374,7 @@ main.fi-main:has(.therapists-page) {
     font-size: 11px;
     font-weight: 600;
     line-height: 1.4;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     white-space: nowrap;
 }
 
@@ -1439,7 +1439,7 @@ main.fi-main:has(.therapists-page) {
 }
 
 .at-switch__input:checked + .at-switch__track {
-    background: #3e6ab3;
+    background: var(--admin-primary);
 }
 
 .at-switch__input:checked + .at-switch__track .at-switch__thumb {

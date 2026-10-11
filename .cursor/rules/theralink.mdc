@@ -117,7 +117,7 @@ No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore isla
 - **Icons:** Heroicons only. **Charts:** Chart.js 4.4.1 via `<x-chart-js-script />` (domain supplies series; `wire:ignore` on canvas). **Calendar:** FullCalendar 6 where used.
 - **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
 - **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.
-- **Colors:** Admin `#3E6AB3` · Physio `#4CAF93` · Patient `#0EA5E9`.
+- **Colors:** Admin `#3E6AB3` · Physio `#1A6B9E` · Patient `#0EA5E9`. Success stays olive `#639922`, separate from the panel accent.
 - No React/Vue/Bootstrap. Premium SaaS bar — not generic admin chrome.
 
 ---

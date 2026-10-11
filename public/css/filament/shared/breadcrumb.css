@@ -14,7 +14,7 @@
     align-items: center;
     min-height: 44px;
     min-width: 44px;
-    color: var(--physio-primary, var(--admin-primary, #207fbf));
+    color: var(--physio-primary, var(--admin-primary, #1a6b9e));
     font-weight: 600;
     text-decoration: none;
 }

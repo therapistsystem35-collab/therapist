@@ -48,8 +48,8 @@ class PatientPanelProvider extends PanelProvider
                 [asset('fonts/manrope/manrope-latin-wght-normal.woff2')],
             )
             ->colors([
-                'primary' => '#1A6B9E',
-                'success' => '#1A6B9E',
+                'primary' => '#0EA5E9',
+                'success' => '#639922',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)

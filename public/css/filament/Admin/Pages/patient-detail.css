@@ -209,7 +209,7 @@
 }
 
 .patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-track {
-    background: #3e6ab3;
+    background: var(--admin-primary);
 }
 
 .patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-thumb {
@@ -224,7 +224,7 @@
 }
 
 .patient-detail .therapists-page__toggle.is-on .therapists-page__toggle-label {
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .dark .patient-detail .therapists-page__toggle-track {
@@ -314,7 +314,7 @@
 }
 
 .patient-detail__btn--secondary {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     border-color: #c7d6ec;
     background: #ffffff;
 }
@@ -415,7 +415,7 @@
     height: 40px;
     border-radius: 999px;
     background: #eaf0f8;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -473,7 +473,7 @@
 }
 
 .patient-detail__link {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     text-decoration: none;
     font-weight: 600;
     font-size: 0.82rem;
@@ -663,7 +663,7 @@
 
 .patient-detail__portal-activation .portal-activation__input:focus {
     outline: none;
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
     box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
 }
 
@@ -708,7 +708,7 @@
     font-weight: 600;
     cursor: pointer;
     border: none;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
     white-space: nowrap;
     transition: background-color 0.15s ease;
@@ -815,7 +815,7 @@
 
 .patient-detail__password-status--set {
     background: #ecfdf5;
-    color: #047857;
+    color: #3b6d11;
 }
 
 .patient-detail__password-status--none {
@@ -961,7 +961,7 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #1d4ed8;
+    color: var(--admin-primary);
     background: #dbeafe;
 }
 
@@ -1040,7 +1040,7 @@
     justify-content: center;
     font-size: 0.9rem;
     font-weight: 700;
-    color: #1d4ed8;
+    color: var(--admin-primary);
     background: #eff6ff;
 }
 
@@ -1073,7 +1073,7 @@
     border-radius: 999px;
     font-size: 0.68rem;
     font-weight: 600;
-    color: #1d4ed8;
+    color: var(--admin-primary);
     background: #eff6ff;
 }
 
@@ -1143,7 +1143,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #1d4ed8;
+    color: var(--admin-primary);
     background: #dbeafe;
 }
 
@@ -1176,7 +1176,7 @@
     margin-left: 0.35rem;
     font-size: 0.68rem;
     font-weight: 600;
-    color: #1d4ed8;
+    color: var(--admin-primary);
 }
 
 .patient-detail__portal-activation .portal-activation__guardian-phone {

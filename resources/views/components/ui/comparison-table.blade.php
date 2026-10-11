@@ -47,7 +47,7 @@
                             ])
                         >
                             @if ($val === true)
-                                <x-heroicon-o-check class="mx-auto size-4 text-emerald-600 dark:text-emerald-400" aria-label="Included" />
+                                <x-heroicon-o-check class="tl-status-check mx-auto size-4" aria-label="Included" />
                             @elseif ($val === false || $val === null)
                                 <x-heroicon-o-minus class="mx-auto size-4 text-gray-300 dark:text-gray-600" aria-label="Not included" />
                             @else
