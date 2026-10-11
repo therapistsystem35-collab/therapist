@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\DTO;
 
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
+
 readonly class AssignManualDaysSubscriptionData
 {
     public function __construct(
@@ -11,5 +13,7 @@ readonly class AssignManualDaysSubscriptionData
         public int $therapistUserId,
         public int $days,
         public ?string $notes = null,
+        public AddValidityDaySource $source = AddValidityDaySource::Manual,
+        public ?int $subscriptionId = null,
     ) {}
 }

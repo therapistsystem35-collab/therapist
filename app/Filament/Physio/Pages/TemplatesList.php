@@ -11,7 +11,10 @@ use App\Domains\Templates\Services\TemplateService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateManagementHold;
 use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
@@ -43,6 +46,34 @@ class TemplatesList extends Page
     public static function getNavigationItemActiveRoutePattern(): string|array
     {
         return 'filament.physio.pages.templates*';
+    }
+
+    public static function registerNavigationItems(): void
+    {
+        if (! TemplateManagementHold::active()) {
+            parent::registerNavigationItems();
+
+            return;
+        }
+
+        if (! static::shouldRegisterNavigation()) {
+            return;
+        }
+
+        Filament::getCurrentOrDefaultPanel()->navigationItems([
+            NavigationItem::make(static::getNavigationLabel())
+                ->group(static::getNavigationGroup())
+                ->icon(static::getNavigationIcon())
+                ->sort(static::getNavigationSort())
+                ->badge('Upgrading')
+                ->url('#')
+                ->extraAttributes(['data-nav-ghost' => 'upgrading']),
+        ]);
+    }
+
+    protected static function deniesPageAccess(): bool
+    {
+        return TemplateManagementHold::active();
     }
 
     public Collection $templates;

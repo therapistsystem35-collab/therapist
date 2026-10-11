@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -40,6 +41,7 @@ it('cancels the latest plan subscription and resets subscription ends at to seve
     $subscriptionCount = Subscription::query()->where('therapist_id', $user->id)->count();
 
     expect($subscription->cancelled_at)->not->toBeNull()
+        ->and($validityDay->source)->toBe(AddValidityDaySource::CancellationGrace)
         ->and($subscription->status)->toBe(SubscriptionStatus::Cancelled)
         ->and($newEndsAt->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString())
         ->and($profile->subscription_ends_at?->toDateTimeString())->toBe(now()->addDays(7)->toDateTimeString())

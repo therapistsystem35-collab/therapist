@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Models;
 
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Database\Factories\AddValidityDayFactory;
@@ -25,16 +26,19 @@ class AddValidityDay extends Model
     protected $fillable = [
         'therapist_id',
         'therapist_profile_id',
+        'subscription_id',
         'days',
         'from_date',
         'to_date',
         'notes',
+        'source',
     ];
 
     protected function casts(): array
     {
         return [
             'days' => 'integer',
+            'source' => AddValidityDaySource::class,
             'from_date' => 'datetime',
             'to_date' => 'datetime',
         ];
@@ -43,6 +47,11 @@ class AddValidityDay extends Model
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
+    }
+
+    public function subscription(): BelongsTo
+    {
+        return $this->belongsTo(Subscription::class, 'subscription_id');
     }
 
     public function therapistProfile(): BelongsTo

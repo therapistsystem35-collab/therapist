@@ -183,6 +183,39 @@ html.physio-nav-pending .physio-laralcn-shell .group.peer > div {
     color: var(--sidebar-accent-foreground);
 }
 
+.physio-laralcn-shell [data-sidebar='menu-button'][data-nav-ghost='upgrading'] {
+    padding-right: 5.5rem;
+    cursor: default;
+}
+
+.physio-laralcn-shell .group[data-collapsible='icon'] [data-sidebar='menu-button'][data-nav-ghost='upgrading'] {
+    padding-right: 0.5rem;
+}
+
+.physio-laralcn-shell [data-sidebar='menu-button'][data-nav-ghost='upgrading']:hover,
+.physio-laralcn-shell [data-sidebar='menu-button'][data-nav-ghost='upgrading'][data-active='true'] {
+    background-color: transparent !important;
+    color: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent) !important;
+}
+
+.physio-laralcn-shell [data-sidebar='menu-button'][data-nav-ghost='upgrading']:hover svg,
+.physio-laralcn-shell [data-sidebar='menu-button'][data-nav-ghost='upgrading'][data-active='true'] svg {
+    color: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+}
+
+.physio-laralcn-shell [data-sidebar='menu-badge'].tl-nav-upgrading-badge {
+    width: auto;
+    min-width: 0;
+    height: 1.15rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--tl-panel-status-warning-bg, #faeeda);
+    color: var(--tl-panel-status-warning-text, #854f0b);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+}
+
 .physio-laralcn-shell .laralcn-sidebar-account-identity--link:hover {
     background-color: var(--sidebar-accent);
     color: var(--sidebar-accent-foreground);
