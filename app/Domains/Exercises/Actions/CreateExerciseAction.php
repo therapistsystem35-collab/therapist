@@ -26,6 +26,10 @@ class CreateExerciseAction
             $data->targetMuscle,
             $data->difficultyLevel,
             $data->videoUrl,
+            $data->desc,
+            $data->instructions,
+            $data->bodyArea,
+            $data->equipmentNeeded,
         );
 
         $exercise = $this->exerciseRepository->create([

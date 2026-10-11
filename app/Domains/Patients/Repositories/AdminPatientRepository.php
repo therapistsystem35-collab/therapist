@@ -117,6 +117,41 @@ class AdminPatientRepository
             ->get();
     }
 
+    /**
+     * @return array{guardian: User, phone_changed: bool}
+     */
+    public function updateGuardianContact(int $patientId, array $data): array
+    {
+        try {
+            return DB::transaction(function () use ($patientId, $data): array {
+                $link = GuardianPatient::query()
+                    ->whereKey($data['guardian_patient_id'])
+                    ->where('patient_id', $patientId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $guardian = User::query()->lockForUpdate()->findOrFail($link->guardian_user_id);
+                $phoneChanged = (string) $guardian->phone !== (string) $data['phone'];
+
+                $guardian->forceFill([
+                    'first_name' => $data['first_name'],
+                    'last_name' => $data['last_name'],
+                    'phone' => $data['phone'],
+                ])->save();
+
+                $link->forceFill(['relationship' => $data['relationship']])->save();
+
+                return ['guardian' => $guardian, 'phone_changed' => $phoneChanged];
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE)) {
+                throw new RuntimeException('This number is already used by another account.');
+            }
+
+            throw $exception;
+        }
+    }
+
     private function filteredUsersQuery(AdminPatientFilterData $filters): Builder
     {
         $therapistMatcher = null;
@@ -139,7 +174,12 @@ class AdminPatientRepository
             ->with([
                 'patients' => function ($q) use ($therapistMatcher): void {
                     $q->withoutGlobalScopes()
-                        ->with(['therapist.therapistProfile']);
+                        ->with([
+                            'therapist.therapistProfile',
+                            'guardianLinks' => fn ($guardianLinks) => $guardianLinks
+                                ->active()
+                                ->with('guardianUser'),
+                        ]);
 
                     // When filtering by therapist, only eager-load matching
                     // relationships so the table's patients->first() shows the

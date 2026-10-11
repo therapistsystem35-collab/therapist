@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Sessions\Requests;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Enums\ExerciseSide;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
 use App\Domains\Sessions\Support\SessionFieldGuard;
 use App\Domains\Sessions\Support\SessionProgressionEvaluations;
@@ -96,6 +97,9 @@ final class SessionFormRules
             "{$prefix}_sets" => ['nullable', 'integer', 'min:1', 'max:20'],
             "{$prefix}_reps" => ['nullable', 'integer', 'min:1', 'max:500'],
             "{$prefix}_duration_seconds" => ['nullable', 'integer', 'min:1', 'max:86400'],
+            "{$prefix}_times_per_day" => ['nullable', 'integer', 'min:1', 'max:10'],
+            "{$prefix}_days_per_week" => ['nullable', 'integer', 'min:1', 'max:7'],
+            "{$prefix}_side" => ['nullable', 'string', Rule::in(ExerciseSide::values())],
             "{$prefix}_weight" => ['nullable', 'numeric', 'min:0', 'max:1000'],
             "{$prefix}_equipment" => ['nullable', 'string', 'max:255'],
             "{$prefix}_notes" => ['nullable', 'string', 'max:1000'],
@@ -116,6 +120,11 @@ final class SessionFormRules
             "{$prefix}_reps.max" => 'Reps cannot exceed 500.',
             "{$prefix}_duration_seconds.min" => 'Duration must be at least 1 second.',
             "{$prefix}_duration_seconds.max" => 'Duration cannot exceed 86,400 seconds.',
+            "{$prefix}_times_per_day.min" => 'Times per day must be at least 1.',
+            "{$prefix}_times_per_day.max" => 'Times per day cannot exceed 10.',
+            "{$prefix}_days_per_week.min" => 'Days per week must be at least 1.',
+            "{$prefix}_days_per_week.max" => 'Days per week cannot exceed 7.',
+            "{$prefix}_side.in" => 'Select a valid side.',
             "{$prefix}_weight.min" => 'Weight cannot be negative.',
             "{$prefix}_weight.max" => 'Weight cannot exceed 1,000 kg.',
             "{$prefix}_equipment.max" => 'Equipment cannot exceed 255 characters.',

@@ -9,10 +9,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     libicu-dev \
     libpng-dev \
+    libjpeg-dev \
+    libfreetype-dev \
     libpq-dev \
     libzip-dev \
     libonig-dev \
     libxml2-dev \
+    libmagickwand-dev \
+    libwebp-dev \
     $PHPIZE_DEPS \
     && install -d /usr/share/postgresql-common/pgdg \
     && curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail \
@@ -22,6 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-18 \
     && docker-php-ext-configure intl \
+    && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
     && docker-php-ext-install -j$(nproc) \
         pdo_pgsql \
         mbstring \
@@ -34,9 +39,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         intl \
         sockets \
         opcache \
-    && pecl install redis \
-    && docker-php-ext-enable redis \
+    && pecl install redis imagick \
+    && docker-php-ext-enable redis imagick \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && rm -rf /var/lib/apt/lists/*
+
+# Runtime libs for the imagick extension, installed explicitly so the purge above cannot take them away.
+# The -extra package carries the WebP delegate used to read animated exercise media.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 \
+    libmagickcore-6.q16-6-extra \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

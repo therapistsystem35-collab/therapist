@@ -116,6 +116,17 @@
                     || (queryDigits.length >= 2 && phoneDigits.includes(queryDigits));
             });
         },
+        selectedPatientRemindersOff() {
+            const selectedId = Number(this.formDraft?.selectedPatientId || 0);
+
+            if (selectedId <= 0) {
+                return false;
+            }
+
+            const selected = this.patientPickerOptions().find((patient) => Number(patient.id) === selectedId);
+
+            return selected !== undefined && selected.reminders_enabled === false;
+        },
         showPatientPickerWalkIn() {
             return String(this.formDraft?.newPatient || '').trim().length >= 2
                 && Number(this.formDraft?.selectedPatientId || 0) === 0;

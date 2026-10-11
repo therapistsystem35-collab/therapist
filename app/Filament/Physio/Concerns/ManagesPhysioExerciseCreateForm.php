@@ -12,6 +12,7 @@ use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
+use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
@@ -73,6 +74,7 @@ trait ManagesPhysioExerciseCreateForm
             'is_active' => true,
         ];
         $this->createDocuments = [];
+        $this->dispatch('attachments-reset');
     }
 
     protected function validateCreateExerciseProperty(string $propertyName): bool
@@ -92,9 +94,19 @@ trait ManagesPhysioExerciseCreateForm
         return true;
     }
 
-    protected function persistPhysioExerciseFromCreateForm(): Exercise
+    /**
+     * Null when the create rate limit was hit (the therapist has been told).
+     */
+    protected function persistPhysioExerciseFromCreateForm(): ?Exercise
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        if (! ExerciseRateLimiter::attemptLivewire('createExercise', 30, 60)) {
+            $this->notifyError('Too many exercise create requests. Please wait a moment and try again.');
+
+            return null;
+        }
+
         $this->authorize('create', Exercise::class);
 
         $validated = $this->validate(
@@ -114,12 +126,15 @@ trait ManagesPhysioExerciseCreateForm
     }
 
     /**
+     * Uploads the given temporary files as attachments of an exercise (create and library edit).
+     *
+     * @param  array<int, mixed>  $uploads
      * @return string|null First upload error message, or null on full success / no files
      */
-    protected function uploadCreateDocumentsForExercise(int $exerciseId): ?string
+    protected function uploadDocumentsForExercise(int $exerciseId, array $uploads): ?string
     {
         $files = array_values(array_filter(
-            $this->createDocuments,
+            $uploads,
             static fn (mixed $file): bool => $file instanceof TemporaryUploadedFile,
         ));
 
@@ -173,18 +188,7 @@ trait ManagesPhysioExerciseCreateForm
     protected function createExerciseFormMessages(): array
     {
         return [
-            'createData.name.required' => 'Exercise name is required.',
-            'createData.name.max' => 'Exercise name must be at most 255 characters.',
-            'createData.desc.max' => 'Description must be at most 5000 characters.',
-            'createData.instructions.max' => 'Instructions are too long.',
-            'createData.video_url.url' => 'Video URL must be a valid URL.',
-            'createData.video_url.max' => 'Video URL must be at most 2048 characters.',
-            'createData.target_munscle.in' => 'Invalid target muscle.',
-            'createData.body_area.in' => 'Invalid body area.',
-            'createData.difficulety_klevel.required' => 'Please choose a difficulty level.',
-            'createData.difficulety_klevel.in' => 'Invalid difficulty level.',
-            'createData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
-            'createData.is_active.required' => 'Please choose exercise status.',
+            ...ExerciseFormRules::messages('createData'),
             'createDocuments.max' => 'You can attach at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' files.',
             'createDocuments.*.file' => 'Each attachment must be a valid file.',
             'createDocuments.*.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',

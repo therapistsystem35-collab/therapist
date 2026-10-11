@@ -22,20 +22,26 @@ class UpdateExerciseAction
 
     public function execute(UpdateExerciseData $data): Exercise
     {
-        ExerciseFieldGuard::assertValid(
-            $data->name,
-            $data->targetMuscle,
-            $data->difficultyLevel,
-            $data->videoUrl,
-        );
-
         $exercise = $this->exerciseRepository->findById($data->id);
 
         if ($exercise === null) {
             throw new ModelNotFoundException('Exercise not found.');
         }
 
-        $updated = $this->exerciseRepository->update($exercise, [
+        // Only the columns the caller supplied are validated and written, so an
+        // omitted column keeps its stored value. A supplied null/empty clears it.
+        ExerciseFieldGuard::assertValid(
+            $data->provides('name') ? $data->name : (string) $exercise->name,
+            $this->changedChoice($data, 'target_munscle', $data->targetMuscle, $exercise->target_munscle),
+            $this->changedChoice($data, 'difficulety_klevel', $data->difficultyLevel, $exercise->difficulety_klevel),
+            $data->provides('video_url') ? $data->videoUrl : null,
+            $data->provides('desc') ? $data->desc : null,
+            $data->provides('instructions') ? $data->instructions : null,
+            $data->provides('body_area') ? $data->bodyArea : null,
+            $data->provides('equipment_needed') ? $data->equipmentNeeded : null,
+        );
+
+        $values = [
             'name' => trim(NameCasing::format($data->name) ?? $data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,
@@ -44,10 +50,18 @@ class UpdateExerciseAction
             'body_area' => $data->bodyArea,
             'difficulety_klevel' => $data->difficultyLevel,
             'equipment_needed' => $data->equipmentNeeded,
-            'user_id' => $data->userId,
             'is_active' => $data->isActive,
-            'is_default' => $data->isDefault,
-        ]);
+        ];
+
+        $attributes = array_filter(
+            $values,
+            static fn (string $column): bool => $data->provides($column),
+            ARRAY_FILTER_USE_KEY,
+        );
+        $attributes['user_id'] = $data->userId;
+        $attributes['is_default'] = $data->isDefault;
+
+        $updated = $this->exerciseRepository->update($exercise, $attributes);
 
         $this->auditLogService->log(
             'exercise.updated',
@@ -58,5 +72,18 @@ class UpdateExerciseAction
         AdminExerciseLibraryStatsCache::forget();
 
         return $updated;
+    }
+
+    /**
+     * The value to check against the catalog: only a supplied value that differs from the stored
+     * one. A legacy off-catalog value that is saved back unchanged is not a new choice.
+     */
+    private function changedChoice(UpdateExerciseData $data, string $column, ?string $value, mixed $stored): ?string
+    {
+        if (! $data->provides($column) || $value === $stored) {
+            return null;
+        }
+
+        return $value;
     }
 }

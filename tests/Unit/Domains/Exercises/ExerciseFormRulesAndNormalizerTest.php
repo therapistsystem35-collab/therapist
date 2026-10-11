@@ -24,7 +24,7 @@ it('exposes admin payload rules with is_default and optional difficulty', functi
     expect($validator->passes())->toBeTrue();
 });
 
-it('requires difficulty and enum body_area for physio payload rules', function (): void {
+it('keeps difficulty optional and body_area enum-bound for physio payload rules', function (): void {
     $rules = ExerciseFormRules::physioPayloadRules();
 
     expect($rules)->not->toHaveKey('is_default');
@@ -36,8 +36,15 @@ it('requires difficulty and enum body_area for physio payload rules', function (
         'target_munscle' => 'Not specified',
     ], $rules);
 
-    expect($missingDifficulty->fails())->toBeTrue()
-        ->and($missingDifficulty->errors()->has('difficulety_klevel'))->toBeTrue();
+    expect($missingDifficulty->fails())->toBeFalse();
+
+    $nullDifficulty = Validator::make([
+        'name' => 'Squat',
+        'is_active' => true,
+        'difficulety_klevel' => null,
+    ], $rules);
+
+    expect($nullDifficulty->fails())->toBeFalse();
 
     $invalidBody = Validator::make([
         'name' => 'Squat',
@@ -128,3 +135,83 @@ it('exposes shared form limits for views', function (): void {
         ->and($limits['notSpecified'])->toBe('Not specified')
         ->and($limits['videoUrlMax'])->toBe(2048);
 });
+
+it('marks only the keys present in the payload as provided on update', function (): void {
+    $partial = ExercisePayloadNormalizer::toUpdateData(['desc' => 'x'], id: 1, userId: 1, isDefault: false);
+
+    expect($partial->provided)->toBe(['desc'])
+        ->and($partial->provides('video_url'))->toBeFalse();
+
+    $cleared = ExercisePayloadNormalizer::toUpdateData(['video_url' => null, 'desc' => ''], id: 1, userId: 1, isDefault: false);
+
+    expect($cleared->provides('video_url'))->toBeTrue()
+        ->and($cleared->videoUrl)->toBeNull()
+        ->and($cleared->provides('desc'))->toBeTrue();
+});
+
+it('shares one rule set between admin and physio apart from is_default and free-text body_area', function (): void {
+    $physio = ExerciseFormRules::physioPayloadRules();
+    $admin = ExerciseFormRules::adminPayloadRules();
+
+    expect(array_keys($admin))->toBe([...array_keys($physio), 'is_default']);
+
+    foreach (array_keys($physio) as $field) {
+        if ($field === 'body_area') {
+            continue;
+        }
+
+        expect(serialize($admin[$field]))->toBe(serialize($physio[$field]), $field);
+    }
+
+    $freeText = Validator::make(['name' => 'X', 'is_active' => true, 'is_default' => true, 'body_area' => 'thoracic'], $admin);
+    expect($freeText->fails())->toBeFalse();
+});
+
+it('accepts a stored off-catalog choice only when it equals the stored value, for both panels', function (string $panel): void {
+    $rules = static fn (array $stored): array => $panel === 'admin'
+        ? ExerciseFormRules::adminPayloadRules($stored)
+        : ExerciseFormRules::physioPayloadRules($stored);
+    $base = ['name' => 'X', 'is_active' => true, 'is_default' => true];
+
+    $same = Validator::make([...$base, 'target_munscle' => 'shoulders'], $rules(['target_munscle' => 'shoulders']));
+    $other = Validator::make([...$base, 'target_munscle' => 'elbows-ish'], $rules(['target_munscle' => 'shoulders']));
+    $noStored = Validator::make([...$base, 'target_munscle' => 'shoulders'], $rules([]));
+
+    expect($same->fails())->toBeFalse()
+        ->and($other->fails())->toBeTrue()
+        ->and($noStored->fails())->toBeTrue();
+})->with(['physio', 'admin']);
+
+it('validates the video url the same way in the form rules and the field guard', function (string $url, bool $valid): void {
+    $viaRules = ! Validator::make(['name' => 'X', 'is_active' => true, 'video_url' => $url], ExerciseFormRules::physioPayloadRules())->fails();
+
+    $viaGuard = true;
+    try {
+        \App\Domains\Exercises\Support\ExerciseFieldGuard::assertValid('X', null, null, $url);
+    } catch (\App\Domains\Exercises\Exceptions\InvalidExerciseDataException) {
+        $viaGuard = false;
+    }
+
+    expect($viaRules)->toBe($valid)->and($viaGuard)->toBe($valid);
+})->with([
+    'https' => ['https://example.com/v?x=1', true],
+    'http' => ['http://example.com/v', true],
+    'not a url' => ['not a url', false],
+    'javascript scheme' => ['javascript:alert(1)', false],
+    'ftp scheme' => ['ftp://example.com/v', false],
+    'too long' => ['https://example.com/'.str_repeat('a', 2100), false],
+]);
+
+it('guards the same field limits as the form rules', function (string $field, int $over): void {
+    $args = ['name' => 'X', 'targetMuscle' => null, 'difficultyLevel' => null];
+    $args[$field] = str_repeat('a', $over);
+
+    expect(fn () => \App\Domains\Exercises\Support\ExerciseFieldGuard::assertValid(...$args))
+        ->toThrow(\App\Domains\Exercises\Exceptions\InvalidExerciseDataException::class);
+})->with([
+    'name' => ['name', ExerciseFormRules::NAME_MAX + 1],
+    'desc' => ['desc', ExerciseFormRules::DESC_MAX + 1],
+    'instructions' => ['instructions', ExerciseFormRules::INSTRUCTIONS_MAX + 1],
+    'bodyArea' => ['bodyArea', ExerciseFormRules::BODY_AREA_MAX + 1],
+    'equipmentNeeded' => ['equipmentNeeded', ExerciseFormRules::EQUIPMENT_MAX + 1],
+]);
