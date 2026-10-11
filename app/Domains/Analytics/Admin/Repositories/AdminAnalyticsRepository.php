@@ -79,8 +79,8 @@ final class AdminAnalyticsRepository implements IAdminAnalyticsRepository
     {
         $fromLocal = $date->setTimezone(AdminAnalyticsDefinitionsService::PLATFORM_TIMEZONE)->startOfDay();
         $toLocal = $fromLocal->addDay();
-        $from = $fromLocal->utc();
-        $to = $toLocal->utc();
+        $from = $this->toStorageTime($fromLocal);
+        $to = $this->toStorageTime($toLocal);
 
         $ranked = DB::query()
             ->fromSub($this->definitions->effectiveSubscriptions(), 'ranked_subscriptions')
@@ -206,6 +206,9 @@ final class AdminAnalyticsRepository implements IAdminAnalyticsRepository
         CarbonImmutable $to,
         int $payingTherapists,
     ): array {
+        $from = $this->toStorageTime($from);
+        $to = $this->toStorageTime($to);
+
         $patients = $this->patientsQuery($filter);
         $patientsTotal = $filter->therapistId !== null
             ? (clone $patients)->count('patients.id')
@@ -289,6 +292,16 @@ final class AdminAnalyticsRepository implements IAdminAnalyticsRepository
                 'amount' => $payingTherapists > 0 ? round($total['amount'] / $payingTherapists, 2) : 0.0,
             ], $revenue),
         ];
+    }
+
+    /**
+     * Timestamps are stored as naive values in the app timezone (Eloquent and now() write them that way),
+     * so window bounds must be bound in that same timezone. Binding UTC bounds shifts every window by the
+     * UTC offset and drops records created in the last hours of the local day.
+     */
+    private function toStorageTime(CarbonImmutable $moment): CarbonImmutable
+    {
+        return $moment->setTimezone((string) config('app.timezone'));
     }
 
     private function patientsQuery(AdminAnalyticsFilterData $filter): Builder
