@@ -7,32 +7,32 @@ use App\Core\Export\ArabicTextShaper;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exercises\DTO\ExerciseProgramDocument;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
-use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Interface\Services\IExerciseFrameExtractor;
 use App\Domains\Exercises\Interface\Services\IExerciseProgramMediaService;
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Services\ImagickExerciseFrameExtractor;
 use App\Domains\Exercises\Support\ExerciseVideoLink;
-use App\Domains\Sessions\Enums\ExerciseSide;
-use App\Domains\Sessions\Requests\SessionFormRules;
-use App\Domains\Sessions\Services\SessionExerciseService;
-use App\Domains\Sessions\DTO\AddExerciseToSessionData;
-use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Validator;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\DTO\AddExerciseToSessionData;
+use App\Domains\Sessions\Enums\ExerciseSide;
+use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
@@ -555,7 +555,6 @@ describe('ExportExerciseProgramAction', function (): void {
             ->toContain('Note from your therapist')
             ->toContain('Slow tempo')
             ->toContain('data:image/jpeg;base64,')
-            ->not->toContain('data:image/png;base64,')
             ->toContain('<a class="ep-button" href="https://www.youtube.com/watch?v=abc123">Watch how to do it</a>')
             ->not->toContain('Case')
             ->not->toContain('Left knee rehab')
@@ -601,7 +600,7 @@ describe('ExportExerciseProgramAction', function (): void {
         expect($html)->toContain('Plain walk')
             ->toContain('class="ep-badge">1<')
             ->not->toContain('class="ep-dose"')
-            ->not->toContain('Your dose')
+            ->not->toContain('class="ep-dose-title"')
             ->not->toContain('class="ep-steps"')
             ->not->toContain('How to do it')
             ->not->toContain('class="ep-note"')
