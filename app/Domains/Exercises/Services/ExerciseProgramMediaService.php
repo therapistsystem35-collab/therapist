@@ -26,12 +26,13 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
 
     private const int CACHE_DAYS = 30;
 
-    /** Printed width available inside a card, CSS px. */
-    public const int CARD_WIDTH_PX = 609;
+    /** The media slot is the left cell of the card's top row: about 330 pt wide, a still at most 160 pt (213 px) high. */
+    public const int STILL_MAX_WIDTH_PX = 440;
 
-    public const int STILL_MAX_HEIGHT_PX = 220;
+    public const int STILL_MAX_HEIGHT_PX = 213;
 
-    private const int STRIP_FRAME_MAX_PX = 190;
+    /** Three frames of about 105 pt (140 px) each fill the slot. */
+    private const int STRIP_FRAME_MAX_PX = 140;
 
     /** @var array<int, ExerciseProgramMedia|null> */
     private array $memo = [];
@@ -121,7 +122,7 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
     private function block(array $uris): ExerciseProgramMedia
     {
         if (count($uris) === 1) {
-            [$width, $height] = $this->fit($uris[0], self::CARD_WIDTH_PX, self::STILL_MAX_HEIGHT_PX);
+            [$width, $height] = $this->fit($uris[0], self::STILL_MAX_WIDTH_PX, self::STILL_MAX_HEIGHT_PX);
 
             return new ExerciseProgramMedia(false, [['uri' => $uris[0], 'label' => null, 'width' => $width, 'height' => $height]]);
         }

@@ -18,12 +18,16 @@ use App\Domains\Sessions\Models\SessionExercise;
  */
 class ExerciseProgramService implements IExerciseProgramService
 {
-    /** Printed height of one page body in CSS px (A4 less margins, 724 pt). */
-    private const int PAGE_BODY_PX = 965;
+    /**
+     * Page body height in estimate units. DomPDF lays out at 96 dpi, so the 685 pt of usable body
+     * is about 913 px, and the estimate below runs about 25 percent high; a card over this really
+     * is taller than a page.
+     */
+    private const int PAGE_BODY_PX = 1100;
 
     private const int CHARS_PER_LINE = 70;
 
-    private const int LINE_PX = 22;
+    private const int LINE_PX = 20;
 
     public function __construct(
         private readonly IExerciseProgramRepository $repository,
@@ -89,29 +93,25 @@ class ExerciseProgramService implements IExerciseProgramService
      */
     private function estimatedHeight(?int $mediaHeight, array $dose, array $frequency, ?string $description, array $steps, ?string $equipment, ?string $notes, ?string $videoUrl): int
     {
-        $height = 48 + 56;
+        $height = 36 + 40;
 
-        if ($mediaHeight !== null) {
-            $height += $mediaHeight + 16;
-        }
+        // Top row: media on the left, dose box on the right (narrow, items stacked); the taller one sets the row.
+        $doseHeight = $dose === [] && $frequency === [] ? 0 : 34 + count($dose) * 26 + count($frequency) * 2 * 20;
+        $height += max($mediaHeight ?? 0, $doseHeight);
 
-        if ($dose !== [] || $frequency !== []) {
-            $height += 40 + ($dose !== [] ? 56 : 0) + count($frequency) * self::LINE_PX;
-        }
-
-        $height += $this->lines($description) * self::LINE_PX;
+        $height += $this->lines($description) * self::LINE_PX + ($description !== null ? 8 : 0);
 
         if ($steps !== []) {
-            $height += 34;
+            $height += 28;
 
             foreach ($steps as $step) {
-                $height += $this->lines($step) * self::LINE_PX + 6;
+                $height += $this->lines($step) * self::LINE_PX + 4;
             }
         }
 
-        $height += $equipment !== null ? self::LINE_PX + 8 : 0;
-        $height += $notes !== null ? $this->lines($notes) * self::LINE_PX + 36 : 0;
-        $height += $videoUrl !== null ? 56 : 0;
+        $height += $equipment !== null ? self::LINE_PX : 0;
+        $height += $notes !== null ? $this->lines($notes) * self::LINE_PX + 22 : 0;
+        $height += $videoUrl !== null ? 42 : 0;
 
         return $height;
     }

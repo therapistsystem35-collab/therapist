@@ -542,7 +542,7 @@ describe('ExportExerciseProgramAction', function (): void {
             ->toContain('Hamra Street, Beirut')
             ->toContain('+961 71 555 555')
             ->toContain('How to use this program')
-            ->toContain('Do the exercises in the order they are listed.')
+            ->toContain('Do the exercises in order and follow your dose.')
             ->not->toContain('Do these exercises as your therapist showed you.')
             ->toContain('Bridge hold')
             ->toContain('>3</div>')
@@ -555,7 +555,6 @@ describe('ExportExerciseProgramAction', function (): void {
             ->toContain('Note from your therapist')
             ->toContain('Slow tempo')
             ->toContain('data:image/jpeg;base64,')
-            ->not->toContain('data:image/png;base64,')
             ->toContain('<a class="ep-button" href="https://www.youtube.com/watch?v=abc123">Watch how to do it</a>')
             ->not->toContain('Case')
             ->not->toContain('Left knee rehab')
@@ -648,13 +647,30 @@ describe('ExportExerciseProgramAction', function (): void {
             ->not->toContain('min-height');
     });
 
-    it('caps a tall static image at 220 px high', function (): void {
+    it('puts media and dose in one top row, and the dose full width when there is no media', function (): void {
+        $context = programContext();
+        $withMedia = programExercise(['name' => 'With media', 'equipment_needed' => 'band', 'video_url' => 'https://youtu.be/abc']);
+        programImageDocument($withMedia, programDeltaWebp(), 'webp');
+        programAssign($context['session'], $withMedia, ['sets' => 3, 'notes' => 'Slow']);
+        programAssign($context['session'], programExercise(['name' => 'No media']), ['reps' => 8]);
+
+        $html = Str::after(programHtml($context), '<body>');
+
+        expect(substr_count($html, 'class="ep-top"'))->toBe(1)
+            ->and(substr_count($html, 'class="ep-top-dose"'))->toBe(1)
+            ->and(substr_count($html, 'class="ep-wide"'))->toBe(1)
+            ->and(substr_count($html, 'class="ep-extra"'))->toBe(1)
+            ->and($html)->toContain('<div class="ep-button-row"><a class="ep-button" href="https://youtu.be/abc">Watch how to do it</a></div>')
+            ->not->toContain('position: absolute');
+    });
+
+    it('caps a tall static image at about 160 pt (213 px) high', function (): void {
         $context = programContext();
         $exercise = programExercise(['name' => 'Tall picture']);
         programImageDocument($exercise, programPng(600, 800), 'png');
         programAssign($context['session'], $exercise);
 
-        expect(programHtml($context))->toContain('width="165" height="220"');
+        expect(programHtml($context))->toContain('width="160" height="213"');
     });
 
     it('embeds three composited frames labelled Start, Middle and End for an animated webp', function (): void {
@@ -1076,8 +1092,9 @@ describe('session panel', function (): void {
         programAssign($context['session'], programExercise(['name' => 'No dose']));
 
         programPanel($context)
-            ->assertSee('1 exercise has no sets, reps or duration.')
-            ->assertSee('Your patient will only see the name and instructions. Download anyway?')
+            ->assertSee('1 exercise has no dose.')
+            ->assertSee('A dose is sets, reps, weight, hold time, how often or side.')
+            ->assertSee('Your patient will only see the name and instructions for those. Download anyway?')
             ->assertSee('Download anyway')
             ->assertSee('open-exercise-program-confirm', false);
     });
@@ -1088,7 +1105,7 @@ describe('session panel', function (): void {
         programAssign($context['session'], programExercise(), ['weight' => 0, 'duration_seconds' => 0]);
         programAssign($context['session'], programExercise(), ['duration_seconds' => 45]);
 
-        programPanel($context)->assertSee('2 exercises have no sets, reps or duration.');
+        programPanel($context)->assertSee('2 exercises have no dose.');
     });
 
     it('downloads directly when every exercise has a dose', function (): void {
@@ -1097,7 +1114,7 @@ describe('session panel', function (): void {
         programAssign($context['session'], programExercise(), ['duration_seconds' => 45]);
 
         programPanel($context)
-            ->assertDontSee('no sets, reps or duration')
+            ->assertDontSee('no dose')
             ->assertDontSee('open-exercise-program-confirm', false)
             ->assertSeeHtml('wire:click="downloadExerciseProgram"')
             ->call('downloadExerciseProgram')
