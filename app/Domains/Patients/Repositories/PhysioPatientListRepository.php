@@ -49,6 +49,7 @@ class PhysioPatientListRepository
         'patients.is_private_patient',
         'patients.is_pinned',
         'patients.pinned_position',
+        'patients.appointment_reminders_enabled',
         'patients.created_at',
         'patients.updated_at',
     ];

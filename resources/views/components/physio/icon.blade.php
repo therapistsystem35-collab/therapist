@@ -61,6 +61,8 @@
         'sparkles' => 'heroicon-o-sparkles',
         'exclamation-triangle' => 'heroicon-o-exclamation-triangle',
         'numbered-circle' => 'heroicon-o-clipboard-document-list',
+        'bell' => 'heroicon-o-bell',
+        'bell-slash' => 'heroicon-o-bell-slash',
         default => 'heroicon-o-question-mark-circle',
     };
 @endphp
