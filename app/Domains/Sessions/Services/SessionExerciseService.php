@@ -7,6 +7,7 @@ namespace App\Domains\Sessions\Services;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
+use App\Domains\Sessions\Events\SessionExerciseRemoving;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -94,6 +95,8 @@ class SessionExerciseService
     {
         $this->assertCaseOpenForSession((int) $sessionExercise->session_id);
 
+        // Listeners clear what hangs off the row (the printed Play animation link) before it goes.
+        event(new SessionExerciseRemoving((int) $sessionExercise->getKey()));
         $this->sessionExerciseRepository->remove($sessionExercise);
     }
 
