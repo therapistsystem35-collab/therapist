@@ -27,6 +27,6 @@ final readonly class ExerciseProgramMedia
             $tallest = max($tallest, $frame['height']);
         }
 
-        return $tallest + ($this->isStrip ? 24 : 0);
+        return $tallest + ($this->isStrip ? 22 : 0);
     }
 }
