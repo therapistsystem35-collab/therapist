@@ -219,10 +219,12 @@ class TherapistSubscriptionAssignmentService
             $this->addValidityDayRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'therapist_profile_id' => (int) $profile->id,
+                'subscription_id' => $data->subscriptionId,
                 'days' => $data->days,
                 'from_date' => $fromDate,
                 'to_date' => $newEndsAt,
                 'notes' => $data->notes,
+                'source' => $data->source,
             ]);
 
             $this->therapistRepository->update($profile, [
@@ -240,6 +242,8 @@ class TherapistSubscriptionAssignmentService
             [
                 'subscription_id' => (int) $subscription->id,
                 'days_added' => $data->days,
+                'source' => $data->source->value,
+                'validity_subscription_id' => $data->subscriptionId,
                 'subscription_ends_at' => $newEndsAt->toIso8601String(),
             ],
         );
