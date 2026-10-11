@@ -409,6 +409,25 @@
             </div>
         @endif
 
+        <section class="pt-prof-reminders-card" aria-labelledby="pt-prof-reminders-title">
+            <div class="pt-prof-reminders-text">
+                <h2 id="pt-prof-reminders-title" class="pt-section-title">Appointment reminders</h2>
+                <p class="pt-section-hint">Get a WhatsApp message before each appointment.</p>
+            </div>
+            <button
+                type="button"
+                role="switch"
+                class="pt-prof-reminders-switch"
+                aria-checked="{{ $this->remindersEnabled ? 'true' : 'false' }}"
+                aria-labelledby="pt-prof-reminders-title"
+                wire:click="saveReminderPreference({{ $this->remindersEnabled ? 'false' : 'true' }})"
+                wire:loading.attr="disabled"
+                wire:target="saveReminderPreference"
+            >
+                <span class="pt-prof-reminders-switch__knob" aria-hidden="true"></span>
+            </button>
+        </section>
+
         <section class="pt-appearance-card" aria-labelledby="pt-appearance-title">
             <div>
                 <h2 id="pt-appearance-title" class="pt-section-title">Appearance</h2>

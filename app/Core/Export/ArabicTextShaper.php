@@ -19,6 +19,9 @@ final class ArabicTextShaper
 {
     private const ARABIC_PATTERN = '/\p{Arabic}/u';
 
+    /** ar-php's own wrap limit when no narrower one is asked for. */
+    private const DEFAULT_MAX_CHARS = 200;
+
     /** Reused across calls — construction just loads static character tables. */
     private static ?Arabic $shaper = null;
 
@@ -34,14 +37,20 @@ final class ArabicTextShaper
      * and gets escaped normally by the caller.
      *
      * Non-Arabic text is returned unchanged.
+     *
+     * dompdf wraps a long line after it has been reordered, which puts the end
+     * of a sentence on its first line. Pass $maxCharsPerLine (about what the
+     * column holds) to have each wrapped line shaped and reordered on its own,
+     * joined with line breaks, so the sentence starts on the first line. Null
+     * keeps the long-standing behavior.
      */
-    public static function shape(?string $text): string
+    public static function shape(?string $text, ?int $maxCharsPerLine = null): string
     {
         if (! self::containsArabic($text)) {
             return (string) $text;
         }
 
-        $shaped = self::instance()->utf8Glyphs($text, 200, false, true);
+        $shaped = self::instance()->utf8Glyphs($text, self::wrapLimit($text, $maxCharsPerLine), false, true);
 
         return html_entity_decode($shaped, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
@@ -52,9 +61,9 @@ final class ArabicTextShaper
      * Arabic was actually detected — so mixed-content fields don't get
      * right-aligned/RTL'd when they happen to be plain English.
      */
-    public static function render(?string $text): string
+    public static function render(?string $text, ?int $maxCharsPerLine = null): string
     {
-        $shaped = self::shape($text);
+        $shaped = self::shape($text, $maxCharsPerLine);
         $class = self::containsArabic($text) ? ' class="arabic-text"' : '';
 
         return '<span'.$class.'>'.e($shaped).'</span>';
@@ -84,6 +93,25 @@ final class ArabicTextShaper
     private static function containsStrongLtr(?string $text): bool
     {
         return $text !== null && $text !== '' && preg_match('/[A-Za-z0-9]/u', $text) === 1;
+    }
+
+    /**
+     * ar-php wraps at the last space before the limit and loses text when a
+     * word is longer than the limit, so such text keeps the default limit.
+     */
+    private static function wrapLimit(string $text, ?int $maxCharsPerLine): int
+    {
+        if ($maxCharsPerLine === null || $maxCharsPerLine < 10) {
+            return self::DEFAULT_MAX_CHARS;
+        }
+
+        foreach (preg_split('/\s+/u', $text) ?: [] as $word) {
+            if (mb_strlen($word) >= $maxCharsPerLine) {
+                return self::DEFAULT_MAX_CHARS;
+            }
+        }
+
+        return $maxCharsPerLine;
     }
 
     private static function instance(): Arabic

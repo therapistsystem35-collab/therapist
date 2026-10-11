@@ -15,7 +15,7 @@
     title="Edit exercise"
     subtitle="Update this exercise in your therapist library."
     alpine-show="editModalOpen"
-    alpine-close-method="(window.theralinkSyncMappedFormToWire?.($wire, $el.querySelector('form')), editExerciseDraftAccidentalClose($wire))"
+    alpine-close-method="closeEditModalAccidentally($el.closest('.tm-overlay')?.querySelector('form'))"
     lock-when="editSubmitting"
     dialog-id="physio-edit-exercise-library"
 >
@@ -48,7 +48,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="editSubmitting"
-                x-on:click="if (!editSubmitting) editExerciseDraftCancel($wire)"
+                x-on:click="closeEditModal()"
             >
                 Cancel
             </button>

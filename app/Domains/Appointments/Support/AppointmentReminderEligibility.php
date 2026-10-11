@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Support;
 
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 
 /**
@@ -15,8 +16,8 @@ use App\Domains\Subscriptions\Services\FeatureAccessService;
  * when a reminder will be sent. The reminder pipeline asks the same question
  * before arming a reminder, so the two can never disagree.
  *
- * Today the answer is the plan's automation grant. If reminders ever get a
- * per-therapist switch, it goes here and both callers follow.
+ * The therapist-level answer is the plan's automation grant. The patient-level
+ * answer is the patient's own opt-out, kept on the therapist-patient row.
  */
 final class AppointmentReminderEligibility
 {
@@ -28,5 +29,18 @@ final class AppointmentReminderEligibility
     {
         return $therapistUserId > 0
             && $this->featureAccessService->hasAutomation($therapistUserId);
+    }
+
+    /**
+     * False only when the patient (or the therapist, or a guardian) turned
+     * appointment reminders off for this therapist-patient relationship.
+     */
+    public function patientAcceptsReminders(int $patientId): bool
+    {
+        $enabled = Patient::query()
+            ->whereKey($patientId)
+            ->value('appointment_reminders_enabled');
+
+        return $enabled === null || (bool) $enabled;
     }
 }

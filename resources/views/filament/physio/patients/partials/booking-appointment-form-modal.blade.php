@@ -53,6 +53,9 @@
                     <p class="tm-hint mt-1.5 text-xs">
                         Patient is pre-filled for this visit.
                     </p>
+                    @unless ($patient->appointment_reminders_enabled)
+                        <p class="tm-hint mt-1.5 text-xs">Reminders are off for this patient.</p>
+                    @endunless
                 </div>
             </div>
 

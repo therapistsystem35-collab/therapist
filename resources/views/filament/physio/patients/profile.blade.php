@@ -314,6 +314,9 @@
                 <div class="pp-header-identity">
                     <div class="pp-avatar" aria-hidden="true">{{ $patient?->user?->initials() ?? '' }}</div>
                     <h1 class="pp-header-name">{{ $patient?->fullName() ?? '' }}</h1>
+                    @unless ($this->remindersEnabled)
+                        <span class="pp-reminders-badge">Reminders off</span>
+                    @endunless
                 </div>
                 <div class="pp-header-actions">
                     <a href="#section-cases" x-on:click.prevent="scrollToCases()" class="patient-mobile-action pp-btn-secondary">Cases</a>
@@ -346,6 +349,19 @@
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
                                 <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" /> Export record
                             </button>
+                            @if ($this->remindersEnabled)
+                                <button type="button" class="pp-dropdown-item" x-on:click="open = false; $dispatch('open-reminders-confirm', { enabled: false })">
+                                    <x-physio.icon name="bell-slash" class="pp-icon pp-icon--sm" aria-hidden="true" /> Turn off appointment reminders
+                                </button>
+                            @elseif ($this->remindersLockedBy !== null)
+                                <div class="pp-dropdown-item pp-dropdown-item--disabled" aria-disabled="true">
+                                    <x-physio.icon name="bell-slash" class="pp-icon pp-icon--sm" aria-hidden="true" /> Turned off by {{ $this->remindersLockedBy }}
+                                </div>
+                            @else
+                                <button type="button" class="pp-dropdown-item" x-on:click="open = false; $dispatch('open-reminders-confirm', { enabled: true })">
+                                    <x-physio.icon name="bell" class="pp-icon pp-icon--sm" aria-hidden="true" /> Turn on appointment reminders
+                                </button>
+                            @endif
                             @if ($this->canSendPortalActivation)
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openActivationConfirmModal(false)">
                                 <x-physio.icon name="send" class="pp-icon pp-icon--sm" aria-hidden="true" /> Send activation link
@@ -416,6 +432,9 @@
             @include('filament.physio.patients.partials.delete-patient-confirm-modal')
         @endif
         @include('filament.physio.patients.partials.unlink-blocked-modal')
+        @if ($patient && $this->remindersLockedBy === null)
+            @include('filament.physio.patients.partials.appointment-reminders-confirm-modal', ['patient' => $patient])
+        @endif
         @if ($patient && ($this->canSendPortalActivation || $this->canResendPortalActivation))
             @include('filament.physio.patients.partials.activation-link-confirm-modal', ['patient' => $patient])
         @endif

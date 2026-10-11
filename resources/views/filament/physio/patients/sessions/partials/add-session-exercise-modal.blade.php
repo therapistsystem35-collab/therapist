@@ -519,6 +519,55 @@
                         @enderror
                     </div>
 
+                    <div class="tm-field">
+                        <label for="session-exercise-times-per-day" class="tm-label">Times per day</label>
+                        <input
+                            id="session-exercise-times-per-day"
+                            type="number"
+                            min="1"
+                            max="10"
+                            wire:model.blur="exerciseForm_times_per_day"
+                            class="tm-input @error('exerciseForm_times_per_day') is-invalid @enderror"
+                            placeholder="e.g. 2"
+                        />
+                        @error('exerciseForm_times_per_day')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field">
+                        <label for="session-exercise-days-per-week" class="tm-label">Days per week</label>
+                        <input
+                            id="session-exercise-days-per-week"
+                            type="number"
+                            min="1"
+                            max="7"
+                            wire:model.blur="exerciseForm_days_per_week"
+                            class="tm-input @error('exerciseForm_days_per_week') is-invalid @enderror"
+                            placeholder="e.g. 5"
+                        />
+                        @error('exerciseForm_days_per_week')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field">
+                        <label for="session-exercise-side" class="tm-label">Side</label>
+                        <select
+                            id="session-exercise-side"
+                            wire:model.blur="exerciseForm_side"
+                            class="tm-input @error('exerciseForm_side') is-invalid @enderror"
+                        >
+                            <option value="">Not set</option>
+                            @foreach (\App\Domains\Sessions\Enums\ExerciseSide::cases() as $side)
+                                <option value="{{ $side->value }}">{{ $side->label() }}</option>
+                            @endforeach
+                        </select>
+                        @error('exerciseForm_side')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
                     <div class="tm-field tm-field--full">
                         <label for="session-exercise-equipment" class="tm-label">Equipment</label>
                         <input

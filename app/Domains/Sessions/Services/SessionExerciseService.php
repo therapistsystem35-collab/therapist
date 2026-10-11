@@ -34,6 +34,9 @@ class SessionExerciseService
             $data->reps,
             $data->weight,
             $data->durationSeconds,
+            $data->timesPerDay,
+            $data->daysPerWeek,
+            $data->side,
         );
 
         $this->assertNoDuplicateExercise($data->sessionId, $data->exerciseId);
@@ -45,6 +48,9 @@ class SessionExerciseService
             'reps' => $data->reps,
             'weight' => $data->weight,
             'duration_seconds' => $data->durationSeconds,
+            'times_per_day' => $data->timesPerDay,
+            'days_per_week' => $data->daysPerWeek,
+            'side' => $data->side,
             'eequipment' => $data->equipment,
             'notes' => $data->notes,
         ]);
@@ -61,6 +67,9 @@ class SessionExerciseService
             $data->reps,
             $data->weight,
             $data->durationSeconds,
+            $data->timesPerDay,
+            $data->daysPerWeek,
+            $data->side,
         );
 
         if ((int) $sessionExercise->exercise_id !== $data->exerciseId) {
@@ -73,6 +82,9 @@ class SessionExerciseService
             'reps' => $data->reps,
             'weight' => $data->weight,
             'duration_seconds' => $data->durationSeconds,
+            'times_per_day' => $data->timesPerDay,
+            'days_per_week' => $data->daysPerWeek,
+            'side' => $data->side,
             'eequipment' => $data->equipment,
             'notes' => $data->notes,
         ]);
@@ -95,8 +107,11 @@ class SessionExerciseService
         ?int $reps,
         ?float $weight,
         ?int $durationSeconds,
+        ?int $timesPerDay,
+        ?int $daysPerWeek,
+        ?string $side,
     ): void {
-        SessionExerciseFieldGuard::assertBounds($sets, $reps, $weight, $durationSeconds);
+        SessionExerciseFieldGuard::assertBounds($sets, $reps, $weight, $durationSeconds, $timesPerDay, $daysPerWeek, $side);
     }
 
     private function assertNoDuplicateExercise(int $sessionId, int $exerciseId): void
