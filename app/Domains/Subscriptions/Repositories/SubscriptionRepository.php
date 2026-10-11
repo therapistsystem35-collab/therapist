@@ -118,7 +118,7 @@ class SubscriptionRepository
     public function findLatestPlanSubscriptionForTherapist(int $therapistUserId): ?Subscription
     {
         return Subscription::query()
-            ->with(['plan:id,name,max_patients,max_storage_mb'])
+            ->with(['plan:id,name,max_patients,max_storage_mb,is_free_trial'])
             ->where('therapist_id', $therapistUserId)
             ->whereNotNull('plan_id')
             ->orderByDesc('id')

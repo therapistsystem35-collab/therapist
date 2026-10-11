@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
@@ -178,6 +179,7 @@ it('assigns a plan with optional extra days via the existing manual-days flow', 
         ->and($manualSubscription->notes)->toBe('Courtesy bonus days')
         ->and($validityDay)->not->toBeNull()
         ->and($validityDay->days)->toBe(14)
+        ->and($validityDay->source)->toBe(AddValidityDaySource::PlanExtraDays)
         ->and((int) $validityDay->therapist_id)->toBe((int) $profile->user_id)
         ->and((int) $validityDay->therapist_profile_id)->toBe((int) $profile->id)
         ->and($validityDay->notes)->toBe('Courtesy bonus days')
@@ -333,6 +335,7 @@ it('assigns manual days without a plan', function (): void {
         ->and($subscription->total_price)->toBe('0.00')
         ->and($validityDay)->not->toBeNull()
         ->and($validityDay->days)->toBe(15)
+        ->and($validityDay->source)->toBe(AddValidityDaySource::Manual)
         ->and((int) $validityDay->therapist_profile_id)->toBe((int) $profile->id)
         ->and($validityDay->notes)->toBe('Courtesy extension')
         ->and($validityDay->from_date?->toDateTimeString())->toBe($fromDate->toDateTimeString())
