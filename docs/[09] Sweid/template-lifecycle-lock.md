@@ -191,11 +191,11 @@ Reference: `docs/[09] Sweid/google-form-response.md`.
 - ✅ Mobile: list, then detail. Do not compress the desktop split.
 - ✅ Tests: tab hidden or empty on drafts; submissions page does not eager-load every entry's answers; a deactivated answered question appears on that patient's page and on Overview.
 
-### Phase 5 — Close the loop
+### Phase 5 — Close the loop ✅
 
-- Physio template feature tests that were skipped during the hold stay on and cover the new rules.
-- Case fill and Responses share one visibility helper (Phase 2). Add a guard or feature test so a new viewer cannot call `activeFields()` and drop answered deactivated questions.
-- Browser pass on the builder, case fill, and Responses tab: draft, publish, fill, deactivate question, open old fill, delete one answer, delete response, submissions pager.
+- ✅ Physio template feature tests that were skipped during the hold stay on and cover the new rules.
+- ✅ Case fill and Responses share one visibility helper (Phase 2). Add a guard or feature test so a new viewer cannot call `activeFields()` and drop answered deactivated questions.
+- ✅ Browser pass on the builder, case fill, and Responses tab: draft, publish, fill, deactivate question, open old fill, delete one answer, delete response, submissions pager.
 
 ## 6. Out of scope
 

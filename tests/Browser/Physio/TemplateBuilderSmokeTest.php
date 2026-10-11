@@ -111,6 +111,85 @@ test('physio template builder survives SPA navigate from list with labeled save 
         ->assertSee('Return to draft')
         ->assertDontSee('Save draft')
         ->assertSee('Cancel')
-        ->assertSee('Baseline pain')
+        ->assertValue('#field-label-0', 'Baseline pain')
         ->assertSee('Questions');
+})->group('e2e', 'e2e-phase-6');
+
+test('deactivated pane docks the action bar and response tabs keep a sliding marker', function (): void {
+    $therapist = e2eTemplateBuilderTherapist('dock');
+
+    $template = Template::query()->create([
+        'user_id' => $therapist->id,
+        'name' => 'E2e Docked Bar Template',
+        'desc' => null,
+        'type' => 'custom',
+        'status' => 'published',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+    TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Baseline pain',
+        'field_key' => 'baseline_pain',
+        'type' => TemplateFieldType::Text->value,
+        'required' => false,
+        'order_indx' => 1,
+        'option_json' => null,
+    ]);
+
+    $page = AuthBrowser::openAs(
+        $therapist,
+        BrowserPath::fromUrl(EditTemplate::getUrl([
+            'template_id' => EncryptedId::encode((int) $template->id),
+        ], panel: 'physio')),
+    );
+
+    $page->assertSee('Questions');
+
+    $dockedOnQuestions = $page->script(<<<'JS'
+        (() => {
+            const root = document.querySelector('.template-builder-page');
+            const footer = document.querySelector('.builder-footer');
+            const rect = footer.getBoundingClientRect();
+            return {
+                pane: root.classList.contains('is-docked-footer'),
+                radius: window.getComputedStyle(footer).borderTopLeftRadius,
+                bottomGap: Math.round(window.innerHeight - rect.bottom),
+            };
+        })()
+    JS);
+
+    expect($dockedOnQuestions['pane'])->toBeTrue()
+        ->and($dockedOnQuestions['radius'])->toBe('0px')
+        ->and($dockedOnQuestions['bottomGap'])->toBeLessThan(8);
+
+    DomClick::text($page, 'Deactivated');
+
+    $docked = $page->script(<<<'JS'
+        (() => {
+            const root = document.querySelector('.template-builder-page');
+            const footer = document.querySelector('.builder-footer');
+            const rect = footer.getBoundingClientRect();
+            return {
+                pane: root.classList.contains('is-docked-footer'),
+                radius: window.getComputedStyle(footer).borderTopLeftRadius,
+                bottomGap: Math.round(window.innerHeight - rect.bottom),
+            };
+        })()
+    JS);
+
+    expect($docked['pane'])->toBeTrue()
+        ->and($docked['radius'])->toBe('0px')
+        ->and($docked['bottomGap'])->toBeLessThan(8);
+
+    DomClick::text($page, 'Responses');
+    $page->assertSee('Submissions');
+
+    $index = $page->script(<<<'JS'
+        (() => getComputedStyle(document.querySelector('.tpl-responses-views')).getPropertyValue('--tpl-responses-index').trim())()
+    JS);
+
+    expect($index)->toBe('2');
 })->group('e2e', 'e2e-phase-6');

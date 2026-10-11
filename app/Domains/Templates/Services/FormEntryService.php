@@ -73,7 +73,7 @@ class FormEntryService
     {
         $answers = [];
 
-        foreach ($this->answerableFields($entry) as $field) {
+        foreach ($this->visibleAnswerableFields($entry) as $field) {
             $answers[] = [
                 'field_id' => (int) $field->id,
                 'field_key' => (string) $field->field_key,
@@ -192,12 +192,28 @@ class FormEntryService
     public function answerableFields(FormEntry $entry): Collection
     {
         return $this->activeFields($entry)
-            ->filter(static function (TemplateField $field): bool {
-                $type = TemplateFieldType::tryFrom($field->type);
-
-                return $type !== null && $type->isAnswerable();
-            })
+            ->filter(fn (TemplateField $field): bool => $this->fieldIsAnswerable($field))
             ->values();
+    }
+
+    /**
+     * Answerable fields a viewer of this entry must show, including a
+     * deactivated question this entry already answered.
+     *
+     * @return Collection<int, TemplateField>
+     */
+    public function visibleAnswerableFields(FormEntry $entry): Collection
+    {
+        return $this->visibleFields($entry)
+            ->filter(fn (TemplateField $field): bool => $this->fieldIsAnswerable($field))
+            ->values();
+    }
+
+    private function fieldIsAnswerable(TemplateField $field): bool
+    {
+        $type = TemplateFieldType::tryFrom($field->type);
+
+        return $type !== null && $type->isAnswerable();
     }
 
     public function fieldByKey(FormEntry $entry, string $fieldKey): ?TemplateField
@@ -279,7 +295,7 @@ class FormEntryService
      */
     public function draftFieldArrays(FormEntry $entry): array
     {
-        return $this->activeFields($entry)
+        return $this->visibleFields($entry)
             ->map(static fn (TemplateField $field): array => [
                 'id' => (int) $field->id,
                 'label' => (string) $field->label,

@@ -78,7 +78,7 @@ test('physio opens fill template modal for an assigned case assessment', functio
         ->assertSee('Fill');
 
     DomClick::text($page, 'Fill');
-    $page->assertSee('Review answers and edit directly')
+    $page->assertSee('Fill any questions that are still open. Saved answers stay read-only.')
         ->assertPresent('[aria-label="Assigned template form"]');
 
     DomClick::text($page, 'Close', '.tm-overlay.is-open');
