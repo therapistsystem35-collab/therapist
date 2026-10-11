@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Support\ReferralGiftSupport;
@@ -59,6 +60,7 @@ it('grants exactly one month via admin send gift with referral marker', function
     expect($giftDays)->toBe(30)
         ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($validityDay)->not->toBeNull()
+        ->and($validityDay->source)->toBe(AddValidityDaySource::ReferralGift)
         ->and($validityDay->days)->toBe(30)
         ->and($validityDay->notes)->toBe('Referral gift: Referred friend: Jane Doe')
         ->and($subscription?->notes)->toBe('Referral gift: Referred friend: Jane Doe')
