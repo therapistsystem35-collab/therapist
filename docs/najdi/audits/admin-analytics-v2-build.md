@@ -6,8 +6,8 @@ This covers Phase 2A step 3 and the full page build. It replaces the planned `ad
 
 ## 1. Result
 
-- Full Pest suite, run twice in `myproject-app-1` (`php artisan test --parallel --processes=4 --exclude-testsuite=Browser`): **both runs identical: 4377 passed, 8 skipped, 1 failed (17838 assertions).**
-- The 1 failure, `PanelNavigationSearchIndexBuilderTest` ("physio sidebar pages without patient detail routes", finds a "Templates" item), fails the same way on the untouched baseline. `EditTemplateResponsesTest` (paging one submission) also failed on the baseline and failed once in an earlier run of this work, then passed in both final runs: a flaky test that is not related.
+- Full Pest suite, run twice in the `pest-sockets` image (`php artisan test --parallel --processes=4 --exclude-testsuite=Browser`): **run 1: 4430 passed, 8 skipped, 1 failed (18026 assertions); run 2: 4429 passed, 8 skipped, 2 failed (18007 assertions).**
+- `PanelNavigationSearchIndexBuilderTest` ("physio sidebar pages without patient detail routes", finds a "Templates" item) failed in both runs and fails the same way on the untouched baseline. `EditTemplateResponsesTest` was run five times on the clean baseline (**1 pass, 4 failures**) and five times with this work (**2 passes, 3 failures**); its response-pagination assertion is pre-existing and flaky, and did not fail more often with this work.
 - Not verified in a browser. The page renders in Livewire tests and every Blade view compiles (`view:cache`), but nobody has looked at the charts or the layout on screen, in dark mode, or on a phone.
 - **Correction (2026-10-12):** the dev database (`therapist`) *was* migrated. All six `2026_10_12_00000x` migrations are in batch 24 of its `migrations` table (Postgres file times 09:19 UTC, during the first build session, from a `php artisan migrate` run in the app container, whose `DB_DATABASE` is `therapist`). Batch 24 also contains the older `2026_10_08_000001_add_status_to_templates_table` and `2026_10_09_000001_add_allows_repeat_to_templates_table`. The migrations are additive and no existing row changed. They are kept. The earlier claim that they ran only on the test database was wrong. Migration `2026_10_12_000007` (below) has **not** run on the dev database.
 
@@ -39,6 +39,8 @@ This covers Phase 2A step 3 and the full page build. It replaces the planned `ad
 
 ### Manual steps on the VPS
 
+Before deploying, run `free -h` on the VPS and confirm it has enough available memory for Redis's 256 MB ceiling. The Redis container restarts during deploy so the new memory settings take effect.
+
 1. Deploy the code, then `php artisan migrate --force`. The index migration builds six indexes with a normal `CREATE INDEX` (not concurrent); on large tables run it in a quiet period.
 2. `php artisan config:clear` (new `services.twilio.status_callback_enabled`).
 3. Leave `TWILIO_STATUS_CALLBACK_ENABLED=false` until you are ready. To turn on delivery receipts: set it to `true`, run `config:clear`, and make sure the public URL `https://<host>/webhooks/twilio/status` is reachable. The route verifies `X-Twilio-Signature` using `TWILIO_AUTH_TOKEN`, so the URL Twilio signs must equal the URL the app sees (trusted proxy headers are already configured).
@@ -48,6 +50,8 @@ This covers Phase 2A step 3 and the full page build. It replaces the planned `ad
    - `php artisan theralink:backfill-admin-analytics-snapshots --from=2026-09-01 --dry-run`, then without it. Recomputes event columns only; state columns are never backfilled and such rows keep `state_captured = false`.
    Neither command was run.
 6. Restart queue workers so they pick up the new `WhatsAppChannel` and `MessageData`.
+
+Test environment note: the app container lacks the sockets extension, so the test runs documented here used the `pest-sockets` image. The app image was intentionally not changed as part of this work.
 
 ## 4. Files
 
