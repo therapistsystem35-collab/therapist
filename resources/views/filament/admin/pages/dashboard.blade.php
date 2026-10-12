@@ -171,8 +171,8 @@
                             <x-heroicon-o-server-stack />
                         </span>
                     </div>
-                    <p class="admin-dashboard__stat-value">{{ $storageLabels['total_gb'] }}</p>
-                    <p class="admin-dashboard__stat-meta">{{ $storageLabels['average_mb'] }} · Across {{ number_format($totalTherapistsForStorage) }} therapists</p>
+                    <p class="admin-dashboard__stat-value">{{ $storageLabels['total'] }}</p>
+                    <p class="admin-dashboard__stat-meta">{{ $storageLabels['average'] }} avg · Across {{ number_format($totalTherapistsForStorage) }} therapists</p>
                 </article>
 
                 <article class="admin-dashboard__stat">

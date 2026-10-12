@@ -49,3 +49,4 @@ storage/debugbar/
 
 # Local backup restore dry-run artifacts (PHI — never commit)
 /storage/app/restore-test/
+/docs/najdi/audits/analytics-v2-screens/

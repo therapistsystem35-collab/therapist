@@ -49,21 +49,7 @@
     </style>
 
     @php
-        $formatBytes = static function (int $bytes): string {
-            if ($bytes <= 0) {
-                return '0 B';
-            }
-
-            if ($bytes >= 1024 * 1024 * 1024) {
-                return number_format($bytes / (1024 * 1024 * 1024), 1) . ' GB';
-            }
-
-            if ($bytes >= 1024 * 1024) {
-                return number_format($bytes / (1024 * 1024), 1) . ' MB';
-            }
-
-            return number_format(max(1, (int) round($bytes / 1024)), 0) . ' KB';
-        };
+        $formatBytes = static fn (int $bytes): string => \App\Core\Support\ByteFormatter::compact($bytes);
 
         $formatQuotaMb = static function (int $mb): string {
             if ($mb >= 1024) {

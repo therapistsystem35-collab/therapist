@@ -241,11 +241,7 @@
                                     <div class="stg-stat-tile">
                                         <p class="stg-stat-label">Used</p>
                                         <p class="stg-stat-value">
-                                            {{ $storageStats['used_bytes'] <= 0
-                                                ? '0 B'
-                                                : ($storageStats['quota_mb'] >= 1024
-                                                    ? round($storageStats['used_bytes'] / 1073741824, 1) . ' GB'
-                                                    : round($storageStats['used_bytes'] / 1048576, 1) . ' MB') }}
+                                            {{ \App\Core\Support\ByteFormatter::compact((int) $storageStats['used_bytes']) }}
                                         </p>
                                     </div>
                                     <div class="stg-stat-tile">

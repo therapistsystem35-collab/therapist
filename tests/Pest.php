@@ -47,6 +47,11 @@ if (! getenv('GITHUB_ACTIONS')) {
     $testEnv['DB_PASSWORD'] = getenv('PEST_DB_PASSWORD') ?: 'secret';
 }
 
+require_once __DIR__.'/Support/assert-test-database.php';
+
+// Applies to local Docker and CI alike: the effective database must be a test database.
+assertSafeTestDatabase((string) ($testEnv['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: ''));
+
 foreach ($testEnv as $key => $value) {
     putenv("{$key}={$value}");
     $_ENV[$key] = $value;

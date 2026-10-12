@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Support;
 
+use App\Core\Support\ByteFormatter;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 
 final class TherapistUsageFormatter
@@ -176,19 +177,7 @@ final class TherapistUsageFormatter
 
     private static function formatBytes(int $bytes): string
     {
-        if ($bytes <= 0) {
-            return '0 B';
-        }
-
-        if ($bytes >= 1024 * 1024 * 1024) {
-            return number_format($bytes / (1024 * 1024 * 1024), 1).' GB';
-        }
-
-        if ($bytes >= 1024 * 1024) {
-            return number_format($bytes / (1024 * 1024), 1).' MB';
-        }
-
-        return number_format(max(1, (int) round($bytes / 1024)), 0).' KB';
+        return ByteFormatter::compact($bytes);
     }
 
     /**

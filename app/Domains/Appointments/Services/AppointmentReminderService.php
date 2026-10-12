@@ -336,6 +336,7 @@ class AppointmentReminderService
                 body: '',
                 variables: $variables,
                 contentSid: $template->contentSid,
+                therapistId: (int) $appointment->therapist_id,
             ));
         } catch (Throwable $failure) {
             $this->repository->restoreClaimForRetry($appointmentId, $claimToken, $jobId);

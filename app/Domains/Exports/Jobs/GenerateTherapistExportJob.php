@@ -78,7 +78,7 @@ final class GenerateTherapistExportJob implements ShouldQueue
             $therapistUser = User::query()->find($request->therapist_id);
             $therapistName = ($therapistUser?->fullName() ?? '') ?: 'Therapist';
             $expiresAt = $request->expires_at !== null
-                ? $request->expires_at->format('M d, Y H:i').' UTC'
+                ? $request->expires_at->format('M d, Y H:i').' Beirut time'
                 : '';
 
             $notificationService->notify(new ExportReady(

@@ -29,7 +29,7 @@ final class AdminExportController extends Controller
     public function analytics(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'period' => ['nullable', Rule::in(['7_days', '30_days', '90_days', '12_months', 'custom', 'weekly', 'monthly', 'yearly'])],
+            'period' => ['nullable', Rule::in(['7_days', '30_days', '90_days', '12_months', 'custom'])],
             'date_from' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'compare' => ['nullable', 'boolean'],

@@ -81,8 +81,6 @@ final class GenerateAdminExportAction
             adminUserId: $adminUserId,
             filter: $filter,
             period: $period,
-            dateFrom: $dateFrom,
-            dateTo: $dateTo,
             compare: $compare,
             planId: $planId,
             therapistId: $therapistId,

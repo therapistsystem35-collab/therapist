@@ -17,7 +17,7 @@ it('queues an admin analytics csv export on POST', function (): void {
 
     $response = $this->actingAs($admin)
         ->post('/admin-dashboard/exports/analytics', [
-            'period' => 'monthly',
+            'period' => '30_days',
         ]);
 
     $response->assertRedirect();

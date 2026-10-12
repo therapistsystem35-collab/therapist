@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Services;
 
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 
@@ -12,14 +12,14 @@ final class AdminAnalyticsSectionCache
 {
     public const int TTL_SECONDS = 120;
 
-    public function key(string $section, AdminAnalyticsFilterData $filter): string
+    public function key(string $section, AnalyticsPeriod $filter): string
     {
-        return 'admin-analytics:v2:'.$section.':'.$filter->fingerprint();
+        return 'admin-analytics:v4:'.$section.':'.$filter->fingerprint();
     }
 
-    public function remember(string $section, AdminAnalyticsFilterData $filter, callable $callback): mixed
+    public function remember(string $section, AnalyticsPeriod $filter, callable $callback): mixed
     {
-        $store = Cache::store(app()->runningUnitTests() ? config('cache.default') : 'redis');
+        $store = Cache::store();
         $key = $this->key($section, $filter);
 
         if ($store->has($key)) {

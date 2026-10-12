@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
+use App\Domains\Analytics\Admin\Actions\RecordUserActivityHourAction;
+use App\Domains\Analytics\Admin\Actions\RecordUserDailyActivityAction;
 use App\Domains\Users\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,6 +24,8 @@ final class RecordUserLastSeen
 
             if ($seenAt === null || $seenAt->lt(now()->subMinutes(self::THROTTLE_MINUTES))) {
                 $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+                app(RecordUserDailyActivityAction::class)->execute($user);
+                app(RecordUserActivityHourAction::class)->execute($user);
             }
         }
 

@@ -4,27 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
+use App\Core\Support\ByteFormatter;
+
 final class AdminDashboardMetricFormatter
 {
-    public static function formatStorageGb(int $bytes): string
+    public static function formatStorage(int $bytes): string
     {
-        return number_format($bytes / (1024 * 1024 * 1024), 2).' GB';
+        return ByteFormatter::compact($bytes);
     }
 
-    public static function formatStorageMb(int $bytes): string
-    {
-        return number_format($bytes / (1024 * 1024), 1).' MB';
-    }
-
-    public static function formatAverageStorageMbPerTherapist(int $totalBytes, int $therapistCount): string
+    public static function formatAverageStoragePerTherapist(int $totalBytes, int $therapistCount): string
     {
         if ($therapistCount <= 0) {
-            return '0.0 MB';
+            return '0 B';
         }
 
-        $averageBytes = (int) round($totalBytes / $therapistCount);
-
-        return self::formatStorageMb($averageBytes);
+        return self::formatStorage((int) round($totalBytes / $therapistCount));
     }
 
     public static function formatCompactCurrency(float $amount): string

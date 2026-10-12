@@ -20,33 +20,25 @@ final class ExportAdminAnalyticsAction
 
     public function generate(AdminAnalyticsExportData $data): ExportBinary
     {
-        $overview = $this->analytics->getOverview($data->filter);
         $rows = [
             ['Section', 'Metric', 'Value', 'Currency', 'Change'],
             ['Meta', 'Generated at', Carbon::now()->toDateTimeString(), '', ''],
-            ['Meta', 'Period start', $data->filter->from->setTimezone($data->filter->timezone)->toDateString(), '', ''],
-            ['Meta', 'Period end (exclusive)', $data->filter->to->setTimezone($data->filter->timezone)->toDateString(), '', ''],
+            ['Meta', 'Period start', $data->filter->dateFrom(), '', ''],
+            ['Meta', 'Period end (exclusive)', $data->filter->dateTo(), '', ''],
+            ['Meta', 'Compared with previous period', $data->filter->compare ? 'Yes' : 'No', '', ''],
             ['Meta', 'Current plan filter', $data->planId ?? 'All', '', ''],
             ['Meta', 'Therapist filter', $data->therapistId ?? 'All', '', ''],
         ];
 
-        foreach (array_merge($overview['current_state'] ?? [], $overview['events'] ?? []) as $card) {
-            $rows[] = [
-                'Overview',
-                (string) $card['label'],
-                $card['value'] ?? '',
-                '',
-                (string) ($card['change']['label'] ?? 'Current'),
-            ];
-        }
+        // One block per KPI row and per chart, each with its own header row.
+        foreach ($this->analytics->exportBlocks($data->filter) as $block) {
+            $rows[] = [];
+            $rows[] = [(string) $block['title']];
+            $rows[] = $block['header'];
 
-        foreach ($overview['revenue'] ?? [] as $revenue) {
-            $rows[] = ['Revenue', 'Gross paid revenue', $revenue['amount'], $revenue['currency'], (string) ($revenue['change']['label'] ?? '')];
-            $rows[] = ['Revenue', 'Average revenue per paying therapist', $revenue['average_per_paying_therapist'], $revenue['currency'], ''];
-        }
-
-        foreach ($overview['refunds'] ?? [] as $refund) {
-            $rows[] = ['Revenue', 'Refunded', $refund['amount'], $refund['currency'], ''];
+            foreach ($block['rows'] as $row) {
+                $rows[] = array_map(static fn (mixed $cell): mixed => $cell ?? '', $row);
+            }
         }
 
         $this->auditLogService->log(
@@ -73,7 +65,7 @@ final class ExportAdminAnalyticsAction
             throw new \RuntimeException('Unable to create temporary CSV buffer.');
         }
 
-        foreach (SpreadsheetFormulaGuard::sanitizeRows($rows, [1, 2, 3, 4]) as $row) {
+        foreach (SpreadsheetFormulaGuard::sanitizeRows($rows, range(0, 12)) as $row) {
             fputcsv($handle, $row);
         }
 

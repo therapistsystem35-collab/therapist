@@ -90,6 +90,59 @@ final class TherapistLeadRepository
         return $lead->refresh();
     }
 
+    /**
+     * Links still-unlinked leads whose phone matches the therapist user. users.phone is
+     * international (+961...), users.phone_normalized is the national number, and a lead
+     * may have been typed either way, so a lead matches on equality with the international
+     * digits or on ending with the national number (7 digits or more).
+     * Never overwrites an existing link. Returns the number of leads linked.
+     */
+    public function linkConvertedUserByPhone(string $internationalDigits, string $nationalDigits, int $userId): int
+    {
+        if ($internationalDigits === '' && strlen($nationalDigits) < 7) {
+            return 0;
+        }
+
+        return TherapistLead::query()
+            ->whereNull('converted_user_id')
+            ->where(function (Builder $query) use ($internationalDigits, $nationalDigits): void {
+                if ($internationalDigits !== '') {
+                    $query->orWhere('phone_digits', $internationalDigits);
+                }
+
+                if (strlen($nationalDigits) >= 7) {
+                    $query->orWhere('phone_digits', 'like', '%'.$nationalDigits);
+                }
+            })
+            ->update(['converted_user_id' => $userId]);
+    }
+
+    /**
+     * Unlinked leads paired with the therapist user whose phone matches (same rule as above).
+     *
+     * @return \Illuminate\Support\Collection<int, object{lead_id: int, user_id: int}>
+     */
+    public function matchableUnlinkedLeads(): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('therapist_leads')
+            ->join('users', function ($join): void {
+                $join->whereRaw("regexp_replace(COALESCE(users.phone, ''), '\\D', '', 'g') = therapist_leads.phone_digits")
+                    ->orWhereRaw("(length(COALESCE(users.phone_normalized, '')) >= 7 AND therapist_leads.phone_digits LIKE '%' || regexp_replace(users.phone_normalized, '\\D', '', 'g'))");
+            })
+            ->where('users.role', 'therapist')
+            ->whereNull('users.deleted_at')
+            ->whereNull('therapist_leads.converted_user_id')
+            ->get(['therapist_leads.id as lead_id', 'users.id as user_id']);
+    }
+
+    public function linkLead(int $leadId, int $userId): bool
+    {
+        return TherapistLead::query()
+            ->whereKey($leadId)
+            ->whereNull('converted_user_id')
+            ->update(['converted_user_id' => $userId]) > 0;
+    }
+
     public function delete(int $id): bool
     {
         $lead = $this->find($id);

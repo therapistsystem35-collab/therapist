@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
+use App\Core\Support\ByteFormatter;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Events\System\StorageThresholdReached;
@@ -283,19 +284,7 @@ final class StorageService
 
     private function formatBytes(int $bytes): string
     {
-        if ($bytes <= 0) {
-            return '0 B';
-        }
-
-        if ($bytes >= 1024 * 1024 * 1024) {
-            return number_format($bytes / (1024 * 1024 * 1024), 1).' GB';
-        }
-
-        if ($bytes >= 1024 * 1024) {
-            return number_format($bytes / (1024 * 1024), 1).' MB';
-        }
-
-        return number_format(max(1, (int) round($bytes / 1024)), 0).' KB';
+        return ByteFormatter::compact($bytes);
     }
 
     private function formatQuotaMb(int $quotaMb): string

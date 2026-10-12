@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Core\Support\RequestMemo;
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Concerns\HasAnalyticsPeriod;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -16,6 +17,8 @@ use UnitEnum;
 
 class Analytics extends Page
 {
+    use HasAnalyticsPeriod;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
     protected static string|UnitEnum|null $navigationGroup = 'Business';
@@ -30,19 +33,8 @@ class Analytics extends Page
 
     protected string $view = 'filament.admin.pages.analytics';
 
-    public string $period = '30_days';
-
-    public string $dateFrom = '';
-
-    public string $dateTo = '';
-
-    public bool $compare = true;
-
-    public string $planId = '';
-
-    public string $therapistId = '';
-
-    public bool $overviewReady = false;
+    /** @var array<string, bool> sections whose data has been loaded for the current filters */
+    public array $ready = [];
 
     /** @var list<array{id:int,name:string}> */
     public array $planOptions = [];
@@ -57,6 +49,11 @@ class Analytics extends Page
         $this->analytics = $analytics;
     }
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
+    }
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
@@ -65,11 +62,7 @@ class Analytics extends Page
         $this->planOptions = $options['plans'];
         $this->therapistOptions = $options['therapists'];
 
-        if (app()->runningUnitTests()) {
-            $this->loadOverview();
-        } else {
-            $this->js('queueMicrotask(function () { $wire.loadOverview(); })');
-        }
+        $this->queueSections();
     }
 
     public function getHeading(): string|Htmlable|null
@@ -82,75 +75,44 @@ class Analytics extends Page
         return null;
     }
 
-    public function setPeriod(string $period): void
-    {
-        $this->period = $period;
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->refreshSections();
-    }
-
-    public function applyFilters(): void
-    {
-        $this->refreshSections();
-    }
-
-    public function clearDateRange(): void
-    {
-        $this->period = '30_days';
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->refreshSections();
-    }
-
-    public function loadOverview(): void
+    /** Loads one page section. Each section is its own deferred call. */
+    public function loadSection(string $key): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+        abort_unless(in_array($key, AdminAnalyticsService::SECTIONS, true), 404);
 
         try {
-            $filter = $this->resolveFilter();
+            $period = $this->resolvePeriod();
         } catch (ValidationException $exception) {
             $this->setErrorBag($exception->errors());
-            $this->overviewReady = false;
 
             return;
         }
 
-        RequestMemo::forget($this->overviewBagKey());
-        request()->attributes->set($this->overviewBagKey(), $this->analytics->getOverview($filter));
-        $this->overviewReady = true;
-    }
-
-    /** @return array<string, mixed> */
-    public function resolvedOverview(): array
-    {
-        return $this->overviewBag();
+        $this->analytics->section($key, $period);
+        $this->ready[$key] = true;
+        $this->dispatch('admin-analytics-updated', section: $key);
     }
 
     /** @return array{seconds:int,label:string} */
     public function getCacheMetaProperty(): array
     {
         $seconds = $this->analytics->cacheTtlSeconds();
+        $minutes = max(1, (int) round($seconds / 60));
 
-        return ['seconds' => $seconds, 'label' => 'Updated at most every 2 minutes'];
+        return [
+            'seconds' => $seconds,
+            'label' => 'Updated every '.($minutes === 1 ? 'minute' : $minutes.' minutes'),
+        ];
     }
 
-    /** @return array<string, mixed> */
-    protected function getViewData(): array
-    {
-        return array_merge(parent::getViewData(), [
-            'overview' => $this->overviewReady ? $this->overviewBag() : [],
-        ]);
-    }
-
-    private function refreshSections(): void
+    protected function periodChanged(): void
     {
         $this->resetErrorBag();
-        $this->overviewReady = false;
-        RequestMemo::forget($this->overviewBagKey());
+        $this->ready = [];
 
         try {
-            $this->resolveFilter();
+            $this->resolvePeriod();
         } catch (ValidationException $exception) {
             $this->setErrorBag($exception->errors());
             Notification::make()->title('Check the analytics filters')->body(collect($exception->errors())->flatten()->first())->warning()->send();
@@ -158,14 +120,37 @@ class Analytics extends Page
             return;
         }
 
-        if (app()->runningUnitTests()) {
-            $this->loadOverview();
-        } else {
-            $this->js('queueMicrotask(function () { $wire.loadOverview(); })');
-        }
+        $this->queueSections();
     }
 
-    private function resolveFilter(): AdminAnalyticsFilterData
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
+    {
+        $sections = [];
+        $period = null;
+
+        try {
+            $period = $this->resolvePeriod();
+        } catch (ValidationException) {
+            // The error bag already explains it; render skeletons only.
+        }
+
+        if ($period !== null) {
+            foreach (array_keys(array_filter($this->ready)) as $key) {
+                $sections[$key] = $this->analytics->section($key, $period)['view'];
+            }
+        }
+
+        return array_merge(parent::getViewData(), [
+            'sections' => $sections,
+            'sectionKeys' => AdminAnalyticsService::SECTIONS,
+            'therapistUrls' => $this->therapistUrls($sections),
+            'periodSummary' => $period !== null ? $this->summarize($period) : '',
+            'fingerprint' => $period?->fingerprint() ?? 'invalid',
+        ]);
+    }
+
+    private function resolvePeriod(): AnalyticsPeriod
     {
         return $this->analytics->buildFilter(
             $this->period,
@@ -177,30 +162,60 @@ class Analytics extends Page
         );
     }
 
-    /** @return array<string, mixed> */
-    private function overviewBag(): array
+    private function queueSections(): void
     {
-        if (! $this->overviewReady) {
-            return [];
+        if (app()->runningUnitTests()) {
+            foreach (AdminAnalyticsService::SECTIONS as $key) {
+                $this->loadSection($key);
+            }
+
+            return;
         }
 
-        return RequestMemo::remember($this->overviewBagKey(), fn (): array => $this->analytics->getOverview($this->resolveFilter()));
+        $keys = json_encode(AdminAnalyticsService::SECTIONS, JSON_THROW_ON_ERROR);
+        // One request per section, in order, so rows appear as they finish.
+        $this->js('queueMicrotask(function () { '.$keys.'.reduce(function (chain, key) { return chain.then(function () { return $wire.loadSection(key); }).catch(function () {}); }, Promise.resolve()); })');
     }
 
-    private function overviewBagKey(): string
+    /**
+     * Existing Therapists-section details page URL per therapist profile id.
+     *
+     * @param  array<string, array<string, mixed>>  $sections
+     * @return array<int, string>
+     */
+    private function therapistUrls(array $sections): array
     {
-        return 'admin.analytics.v2.overview.'.hash('sha256', implode('|', [
-            $this->period,
-            $this->dateFrom,
-            $this->dateTo,
-            $this->compare ? '1' : '0',
-            $this->planId,
-            $this->therapistId,
-        ]));
+        $ids = [];
+
+        foreach ($sections['top']['metrics'] ?? [] as $metric) {
+            foreach ($metric['rows'] as $row) {
+                $ids[(int) $row['profile_id']] = true;
+            }
+        }
+
+        foreach ($sections['attention']['rows'] ?? [] as $row) {
+            $ids[(int) $row['profile_id']] = true;
+        }
+
+        $urls = [];
+
+        foreach (array_keys($ids) as $profileId) {
+            $urls[$profileId] = TherapistDetails::getUrl(['therapist_id' => encrypt($profileId)]);
+        }
+
+        return $urls;
     }
 
-    private function nullableId(string $value): ?int
+    private function summarize(AnalyticsPeriod $period): string
     {
-        return ctype_digit($value) && (int) $value > 0 ? (int) $value : null;
+        $format = static fn (\Carbon\CarbonInterface $date): string => $date->format('M j, Y');
+        $last = $period->effectiveTo()->equalTo($period->to) ? $period->to->subDay() : $period->now;
+        $text = $format($period->from).' to '.$format($last);
+
+        if ($period->compare) {
+            $text .= ' compared with '.$format($period->previousFrom).' to '.$format($period->previousTo->subDay());
+        }
+
+        return $text;
     }
 }

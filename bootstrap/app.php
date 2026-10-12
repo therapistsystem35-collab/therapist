@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'csp-violation-report',
             'whish/callback/*',
+            'webhooks/twilio/*',
         ]);
 
         $middleware->append(\App\Http\Middleware\ApplySecurityHeaders::class);
