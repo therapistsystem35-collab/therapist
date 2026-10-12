@@ -93,6 +93,7 @@ final class AdminMessagingAnalyticsService
                 'success_rate' => $totals['total'] > 0 ? round(($totals['total'] - $totals['failed']) / $totals['total'] * 100, 1) : null,
                 'failed' => $totals['failed'],
                 'sent' => $totals['sent'],
+                'total' => $totals['total'],
             ],
             'empty' => $keys === [] || $totals['total'] === 0,
         ];

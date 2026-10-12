@@ -124,7 +124,7 @@ it('excludes cancelled sessions from the heatmap and groups other hours', functi
     aaAppointment($t, '2026-10-06', '17:45:00', 'cancelled');
     aaAppointment($t, '2026-10-06', '05:00:00', 'completed'); // outside 07-22
 
-    $heat = aaSection('sessions')['heatmap'];
+    $heat = aaSection('sessions_heatmap')['heatmap'];
     $tuesday = collect($heat['rows'])->firstWhere('day', 'Tuesday');
     $cell = collect($tuesday['cells'])->firstWhere('hour', 17);
 
@@ -218,7 +218,7 @@ it('builds the funnel from the cohort created in the period', function (): void 
 });
 
 it('lists each therapist once with the highest priority reason and the others as extra', function (): void {
-    // Expiring in 3 days and inactive: reason 1. Also never activated (created long ago).
+    // Expiring in 3 days and inactive: reason 1. Seen before, so claimed, but no patient yet (created long ago).
     [$both] = aaTherapist(['ends' => now()->addDays(3), 'created_at' => now()->subDays(40), 'user' => ['last_seen_at' => now()->subDays(20)]]);
     [$grace] = aaTherapist(['ends' => now()->subDay(), 'user' => ['last_seen_at' => now()]]);
     [$healthy] = aaTherapist(['payment' => 'real', 'user' => ['last_seen_at' => now(), 'account_claimed_at' => now()->subDays(30)], 'created_at' => now()->subDays(60)]);
@@ -231,7 +231,7 @@ it('lists each therapist once with the highest priority reason and the others as
 
     expect($rows->pluck('profile_id')->unique()->count())->toBe($rows->count())
         ->and($bothRow['reason'])->toBe('expiring_inactive')
-        ->and($bothRow['extra'])->toContain('Account not claimed')
+        ->and($bothRow['extra'])->toContain('No patient yet')
         ->and($rows->firstWhere('name', $name($grace))['reason'])->toBe('in_grace')
         ->and($rows->pluck('name'))->not->toContain($name($healthy));
 });

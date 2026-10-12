@@ -128,8 +128,8 @@ it('keeps the Leads step and relates each step to the first and to the previous 
 // --- Needs attention ----------------------------------------------------------------
 
 it('names the first missing activation step in the attention list', function (): void {
-    $old = ['created_at' => now()->subDays(30), 'user' => ['last_seen_at' => now()]];
-    [$unclaimed] = aaTherapist($old);
+    // Never logged in: no claim stamp and never seen.
+    [$unclaimed] = aaTherapist(['created_at' => now()->subDays(30), 'user' => ['last_seen_at' => null, 'account_claimed_at' => null]]);
     [$noPatient] = aaTherapist(['created_at' => now()->subDays(30), 'user' => ['last_seen_at' => now(), 'account_claimed_at' => now()->subDays(20)]]);
     [$noAppointment, ] = aaTherapist(['created_at' => now()->subDays(30), 'user' => ['last_seen_at' => now(), 'account_claimed_at' => now()->subDays(20)]]);
     aaPatient($noAppointment);

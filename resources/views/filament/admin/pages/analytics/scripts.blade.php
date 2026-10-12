@@ -68,6 +68,8 @@
             x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, color: t.muted } },
             y: { beginAtZero: true, ticks: countTicks(t, extra && extra.__max !== undefined ? extra.__max : 0), grid: { color: t.grid } }
         };
+        // A single event should not fill the whole chart height.
+        if (extra && extra.__max !== undefined && extra.__max < 4) { scales.y.suggestedMax = 4; }
         if (extra) { extra = Object.assign({}, extra); delete extra.__max; }
         Object.keys(extra || {}).forEach(function (k) { scales[k] = Object.assign({}, scales[k] || {}, extra[k]); });
         return scales;
@@ -143,18 +145,83 @@
         });
     }
 
+    /** Rounds up to 1, 2, 2.5 or 5 times a power of ten, so axis ticks land on round amounts. */
+    function niceCeil(v) {
+        var power = Math.pow(10, Math.floor(Math.log10(v)));
+        var steps = [1, 2, 2.5, 5, 10];
+        for (var i = 0; i < steps.length; i++) { if (steps[i] * power >= v) { return steps[i] * power; } }
+        return 10 * power;
+    }
+
+    function money(currency, v, signed) {
+        var symbols = { USD: '$', EUR: '€', GBP: '£' };
+        var abs = Math.abs(Number(v));
+        var text = abs.toLocaleString(undefined, { maximumFractionDigits: abs >= 1000 || abs % 1 === 0 ? 0 : 2, minimumFractionDigits: abs >= 1000 || abs % 1 === 0 ? 0 : 2 });
+        text = symbols[currency] ? symbols[currency] + text : text + ' ' + currency;
+        return (Number(v) < 0 ? '−' : (signed && Number(v) > 0 ? '+' : '')) + text;
+    }
+
     var builders = {
+        mrr: function (canvas, t) {
+            var d = data('revenue'); if (!d || d.empty || d.movements.empty) { return; }
+            var cur = d.currency; var m = d.movements;
+            var bar = function (label, values, color) { return { type: 'bar', label: label, data: values, backgroundColor: color, stack: 'moves', yAxisID: 'y', borderRadius: 3, maxBarThickness: 28, order: 2 }; };
+            var gains = [].concat(m['new'], m.expansion, m.reactivation);
+            var losses = [].concat(m.contraction, m.churn);
+            var wide = canvas.clientWidth >= 480;
+            var span = niceCeil(Math.max(1, maxOf(gains), Math.abs(Math.min.apply(null, losses.concat([0])))) * 1.1);
+            make(canvas, 'mrr', {
+                data: {
+                    labels: m.labels,
+                    datasets: [
+                        { type: 'line', label: 'MRR', data: m.mrr, yAxisID: 'y1', borderColor: t.text, backgroundColor: t.text, borderWidth: 2, cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, order: 1 },
+                        bar('New', m['new'], t.teal),
+                        bar('Expansion', m.expansion, t['teal-soft']),
+                        bar('Reactivation', m.reactivation, t['slate-soft']),
+                        bar('Contraction', m.contraction, t.amber),
+                        bar('Churn', m.churn, alpha(t.red, 0.85))
+                    ]
+                },
+                options: {
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: legend,
+                        tooltip: {
+                            filter: function (item) { return item.dataset.label === 'MRR' || Number(item.parsed.y) !== 0; },
+                            callbacks: {
+                                label: function (c) { return c.dataset.label + ': ' + money(cur, c.parsed.y, c.dataset.label !== 'MRR'); },
+                                footer: function (items) {
+                                    var net = 0;
+                                    items.forEach(function (i) { if (i.dataset.label !== 'MRR') { net += Number(i.parsed.y); } });
+                                    return 'Net change: ' + money(cur, net, true);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, color: t.muted } },
+                        y: { stacked: true, min: -span, max: span, grid: { color: function (ctx) { return ctx.tick && ctx.tick.value === 0 ? t.muted : t.grid; } }, ticks: { color: t.muted, stepSize: span / 2, callback: function (v) { return money(cur, v, false); } }, title: { display: wide, text: 'Movement', color: t.muted } },
+                        y1: { position: 'right', beginAtZero: true, suggestedMax: Math.max(1, maxOf(m.mrr)) * 1.2, grid: { drawOnChartArea: false }, ticks: { color: t.muted, maxTicksLimit: 6, callback: function (v) { return money(cur, v, false); } }, title: { display: wide, text: 'MRR', color: t.muted } }
+                    }
+                }
+            });
+        },
+
         spark: function (canvas, t) {
             var payload = data(canvas.dataset.section);
             if (!payload) { return; }
             var card = (payload.cards || []).filter(function (c) { return c.key === canvas.dataset.card; })[0];
             if (!card || !card.spark) { return; }
-            var isState = card.kind === 'state';
-            var dataset = isState
-                ? { data: card.spark.values, borderColor: t.teal, backgroundColor: alpha(t.teal, 0.12), fill: true, tension: 0, pointRadius: 0, borderWidth: 1.5, spanGaps: true }
-                : { data: card.spark.values, backgroundColor: alpha(t.teal, 0.7), borderRadius: 2, maxBarThickness: 10 };
+            // Event metrics draw their running total over the period: a few isolated events read as
+            // steps rather than as stray bars. State metrics draw their level.
+            var values = card.spark.values;
+            if (card.kind !== 'state') {
+                var running = 0;
+                values = values.map(function (v) { running += Number(v || 0); return running; });
+            }
+            var dataset = { data: values, borderColor: t.teal, backgroundColor: alpha(t.teal, 0.12), fill: true, stepped: card.kind !== 'state', tension: 0, pointRadius: 0, borderWidth: 1.5, spanGaps: true };
             make(canvas, 'spark-' + canvas.dataset.section + '-' + card.key, {
-                type: isState ? 'line' : 'bar',
+                type: 'line',
                 data: { labels: card.spark.labels, datasets: [dataset] },
                 options: { events: [], scales: { x: { display: false }, y: { display: false, beginAtZero: true } }, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
             });
@@ -167,8 +234,8 @@
                     labels: d.labels,
                     datasets: [
                         { type: 'bar', label: 'New patients', data: d.new_patients, yAxisID: 'y1', backgroundColor: alpha(t.teal, 0.3), borderRadius: 4, maxBarThickness: 26, order: 3 },
-                        { type: 'line', label: 'Cumulative therapists', data: d.cumulative_therapists, yAxisID: 'y', borderColor: t.teal, backgroundColor: t.teal, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, order: 1 },
-                        { type: 'line', label: 'Cumulative patients', data: d.cumulative_patients, yAxisID: 'y', borderColor: t.slate, backgroundColor: t.slate, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, order: 2 }
+                        { type: 'line', label: 'Cumulative therapists', data: d.cumulative_therapists, yAxisID: 'y', borderColor: t.teal, backgroundColor: t.teal, cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, order: 1 },
+                        { type: 'line', label: 'Cumulative patients', data: d.cumulative_patients, yAxisID: 'y', borderColor: t.slate, backgroundColor: t.slate, cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, order: 2 }
                     ]
                 },
                 options: {
@@ -217,7 +284,7 @@
             var d = data('engagement'); if (!d || d.weekly.empty) { return; } d = d.weekly;
             make(canvas, 'weekly', {
                 type: 'line',
-                data: { labels: d.labels, datasets: [{ label: 'Active therapists per week', data: d.values, borderColor: t.teal, backgroundColor: alpha(t.teal, 0.15), fill: 'origin', tension: 0.3, pointRadius: 0, pointHoverRadius: 4 }] },
+                data: { labels: d.labels, datasets: [{ label: 'Active therapists per week', data: d.values, borderColor: t.teal, backgroundColor: alpha(t.teal, 0.15), fill: 'origin', cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4 }] },
                 options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: legend, tooltip: { callbacks: { title: function (items) { return 'Week of ' + items[0].label; }, label: function (c) { return num(c.parsed.y) + ' active therapists'; } } } }, scales: baseScales(t, { __max: maxOf(d.values) }) }
             });
         },
@@ -282,11 +349,10 @@
             var d = data('usage'); if (!d || d.whatsapp.empty) { return; } d = d.whatsapp;
             var group = d.groups[A.switches.whatsapp] || d.groups.all;
             var asBars = d.unit === 'day';
-            var series = [
-                { label: 'Sent', data: group.sent, color: t.teal },
-                { label: 'Delivered', data: group.delivered, color: t['teal-deep'] },
-                { label: 'Failed', data: group.failed, color: t.red }
-            ];
+            var series = [{ label: 'Sent', data: group.sent, color: t.teal }];
+            // Delivery receipts are optional: no legend entry for a series that is never tracked.
+            if (d.delivery_tracked) { series.push({ label: 'Delivered', data: group.delivered, color: t['teal-deep'] }); }
+            series.push({ label: 'Failed', data: group.failed, color: t.red });
             make(canvas, 'whatsapp', {
                 type: asBars ? 'bar' : 'line',
                 data: {
@@ -309,7 +375,7 @@
                     datasets: [
                         { type: 'bar', label: 'Successful requests', data: d.success, yAxisID: 'y', stack: 'requests', backgroundColor: t.teal, maxBarThickness: 28, order: 2 },
                         { type: 'bar', label: 'Failed requests', data: d.failed, yAxisID: 'y', stack: 'requests', backgroundColor: t.red, maxBarThickness: 28, order: 2 },
-                        { type: 'line', label: 'Total tokens', data: d.tokens, yAxisID: 'y1', borderColor: t.slate, backgroundColor: t.slate, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, order: 1 }
+                        { type: 'line', label: 'Total tokens', data: d.tokens, yAxisID: 'y1', borderColor: t.slate, backgroundColor: t.slate, cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, order: 1 }
                     ]
                 },
                 options: {
@@ -317,33 +383,6 @@
                     plugins: { legend: legend, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + num(c.parsed.y); } } } },
                     scales: baseScales(t, { __max: maxOf(d.success, d.failed) * 2, x: { stacked: true }, y: { stacked: true, title: { display: true, text: 'Requests', color: t.muted } }, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { color: t.muted }, title: { display: true, text: 'Tokens', color: t.muted } } })
                 }
-            });
-        },
-
-        top: function (canvas, t) {
-            var d = data('top'); if (!d || d.hidden) { return; }
-            var metric = d.metrics[A.switches.top] || d.metrics.sessions;
-            var rows = metric.rows;
-            var link = urls();
-            var texts = rows.map(function (r) { return num(r.value); });
-            var body = canvas.closest('[data-aa-top-body]');
-            if (body) { body.style.height = Math.max(160, rows.length * 44 + 60) + 'px'; }
-            make(canvas, 'top', {
-                type: 'bar',
-                data: { labels: rows.map(function (r) { return r.name + ' · ' + r.plan; }), datasets: [{ label: metric.label, data: rows.map(function (r) { return r.value; }), backgroundColor: alpha(t.teal, 0.8), hoverBackgroundColor: t.teal, borderRadius: 5, barPercentage: 0.7, maxBarThickness: 28 }] },
-                options: {
-                    indexAxis: 'y',
-                    layout: { padding: { right: 44 } },
-                    plugins: { legend: legend, tooltip: { callbacks: { label: function (c) { return metric.label + ': ' + num(c.parsed.x); } } } },
-                    scales: { x: { beginAtZero: true, ticks: countTicks(t, maxOf(rows.map(function (r) { return r.value; }))), grid: { color: t.grid } }, y: { grid: { display: false }, ticks: { color: t.text } } },
-                    onHover: function (evt, els) { evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
-                    onClick: function (evt, els) {
-                        if (!els.length) { return; }
-                        var url = link[rows[els[0].index].profile_id];
-                        if (url) { if (window.Livewire && Livewire.navigate) { Livewire.navigate(url); } else { window.location.href = url; } }
-                    }
-                },
-                plugins: [endLabels(texts, t)]
             });
         },
 
@@ -373,22 +412,74 @@
         }
     };
 
-    function renderAll() {
-        if (typeof Chart === 'undefined' || !root()) { return; }
-        destroyAll();
+    function configureChartJs() {
         var t = theme();
         Chart.defaults.color = t.muted;
         Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
         Chart.defaults.font.size = 12;
+        Chart.defaults.plugins.tooltip.backgroundColor = t.text;
+        Chart.defaults.plugins.tooltip.titleColor = t.bg;
+        Chart.defaults.plugins.tooltip.bodyColor = t.bg;
+        Chart.defaults.plugins.tooltip.footerColor = t.bg;
+        Chart.defaults.plugins.tooltip.padding = 10;
+        Chart.defaults.plugins.tooltip.cornerRadius = 8;
+        Chart.defaults.plugins.tooltip.boxPadding = 4;
+        Chart.defaults.plugins.tooltip.animation = { duration: 0 };
+
+        return t;
+    }
+
+    function renderCanvas(c, t) {
+        var kind = c.dataset.aaChart;
+        if (kind === 'hist-patients') { builders.histogram(c, 'hist-patients', 'distributions', 'patients', t); }
+        else if (kind === 'hist-sessions') { builders.histogram(c, 'hist-sessions', 'distributions', 'sessions', t); }
+        else if (builders[kind]) { builders[kind](c, t); }
+    }
+
+    function renderAll() {
+        if (typeof Chart === 'undefined' || !root()) { return; }
+        destroyAll();
+        var t = configureChartJs();
 
         root().querySelectorAll('canvas[data-aa-spark]').forEach(function (c) { builders.spark(c, t); });
-        root().querySelectorAll('canvas[data-aa-chart]').forEach(function (c) {
-            var kind = c.dataset.aaChart;
-            if (kind === 'hist-patients') { builders.histogram(c, 'hist-patients', 'distributions', 'patients', t); }
-            else if (kind === 'hist-sessions') { builders.histogram(c, 'hist-sessions', 'distributions', 'sessions', t); }
-            else if (builders[kind]) { builders[kind](c, t); }
-        });
+        root().querySelectorAll('canvas[data-aa-chart]').forEach(function (c) { renderCanvas(c, t); });
         applyFilter();
+        document.querySelectorAll('[data-aa-top-metric]').forEach(function (table) { table.hidden = table.dataset.aaTopMetric !== A.switches.top; });
+        trackSections();
+    }
+
+    /** Render only the deferred section that just arrived, leaving existing charts untouched. */
+    function renderSection(section) {
+        if (typeof Chart === 'undefined' || !root() || !section) { return; }
+        var t = configureChartJs();
+        var selector = '[data-section="' + String(section).replace(/"/g, '\\"') + '"]';
+
+        root().querySelectorAll('canvas[data-aa-spark]' + selector).forEach(function (c) { builders.spark(c, t); });
+        root().querySelectorAll('canvas[data-aa-chart]' + selector).forEach(function (c) { renderCanvas(c, t); });
+
+        if (section === 'attention' || section === 'growth') { applyFilter(); }
+        if (section === 'top') {
+            document.querySelectorAll('[data-aa-top-metric]').forEach(function (table) { table.hidden = table.dataset.aaTopMetric !== A.switches.top; });
+        }
+        trackSections();
+    }
+
+    /** Sticks the section nav under the panel top bar and marks the section in view. */
+    function trackSections() {
+        var nav = document.querySelector('.admin-analytics__nav');
+        if (!nav) { return; }
+        var bar = document.querySelector('.fi-topbar, header.sticky, [data-sidebar-header]');
+        var top = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
+        root().style.setProperty('--aa-sticky-top', top + 'px');
+        if (A.sectionObserver) { A.sectionObserver.disconnect(); }
+        if (!window.IntersectionObserver) { return; }
+        A.sectionObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) { return; }
+                nav.querySelectorAll('a').forEach(function (a) { a.classList.toggle('is-current', a.dataset.aaNav === entry.target.id); });
+            });
+        }, { rootMargin: '-' + (top + 60) + 'px 0px -60% 0px' });
+        root().querySelectorAll('.admin-analytics__section[id]').forEach(function (section) { A.sectionObserver.observe(section); });
     }
 
     function setSwitch(name, key) {
@@ -402,6 +493,10 @@
             var select = box.querySelector('select');
             if (select) { select.value = key; }
         });
+        if (name === 'top') {
+            document.querySelectorAll('[data-aa-top-metric]').forEach(function (table) { table.hidden = table.dataset.aaTopMetric !== key; });
+            return;
+        }
         var t = theme();
         var canvas = root() && root().querySelector('canvas[data-aa-chart="' + name + '"]');
         if (!canvas) { return; }
@@ -448,6 +543,7 @@
     }
 
     A.render = renderAll;
+    A.renderSection = renderSection;
     A.destroy = destroyAll;
     A.resize = function () { Object.keys(A.charts).forEach(function (k) { if (A.charts[k]) { A.charts[k].resize(); } }); };
     A.setSwitch = setSwitch;
@@ -497,6 +593,10 @@
             .observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     }
 
-    $wire.on('admin-analytics-updated', function () { ensureChartJs(renderAll); });
+    $wire.on('admin-analytics-updated', function (event) {
+        var payload = Array.isArray(event) ? event[0] : event;
+        var section = payload && (payload.section || (payload.detail && payload.detail.section));
+        ensureChartJs(function () { renderSection(section); });
+    });
     ensureChartJs(renderAll);
 })();

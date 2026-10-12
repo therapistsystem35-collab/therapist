@@ -41,10 +41,6 @@
             .admin-analytics__spark { position:relative;height:36px;margin-top:auto;flex:none }
             .admin-analytics__spark.is-placeholder::before { content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--aa-border) }
             .admin-analytics__change.is-flat,.admin-analytics__change.is-trend { background:var(--aa-flat-bg);color:var(--aa-muted) }
-            .admin-analytics__revenue { display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden }
-            .admin-analytics__revenue-cell { display:flex;flex-direction:column;gap:.25rem;min-width:0;padding:.9rem 1rem;border-top:1px solid var(--aa-border) }
-            .admin-analytics__revenue-cell:first-child { border-top:0 }
-            .admin-analytics__revenue-meta { display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem }
             .admin-analytics__stack-cards { display:grid;gap:.85rem;align-content:start;min-width:0 }
             .admin-analytics__row { display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem }
             .admin-analytics__chart-card { display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.05rem;height:100% }
@@ -99,7 +95,69 @@
             .admin-analytics__table-foot { display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;color:var(--aa-muted);font-size:.76rem }
             .admin-analytics__usage-summary { margin:-.4rem 0 0 }
             .admin-analytics__badge.is-account_not_claimed,.admin-analytics__badge.is-no_patient,.admin-analytics__badge.is-no_appointment { background:var(--aa-flat-bg);color:var(--aa-text) }
-            @media (min-width:40rem) { .admin-analytics__presets { display:flex } .admin-analytics__preset-select { display:none } .admin-analytics__bar { display:flex;flex-wrap:wrap } .admin-analytics__bar > .admin-analytics__presets { flex:1 0 100% } .admin-analytics__field { flex:1 1 11rem } .admin-analytics__actions { margin-left:auto } .admin-analytics__switch-buttons { display:flex } .admin-analytics__switch-select { display:none } .admin-analytics__revenue { grid-template-columns:repeat(auto-fit,minmax(16rem,1fr)) } .admin-analytics__revenue-cell { border-top:0;border-left:1px solid var(--aa-border) } .admin-analytics__revenue-cell:first-child { border-left:0 } }
+            /* Sections, navigation and revenue */
+            .admin-analytics__nav { position:sticky;top:var(--aa-sticky-top,4rem);z-index:20;display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none;margin:0 -.25rem;padding:.4rem .25rem;background:color-mix(in srgb,var(--aa-page,#f8fafc) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--aa-border) }
+            .admin-analytics__nav::-webkit-scrollbar { display:none }
+            .admin-analytics__nav a { flex:none;display:inline-flex;align-items:center;min-height:2.25rem;padding:0 .8rem;border-radius:999px;color:var(--aa-muted);font-size:.78rem;font-weight:650;text-decoration:none;white-space:nowrap }
+            .admin-analytics__nav a:hover { color:var(--aa-text);background:var(--aa-soft) }
+            .admin-analytics__nav a.is-current { color:var(--aa-teal);background:color-mix(in srgb,var(--aa-teal) 12%,transparent) }
+            .admin-analytics__section { display:grid;gap:.85rem;scroll-margin-top:7.5rem }
+            .admin-analytics__section + .admin-analytics__section { margin-top:.75rem }
+            .admin-analytics__section-head { display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.5rem 1rem }
+            .admin-analytics__section-head h2 { margin:0;font-size:1.15rem;font-weight:750;letter-spacing:-.015em }
+            .admin-analytics__section-head p { margin:.2rem 0 0;color:var(--aa-muted);font-size:.8rem;max-width:48rem }
+            .admin-analytics__pill { display:inline-flex;align-items:center;border:1px solid var(--aa-border);border-radius:999px;padding:.25rem .65rem;color:var(--aa-muted);font-size:.72rem;font-weight:600 }
+            .admin-analytics__revenue-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem }
+            .admin-analytics__revenue-empty { padding:1.5rem 1rem }
+            .admin-analytics__kpi.is-hero { padding:1rem 1.1rem;gap:.3rem }
+            .admin-analytics__kpi.is-hero .admin-analytics__value { font-size:2rem }
+            .admin-analytics__kpi.is-hero .admin-analytics__spark { height:44px }
+            .admin-analytics__kpis.is-compact { gap:.6rem }
+            .admin-analytics__kpis.is-compact .admin-analytics__kpi { padding:.7rem .9rem }
+            .admin-analytics__kpis.is-compact .admin-analytics__value { font-size:1.3rem }
+            .admin-analytics__kpis.is-compact .admin-analytics__kpi-skeleton { min-height:5.25rem }
+            .admin-analytics__vs { color:var(--aa-muted);font-size:.7rem;font-weight:550;overflow:hidden;text-overflow:ellipsis }
+            .admin-analytics__change.is-good { background:var(--aa-up-bg);color:var(--aa-up) }
+            .admin-analytics__change.is-bad { background:var(--aa-down-bg);color:var(--aa-red) }
+            .admin-analytics__label { display:inline-flex;align-items:center;gap:.35rem }
+            .admin-analytics__hint { position:relative;display:inline-grid;place-items:center;width:.95rem;height:.95rem;border:1px solid var(--aa-slate-soft);border-radius:999px;color:var(--aa-muted);font-size:.6rem;font-weight:750;font-style:normal;cursor:help }
+            .admin-analytics__hint::after { content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + .45rem);z-index:30;width:max-content;max-width:16rem;transform:translateX(-50%);border-radius:.5rem;background:var(--aa-text);color:var(--aa-bg);padding:.45rem .6rem;font-size:.72rem;font-weight:500;line-height:1.35;text-align:left;white-space:normal;opacity:0;pointer-events:none;transition:opacity .12s }
+            .admin-analytics__hint:hover::after,.admin-analytics__hint:focus::after { opacity:1 }
+            .admin-analytics__bridge { display:grid;margin:0 }
+            .admin-analytics__bridge > div { display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px dashed var(--aa-border);font-size:.82rem }
+            .admin-analytics__bridge dt small { margin-left:.35rem;color:var(--aa-muted);font-size:.7rem }
+            .admin-analytics__bridge dd { margin:0;font-weight:700;font-variant-numeric:tabular-nums }
+            .admin-analytics__bridge .is-gain dd { color:var(--aa-up) }
+            .admin-analytics__bridge .is-loss dd { color:var(--aa-red) }
+            .admin-analytics__bridge .is-total { font-weight:700 }
+            .admin-analytics__bridge .is-zero dd { color:var(--aa-muted);font-weight:600 }
+            .admin-analytics__bridge .is-closing { border-bottom:0;border-top:2px solid var(--aa-text);margin-top:.15rem;font-size:.95rem }
+            .admin-analytics__mini-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:auto 0 0;padding-top:.75rem;border-top:1px solid var(--aa-border) }
+            .admin-analytics__mini-stats dt { color:var(--aa-muted);font-size:.7rem;font-weight:650 }
+            .admin-analytics__mini-stats dd { margin:.1rem 0;font-size:1.05rem;font-weight:750;font-variant-numeric:tabular-nums }
+            .admin-analytics__mini-stats dd.is-negative { color:var(--aa-red) }
+            .admin-analytics__stat-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;overflow:hidden;border:1px solid var(--aa-border);border-radius:.75rem;background:var(--aa-border) }
+            .admin-analytics__stat-grid > div { display:flex;flex-direction:column;gap:.2rem;padding:.85rem .9rem;background:var(--aa-bg);min-width:0 }
+            .admin-analytics__stat-grid strong { font-size:1.45rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums }
+            .admin-analytics__stat-grid small { color:var(--aa-muted);font-size:.7rem;line-height:1.35 }
+            .admin-analytics__table .is-num { text-align:right;font-variant-numeric:tabular-nums }
+            .admin-analytics__table .is-share { width:38%;min-width:6.5rem }
+            .admin-analytics__table--bars td:first-child { white-space:normal;min-width:7rem }
+            .admin-analytics__share-cell { display:flex;align-items:center;gap:.5rem }
+            .admin-analytics__share { flex:1 1 auto;min-width:1.5rem;height:.5rem;overflow:hidden;border-radius:999px;background:var(--aa-soft) }
+            .admin-analytics__share > span { display:block;height:100%;border-radius:999px;background:var(--aa-teal) }
+            .admin-analytics__share-label { flex:none;min-width:2.25rem;color:var(--aa-muted);font-size:.72rem;text-align:right;font-variant-numeric:tabular-nums }
+            .admin-analytics__cohort th[scope="row"] { color:var(--aa-text);font-size:.78rem;font-weight:650;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--aa-border) }
+            .admin-analytics__cohort td { text-align:center }
+            .admin-analytics__cohort td.is-num { text-align:right }
+            .admin-analytics__cohort-cell { font-size:.74rem;font-weight:650;font-variant-numeric:tabular-nums;border:2px solid var(--aa-bg) !important;border-radius:.4rem;background:var(--aa-soft) }
+            .admin-analytics__cohort-cell.is-l1 { background:color-mix(in srgb,var(--aa-teal) 16%,var(--aa-bg)) } .admin-analytics__cohort-cell.is-l2 { background:color-mix(in srgb,var(--aa-teal) 32%,var(--aa-bg)) } .admin-analytics__cohort-cell.is-l3 { background:color-mix(in srgb,var(--aa-teal) 50%,var(--aa-bg)) } .admin-analytics__cohort-cell.is-l4 { background:color-mix(in srgb,var(--aa-teal) 70%,var(--aa-bg));color:#fff } .admin-analytics__cohort-cell.is-l5 { background:var(--aa-teal);color:#fff }
+            .admin-analytics__cohort td.is-blank { background:transparent }
+            .admin-analytics__rank { width:2rem;color:var(--aa-muted);font-variant-numeric:tabular-nums }
+            .admin-analytics__top-metric[hidden] { display:none }
+            @container (min-width:58rem) { .admin-analytics__revenue-grid { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+            @media (min-width:40rem) { .admin-analytics__presets { display:flex } .admin-analytics__preset-select { display:none } .admin-analytics__bar { display:flex;flex-wrap:wrap } .admin-analytics__bar > .admin-analytics__presets { flex:1 0 100% } .admin-analytics__field { flex:1 1 11rem } .admin-analytics__actions { margin-left:auto } .admin-analytics__switch-buttons { display:flex } .admin-analytics__switch-select { display:none } }
+            @media (max-width:39.99rem) { .admin-analytics__table .is-optional { display:none } .admin-analytics__revenue-grid .admin-analytics__kpi-meta { flex-wrap:wrap;height:auto } }
             @media (max-width:39.99rem) { .admin-analytics__legend-item,.admin-analytics__link,.admin-analytics__preset,.admin-analytics__switch-button { min-height:2.5rem } .admin-analytics__link { display:inline-flex;align-items:center } .admin-analytics__compare input { width:1.25rem;height:1.25rem } }
             @container (min-width:30rem) { .admin-analytics__kpis { grid-template-columns:repeat(3,minmax(0,1fr)) } }
             @container (min-width:58rem) { .admin-analytics__kpis { grid-template-columns:repeat(6,minmax(0,1fr)) } .admin-analytics__bar { flex-wrap:nowrap } .admin-analytics__bar > .admin-analytics__presets { flex:0 0 auto } .admin-analytics__field { flex:1 1 8rem;min-width:7rem } .admin-analytics__preset { padding:0 .6rem;font-size:.75rem } .admin-analytics__button { padding:0 .75rem } }
@@ -198,35 +256,24 @@
             </p>
         </section>
 
-        @include('filament.admin.pages.analytics.kpi-row', ['section' => 'kpi_primary', 'label' => 'Key metrics', 'data' => $sections['kpi_primary'] ?? null])
-        @include('filament.admin.pages.analytics.kpi-row', ['section' => 'kpi_secondary', 'label' => 'More key metrics', 'data' => $sections['kpi_secondary'] ?? null])
+        <nav class="admin-analytics__nav" aria-label="Analytics sections">
+            @foreach (['aa-overview' => 'Overview', 'aa-revenue' => 'Revenue', 'aa-growth' => 'Growth', 'aa-engagement' => 'Engagement', 'aa-sessions' => 'Sessions', 'aa-channels' => 'Messaging & AI', 'aa-therapists' => 'Therapists'] as $anchor => $text)
+                <a href="#{{ $anchor }}" data-aa-nav="{{ $anchor }}">{{ $text }}</a>
+            @endforeach
+        </nav>
 
-        @if (! empty($sections['kpi_secondary']['revenue']))
-            <section class="admin-analytics__panel admin-analytics__revenue" aria-label="Revenue" wire:key="aa-revenue-{{ $fingerprint }}">
-                @foreach ($sections['kpi_secondary']['revenue'] as $revenue)
-                    <article class="admin-analytics__revenue-cell">
-                        <span class="admin-analytics__label">Gross paid revenue &middot; {{ $revenue['currency'] }}</span>
-                        <strong class="admin-analytics__value">{{ number_format($revenue['amount'], 2) }} {{ $revenue['currency'] }}</strong>
-                        <div class="admin-analytics__revenue-meta">
-                            @if ($revenue['change'])
-                                <span class="admin-analytics__change is-{{ $revenue['change']['direction'] }}" title="Previous period: {{ number_format((float) $revenue['previous'], 2) }} {{ $revenue['currency'] }}">
-                                    @if ($revenue['change']['direction'] === 'up') <span aria-hidden="true">&uarr;</span> @elseif ($revenue['change']['direction'] === 'down') <span aria-hidden="true">&darr;</span> @endif
-                                    {{ $revenue['change']['label'] }}
-                                </span>
-                            @endif
-                            <span class="admin-analytics__secondary {{ $revenue['refunded'] > 0 ? 'is-negative' : '' }}">{{ number_format($revenue['refunded'], 2) }} refunded</span>
-                        </div>
-                        <span class="admin-analytics__note">
-                            @if ($revenue['average'] !== null)
-                                Average {{ number_format($revenue['average'], 2) }} per paying therapist
-                            @else
-                                No paying therapists in this period
-                            @endif
-                        </span>
-                    </article>
-                @endforeach
-            </section>
-        @endif
+        <section class="admin-analytics__section" id="aa-overview" aria-labelledby="aa-overview-title">
+            <header class="admin-analytics__section-head">
+                <div>
+                    <h2 id="aa-overview-title">Overview</h2>
+                    <p>The platform at a glance for the selected period.</p>
+                </div>
+            </header>
+            @include('filament.admin.pages.analytics.kpi-row', ['section' => 'kpi_primary', 'label' => 'Key metrics', 'data' => $sections['kpi_primary'] ?? null])
+            @include('filament.admin.pages.analytics.kpi-row', ['section' => 'kpi_secondary', 'label' => 'More key metrics', 'data' => $sections['kpi_secondary'] ?? null, 'compact' => true])
+        </section>
+
+        @include('filament.admin.pages.analytics.revenue', ['revenue' => $sections['revenue'] ?? null])
 
         @include('filament.admin.pages.analytics.rows-charts')
     </div>

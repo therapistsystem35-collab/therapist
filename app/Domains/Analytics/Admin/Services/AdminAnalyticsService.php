@@ -19,7 +19,7 @@ final class AdminAnalyticsService
 {
     /** Page sections in render order. Each loads with its own deferred call. */
     public const array SECTIONS = [
-        'kpi_primary', 'kpi_secondary', 'growth', 'engagement', 'therapist_usage', 'sessions', 'distributions', 'usage', 'top', 'attention',
+        'kpi_primary', 'revenue', 'kpi_secondary', 'growth', 'engagement', 'therapist_usage', 'sessions', 'sessions_heatmap', 'distributions', 'usage', 'top', 'attention',
     ];
 
     /** @var array<string, list<array<string, mixed>>> */
@@ -38,11 +38,18 @@ final class AdminAnalyticsService
         private readonly AdminSessionAnalyticsService $sessions,
         private readonly AdminMessagingAnalyticsService $messaging,
         private readonly AdminUsageAnalyticsService $usage,
+        private readonly AdminRevenueAnalyticsService $revenue,
     ) {}
 
-    public function cacheTtlSeconds(): int
+    /** @return array{0: int, 1: int} [fresh, stale] seconds for one section of this period. */
+    public function cacheTtl(string $section, AnalyticsPeriod $period): array
     {
-        return AdminAnalyticsSectionCache::TTL_SECONDS;
+        return $this->cache->ttl($section, $period);
+    }
+
+    public function isPastPeriod(AnalyticsPeriod $period): bool
+    {
+        return $this->cache->isPast($period);
     }
 
     public function buildFilter(
@@ -77,7 +84,7 @@ final class AdminAnalyticsService
     /** @return array{plans: list<array{id:int,name:string}>, therapists: list<array{id:int,name:string}>} */
     public function getFilterOptions(): array
     {
-        return $this->repository->filterOptions();
+        return $this->cache->rememberOptions(fn (): array => $this->repository->filterOptions());
     }
 
     /**
@@ -113,11 +120,13 @@ final class AdminAnalyticsService
     {
         return match ($key) {
             'kpi_primary' => $this->overview->primaryRow($period, $this->roster($period)),
+            'revenue' => $this->revenue->overview($period),
             'kpi_secondary' => $this->overview->secondaryRow($period, $this->roster($period)),
             'growth' => $this->growth($period),
             'engagement' => $this->therapistCharts->engagement($period, $this->roster($period)),
             'therapist_usage' => $this->usage->overview($period, $this->roster($period)),
             'sessions' => $this->sessions->overview($period),
+            'sessions_heatmap' => $this->sessions->heatmapSection($period),
             'distributions' => $this->therapistCharts->distributions($period, $this->roster($period)),
             'usage' => $this->messaging->usage($period),
             'top' => $this->therapistCharts->top($period, $this->roster($period)),
