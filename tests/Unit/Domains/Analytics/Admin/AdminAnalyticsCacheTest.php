@@ -10,6 +10,8 @@ use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Subscriptions\Enums\PaymentStatus;
+use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Analytics;
@@ -49,7 +51,9 @@ function acFinishResponse(): void
 it('serves a fresh value without running the callback again', function (): void {
     $period = acPeriod();
     $calls = 0;
-    $build = function () use (&$calls): string { return 'value-'.++$calls; };
+    $build = function () use (&$calls): string {
+        return 'value-'.++$calls;
+    };
 
     expect(acCache()->remember('kpi_primary', $period, $build))->toBe('value-1');
 
@@ -62,7 +66,9 @@ it('serves a fresh value without running the callback again', function (): void 
 it('serves a stale value at once and refreshes it after the response', function (): void {
     $period = acPeriod();
     $calls = 0;
-    $build = function () use (&$calls): string { return 'value-'.++$calls; };
+    $build = function () use (&$calls): string {
+        return 'value-'.++$calls;
+    };
 
     acCache()->remember('kpi_primary', $period, $build);
     Carbon::setTestNow(now()->addSeconds(121));
@@ -80,7 +86,9 @@ it('serves a stale value at once and refreshes it after the response', function 
 it('rebuilds during the request once the stale window has passed', function (): void {
     $period = acPeriod();
     $calls = 0;
-    $build = function () use (&$calls): string { return 'value-'.++$calls; };
+    $build = function () use (&$calls): string {
+        return 'value-'.++$calls;
+    };
 
     acCache()->remember('attention', $period, $build);
     Carbon::setTestNow(now()->addSeconds(301));
@@ -126,7 +134,9 @@ it('has cache times for every section', function (): void {
 it('keeps a past period for a day', function (): void {
     $period = acPeriod('custom', '2026-09-01', '2026-10-11');
     $calls = 0;
-    $build = function () use (&$calls): int { return ++$calls; };
+    $build = function () use (&$calls): int {
+        return ++$calls;
+    };
 
     acCache()->remember('sessions', $period, $build);
     Carbon::setTestNow(now()->addHours(23));
@@ -194,6 +204,37 @@ it('bumps the version when a subscription or plan is created or changed', functi
     expect(acCache()->version())->toBe(++$version);
 
     $subscription->update(['status' => 'cancelled']);
+    expect(acCache()->version())->toBe(++$version);
+});
+
+it('bumps the version only when a payment is created paid or changes to paid or refunded', function (): void {
+    [$therapist] = aaTherapist(['subscribed' => false]);
+    $plan = aaPlan();
+    $subscription = Subscription::factory()->create(['therapist_id' => $therapist->id, 'plan_id' => $plan->id]);
+    $version = acCache()->version();
+
+    $pending = Payment::factory()->pending()->create(['subscription_id' => $subscription->id]);
+    expect(acCache()->version())->toBe($version);
+
+    $pending->update(['notes' => 'metadata only']);
+    expect(acCache()->version())->toBe($version);
+
+    $pending->update(['status' => PaymentStatus::Failed]);
+    expect(acCache()->version())->toBe($version);
+
+    $pending->update(['status' => PaymentStatus::Paid]);
+    expect(acCache()->version())->toBe(++$version);
+
+    $pending->update(['amount' => 125]);
+    expect(acCache()->version())->toBe($version);
+
+    $pending->update(['status' => PaymentStatus::Refunded]);
+    expect(acCache()->version())->toBe(++$version);
+
+    Payment::factory()->refunded()->create(['subscription_id' => $subscription->id]);
+    expect(acCache()->version())->toBe($version);
+
+    Payment::factory()->paid()->create(['subscription_id' => $subscription->id]);
     expect(acCache()->version())->toBe(++$version);
 });
 
