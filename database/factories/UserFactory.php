@@ -48,7 +48,10 @@ class UserFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (User $user): void {
-            app(UserService::class)->assignRole($user, UserRole::Therapist);
+            // Users without an explicit role are therapists; admin() and patient() set theirs up front.
+            if ($user->role === null) {
+                app(UserService::class)->assignRole($user, UserRole::Therapist);
+            }
         });
     }
 
@@ -70,22 +73,20 @@ class UserFactory extends Factory
 
     public function admin(): static
     {
-        return $this->afterCreating(function (User $user): void {
-            app(UserService::class)->assignRole($user, UserRole::Admin);
-        });
+        return $this->state(fn (array $attributes) => ['role' => UserRole::Admin]);
     }
 
     public function therapist(): static
     {
-        return $this->state(fn (array $attributes) => []);
+        // Same as the column default, set explicitly so model events see the role.
+        return $this->state(fn (array $attributes) => ['role' => UserRole::Therapist]);
     }
 
     public function patient(): static
     {
         return $this->state(fn (array $attributes) => [
             'email' => null,
-        ])->afterCreating(function (User $user): void {
-            app(UserService::class)->assignRole($user, UserRole::Patient);
-        });
+            'role' => UserRole::Patient,
+        ]);
     }
 }

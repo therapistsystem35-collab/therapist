@@ -33,7 +33,8 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
                 'sp.name as plan_name',
             ])
             ->selectRaw("TRIM(CONCAT(users.first_name, ' ', users.last_name)) AS name")
-            ->selectRaw('(users.account_claimed_at IS NOT NULL) AS claimed')
+            // account_claimed_at is stamped on first login only since it was added; a therapist seen earlier has claimed too.
+            ->selectRaw('(users.account_claimed_at IS NOT NULL OR users.last_seen_at IS NOT NULL) AS claimed')
             ->selectRaw('(rp.subscription_id IS NOT NULL) AS has_real_payment');
 
         foreach ($this->facts->flags($period->now) as $name => $sql) {

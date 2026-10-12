@@ -97,12 +97,19 @@ class Analytics extends Page
     /** @return array{seconds:int,label:string} */
     public function getCacheMetaProperty(): array
     {
-        $seconds = $this->analytics->cacheTtlSeconds();
-        $minutes = max(1, (int) round($seconds / 60));
+        try {
+            $period = $this->resolvePeriod();
+        } catch (ValidationException) {
+            return ['seconds' => 0, 'label' => ''];
+        }
+
+        $seconds = $this->analytics->cacheTtl('kpi_primary', $period)[0];
 
         return [
             'seconds' => $seconds,
-            'label' => 'Updated every '.($minutes === 1 ? 'minute' : $minutes.' minutes'),
+            'label' => $this->analytics->isPastPeriod($period)
+                ? 'Past period: figures are kept for a day'
+                : 'Key metrics refresh every '.max(1, (int) round($seconds / 60)).' minutes, charts every 5 to 15',
         ];
     }
 

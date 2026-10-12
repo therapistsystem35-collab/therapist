@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/../../../../Support/admin-analytics-fixtures.php';
 
-it('uses a v4 section cache key that includes every filter', function (): void {
+it('uses a versioned section cache key that includes every filter', function (): void {
     $service = app(AdminAnalyticsService::class);
     $cache = app(AdminAnalyticsSectionCache::class);
     $plan = aaPlan();
@@ -24,8 +24,8 @@ it('uses a v4 section cache key that includes every filter', function (): void {
         $service->buildFilter('30_days', therapistId: $therapist->id),
     ];
 
-    expect($service->cacheTtlSeconds())->toBe(120)
-        ->and($baseKey)->toStartWith('admin-analytics:v4:kpi_primary:')
+    expect($service->cacheTtl('kpi_primary', $base))->toBe([120, 600])
+        ->and($baseKey)->toStartWith('admin-analytics:v'.$cache->version().':kpi_primary:')
         ->and($cache->key('growth', $base))->not->toBe($baseKey);
 
     foreach ($changed as $filter) {

@@ -2,17 +2,25 @@
     $growth = $sections['growth'] ?? null;
     $engagement = $sections['engagement'] ?? null;
     $sessions = $sections['sessions'] ?? null;
+    $sessionsHeat = $sections['sessions_heatmap'] ?? null;
     $distributions = $sections['distributions'] ?? null;
     $usage = $sections['usage'] ?? null;
     $top = $sections['top'] ?? null;
     $attention = $sections['attention'] ?? null;
 @endphp
 
+<section class="admin-analytics__section" id="aa-growth" aria-labelledby="aa-growth-title">
+<header class="admin-analytics__section-head">
+    <div>
+        <h2 id="aa-growth-title">Growth &amp; subscriptions</h2>
+        <p>How the therapist and patient base is growing, and where every subscribed therapist stands.</p>
+    </div>
+</header>
 {{-- Row 3: growth (2/3) + subscription status (1/3) --}}
 <div class="admin-analytics__row" wire:key="aa-row3-{{ $fingerprint }}">
     <x-admin.analytics-card class="admin-analytics__span-8" title="Platform growth" description="Cumulative therapists and patients (lines) and new patients per bucket (bars)."
         :ready="$growth !== null" :empty="$growth !== null && $growth['growth']['empty']" empty-title="No growth data" empty-text="Nothing was recorded in this period.">
-        <div class="admin-analytics__chart-body" wire:ignore>
+        <div class="admin-analytics__chart-body is-tall" wire:ignore>
             <canvas data-aa-chart="growth" data-section="growth" role="img" aria-label="Platform growth: cumulative therapists, cumulative patients and new patients per bucket"></canvas>
         </div>
     </x-admin.analytics-card>
@@ -40,6 +48,15 @@
     </x-admin.analytics-card>
 </div>
 
+</section>
+
+<section class="admin-analytics__section" id="aa-engagement" aria-labelledby="aa-engagement-title">
+<header class="admin-analytics__section-head">
+    <div>
+        <h2 id="aa-engagement-title">Activation &amp; engagement</h2>
+        <p>Whether new therapists get started, how often they come back, and how much they use TheraLink.</p>
+    </div>
+</header>
 {{-- Row 4: funnel (1/2) + engagement (1/2) --}}
 <div class="admin-analytics__row" wire:key="aa-row4-{{ $fingerprint }}">
     <x-admin.analytics-card class="admin-analytics__span-6" title="Therapist funnel" description="Leads and therapists created in this period, followed to first patient plus first appointment, then to a real payment."
@@ -87,6 +104,11 @@
 {{-- Row 4b: when therapists use the app --}}
 @php $hours = $sections['therapist_usage'] ?? null; @endphp
 <div class="admin-analytics__row" wire:key="aa-row4b-{{ $fingerprint }}">
+@if ($hours !== null && $hours['empty'])
+    {{-- One compact card instead of three empty ones. --}}
+    <x-admin.analytics-card class="admin-analytics__span-12" :title="$hours['title'] ?? 'When therapists use TheraLink'" description="Therapist activity by weekday and hour, in each therapist's practice time."
+        :ready="true" :empty="true" empty-title="No activity recorded in this period" empty-text="Activity is recorded from the first visit after usage tracking was deployed." icon="clock" />
+@else
     <x-admin.analytics-card class="admin-analytics__span-8" :title="$hours['title'] ?? 'When therapists use TheraLink'" description="Distinct therapists active in each weekday and hour, summed over the period's dates, in each therapist's practice time."
         :ready="$hours !== null" :empty="$hours !== null && $hours['empty']" empty-title="No activity recorded yet" empty-text="Usage tracking starts when this release is deployed." icon="clock">
         @if ($hours)
@@ -108,6 +130,7 @@
             </div>
         </x-admin.analytics-card>
     </div>
+@endif
 </div>
 @if ($hours && ! $hours['empty'])
     <p class="admin-analytics__note admin-analytics__usage-summary">
@@ -117,25 +140,6 @@
         @endif
     </p>
 @endif
-
-{{-- Row 5: sessions (1/2) + heatmap (1/2) --}}
-<div class="admin-analytics__row" wire:key="aa-row5-{{ $fingerprint }}">
-    <x-admin.analytics-card class="admin-analytics__span-6" title="Sessions" description="Appointments by date: therapist-confirmed, auto-completed at end time, missed and cancelled."
-        :ready="$sessions !== null" :empty="$sessions !== null && $sessions['series']['empty']" empty-title="No sessions" empty-text="No appointments fall in this period." icon="calendar-days">
-        <div class="admin-analytics__chart-body" wire:ignore>
-            <canvas data-aa-chart="sessions" data-section="sessions" role="img" aria-label="Sessions per bucket, stacked by outcome"></canvas>
-        </div>
-    </x-admin.analytics-card>
-
-    <x-admin.analytics-card class="admin-analytics__span-6" title="When sessions happen" description="Sessions by weekday and hour in practice local time, cancelled excluded."
-        :ready="$sessions !== null" :empty="$sessions !== null && $sessions['heatmap']['empty']" empty-title="No sessions" empty-text="No appointments fall in this period." icon="clock">
-        @if ($sessions)
-            @php $heat = $sessions['heatmap']; @endphp
-            <x-admin.analytics-heatmap :rows="$heat['rows']" :hours="$heat['hours']" caption="Sessions by weekday and hour" :has-other="true" />
-            <p class="admin-analytics__note">{{ $heat['busiest'] }}</p>
-        @endif
-    </x-admin.analytics-card>
-</div>
 
 {{-- Row 6: distributions --}}
 <div class="admin-analytics__row" wire:key="aa-row6-{{ $fingerprint }}">
@@ -153,6 +157,43 @@
     </x-admin.analytics-card>
 </div>
 
+</section>
+
+<section class="admin-analytics__section" id="aa-sessions" aria-labelledby="aa-sessions-title">
+<header class="admin-analytics__section-head">
+    <div>
+        <h2 id="aa-sessions-title">Sessions</h2>
+        <p>Appointments run through TheraLink and when they happen.</p>
+    </div>
+</header>
+{{-- Row 5: sessions (1/2) + heatmap (1/2) --}}
+<div class="admin-analytics__row" wire:key="aa-row5-{{ $fingerprint }}">
+    <x-admin.analytics-card class="admin-analytics__span-6" title="Sessions" description="Appointments by date: therapist-confirmed, auto-completed at end time, missed and cancelled."
+        :ready="$sessions !== null" :empty="$sessions !== null && $sessions['series']['empty']" empty-title="No sessions" empty-text="No appointments fall in this period." icon="calendar-days">
+        <div class="admin-analytics__chart-body" wire:ignore>
+            <canvas data-aa-chart="sessions" data-section="sessions" role="img" aria-label="Sessions per bucket, stacked by outcome"></canvas>
+        </div>
+    </x-admin.analytics-card>
+
+    <x-admin.analytics-card class="admin-analytics__span-6" title="When sessions happen" description="Sessions by weekday and hour in practice local time, cancelled excluded."
+        :ready="$sessionsHeat !== null" :empty="$sessionsHeat !== null && $sessionsHeat['heatmap']['empty']" empty-title="No sessions" empty-text="No appointments fall in this period." icon="clock">
+        @if ($sessionsHeat)
+            @php $heat = $sessionsHeat['heatmap']; @endphp
+            <x-admin.analytics-heatmap :rows="$heat['rows']" :hours="$heat['hours']" caption="Sessions by weekday and hour" :has-other="true" />
+            <p class="admin-analytics__note">{{ $heat['busiest'] }}</p>
+        @endif
+    </x-admin.analytics-card>
+</div>
+
+</section>
+
+<section class="admin-analytics__section" id="aa-channels" aria-labelledby="aa-channels-title">
+<header class="admin-analytics__section-head">
+    <div>
+        <h2 id="aa-channels-title">Messaging &amp; AI</h2>
+        <p>WhatsApp messages and AI requests, which are also the main running costs.</p>
+    </div>
+</header>
 {{-- Row 7: WhatsApp + AI --}}
 <div class="admin-analytics__row" wire:key="aa-row7-{{ $fingerprint }}">
     <x-admin.analytics-card class="admin-analytics__span-6" title="WhatsApp messages" description="Messages handed to WhatsApp, delivered and failed, by template."
@@ -174,7 +215,7 @@
                 <p class="admin-analytics__note">Delivery receipts are not tracked yet. Only sent and failed are shown.</p>
             @endif
             <dl class="admin-analytics__stats">
-                <div><dt>Success rate</dt><dd>{{ $usage['whatsapp']['stats']['success_rate'] === null ? '—' : number_format($usage['whatsapp']['stats']['success_rate'], 1).'%' }}</dd></div>
+                <div><dt>Success rate</dt><dd>{{ $usage['whatsapp']['stats']['success_rate'] === null ? '—' : number_format($usage['whatsapp']['stats']['success_rate'], 1).'%' }} <small class="admin-analytics__vs">{{ number_format($usage['whatsapp']['stats']['total'] - $usage['whatsapp']['stats']['failed']) }} of {{ number_format($usage['whatsapp']['stats']['total']) }}</small></dd></div>
                 <div><dt>Failed</dt><dd class="{{ $usage['whatsapp']['stats']['failed'] > 0 ? 'is-negative' : '' }}">{{ number_format($usage['whatsapp']['stats']['failed']) }}</dd></div>
             </dl>
         @endif
@@ -188,10 +229,19 @@
     </x-admin.analytics-card>
 </div>
 
+</section>
+
+<section class="admin-analytics__section" id="aa-therapists" aria-labelledby="aa-therapists-title">
+<header class="admin-analytics__section-head">
+    <div>
+        <h2 id="aa-therapists-title">Therapists</h2>
+        <p>Who drives usage, and who needs a follow-up.</p>
+    </div>
+</header>
 {{-- Row 8: top therapists --}}
 @if ($therapistId === '' && ! ($top['hidden'] ?? false))
     <div class="admin-analytics__row" wire:key="aa-row8-{{ $fingerprint }}">
-        <x-admin.analytics-card class="admin-analytics__span-12" title="Top therapists" description="The ten therapists with the highest value for the chosen measure. Click a bar to open the therapist."
+        <x-admin.analytics-card class="admin-analytics__span-12" title="Top therapists" description="The ten therapists with the highest value for the chosen measure. Open a name to see the therapist."
             :ready="$top !== null" :empty="$top !== null && collect($top['metrics'])->every(fn ($m) => $m['rows'] === [])" empty-title="No activity" empty-text="No therapist has activity in this period." icon="trophy">
             <x-slot:controls>
                 @include('filament.admin.pages.analytics.switcher', [
@@ -200,9 +250,42 @@
                     'options' => ['sessions' => 'Sessions', 'new_patients' => 'New patients', 'cases_opened' => 'Cases opened', 'whatsapp_sent' => 'WhatsApp sent', 'ai_requests' => 'AI requests', 'active_days' => 'Active days', 'active_hours' => 'Active hours'],
                 ])
             </x-slot:controls>
-            <div class="admin-analytics__chart-body is-auto" wire:ignore data-aa-top-body>
-                <canvas data-aa-chart="top" data-section="top" role="img" aria-label="Top therapists"></canvas>
-            </div>
+            @if ($top)
+                @foreach ($top['metrics'] as $metricKey => $metric)
+                    @php $max = max(1, collect($metric['rows'])->max('value') ?? 0); @endphp
+                    <div class="admin-analytics__top-metric" data-aa-top-metric="{{ $metricKey }}" @if ($metricKey !== 'sessions') hidden @endif>
+                        @if ($metric['rows'] === [])
+                            <p class="admin-analytics__note">No therapist has {{ strtolower($metric['label']) }} in this period.</p>
+                        @else
+                            <div class="admin-analytics__table-wrap">
+                                <table class="admin-analytics__table">
+                                    <thead>
+                                        <tr><th scope="col" class="admin-analytics__rank">#</th><th scope="col">Therapist</th><th scope="col" class="is-optional">Plan</th><th scope="col" class="is-share">{{ $metric['label'] }}</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($metric['rows'] as $row)
+                                            <tr>
+                                                <td class="admin-analytics__rank">{{ $loop->iteration }}</td>
+                                                <td>
+                                                    @if (isset($therapistUrls[$row['profile_id']]))
+                                                        <a class="admin-analytics__link" href="{{ $therapistUrls[$row['profile_id']] }}" wire:navigate>{{ $row['name'] }}</a>
+                                                    @else
+                                                        {{ $row['name'] }}
+                                                    @endif
+                                                </td>
+                                                <td class="is-optional">{{ $row['plan'] }}</td>
+                                                <td class="is-share">
+                                                    <div class="admin-analytics__share-cell"><span class="admin-analytics__share"><span style="width: {{ max(2, round($row['value'] / $max * 100, 1)) }}%"></span></span><span class="admin-analytics__share-label">{{ number_format((float) $row['value'], floor((float) $row['value']) == (float) $row['value'] ? 0 : 1) }}</span></div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            @endif
         </x-admin.analytics-card>
     </div>
 @endif
@@ -257,3 +340,4 @@
         @endif
     </x-admin.analytics-card>
 </div>
+</section>

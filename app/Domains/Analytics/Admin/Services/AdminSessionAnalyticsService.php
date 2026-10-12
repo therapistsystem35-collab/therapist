@@ -36,7 +36,6 @@ final class AdminSessionAnalyticsService
             'marker' => $this->marker($period, $filled['keys']),
             'empty' => $filled['labels'] === [] || array_sum($filled['series']['confirmed']) + array_sum($filled['series']['auto']) + array_sum($filled['series']['missed']) + array_sum($filled['series']['cancelled']) === 0,
         ];
-        $heatmap = $this->heatmap($period);
 
         $rows = [];
 
@@ -44,6 +43,22 @@ final class AdminSessionAnalyticsService
             $rows[] = [$label, $series['confirmed'][$index], $series['auto'][$index], $series['missed'][$index], $series['cancelled'][$index]];
         }
 
+        return [
+            'view' => ['series' => $series],
+            'export' => [
+                ['title' => 'Sessions', 'header' => ['Bucket', 'Therapist-confirmed', 'Auto-completed', 'Missed', 'Cancelled'], 'rows' => $rows],
+            ],
+        ];
+    }
+
+    /**
+     * Sessions by weekday and hour: its own section so it can be cached longer than the series.
+     *
+     * @return array{view: array<string, mixed>, export: list<array<string, mixed>>}
+     */
+    public function heatmapSection(AnalyticsPeriod $period): array
+    {
+        $heatmap = $this->heatmap($period);
         $heatRows = [];
 
         foreach ($heatmap['rows'] as $row) {
@@ -51,9 +66,8 @@ final class AdminSessionAnalyticsService
         }
 
         return [
-            'view' => ['series' => $series, 'heatmap' => $heatmap],
+            'view' => ['heatmap' => $heatmap],
             'export' => [
-                ['title' => 'Sessions', 'header' => ['Bucket', 'Therapist-confirmed', 'Auto-completed', 'Missed', 'Cancelled'], 'rows' => $rows],
                 ['title' => 'When sessions happen', 'header' => ['Day', ...array_map(static fn (int $hour): string => sprintf('%02d:00', $hour), $heatmap['hours']), 'Other'], 'rows' => $heatRows],
             ],
         ];
