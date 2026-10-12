@@ -9,7 +9,7 @@ use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Support\AiUsageAdminCache;
-use Carbon\CarbonPeriod;
+use App\Core\Analytics\Support\AnalyticsBuckets;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
@@ -72,9 +72,9 @@ class CaseAgentBriefRequestRepository
      *     therapist_count: int
      * }
      */
-    public function summarize(AiUsageFilterData $filter): array
+    public function summarize(AiUsageFilterData $filter, bool $previous = false): array
     {
-        $row = $this->scopedQuery($filter)
+        $row = $this->scopedQuery($filter, $previous)
             ->toBase()
             ->selectRaw('COUNT(*) AS request_count')
             ->selectRaw("COALESCE(SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END), 0) AS success_count")
@@ -99,14 +99,11 @@ class CaseAgentBriefRequestRepository
     /**
      * @return list<array{bucket_key: string, label: string, prompt_tokens: int, completion_tokens: int, total_tokens: int, request_count: int}>
      */
-    public function dailyBuckets(AiUsageFilterData $filter, bool $groupByDay): array
+    public function dailyBuckets(AiUsageFilterData $filter): array
     {
-        $format = $groupByDay ? 'YYYY-MM-DD' : 'YYYY-MM';
-        $labelFormat = $groupByDay ? 'M j' : 'M Y';
-
         $rows = $this->scopedQuery($filter)
             ->toBase()
-            ->selectRaw("TO_CHAR(created_at, '{$format}') AS bucket_key")
+            ->selectRaw(AnalyticsBuckets::keySql($filter->period, 'created_at').' AS bucket_key')
             ->selectRaw('COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens')
             ->selectRaw('COALESCE(SUM(completion_tokens), 0) AS completion_tokens')
             ->selectRaw('COALESCE(SUM(total_tokens), 0) AS total_tokens')
@@ -116,30 +113,19 @@ class CaseAgentBriefRequestRepository
             ->get()
             ->keyBy('bucket_key');
 
-        $period = $groupByDay
-            ? CarbonPeriod::create($filter->from->copy()->startOfDay(), '1 day', $filter->to->copy()->startOfDay())
-            : CarbonPeriod::create($filter->from->copy()->startOfMonth(), '1 month', $filter->to->copy()->startOfMonth());
+        // The skeleton stops at "now": future days are never plotted as zeros.
+        return array_map(static function (array $bucket) use ($rows): array {
+            $match = $rows->get($bucket['key']);
 
-        $buckets = [];
-
-        foreach ($period as $date) {
-            $key = $groupByDay
-                ? $date->format('Y-m-d')
-                : $date->format('Y-m');
-
-            $match = $rows->get($key);
-
-            $buckets[] = [
-                'bucket_key' => $key,
-                'label' => $date->format($labelFormat),
+            return [
+                'bucket_key' => $bucket['key'],
+                'label' => $bucket['label'],
                 'prompt_tokens' => (int) ($match->prompt_tokens ?? 0),
                 'completion_tokens' => (int) ($match->completion_tokens ?? 0),
                 'total_tokens' => (int) ($match->total_tokens ?? 0),
                 'request_count' => (int) ($match->request_count ?? 0),
             ];
-        }
-
-        return $buckets;
+        }, $filter->period->bucketKeys());
     }
 
     /**
@@ -204,10 +190,12 @@ class CaseAgentBriefRequestRepository
     /**
      * @return Builder<CaseAgentBriefRequest>
      */
-    private function scopedQuery(AiUsageFilterData $filter): Builder
+    private function scopedQuery(AiUsageFilterData $filter, bool $previous = false): Builder
     {
+        $period = $filter->period;
         $query = CaseAgentBriefRequest::query()
-            ->whereBetween('created_at', [$filter->from, $filter->to]);
+            ->where('created_at', '>=', $previous ? $period->storagePreviousFrom() : $period->storageFrom())
+            ->where('created_at', '<', $previous ? $period->storagePreviousTo() : $period->storageTo());
 
         if ($filter->label !== 'all') {
             $query->where('label', $filter->label);

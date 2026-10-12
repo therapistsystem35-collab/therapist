@@ -71,11 +71,10 @@ it('ignores a stale cached summary DTO and still returns an array', function ():
     $service = app(AiUsageAdminService::class);
     $filter = $service->buildFilter('monthly', '', '');
     $key = sprintf(
-        '%s:%d:summary:%s:%s:all:all',
+        '%s:%d:summary:%s:all:all',
         AiUsageAdminCache::PREFIX,
         AiUsageAdminCache::version(),
-        $filter->from->toDateString(),
-        $filter->to->toDateString(),
+        $filter->period->fingerprint(),
     );
 
     cache()->forever($key, new AiUsageSummaryData(
@@ -97,6 +96,50 @@ it('ignores a stale cached summary DTO and still returns an array', function ():
     expect($summary)->toBeArray()
         ->and($summary['request_count'])->toBe(0)
         ->and($summary['request_trend'] ?? null)->not->toBe('stale');
+
+    Carbon::setTestNow();
+});
+
+it('does not plot future days as zeros in the daily chart', function (): void {
+    Carbon::setTestNow('2026-09-15 10:00:00');
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+    $brief = CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapist->user_id,
+        'status' => CaseAgentBriefStatus::Ready,
+    ]);
+    CaseAgentBriefRequest::query()->create([
+        'case_agent_brief_id' => $brief->id,
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $therapist->user_id,
+        'label' => 'request_1',
+        'model' => 'gpt-5.4-mini',
+        'status' => CaseAgentBriefRequestStatus::Success,
+        'duration_ms' => 800,
+        'prompt_tokens' => 10,
+        'completion_tokens' => 2,
+        'total_tokens' => 12,
+        'request_messages' => [['role' => 'user', 'content' => 'ping']],
+        'response_body' => ['content' => 'pong'],
+        'created_at' => now(),
+    ]);
+
+    $service = app(AiUsageAdminService::class);
+    $daily = $service->getDailyChart($service->buildFilter('monthly', '', ''));
+
+    expect($daily['labels'])->toHaveCount(15)
+        ->and(end($daily['labels']))->toBe('Sep 15')
+        ->and(end($daily['requests']))->toBe(1);
+
+    $yearly = $service->getDailyChart($service->buildFilter('yearly', '', ''));
+
+    expect($yearly['labels'])->toHaveCount(9)
+        ->and(end($yearly['labels']))->toBe('Sep 2026');
 
     Carbon::setTestNow();
 });

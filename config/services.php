@@ -63,6 +63,8 @@ return [
             'TWILIO_WHATSAPP_SUBSCRIPTION_EXPIRY_TEMPLATE_SID',
             '',
         ),
+        // Off by default: when true, sends carry a status callback URL and Twilio posts delivery receipts.
+        'status_callback_enabled' => (bool) env('TWILIO_STATUS_CALLBACK_ENABLED', false),
     ],
 
     'turnstile' => [

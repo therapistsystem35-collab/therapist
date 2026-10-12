@@ -61,7 +61,7 @@ final class GenerateAdminExportJob implements ShouldQueue
             $request->refresh();
 
             $expiresAt = $request->expires_at !== null
-                ? $request->expires_at->format('M d, Y H:i').' UTC'
+                ? $request->expires_at->format('M d, Y H:i').' Beirut time'
                 : '';
 
             $notificationService->notify(new ExportReady(

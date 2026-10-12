@@ -19,6 +19,7 @@ class TherapistLead extends Model
         'follow_up_date',
         'last_contacted_at',
         'source',
+        'converted_user_id',
     ];
 
     protected function casts(): array

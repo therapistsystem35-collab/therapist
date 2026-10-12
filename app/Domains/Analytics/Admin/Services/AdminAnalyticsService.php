@@ -4,19 +4,40 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Services;
 
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Core\Analytics\Support\AnalyticsPeriodResolver;
 use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository;
-use App\Domains\Analytics\Admin\Support\AdminAnalyticsDateRangeResolver;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
+use Illuminate\Validation\ValidationException;
 
+/**
+ * Entry point for the Admin Analytics page and export: builds the shared
+ * period and serves each page section (cached per section and period).
+ */
 final class AdminAnalyticsService
 {
-    /** @deprecated Retained until subscription cache listeners migrate to section cache keys. */
-    public const CACHE_PREFIX = 'admin-analytics';
+    /** Page sections in render order. Each loads with its own deferred call. */
+    public const array SECTIONS = [
+        'kpi_primary', 'kpi_secondary', 'growth', 'engagement', 'therapist_usage', 'sessions', 'distributions', 'usage', 'top', 'attention',
+    ];
+
+    /** @var array<string, list<array<string, mixed>>> */
+    private array $rosters = [];
 
     public function __construct(
         private readonly IAdminAnalyticsRepository $repository,
-        private readonly AdminAnalyticsDateRangeResolver $dateRangeResolver,
+        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly IAdminTherapistAnalyticsRepository $therapists,
+        private readonly AnalyticsPeriodResolver $periodResolver,
         private readonly AdminAnalyticsSectionCache $cache,
+        private readonly AdminOverviewAnalyticsService $overview,
+        private readonly AdminPatientAnalyticsService $patients,
+        private readonly AdminSubscriptionAnalyticsService $subscriptions,
+        private readonly AdminTherapistAnalyticsService $therapistCharts,
+        private readonly AdminSessionAnalyticsService $sessions,
+        private readonly AdminMessagingAnalyticsService $messaging,
+        private readonly AdminUsageAnalyticsService $usage,
     ) {}
 
     public function cacheTtlSeconds(): int
@@ -31,23 +52,26 @@ final class AdminAnalyticsService
         bool $compare = true,
         ?int $planId = null,
         ?int $therapistId = null,
-    ): AdminAnalyticsFilterData {
-        $preset = match ($preset) {
-            'daily', 'weekly' => '7_days',
-            'monthly' => '30_days',
-            'yearly' => '12_months',
-            default => $preset,
-        };
+    ): AnalyticsPeriod {
+        $period = $this->periodResolver->resolve(
+            $preset,
+            $dateFrom,
+            $dateTo,
+            AnalyticsPeriodResolver::TRAILING_PRESETS,
+            $compare,
+            $planId,
+            $therapistId,
+        );
 
-        return $this->dateRangeResolver->resolve($preset, $dateFrom, $dateTo, $compare, $planId, $therapistId);
-    }
+        if ($planId !== null && ! $this->facts->planExists($planId)) {
+            throw ValidationException::withMessages(['planId' => 'Choose a valid current plan.']);
+        }
 
-    /** @return array<string, mixed> */
-    public function getOverview(AdminAnalyticsFilterData $filter): array
-    {
-        return $this->cache->remember('overview', $filter, function () use ($filter): array {
-            return $this->presentOverview($this->repository->overview($filter), $filter->compare);
-        });
+        if ($therapistId !== null && ! $this->facts->therapistExists($therapistId)) {
+            throw ValidationException::withMessages(['therapistId' => 'Choose a valid therapist.']);
+        }
+
+        return $period;
     }
 
     /** @return array{plans: list<array{id:int,name:string}>, therapists: list<array{id:int,name:string}>} */
@@ -56,103 +80,70 @@ final class AdminAnalyticsService
         return $this->repository->filterOptions();
     }
 
-    /** @param array<string, mixed> $raw @return array<string, mixed> */
-    private function presentOverview(array $raw, bool $compare): array
+    /**
+     * One page section: ['view' => payload for the page, 'export' => CSV blocks].
+     *
+     * @return array{view: array<string, mixed>, export: list<array<string, mixed>>}
+     */
+    public function section(string $key, AnalyticsPeriod $period): array
     {
-        $current = $raw['current'] ?? [];
-        $previous = $raw['previous'] ?? [];
-        $state = $raw['current_state'] ?? [];
+        if (! in_array($key, self::SECTIONS, true)) {
+            throw new \InvalidArgumentException("Unknown analytics section [{$key}].");
+        }
 
-        return [
-            'current_state' => [
-                $this->currentCard('active_therapists', 'Active therapists', (int) ($state['active_therapists'] ?? 0)),
-                $this->currentCard('paying_subscriptions', 'Paying subscriptions', (int) ($state['paying_subscriptions'] ?? 0)),
-                $this->currentCard('active_trials', 'Active trials', (int) ($state['active_trials'] ?? 0)),
-                $this->currentCard('patients', 'Patients', (int) ($current['patients'] ?? 0), false),
-            ],
-            'events' => [
-                $this->eventCard('new_patients', 'New patients', $current, $previous, $compare),
-                $this->eventCard('appointments', 'Appointments', $current, $previous, $compare),
-                $this->eventCard('reminders_sent', 'Reminders sent', $current, $previous, $compare),
-                $this->eventCard('send_success_rate', AdminAnalyticsDefinitionsService::REMINDER_RATE_LABEL, $current, $previous, $compare, '%', AdminAnalyticsDefinitionsService::REMINDER_RATE_TOOLTIP),
-            ],
-            'revenue' => $this->currencyCards(
-                (array) ($current['revenue'] ?? []),
-                (array) ($previous['revenue'] ?? []),
-                (array) ($current['average_revenue'] ?? []),
-                $compare,
-            ),
-            'refunds' => (array) ($current['refunds'] ?? []),
+        return $this->cache->remember($key, $period, fn (): array => $this->build($key, $period));
+    }
+
+    /** @return list<array<string, mixed>> Every chart and KPI block, for the CSV export. */
+    public function exportBlocks(AnalyticsPeriod $period): array
+    {
+        $blocks = [];
+
+        foreach (self::SECTIONS as $key) {
+            foreach ($this->section($key, $period)['export'] as $block) {
+                $blocks[] = $block;
+            }
+        }
+
+        return $blocks;
+    }
+
+    /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */
+    private function build(string $key, AnalyticsPeriod $period): array
+    {
+        return match ($key) {
+            'kpi_primary' => $this->overview->primaryRow($period, $this->roster($period)),
+            'kpi_secondary' => $this->overview->secondaryRow($period, $this->roster($period)),
+            'growth' => $this->growth($period),
+            'engagement' => $this->therapistCharts->engagement($period, $this->roster($period)),
+            'therapist_usage' => $this->usage->overview($period, $this->roster($period)),
+            'sessions' => $this->sessions->overview($period),
+            'distributions' => $this->therapistCharts->distributions($period, $this->roster($period)),
+            'usage' => $this->messaging->usage($period),
+            'top' => $this->therapistCharts->top($period, $this->roster($period)),
+            'attention' => $this->therapistCharts->attention($period, $this->roster($period)),
+        };
+    }
+
+    /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */
+    private function growth(AnalyticsPeriod $period): array
+    {
+        $growth = $this->patients->growth($period);
+        $status = $this->subscriptions->statusChart($period, $this->roster($period));
+
+        $growth['view']['status'] = $status;
+        $growth['export'][] = [
+            'title' => 'Subscription status',
+            'header' => ['Status', 'Therapists', 'Share'],
+            'rows' => array_map(static fn (array $slice): array => [$slice['label'], $slice['value'], $slice['percent'].'%'], $status['slices']),
         ];
+
+        return $growth;
     }
 
-    /** @return array<string, mixed> */
-    private function currentCard(string $key, string $label, int $value, bool $badge = true): array
+    /** @return list<array<string, mixed>> */
+    private function roster(AnalyticsPeriod $period): array
     {
-        return ['key' => $key, 'label' => $label, 'value' => $value, 'current_badge' => $badge, 'change' => null];
-    }
-
-    /** @param array<string, mixed> $current @param array<string, mixed> $previous @return array<string, mixed> */
-    private function eventCard(
-        string $key,
-        string $label,
-        array $current,
-        array $previous,
-        bool $compare,
-        string $suffix = '',
-        ?string $tooltip = null,
-    ): array {
-        $value = $current[$key] ?? 0;
-        $prior = $previous[$key] ?? 0;
-
-        return [
-            'key' => $key,
-            'label' => $label,
-            'value' => $value,
-            'suffix' => $suffix,
-            'tooltip' => $tooltip,
-            'current_badge' => false,
-            'change' => $compare ? $this->change((float) ($value ?? 0), (float) ($prior ?? 0)) : null,
-        ];
-    }
-
-    /** @param list<array{currency:string,amount:float}> $current @param list<array{currency:string,amount:float}> $previous @param list<array{currency:string,amount:float}> $averages */
-    private function currencyCards(array $current, array $previous, array $averages, bool $compare): array
-    {
-        $prior = collect($previous)->keyBy('currency');
-        $average = collect($averages)->keyBy('currency');
-
-        return collect($current)->map(function (array $row) use ($prior, $average, $compare): array {
-            $currency = (string) $row['currency'];
-            $amount = (float) $row['amount'];
-            $previousAmount = (float) ($prior->get($currency)['amount'] ?? 0);
-
-            return [
-                'currency' => $currency,
-                'amount' => $amount,
-                'average_per_paying_therapist' => (float) ($average->get($currency)['amount'] ?? 0),
-                'change' => $compare ? $this->change($amount, $previousAmount) : null,
-            ];
-        })->values()->all();
-    }
-
-    /** @return array{absolute:float,percent:float|null,direction:string,label:string} */
-    private function change(float $current, float $previous): array
-    {
-        $absolute = $current - $previous;
-        $direction = $absolute > 0 ? 'up' : ($absolute < 0 ? 'down' : 'neutral');
-        $percent = $previous == 0.0 ? null : round(($absolute / abs($previous)) * 100, 1);
-
-        return [
-            'absolute' => $absolute,
-            'percent' => $percent,
-            'direction' => $direction,
-            'label' => ($absolute > 0 ? '+' : '').$this->number($absolute).' · '.($percent === null ? '—' : (($percent > 0 ? '+' : '').$this->number($percent).'%')),
-        ];
-    }
-
-    private function number(float $value): string
-    {
-        return fmod($value, 1.0) === 0.0 ? number_format($value, 0) : number_format($value, 1);
+        return $this->rosters[$period->fingerprint()] ??= $this->therapists->roster($period);
     }
 }

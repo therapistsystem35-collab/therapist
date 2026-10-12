@@ -1,64 +1,135 @@
 <x-filament::page>
     @push('styles')
         <style nonce="{{ $cspNonce }}">
-            .admin-analytics { --aa-bg:#fff;--aa-text:#111827;--aa-muted:#64748b;--aa-border:#e2e8f0;--aa-soft:#f8fafc;--aa-blue:#3e6ab3;--aa-green:#15803d;--aa-green-bg:#dcfce7;--aa-red:#b91c1c;--aa-red-bg:#fee2e2;--aa-grey-bg:#f1f5f9; container-type:inline-size;display:grid;gap:1.5rem;color:var(--aa-text) }
-            .dark .admin-analytics { --aa-bg:#0f172a;--aa-text:#f8fafc;--aa-muted:#94a3b8;--aa-border:#293548;--aa-soft:#111c2f;--aa-green:#86efac;--aa-green-bg:#14532d66;--aa-red:#fca5a5;--aa-red-bg:#7f1d1d66;--aa-grey-bg:#334155 }
+            .admin-analytics { --aa-bg:#fff;--aa-soft:#f8fafc;--aa-text:#0f172a;--aa-muted:#64748b;--aa-border:#e2e8f0;--aa-grid:#e8edf3;--aa-teal:#2a9d8f;--aa-teal-soft:#8fd3c8;--aa-teal-deep:#1b6f66;--aa-slate:#64748b;--aa-slate-soft:#cbd5e1;--aa-amber:#d99a22;--aa-amber-soft:#f1cf8a;--aa-red:#c0392b;--aa-up:#15803d;--aa-up-bg:#dcfce7;--aa-down-bg:#fee2e2;--aa-flat-bg:#f1f5f9;--aa-new-bg:#e0f2f1;container-type:inline-size;display:grid;gap:1.25rem;color:var(--aa-text) }
+            .dark .admin-analytics, :root[data-theme="dark"] .admin-analytics { --aa-bg:#0f172a;--aa-soft:#111c2f;--aa-text:#f8fafc;--aa-muted:#94a3b8;--aa-border:#293548;--aa-grid:#243044;--aa-teal:#3cc4b3;--aa-teal-soft:#2a7f75;--aa-teal-deep:#7ee0d3;--aa-slate:#94a3b8;--aa-slate-soft:#475569;--aa-amber:#f0b43a;--aa-amber-soft:#8a6a22;--aa-red:#f87171;--aa-up:#86efac;--aa-up-bg:#14532d66;--aa-down-bg:#7f1d1d66;--aa-flat-bg:#334155;--aa-new-bg:#134e4a66 }
             .admin-analytics__header h1 { margin:0;font-size:1.65rem;font-weight:750;letter-spacing:-.025em }
             .admin-analytics__header p { margin:.25rem 0 0;color:var(--aa-muted);font-size:.875rem }
-            .admin-analytics__panel { border:1px solid var(--aa-border);border-radius:1rem;background:var(--aa-bg);box-shadow:0 1px 2px rgb(15 23 42/.04) }
-            .admin-analytics__filters { display:grid;gap:1rem;padding:1rem }
-            .admin-analytics__presets { display:flex;flex-wrap:wrap;gap:.45rem }
-            .admin-analytics__preset { border:1px solid var(--aa-border);border-radius:999px;background:var(--aa-bg);padding:.42rem .8rem;color:var(--aa-muted);font-size:.78rem;font-weight:650;cursor:pointer }
-            .admin-analytics__preset.is-active { border-color:var(--aa-blue);background:color-mix(in srgb,var(--aa-blue) 12%,transparent);color:var(--aa-blue) }
-            .admin-analytics__controls { display:grid;grid-template-columns:1fr;gap:.75rem }
+            .admin-analytics__panel { min-width:0;border:1px solid var(--aa-border);border-radius:1rem;background:var(--aa-bg);box-shadow:0 1px 2px rgb(15 23 42/.04) }
+            .admin-analytics__filters { display:grid;gap:.5rem;padding:.85rem 1rem }
+            .admin-analytics__filter-title,.admin-analytics__field label { color:var(--aa-muted);font-size:.7rem;font-weight:700;letter-spacing:.055em;text-transform:uppercase }
+            .admin-analytics__bar { display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;align-items:end }
+            .admin-analytics__presets { display:none;flex-wrap:wrap;gap:.4rem;align-items:center }
+            .admin-analytics__preset-select { display:block }
+            .admin-analytics__preset { height:2.5rem;border:1px solid var(--aa-border);border-radius:999px;background:var(--aa-bg);padding:0 .85rem;color:var(--aa-muted);font-size:.78rem;font-weight:650;cursor:pointer }
+            .admin-analytics__preset.is-active { border-color:var(--aa-teal);background:color-mix(in srgb,var(--aa-teal) 14%,transparent);color:var(--aa-teal) }
+            .admin-analytics__controls { display:contents }
             .admin-analytics__field { display:grid;gap:.35rem }
-            .admin-analytics__field label,.admin-analytics__filter-title { color:var(--aa-muted);font-size:.7rem;font-weight:700;letter-spacing:.055em;text-transform:uppercase }
-            .admin-analytics__field input,.admin-analytics__field select { min-height:2.4rem;border:1px solid var(--aa-border);border-radius:.55rem;background:var(--aa-bg);color:var(--aa-text);padding:.4rem .65rem;font-size:.82rem }
-            .admin-analytics__compare { display:flex;align-items:center;gap:.5rem;color:var(--aa-text);font-size:.82rem }
+            .admin-analytics__field input,.admin-analytics__field select,.admin-analytics__switch-select { height:2.5rem;width:100%;border:1px solid var(--aa-border);border-radius:.55rem;background:var(--aa-bg);color:var(--aa-text);padding:0 .65rem;font-size:.82rem }
+            .admin-analytics__compare { display:flex;align-items:center;gap:.5rem;min-height:2.5rem;font-size:.82rem;white-space:nowrap }
+            .admin-analytics__compare input { width:1.1rem;height:1.1rem }
             .admin-analytics__actions { display:flex;flex-wrap:wrap;align-items:end;gap:.55rem }
-            .admin-analytics__button { min-height:2.4rem;border:1px solid var(--aa-blue);border-radius:.55rem;background:var(--aa-blue);color:#fff;padding:.45rem .9rem;font-size:.8rem;font-weight:700;cursor:pointer }
-            .admin-analytics__button--secondary { background:var(--aa-bg);color:var(--aa-blue) }
+            .admin-analytics__actions form { display:contents }
+            .admin-analytics__button { display:inline-flex;align-items:center;justify-content:center;gap:.4rem;height:2.5rem;border:1px solid var(--aa-teal);border-radius:.55rem;background:var(--aa-teal);color:#fff;padding:0 .9rem;font-size:.8rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer }
+            .admin-analytics__button svg { width:1rem;height:1rem;flex:none }
+            .admin-analytics__button--secondary { background:var(--aa-bg);color:var(--aa-teal) }
             .admin-analytics__error { margin:.25rem 0 0;color:var(--aa-red);font-size:.76rem }
-            .admin-analytics__section-head { display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.7rem }
-            .admin-analytics__section-head h2 { margin:0;font-size:.8rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--aa-muted) }
-            .admin-analytics__section-head span { color:var(--aa-muted);font-size:.72rem }
-            .admin-analytics__grid { display:grid;grid-template-columns:1fr;gap:.85rem }
-            .admin-analytics__card { min-width:0;padding:1rem 1.05rem }
-            .admin-analytics__card-head { display:flex;align-items:center;justify-content:space-between;gap:.5rem }
+            .admin-analytics__summary { display:flex;flex-wrap:wrap;gap:.25rem .75rem;color:var(--aa-muted);font-size:.72rem }
+            .admin-analytics__kpis { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem }
+            .admin-analytics__kpi { display:flex;flex-direction:column;gap:.2rem;padding:.9rem 1rem;min-width:0 }
+            .admin-analytics__kpi-skeleton { min-height:7.5rem }
             .admin-analytics__label { color:var(--aa-muted);font-size:.74rem;font-weight:650 }
-            .admin-analytics__badge { border-radius:999px;background:var(--aa-grey-bg);padding:.18rem .48rem;color:var(--aa-muted);font-size:.66rem;font-weight:700 }
-            .admin-analytics__value { display:block;margin-top:.4rem;font-size:1.8rem;font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums }
-            .admin-analytics__change { display:inline-flex;align-items:center;margin-top:.5rem;border-radius:999px;background:var(--aa-grey-bg);padding:.2rem .5rem;color:var(--aa-muted);font-size:.7rem;font-weight:700 }
-            .admin-analytics__change.is-up { background:var(--aa-green-bg);color:var(--aa-green) }
-            .admin-analytics__change.is-down { background:var(--aa-red-bg);color:var(--aa-red) }
-            .admin-analytics__detail { margin:.45rem 0 0;color:var(--aa-muted);font-size:.72rem }
-            .admin-analytics__no-data { padding:1.5rem;text-align:center;color:var(--aa-muted);font-size:.84rem }
-            .admin-analytics__skeleton { min-height:8.2rem;overflow:hidden;position:relative;background:var(--aa-soft) }
+            .admin-analytics__value { display:block;font-size:1.65rem;font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums }
+            .admin-analytics__kpi-meta { display:flex;flex-wrap:nowrap;align-items:center;gap:.35rem;height:1.4rem;overflow:hidden;white-space:nowrap }
+            .admin-analytics__change { display:inline-flex;align-items:center;gap:.2rem;border-radius:999px;background:var(--aa-flat-bg);padding:.15rem .45rem;color:var(--aa-muted);font-size:.68rem;font-weight:700 }
+            .admin-analytics__change.is-up { background:var(--aa-up-bg);color:var(--aa-up) }
+            .admin-analytics__change.is-down { background:var(--aa-down-bg);color:var(--aa-red) }
+            .admin-analytics__change.is-new { background:var(--aa-new-bg);color:var(--aa-teal) }
+            .admin-analytics__note { margin:.35rem 0 0;color:var(--aa-muted);font-size:.72rem }
+            .admin-analytics__secondary { font-size:.7rem;font-weight:700;color:var(--aa-muted) }
+            .admin-analytics__secondary.is-negative,.admin-analytics__stats .is-negative { color:var(--aa-red) }
+            .admin-analytics__spark { position:relative;height:36px;margin-top:auto;flex:none }
+            .admin-analytics__spark.is-placeholder::before { content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--aa-border) }
+            .admin-analytics__change.is-flat,.admin-analytics__change.is-trend { background:var(--aa-flat-bg);color:var(--aa-muted) }
+            .admin-analytics__revenue { display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden }
+            .admin-analytics__revenue-cell { display:flex;flex-direction:column;gap:.25rem;min-width:0;padding:.9rem 1rem;border-top:1px solid var(--aa-border) }
+            .admin-analytics__revenue-cell:first-child { border-top:0 }
+            .admin-analytics__revenue-meta { display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .75rem }
+            .admin-analytics__stack-cards { display:grid;gap:.85rem;align-content:start;min-width:0 }
+            .admin-analytics__row { display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem }
+            .admin-analytics__chart-card { display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.05rem;height:100% }
+            .admin-analytics__chart-head { display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.6rem }
+            .admin-analytics__chart-title { margin:0;font-size:.95rem;font-weight:700 }
+            .admin-analytics__chart-desc { margin:.2rem 0 0;color:var(--aa-muted);font-size:.74rem;max-width:42rem }
+            .admin-analytics__chart-body { position:relative;height:280px;min-width:0 }
+            .admin-analytics__chart-body.is-auto { height:220px }
+            .admin-analytics__blank-body { display:flex;flex:1;align-items:center;justify-content:center;min-height:var(--aa-empty-min,10rem) }
+            .admin-analytics__chart-body.is-tall { height:320px }
+            .admin-analytics__chart-body.is-short { height:150px }
+            .admin-analytics__chart-body.is-donut { height:200px }
+            .admin-analytics__chart-body canvas { max-width:100% }
+            .admin-analytics__skeleton { position:relative;overflow:hidden;background:var(--aa-soft) }
             .admin-analytics__skeleton::after { content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgb(148 163 184/.16),transparent);animation:admin-analytics-shimmer 1.25s infinite }
             @keyframes admin-analytics-shimmer { to { transform:translateX(100%) } }
             @media (prefers-reduced-motion:reduce) { .admin-analytics__skeleton::after { animation:none } }
-            @container (min-width:42rem) { .admin-analytics__controls { grid-template-columns:repeat(2,minmax(0,1fr)) }.admin-analytics__grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
-            @container (min-width:70rem) { .admin-analytics__controls { grid-template-columns:repeat(4,minmax(0,1fr)) }.admin-analytics__grid { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+            .admin-analytics__stack { display:grid;gap:.75rem }
+            .admin-analytics__donut-wrap { display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;align-items:center }
+            .admin-analytics__legend { list-style:none;margin:0;padding:0;display:grid;gap:.25rem }
+            .admin-analytics__legend-item { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.6rem;width:100%;border:0;background:transparent;color:var(--aa-text);padding:.4rem .35rem;min-height:2rem;border-radius:.4rem;font-size:.78rem;text-align:left }
+            button.admin-analytics__legend-item { cursor:pointer }
+            button.admin-analytics__legend-item:hover,button.admin-analytics__legend-item.is-selected { background:var(--aa-soft) }
+            .admin-analytics__legend-label { display:flex;align-items:flex-start;gap:.5rem;min-width:0;overflow-wrap:anywhere }
+            .admin-analytics__legend-value { color:var(--aa-muted);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right }
+            .admin-analytics__swatch { flex:none;width:.7rem;height:.7rem;margin-top:.2rem;border-radius:.2rem;background:var(--aa-slate) }
+            .admin-analytics__swatch.is-teal { background:var(--aa-teal) } .admin-analytics__swatch.is-teal-soft { background:var(--aa-teal-soft) } .admin-analytics__swatch.is-slate { background:var(--aa-slate) } .admin-analytics__swatch.is-slate-soft { background:var(--aa-slate-soft) } .admin-analytics__swatch.is-amber { background:var(--aa-amber) } .admin-analytics__swatch.is-amber-soft { background:var(--aa-amber-soft) }
+            .admin-analytics__switch { display:flex;align-items:center }
+            .admin-analytics__switch-buttons { display:none;flex-wrap:wrap;gap:.3rem }
+            .admin-analytics__switch-button { min-height:2rem;border:1px solid var(--aa-border);border-radius:999px;background:var(--aa-bg);padding:0 .7rem;color:var(--aa-muted);font-size:.72rem;font-weight:650;cursor:pointer }
+            .admin-analytics__switch-button.is-active { border-color:var(--aa-teal);color:var(--aa-teal);background:color-mix(in srgb,var(--aa-teal) 12%,transparent) }
+            .admin-analytics__stats { display:flex;gap:1.5rem;margin:0 }
+            .admin-analytics__stats dt { color:var(--aa-muted);font-size:.7rem }
+            .admin-analytics__stats dd { margin:0;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums }
+            .admin-analytics__heat-scroll { overflow-x:auto;max-width:100% }
+            .admin-analytics__heat { display:grid;gap:3px;min-width:calc(2.4rem + var(--aa-cols,17) * 1.2rem) }
+            .admin-analytics__heat-row { display:grid;grid-template-columns:2.4rem repeat(var(--aa-cols,17),minmax(0,1fr));gap:3px;align-items:center }
+            .admin-analytics__heat-day,.admin-analytics__heat-hour { color:var(--aa-muted);font-size:.64rem;text-align:center }
+            .admin-analytics__heat-cell { display:block;aspect-ratio:1/1;min-height:1rem;border-radius:3px;background:var(--aa-soft) }
+            .admin-analytics__heat-cell.is-l1 { background:color-mix(in srgb,var(--aa-teal) 20%,var(--aa-bg)) } .admin-analytics__heat-cell.is-l2 { background:color-mix(in srgb,var(--aa-teal) 40%,var(--aa-bg)) } .admin-analytics__heat-cell.is-l3 { background:color-mix(in srgb,var(--aa-teal) 60%,var(--aa-bg)) } .admin-analytics__heat-cell.is-l4 { background:color-mix(in srgb,var(--aa-teal) 80%,var(--aa-bg)) } .admin-analytics__heat-cell.is-l5 { background:var(--aa-teal) }
+            .admin-analytics__sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap }
+            .admin-analytics__table-wrap { overflow-x:auto }
+            .admin-analytics__table { width:100%;border-collapse:collapse;font-size:.8rem }
+            .admin-analytics__table th { padding:.45rem .6rem;color:var(--aa-muted);font-size:.68rem;font-weight:700;letter-spacing:.05em;text-align:left;text-transform:uppercase;border-bottom:1px solid var(--aa-border);white-space:nowrap }
+            .admin-analytics__table td { padding:.55rem .6rem;border-bottom:1px solid var(--aa-border);white-space:nowrap }
+            .admin-analytics__table tr[hidden] { display:none }
+            .admin-analytics__link { color:var(--aa-teal);font-weight:650;text-decoration:none }
+            .admin-analytics__badge { display:inline-block;border-radius:999px;padding:.15rem .5rem;font-size:.68rem;font-weight:700;background:var(--aa-flat-bg);color:var(--aa-muted) }
+            .admin-analytics__badge.is-expiring_inactive,.admin-analytics__badge.is-in_grace,.admin-analytics__badge.is-paying_inactive { background:color-mix(in srgb,var(--aa-amber) 22%,transparent);color:var(--aa-amber) }
+            .admin-analytics__badge.is-reminders_failing { background:var(--aa-down-bg);color:var(--aa-red) }
+            .admin-analytics__more { margin-left:.35rem;color:var(--aa-muted);font-size:.7rem }
+            .admin-analytics__table-foot { display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;color:var(--aa-muted);font-size:.76rem }
+            .admin-analytics__usage-summary { margin:-.4rem 0 0 }
+            .admin-analytics__badge.is-account_not_claimed,.admin-analytics__badge.is-no_patient,.admin-analytics__badge.is-no_appointment { background:var(--aa-flat-bg);color:var(--aa-text) }
+            @media (min-width:40rem) { .admin-analytics__presets { display:flex } .admin-analytics__preset-select { display:none } .admin-analytics__bar { display:flex;flex-wrap:wrap } .admin-analytics__bar > .admin-analytics__presets { flex:1 0 100% } .admin-analytics__field { flex:1 1 11rem } .admin-analytics__actions { margin-left:auto } .admin-analytics__switch-buttons { display:flex } .admin-analytics__switch-select { display:none } .admin-analytics__revenue { grid-template-columns:repeat(auto-fit,minmax(16rem,1fr)) } .admin-analytics__revenue-cell { border-top:0;border-left:1px solid var(--aa-border) } .admin-analytics__revenue-cell:first-child { border-left:0 } }
+            @media (max-width:39.99rem) { .admin-analytics__legend-item,.admin-analytics__link,.admin-analytics__preset,.admin-analytics__switch-button { min-height:2.5rem } .admin-analytics__link { display:inline-flex;align-items:center } .admin-analytics__compare input { width:1.25rem;height:1.25rem } }
+            @container (min-width:30rem) { .admin-analytics__kpis { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+            @container (min-width:58rem) { .admin-analytics__kpis { grid-template-columns:repeat(6,minmax(0,1fr)) } .admin-analytics__bar { flex-wrap:nowrap } .admin-analytics__bar > .admin-analytics__presets { flex:0 0 auto } .admin-analytics__field { flex:1 1 8rem;min-width:7rem } .admin-analytics__preset { padding:0 .6rem;font-size:.75rem } .admin-analytics__button { padding:0 .75rem } }
+            @media (min-width:70rem) { .admin-analytics__row { grid-template-columns:repeat(12,minmax(0,1fr)) } .admin-analytics__span-12 { grid-column:span 12 } .admin-analytics__span-8 { grid-column:span 8 } .admin-analytics__span-6 { grid-column:span 6 } .admin-analytics__span-4 { grid-column:span 4 } .admin-analytics__chart-card { container:aacard / inline-size } }
+            @media (min-width:70rem) { @container aacard (min-width:24rem) { .admin-analytics__donut-wrap { grid-template-columns:minmax(9rem,11rem) minmax(0,1fr) } } }
         </style>
     @endpush
 
-    <div class="admin-analytics">
+    <div class="admin-analytics" wire:key="admin-analytics-root">
         <header class="admin-analytics__header">
             <h1>Analytics</h1>
-            <p>Business and platform performance in plain language.</p>
+            <p>How therapists use TheraLink, and how the business is doing.</p>
         </header>
 
         <section class="admin-analytics__panel admin-analytics__filters" aria-label="Analytics filters">
-            <div>
-                <span class="admin-analytics__filter-title">Date range</span>
+            <div class="admin-analytics__bar">
                 <div class="admin-analytics__presets" role="group" aria-label="Date range presets">
                     @foreach (['7_days' => '7 days', '30_days' => '30 days', '90_days' => '90 days', '12_months' => '12 months', 'custom' => 'Custom'] as $key => $label)
                         <button type="button" class="admin-analytics__preset {{ $period === $key ? 'is-active' : '' }}" wire:click="setPeriod('{{ $key }}')">{{ $label }}</button>
                     @endforeach
                 </div>
-            </div>
+                <div class="admin-analytics__field admin-analytics__preset-select">
+                    <label for="admin-analytics-preset">Date range</label>
+                    <select id="admin-analytics-preset" wire:change="setPeriod($event.target.value)">
+                        @foreach (['7_days' => '7 days', '30_days' => '30 days', '90_days' => '90 days', '12_months' => '12 months', 'custom' => 'Custom'] as $key => $label)
+                            <option value="{{ $key }}" @selected($period === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
-            <div class="admin-analytics__controls">
                 @if ($period === 'custom')
                     <div class="admin-analytics__field">
                         <label for="admin-analytics-from">From</label>
@@ -91,96 +162,85 @@
                     </select>
                     @error('therapistId') <p class="admin-analytics__error">{{ $message }}</p> @enderror
                 </div>
+
+                <label class="admin-analytics__compare">
+                    <input type="checkbox" wire:model="compare">
+                    Compare with previous
+                </label>
+
+                <div class="admin-analytics__actions">
+                    <button type="button" class="admin-analytics__button" wire:click="applyFilters">
+                        <x-heroicon-o-check aria-hidden="true" />
+                        <span>Apply</span>
+                    </button>
+                    @if ($period === 'custom')
+                        <button type="button" class="admin-analytics__button admin-analytics__button--secondary" wire:click="clearDateRange">Clear dates</button>
+                    @endif
+                    <x-physio.export-form
+                        route="filament.admin.exports.analytics"
+                        :fields="array_filter([
+                            'period' => $period,
+                            'date_from' => $dateFrom ?: null,
+                            'date_to' => $dateTo ?: null,
+                            'compare' => $compare ? '1' : '0',
+                            'plan_id' => $planId ?: null,
+                            'therapist_id' => $therapistId ?: null,
+                        ], fn ($value) => $value !== null)"
+                        button-class="admin-analytics__button admin-analytics__button--secondary"
+                        label="Export"
+                    />
+                </div>
             </div>
 
-            <label class="admin-analytics__compare">
-                <input type="checkbox" wire:model="compare">
-                Compare with the previous period
-            </label>
-
-            <div class="admin-analytics__actions">
-                <button type="button" class="admin-analytics__button" wire:click="applyFilters">Apply filters</button>
-                @if ($period === 'custom')
-                    <button type="button" class="admin-analytics__button admin-analytics__button--secondary" wire:click="clearDateRange">Clear dates</button>
-                @endif
-                <x-physio.export-form
-                    route="filament.admin.exports.analytics"
-                    :fields="array_filter([
-                        'period' => $period,
-                        'date_from' => $dateFrom ?: null,
-                        'date_to' => $dateTo ?: null,
-                        'compare' => $compare ? '1' : '0',
-                        'plan_id' => $planId ?: null,
-                        'therapist_id' => $therapistId ?: null,
-                    ], fn ($value) => $value !== null)"
-                    button-class="admin-analytics__button admin-analytics__button--secondary"
-                    label="Export CSV"
-                />
-            </div>
+            <p class="admin-analytics__summary">
+                <span>{{ $periodSummary }}</span>
+                <span>{{ $this->cacheMeta['label'] }}</span>
+            </p>
         </section>
 
-        <section aria-labelledby="admin-analytics-overview-heading">
-            <div class="admin-analytics__section-head">
-                <h2 id="admin-analytics-overview-heading">Overview</h2>
-                <span>{{ $this->cacheMeta['label'] }}</span>
-            </div>
+        @include('filament.admin.pages.analytics.kpi-row', ['section' => 'kpi_primary', 'label' => 'Key metrics', 'data' => $sections['kpi_primary'] ?? null])
+        @include('filament.admin.pages.analytics.kpi-row', ['section' => 'kpi_secondary', 'label' => 'More key metrics', 'data' => $sections['kpi_secondary'] ?? null])
 
-            @if (! $overviewReady)
-                <div class="admin-analytics__grid" aria-label="Loading analytics overview" aria-busy="true">
-                    @for ($i = 0; $i < 9; $i++)
-                        <div class="admin-analytics__panel admin-analytics__skeleton"></div>
-                    @endfor
-                </div>
-            @else
-                <div class="admin-analytics__grid">
-                    @foreach (($overview['current_state'] ?? []) as $card)
-                        <article class="admin-analytics__panel admin-analytics__card">
-                            <div class="admin-analytics__card-head">
-                                <span class="admin-analytics__label">{{ $card['label'] }}</span>
-                                @if ($card['current_badge']) <span class="admin-analytics__badge">Current</span> @endif
-                            </div>
-                            <strong class="admin-analytics__value">{{ number_format($card['value']) }}</strong>
-                            @if (! $card['current_badge']) <span class="admin-analytics__change">Current total</span> @endif
-                        </article>
-                    @endforeach
-
-                    @foreach (($overview['events'] ?? []) as $card)
-                        <article class="admin-analytics__panel admin-analytics__card" @if($card['tooltip']) title="{{ $card['tooltip'] }}" @endif>
-                            <span class="admin-analytics__label">{{ $card['label'] }}</span>
-                            <strong class="admin-analytics__value">{{ $card['value'] === null ? '—' : number_format((float) $card['value'], $card['suffix'] === '%' ? 1 : 0).$card['suffix'] }}</strong>
-                            @if ($card['change'])
-                                <span class="admin-analytics__change is-{{ $card['change']['direction'] }}">
-                                    @if ($card['change']['direction'] === 'up') ↑ @elseif ($card['change']['direction'] === 'down') ↓ @endif
-                                    {{ $card['change']['label'] }}
-                                </span>
-                            @endif
-                        </article>
-                    @endforeach
-
-                    @forelse (($overview['revenue'] ?? []) as $revenue)
-                        <article class="admin-analytics__panel admin-analytics__card">
-                            <span class="admin-analytics__label">Gross paid revenue · {{ $revenue['currency'] }}</span>
-                            <strong class="admin-analytics__value">{{ number_format($revenue['amount'], 2) }} {{ $revenue['currency'] }}</strong>
+        @if (! empty($sections['kpi_secondary']['revenue']))
+            <section class="admin-analytics__panel admin-analytics__revenue" aria-label="Revenue" wire:key="aa-revenue-{{ $fingerprint }}">
+                @foreach ($sections['kpi_secondary']['revenue'] as $revenue)
+                    <article class="admin-analytics__revenue-cell">
+                        <span class="admin-analytics__label">Gross paid revenue &middot; {{ $revenue['currency'] }}</span>
+                        <strong class="admin-analytics__value">{{ number_format($revenue['amount'], 2) }} {{ $revenue['currency'] }}</strong>
+                        <div class="admin-analytics__revenue-meta">
                             @if ($revenue['change'])
-                                <span class="admin-analytics__change is-{{ $revenue['change']['direction'] }}">
-                                    @if ($revenue['change']['direction'] === 'up') ↑ @elseif ($revenue['change']['direction'] === 'down') ↓ @endif
+                                <span class="admin-analytics__change is-{{ $revenue['change']['direction'] }}" title="Previous period: {{ number_format((float) $revenue['previous'], 2) }} {{ $revenue['currency'] }}">
+                                    @if ($revenue['change']['direction'] === 'up') <span aria-hidden="true">&uarr;</span> @elseif ($revenue['change']['direction'] === 'down') <span aria-hidden="true">&darr;</span> @endif
                                     {{ $revenue['change']['label'] }}
                                 </span>
                             @endif
-                            <p class="admin-analytics__detail">Average per paying therapist: {{ number_format($revenue['average_per_paying_therapist'], 2) }} {{ $revenue['currency'] }}</p>
-                        </article>
-                    @empty
-                        <article class="admin-analytics__panel admin-analytics__no-data">No paid revenue was recorded in this period.</article>
-                    @endforelse
+                            <span class="admin-analytics__secondary {{ $revenue['refunded'] > 0 ? 'is-negative' : '' }}">{{ number_format($revenue['refunded'], 2) }} refunded</span>
+                        </div>
+                        <span class="admin-analytics__note">
+                            @if ($revenue['average'] !== null)
+                                Average {{ number_format($revenue['average'], 2) }} per paying therapist
+                            @else
+                                No paying therapists in this period
+                            @endif
+                        </span>
+                    </article>
+                @endforeach
+            </section>
+        @endif
 
-                    @foreach (($overview['refunds'] ?? []) as $refund)
-                        <article class="admin-analytics__panel admin-analytics__card">
-                            <span class="admin-analytics__label">Refunded · {{ $refund['currency'] }}</span>
-                            <strong class="admin-analytics__value">{{ number_format($refund['amount'], 2) }} {{ $refund['currency'] }}</strong>
-                        </article>
-                    @endforeach
-                </div>
-            @endif
-        </section>
+        @include('filament.admin.pages.analytics.rows-charts')
     </div>
+
+    @foreach ($sections as $key => $payload)
+        <script type="application/json" id="admin-analytics-data-{{ $key }}" wire:key="aa-data-{{ $key }}-{{ $fingerprint }}">@json($payload)</script>
+    @endforeach
+    <script type="application/json" id="admin-analytics-urls" wire:key="aa-urls-{{ $fingerprint }}-{{ count($therapistUrls) }}">@json($therapistUrls)</script>
+
+    <x-chart-js-script :dataAttributes="['admin-analytics-chartjs' => '1']" async />
+
+    @script
+    <script nonce="{{ $cspNonce }}">
+        @include('filament.admin.pages.analytics.scripts')
+    </script>
+    @endscript
 </x-filament::page>

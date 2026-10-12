@@ -102,8 +102,8 @@ class Dashboard extends Page
      *         badge_variant: string,
      *     }>,
      *     storageLabels: array{
-     *         total_gb: string,
-     *         average_mb: string,
+     *         total: string,
+     *         average: string,
      *     },
      * }
      */
@@ -123,8 +123,8 @@ class Dashboard extends Page
             'whatsappStats' => app(AdminDashboardService::class)->whatsappMessagesLast24h(),
             'recentActivity' => app(AdminDashboardService::class)->recentActivity(),
             'storageLabels' => [
-                'total_gb' => AdminDashboardMetricFormatter::formatStorageGb($totalUsedBytes),
-                'average_mb' => AdminDashboardMetricFormatter::formatAverageStorageMbPerTherapist(
+                'total' => AdminDashboardMetricFormatter::formatStorage($totalUsedBytes),
+                'average' => AdminDashboardMetricFormatter::formatAverageStoragePerTherapist(
                     $totalUsedBytes,
                     $totalTherapists,
                 ),

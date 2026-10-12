@@ -4,38 +4,33 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Actions;
 
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository;
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsDefinitionsService;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsSnapshotRepository;
+use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 final class CaptureAdminAnalyticsDailySnapshotAction
 {
     public function __construct(
-        private readonly IAdminAnalyticsRepository $repository,
+        private readonly IAdminAnalyticsSnapshotRepository $snapshots,
     ) {}
 
-    public function execute(?CarbonImmutable $date = null): int
+    /**
+     * Captures one Beirut day (default: yesterday). With $eventsOnly only the
+     * recomputable event columns are written (used by the backfill).
+     * With $dryRun nothing is written and the row count is returned.
+     */
+    public function execute(?CarbonImmutable $date = null, bool $eventsOnly = false, bool $dryRun = false): int
     {
-        $snapshotDate = ($date ?? CarbonImmutable::now(AdminAnalyticsDefinitionsService::PLATFORM_TIMEZONE)->subDay())
-            ->setTimezone(AdminAnalyticsDefinitionsService::PLATFORM_TIMEZONE)
+        $snapshotDate = ($date ?? CarbonImmutable::now(AdminAnalyticsDefinitions::PLATFORM_TIMEZONE)->subDay())
+            ->setTimezone(AdminAnalyticsDefinitions::PLATFORM_TIMEZONE)
             ->startOfDay();
-        $rows = $this->repository->snapshotRows($snapshotDate);
 
-        if ($rows === []) {
-            return 0;
+        $rows = $this->snapshots->buildRows($snapshotDate, $eventsOnly);
+
+        if ($dryRun) {
+            return count($rows);
         }
 
-        DB::table('admin_analytics_daily_snapshots')->upsert(
-            $rows,
-            ['snapshot_date', 'therapist_id'],
-            [
-                'plan_id', 'active', 'paying', 'trial', 'patients', 'appointments',
-                'reminders_sent', 'reminders_failed', 'storage_bytes',
-                'revenue_by_currency', 'updated_at',
-            ],
-        );
-
-        return count($rows);
+        return $this->snapshots->upsert($rows, $eventsOnly);
     }
 }

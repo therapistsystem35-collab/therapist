@@ -174,6 +174,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Automation\Models\OutboundMessage::class,
+            \App\Domains\Automation\Policies\OutboundMessagePolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead::class,
             \App\Domains\PublicIntake\TherapistLeads\Policies\TherapistLeadPolicy::class,
         );
@@ -308,6 +313,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
 
         Event::listen(TherapistAccountCreated::class, SendTherapistActivationMessageListener::class);
+        Event::listen(TherapistAccountCreated::class, \App\Domains\PublicIntake\TherapistLeads\Listeners\LinkTherapistLeadOnTherapistCreatedListener::class);
 
         Event::listen(PatientTherapistCountIncreased::class, NotifyPatientLimitAfterCountIncreaseListener::class);
         Event::listen(PatientLinkedToExistingTherapist::class, NotifyPatientTherapistLinkedListener::class);

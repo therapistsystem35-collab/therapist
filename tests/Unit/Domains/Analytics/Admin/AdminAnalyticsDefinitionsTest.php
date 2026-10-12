@@ -2,80 +2,97 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsDefinitionsService;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 
-function analyticsTherapist(SubscriptionPlan $plan, array $user = [], array $profile = [], array $subscription = []): array
+require_once __DIR__.'/../../../../Support/admin-analytics-fixtures.php';
+
+afterEach(fn () => Carbon::setTestNow());
+
+function aaRoster(): array
 {
-    $therapist = User::factory()->therapist()->create($user);
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create(array_merge([
-        'subscription_ends_at' => now()->addMonth(),
-    ], $profile));
-    $row = Subscription::factory()->create(array_merge([
-        'therapist_id' => $therapist->id,
-        'plan_id' => $plan->id,
-        'status' => 'active',
-    ], $subscription));
+    $period = app(AdminAnalyticsService::class)->buildFilter('30_days');
 
-    return [$therapist, $row];
+    return collect(app(IAdminTherapistAnalyticsRepository::class)->roster($period))->keyBy('user_id')->all();
 }
 
-it('uses only the effective latest subscription and excludes expired disabled deleted and demo paying accounts', function (): void {
-    $paid = SubscriptionPlan::factory()->create(['is_free_trial' => false]);
-    $trial = SubscriptionPlan::factory()->create(['is_free_trial' => true]);
-    [$paying] = analyticsTherapist($paid);
-    [$trialUser] = analyticsTherapist($trial);
-    [$expired] = analyticsTherapist($paid, profile: ['subscription_ends_at' => now()->subMinute()]);
-    [$disabled] = analyticsTherapist($paid, user: ['is_active' => false]);
-    [$deleted] = analyticsTherapist($paid);
+it('subscribed means an enabled account with an unexpired active subscription', function (): void {
+    [$ok] = aaTherapist();
+    [$expired] = aaTherapist(['ends' => now()->subMinute()]);
+    [$disabled] = aaTherapist(['user' => ['is_active' => false]]);
+    [$cancelled] = aaTherapist(['status' => 'cancelled']);
+    [$none] = aaTherapist(['subscribed' => false]);
+    [$deleted] = aaTherapist();
     $deleted->delete();
-    [$demo, $demoSubscription] = analyticsTherapist($paid);
-    Payment::factory()->paid()->create(['subscription_id' => $demoSubscription->id, 'payment_provider' => 'demo']);
 
-    [$latestTrial, $oldPaid] = analyticsTherapist($paid);
-    $oldPaid->update(['created_at' => now()->subMonth()]);
-    Subscription::factory()->create([
-        'therapist_id' => $latestTrial->id,
-        'plan_id' => $trial->id,
-        'status' => 'active',
-        'created_at' => now(),
-    ]);
+    $roster = aaRoster();
 
-    $definitions = app(AdminAnalyticsDefinitionsService::class);
-
-    expect($definitions->activeTherapists()->get()->pluck('therapist_id')->all())
-        ->toEqualCanonicalizing([$paying->id, $trialUser->id, $demo->id, $latestTrial->id])
-        ->and($definitions->payingTherapists()->get()->pluck('therapist_id')->all())->toBe([$paying->id])
-        ->and($definitions->trialTherapists()->get()->pluck('therapist_id')->all())->toEqualCanonicalizing([$trialUser->id, $latestTrial->id]);
+    expect($roster[$ok->id]['subscribed'])->toBeTrue()
+        ->and($roster[$expired->id]['subscribed'])->toBeFalse()
+        ->and($roster[$disabled->id]['subscribed'])->toBeFalse()
+        ->and($roster[$cancelled->id]['subscribed'])->toBeFalse()
+        ->and($roster[$none->id]['subscribed'])->toBeFalse()
+        ->and($roster)->not->toHaveKey($deleted->id);
 });
 
-it('defines inactive trials as open trials with no login in seven days including null', function (): void {
-    $trial = SubscriptionPlan::factory()->create(['is_free_trial' => true]);
-    [$never] = analyticsTherapist($trial, user: ['last_login_at' => null]);
-    [$old] = analyticsTherapist($trial, user: ['last_login_at' => now()->subDays(8)]);
-    analyticsTherapist($trial, user: ['last_login_at' => now()->subDays(6)]);
+it('splits paying, complimentary and trial', function (): void {
+    [$paying] = aaTherapist(['payment' => 'real']);
+    [$demo] = aaTherapist(['payment' => 'demo']);
+    [$unpaid] = aaTherapist();
+    [$manual] = aaTherapist(['plan' => null]);
+    [$trial] = aaTherapist(['plan' => aaPlan(trial: true)]);
 
-    expect(app(AdminAnalyticsDefinitionsService::class)->inactiveTrials()->get()->pluck('therapist_id')->all())
-        ->toEqualCanonicalizing([$never->id, $old->id]);
+    $roster = aaRoster();
+
+    expect($roster[$paying->id])->toMatchArray(['paying' => true, 'complimentary' => false, 'trial' => false])
+        ->and($roster[$demo->id])->toMatchArray(['paying' => false, 'complimentary' => true])
+        ->and($roster[$unpaid->id])->toMatchArray(['paying' => false, 'complimentary' => true])
+        ->and($roster[$manual->id])->toMatchArray(['paying' => false, 'complimentary' => true])
+        ->and($roster[$trial->id])->toMatchArray(['paying' => false, 'complimentary' => false, 'trial' => true]);
 });
 
-it('counts distinct patients platform-wide and non-deleted relationship rows for one therapist', function (): void {
-    $paid = SubscriptionPlan::factory()->create(['is_free_trial' => false]);
-    [$first] = analyticsTherapist($paid);
-    [$second] = analyticsTherapist($paid);
-    $patientUser = User::factory()->patient()->create();
-    Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $first->id]);
-    Patient::factory()->create(['user_id' => $patientUser->id, 'therapist_id' => $second->id]);
+it('keeps the paid plan when a newer manual-days subscription exists', function (): void {
+    [$user, , $paid] = aaTherapist(['payment' => 'real', 'subscription_created_at' => now()->subMonths(2)]);
+    Subscription::factory()->create(['therapist_id' => $user->id, 'plan_id' => null, 'status' => 'active']);
 
-    $service = app(\App\Domains\Analytics\Admin\Services\AdminAnalyticsService::class);
-    $all = app(\App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository::class)->overview($service->buildFilter('30_days'));
-    $one = app(\App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository::class)->overview($service->buildFilter('30_days', therapistId: $first->id));
+    expect(aaRoster()[$user->id])->toMatchArray(['paying' => true, 'plan_id' => $paid->plan_id]);
+});
 
-    expect($all['current']['patients'])->toBe(1)
-        ->and($one['current']['patients'])->toBe(1);
+it('never counts grace as paying', function (): void {
+    [$expiredRecently] = aaTherapist(['payment' => 'real', 'ends' => now()->subDays(2)]);
+    [$expiredLongAgo] = aaTherapist(['payment' => 'real', 'ends' => now()->subDays(4)]);
+    [$autoGrace] = aaTherapist(['payment' => 'real', 'grace' => true, 'ends' => now()->addDays(2)]);
+
+    $roster = aaRoster();
+
+    expect($roster[$expiredRecently->id])->toMatchArray(['in_grace' => true, 'paying' => false, 'subscribed' => false])
+        ->and($roster[$expiredLongAgo->id]['in_grace'])->toBeFalse()
+        ->and($roster[$autoGrace->id])->toMatchArray(['in_grace' => true, 'paying' => false, 'complimentary' => false]);
+});
+
+it('uses exclusive 0 to 7 and 8 to 30 day expiring buckets', function (): void {
+    [$soon] = aaTherapist(['ends' => now()->addDays(5)]);
+    [$month] = aaTherapist(['ends' => now()->addDays(20)]);
+    [$later] = aaTherapist(['ends' => now()->addDays(40)]);
+
+    $roster = aaRoster();
+
+    expect($roster[$soon->id])->toMatchArray(['expiring_7' => true, 'expiring_8_30' => false, 'expiring_30' => true])
+        ->and($roster[$month->id])->toMatchArray(['expiring_7' => false, 'expiring_8_30' => true, 'expiring_30' => true])
+        ->and($roster[$later->id])->toMatchArray(['expiring_7' => false, 'expiring_8_30' => false, 'expiring_30' => false]);
+});
+
+it('applies the plan and therapist filters to the roster', function (): void {
+    $planA = aaPlan();
+    [$a] = aaTherapist(['plan' => $planA]);
+    aaTherapist();
+    $service = app(AdminAnalyticsService::class);
+
+    $byPlan = app(IAdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', planId: $planA->id));
+    $byTherapist = app(IAdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', therapistId: $a->id));
+
+    expect(array_column($byPlan, 'user_id'))->toBe([$a->id])
+        ->and(array_column($byTherapist, 'user_id'))->toBe([$a->id]);
 });

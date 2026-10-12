@@ -214,6 +214,7 @@ class TherapistSubscriptionAssignmentService
                 'total_price' => 0,
                 'notes' => $data->notes,
                 'status' => SubscriptionStatus::Active,
+                'is_grace' => $data->isGrace,
             ]);
 
             $this->addValidityDayRepository->create([

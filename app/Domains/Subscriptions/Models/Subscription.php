@@ -31,6 +31,7 @@ class Subscription extends Model
         'total_price',
         'status',
         'cancelled_at',
+        'is_grace',
         'notes',
     ];
 
@@ -44,6 +45,7 @@ class Subscription extends Model
             'total_price' => 'decimal:2',
             'status' => SubscriptionStatus::class,
             'cancelled_at' => 'datetime',
+            'is_grace' => 'boolean',
         ];
     }
 
