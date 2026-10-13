@@ -515,7 +515,7 @@
     color: var(--physio-muted, #64748b);
 }
 
-/* Time off and blocked numbers */
+/* Time off */
 
 .bkset__block-list {
     display: flex;

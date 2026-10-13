@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingStrike;
@@ -107,16 +106,6 @@ it('refuses an invalid phone with its reason', function (string $phone, string $
     ['+33 6 12 34 56 78', 'country_not_allowed'],
     ['12', 'invalid'],
 ]);
-
-it('returns blocked for a blocklisted phone, without sending', function (): void {
-    $therapist = otpTherapist();
-    BookingBlocklistEntry::factory()->create(['therapist_id' => $therapist->id, 'phone_hash' => otpHashOf('71 123 456')]);
-    Queue::fake([SendBookingOtpJob::class]);
-
-    expect(otpSend($therapist->id, '71 123 456')->status)->toBe(SendBookingOtpResult::BLOCKED);
-    Queue::assertNothingPushed();
-    expect(BookingOtp::query()->count())->toBe(0);
-});
 
 it('returns blocked once strikes reach the therapist\'s limit, and only for that therapist', function (): void {
     $therapist = otpTherapist(['strike_limit' => 2]);
@@ -273,13 +262,11 @@ it('allows 10 sends per IP per hour, then resets', function (): void {
     expect(otpSend($therapist->id, '71 999 998')->status)->toBe(SendBookingOtpResult::SENT);
 });
 
-it('does not count blocked or invalid attempts against the limits', function (): void {
+it('does not count invalid attempts against the limits', function (): void {
     $therapist = otpTherapist();
-    BookingBlocklistEntry::factory()->create(['therapist_id' => $therapist->id, 'phone_hash' => otpHashOf('71 123 456')]);
     Queue::fake([SendBookingOtpJob::class]);
 
     for ($i = 0; $i < 12; $i++) {
-        otpSend($therapist->id, '71 123 456');
         otpSend($therapist->id, '01 123 456');
     }
 

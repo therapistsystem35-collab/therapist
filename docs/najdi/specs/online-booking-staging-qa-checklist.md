@@ -18,7 +18,6 @@ For Najdi, before any production release. Staging only. Nothing here has been ru
 4. Download the QR code as PNG and SVG; scan the PNG with a phone.
 5. "Add time off" over a day that has a waiting request: the warning offers "Reject all" and "Keep them".
 6. Reset the link: the old link shows "no longer active". The "This month" line counts link visits and bookings.
-7. Add and remove a blocked number.
 
 ## Public flow on a real phone (Instagram or WhatsApp in-app browser)
 
@@ -37,7 +36,7 @@ For Najdi, before any production release. Staging only. Nothing here has been ru
 4. Reject with each reason and with free text. Bulk reject two. Nothing goes to the patient.
 5. Add a manual appointment into a full slot: "Save anyway" appears.
 6. Drag a confirmed online appointment: the badge stays. Pending placeholders must not drag.
-7. Block a number from a request, reset no-shows on the patient profile.
+7. Reset no-shows on the patient profile.
 
 ## Patient manage link and portal
 

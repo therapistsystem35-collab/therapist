@@ -23,14 +23,13 @@ use Illuminate\Support\Facades\Schema;
 |
 */
 
-/** The eleven migrations T1 adds, newest first. */
+/** The ten migrations T1 adds, newest first. */
 function t1MigrationNames(): array
 {
     return [
         '2026_10_03_000011_add_actor_type_to_audit_logs_table',
         '2026_10_03_000010_add_source_to_appointment_schedules_table',
         '2026_10_03_000009_create_booking_otps_table',
-        '2026_10_03_000008_create_booking_blocklist_table',
         '2026_10_03_000007_create_booking_strikes_table',
         '2026_10_03_000006_create_booking_requests_table',
         '2026_10_03_000005_create_booking_blocks_table',
@@ -86,7 +85,6 @@ function t1BookingTables(): array
         'booking_blocks',
         'booking_requests',
         'booking_strikes',
-        'booking_blocklist',
         'booking_otps',
     ];
 }

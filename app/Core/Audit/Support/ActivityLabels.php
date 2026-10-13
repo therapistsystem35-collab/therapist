@@ -29,8 +29,6 @@ final class ActivityLabels
         'auth.login.locked' => 'Login Locked',
         'booking_block.created' => 'Booking Block Created',
         'booking_block.deleted' => 'Booking Block Deleted',
-        'booking_blocklist.added' => 'Booking Number Blocked',
-        'booking_blocklist.removed' => 'Booking Number Unblocked',
         'booking_link.reset' => 'Booking Link Reset',
         'booking_link.slug_changed' => 'Booking Link Changed',
         'booking_request.accepted' => 'Online Booking Accepted',

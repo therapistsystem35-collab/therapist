@@ -6,7 +6,6 @@ use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Booking\Models\BookingBlock;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingRequest;
@@ -38,7 +37,6 @@ it('creates a valid row from every booking factory', function (string $modelClas
     BookingBlock::class,
     BookingRequest::class,
     BookingStrike::class,
-    BookingBlocklistEntry::class,
     BookingOtp::class,
 ]);
 

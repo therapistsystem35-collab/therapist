@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Livewire;
 
-use App\Domains\Booking\Actions\BlockPhoneAction;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\Actions\DeleteBookingBlockAction;
 use App\Domains\Booking\Actions\MigrateBookingSlugToCodeAction;
@@ -12,13 +11,11 @@ use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\Actions\ResetBookingLinkAction;
 use App\Domains\Booking\Actions\SaveLocationSettingsAction;
 use App\Domains\Booking\Actions\SaveWorkingHoursAction;
-use App\Domains\Booking\Actions\UnblockPhoneAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
 use App\Domains\Booking\Enums\BookingRejectReason;
-use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IWorkingHoursRepository;
@@ -48,8 +45,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * from the client.
  *
  * The settings, the offered locations and the weekly hours are edited in one form and saved
- * together by `saveChanges()`, which calls the three Actions in turn. Time off, blocked numbers
- * and the link keep their own buttons.
+ * together by `saveChanges()`, which calls the three Actions in turn. Time off and the link keep
+ * their own buttons.
  */
 final class PhysioSettingsBookingTab extends Component
 {
@@ -106,11 +103,6 @@ final class PhysioSettingsBookingTab extends Component
 
     public bool $persistedEnabled = false;
 
-    // Blocked numbers (spec 14.5)
-    public string $blockedPhone = '';
-
-    public string $blockedNote = '';
-
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
@@ -165,7 +157,6 @@ final class PhysioSettingsBookingTab extends Component
             'monthStats' => app(BookingLinkStatsService::class)->thisMonth((int) $therapist->id),
             'today' => $this->today($therapist)->toDateString(),
             'practiceTimezone' => $this->timezoneName($therapist),
-            'blocklist' => app(IBlocklistRepository::class)->listFor((int) $therapist->id),
             'dirty' => $this->isDirty(),
             'status' => $this->statusData(),
             'pageStatus' => $this->pageStatus(),
@@ -267,33 +258,6 @@ final class PhysioSettingsBookingTab extends Component
         $this->failedParts = [];
 
         $this->load();
-    }
-
-    // ─── Blocked numbers (spec 14.5) ─────────────────────────────────────────
-
-    public function addBlockedNumber(BlockPhoneAction $action): void
-    {
-        $this->resetErrorBag();
-
-        try {
-            $action->execute($this->blockedPhone, $this->blockedNote);
-        } catch (ValidationException $e) {
-            $this->surface($e);
-
-            return;
-        }
-
-        $this->blockedPhone = '';
-        $this->blockedNote = '';
-
-        Notification::make()->title('Number blocked from online booking')->success()->send();
-    }
-
-    public function removeBlockedNumber(int $entryId, UnblockPhoneAction $action): void
-    {
-        $action->execute($entryId);
-
-        Notification::make()->title('Number unblocked')->success()->send();
     }
 
     // ─── Weekly hours (form only; saved by saveChanges) ──────────────────────

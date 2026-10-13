@@ -8,7 +8,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Users\Models\User;
@@ -225,15 +224,9 @@ it('rejects a session whose stored hash does not match its phone', function (): 
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::NOT_VERIFIED);
 });
 
-it('answers BLOCKED identically for the blocklist and for the strike limit', function (): void {
+it('answers BLOCKED at the strike limit', function (): void {
     [$therapist, [$location]] = createRequestSetUp(['strike_limit' => 2]);
     $phone = createRequestPhone($therapist);
-
-    BookingBlocklistEntry::query()->create([
-        'therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'note' => null, 'created_by' => $therapist->id,
-    ]);
-    $blocked = createRequestSubmit($therapist, $location);
-    BookingBlocklistEntry::query()->delete();
 
     foreach ([1, 2] as $i) {
         $appointment = availabilityAppointment($therapist, $location, '2026-10-0'.$i, '10:00');
@@ -241,9 +234,7 @@ it('answers BLOCKED identically for the blocklist and for the strike limit', fun
     }
     $struck = createRequestSubmit($therapist, $location);
 
-    expect($blocked->status)->toBe(R::BLOCKED)
-        ->and($struck->status)->toBe(R::BLOCKED)
-        ->and($blocked)->toEqual($struck)
+    expect($struck->status)->toBe(R::BLOCKED)
         ->and(BookingRequest::query()->count())->toBe(0);
 });
 

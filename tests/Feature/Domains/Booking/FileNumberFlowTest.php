@@ -12,7 +12,6 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingRequestSheetService;
@@ -128,18 +127,6 @@ it('answers identically for a wrong number, a wrong phone, another therapist fil
     expect(array_unique($pages))->toHaveCount(1)
         ->and(BookingRequest::query()->count())->toBe(0)
         ->and($pages['unknown phone'])->not->toContain('Nour')->not->toContain('blocked');
-});
-
-it('shows the blocked message only to someone who matched a file', function (): void {
-    [$therapist, [$location], $slug] = publicFlowSetUp();
-    $patient = createRequestPatient($therapist, '71 123 456');
-    BookingBlocklistEntry::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => app(BookingPhoneService::class)->parse('71 123 456')->hash, 'note' => null, 'created_by' => $therapist->id]);
-    fileFlowToDetails($slug);
-
-    publicFlowReturningDetails($slug, 'P-1')->assertRedirect(route('booking.public.details', ['slug' => $slug]));
-    $this->get("/book/{$slug}/details")->assertSee("We couldn't find a file with these details.")->assertDontSee('not available for this number');
-
-    publicFlowReturningDetails($slug, $patient->file_no)->assertOk()->assertSee('Online booking is not available for this number.')->assertSee($location->phone);
 });
 
 // ─── The hour lock (edge 51) ───────────────────────────────────────────────

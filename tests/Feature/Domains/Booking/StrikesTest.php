@@ -8,18 +8,14 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Booking\Actions\BlockPhoneAction;
 use App\Domains\Booking\Actions\ResetStrikesAction;
-use App\Domains\Booking\Actions\UnblockPhoneAction;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Services\BookingPhoneService;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 require_once __DIR__.'/Support/OtpTestHelpers.php';
@@ -199,21 +195,14 @@ it('blocks the phone for this therapist at the strike limit end to end, pending 
     expect(createRequestSubmit($other, $otherLocation, ['date' => '2026-11-06'])->status)->toBe(R::PENDING);
 });
 
-it('stops the OTP send for a phone at the limit with the same generic answer as a blocklisted one', function (): void {
+it('stops the OTP send for a phone at the strike limit', function (): void {
     [$therapist, [$location]] = acceptSetUp(['strike_limit' => 1]);
     otpSetUp();
     $phone = app(BookingPhoneService::class)->parse('71 123 456');
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'appointment_schedule_id' => $appointment->id, 'created_at' => now()]);
 
-    $struck = otpSend($therapist->id, '71 123 456', '203.0.113.5', 'tok');
-
-    BookingStrike::query()->delete();
-    $this->actingAs($therapist);
-    app(BlockPhoneAction::class)->execute('71 123 456');
-    $blocked = otpSend($therapist->id, '71 123 456', '203.0.113.6', 'tok');
-
-    expect($struck->status)->toBe(SendBookingOtpResult::BLOCKED)->and($blocked->status)->toBe(SendBookingOtpResult::BLOCKED);
+    expect(otpSend($therapist->id, '71 123 456', '203.0.113.5', 'tok')->status)->toBe(SendBookingOtpResult::BLOCKED);
 });
 
 it('never affects manual booking by the therapist (spec 14.6)', function (): void {
@@ -222,7 +211,6 @@ it('never affects manual booking by the therapist (spec 14.6)', function (): voi
     $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $appointment->id, 'created_at' => now()]);
-    app(BlockPhoneAction::class)->execute('71 123 456');
 
     $created = app(AppointmentService::class)->create(new App\Domains\Appointments\DTO\CreateAppointmentData(
         therapistId: $therapist->id, patientId: $patient->id, guestPatientName: null, date: '2026-11-10', time: '10:00', duration: 45,
@@ -272,61 +260,9 @@ it('resets only the signed in therapist strikes', function (): void {
     expect(app(ResetStrikesAction::class)->execute($hash))->toBe(0)->and(BookingStrike::query()->count())->toBe(1);
 });
 
-it('needs a signed in physiotherapist to reset, block or unblock', function (): void {
+it('needs a signed in physiotherapist to reset strikes', function (): void {
     acceptSetUp();
     auth()->logout();
 
-    expect(fn () => app(ResetStrikesAction::class)->execute('x'))->toThrow(Illuminate\Auth\Access\AuthorizationException::class)
-        ->and(fn () => app(BlockPhoneAction::class)->execute('71 123 456'))->toThrow(Illuminate\Auth\Access\AuthorizationException::class)
-        ->and(fn () => app(UnblockPhoneAction::class)->execute(1))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
-});
-
-// ─── Blocklist (spec 14.5) ─────────────────────────────────────────────────
-
-it('blocks a typed number once whatever form it is written in, and keeps only the hash', function (): void {
-    [$therapist] = acceptSetUp();
-
-    app(BlockPhoneAction::class)->execute('71 123 456', '  Rami\'s   cousin ');
-    app(BlockPhoneAction::class)->execute('+961 71 123 456');
-    app(BlockPhoneAction::class)->execute('03 123 456');
-
-    $entries = BookingBlocklistEntry::query()->orderBy('id')->get();
-
-    expect($entries)->toHaveCount(2)
-        ->and($entries[0]->phone_hash)->toBe(app(BookingPhoneService::class)->parse('71 123 456')->hash)
-        ->and($entries[0]->note)->toBe("Rami's cousin")
-        ->and($entries[0]->created_by)->toBe($therapist->id)
-        ->and(AuditLog::query()->where('action', 'booking_blocklist.added')->count())->toBe(2)
-        ->and(json_encode(AuditLog::query()->where('action', 'booking_blocklist.added')->pluck('new_values')))->not->toContain('123');
-});
-
-it('refuses an invalid number and a note over 200 characters', function (): void {
-    acceptSetUp();
-
-    expect(fn () => app(BlockPhoneAction::class)->execute('abc'))->toThrow(ValidationException::class)
-        ->and(fn () => app(BlockPhoneAction::class)->execute('71 123 456', str_repeat('a', 201)))->toThrow(ValidationException::class)
-        ->and(BookingBlocklistEntry::query()->count())->toBe(0);
-});
-
-it('blocks the booking of that number with the generic answer and unblocks it', function (): void {
-    [$therapist, [$location]] = acceptSetUp();
-    app(BlockPhoneAction::class)->execute('71 123 456');
-    createRequestPhone($therapist, '71 123 456');
-
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
-
-    $entry = BookingBlocklistEntry::query()->sole();
-    expect(app(UnblockPhoneAction::class)->execute($entry->id))->toBeTrue()
-        ->and(AuditLog::query()->where('action', 'booking_blocklist.removed')->count())->toBe(1);
-
-    createRequestPhone($therapist, '71 123 456');
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
-});
-
-it('cannot unblock another therapist entry', function (): void {
-    [$therapist] = acceptSetUp();
-    [$other] = availabilityScenario();
-    $entry = BookingBlocklistEntry::query()->create(['therapist_id' => $other->id, 'phone_hash' => str_repeat('a', 64), 'note' => null, 'created_by' => $other->id, 'created_at' => now()]);
-
-    expect(app(UnblockPhoneAction::class)->execute($entry->id))->toBeFalse()->and(BookingBlocklistEntry::query()->count())->toBe(1);
+    expect(fn () => app(ResetStrikesAction::class)->execute('x'))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
 });

@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
-use App\Domains\Booking\Services\BookingPhoneService;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -422,19 +420,6 @@ it('shows "This time was just taken" with the next three times and lets the pati
     publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     expect(BookingRequest::query()->sole()->start_time)->toStartWith('11:00');
-});
-
-it('shows one generic message for a blocked phone, with the clinic phone', function (): void {
-    [$therapist, [$location], $slug] = publicFlowSetUp();
-    publicFlowToReview($slug);
-    BookingBlocklistEntry::query()->create([
-        'therapist_id' => $therapist->id, 'phone_hash' => app(BookingPhoneService::class)->parse('71 123 456')->hash, 'note' => null, 'created_by' => $therapist->id,
-    ]);
-
-    publicFlowSubmit($slug)->assertOk()
-        ->assertSee('Online booking is not available for this number. Please contact the clinic directly.')
-        ->assertSee($location->phone)
-        ->assertDontSee('strike')->assertDontSee('blocklist');
 });
 
 it('refuses a second request while one is pending, with the edge 55 message', function (): void {

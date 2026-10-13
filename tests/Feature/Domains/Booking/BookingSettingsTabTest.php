@@ -132,7 +132,7 @@ it('no longer asks for a WhatsApp number for request alerts, since therapists ge
     Livewire::test(PhysioSettingsBookingTab::class)->assertDontSee('Add your WhatsApp number in Profile');
 });
 
-it('no longer shows the daily limit, no-show limit, upcoming per number, response window, start time spacing or intake', function (): void {
+it('no longer shows removed booking controls', function (): void {
     config()->set('booking.enabled', true);
     bookingSetupTherapist();
 
@@ -143,7 +143,8 @@ it('no longer shows the daily limit, no-show limit, upcoming per number, respons
         ->assertDontSee('New patient requests expire after')
         ->assertDontSee('Offer a new start time every')
         ->assertDontSee('Ask patients for medical details')
-        ->assertSee('Blocked numbers')
+        ->assertDontSee('Blocked numbers')
+        ->assertDontSee('Block a number')
         ->assertSee('Email me about online bookings');
 });
 

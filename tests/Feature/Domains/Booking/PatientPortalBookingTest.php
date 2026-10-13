@@ -10,7 +10,6 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestSource;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
@@ -215,7 +214,7 @@ it('says the time was just taken when the slot filled', function (): void {
     expect(BookingRequest::query()->count())->toBe(0);
 });
 
-it('applies the same limits as the public link: strikes, blocklist, upcoming and pending', function (): void {
+it('applies the same strike, upcoming and pending limits as the public link', function (): void {
     [$therapist, $location, $viewer, $patient] = portalSetUp(['strike_limit' => 1, 'max_upcoming_per_phone' => 1]);
     $hash = app(BookingPhoneService::class)->parse('71 123 456')->hash;
 
@@ -234,13 +233,6 @@ it('applies the same limits as the public link: strikes, blocklist, upcoming and
     Livewire::test(BookAppointment::class)->set('date', '2026-11-06')->call('chooseTime', '10:00')->set('consent', true)->call('book')
         ->assertSee('Online booking is not available for this number. Please contact the clinic directly.');
 
-    BookingStrike::query()->delete();
-    BookingBlocklistEntry::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'note' => null, 'created_by' => $therapist->id, 'created_at' => now()]);
-    // Three submits per IP per day (spec 15.2): this is the fourth from the test client.
-    Illuminate\Support\Facades\RateLimiter::clear(App\Domains\Booking\Support\BookingRateLimits::submitKey(App\Domains\Booking\Support\BookingRateLimits::ipHash('127.0.0.1')));
-
-    Livewire::test(BookAppointment::class)->set('date', '2026-11-06')->call('chooseTime', '10:00')->set('consent', true)->call('book')
-        ->assertSee('Online booking is not available for this number');
     expect(BookingRequest::query()->count())->toBe(0);
 });
 

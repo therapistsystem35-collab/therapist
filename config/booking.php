@@ -61,7 +61,7 @@ return [
     | over PhoneE164Normalizer::comparable() so one phone yields one hash.
     |
     | Separate from APP_KEY on purpose: rotating APP_KEY must not silently
-    | invalidate every strike and blocklist entry.
+    | invalidate every strike entry.
     |
     */
 
