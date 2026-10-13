@@ -20,7 +20,6 @@ use App\Domains\Booking\Events\BookingConfirmedDirectly;
 use App\Domains\Booking\Events\BookingLinkPaused;
 use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
@@ -52,7 +51,7 @@ use Illuminate\Validation\ValidationException;
  * Abusive traffic never queues on the lock.
  *
  * Inside one transaction, the therapist lock is the first statement. Everything that decides the
- * outcome runs after it: the open gate, location, session phone, the file match, blocklist and
+ * outcome runs after it: the open gate, location, session phone, the file match, strikes and
  * strikes, idempotency replay, the limits and the slot. The commit releases the lock. This class
  * holds no availability rule of its own: IAvailabilityService is the one engine.
  *
@@ -72,7 +71,6 @@ final class CreateBookingRequestAction
         private readonly ILocationSettingsRepository $locations,
         private readonly ISessionPhoneResolver $sessionPhones,
         private readonly BookingPhoneService $phones,
-        private readonly IBlocklistRepository $blocklist,
         private readonly IStrikeRepository $strikes,
         private readonly IBookingRequestRepository $requests,
         private readonly IReturningPatientMatcher $matcher,
@@ -119,7 +117,7 @@ final class CreateBookingRequestAction
      * The patient portal (spec 8): the viewer is signed in, so there is no bot check, no file number
      * and no code. The phone is the viewer's own, the patient is one of the viewer's visible patients
      * (own file or an active guardian link), always a returning patient, and the same limits, strikes,
-     * blocklist, capacity lock and slot check apply as on the public link.
+     * strike limit, capacity lock and slot check apply as on the public link.
      */
     public function executeForPortal(CreateBookingRequestData $data, User $viewer): CreateBookingRequestResult
     {
@@ -206,7 +204,7 @@ final class CreateBookingRequestAction
         $patientId = null;
 
         if ($data->patientType === BookingPatientType::Returning) {
-            // The file match again, under the lock (spec 7.2 step 4, 11.2). Before the blocklist, so a
+            // The file match again, under the lock (spec 7.2 step 4, 11.2). Before the strike check, so a
             // blocked message is only ever shown to someone who matched a file.
             $patientId = $portal
                 ? ($this->matcher->isCandidate($therapistId, $phone->comparable, (int) $data->patientId) ? (int) $data->patientId : null)
@@ -217,12 +215,11 @@ final class CreateBookingRequestAction
             }
         }
 
-        if ($this->blocklist->isBlocked($therapistId, $phone->hash)
-            || $this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
+        if ($this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
         }
 
-        // After the blocklist, so a blocked number only ever gets the blocked answer. A new patient on a phone that already has a file here (own file, or guardian of a dependent) books
+        // After the strike check, so a strike-limited number only ever gets the blocked answer. A new patient on a phone that already has a file here (own file, or guardian of a dependent) books
         // as a returning patient. Under the lock, after the phone was validated. The submit limiter was
         // already spent in execute(), so scanning numbers this way costs the same as any submit. Nothing is
         // created, logged or audited, and the answer carries nothing about the file.

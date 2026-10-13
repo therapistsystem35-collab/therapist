@@ -53,8 +53,6 @@
                             @if ($row['strikes'] > 0)
                                 <button type="button" class="brs__link" wire:click="resetStrikes({{ $row['id'] }})">Reset no-shows</button>
                             @endif
-                            <button type="button" class="brs__link" wire:click="startBlock({{ $row['id'] }})">Block this number</button>
-
                             @if ($row['ownerPatientName'])
                                 <p class="brs__hint">This number belongs to your patient {{ $row['ownerPatientName'] }}.</p>
                             @elseif ($row['ownerHasAccount'])
@@ -158,19 +156,4 @@
         </div>
     @endif
 
-    @if ($blockId !== null)
-        <div class="brs__dialog-wrap" role="dialog" aria-modal="true" aria-labelledby="brs-block-title">
-            <div class="brs__dialog">
-                <h3 id="brs-block-title" class="brs__dialog-title">Block this number from online booking?</h3>
-                <p class="brs__hint">They will see "Online booking is not available for this number" and are never told why. You can still book them yourself. Their request here stays until you reject it.</p>
-                <label class="brs__label" for="brs-block-note">Note for yourself (optional)</label>
-                <input id="brs-block-note" type="text" class="brs__input" wire:model="blockNote" maxlength="200" placeholder="So you remember who this is">
-                @error('note') <p class="brs__error">{{ $message }}</p> @enderror
-                <div class="brs__dialog-actions">
-                    <button type="button" class="tm-btn tm-btn--cancel" wire:click="closeDialogs">Cancel</button>
-                    <button type="button" class="tm-btn tm-btn--danger" wire:click="confirmBlock" wire:loading.attr="disabled">Block number</button>
-                </div>
-            </div>
-        </div>
-    @endif
 </div>

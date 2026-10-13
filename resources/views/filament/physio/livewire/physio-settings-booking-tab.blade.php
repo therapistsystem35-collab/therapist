@@ -354,7 +354,7 @@
                 <span class="tm-settings-card__title">More options</span>
                 <x-heroicon-o-chevron-down class="bkset__chevron" x-bind:class="{ 'is-open': more }" aria-hidden="true" />
             </button>
-            @include($info, ['id' => 'bkset-more-info', 'label' => 'More options', 'text' => 'Booking window, cancellations, emails and blocked numbers.'])
+            @include($info, ['id' => 'bkset-more-info', 'label' => 'More options', 'text' => 'Booking window, cancellations and emails.'])
         </div>
 
         <div id="bkset-more-panel" class="bkset__more-panel" x-show="more" x-cloak>
@@ -421,46 +421,6 @@
                     @error('notify_email')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
                 </div>
 
-                <div class="bkset__subsection">
-                    <span class="bkset__label-row">
-                        <h4 class="bkset__sub-title">Blocked numbers</h4>
-                        @include($info, ['id' => 'bkset-blocked-info', 'label' => 'Blocked numbers', 'text' => 'A blocked number cannot book online with you and is never told why. The number is not shown again, so add a note to remember who it is.'])
-                    </span>
-
-                    <form wire:submit="addBlockedNumber" class="bkset__form" novalidate>
-                        <div class="bkset__grid">
-                            <div class="bkset__field">
-                                <label class="bkset__label" for="bkset-blocked-phone">Mobile number</label>
-                                <input id="bkset-blocked-phone" type="tel" class="tm-input" wire:model="blockedPhone" placeholder="71 123 456 or +961 71 123 456" dir="ltr">
-                                @error('phone')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
-                            </div>
-                            <div class="bkset__field">
-                                <label class="bkset__label" for="bkset-blocked-note">Note (optional)</label>
-                                <input id="bkset-blocked-note" type="text" class="tm-input" wire:model="blockedNote" maxlength="200" placeholder="Who this is, or why">
-                                @error('note')<span class="bkset__error" role="alert">{{ $message }}</span>@enderror
-                            </div>
-                        </div>
-                        <div class="bkset__actions">
-                            <button type="submit" class="tm-btn bkset__btn-quiet" wire:loading.attr="disabled" wire:target="addBlockedNumber">Block a number</button>
-                        </div>
-                    </form>
-
-                    @if ($blocklist->isEmpty())
-                        <p class="bkset__empty">No blocked numbers.</p>
-                    @else
-                        <ul class="bkset__block-list">
-                            @foreach ($blocklist as $entry)
-                                <li class="bkset__block" wire:key="blocked-{{ $entry->id }}">
-                                    <div class="bkset__block-main">
-                                        <span class="bkset__block-when">{{ $entry->note ?: 'Blocked number' }}</span>
-                                        <span class="bkset__hint">Blocked {{ $entry->created_at?->format('j M Y') }}</span>
-                                    </div>
-                                    <button type="button" class="tm-btn bkset__btn-quiet bkset__btn-small" wire:click="removeBlockedNumber({{ $entry->id }})">Unblock</button>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </div>
             </div>
         </div>
     </section>

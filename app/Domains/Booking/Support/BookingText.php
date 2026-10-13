@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Support;
 
 /**
- * Free text the therapist types (a reject reason, a blocklist note): one line, no control characters,
- * no runs of spaces.
+ * Free text the therapist types as a rejection reason: one line, no control characters and no runs
+ * of spaces.
  */
 final class BookingText
 {

@@ -115,7 +115,7 @@ Lives as a fourth tab on `app/Filament/Physio/Pages/Settings.php`, mapped from `
 | Max upcoming online appointments per phone, not on the tab | 2 | 1 to 5 |
 | Email me about online bookings | On | See section 5.5 |
 
-**What the tab shows (v1.6.1).** Accept online bookings, the two session lengths, buffer, minimum notice, horizon, patient cancel cutoff and the email toggle. The rows marked "not on the tab" (slot step, daily online cap, response window, no-show strike limit, max upcoming per phone) keep their columns, defaults and rules (daily cap none, strike limit 2, upcoming 2, window 24 hours, start every 30 minutes, 15 under 30 minute sessions), and a tab save never writes them. Blocked numbers stay on the tab. There is no intake setting: the optional intake step was removed in v1.6.1.
+**What the tab shows (v1.6.1).** Accept online bookings, the two session lengths, buffer, minimum notice, horizon, patient cancel cutoff and the email toggle. The rows marked "not on the tab" (slot step, daily online cap, response window, no-show strike limit, max upcoming per phone) keep their columns, defaults and rules (daily cap none, strike limit 2, upcoming 2, window 24 hours, start every 30 minutes, 15 under 30 minute sessions), and a tab save never writes them. There is no intake setting: the optional intake step was removed in v1.6.1. There are no blocked-number controls.
 
 There is no approval mode setting. The rule is fixed: verified returning patients are confirmed directly, new patients always wait for the therapist (section 11).
 
@@ -252,7 +252,7 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 2. Allowed country codes come from `config('booking.allowed_country_codes')` (default: LB plus a configurable list).
 3. After validation the number is converted once: E.164 for the therapist's WhatsApp and Call buttons, comparable form for every lookup, phone hash for booking table keys.
 4. Turnstile (existing `VerifyTurnstileTokenAction`) and the honeypot must pass before the details are checked or anything is stored.
-5. A blocked phone (strike limit or therapist blocklist) gets the same generic message: "Online booking is not available for this number. Please contact the clinic directly." with the clinic phone. No reason is revealed. On the returning path the blocked message is shown only after a file match, so it never tells a stranger that a phone exists.
+5. A phone at the strike limit gets the generic message: "Online booking is not available for this number. Please contact the clinic directly." with the clinic phone. No reason is revealed. On the returning path the message is shown only after a file match, so it never tells a stranger that a phone exists.
 
 **Step 4: returning path, file match**
 
@@ -404,7 +404,7 @@ After commit: dispatch the therapist notifications per section 12. Nothing is se
 2. Applies only when:
     1. Public flow: the patient chose Returning and the phone and file number gave a file match in step 4 (section 7.2), re-checked at submit under the lock. With OTP enabled, a candidate picked after OTP also qualifies (7.4).
     2. Patient panel: always, for the selected patient (section 8).
-    3. The submit limits pass (section 15.3), including strike limit and blocklist.
+    3. The submit limits pass (section 15.3), including the strike limit.
 3. If the capacity re-check fails under the lock, nothing is created. The patient sees "This time was just taken" and the next 3 available slots.
 4. If the file match no longer resolves at submit (for example the file was soft deleted since step 4), nothing is confirmed. The patient sees the same neutral "We couldn't find a file with these details." with "Try again" and "Continue as a new patient", and it counts as a failed match.
 5. New patients, "Continue as a new patient", and returning bookings with no file match are never confirmed directly.
@@ -486,8 +486,7 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 2. A strike is recorded when an online origin appointment moves to `missed` within 7 days after its end time. Moving it off `missed` removes the strike. Strike sync listens to an appointment status changed event (added in T11 if none exists), so the Appointments domain never imports Booking.
 3. At the strike limit, the phone hash is blocked from online booking for this therapist only. This also stops direct confirm for that phone.
 4. The therapist can view and reset strikes from the patient profile or the pending sheet.
-5. Therapist blocklist: block any phone manually, with an optional note. Same generic message as section 7.2.
-6. Strikes and blocks never affect manual booking by the therapist.
+5. Strikes never affect manual booking by the therapist.
 
 ---
 
@@ -511,13 +510,13 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 | OTP send (only with `booking.otp_enabled`) | 3 per phone per hour, 10 per IP per hour, 60 s cooldown |
 | OTP verify (only with `booking.otp_enabled`) | 5 attempts per code |
 
-Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumber validation and the country allowlist, max 1 pending request per phone hash per therapist, max 3 submits per IP per day, the flood pause at 30 pending per link, and the blocklist and strike limit (15.3). Rejected or expired requests free the phone for a new request.
+Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumber validation and the country allowlist, max 1 pending request per phone hash per therapist, max 3 submits per IP per day, the flood pause at 30 pending per link, and the strike limit (15.3). Rejected or expired requests free the phone for a new request.
 
 ### 15.3 Booking limits (checked at submit, inside the transaction)
 
 1. Max 1 pending request per phone hash per therapist.
 2. Max N upcoming online origin appointments per phone per therapist (setting, default 2). Direct confirmed appointments count toward this.
-3. Phone hash not at the strike limit and not on the blocklist.
+3. Phone hash not at the strike limit.
 4. Booking enabled, subscription not locked out.
 
 ### 15.4 Privacy and phone handling
@@ -581,15 +580,11 @@ Indexes: (`therapist_id`, `status`, `date`), (`phone_hash`, `therapist_id`, `sta
 
 `id`, `therapist_id`, `phone_hash`, `appointment_schedule_id` (unique, FK ON DELETE CASCADE), `created_at`. Index (`therapist_id`, `phone_hash`).
 
-### 16.7 `booking_blocklist`
-
-`id`, `therapist_id`, `phone_hash`, `note` (nullable), `created_by` (FK `users.id` ON DELETE SET NULL), `created_at`. Unique (`therapist_id`, `phone_hash`).
-
-### 16.8 `booking_otps`
+### 16.7 `booking_otps`
 
 `id`, `therapist_id`, `phone_hash`, `code_hash`, `attempts` (default 0), `expires_at`, `verified_at` (nullable), `invalidated_at` (nullable), `created_at`. Index (`phone_hash`, `therapist_id`, `expires_at`). Rows older than 24 hours are deleted by the daily purge job. Cooldowns and send quotas live in Redis rate limiters, not here. Used only when `booking.otp_enabled` is true; the table stays.
 
-### 16.9 Changes to existing tables
+### 16.8 Changes to existing tables
 
 1. `appointment_schedules.source varchar(20) NOT NULL DEFAULT 'manual'` (`manual`, `online_booking`). Existing rows take the default, nothing else is rewritten. This column drives the "Online booked" badge.
 2. `audit_logs.actor_type varchar(20) NULL` (`patient`, `therapist`, `system`, `admin`). Existing rows stay null. `AuditLogService::log()` gets an optional `actorType` parameter; existing callers are unchanged.
@@ -605,9 +600,9 @@ All migrations additive and reversible. Production migrations are run manually o
 
 | Layer | Items |
 |---|---|
-| Actions | `UpdateBookingSettingsAction` (includes `notify_email`), `ChangeBookingSlugAction`, `ResetBookingLinkAction`, `SaveWorkingHoursAction`, `SaveLocationSettingsAction`, `CreateBookingBlockAction`, `DeleteBookingBlockAction`, `SendBookingOtpAction` and `VerifyBookingOtpAction` (OTP flag only), `CreateBookingRequestAction` (routes to direct confirm or pending), `AcceptBookingRequestAction` (shared accept transaction), `RejectBookingRequestAction`, `CancelBookingRequestByPatientAction`, `CancelAppointmentByPatientAction`, `ExpireBookingRequestsAction`, `VoidBookingRequestsAction`, `SyncStrikeForAppointmentAction`, `ResetStrikesAction`, `BlockPhoneAction`, `UnblockPhoneAction`, `PurgeBookingRequestDataAction` |
+| Actions | `UpdateBookingSettingsAction` (includes `notify_email`), `ChangeBookingSlugAction`, `ResetBookingLinkAction`, `SaveWorkingHoursAction`, `SaveLocationSettingsAction`, `CreateBookingBlockAction`, `DeleteBookingBlockAction`, `SendBookingOtpAction` and `VerifyBookingOtpAction` (OTP flag only), `CreateBookingRequestAction` (routes to direct confirm or pending), `AcceptBookingRequestAction` (shared accept transaction), `RejectBookingRequestAction`, `CancelBookingRequestByPatientAction`, `CancelAppointmentByPatientAction`, `ExpireBookingRequestsAction`, `VoidBookingRequestsAction`, `SyncStrikeForAppointmentAction`, `ResetStrikesAction`, `PurgeBookingRequestDataAction` |
 | Services | `AvailabilityService`, `BookingLimitService`, `BookingOtpService` (OTP flag only), `BookingNotificationService` (therapist email with the `notify_email` check and in-app; no patient messages), `BookingPhoneService` (libphonenumber validation, allowlist, E.164, comparable, hash), `BookingTokenService`, `BookingLockService`, `ReturningPatientMatcher` (file match by phone and file number for step 4 and the re-check at submit and accept; candidate list only with OTP), `FileMatchLimiter` (failed match counters and the hour lock), `PatientContactLinkBuilder` (`wa.me` prefill and `tel:` links for the pending sheet and the manage page) |
-| Repositories | `BookingSettingsRepository`, `LocationSettingsRepository`, `WorkingHoursRepository`, `BookingBlockRepository`, `BookingRequestRepository`, `BookingOtpRepository`, `StrikeRepository`, `BlocklistRepository` |
+| Repositories | `BookingSettingsRepository`, `LocationSettingsRepository`, `WorkingHoursRepository`, `BookingBlockRepository`, `BookingRequestRepository`, `BookingOtpRepository`, `StrikeRepository` |
 | Mail | `BookingConfirmedMail`, `BookingRequestMail`, `BookingCancelledByPatientMail` (queued, after commit) |
 | DTO | `SlotQueryData`, `SlotData`, `CreateBookingRequestData`, `AcceptBookingRequestData`, `RejectBookingRequestData` |
 | Enums | `BookingRequestStatus`, `BookingRequestSource`, `BookingPatientType`, `AppointmentSource` (in Appointments), `AuditActorType` (in Core Audit) |
@@ -658,7 +653,7 @@ Every interface bound in `BookingServiceProvider`.
 | 19 | OTP not delivered (only with `booking.otp_enabled`) | Resend after cooldown, the clinic phone shown as fallback |
 | 20 | OTP pumping attack (only with `booking.otp_enabled`) | Country allowlist, libphonenumber validation, Turnstile, per phone and per IP limits |
 | 21 | Patient at the upcoming appointment limit | Clear message with the clinic phone |
-| 22 | Phone at strike limit or blocklisted | Generic message, no reason revealed, no direct confirm |
+| 22 | Phone at strike limit | Generic message, no reason revealed, no direct confirm |
 | 23 | Patient cancels inside the cutoff | No button, contact clinic message |
 | 24 | Manage link opened after the appointment | Shows "This appointment has passed" |
 | 25 | Old name based link after it moved to a code | 301 to the code, path and query kept |
@@ -710,7 +705,7 @@ Every interface bound in `BookingServiceProvider`.
 
 ## 21. Audit events
 
-`booking_request.created`, `booking_request.confirmed_direct`, `booking_request.accepted`, `booking_request.rejected`, `booking_request.expired`, `booking_request.cancelled_by_patient`, `booking_request.voided`, `booking_request.purged`, `booking_settings.updated`, `booking_link.slug_changed`, `booking_link.reset`, `booking_block.created`, `booking_block.deleted`, `appointment.cancelled_by_patient`, `booking_strike.added`, `booking_strike.removed`, `booking_strike.reset`, `booking_blocklist.added`, `booking_blocklist.removed`.
+`booking_request.created`, `booking_request.confirmed_direct`, `booking_request.accepted`, `booking_request.rejected`, `booking_request.expired`, `booking_request.cancelled_by_patient`, `booking_request.voided`, `booking_request.purged`, `booking_settings.updated`, `booking_link.slug_changed`, `booking_link.reset`, `booking_block.created`, `booking_block.deleted`, `appointment.cancelled_by_patient`, `booking_strike.added`, `booking_strike.removed`, `booking_strike.reset`.
 
 1. Each event sets `actor_type`, actor id (null for system and patient), entity (the request or appointment) and changed fields.
 2. Each action is registered in `AuditActionCatalog::ACTIONS` with a presenter in `ActivityPresenterRegistry`, using whatever shape the System Activity refactor lands with. Re-check that API before the first task that writes audit events.
@@ -771,7 +766,7 @@ Every interface bound in `BookingServiceProvider`.
 | 26 | Patient booking messages | None. `booking_request_received`, `booking_accepted`, `booking_rejected`, the reminder window rule and `sendNowAndMarkSent()` are out of scope. Done screen and manage link show the status. Accepted appointments get the normal reminder through `AppointmentService::create()` |
 | 27 | How the therapist reaches a new patient | WhatsApp (`wa.me` with a prefilled message in the request locale) and Call (`tel:`) buttons on each pending row. Nothing is sent by TheraLink |
 | 28 | Reject, expiry and void | No message to the patient. The manage link page shows the status in plain words with the clinic phone, Call and WhatsApp buttons |
-| 29 | Anti spam without OTP | Turnstile and honeypot on submit, libphonenumber and the country allowlist, 1 pending request per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link, blocklist and strike limit |
+| 29 | Anti spam without OTP | Turnstile and honeypot on submit, libphonenumber and the country allowlist, 1 pending request per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link and strike limit |
 | 30 | Where the file number is shown | Physio patient profile header with a copy button, and the patient portal. No new column |
 | 31 | Therapist channels | Unchanged: email (toggle `notify_email`) and in-app |
 | 32 | New patient on a phone that already has a file here | Refused at submit under the lock (7.2). Own non deleted file or active guardian of a non deleted dependent, this therapist only. Message and buttons in 7.2. Nothing created, logged or audited. Counts through the existing 3 per IP per day submit limiter, not the failed file match counters (so it cannot lock a real patient out) |
@@ -796,7 +791,7 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 | T8 Notifications | `WhatsAppVariableSanitizer` extraction, therapist Mailables with the `notify_email` check, dispatcher wiring (section 12). Out of scope since v1.6: patient templates `booking_request_received`, `booking_accepted`, `booking_rejected`, the reminder window rule and `sendNowAndMarkSent()`; T15 removes what was built | Reminder output byte identical, email tests green |
 | T9 Manage link | Token, page, patient cancel paths, `clearJobIdUnlessClaimed()` fix (section 13) | Edge cases 23, 24, 38 green |
 | T10 Jobs | Expiry, void sweep, purge (section 18) | Time travel tests green |
-| T11 Strikes | Status changed event, strike sync, blocklist (section 14) | Strike limit enforced end to end, edge 40 green |
+| T11 Strikes | Status changed event and strike sync (section 14) | Strike limit enforced end to end, edge 40 green |
 | T12 Patient portal booking | Section 8, direct confirm for portal patients | Portal flow green |
 | T13 Intake step | Built, then removed in T15 (v1.6.1): the step, the setting, the mapping on accept and the columns | Intake gone from code, views, tests and docs |
 | T14 Hardening | Full section 19 sweep, audit presentation, Arabic and RTL pass (pages and emails), staging QA checklist | All edge case tests green, staging sign off |
@@ -816,7 +811,7 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ### v1.6.1 (T15 cleanup: intake removed, photo, extras)
 
 1. The optional intake step is removed: the step, `booking_settings.intake_enabled`, `booking_requests.intake`, the mapping on accept, purge logic and tests (7.1, 7.2, 11.1, 15.4, 16, decision 5). Booking stores a name and a phone and nothing about health.
-2. The Booking tab no longer shows or writes the daily online cap, no-show strike limit, max upcoming per phone, response window or start time spacing. Columns, defaults and rules stay (5.1). Blocked numbers stay.
+2. The Booking tab no longer shows or writes the daily online cap, no-show strike limit, max upcoming per phone, response window or start time spacing. Columns, defaults and rules stay (5.1). Blocked-number controls are removed.
 3. `booking_requests.phone_verified` added; only a request whose phone passed a code holds capacity (6.1, 16.5).
 4. Therapist photo: Profile upload, orientation fix, EXIF strip, square crop, 512 and 128 WebP, stored under `avatars/{therapist_id}/` outside the documents bucket, used on the booking header, the manage page and the panel avatar (5.6). New table `therapist_photos`.
 5. Extras: QR code download, Add to calendar (Google and .ics), WhatsApp the clinic, Next available on the landing page, monthly link visits line from `booking_link_visits` (5.7).
@@ -830,12 +825,12 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 4. OTP kept in code behind `config('booking.otp_enabled')`, default false. Off: no OTP step anywhere. On: v1.5 OTP rules for new patients. The masked candidate list is removed from the default flow and only used with OTP on (7.4).
 5. File number shown on the Physio patient profile with a copy button and in the patient portal (7.5, 8).
 6. Unverified pending requests no longer hold capacity or count toward the daily cap; several may ask for the same time. Accept re-checks capacity under the lock and is blocked as conflict when the time is full (glossary Hold, 2 rule 3, 6.1 items 7 to 9, 9.1, 10, 11.1, decision 1).
-7. Anti spam without OTP: Turnstile and honeypot on submit, libphonenumber and the allowlist, 1 pending per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link, blocklist and strike limit (15.1, 15.2).
+7. Anti spam without OTP: Turnstile and honeypot on submit, libphonenumber and the allowlist, 1 pending per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link and strike limit (15.1, 15.2).
 8. No booking WhatsApp messages to patients. `booking_request_received`, `booking_accepted`, `booking_rejected`, the reminder window rule (old 12.2) and `sendNowAndMarkSent()` are out of scope; `booking_otp` stays only for the OTP option. Accepted appointments arm the normal reminder through `AppointmentService::create()`. Section 12 rewritten. Therapist channels unchanged.
 9. Pending sheet rows get WhatsApp (`wa.me` with a prefilled message in the request locale) and Call (`tel:`) buttons. Nothing is sent by TheraLink (10).
 10. Reject and expiry send nothing to the patient. The manage link page shows the status in plain words with the clinic phone, Call and WhatsApp buttons. The reject reason is no longer shown to the patient (11.3, 13, decision 7).
 11. Glossary: Hold redefined, File number and File match added, reminder window terms removed (3).
-12. Section 7 steps table rewritten for both paths with the step count per path, 7.4 and 7.5 added. Section 15 rate limits table updated. Sections 16.8, 16.9, 17, 18 and 20 aligned.
+12. Section 7 steps table rewritten for both paths with the step count per path, 7.4 and 7.5 added. Section 15 rate limits table updated. Sections 16.7, 16.8, 17, 18 and 20 aligned.
 13. Section 19: edge cases 1, 10, 14, 15, 17, 19, 20, 27 to 29, 31, 33, 41, 43, 44 and 46 rewritten, 48 to 55 added (wrong file number, another therapist's file number, child with parent phone and child file number, brute force lock, two new patients at the same time, accept when the time filled, manage page after reject, second request while pending).
 14. Section 22 updated, item 13 added for the file number flow. Section 23 decisions 1, 2, 6, 7 and 12 updated, 21 to 31 added. Section 24: T15 added, dropped work in T4 and T8 marked out of scope.
 
@@ -908,7 +903,6 @@ Written after the overnight build of T5 to T14. These record where the code made
 5. **Accept re-check (11.1.3).** `SlotQueryData::$isRecheck` skips the minimum notice and the "booking enabled" switch for a request that already waited. Without it the notice rule would refuse every request answered inside the notice window, and edge 11 could not hold.
 6. **Link pause (15.2, edge 33).** The therapist is told in-app, at most once every 6 hours.
 7. **Purge (15.4.6, 18).** Closed in v1.3, see decision 18.
-8. **Blocklist (14.5, 16.7).** The number cannot be shown again (only its hash is stored), so the card asks for a note.
 9. **Statuses.** `appointment_status_events.source` gets the value `patient` for a patient cancel from the manage link (the column is `varchar(20)` with no constraint). No new appointment status.
 10. **Patient portal (8).** The portal books with the profile phone and asks for the same consent. The patient panel page is English only because the patient panel has no Arabic yet.
 11. **Events.** Booking listens to `AppointmentStatusChanged` (new, Appointments domain) for strikes (14.2). Booking events for messages are dispatched after commit by the Actions.

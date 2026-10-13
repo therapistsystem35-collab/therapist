@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The purge job (spec 15.4.6) removes the phone number from final, not accepted requests 30 days
- * after they closed. Only `phone_hash` stays, for strikes and the blocklist. The column was
+ * after they closed. Only `phone_hash` stays for strike tracking. The column was
  * NOT NULL, so it has to allow null first.
  */
 return new class extends Migration

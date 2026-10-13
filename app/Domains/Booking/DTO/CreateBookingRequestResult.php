@@ -11,8 +11,8 @@ use App\Domains\Booking\Models\BookingRequest;
  *
  * Enumeration (spec 15.4.1): no outcome or timing depends on whether the phone
  * belongs to an existing user. CLOSED covers every reason a page is closed,
- * SLOT_UNAVAILABLE hides why a slot failed, BLOCKED covers blocklist and
- * strikes alike, FILE_NOT_FOUND covers every reason a file did not match.
+ * SLOT_UNAVAILABLE hides why a slot failed, BLOCKED covers the strike limit,
+ * and FILE_NOT_FOUND covers every reason a file did not match.
  */
 final readonly class CreateBookingRequestResult
 {

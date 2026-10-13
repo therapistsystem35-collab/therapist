@@ -43,7 +43,7 @@
                 class="tm-input appt-location-textarea"
                 maxlength="500"
                 rows="3"
-                placeholder="Street, building, floor, city"
+                placeholder="123 Hamra Street, Beirut"
                 x-model="locationDraft.address"
             ></textarea>
         </div>

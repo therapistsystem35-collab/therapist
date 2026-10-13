@@ -6,7 +6,6 @@ namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
-use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingOtpRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
@@ -33,14 +32,13 @@ final class BookingOtpService
     public function __construct(
         private readonly BookingOpenGate $gate,
         private readonly IBookingOtpRepository $otps,
-        private readonly IBlocklistRepository $blocklist,
         private readonly IStrikeRepository $strikes,
     ) {}
 
     /**
      * Everything after the bot checks and phone parsing, in spec order:
      * booking open (including a booking OTP template for the patient's
-     * language), blocklist and strikes, rate limits, invalidate, create,
+     * language), strikes, rate limits, invalidate, create,
      * dispatch. Shared by SendBookingOtpAction and the booking:test-otp command.
      */
     public function issue(int $therapistId, BookingPhone $phone, string $ipHash): SendBookingOtpResult
@@ -61,8 +59,7 @@ final class BookingOtpService
             return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);
         }
 
-        if ($this->blocklist->isBlocked($therapistId, $phone->hash)
-            || $this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
+        if ($this->strikes->countFor($therapistId, $phone->hash) >= (int) $settings->strike_limit) {
             return new SendBookingOtpResult(SendBookingOtpResult::BLOCKED);
         }
 

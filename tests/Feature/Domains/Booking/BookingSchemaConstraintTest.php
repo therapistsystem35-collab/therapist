@@ -230,14 +230,6 @@ it('refuses two requests claiming the same appointment', function (): void {
     BookingRequest::factory()->accepted($appointment->id)->create();
 })->throws(QueryException::class);
 
-it('refuses a duplicate blocklist entry for one therapist and phone', function (): void {
-    $therapistId = constraintTherapistId();
-    $hash = bin2hex(random_bytes(32));
-
-    \App\Domains\Booking\Models\BookingBlocklistEntry::factory()->forPhone($therapistId, $hash)->create();
-    \App\Domains\Booking\Models\BookingBlocklistEntry::factory()->forPhone($therapistId, $hash)->create();
-})->throws(QueryException::class);
-
 it('refuses two strikes for the same appointment', function (): void {
     $appointment = \App\Domains\Appointments\Models\AppointmentSchedule::factory()->onlineBooking()->create();
 

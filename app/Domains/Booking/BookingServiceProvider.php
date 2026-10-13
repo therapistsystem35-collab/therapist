@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Booking;
 
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
-use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IBookingBlockRepository;
 use App\Domains\Booking\Interface\IBookingLinkVisitRepository;
 use App\Domains\Booking\Interface\IBookingOccupancyRepository;
@@ -26,7 +25,6 @@ use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
 use App\Domains\Booking\Listeners\SyncBookingStrikeListener;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Policies\BookingRequestPolicy;
-use App\Domains\Booking\Repositories\BlocklistRepository;
 use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Repositories\BookingLinkVisitRepository;
 use App\Domains\Booking\Repositories\BookingOccupancyRepository;
@@ -79,7 +77,6 @@ final class BookingServiceProvider extends ServiceProvider
         // Abuse checks and the optional phone codes (spec 7.4, 14, 15).
         $this->app->bind(IBookingOtpRepository::class, BookingOtpRepository::class);
         $this->app->bind(IStrikeRepository::class, StrikeRepository::class);
-        $this->app->bind(IBlocklistRepository::class, BlocklistRepository::class);
 
         // Requests, direct confirm, accept and the scheduled sweeps (spec 9, 11, 18).
         $this->app->bind(IBookingRequestRepository::class, BookingRequestRepository::class);

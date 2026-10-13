@@ -121,18 +121,6 @@ it('spends the three per IP per day submit limit and no file match failures when
         ->and(BookingRateLimits::fileMatchLocked((int) $therapist->id, app(App\Domains\Booking\Services\BookingPhoneService::class)->parse('71 123 456')->hash, BookingRateLimits::ipHash('198.51.100.7')))->toBeFalse();
 });
 
-it('gives a blocked phone the blocked answer, not the file answer', function (): void {
-    [$therapist, [$location]] = createRequestSetUp();
-    createRequestPatient($therapist, '71 123 456');
-    createRequestPhone($therapist, '71 123 456');
-    App\Domains\Booking\Models\BookingBlocklistEntry::query()->create([
-        'therapist_id' => $therapist->id,
-        'phone_hash' => app(App\Domains\Booking\Services\BookingPhoneService::class)->parse('71 123 456')->hash,
-    ]);
-
-    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::BLOCKED);
-});
-
 it('shows the patient the message, the returning button and the clinic buttons, with no name and no file number', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     $location->update(['phone' => '+96171123456']);

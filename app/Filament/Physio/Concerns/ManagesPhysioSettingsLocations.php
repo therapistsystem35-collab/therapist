@@ -26,10 +26,6 @@ use Throwable;
 
 trait ManagesPhysioSettingsLocations
 {
-    public const LOCATION_FORM_EXAMPLE_ADDRESS = '123 Hamra Street, Beirut';
-
-    public const LOCATION_FORM_EXAMPLE_PHONE = '+961 70 111 111';
-
     /** @var array{name: string, address: string, phone: string, maps_url: string, latitude: string, longitude: string, is_default: bool} */
     public array $formLocation = [
         'name' => '',
@@ -366,8 +362,6 @@ trait ManagesPhysioSettingsLocations
         return [
             'locations' => $locations,
             'locationRowsById' => $this->locationRowsByIdForView(),
-            'locationFormExampleAddress' => self::LOCATION_FORM_EXAMPLE_ADDRESS,
-            'locationFormExamplePhone' => self::LOCATION_FORM_EXAMPLE_PHONE,
             'appointmentRemindersEnabled' => $this->locationsAppointmentRemindersEnabled(),
         ];
     }

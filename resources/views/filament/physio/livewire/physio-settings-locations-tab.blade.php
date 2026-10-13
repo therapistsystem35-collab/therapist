@@ -21,8 +21,6 @@
         linkPin: { status: 'idle', token: 0, timer: null },
         locationRowsById: @js($locationRowsById),
         locationsCount: @js($locations->count()),
-        locationFormExampleAddress: @js($locationFormExampleAddress),
-        locationFormExamplePhone: @js($locationFormExamplePhone),
         locationDeleteConfirmOpen: false,
         locationDeleteSubmitting: false,
         pendingDeleteLocationId: null,
@@ -66,11 +64,7 @@
         },
         openCreateLocation() {
             this.editingLocationIdLocal = null;
-            this.locationDraft = {
-                ...this.defaultLocationDraft(),
-                address: this.locationFormExampleAddress,
-                phone: this.locationFormExamplePhone,
-            };
+            this.locationDraft = this.defaultLocationDraft();
             this.resetPinCapture();
             this.resetPinSync();
             this.locationFormModalOpen = true;

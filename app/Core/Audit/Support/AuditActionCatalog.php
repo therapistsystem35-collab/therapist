@@ -35,8 +35,6 @@ final class AuditActionCatalog
         'auth.login.locked',
         'booking_block.created',
         'booking_block.deleted',
-        'booking_blocklist.added',
-        'booking_blocklist.removed',
         'booking_link.reset',
         'booking_link.slug_changed',
         'booking_request.accepted',

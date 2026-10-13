@@ -132,7 +132,7 @@ it('moves every helper line into an (i) button with an aria label and a describe
 
     foreach ([
         'Accept online bookings', 'Where and when', 'Time off',
-        'Email me about online bookings', 'Break between sessions', 'Blocked numbers',
+        'Email me about online bookings', 'Break between sessions',
     ] as $label) {
         expect($html)->toContain('aria-label="More info about '.$label.'"');
     }
@@ -208,5 +208,11 @@ it('declares the (i) styles and the quick fill menu in the page stylesheet with 
         expect($css)->toContain($selector);
     }
 
-    expect($css)->toContain('@media (hover: hover)')->and($css)->not->toContain('margin-left')->and($css)->not->toContain('<style');
+    expect($css)
+        ->toContain('@media (hover: hover)')
+        ->toContain('.bkset__loc-head > .bkset__info .bkset__info-tip')
+        ->toContain('.bkset__more-head > .bkset__info .bkset__info-tip')
+        ->toMatch('/\.bkset__more-head[^}]+inset-inline-start:\s*auto;[^}]+inset-inline-end:\s*0;/s')
+        ->not->toContain('margin-left')
+        ->not->toContain('<style');
 });

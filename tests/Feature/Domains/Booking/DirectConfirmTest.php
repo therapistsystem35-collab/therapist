@@ -13,7 +13,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Models\BookingBlocklistEntry;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
@@ -240,16 +239,6 @@ it('answers the same for every reason a file does not match, and creates nothing
         ->and(BookingRequest::query()->count())->toBe(0)
         ->and(AppointmentSchedule::query()->count())->toBe(0);
 })->with(['another therapist', 'not reachable from the phone', 'phone without an account', 'revoked guardian link']);
-
-it('does not confirm a blocked returning patient', function (): void {
-    [$therapist, [$location]] = createRequestSetUp();
-    $patient = createRequestPatient($therapist, '71 123 456');
-    $phone = createRequestPhone($therapist, '71 123 456');
-    BookingBlocklistEntry::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $phone->hash, 'note' => null, 'created_by' => $therapist->id]);
-
-    expect(directConfirm($therapist, $location, $patient)->status)->toBe(R::BLOCKED)
-        ->and(AppointmentSchedule::query()->count())->toBe(0);
-});
 
 // ─── Limits on the direct route ────────────────────────────────────────────
 

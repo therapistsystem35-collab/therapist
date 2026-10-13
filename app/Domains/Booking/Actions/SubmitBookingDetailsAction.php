@@ -10,7 +10,6 @@ use App\Domains\Booking\DTO\BookingDetailsResult as R;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Interface\IBlocklistRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Services\BookingOpenGate;
@@ -27,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  * the open gate, the phone (libphonenumber and the country allowlist). Then:
  *
  *   Returning: the file match (spec 7.2 step 4 items 2 to 5). Every miss is one answer, NO_MATCH,
- *   and counts toward the hour lock: 5 per phone hash per therapist, 10 per IP. The blocklist is
+ *   and counts toward the hour lock: 5 per phone hash per therapist, 10 per IP. The strike limit is
  *   checked only after a match, so it never tells a stranger that a phone exists.
  *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService.
  *
@@ -40,7 +39,6 @@ final class SubmitBookingDetailsAction
         private readonly BookingOpenGate $gate,
         private readonly BookingPhoneService $phones,
         private readonly IReturningPatientMatcher $matcher,
-        private readonly IBlocklistRepository $blocklist,
         private readonly IStrikeRepository $strikes,
         private readonly BookingOtpService $otps,
     ) {}
@@ -122,8 +120,7 @@ final class SubmitBookingDetailsAction
             return new R(BookingRateLimits::fileMatchLocked($data->therapistId, $phone->hash, $ipHash) ? R::LOCKED : R::NO_MATCH, phone: $phone);
         }
 
-        if ($this->blocklist->isBlocked($data->therapistId, $phone->hash)
-            || $this->strikes->countFor($data->therapistId, $phone->hash) >= $strikeLimit) {
+        if ($this->strikes->countFor($data->therapistId, $phone->hash) >= $strikeLimit) {
             return new R(R::BLOCKED);
         }
 
