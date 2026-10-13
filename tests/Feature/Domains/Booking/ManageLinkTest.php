@@ -62,7 +62,11 @@ it('answers one identical page for an unknown token, a malformed one and a wrong
     [$therapist, [$location]] = createRequestSetUp();
     [$token] = manageTokenPending($therapist, $location);
 
-    $wrong = $this->get('/booking/'.substr($token, 0, -1).'x');
+    // The last character changes to one it is not: tokens are random, and one in 64 already ends in 'x'.
+    $wrongToken = substr($token, 0, -1).(str_ends_with($token, 'x') ? 'y' : 'x');
+    expect($wrongToken)->not->toBe($token);
+
+    $wrong = $this->get('/booking/'.$wrongToken);
     $unknown = $this->get('/booking/'.str_repeat('a', 48));
     $short = $this->get('/booking/'.str_repeat('b', 25));
 

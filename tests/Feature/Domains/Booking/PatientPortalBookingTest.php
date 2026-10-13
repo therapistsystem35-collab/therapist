@@ -40,8 +40,7 @@ function portalSetUp(array $settings = [], string $phone = '71 123 456'): array
 }
 
 /**
- * A pending request on the viewer's own phone, as the public link made it before a new patient on a file
- * phone was refused (spec 7.2). Built directly, because the public link can no longer create one.
+ * A pending request on the viewer's own phone, built directly.
  *
  * @param  array<string, mixed>  $o  date, startTime, fullName
  */
@@ -234,6 +233,19 @@ it('applies the same strike, upcoming and pending limits as the public link', fu
         ->assertSee('Online booking is not available for this number. Please contact the clinic directly.');
 
     expect(BookingRequest::query()->count())->toBe(0);
+});
+
+it('stops a portal booking at the upcoming bookings setting', function (): void {
+    portalSetUp(['max_upcoming_per_phone' => 3]);
+
+    foreach (['2026-11-04', '2026-11-05', '2026-11-06'] as $date) {
+        Livewire::test(BookAppointment::class)->set('date', $date)->call('chooseTime', '10:00')->set('consent', true)->call('book')->assertSee('confirmed');
+    }
+
+    Livewire::test(BookAppointment::class)->set('date', '2026-11-09')->call('chooseTime', '10:00')->set('consent', true)->call('book')
+        ->assertSee('You have the most upcoming bookings allowed');
+
+    expect(AppointmentSchedule::query()->count())->toBe(3);
 });
 
 it('asks for a mobile number when the profile has none', function (): void {

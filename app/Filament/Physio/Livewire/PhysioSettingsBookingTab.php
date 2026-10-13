@@ -547,6 +547,7 @@ final class PhysioSettingsBookingTab extends Component
             'min_notice_hours' => $settings->min_notice_hours,
             'horizon_days' => $settings->horizon_days,
             'cancel_cutoff_hours' => $settings->cancel_cutoff_hours,
+            'max_upcoming_per_phone' => $settings->max_upcoming_per_phone,
             'notify_email' => (bool) $settings->notify_email,
         ];
         $this->saved['form'] = $this->normalForm($this->form);
@@ -992,6 +993,7 @@ final class PhysioSettingsBookingTab extends Component
             minNoticeHours: $this->int($f['min_notice_hours'] ?? null),
             horizonDays: $this->int($f['horizon_days'] ?? null),
             cancelCutoffHours: $this->int($f['cancel_cutoff_hours'] ?? null),
+            maxUpcomingBookings: $this->int($f['max_upcoming_per_phone'] ?? null),
             notifyEmail: (bool) ($f['notify_email'] ?? true),
         );
     }

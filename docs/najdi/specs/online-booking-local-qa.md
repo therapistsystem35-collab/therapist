@@ -31,6 +31,7 @@ MESSAGE_CHANNEL=log
 MAIL_MAILER=log
 BOOKING_PHONE_HASH_KEY=<a long random value>
 BOOKING_MANAGE_TOKEN_KEY=<a different long random value>
+BOOKING_IP_HASH_KEY=<a third long random value>
 AVATARS_DISK=public
 ```
 

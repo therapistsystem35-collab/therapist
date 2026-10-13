@@ -27,6 +27,7 @@ $testEnv = [
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
     'BOOKING_MANAGE_TOKEN_KEY' => 'test-booking-manage-token-key-do-not-use',
+    'BOOKING_IP_HASH_KEY' => 'test-booking-ip-hash-key-do-not-use',
     // Booking tests switch the feature and the phone codes on themselves; a developer .env must not.
     'BOOKING_ENABLED' => 'false',
     'BOOKING_OTP_ENABLED' => 'false',

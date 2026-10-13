@@ -31,8 +31,9 @@ interface IReturningPatientMatcher
 
     /**
      * The phone owner has a file with this therapist: their own non deleted patients row, or an active
-     * guardian link to a non deleted patient of this therapist. A new patient request is refused when
-     * this is true (spec 7.2). Patients of other therapists never count. Pure read.
+     * guardian link to a non deleted patient of this therapist. A new patient request on such a phone is
+     * still saved as pending, and the therapist sees the file on it (spec 7.2). Patients of other
+     * therapists never count. Pure read.
      */
     public function phoneHasFile(int $therapistId, string $comparablePhone): bool;
 
@@ -43,4 +44,12 @@ interface IReturningPatientMatcher
      * @return list<string>
      */
     public function reachableFileNames(int $therapistId, string $comparablePhone): array;
+
+    /**
+     * The file numbers (for example "P-0042") of this therapist's own files the phone reaches, for the
+     * pending sheet. Same rule as reachableFileNames(): this therapist only, soft deleted files never.
+     *
+     * @return list<string>
+     */
+    public function reachableFileNumbers(int $therapistId, string $comparablePhone): array;
 }

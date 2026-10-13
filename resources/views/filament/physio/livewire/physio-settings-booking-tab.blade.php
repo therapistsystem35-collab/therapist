@@ -392,6 +392,13 @@
                         'choices' => $options['buffer_min'],
                         'hint' => 'Time kept free after each session.',
                     ])
+                    @include('filament.physio.livewire.partials.booking-setting-number', [
+                        'field' => 'max_upcoming_per_phone',
+                        'label' => 'Upcoming bookings per patient',
+                        'min' => 1,
+                        'max' => 10,
+                        'hint' => 'How many future appointments a returning patient can book online at the same time.',
+                    ])
                     @foreach ($locationRows as $i => $row)
                         @if ($row['offered'])
                             @include('filament.physio.livewire.partials.booking-setting-select', [

@@ -17,6 +17,8 @@ declare(strict_types=1);
 |
 | Usage: php worker.php <job.json>
 |
+| A job may carry env_overrides (a shared CACHE_STORE for the limit tests) and config (a lowered limit).
+|
 | It rebinds three things in its own container only:
 |   1. the verified phone, because a child has no HTTP session,
 |   2. the Turnstile check, always success,
@@ -197,6 +199,11 @@ if (($job['fail_insert'] ?? false) === true) {
             return $this->inner->countCreatedBetween($therapistId, $from, $to);
         }
     });
+}
+
+// A job may lower a limit to one place, so the race for the last place is the whole test.
+foreach ($job['config'] ?? [] as $key => $value) {
+    config([$key => $value]);
 }
 
 // Boot is done. Say so, then wait at the start line so every worker fires within milliseconds.

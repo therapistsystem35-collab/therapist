@@ -1029,6 +1029,13 @@ html[data-theme='dark'] .fi-panel-physio .bkset__step.is-done .bkset__step-mark 
     min-width: 0;
 }
 
+/* The (i) sits at the end of its header row, so its tip opens back toward the start and stays inside the card. */
+.bkset__loc-head > .bkset__info .bkset__info-tip,
+.bkset__more-head > .bkset__info .bkset__info-tip {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
 html[data-theme='dark'] .fi-panel-physio :is(.bkset__info-tip, .bkset__menu-list) {
     border-color: rgba(255, 255, 255, 0.14);
     background: #1e293b;

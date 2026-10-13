@@ -53,6 +53,9 @@
                             @if ($row['strikes'] > 0)
                                 <button type="button" class="brs__link" wire:click="resetStrikes({{ $row['id'] }})">Reset no-shows</button>
                             @endif
+                            @if ($row['ownerFileNo'])
+                                <p class="brs__hint brs__hint--warn">This number already has a file here: {{ $row['ownerFileNo'] }}</p>
+                            @endif
                             @if ($row['ownerPatientName'])
                                 <p class="brs__hint">This number belongs to your patient {{ $row['ownerPatientName'] }}.</p>
                             @elseif ($row['ownerHasAccount'])
