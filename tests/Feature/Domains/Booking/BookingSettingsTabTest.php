@@ -172,12 +172,13 @@ it('saves every setting from one Save changes click and audits it like the Actio
         ->and($settings->horizon_days)->toBe(60)
         ->and($settings->cancel_cutoff_hours)->toBe(6)
         ->and($settings->notify_email)->toBeFalse()
+        // Untouched on the tab, so unchanged.
+        ->and($settings->max_upcoming_per_phone)->toBe(2)
         // The settings the tab no longer shows keep their defaults.
         ->and($settings->slot_step_min)->toBeNull()
         ->and($settings->daily_cap)->toBeNull()
         ->and($settings->response_window_hours)->toBe(24)
-        ->and($settings->strike_limit)->toBe(2)
-        ->and($settings->max_upcoming_per_phone)->toBe(2);
+        ->and($settings->strike_limit)->toBe(2);
 
     $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)
@@ -185,6 +186,50 @@ it('saves every setting from one Save changes click and audits it like the Actio
         ->and($log->old_values)->toMatchArray(['new_duration_min' => 60, 'buffer_min' => 0, 'notify_email' => true])
         ->and($log->new_values)->toMatchArray(['new_duration_min' => 45, 'buffer_min' => 10, 'notify_email' => false]);
 });
+
+it('shows Upcoming bookings per patient with the default 2 for a therapist who never set it', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+    BookingSettings::query()->where('therapist_id', $user->id)->delete();
+    app(BookingSetupService::class)->bootstrap($user);
+
+    $component = Livewire::test(PhysioSettingsBookingTab::class)
+        ->assertSee('Upcoming bookings per patient')
+        ->assertSet('form.max_upcoming_per_phone', 2);
+
+    expect($component->html())->toContain('id="bkset-max_upcoming_per_phone"')->toContain('type="number"')->toContain('min="1"')->toContain('max="10"');
+    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('max_upcoming_per_phone'))->toBe(2);
+});
+
+it('saves Upcoming bookings per patient and audits the change', function (): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('form.max_upcoming_per_phone', 4)
+        ->call('saveChanges')
+        ->assertHasNoErrors()
+        ->assertSet('failedParts', []);
+
+    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('max_upcoming_per_phone'))->toBe(4);
+
+    $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
+    expect($log->old_values)->toMatchArray(['max_upcoming_per_phone' => 2])
+        ->and($log->new_values)->toMatchArray(['max_upcoming_per_phone' => 4]);
+});
+
+it('refuses Upcoming bookings per patient of 0 or 11 and keeps the saved value', function (int $value): void {
+    config()->set('booking.enabled', true);
+    [$user] = bookingSetupTherapist();
+
+    Livewire::test(PhysioSettingsBookingTab::class)
+        ->set('form.max_upcoming_per_phone', $value)
+        ->call('saveChanges')
+        ->assertHasErrors(['max_upcoming_per_phone'])
+        ->assertSet('failedParts', ['Settings']);
+
+    expect(BookingSettings::query()->where('therapist_id', $user->id)->value('max_upcoming_per_phone'))->toBe(2);
+})->with([0, 11]);
 
 it('keeps a saved value that is not on a dropdown list and does not change it on save', function (): void {
     config()->set('booking.enabled', true);

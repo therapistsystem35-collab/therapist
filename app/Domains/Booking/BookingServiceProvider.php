@@ -44,9 +44,12 @@ use App\Domains\Booking\Services\SessionPhoneResolver;
 use App\Domains\Booking\Support\BookingHeaderComposer;
 use App\Domains\Booking\Support\BookingTherapistName;
 use App\Domains\Users\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View as ViewContract;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -56,7 +59,8 @@ use Illuminate\Support\ServiceProvider;
  * BookingPhoneService, BookingTokenService and the rest) resolve through the container.
  *
  * Rate limits are enforced by the Actions themselves through BookingRateLimits, because the portal
- * calls them from Livewire, where route throttles never run.
+ * calls them from Livewire, where route throttles never run. The public booking routes also carry the
+ * generous `booking-public` throttle as a backstop in front of those.
  */
 final class BookingServiceProvider extends ServiceProvider
 {
@@ -96,6 +100,10 @@ final class BookingServiceProvider extends ServiceProvider
 
         // No-show strikes follow appointment status changes (spec 14.2).
         Event::listen(AppointmentStatusChanged::class, SyncBookingStrikeListener::class);
+
+        // Backstop for the public booking routes, per IP per minute (config booking.route_throttle_per_minute).
+        RateLimiter::for('booking-public', fn (Request $request): Limit => Limit::perMinute(max(1, (int) config('booking.route_throttle_per_minute')))
+            ->by('booking-route:'.$request->ip()));
 
         // The clinic card in the header of the public booking pages.
         View::composer('booking.layout', BookingHeaderComposer::class);

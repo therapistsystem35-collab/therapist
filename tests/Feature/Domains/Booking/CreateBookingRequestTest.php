@@ -8,9 +8,13 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingStrike;
+use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 
 require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 
@@ -352,26 +356,7 @@ it('does not count expired pending rows toward the link pause', function (): voi
     expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
 });
 
-it('limits submits to three per IP per day (spec 15.2)', function (): void {
-    [$therapist, [$location]] = createRequestSetUp(capacities: [10]);
-    createRequestPhone($therapist);
-
-    for ($i = 0; $i < 3; $i++) {
-        createRequestSubmit($therapist, $location, ['ip' => '203.0.113.9']);
-    }
-
-    $fourth = createRequestSubmit($therapist, $location, ['ip' => '203.0.113.9']);
-
-    expect($fourth->status)->toBe(R::RATE_LIMITED)
-        ->and($fourth->retryAfterSeconds)->toBeGreaterThan(3600)->toBeLessThanOrEqual(86400);
-
-    // Another IP is unaffected, and the same IP is allowed again the next day.
-    expect(createRequestSubmit($therapist, $location, ['ip' => '198.51.100.4'])->status)->not->toBe(R::RATE_LIMITED);
-    $this->travel(25)->hours();
-    expect(createRequestSubmit($therapist, $location, ['ip' => '203.0.113.9', 'date' => '2026-11-06'])->status)->not->toBe(R::RATE_LIMITED);
-});
-
-it('does not spend the submit allowance on an invalid form', function (): void {
+it('does not spend any submit limit on an invalid form', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     createRequestPhone($therapist);
 
@@ -455,17 +440,34 @@ it('stores the phone owner hint and gives the same outcome with or without an ow
         ->and(array_keys((array) $with))->toBe(array_keys((array) $without));
 });
 
-it('never confirms a new patient directly when the phone owns a file at the therapist: it is refused and nothing is created (spec 7.2)', function (): void {
+it('never confirms a new patient directly when the phone owns a file at the therapist: it is saved as pending (spec 7.2)', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
 
     $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::New, 'fullName' => 'Someone New']);
 
-    expect($result->status)->toBe(R::PHONE_HAS_FILE)
-        ->and($result->request)->toBeNull()
-        ->and(BookingRequest::query()->count())->toBe(0)
+    expect($result->status)->toBe(R::PENDING)
+        ->and($result->request->confirmed_directly)->toBeFalse()
+        ->and($result->request->patient_id)->toBeNull()
+        ->and(BookingRequest::query()->count())->toBe(1)
         ->and(AppointmentSchedule::query()->count())->toBe(0);
+});
+
+it('gives both counter places back when the commit step fails after the request was decided', function (): void {
+    [$therapist, [$location]] = createRequestSetUp();
+    $phone = createRequestPhone($therapist);
+    $ipHash = BookingRateLimits::ipHash('198.51.100.53');
+
+    // decide() has returned a created request; what throws is the step that runs as the transaction ends.
+    Event::listen(BookingRequestCreated::class, function (): never {
+        throw new RuntimeException('commit failed');
+    });
+
+    expect(fn () => createRequestSubmit($therapist, $location, ['ip' => '198.51.100.53']))->toThrow(RuntimeException::class, 'commit failed')
+        ->and(RateLimiter::attempts(BookingRateLimits::createdIpKey($ipHash)))->toBe(0)
+        ->and(RateLimiter::attempts(BookingRateLimits::createdPhoneKey($phone->hash)))->toBe(0)
+        ->and(RateLimiter::attempts(BookingRateLimits::attemptsKey($ipHash)))->toBe(1);
 });
 
 // ─── Audit ─────────────────────────────────────────────────────────────────
@@ -490,7 +492,7 @@ it('audits the request as a patient event with no actor, even when a therapist i
 
 it('rolls everything back when the insert fails after the lock', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
-    createRequestPhone($therapist);
+    $phone = createRequestPhone($therapist);
 
     app()->bind(App\Domains\Booking\Interface\IBookingRequestRepository::class, fn () => new class implements App\Domains\Booking\Interface\IBookingRequestRepository
     {
@@ -545,7 +547,10 @@ it('rolls everything back when the insert fails after the lock', function (): vo
         }
     });
 
-    expect(fn () => createRequestSubmit($therapist, $location))->toThrow(RuntimeException::class)
+    expect(fn () => createRequestSubmit($therapist, $location, ['ip' => '198.51.100.52']))->toThrow(RuntimeException::class)
         ->and(BookingRequest::query()->count())->toBe(0)
-        ->and(AuditLog::query()->where('action', 'like', 'booking_request.%')->count())->toBe(0);
+        ->and(AuditLog::query()->where('action', 'like', 'booking_request.%')->count())->toBe(0)
+        // The places in the created counters go back too.
+        ->and(RateLimiter::attempts(BookingRateLimits::createdIpKey(BookingRateLimits::ipHash('198.51.100.52'))))->toBe(0)
+        ->and(RateLimiter::attempts(BookingRateLimits::createdPhoneKey($phone->hash)))->toBe(0);
 });

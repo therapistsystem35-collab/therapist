@@ -186,8 +186,8 @@ it('keeps the limits per therapist for a phone and counts only misses', function
 
     expect($hits($therapist->id, '71 123 456'))->toBe(1)
         ->and($hits($therapist->id + 1, '71 123 456'))->toBe(0)
-        ->and(BookingRateLimits::FILE_MATCH_FAILS_PER_PHONE_PER_HOUR)->toBe(5)
-        ->and(BookingRateLimits::FILE_MATCH_FAILS_PER_IP_PER_HOUR)->toBe(10);
+        ->and(config('booking.file_match_fails_per_phone_per_hour'))->toBe(5)
+        ->and(config('booking.file_match_fails_per_ip_per_hour'))->toBe(10);
 });
 
 // ─── New patients: pending, no hold, the therapist decides (edges 52, 53) ──

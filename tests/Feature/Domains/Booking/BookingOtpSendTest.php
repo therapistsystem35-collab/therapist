@@ -8,7 +8,6 @@ use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Services\BookingPhoneService;
-use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
@@ -246,11 +245,36 @@ it('allows 3 sends per phone per hour, across therapists, then resets', function
     expect(otpSend($b->id, '71 123 456')->status)->toBe(SendBookingOtpResult::SENT);
 });
 
+it('allows 6 sends per phone per day, then blocks the 7th until the day runs out', function (): void {
+    $therapist = otpTherapist();
+    Queue::fake([SendBookingOtpJob::class]);
+
+    foreach (range(1, 6) as $n) {
+        expect(otpSend($therapist->id, '71 123 456', "198.51.100.{$n}")->status)->toBe(SendBookingOtpResult::SENT);
+        $this->travel(61)->seconds();
+
+        // The hourly cap of 3 resets here; only the daily cap is left in the way.
+        if ($n % 3 === 0) {
+            $this->travel(1)->hours();
+        }
+    }
+
+    $seventh = otpSend($therapist->id, '71 123 456', '198.51.100.77');
+
+    expect($seventh->status)->toBe(SendBookingOtpResult::RATE_LIMITED)
+        ->and($seventh->retryAfterSeconds)->toBeGreaterThan(3600);
+    Queue::assertPushed(SendBookingOtpJob::class, 6);
+
+    $this->travel(24)->hours();
+
+    expect(otpSend($therapist->id, '71 123 456', '198.51.100.78')->status)->toBe(SendBookingOtpResult::SENT);
+});
+
 it('allows 10 sends per IP per hour, then resets', function (): void {
     $therapist = otpTherapist();
     Queue::fake([SendBookingOtpJob::class]);
 
-    for ($i = 0; $i < BookingRateLimits::OTP_PER_IP_PER_HOUR; $i++) {
+    for ($i = 0; $i < (int) config('booking.otp_per_ip_per_hour'); $i++) {
         expect(otpSend($therapist->id, '71'.str_pad((string) $i, 6, '0', STR_PAD_LEFT))->status)->toBe(SendBookingOtpResult::SENT);
     }
 

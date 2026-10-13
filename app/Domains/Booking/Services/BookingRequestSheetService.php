@@ -157,6 +157,7 @@ final class BookingRequestSheetService
         $unresolvable = false;
         $comparable = null;
         $ownFileNames = [];
+        $ownFileNumbers = [];
 
         try {
             $comparable = $this->phones->parse((string) $request->phone_e164)->comparable;
@@ -168,6 +169,12 @@ final class BookingRequestSheetService
         // An account without a file here, or with files only at other therapists, is just "has an account".
         if ($owner !== null && $comparable !== null) {
             $ownFileNames = $this->matcher->reachableFileNames((int) $request->therapist_id, $comparable);
+
+            // A new patient request on a phone that already has a file here: the patient was told nothing,
+            // so the file number is how the therapist spots it.
+            if ($request->patient_id === null) {
+                $ownFileNumbers = $this->matcher->reachableFileNumbers((int) $request->therapist_id, $comparable);
+            }
         }
 
         if ($request->patient_id !== null && $comparable !== null) {
@@ -204,6 +211,7 @@ final class BookingRequestSheetService
             // Only ever this therapist's own patients' names, for requests made before new patient requests on
             // a file phone were refused, or in code mode edge cases. Null when the owner has no file here.
             'ownerPatientName' => $ownFileNames !== [] ? implode(', ', $ownFileNames) : null,
+            'ownerFileNo' => $ownFileNumbers !== [] ? implode(', ', $ownFileNumbers) : null,
             'ownerHasAccount' => $owner !== null,
             // New patient on a phone that already has an account: the therapist must choose (spec 11.1 step 4.2).
             'needsChoice' => ($owner !== null && $request->patient_id === null) || $unresolvable,

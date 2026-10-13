@@ -12,7 +12,8 @@ use App\Domains\Booking\Models\BookingRequest;
  * Enumeration (spec 15.4.1): no outcome or timing depends on whether the phone
  * belongs to an existing user. CLOSED covers every reason a page is closed,
  * SLOT_UNAVAILABLE hides why a slot failed, BLOCKED covers the strike limit,
- * and FILE_NOT_FOUND covers every reason a file did not match.
+ * and FILE_NOT_FOUND covers every reason a file did not match. A new patient on a phone that
+ * already has a file gets PENDING like any other: the file shows on the therapist's request only.
  */
 final readonly class CreateBookingRequestResult
 {
@@ -50,12 +51,6 @@ final readonly class CreateBookingRequestResult
     public const string HONEYPOT = 'honeypot';
 
     public const string INVALID_INPUT = 'invalid_input';
-
-    /**
-     * New patient on a phone that already has a file with this therapist (spec 7.2): nothing was created.
-     * The patient is sent to the returning path. No name, no file number, nothing about the file.
-     */
-    public const string PHONE_HAS_FILE = 'phone_has_file';
 
     /**
      * @param  list<SlotData>  $nextSlots

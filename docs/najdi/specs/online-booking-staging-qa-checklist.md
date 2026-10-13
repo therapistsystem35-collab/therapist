@@ -4,7 +4,7 @@ For Najdi, before any production release. Staging only. Nothing here has been ru
 
 ## Setup on staging
 
-1. Set `BOOKING_ENABLED=true`, `BOOKING_OTP_ENABLED=false`, `MESSAGE_CHANNEL=log`, `MAIL_MAILER=log` (or the staging mail setup), `BOOKING_PHONE_HASH_KEY` and `BOOKING_MANAGE_TOKEN_KEY` to two different long random values.
+1. Set `BOOKING_ENABLED=true`, `BOOKING_OTP_ENABLED=false`, `MESSAGE_CHANNEL=log`, `MAIL_MAILER=log` (or the staging mail setup), `BOOKING_PHONE_HASH_KEY`, `BOOKING_MANAGE_TOKEN_KEY` and `BOOKING_IP_HASH_KEY` to three different long random values. Set all three before deploying: without `BOOKING_IP_HASH_KEY` every booking page fails.
 2. Photos: set `AVATARS_DISK=r2_avatars` and `CLOUDFLARE_R2_AVATARS_BUCKET` to a bucket of its own (never the documents bucket), or `AVATARS_DISK=public` with `php artisan storage:link`. Rebuild the image from `Dockerfile.prod`: GD now has JPEG and WebP.
 3. Run the booking migrations, including T15's four (`phone_verified`, intake columns dropped, `booking_link_visits`, `therapist_photos`). They are reversible. Production migrations are run by hand over SSH.
 4. Make sure the queue worker and the scheduler run. The scheduler must list `booking-expire-requests` (every 5 minutes) and `booking-purge-request-data` (03:15).

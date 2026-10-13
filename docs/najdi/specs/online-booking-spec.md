@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.6.2, October 2026 (new patient on a phone that already has a file here is refused, pending sheet privacy, see section 25)
+Version 1.6.3, October 2026 (new patient on a file phone gets the normal answer and the therapist sees the file, created-booking limits, upcoming bookings setting on the tab, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -70,6 +70,7 @@ The feature must:
 | Block | A date, date range or partial day when no online booking is allowed |
 | Comparable phone | Output of `PhoneE164Normalizer::comparable()`. Same key as `users.phone_normalized` |
 | Phone hash | HMAC SHA256 of the comparable phone with `BOOKING_PHONE_HASH_KEY`. Used on booking tables only |
+| IP hash | HMAC SHA256 of the client IP with `BOOKING_IP_HASH_KEY`. Stored as `booking_requests.ip_hash` and used in the booking rate limit keys |
 | Phone owner | The existing `users` row whose `phone_normalized` equals the request's comparable phone, if any. At most one exists (`users_phone_unique`) |
 | Strike | One recorded missed online origin appointment for a phone hash with a therapist |
 | Manage link | Private URL shown to the patient on the done screen to view or cancel their request or appointment |
@@ -112,10 +113,10 @@ Lives as a fourth tab on `app/Filament/Physio/Pages/Settings.php`, mapped from `
 | Request response window, not on the tab | 24 hours | 2 to 72 hours, a pending request expires after this |
 | Patient cancel cutoff | 12 hours | 0 to 72 hours before start |
 | No-show strike limit, not on the tab | 2 | 1 to 5 |
-| Max upcoming online appointments per phone, not on the tab | 2 | 1 to 5 |
+| Upcoming bookings per patient (column `max_upcoming_per_phone`) | 2 | 1 to 10. Help: "How many future appointments a returning patient can book online at the same time." |
 | Email me about online bookings | On | See section 5.5 |
 
-**What the tab shows (v1.6.1).** Accept online bookings, the two session lengths, buffer, minimum notice, horizon, patient cancel cutoff and the email toggle. The rows marked "not on the tab" (slot step, daily online cap, response window, no-show strike limit, max upcoming per phone) keep their columns, defaults and rules (daily cap none, strike limit 2, upcoming 2, window 24 hours, start every 30 minutes, 15 under 30 minute sessions), and a tab save never writes them. There is no intake setting: the optional intake step was removed in v1.6.1. There are no blocked-number controls.
+**What the tab shows (v1.6.3).** Accept online bookings, the two session lengths, buffer, minimum notice, horizon, patient cancel cutoff, upcoming bookings per patient and the email toggle. The rows marked "not on the tab" (slot step, daily online cap, response window, no-show strike limit) keep their columns, defaults and rules (daily cap none, strike limit 2, upcoming 2, window 24 hours, start every 30 minutes, 15 under 30 minute sessions), and a tab save never writes them. There is no intake setting: the optional intake step was removed in v1.6.1. There are no blocked-number controls.
 
 There is no approval mode setting. The rule is fixed: verified returning patients are confirmed directly, new patients always wait for the therapist (section 11).
 
@@ -267,7 +268,7 @@ Submit is the Review button, not a screen. Returning: the direct confirm runs at
 **Step 4: new path, name and phone**
 
 1. The patient enters their full name and phone. No account, password, DOB, gender or email is asked for. The booking is always pending.
-2. **Phone already linked to a file at this clinic: refused.** At submit, inside the locked transaction, after Turnstile, the honeypot and the phone validation, the phone owner (the `users` row with `phone_normalized` = comparable phone) is checked against this therapist only: a non deleted `patients` row of the owner, or an active guardian link from the owner to a non deleted patient of this therapist. If either exists nothing is created. The patient sees "This number is already linked to a file at this clinic. Please book as a returning patient with your file number." with a "Book as returning patient" button (back to the returning details step, phone, date and time kept, the time re-checked for the returning length) and, below it, "Booking for a family member who is new to the clinic? Contact the clinic." with the WhatsApp and Call buttons. The message carries no name, no file number and nothing else about the file. It is an enumeration surface by design (it says the phone has a file here), so it is limited exactly like any submit: it spends the 3 submits per IP per day limiter before the check (15.2), and Turnstile and the honeypot run first. It is not logged, not audited and writes nothing. It adds no failed match count, so it cannot be used to lock a real patient out of the file number option.
+2. **Phone already linked to a file at this clinic: same answer, the therapist sees the file.** At submit, inside the locked transaction, the request goes through the normal path whether or not the phone owner (the `users` row with `phone_normalized` = comparable phone) has a file with this therapist: a non deleted `patients` row of the owner, or an active guardian link from the owner to a non deleted patient of this therapist. The patient gets the same pending request and the same "Request sent" screen as any new patient, with the same limits (one pending request per phone, the upcoming limit, the link pause, the slot check). Nothing about the phone, the file or the check is visible to the patient. The audit row `booking_request.created` carries `phone_has_file: true` for such a request. The pending sheet shows the therapist "This number already has a file here: P-xxxx" on that request (this therapist's own files only), next to the existing choice of linking the request to the file or creating a dependent. This closes the enumeration surface the v1.6.2 refusal screen created: no answer to a submit depends on whether the phone has a file.
 3. A phone whose owner has an account but no file at this therapist (no patients row here, files only at other therapists, or only soft deleted files here) is allowed as a new patient. The request stores the phone owner hint. The therapist resolves it at accept (section 11.1 step 4). No auto merge, and never a second user with the same phone. The therapist sees only that the number has an account, never whose (section 10, 15.4).
 4. Name: 2 to 100 chars, letters, spaces, Arabic allowed. Children are allowed (parent books) with the note "Booking for a child? Enter the child's name."
 5. All free text is trimmed, newline sanitized where it reaches email or the WhatsApp prefill text, and length capped.
@@ -362,7 +363,7 @@ A pending request expires at the earliest of:
 1. A "Booking requests" button in the Appointments page toolbar with a count badge. It opens a side sheet, built as its own Livewire component so the calendar island does not re-render.
 2. The sheet holds pending requests only, so mostly new patients. Directly confirmed returning bookings never appear here, they go straight to the calendar.
 3. Sorted by slot start, soonest first. Shows time left before expiry.
-4. Each row shows patient name, new or returning badge, requested date, time, duration and location, phone, strike count, the phone owner hint ("This number already has a TheraLink account. When you accept, choose how to add this patient.", with no name; only when the owner already has a file with this therapist, "This number belongs to your patient {name}", since the therapist already holds that file), and a "Same time" note when other pending requests ask for an overlapping time at the same location.
+4. Each row shows patient name, new or returning badge, requested date, time, duration and location, phone, strike count, the phone owner hint ("This number already has a TheraLink account. When you accept, choose how to add this patient.", with no name; only when the owner already has a file with this therapist, "This number belongs to your patient {name}", since the therapist already holds that file), a "This number already has a file here: P-xxxx" note on a new patient request whose phone has a file with this therapist (7.2 item 2), and a "Same time" note when other pending requests ask for an overlapping time at the same location.
 5. Conflict flag when the slot now fails the availability check (manual appointment, an accepted request filling the time, block, capacity change, location not offered or deleted). Conflicts are computed live with the availability engine, not stored. Accept is disabled on conflicted rows.
 6. Actions: WhatsApp, Call, Accept, Reject (with reason).
 7. **WhatsApp** opens `https://wa.me/{digits}` (the request's E.164 phone without the `+`) in a new tab with a prefilled message in the request's locale (decision 16): "Hi {name}, this is {therapist display name}'s clinic about your booking request for {day} at {time} at {location}." Arabic uses the same content in Arabic. The display name is `TherapistProfilePresenter::reminderDisplayName`. Variables are newline sanitized and URL encoded. **Call** is a `tel:` link to the E.164 phone. Nothing is sent by TheraLink; both open the therapist's own apps.
@@ -503,19 +504,22 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 | Action | Limit |
 |---|---|
 | File match, failed | 5 per phone hash per therapist per hour, 10 per IP per hour. Then the file number option is locked for the hour for that phone hash or IP (7.2 step 4 item 5) |
-| Submit | 3 per IP per day (new, v1.6), counted on accepted submits that reach the transaction |
+| Submit, created | 10 created requests or bookings per IP per day (`submit_created_per_ip_per_day`) and 5 per phone hash per day across all therapists (`submit_per_phone_per_day`). Only a request or booking that was created counts: a failed file match, a taken slot or a limit answer gives the place back |
+| Submit, attempts | 30 per IP per hour (`submit_attempts_per_ip_per_hour`), every submit that gets past the form checks, whatever its outcome. A loose cap that also bounds file number guessing |
 | Pending per phone | 1 pending request per phone hash per therapist (15.3) |
 | Slot listing | 60 requests per IP per minute |
 | Global per link | When pending requests on one link reach 30, new submissions are paused, the therapist is notified, and the page shows "not accepting new requests right now" |
-| OTP send (only with `booking.otp_enabled`) | 3 per phone per hour, 10 per IP per hour, 60 s cooldown |
+| OTP send (only with `booking.otp_enabled`) | 3 per phone per hour, 6 per phone per day (`otp_per_phone_per_day`), 10 per IP per hour, 60 s cooldown |
 | OTP verify (only with `booking.otp_enabled`) | 5 attempts per code |
 
-Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumber validation and the country allowlist, max 1 pending request per phone hash per therapist, max 3 submits per IP per day, the flood pause at 30 pending per link, and the strike limit (15.3). Rejected or expired requests free the phone for a new request.
+All numbers live in `config/booking.php`. The created counters take their place first with an atomic increment and give it back when the submit ends in anything but a created request, so simultaneous submits cannot pass a limit that has one place left. The public booking routes also carry a generous route throttle (`route_throttle_per_minute`, default 120 per IP per minute) in front of these.
+
+Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumber validation and the country allowlist, max 1 pending request per phone hash per therapist, the created and attempts limits above, the flood pause at 30 pending per link, and the strike limit (15.3). Rejected or expired requests free the phone for a new request.
 
 ### 15.3 Booking limits (checked at submit, inside the transaction)
 
 1. Max 1 pending request per phone hash per therapist.
-2. Max N upcoming online origin appointments per phone per therapist (setting, default 2). Direct confirmed appointments count toward this.
+2. Max N upcoming online origin appointments per phone per therapist (setting "Upcoming bookings per patient", default 2, 1 to 10). Counts accepted requests whose appointment is scheduled, online origin and still in the future, so a manual appointment, a cancelled one or a past one does not count. Direct confirmed appointments count. Public link and patient portal use the same setting.
 3. Phone hash not at the strike limit.
 4. Booking enabled, subscription not locked out.
 
@@ -524,14 +528,14 @@ Anti spam without OTP (default): Turnstile and honeypot on submit, libphonenumbe
 1. No phone enumeration: identical responses whether a phone exists or not. A failed file match always gives the same neutral message, never which part was wrong.
 2. Masked names only: the returning review screen shows the matched file's masked name. With OTP enabled, the masked candidate list shows only after OTP.
 3. Phones in `users` are plain and already indexed by `users.phone_normalized`. Patient matching uses `phone_normalized = comparable(phone)` joined to `patients.therapist_id`. No new index on existing tables.
-4. Booking tables never store a plain phone. They store `phone_hash` (HMAC SHA256 of the comparable phone, key `BOOKING_PHONE_HASH_KEY`) for lookups and, on `booking_requests` only, `phone_e164` encrypted for sending.
+4. Booking tables never store a plain phone. They store `phone_hash` (HMAC SHA256 of the comparable phone, key `BOOKING_PHONE_HASH_KEY`) for lookups and, on `booking_requests` only, `phone_e164` encrypted for sending and `ip_hash` (HMAC SHA256 of the client IP, key `BOOKING_IP_HASH_KEY`, no fallback). Rows written before v1.6.3 hold a plain SHA256 and are left as they are; nothing compares `ip_hash`.
 5. Booking stores no intake or medical answers: a request holds a name and a phone, nothing else about the patient's health.
 6. Rejected, expired, cancelled and void requests: name and phone are purged 30 days after the final status. The status row and phone hash stay for stats and strikes.
 7. Manage tokens and OTPs stored hashed only. File numbers entered on the public page are never logged or stored on the request; only the matched `patient_id` is stored.
 8. Booking pages send `noindex`, no referrer leakage of tokens, and no tracking scripts on the manage link page.
 9. Therapist emails carry no phone or identity data beyond the patient name (section 12.1.3).
 10. **No other user's name in the therapist's booking surfaces.** The pending sheet, the accept modal, the calendar placeholder, the in-app notification, the therapist email, the audit presenter and System Activity show a name only from the request itself (what the requester typed) or from a patient of this therapist. A phone owner who is not this therapist's patient is "an account", never a name, a therapist, a file number or any detail held by another therapist. The audit stores no phone owner field.
-11. A refused new patient submit (7.2) reveals only that the phone has a file at this clinic, to someone who passed Turnstile and spent a submit of the IP's 3 per day.
+11. A new patient submit on a phone that has a file here gets the same answer as any other new patient (7.2 item 2). The file shows only on the therapist's pending sheet.
 
 ### 15.5 Integrity
 
@@ -550,7 +554,7 @@ All `therapist_id` columns below are FK `users.id` ON DELETE CASCADE. All `thera
 
 ### 16.1 `booking_settings` (one per therapist)
 
-`id`, `therapist_id` (unique), `enabled`, `slug` (unique), `new_duration_min`, `returning_duration_min`, `buffer_min`, `slot_step_min` (nullable means equal to session length), `min_notice_hours`, `horizon_days`, `daily_cap` (nullable), `response_window_hours`, `cancel_cutoff_hours`, `strike_limit`, `max_upcoming_per_phone`, `notify_email` (bool, default true), timestamps. Since v1.6.1 the tab writes only `enabled`, the two session lengths, `buffer_min`, `min_notice_hours`, `horizon_days`, `cancel_cutoff_hours` and `notify_email`; the other columns keep their defaults (5.1).
+`id`, `therapist_id` (unique), `enabled`, `slug` (unique), `new_duration_min`, `returning_duration_min`, `buffer_min`, `slot_step_min` (nullable means equal to session length), `min_notice_hours`, `horizon_days`, `daily_cap` (nullable), `response_window_hours`, `cancel_cutoff_hours`, `strike_limit`, `max_upcoming_per_phone`, `notify_email` (bool, default true), timestamps. Since v1.6.3 the tab writes only `enabled`, the two session lengths, `buffer_min`, `min_notice_hours`, `horizon_days`, `cancel_cutoff_hours`, `max_upcoming_per_phone` and `notify_email`; the other columns keep their defaults (5.1).
 
 ### 16.2 `booking_slug_history`
 
@@ -645,9 +649,9 @@ Every interface bound in `BookingServiceProvider`.
 | 11 | Online booking disabled with pending requests | Existing requests stay actionable, page closed to new ones |
 | 12 | Practice time zone changed | Requests and appointments keep their date and time, labels unchanged |
 | 13 | DST gap or overlap day | Non existent times skipped, duplicate times shown once |
-| 14 | Family members share one phone | One user per phone. Each family member with a file books as returning with the shared phone and their own file number (edge 50). A member new to the clinic cannot book as new while the shared phone's owner has a file here: refused with the contact the clinic message (7.2, edge 16). If the owner has no file at this therapist the member continues as new, pending, then accept as Link to existing or Create as dependent |
+| 14 | Family members share one phone | One user per phone. Each family member with a file books as returning with the shared phone and their own file number (edge 50). A member new to the clinic can send a new patient request while the shared phone's owner has a file here: it is pending and the therapist sees the owner's file number on it (7.2, edge 16). If the owner has no file at this therapist the member continues as new, pending, then accept as Link to existing or Create as dependent |
 | 15 | Returning patient whose number changed | No file match, neutral message. Continues as new (pending). No phone owner hint |
-| 16 | New patient whose phone already belongs to a user | If the owner has a non deleted file here, or is the active guardian of one: refused at submit, nothing created, "Book as returning patient" and the clinic phone shown, counts toward the 3 submits per IP per day, no name or file number shown (7.2). If the owner has no file at this therapist (account only, or files at other therapists only): pending. The sheet says only "This number already has a TheraLink account". Accept modal requires Link to existing or Create as dependent. Never a second user with that phone |
+| 16 | New patient whose phone already belongs to a user | If the owner has a non deleted file here, or is the active guardian of one: pending, the patient sees the normal "Request sent" screen and nothing about the file, the sheet shows "This number already has a file here: P-xxxx" (7.2). If the owner has no file at this therapist (account only, or files at other therapists only): pending. The sheet says only "This number already has a TheraLink account". Accept modal requires Link to existing or Create as dependent. Never a second user with that phone |
 | 17 | Patient changes from returning to new mid flow ("Continue as a new patient") | Phone kept, name asked, duration changes, slot re-validated, back to step 3 if it no longer fits. Booking becomes pending |
 | 18 | Slot fits for returning duration but not new | Only valid slots for the chosen type are listed |
 | 19 | OTP not delivered (only with `booking.otp_enabled`) | Resend after cooldown, the clinic phone shown as fallback |
@@ -686,7 +690,7 @@ Every interface bound in `BookingServiceProvider`.
 | 52 | Two new patients request the same time | Both saved as pending, no capacity taken (OTP off). Both rows show "Same time". The therapist contacts both and accepts one; with capacity 1 the other row then shows as conflict and can only be rejected |
 | 53 | Accept when the time filled meanwhile (manual appointment, a direct confirm, or another accepted request) | Re-check under the lock fails, "This time is now full", accept blocked, row shows as conflict. Reject allowed. Nothing sent to the patient |
 | 54 | Rejected or expired request, patient opens the manage link | "The clinic couldn't confirm this time. Please book another time or contact the clinic." with Call and WhatsApp buttons and Book another time |
-| 55 | New patient submits again while a request is pending | Refused by the 1 pending per phone rule: "You already have a request waiting for this clinic. The clinic will contact you." with the clinic phone |
+| 55 | New patient submits again while a request is pending | Refused by the 1 pending per phone rule: "You already have a request waiting. The clinic will contact you to confirm." with the clinic phone. Rejected, expired and cancelled requests do not count |
 
 ---
 
@@ -769,7 +773,7 @@ Every interface bound in `BookingServiceProvider`.
 | 29 | Anti spam without OTP | Turnstile and honeypot on submit, libphonenumber and the country allowlist, 1 pending request per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link and strike limit |
 | 30 | Where the file number is shown | Physio patient profile header with a copy button, and the patient portal. No new column |
 | 31 | Therapist channels | Unchanged: email (toggle `notify_email`) and in-app |
-| 32 | New patient on a phone that already has a file here | Refused at submit under the lock (7.2). Own non deleted file or active guardian of a non deleted dependent, this therapist only. Message and buttons in 7.2. Nothing created, logged or audited. Counts through the existing 3 per IP per day submit limiter, not the failed file match counters (so it cannot lock a real patient out) |
+| 32 | New patient on a phone that already has a file here | Saved as a normal pending request under the lock (7.2 item 2). Own non deleted file or active guardian of a non deleted dependent, this therapist only. The patient sees the normal "Request sent" screen. The audit row carries `phone_has_file: true` and the sheet shows the file number. It is limited like any new patient request (15.2, 15.3) and adds no failed file match |
 | 33 | Phone owner hint on the pending sheet | No name unless the owner has a file with this therapist: then "This number belongs to your patient {name}". Otherwise "This number already has a TheraLink account. When you accept, choose how to add this patient." Link to existing still files the account holder's own identity (names live on `users`, not `patients`): open question recorded in the v1.6.2 changelog |
 
 ---
@@ -801,9 +805,17 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 
 ## 25. Changelog
 
+### v1.6.3 (file phone answer, created-booking limits, upcoming setting, IP hash)
+
+1. A new patient on a phone that already has a file here is no longer refused (reverses v1.6.2 item 1 and 2). The request is saved as pending and the patient sees the normal "Request sent" screen. The pending sheet shows the therapist "This number already has a file here: P-xxxx", and the audit row carries `phone_has_file: true`. The "has a file" screen, its "Book as returning patient" button and the route behind it are removed (7.2).
+2. Limits count created bookings, not attempts: 10 per IP per day, 5 per phone per day across therapists, plus a 30 per IP per hour attempts cap, an OTP cap of 6 per phone per day, and a route throttle on the public booking routes. Every number is in `config/booking.php` (15.2).
+3. The pending limit for a new patient is unchanged (1 live pending request per phone per therapist); its message now reads "You already have a request waiting. The clinic will contact you to confirm."
+4. "Upcoming bookings per patient" (1 to 10, default 2) is on the Booking tab. It uses the existing `max_upcoming_per_phone` column, so no data changed (5.1, 15.3).
+5. `ip_hash` is an HMAC under `BOOKING_IP_HASH_KEY`, like `phone_hash`. Set the key before deploying: without it every booking page fails (15.4).
+
 ### v1.6.2 (new patient on a file phone, pending sheet privacy)
 
-1. A new patient request on a phone that already has a non deleted file with this therapist, or whose owner is the active guardian of one, is refused at submit and creates nothing. The patient is offered "Book as returning patient" (phone, date and time kept) and the clinic WhatsApp and Call buttons for a family member who is new. Phones that only belong to other therapists' patients, or to accounts with no file here, stay allowed (7.2, edge 14 and 16, decision 32).
+1. (Reversed in v1.6.3.) A new patient request on a phone that already has a non deleted file with this therapist, or whose owner is the active guardian of one, is refused at submit and creates nothing. The patient is offered "Book as returning patient" (phone, date and time kept) and the clinic WhatsApp and Call buttons for a family member who is new. Phones that only belong to other therapists' patients, or to accounts with no file here, stay allowed (7.2, edge 14 and 16, decision 32).
 2. The refusal spends the existing 3 submits per IP per day limiter, adds no file match failures, logs and audits nothing.
 3. The pending sheet and accept modal never show another account's name. "This number already has a TheraLink account" replaces "This number already belongs to {name}"; the name appears only when the owner is already this therapist's patient (10.4, 15.4.10, decision 33).
 4. Surfaces checked for the same leak: pending sheet, accept modal, calendar placeholder and tooltip, in-app notification, therapist emails, audit presenter and System Activity. Only the sheet and the modal leaked.
@@ -825,7 +837,7 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 4. OTP kept in code behind `config('booking.otp_enabled')`, default false. Off: no OTP step anywhere. On: v1.5 OTP rules for new patients. The masked candidate list is removed from the default flow and only used with OTP on (7.4).
 5. File number shown on the Physio patient profile with a copy button and in the patient portal (7.5, 8).
 6. Unverified pending requests no longer hold capacity or count toward the daily cap; several may ask for the same time. Accept re-checks capacity under the lock and is blocked as conflict when the time is full (glossary Hold, 2 rule 3, 6.1 items 7 to 9, 9.1, 10, 11.1, decision 1).
-7. Anti spam without OTP: Turnstile and honeypot on submit, libphonenumber and the allowlist, 1 pending per phone hash per therapist, 3 submits per IP per day, flood pause at 30 pending per link and strike limit (15.1, 15.2).
+7. Anti spam without OTP: Turnstile and honeypot on submit, libphonenumber and the allowlist, 1 pending per phone hash per therapist, the created and attempts limits of 15.2, flood pause at 30 pending per link and strike limit (15.1, 15.2).
 8. No booking WhatsApp messages to patients. `booking_request_received`, `booking_accepted`, `booking_rejected`, the reminder window rule (old 12.2) and `sendNowAndMarkSent()` are out of scope; `booking_otp` stays only for the OTP option. Accepted appointments arm the normal reminder through `AppointmentService::create()`. Section 12 rewritten. Therapist channels unchanged.
 9. Pending sheet rows get WhatsApp (`wa.me` with a prefilled message in the request locale) and Call (`tel:`) buttons. Nothing is sent by TheraLink (10).
 10. Reject and expiry send nothing to the patient. The manage link page shows the status in plain words with the clinic phone, Call and WhatsApp buttons. The reject reason is no longer shown to the patient (11.3, 13, decision 7).

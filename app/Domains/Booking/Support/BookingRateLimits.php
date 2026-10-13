@@ -5,49 +5,54 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Support;
 
 use Illuminate\Support\Facades\RateLimiter;
+use RuntimeException;
 
 /**
- * Booking rate limits (spec 15.2). The Actions enforce these directly because
- * the portal calls them from Livewire, where route throttles never run. The named
- * limiters in BookingServiceProvider use the same numbers for any route.
+ * Booking rate limits (spec 15.2). The Actions enforce these directly because the portal calls them
+ * from Livewire, where route throttles never run. Every number lives in config/booking.php.
  *
- * OTP limits key on the phone hash alone and on the hashed IP alone, not on
- * the therapist: they exist to stop OTP pumping to one number, and a per
- * therapist key would multiply the allowance by the number of links.
+ * Submit limits count what was created, not what was tried. A submit takes its place in the counter
+ * first (an atomic increment) and gives it back when it ends in anything but a created request, so
+ * two simultaneous submits can never both pass a limit that has one place left. The attempts limit
+ * is the exception: it counts every submit that got past the form checks and never gives back.
  *
- * File match limits count failures only (spec 7.2 step 4 item 5): per phone hash
- * per therapist, and per hashed IP across therapists. When either is reached the
- * file number option is locked until the hour runs out.
+ * OTP limits key on the phone hash alone and on the hashed IP alone, not on the therapist: they
+ * exist to stop OTP pumping to one number, and a per therapist key would multiply the allowance by
+ * the number of links.
+ *
+ * File match limits count failures only (spec 7.2 step 4 item 5): per phone hash per therapist, and
+ * per hashed IP across therapists. When either is reached the file number option is locked until
+ * the hour runs out.
  */
 final class BookingRateLimits
 {
-    public const int OTP_PER_PHONE_PER_HOUR = 3;
-
-    public const int OTP_PER_IP_PER_HOUR = 10;
-
-    public const int SLOTS_PER_IP_PER_MINUTE = 60;
-
-    public const int SUBMIT_PER_IP_PER_DAY = 3;
-
-    public const int FILE_MATCH_FAILS_PER_PHONE_PER_HOUR = 5;
-
-    public const int FILE_MATCH_FAILS_PER_IP_PER_HOUR = 10;
-
-    /** Manage link views and cancels. The token is 288 random bits, this only stops hammering. */
-    public const int MANAGE_PER_IP_PER_MINUTE = 30;
-
     private const int HOUR = 3600;
 
     private const int DAY = 86400;
 
+    /**
+     * HMAC-SHA256 of the IP under BOOKING_IP_HASH_KEY, the same way `phone_hash` is made. It is the
+     * stored `booking_requests.ip_hash` and the IP part of every limit key below.
+     */
     public static function ipHash(?string $ip): string
     {
-        return hash('sha256', (string) ($ip ?? ''));
+        $key = (string) config('booking.ip_hash_key');
+
+        if ($key === '') {
+            throw new RuntimeException('BOOKING_IP_HASH_KEY is not set. Set it in .env before using online booking.');
+        }
+
+        return hash_hmac('sha256', (string) ($ip ?? ''), $key);
     }
 
     public static function otpPhoneKey(string $phoneHash): string
     {
         return 'booking-otp-send:phone:'.$phoneHash;
+    }
+
+    public static function otpPhoneDayKey(string $phoneHash): string
+    {
+        return 'booking-otp-send:phone-day:'.$phoneHash;
     }
 
     public static function otpIpKey(string $ipHash): string
@@ -65,9 +70,19 @@ final class BookingRateLimits
         return 'booking-slots:ip:'.$ipHash;
     }
 
-    public static function submitKey(string $ipHash): string
+    public static function attemptsKey(string $ipHash): string
     {
-        return 'booking-submit:ip:'.$ipHash;
+        return 'booking-attempts:ip:'.$ipHash;
+    }
+
+    public static function createdIpKey(string $ipHash): string
+    {
+        return 'booking-created:ip:'.$ipHash;
+    }
+
+    public static function createdPhoneKey(string $phoneHash): string
+    {
+        return 'booking-created:phone:'.$phoneHash;
     }
 
     public static function fileMatchPhoneKey(int $therapistId, string $phoneHash): string
@@ -85,13 +100,13 @@ final class BookingRateLimits
      */
     public static function fileMatchIpLocked(string $ipHash): bool
     {
-        return RateLimiter::tooManyAttempts(self::fileMatchIpKey($ipHash), self::FILE_MATCH_FAILS_PER_IP_PER_HOUR);
+        return RateLimiter::tooManyAttempts(self::fileMatchIpKey($ipHash), self::limit('file_match_fails_per_ip_per_hour'));
     }
 
     public static function fileMatchLocked(int $therapistId, string $phoneHash, string $ipHash): bool
     {
         return self::fileMatchIpLocked($ipHash)
-            || RateLimiter::tooManyAttempts(self::fileMatchPhoneKey($therapistId, $phoneHash), self::FILE_MATCH_FAILS_PER_PHONE_PER_HOUR);
+            || RateLimiter::tooManyAttempts(self::fileMatchPhoneKey($therapistId, $phoneHash), self::limit('file_match_fails_per_phone_per_hour'));
     }
 
     public static function hitFileMatchFailure(int $therapistId, string $phoneHash, string $ipHash): void
@@ -107,7 +122,7 @@ final class BookingRateLimits
 
     public static function attemptManage(string $ipHash): bool
     {
-        return RateLimiter::attempt(self::manageKey($ipHash), self::MANAGE_PER_IP_PER_MINUTE, fn (): bool => true, 60) !== false;
+        return RateLimiter::attempt(self::manageKey($ipHash), self::limit('manage_per_ip_per_minute'), fn (): bool => true, 60) !== false;
     }
 
     public static function cooldownSeconds(): int
@@ -126,11 +141,15 @@ final class BookingRateLimits
             $waits[] = RateLimiter::availableIn(self::otpCooldownKey($phoneHash));
         }
 
-        if (RateLimiter::tooManyAttempts(self::otpPhoneKey($phoneHash), self::OTP_PER_PHONE_PER_HOUR)) {
+        if (RateLimiter::tooManyAttempts(self::otpPhoneKey($phoneHash), self::limit('otp_per_phone_per_hour'))) {
             $waits[] = RateLimiter::availableIn(self::otpPhoneKey($phoneHash));
         }
 
-        if (RateLimiter::tooManyAttempts(self::otpIpKey($ipHash), self::OTP_PER_IP_PER_HOUR)) {
+        if (RateLimiter::tooManyAttempts(self::otpPhoneDayKey($phoneHash), self::limit('otp_per_phone_per_day'))) {
+            $waits[] = RateLimiter::availableIn(self::otpPhoneDayKey($phoneHash));
+        }
+
+        if (RateLimiter::tooManyAttempts(self::otpIpKey($ipHash), self::limit('otp_per_ip_per_hour'))) {
             $waits[] = RateLimiter::availableIn(self::otpIpKey($ipHash));
         }
 
@@ -141,6 +160,7 @@ final class BookingRateLimits
     {
         RateLimiter::hit(self::otpCooldownKey($phoneHash), self::cooldownSeconds());
         RateLimiter::hit(self::otpPhoneKey($phoneHash), self::HOUR);
+        RateLimiter::hit(self::otpPhoneDayKey($phoneHash), self::DAY);
         RateLimiter::hit(self::otpIpKey($ipHash), self::HOUR);
     }
 
@@ -149,14 +169,83 @@ final class BookingRateLimits
      */
     public static function attemptSlots(string $ipHash): bool
     {
-        return RateLimiter::attempt(self::slotsKey($ipHash), self::SLOTS_PER_IP_PER_MINUTE, fn (): bool => true, 60) !== false;
+        return RateLimiter::attempt(self::slotsKey($ipHash), self::limit('slots_per_ip_per_minute'), fn (): bool => true, 60) !== false;
     }
 
     /**
-     * Submit: true and counted when allowed, false when limited (3 per IP per day, spec 15.2).
+     * Every submit that got past the form checks, per IP per hour. Never given back.
      */
-    public static function attemptSubmit(string $ipHash): bool
+    public static function spendAttempt(string $ipHash): bool
     {
-        return RateLimiter::attempt(self::submitKey($ipHash), self::SUBMIT_PER_IP_PER_DAY, fn (): bool => true, self::DAY) !== false;
+        return self::spend(self::attemptsKey($ipHash), self::limit('submit_attempts_per_ip_per_hour'), self::HOUR);
+    }
+
+    public static function attemptRetryAfter(string $ipHash): int
+    {
+        return RateLimiter::availableIn(self::attemptsKey($ipHash));
+    }
+
+    /**
+     * A place in the created bookings per IP per day. Give it back with refundCreatedIp() unless a
+     * request was created.
+     */
+    public static function spendCreatedIp(string $ipHash): bool
+    {
+        return self::spend(self::createdIpKey($ipHash), self::limit('submit_created_per_ip_per_day'), self::DAY);
+    }
+
+    public static function refundCreatedIp(string $ipHash): void
+    {
+        self::refund(self::createdIpKey($ipHash), self::DAY);
+    }
+
+    public static function createdIpRetryAfter(string $ipHash): int
+    {
+        return RateLimiter::availableIn(self::createdIpKey($ipHash));
+    }
+
+    /**
+     * A place in the created bookings per phone per day, across all therapists.
+     */
+    public static function spendCreatedPhone(string $phoneHash): bool
+    {
+        return self::spend(self::createdPhoneKey($phoneHash), self::limit('submit_per_phone_per_day'), self::DAY);
+    }
+
+    public static function refundCreatedPhone(string $phoneHash): void
+    {
+        self::refund(self::createdPhoneKey($phoneHash), self::DAY);
+    }
+
+    public static function createdPhoneRetryAfter(string $phoneHash): int
+    {
+        return RateLimiter::availableIn(self::createdPhoneKey($phoneHash));
+    }
+
+    private static function limit(string $name): int
+    {
+        return (int) config('booking.'.$name);
+    }
+
+    /**
+     * Takes one place with an atomic increment. Over the limit, the place is handed straight back, so
+     * of N simultaneous callers with one place left exactly one gets true.
+     */
+    private static function spend(string $key, int $max, int $decaySeconds): bool
+    {
+        if (RateLimiter::increment($key, $decaySeconds) <= $max) {
+            return true;
+        }
+
+        self::refund($key, $decaySeconds);
+
+        return false;
+    }
+
+    private static function refund(string $key, int $decaySeconds): void
+    {
+        if (RateLimiter::attempts($key) > 0) {
+            RateLimiter::increment($key, $decaySeconds, -1);
+        }
     }
 }

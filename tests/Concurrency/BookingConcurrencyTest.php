@@ -79,6 +79,7 @@ function concurrencyRun(array $jobs, ?Closure $whileRunning = null): array
         'BOOKING_ENABLED' => 'true',
         'BOOKING_PHONE_HASH_KEY' => 'test-booking-phone-hash-key',
         'BOOKING_MANAGE_TOKEN_KEY' => 'test-booking-manage-token-key-do-not-use',
+        'BOOKING_IP_HASH_KEY' => 'test-booking-ip-hash-key-do-not-use',
         'PULSE_ENABLED' => 'false',
         'NIGHTWATCH_ENABLED' => 'false',
         'OPENAI_LOG_ENABLED' => 'false',
@@ -86,7 +87,7 @@ function concurrencyRun(array $jobs, ?Closure $whileRunning = null): array
 
     $processes = [];
     foreach ($jobs as $i => $job) {
-        $job['env'] = $env;
+        $job['env'] = array_merge($env, $job['env_overrides'] ?? []);
         $job['ready_file'] = "{$dir}/ready-{$i}";
         $job['gate_file'] = $gate;
         file_put_contents("{$dir}/job-{$i}.json", json_encode($job));
@@ -308,6 +309,70 @@ it('allows one booking in total across two locations at the same time, held and 
     expect(($counts['confirmed'] ?? 0) + ($counts['pending'] ?? 0))->toBe(1)
         ->and($counts['slot_unavailable'])->toBe(3)
         ->and(concurrencyOccupancy($therapist))->toBe(1);
+});
+
+// ─── Limits ────────────────────────────────────────────────────────────────
+
+/**
+ * The workers share one cache through the booking test database, so the limit counters are
+ * contested for real. Each worker also lowers the limit under test to one place.
+ *
+ * @param  array<string, mixed>  $config
+ * @return array<string, mixed>
+ */
+function concurrencyLimitJob(User $therapist, TherapistLocation $location, string $date, string $phone, string $ip, array $config): array
+{
+    return concurrencyJob($therapist, $location, $date, $phone, [
+        'ip' => $ip,
+        'sleep_ms' => 0,
+        'env_overrides' => ['CACHE_STORE' => 'database'],
+        'config' => $config,
+    ]);
+}
+
+it('lets only one of two simultaneous submits from one IP take the last place in the created per IP limit', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([3]);
+
+    $jobs = array_map(
+        fn (int $i) => concurrencyLimitJob($therapist, $location, $date, concurrencyPhone($i), '198.51.100.90', ['booking.submit_created_per_ip_per_day' => 1]),
+        [1, 2],
+    );
+
+    expect(concurrencyCounts(concurrencyRun($jobs)))->toBe(['pending' => 1, 'rate_limited' => 1])
+        ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->count())->toBe(1);
+});
+
+it('lets only one of two simultaneous submits of one phone at two therapists take the last place in the created per phone limit', function (): void {
+    [$a, [$locationA], $date] = concurrencySetUp([3]);
+    [$b, [$locationB]] = concurrencySetUp([3]);
+    $config = ['booking.submit_per_phone_per_day' => 1];
+
+    $jobs = [
+        concurrencyLimitJob($a, $locationA, $date, concurrencyPhone(7), '198.51.100.91', $config),
+        concurrencyLimitJob($b, $locationB, $date, concurrencyPhone(7), '198.51.100.92', $config),
+    ];
+
+    expect(concurrencyCounts(concurrencyRun($jobs)))->toBe(['pending' => 1, 'rate_limited' => 1])
+        ->and(BookingRequest::query()->count())->toBe(1);
+});
+
+it('gives the place back when the winner ends without a request, so the next submit can take it', function (): void {
+    [$therapist, [$location], $date] = concurrencySetUp([3]);
+    $config = ['booking.submit_created_per_ip_per_day' => 1];
+
+    // Both race for one place; the winner asks for a time that does not exist and creates nothing.
+    $jobs = [
+        array_merge(concurrencyLimitJob($therapist, $location, $date, concurrencyPhone(1), '198.51.100.93', $config), ['time' => '03:00']),
+        array_merge(concurrencyLimitJob($therapist, $location, $date, concurrencyPhone(2), '198.51.100.93', $config), ['time' => '03:00']),
+    ];
+    $first = concurrencyCounts(concurrencyRun($jobs));
+
+    expect($first)->toHaveKey('slot_unavailable');
+
+    // Whatever raced, the place is free again once nobody holds it.
+    $next = concurrencyRun([concurrencyLimitJob($therapist, $location, $date, concurrencyPhone(3), '198.51.100.93', $config)]);
+
+    expect(concurrencyCounts($next))->toBe(['pending' => 1]);
 });
 
 // ─── Deterministic lock proof ──────────────────────────────────────────────

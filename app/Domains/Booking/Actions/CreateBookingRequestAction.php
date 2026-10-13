@@ -37,12 +37,14 @@ use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\SessionPhone;
+use App\Domains\Booking\Support\SubmitPlaces;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * "Confirm booking" or "Send request" on the review screen (spec 7.2 step 6, 11.1, 11.2, 15.3).
@@ -103,14 +105,10 @@ final class CreateBookingRequestAction
 
         $ipHash = BookingRateLimits::ipHash($data->ip);
 
-        if (! BookingRateLimits::attemptSubmit($ipHash)) {
-            return new CreateBookingRequestResult(
-                CreateBookingRequestResult::RATE_LIMITED,
-                retryAfterSeconds: RateLimiter::availableIn(BookingRateLimits::submitKey($ipHash)),
-            );
-        }
-
-        return DB::transaction(fn (): CreateBookingRequestResult => $this->decide($data, $fullName, $ipHash));
+        return $this->limited(
+            $ipHash,
+            fn (SubmitPlaces $places): CreateBookingRequestResult => DB::transaction(fn (): CreateBookingRequestResult => $this->decide($data, $fullName, $ipHash, $places)),
+        );
     }
 
     /**
@@ -153,20 +151,64 @@ final class CreateBookingRequestAction
         }
 
         $ipHash = BookingRateLimits::ipHash($data->ip);
+        $sessionPhone = new SessionPhone($portal->therapistId, $phone->hash, $phone->e164, otpVerified: false);
 
-        if (! BookingRateLimits::attemptSubmit($ipHash)) {
+        return $this->limited(
+            $ipHash,
+            fn (SubmitPlaces $places): CreateBookingRequestResult => DB::transaction(fn (): CreateBookingRequestResult => $this->decide($portal, null, $ipHash, $places, $sessionPhone)),
+        );
+    }
+
+    /**
+     * The limits around one submit. The attempt is counted for good. The places in the created counters
+     * (the IP's here, the phone's recorded by decide()) are given back unless a request was created, and
+     * also when anything throws, the commit included.
+     *
+     * @param  Closure(SubmitPlaces): CreateBookingRequestResult  $run
+     */
+    private function limited(string $ipHash, Closure $run): CreateBookingRequestResult
+    {
+        if (! BookingRateLimits::spendAttempt($ipHash)) {
             return new CreateBookingRequestResult(
                 CreateBookingRequestResult::RATE_LIMITED,
-                retryAfterSeconds: RateLimiter::availableIn(BookingRateLimits::submitKey($ipHash)),
+                retryAfterSeconds: BookingRateLimits::attemptRetryAfter($ipHash),
             );
         }
 
-        $sessionPhone = new SessionPhone($portal->therapistId, $phone->hash, $phone->e164, otpVerified: false);
+        if (! BookingRateLimits::spendCreatedIp($ipHash)) {
+            return new CreateBookingRequestResult(
+                CreateBookingRequestResult::RATE_LIMITED,
+                retryAfterSeconds: BookingRateLimits::createdIpRetryAfter($ipHash),
+            );
+        }
 
-        return DB::transaction(fn (): CreateBookingRequestResult => $this->decide($portal, null, $ipHash, $sessionPhone));
+        $places = new SubmitPlaces;
+
+        try {
+            $result = $run($places);
+        } catch (Throwable $e) {
+            $this->giveBack($ipHash, $places);
+
+            throw $e;
+        }
+
+        if (! $result->created()) {
+            $this->giveBack($ipHash, $places);
+        }
+
+        return $result;
     }
 
-    private function decide(CreateBookingRequestData $data, ?string $fullName, string $ipHash, ?SessionPhone $portalPhone = null): CreateBookingRequestResult
+    private function giveBack(string $ipHash, SubmitPlaces $places): void
+    {
+        BookingRateLimits::refundCreatedIp($ipHash);
+
+        if ($places->phoneHash !== null) {
+            BookingRateLimits::refundCreatedPhone($places->phoneHash);
+        }
+    }
+
+    private function decide(CreateBookingRequestData $data, ?string $fullName, string $ipHash, SubmitPlaces $places, ?SessionPhone $portalPhone = null): CreateBookingRequestResult
     {
         $therapistId = $data->therapistId;
         $portal = $data->source === BookingRequestSource::PatientPortal;
@@ -219,14 +261,6 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::BLOCKED);
         }
 
-        // After the strike check, so a strike-limited number only ever gets the blocked answer. A new patient on a phone that already has a file here (own file, or guardian of a dependent) books
-        // as a returning patient. Under the lock, after the phone was validated. The submit limiter was
-        // already spent in execute(), so scanning numbers this way costs the same as any submit. Nothing is
-        // created, logged or audited, and the answer carries nothing about the file.
-        if (! $portal && $data->patientType === BookingPatientType::New && $this->matcher->phoneHasFile($therapistId, $phone->comparable)) {
-            return new CreateBookingRequestResult(CreateBookingRequestResult::PHONE_HAS_FILE);
-        }
-
         // Same patient, same key: the first answer again. Skips the limits so a second
         // submit cannot fail "1 pending per phone" against itself.
         $storedKey = hash('sha256', $therapistId.'|'.$phone->hash.'|'.$data->idempotencyKey);
@@ -236,6 +270,36 @@ final class CreateBookingRequestAction
             return new CreateBookingRequestResult(CreateBookingRequestResult::REPLAYED, request: $existing);
         }
 
+        // After the file match, the strike check and the replay, so this answer never tells a stranger
+        // anything about the phone. The place is recorded so limited() can give it back.
+        if (! BookingRateLimits::spendCreatedPhone($phone->hash)) {
+            return new CreateBookingRequestResult(
+                CreateBookingRequestResult::RATE_LIMITED,
+                retryAfterSeconds: BookingRateLimits::createdPhoneRetryAfter($phone->hash),
+            );
+        }
+
+        $places->phoneHash = $phone->hash;
+
+        return $this->create($data, $fullName, $ipHash, $settings, $phone, $session, $patientId, $storedKey);
+    }
+
+    /**
+     * The limits on pending requests and upcoming bookings, the slot, and the write. Runs under the
+     * therapist lock, after decide() took a place in the created-per-phone counter. Gives nothing back itself.
+     */
+    private function create(
+        CreateBookingRequestData $data,
+        ?string $fullName,
+        string $ipHash,
+        BookingSettings $settings,
+        BookingPhone $phone,
+        SessionPhone $session,
+        ?int $patientId,
+        string $storedKey,
+    ): CreateBookingRequestResult {
+        $therapistId = $data->therapistId;
+        $portal = $data->source === BookingRequestSource::PatientPortal;
         $direct = $patientId !== null;
         $now = CarbonImmutable::now();
 
@@ -390,6 +454,12 @@ final class CreateBookingRequestAction
             'ip_hash' => $ipHash,
         ]);
 
+        // A new patient on a phone that already has a file here (own file, or guardian of a dependent).
+        // The patient gets the normal answer; the therapist sees the file on the request.
+        $phoneHasFile = $data->source !== BookingRequestSource::PatientPortal
+            && $data->patientType === BookingPatientType::New
+            && $this->matcher->phoneHasFile($data->therapistId, $phone->comparable);
+
         $this->audit->log(
             action: 'booking_request.created',
             newValues: [
@@ -402,6 +472,7 @@ final class CreateBookingRequestAction
                 'therapist_location_id' => $data->therapistLocationId,
                 'consent' => $data->consent,
                 'otp_verified' => $phoneVerified,
+                ...($phoneHasFile ? ['phone_has_file' => true] : []),
             ],
             entityType: 'booking_request',
             entityId: (int) $request->id,

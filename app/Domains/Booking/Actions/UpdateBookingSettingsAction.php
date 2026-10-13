@@ -82,6 +82,7 @@ final class UpdateBookingSettingsAction
             'min_notice_hours' => ['required', 'integer', 'between:0,72'],
             'horizon_days' => ['required', 'integer', 'between:1,90'],
             'cancel_cutoff_hours' => ['required', 'integer', 'between:0,72'],
+            'max_upcoming_per_phone' => ['required', 'integer', 'between:1,10'],
             'notify_email' => ['boolean'],
         ], [
             'new_duration_min.*' => 'New patient session length must be 15 to 180 minutes, in steps of 5.',
@@ -90,6 +91,7 @@ final class UpdateBookingSettingsAction
             'min_notice_hours.*' => 'Minimum notice must be 0 to 72 hours.',
             'horizon_days.*' => 'Booking horizon must be 1 to 90 days.',
             'cancel_cutoff_hours.*' => 'Cancel cutoff must be 0 to 72 hours.',
+            'max_upcoming_per_phone.*' => 'Upcoming bookings per patient must be 1 to 10.',
         ])->validate();
 
         return $attributes;

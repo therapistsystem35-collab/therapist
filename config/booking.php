@@ -69,6 +69,22 @@ return [
 
     /*
     |---------------------------------------------------------------------------
+    | IP hash key
+    |---------------------------------------------------------------------------
+    |
+    | HMAC-SHA256 secret for `ip_hash` on `booking_requests` and for the IP
+    | part of every booking rate limit key. A plain SHA-256 of an IPv4 address
+    | can be reversed by trying all 4 billion addresses; the key stops that.
+    | Its own key, never APP_KEY and never the phone key, and there is no
+    | fallback: a missing value fails loudly. Rotating it resets the counters
+    | once and leaves stored `ip_hash` values readable as opaque strings.
+    |
+    */
+
+    'ip_hash_key' => env('BOOKING_IP_HASH_KEY'),
+
+    /*
+    |---------------------------------------------------------------------------
     | Manage link key
     |---------------------------------------------------------------------------
     |
@@ -103,5 +119,51 @@ return [
     'verified_session_minutes' => 30,
 
     'otp_resend_cooldown_seconds' => 60,
+
+    /*
+    |---------------------------------------------------------------------------
+    | Rate limits (spec 15.2)
+    |---------------------------------------------------------------------------
+    |
+    | Enforced by the Actions through BookingRateLimits, because the patient
+    | portal calls them from Livewire, where route throttles never run.
+    |
+    | "Created" limits count requests and bookings that were actually made. A
+    | submit takes its place in the counter first and gives it back when it
+    | ends in anything but a created request, so concurrent submits cannot
+    | overshoot a limit. The attempts limit counts every submit that gets past
+    | the form checks, whatever its outcome.
+    |
+    | The hourly OTP and file-match limits count sends and failures.
+    |
+    */
+
+    'submit_created_per_ip_per_day' => 10,
+
+    'submit_per_phone_per_day' => 5,
+
+    'submit_attempts_per_ip_per_hour' => 30,
+
+    'otp_per_phone_per_hour' => 3,
+
+    'otp_per_phone_per_day' => 6,
+
+    'otp_per_ip_per_hour' => 10,
+
+    'slots_per_ip_per_minute' => 60,
+
+    'manage_per_ip_per_minute' => 30,
+
+    'file_match_fails_per_phone_per_hour' => 5,
+
+    'file_match_fails_per_ip_per_hour' => 10,
+
+    /*
+    | Route level backstop on every public booking page, per IP per minute. It sits
+    | ahead of the Action limits and is generous on purpose: a real patient moving
+    | through the flow makes a few requests a minute.
+    */
+
+    'route_throttle_per_minute' => 120,
 
 ];

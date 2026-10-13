@@ -433,7 +433,7 @@ it('refuses a second request while one is pending, with the edge 55 message', fu
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
     publicFlowSubmit($slug)->assertOk()
-        ->assertSee('You already have a request waiting for this clinic. The clinic will contact you.')
+        ->assertSee('You already have a request waiting. The clinic will contact you to confirm.')
         ->assertSee($location->phone);
     expect(BookingRequest::query()->count())->toBe(1);
 });

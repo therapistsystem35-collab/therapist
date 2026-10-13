@@ -141,7 +141,7 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
 
 // Online booking, public flow (spec 7). Outside the {locale} prefix: the language comes from the
 // tl_locale cookie. 404 while BOOKING_ENABLED is off.
-Route::middleware(['web', BookingPublicPage::class])
+Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class])
     ->prefix('book/{slug}')
     ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
     ->name('booking.public.')
@@ -156,7 +156,6 @@ Route::middleware(['web', BookingPublicPage::class])
         Route::get('/details', [BookingPublicController::class, 'details'])->name('details');
         Route::post('/details', [BookingPublicController::class, 'saveDetails'])->name('details.save');
         Route::post('/details/new', [BookingPublicController::class, 'continueAsNew'])->name('details.new');
-        Route::post('/details/returning', [BookingPublicController::class, 'continueAsReturning'])->name('details.returning');
         Route::get('/code', [BookingPublicController::class, 'code'])->name('code');
         Route::post('/code', [BookingPublicController::class, 'verifyCode'])->name('code.verify');
         Route::get('/review', [BookingPublicController::class, 'review'])->name('review');
@@ -165,7 +164,7 @@ Route::middleware(['web', BookingPublicPage::class])
     });
 
 // The patient's private manage link (spec 13). Same wrapper: flag 404, noindex, no referrer, no cache.
-Route::middleware(['web', BookingPublicPage::class])
+Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class])
     ->prefix('booking/{token}')
     ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
     ->name('booking.manage.')
