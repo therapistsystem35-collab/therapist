@@ -148,7 +148,8 @@ jobs:
             cleanup_asset_container
             trap - EXIT
 
-            $COMPOSE run --no-build --rm app php artisan migrate --force --no-interaction
+            # `run` on the VPS Compose build rejects --no-build. The image is already tagged.
+            $COMPOSE run --rm app php artisan migrate --force --no-interaction
 
             # Overlapping deploys can leave hashed recreate leftovers that block
             # names such as therapist-scheduler-1 / therapist-queue-1.
