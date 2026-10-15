@@ -12,6 +12,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use League\Flysystem\UnableToReadFile;
 use Throwable;
 
 /**
@@ -26,12 +27,13 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
 
     private const int CACHE_DAYS = 30;
 
-    /** Printed width available inside a card, CSS px. */
-    public const int CARD_WIDTH_PX = 609;
+    /** The media slot is the left cell of the card's top row: about 150 pt (200 px) wide, a still at most as high. */
+    public const int STILL_MAX_WIDTH_PX = 200;
 
-    public const int STILL_MAX_HEIGHT_PX = 220;
+    public const int STILL_MAX_HEIGHT_PX = 200;
 
-    private const int STRIP_FRAME_MAX_PX = 190;
+    /** Three frames of about 46 pt (62 px) each, with their gaps, fill the slot. */
+    public const int STRIP_FRAME_MAX_PX = 62;
 
     /** @var array<int, ExerciseProgramMedia|null> */
     private array $memo = [];
@@ -54,6 +56,8 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
 
     private function resolve(Exercise $exercise): ?ExerciseProgramMedia
     {
+        $document = null;
+
         try {
             $document = $exercise->coverImageDocument;
 
@@ -70,6 +74,16 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
             }
 
             return $this->block($uris);
+        } catch (UnableToReadFile $exception) {
+            // The row exists but its object is gone from the bucket: a data problem, not a decoding one.
+            Log::warning('Exercise program PDF: picture file is missing from storage.', [
+                'exercise_id' => $exercise->getKey(),
+                'document_id' => $document?->getKey(),
+                'file_path' => $document?->file_path,
+                'reason' => $exception::class,
+            ]);
+
+            return null;
         } catch (Throwable $exception) {
             Log::warning('Exercise program PDF: picture left out.', [
                 'exercise_id' => $exercise->getKey(),
@@ -121,7 +135,7 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
     private function block(array $uris): ExerciseProgramMedia
     {
         if (count($uris) === 1) {
-            [$width, $height] = $this->fit($uris[0], self::CARD_WIDTH_PX, self::STILL_MAX_HEIGHT_PX);
+            [$width, $height] = $this->fit($uris[0], self::STILL_MAX_WIDTH_PX, self::STILL_MAX_HEIGHT_PX);
 
             return new ExerciseProgramMedia(false, [['uri' => $uris[0], 'label' => null, 'width' => $width, 'height' => $height]]);
         }

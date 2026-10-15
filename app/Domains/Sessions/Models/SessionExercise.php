@@ -37,6 +37,11 @@ class SessionExercise extends Model
         'notes',
     ];
 
+    /** The public play link's key; never serialized with the row. */
+    protected $hidden = [
+        'share_token',
+    ];
+
     protected function casts(): array
     {
         return [

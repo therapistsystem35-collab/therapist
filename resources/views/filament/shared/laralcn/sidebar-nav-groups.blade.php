@@ -54,8 +54,9 @@
                                 if ($item->isHidden()) {
                                     continue;
                                 }
+                                $isUpgradingNavItem = ($item->getExtraAttributes()['data-nav-ghost'] ?? null) === 'upgrading';
                                 $url = $item->getUrl();
-                                if ($url === null) {
+                                if ($url === null && ! $isUpgradingNavItem) {
                                     continue;
                                 }
                                 $label = $item->getLabel();
@@ -66,7 +67,22 @@
                                 $isNotificationsItem = $urlPath === 'notifications' || str_ends_with($urlPath, '/notifications');
                                 $isContactSubmissionsItem = $urlPath === 'contact-submissions' || str_ends_with($urlPath, '/contact-submissions');
                             @endphp
-                            <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
+                            <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5(($url ?? 'ghost').$label) }}">
+                                @if ($isUpgradingNavItem)
+                                    <x-laralcn.sidebar.menu-button
+                                        :is-active="false"
+                                        tooltip="Upgrading"
+                                        disabled
+                                        aria-disabled="true"
+                                        data-nav-ghost="upgrading"
+                                    >
+                                        @if ($icon)
+                                            <x-filament::icon :icon="$icon" class="size-4 shrink-0" />
+                                        @endif
+                                        <span>{{ $label }}</span>
+                                    </x-laralcn.sidebar.menu-button>
+                                    <x-laralcn.sidebar.menu-badge class="tl-nav-upgrading-badge">Upgrading</x-laralcn.sidebar.menu-badge>
+                                @else
                                 <x-laralcn.sidebar.menu-button
                                     href="{{ $url }}"
                                     :is-active="$isActive"
@@ -79,6 +95,7 @@
                                     @endif
                                     <span>{{ $label }}</span>
                                 </x-laralcn.sidebar.menu-button>
+                                @endif
                                 @if ($isNotificationsItem)
                                     @livewire(\App\Livewire\NotificationBadge::class, key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
                                 @endif
@@ -101,8 +118,9 @@
                         if ($item->isHidden()) {
                             continue;
                         }
+                        $isUpgradingNavItem = ($item->getExtraAttributes()['data-nav-ghost'] ?? null) === 'upgrading';
                         $url = $item->getUrl();
-                        if ($url === null) {
+                        if ($url === null && ! $isUpgradingNavItem) {
                             continue;
                         }
                         $label = $item->getLabel();
@@ -113,7 +131,22 @@
                         $isNotificationsItem = $urlPath === 'notifications' || str_ends_with($urlPath, '/notifications');
                         $isContactSubmissionsItem = $urlPath === 'contact-submissions' || str_ends_with($urlPath, '/contact-submissions');
                     @endphp
-                    <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
+                    <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5(($url ?? 'ghost').$label) }}">
+                        @if ($isUpgradingNavItem)
+                            <x-laralcn.sidebar.menu-button
+                                :is-active="false"
+                                tooltip="Upgrading"
+                                disabled
+                                aria-disabled="true"
+                                data-nav-ghost="upgrading"
+                            >
+                                @if ($icon)
+                                    <x-filament::icon :icon="$icon" class="size-4 shrink-0" />
+                                @endif
+                                <span>{{ $label }}</span>
+                            </x-laralcn.sidebar.menu-button>
+                            <x-laralcn.sidebar.menu-badge class="tl-nav-upgrading-badge">Upgrading</x-laralcn.sidebar.menu-badge>
+                        @else
                         <x-laralcn.sidebar.menu-button
                             href="{{ $url }}"
                             :is-active="$isActive"
@@ -126,6 +159,7 @@
                             @endif
                             <span>{{ $label }}</span>
                         </x-laralcn.sidebar.menu-button>
+                        @endif
                         @if ($isNotificationsItem)
                             @livewire(\App\Livewire\NotificationBadge::class, key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
                         @endif

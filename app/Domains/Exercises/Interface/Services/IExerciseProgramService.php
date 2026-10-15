@@ -12,6 +12,7 @@ interface IExerciseProgramService
 
     /**
      * One display row per exercise assigned to the session, ready for the PDF view.
+     * Every row printed gets its public share token here if it has none yet.
      *
      * @return list<array<string, mixed>>
      *
