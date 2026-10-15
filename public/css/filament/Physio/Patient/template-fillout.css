@@ -50,12 +50,45 @@
  * "Unsaved changes" / save-status chip sits above .tpl-fillout-body.
  * .tm-modal__body has no padding — inset to match the form body.
  */
-.tpl-fillout-modal .tm-modal__body > .tpl-fillout-header__status {
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin: 1rem 1.15rem 0;
-    padding: 0.5rem 1rem;
 }
 
-.tpl-fillout-modal .tm-modal__body > .tpl-fillout-header__status + .tpl-fillout-body {
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row .tpl-fillout-header__status {
+    margin: 0;
+}
+
+.tpl-fillout-status-row__delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-left: auto;
+    flex-shrink: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.tpl-fillout-status-row__delete:hover:not(:disabled) {
+    color: #b91c1c;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.tpl-fillout-status-row__delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row + .tpl-fillout-body {
     padding-top: 0.85rem;
 }
 
@@ -420,6 +453,18 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-scale-btn.is-selected {
 
 html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close {
     color: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-status-row__delete {
+    border-color: #334155;
+    background: #0f172a;
+    color: #94a3b8;
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-status-row__delete:hover:not(:disabled) {
+    color: #fca5a5;
+    border-color: #7f1d1d;
+    background: #450a0a;
 }
 
 html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {

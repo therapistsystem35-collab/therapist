@@ -171,7 +171,7 @@ class Analytics extends Page
 
     private function queueSections(): void
     {
-        if (app()->runningUnitTests()) {
+        if ($this->shouldLoadSectionsSynchronously()) {
             foreach (AdminAnalyticsService::SECTIONS as $key) {
                 $this->loadSection($key);
             }
@@ -182,6 +182,21 @@ class Analytics extends Page
         $keys = json_encode(AdminAnalyticsService::SECTIONS, JSON_THROW_ON_ERROR);
         // One request per section, in order, so rows appear as they finish.
         $this->js('queueMicrotask(function () { '.$keys.'.reduce(function (chain, key) { return chain.then(function () { return $wire.loadSection(key); }).catch(function () {}); }, Promise.resolve()); })');
+    }
+
+    /**
+     * Feature tests render the page in-process and need every section in the
+     * first response. Pest Browser also runs under the testing env, but it
+     * waits on a real HTTP response — building all twelve sections there
+     * blows the first navigation attempt.
+     */
+    private function shouldLoadSectionsSynchronously(): bool
+    {
+        if (! app()->runningUnitTests()) {
+            return false;
+        }
+
+        return ! request()->headers->has('sec-fetch-mode');
     }
 
     /**

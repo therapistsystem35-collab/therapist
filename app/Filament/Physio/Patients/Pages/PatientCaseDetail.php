@@ -97,9 +97,6 @@ class PatientCaseDetail extends Page
     /** B1: mount PatientCaseFieldModals only after first modal open. */
     public bool $caseFieldModalsMounted = false;
 
-    /** B1: mount CaseAgentBriefSheet only after first Case brief open. */
-    public bool $caseAgentBriefMounted = false;
-
     /** B1: mount pain-map artwork/markers inside the always-on Pattern A shell. */
     public bool $painMapBodyMounted = false;
 
@@ -207,15 +204,6 @@ class PatientCaseDetail extends Page
     public function ensureCaseFieldModalsMounted(): void
     {
         $this->caseFieldModalsMounted = true;
-    }
-
-    public function ensureCaseAgentBriefMounted(): void
-    {
-        if (! $this->canUseCaseBrief) {
-            return;
-        }
-
-        $this->caseAgentBriefMounted = true;
     }
 
     public function selectSession(int $sessionId): void

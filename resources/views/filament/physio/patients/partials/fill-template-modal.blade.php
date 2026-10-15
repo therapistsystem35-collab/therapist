@@ -25,14 +25,11 @@
     data-fill-template-host
     x-data="{
         fillSaving: false,
-        deleteAnswerOpen: false,
         deleteResponseOpen: false,
-        deleteAnswerSubmitting: false,
         deleteResponseSubmitting: false,
-        deleteAnswerFieldId: null,
-        openDeleteAnswer(fieldId) {
-            this.deleteAnswerFieldId = fieldId;
-            this.deleteAnswerOpen = true;
+        closeDeleteResponse() {
+            if (this.deleteResponseSubmitting) return;
+            this.deleteResponseOpen = false;
         },
         fillWire() {
             const host = this.$el.closest('[data-session-assigned-templates]');
@@ -74,13 +71,29 @@
         :modal-class="$modalClass"
         :teleport="$teleportFillModal"
     >
-        @if ($saveStatusKey !== 'idle')
-            <p
-                class="tpl-fillout-header__status tpl-fillout-header__status--{{ $saveStatusKey }}"
-                wire:key="fill-save-status-{{ $saveStatusKey }}-{{ $fillSaveInFlight }}-{{ $isDirty ? '1' : '0' }}"
-            >
-                {{ $this->fillSaveStatusLabel() }}
-            </p>
+        @if ($saveStatusKey !== 'idle' || $canEdit)
+            <div class="tpl-fillout-status-row">
+                @if ($saveStatusKey !== 'idle')
+                    <p
+                        class="tpl-fillout-header__status tpl-fillout-header__status--{{ $saveStatusKey }}"
+                        wire:key="fill-save-status-{{ $saveStatusKey }}-{{ $fillSaveInFlight }}-{{ $isDirty ? '1' : '0' }}"
+                    >
+                        {{ $this->fillSaveStatusLabel() }}
+                    </p>
+                @endif
+                @if ($canEdit)
+                    <button
+                        type="button"
+                        class="tpl-fillout-status-row__delete"
+                        title="Delete response"
+                        aria-label="Delete response"
+                        x-on:click="deleteResponseOpen = true"
+                        x-bind:disabled="fillSaving || deleteResponseSubmitting"
+                    >
+                        <x-heroicon-o-trash class="size-4" />
+                    </button>
+                @endif
+            </div>
         @endif
 
         @if ($fillingEntry !== null)
@@ -113,7 +126,6 @@
                             'gridConfig' => $fieldType === 'grid' ? $this->gridConfigForField($field) : ['rows' => [], 'columns' => [], 'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null]],
                             'hasError' => isset($this->fillFieldErrors[$fieldId]),
                             'errorMessage' => $this->fillFieldErrors[$fieldId] ?? null,
-                            'showDeleteAnswer' => $canEdit && $fieldReadOnly,
                             'wireKey' => 'fill-field-'.$fieldId,
                         ])
                     @empty
@@ -123,21 +135,11 @@
             </div>
 
             <div class="tm-footer">
-                @if ($canEdit)
-                    <button
-                        type="button"
-                        class="tm-btn tm-btn--danger"
-                        x-on:click="deleteResponseOpen = true"
-                        x-bind:disabled="fillSaving || deleteAnswerSubmitting || deleteResponseSubmitting"
-                    >
-                        Delete response
-                    </button>
-                @endif
                 <button
                     type="button"
                     class="tm-btn tm-btn--cancel"
                     x-on:click="closeFill()"
-                    x-bind:disabled="fillSaving || deleteAnswerSubmitting || deleteResponseSubmitting"
+                    x-bind:disabled="fillSaving || deleteResponseSubmitting"
                 >
                     Close
                 </button>
@@ -161,52 +163,11 @@
     </x-form-modal>
 
     <x-confirm-modal
-        title="Delete this answer?"
-        subtitle="The question stays on this form and can be filled again."
-        dialog-id="delete-fill-answer"
-        alpine-show="deleteAnswerOpen"
-        alpine-close-method="deleteAnswerOpen = false"
-        lock-when="deleteAnswerSubmitting"
-        variant="alert"
-        :teleport="$teleportFillModal"
-    >
-        <p class="tm-confirm-text">This removes the saved answer. Other answers on this response stay.</p>
-        <x-slot:footer>
-            <button
-                type="button"
-                class="tm-btn tm-btn--cancel"
-                x-on:click="deleteAnswerOpen = false"
-                x-bind:disabled="deleteAnswerSubmitting"
-            >
-                Cancel
-            </button>
-            <button
-                type="button"
-                class="tm-btn tm-btn--danger"
-                x-bind:disabled="deleteAnswerSubmitting"
-                x-on:click="
-                    deleteAnswerSubmitting = true;
-                    fillWire().deleteFillAnswer(deleteAnswerFieldId).finally(() => {
-                        deleteAnswerSubmitting = false;
-                        deleteAnswerOpen = false;
-                    });
-                "
-            >
-                <x-loading.busy-button
-                    alpine-busy="deleteAnswerSubmitting"
-                    idle-label="Delete answer"
-                    busy-label="Deleting…"
-                />
-            </button>
-        </x-slot:footer>
-    </x-confirm-modal>
-
-    <x-confirm-modal
         title="Delete this response?"
         subtitle="The assignment and every answer on it will be removed."
         dialog-id="delete-fill-response"
         alpine-show="deleteResponseOpen"
-        alpine-close-method="deleteResponseOpen = false"
+        alpine-close-method="closeDeleteResponse()"
         lock-when="deleteResponseSubmitting"
         variant="alert"
         :teleport="$teleportFillModal"
@@ -216,7 +177,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-on:click="deleteResponseOpen = false"
+                x-on:click="closeDeleteResponse()"
                 x-bind:disabled="deleteResponseSubmitting"
             >
                 Cancel

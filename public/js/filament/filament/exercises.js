@@ -311,6 +311,21 @@ window.physioExercisesPage = function (options) {
             var count = Number(this.pinnedCount) || 0;
             return count >= 15;
         },
+        exerciseMeta(exercise) {
+            if (!exercise) {
+                return '';
+            }
+            var muscle = exercise.target_munscle ? this.formatTargetMuscleLabel(exercise.target_munscle) : '';
+            var area = exercise.body_area ? this.formatBodyAreaLabel(exercise.body_area) : '';
+
+            return [muscle, area].filter(function (part) { return !!part; }).join(' · ');
+        },
+        difficultyDots(exercise) {
+            var level = String(exercise && exercise.difficulety_klevel ? exercise.difficulety_klevel : '').toLowerCase();
+            var ranks = { beginner: 1, easy: 2, intermediate: 3, advanced: 4, expert: 5 };
+
+            return ranks[level] || 0;
+        },
         pinButtonTitle(exercise) {
             if (!exercise) {
                 return '';
@@ -1004,6 +1019,7 @@ window.physioExercisesPage = function (options) {
                 delete next[exercise.id];
             } else {
                 next[exercise.id] = true;
+                this.selectMode = true;
             }
             this.selectedIds = next;
         },

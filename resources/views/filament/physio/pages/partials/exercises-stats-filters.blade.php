@@ -3,26 +3,7 @@
     $stats = is_array($this->libraryStats ?? null) ? $this->libraryStats : [];
     $statTotal = (int) ($stats['total'] ?? 0);
     $statActive = (int) ($stats['active'] ?? 0);
-    $statDefault = (int) ($stats['defaultLibrary'] ?? 0);
-    $statDefaultActive = (int) ($stats['defaultActive'] ?? 0);
-    $statCustom = (int) ($stats['myCustom'] ?? 0);
 @endphp
-<section class="exercises-stats" aria-label="Library statistics">
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">My exercises</p>
-        <p class="exercise-stat-value" x-text="formatCount(libraryStats.myCustom)">{{ number_format($statCustom) }}</p>
-        <p class="exercise-stat-meta">Private to your clinic</p>
-    </article>
-    <article class="exercise-stat-card exercise-stat-card--accent">
-        <p class="exercise-stat-label">Default library</p>
-        <p class="exercise-stat-value">
-            <span x-text="formatCount(libraryStats.defaultActive)">{{ number_format($statDefaultActive) }}</span>
-            <span class="exercises-page__stat-of">active of <span x-text="formatCount(libraryStats.defaultLibrary)">{{ number_format($statDefault) }}</span></span>
-        </p>
-        <p class="exercise-stat-meta">Shared library. Deactivate what you never use.</p>
-    </article>
-</section>
-
 <section class="exercises-filters" aria-label="Filter exercises">
     <div class="exercises-filters__row">
         <div class="filter-search exercises-filters__search">

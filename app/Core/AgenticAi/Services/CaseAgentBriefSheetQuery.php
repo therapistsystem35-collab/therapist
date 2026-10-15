@@ -24,10 +24,10 @@ final class CaseAgentBriefSheetQuery
         int $actingTherapistId,
         bool $caseClosed,
         string $briefLocale,
+        ?CaseAgentBrief $brief,
     ): CaseAgentBriefSheetView {
         $usage = $this->usageRepository->snapshot($actingTherapistId);
         $hasRemaining = $usage->enabled && $usage->remaining > 0;
-        $brief = $this->briefRepository->findOwnedForTherapist($caseId, $actingTherapistId);
 
         if ($brief === null) {
             return new CaseAgentBriefSheetView(
@@ -42,7 +42,6 @@ final class CaseAgentBriefSheetQuery
                 hasArabic: false,
                 hasSnapshot: false,
                 briefLocale: 'en',
-                sections: [],
                 sectionsEn: [],
                 sectionsAr: [],
                 stepIndex: 0,
@@ -78,7 +77,6 @@ final class CaseAgentBriefSheetQuery
 
         $hasEnglish = $sectionsEn !== [];
         $hasArabic = $sectionsAr !== [];
-        [$locale, $sections] = $this->localizedSections($briefLocale, $sectionsEn, $sectionsAr);
         $pending = $status === CaseAgentBriefStatus::Pending->value;
 
         return new CaseAgentBriefSheetView(
@@ -96,8 +94,7 @@ final class CaseAgentBriefSheetQuery
             hasEnglish: $hasEnglish,
             hasArabic: $hasArabic,
             hasSnapshot: $hasSnapshot,
-            briefLocale: $locale,
-            sections: $sections,
+            briefLocale: $this->resolvedLocale($briefLocale, $sectionsEn, $sectionsAr),
             sectionsEn: $sectionsEn,
             sectionsAr: $sectionsAr,
             stepIndex: $pending ? $this->stepIndex($brief) : 0,
@@ -161,22 +158,21 @@ final class CaseAgentBriefSheetQuery
     /**
      * @param  list<array{heading: string, body: string, lines: list<string>}>  $sectionsEn
      * @param  list<array{heading: string, body: string, lines: list<string>}>  $sectionsAr
-     * @return array{0: string, 1: list<array{heading: string, body: string, lines: list<string>}>}
      */
-    private function localizedSections(string $briefLocale, array $sectionsEn, array $sectionsAr): array
+    private function resolvedLocale(string $briefLocale, array $sectionsEn, array $sectionsAr): string
     {
         if ($briefLocale === 'ar' && $sectionsAr !== []) {
-            return ['ar', $sectionsAr];
+            return 'ar';
         }
 
         if ($sectionsEn !== []) {
-            return ['en', $sectionsEn];
+            return 'en';
         }
 
         if ($sectionsAr !== []) {
-            return ['ar', $sectionsAr];
+            return 'ar';
         }
 
-        return ['en', []];
+        return 'en';
     }
 }

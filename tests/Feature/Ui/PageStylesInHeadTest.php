@@ -194,7 +194,22 @@ it('serves physio dashboard stylesheets scoped to dashboard bundle plus global m
     assertHeadCssLinkCount($html, 'form-modal.css', 1);
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'physio-pcd-components.css');
+    expect($html)
+        ->toContain('physio-ui-prefs.js')
+        ->not->toContain('exercise-library-list.js')
+        ->not->toContain('js/filament/filament/exercises.js')
+        ->not->toContain('animated-cover.js');
     assertNoBodyStylesheets($html);
+});
+
+it('loads physio exercise scripts only on the exercise library', function (): void {
+    $therapist = physioStyleTherapist();
+
+    $html = $this->actingAs($therapist)->get('/physio-dashboard/exercises')->assertOk()->getContent();
+
+    assertHeadContainsCss($html, 'exercise-library-list.js');
+    assertHeadContainsCss($html, 'js/filament/filament/exercises.js');
+    assertHeadContainsCss($html, 'animated-cover.js');
 });
 
 it('serves physio analysis stylesheets with pcd bundle plus global modal css', function (): void {

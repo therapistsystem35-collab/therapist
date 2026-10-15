@@ -52,6 +52,7 @@
             settingsOpen: false,
             questionsReadOnly: !!config.questionsReadOnly,
             activeIndex: config.activeIndex === undefined ? null : config.activeIndex,
+            activeFieldKey: null,
             saveStatus: 'idle',
             saveIntent: '',
             formPane: 'questions',
@@ -111,9 +112,46 @@
             },
 
             fieldKey(field) {
-                if (field?.id) return 'field-id-' + field.id;
-                if (!field.uid) field.uid = this.newUid();
-                return 'field-uid-' + field.uid;
+                if (!field) return '';
+                if (field.id) return 'field-id-' + field.id;
+                return 'field-uid-' + (field.uid || '');
+            },
+
+            ensureFieldUid(field) {
+                if (!field || field.id || field.uid) return;
+                field.uid = this.newUid();
+            },
+
+            isSelected(field) {
+                return !this.patientView && !!field && this.activeFieldKey !== null && this.activeFieldKey === this.fieldKey(field);
+            },
+
+            focusField(field) {
+                if (!field) {
+                    this.activeFieldKey = null;
+                    this.activeIndex = null;
+                    this.$nextTick(() => this.syncSelectedCard());
+                    return;
+                }
+                this.ensureFieldUid(field);
+                this.activeFieldKey = this.fieldKey(field);
+                const index = this.fields.findIndex((item) => this.fieldKey(item) === this.activeFieldKey);
+                this.activeIndex = index >= 0 ? index : null;
+                this.$nextTick(() => this.syncSelectedCard());
+            },
+
+            selectField(field) {
+                if (this.patientView) return;
+                this.focusField(field);
+            },
+
+            syncSelectedCard() {
+                const root = this.$root?.querySelector('[data-tpl-sortable]');
+                if (!root) return;
+                const key = this.activeFieldKey;
+                root.querySelectorAll('[data-field-key].tpl-forms-q').forEach((card) => {
+                    card.classList.toggle('is-active', !!key && card.getAttribute('data-field-key') === key);
+                });
             },
 
             isLocked(field) {
@@ -197,6 +235,7 @@
                 const row = this.cloneDeep(this.emptyFieldRow);
                 row.uid = this.newUid();
                 row.id = null;
+                row._errors = null;
                 if (type) row.type = type;
                 this.reconcileType(row);
                 return row;
@@ -205,13 +244,60 @@
             clearFieldErrors() {
                 this.fieldErrors = {};
                 this.fieldsBagError = '';
+                this.syncFieldErrorFlags();
+            },
+
+            flattenErrorBag(errors, prefix) {
+                const flat = {};
+                if (!errors || typeof errors !== 'object') return flat;
+                Object.entries(errors).forEach(([key, value]) => {
+                    const path = prefix ? prefix + '.' + key : String(key);
+                    if (Array.isArray(value) || typeof value === 'string') {
+                        flat[path] = value;
+                        return;
+                    }
+                    if (value && typeof value === 'object') {
+                        Object.assign(flat, this.flattenErrorBag(value, path));
+                    }
+                });
+                return flat;
+            },
+
+            incompleteFieldErrors() {
+                const errors = {};
+                this.fields.forEach((field, index) => {
+                    if (this.isArchived(field)) return;
+                    const bag = {};
+                    if (!String(field?.label || '').trim()) {
+                        bag.label = 'The label field is required.';
+                    }
+                    if (this.bearsOptions(field?.type)) {
+                        const options = (Array.isArray(field.options) ? field.options : [])
+                            .map((option) => String(option || '').trim())
+                            .filter((option) => option !== '');
+                        if (options.length === 0) {
+                            bag.options = 'Select fields need at least one option.';
+                        }
+                    }
+                    if (Object.keys(bag).length > 0) {
+                        errors[index] = bag;
+                    }
+                });
+                return errors;
+            },
+
+            syncFieldErrorFlags() {
+                this.fields.forEach((field, index) => {
+                    const bag = this.fieldErrors?.[index];
+                    field._errors = bag && typeof bag === 'object' && Object.keys(bag).length > 0 ? bag : null;
+                });
             },
 
             applyServerErrors(errors) {
                 this.fieldErrors = {};
                 this.fieldsBagError = '';
-                if (!errors || typeof errors !== 'object') return;
-                Object.entries(errors).forEach(([key, messages]) => {
+                const flat = this.flattenErrorBag(errors);
+                Object.entries(flat).forEach(([key, messages]) => {
                     const msg = Array.isArray(messages) ? (messages[0] || '') : String(messages || '');
                     if (key === 'newTemplate_fields' || key === 'status') {
                         this.fieldsBagError = msg;
@@ -224,10 +310,68 @@
                     if (!this.fieldErrors[index]) this.fieldErrors[index] = {};
                     this.fieldErrors[index][attr] = msg;
                 });
+                Object.entries(this.incompleteFieldErrors()).forEach(([index, bag]) => {
+                    if (!this.fieldErrors[index]) this.fieldErrors[index] = {};
+                    Object.entries(bag).forEach(([attr, msg]) => {
+                        if (!this.fieldErrors[index][attr]) {
+                            this.fieldErrors[index][attr] = msg;
+                        }
+                    });
+                });
+                this.syncFieldErrorFlags();
             },
 
             fieldError(index, attr) {
                 return this.fieldErrors?.[index]?.[attr] || '';
+            },
+
+            hasFieldError(index) {
+                const bag = this.fieldErrors?.[index];
+                return bag != null && typeof bag === 'object' && Object.keys(bag).length > 0;
+            },
+
+            shiftFieldErrors(removedIndex) {
+                const next = {};
+                Object.entries(this.fieldErrors || {}).forEach(([key, bag]) => {
+                    const current = Number(key);
+                    if (!Number.isInteger(current) || current === removedIndex) return;
+                    next[current > removedIndex ? current - 1 : current] = bag;
+                });
+                this.fieldErrors = next;
+                this.syncFieldErrorFlags();
+            },
+
+            revealFirstFieldError() {
+                const indexes = Object.keys(this.fieldErrors)
+                    .map((key) => Number(key))
+                    .filter((index) => Number.isInteger(index) && this.hasFieldError(index) && !this.isArchived(this.fields[index]))
+                    .sort((a, b) => a - b);
+                if (indexes.length === 0) return;
+                const index = indexes[0];
+                const field = this.fields[index];
+                if (!field) return;
+                this.formPane = 'questions';
+                this.focusField(field);
+                const scrollToCard = () => {
+                    this.$nextTick(() => {
+                        const root = this.$root;
+                        if (!root) return;
+                        const key = this.fieldKey(field);
+                        const escaped = window.CSS && typeof window.CSS.escape === 'function'
+                            ? window.CSS.escape(key)
+                            : key;
+                        const cards = root.querySelectorAll('[data-field-key="' + escaped + '"]');
+                        const card = Array.from(cards).find((el) => el.getClientRects().length > 0) || cards[0];
+                        if (!card || typeof card.scrollIntoView !== 'function') return;
+                        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    });
+                };
+                const wire = resolveWire(this);
+                if (wire && wire.builderTab === 'responses' && typeof wire.setBuilderTab === 'function') {
+                    Promise.resolve(wire.setBuilderTab('questions')).then(scrollToCard).catch(scrollToCard);
+                    return;
+                }
+                scrollToCard();
             },
 
             applySnapshot(snapshot) {
@@ -238,7 +382,8 @@
                 if (Array.isArray(snapshot.lockedFieldIds)) {
                     this.lockedFieldIds = snapshot.lockedFieldIds.map(Number);
                 }
-                this.activeIndex = this.fields.length > 0 ? 0 : null;
+                this.syncFieldErrorFlags();
+                this.focusField(this.fields.length > 0 ? this.fields[0] : null);
             },
 
             saveTemplate(publication) {
@@ -263,6 +408,7 @@
                     if (!result || !result.ok) {
                         this.applyServerErrors(result?.errors || {});
                         this.saveStatus = 'error';
+                        this.revealFirstFieldError();
                         return;
                     }
                     if (typeof result.canSaveDraft === 'boolean') {
@@ -279,7 +425,9 @@
                     }, 2200);
                 }).catch(() => {
                     showSystemToast({ status: 'danger', title: 'Template could not be saved.' });
+                    this.applyServerErrors({});
                     this.saveStatus = 'error';
+                    this.revealFirstFieldError();
                 }).finally(() => {
                     this.saveSubmitting = false;
                     this.saveIntent = '';
@@ -341,8 +489,8 @@
                 const row = this.makeField(type || null);
                 this.fields.push(row);
                 this.markDirty();
-                this.activeIndex = this.fields.length - 1;
                 this.patientView = false;
+                this.focusField(row);
             },
 
             addAfterActive() {
@@ -354,8 +502,8 @@
                 const row = this.makeField(null);
                 this.fields.splice(this.activeIndex + 1, 0, row);
                 this.markDirty();
-                this.activeIndex = this.activeIndex + 1;
                 this.patientView = false;
+                this.focusField(row);
             },
 
             duplicateActive(index) {
@@ -366,11 +514,12 @@
                 clone.id = null;
                 clone.uid = this.newUid();
                 clone.archived = false;
+                clone._errors = null;
                 const label = String(clone.label || '').trim();
                 clone.label = label !== '' ? label + ' (copy)' : '';
                 this.fields.splice(index + 1, 0, clone);
                 this.markDirty();
-                this.activeIndex = index + 1;
+                this.focusField(clone);
             },
 
             deactivateField(index) {
@@ -386,27 +535,22 @@
                 field.archived = false;
                 this.fields.splice(index, 1);
                 this.fields.push(field);
-                this.activeIndex = this.fields.length - 1;
                 this.formPane = 'questions';
+                this.focusField(field);
                 this.patientView = false;
                 this.markDirty();
             },
 
-            removeField(index) {
-                if (!this.canEditOrDelete(this.fields[index])) return;
-                if (!this.fields[index]) return;
+            removeField(field) {
+                if (!this.canEditOrDelete(field)) return;
+                const key = this.fieldKey(field);
+                const index = this.fields.findIndex((item) => this.fieldKey(item) === key);
+                if (index < 0) return;
+                const neighbor = this.fields[index + 1] || this.fields[index - 1] || null;
                 this.fields.splice(index, 1);
+                this.shiftFieldErrors(index);
                 this.markDirty();
-                if (this.fields.length === 0) {
-                    this.activeIndex = null;
-                    return;
-                }
-                if (this.activeIndex === null || this.activeIndex === undefined) return;
-                if (this.activeIndex >= this.fields.length) {
-                    this.activeIndex = this.fields.length - 1;
-                } else if (this.activeIndex > index) {
-                    this.activeIndex = this.activeIndex - 1;
-                }
+                this.focusField(neighbor && !this.isArchived(neighbor) ? neighbor : this.fields.find((item) => !this.isArchived(item)) || null);
             },
 
             addOption(index) {
@@ -451,8 +595,8 @@
                 Object.values(keyed).forEach((field) => reordered.push(field));
                 this.fields = reordered;
                 this.markDirty();
-                const idx = keys.indexOf(draggedKey);
-                if (idx >= 0) this.activeIndex = idx;
+                const dragged = reordered.find((item) => this.fieldKey(item) === draggedKey) || null;
+                this.focusField(dragged);
             },
 
             scaleTicks(field) {
@@ -475,6 +619,12 @@
             },
 
             init() {
+                this.fields.forEach((field) => {
+                    this.ensureFieldUid(field);
+                    if (field._errors === undefined) field._errors = null;
+                });
+                const initial = Number.isInteger(this.activeIndex) ? this.fields[this.activeIndex] : null;
+                this.focusField(initial || null);
                 if (this.questionsReadOnly) {
                     this.patientView = true;
                 }

@@ -334,31 +334,20 @@
 .exercise-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 10px;
+    gap: 16px;
     width: 100%;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 720px) {
     .exercise-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
     }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1100px) {
     .exercise-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1024px) {
-    .exercise-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1280px) {
-    .exercise-grid {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 
@@ -1444,7 +1433,7 @@ html[data-theme='dark'] .fi-panel-physio .exercises-page .exercises-page__card-c
     --ex-primary-hover: #155a7f;
     --ex-primary-soft: rgba(26, 107, 158, 0.12);
     --ex-primary-border: rgba(26, 107, 158, 0.28);
-    background: #f8fafc;
+    background: transparent;
 }
 
 .exercises-library-page .exercise-stat-card--accent {
@@ -1501,7 +1490,7 @@ html[data-theme='dark'] .fi-panel-physio .exercises-library-page {
     --ex-primary-hover: #9ec9ea;
     --ex-primary-soft: rgba(91, 164, 224, 0.18);
     --ex-primary-border: rgba(91, 164, 224, 0.28);
-    background: var(--tl-panel-bg);
+    background: transparent;
 }
 
 html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-stat-card--accent {
@@ -1519,4 +1508,422 @@ html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card-
     border-color: var(--ex-primary-border);
     color: var(--ex-primary-hover);
     box-shadow: none;
+}
+
+/* Library cards — reference layout */
+.exercises-library-page .exercise-card {
+    position: relative;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid #e4ebf0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.exercises-library-page .exercise-card:hover {
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.exercises-library-page .exercise-card--default-library {
+    border-color: #e4ebf0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.exercises-library-page .exercise-card:focus-within {
+    z-index: 4;
+}
+
+.exercises-library-page .exercise-card-image {
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 12px;
+    background: #eef4f8;
+}
+
+.exercises-library-page .exercise-card-image--has-cover {
+    background: #e7eef3;
+}
+
+.exercises-library-page .exercise-card-image--has-cover .tm-animated-cover,
+.exercises-library-page .exercise-card-image--has-cover .exercise-card-cover-wrap {
+    z-index: 1;
+    background: #e7eef3;
+}
+
+.exercises-library-page .exercise-card-image--has-cover .tm-animated-cover__poster,
+.exercises-library-page .exercise-card-image--has-cover .tm-animated-cover__live {
+    object-fit: cover;
+    object-position: center;
+}
+
+.exercises-library-page .exercise-card__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.exercises-library-page .exercise-card__play svg {
+    width: 16px;
+    height: 16px;
+    margin-left: 2px;
+    fill: #1a6b9e;
+}
+
+.exercises-library-page .exercise-card__badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+.exercises-library-page .exercise-card__badge--mine {
+    background: #1a6b9e;
+    color: #fff;
+}
+
+.exercises-library-page .exercise-card__badge--library {
+    background: rgba(255, 255, 255, 0.92);
+    color: #667085;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.exercises-library-page .exercise-card__check {
+    top: 10px;
+    left: 10px;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.exercises-library-page .exercise-card__check .exercise-card__check-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.exercises-library-page .exercise-card__check-face {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid #c5d0d8;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.exercises-library-page .exercise-card__check-input:checked + .exercise-card__check-face {
+    border-color: #1a6b9e;
+    background: #1a6b9e;
+}
+
+.exercises-library-page .exercise-card__check-input:checked + .exercise-card__check-face::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.exercises-library-page .exercise-card__check-input:focus-visible + .exercise-card__check-face {
+    outline: 2px solid #1a6b9e;
+    outline-offset: 2px;
+}
+
+.exercises-library-page .exercise-card-content {
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.exercises-library-page .exercise-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.exercises-library-page .exercise-card__meta {
+    margin: 0;
+    color: #98a2b3;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.exercises-library-page .exercise-card__level {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-height: 1.1rem;
+    margin-top: 2px;
+}
+
+.exercises-library-page .exercise-card__dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.exercises-library-page .exercise-card__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #d0d5dd;
+}
+
+.exercises-library-page .exercise-card__dot.is-on {
+    background: #1a6b9e;
+}
+
+.exercises-library-page .exercise-card__level-label,
+.exercises-library-page .exercise-card__inactive {
+    color: #667085;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.exercises-library-page .exercise-card__footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.exercises-library-page .exercise-card__action {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #d8e0e6;
+    border-radius: 999px;
+    background: #fff;
+    color: #344054;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.exercises-library-page .exercise-card__action:hover:not(:disabled),
+.exercises-library-page .exercise-card__icon-btn:hover {
+    border-color: #b7c6d1;
+    background: #f8fafc;
+}
+
+.exercises-library-page .exercise-card__action:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.exercises-library-page .exercise-card__meta-btn {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.exercises-library-page .exercise-card__meta-btn:hover,
+.exercises-library-page .exercise-card__meta-btn:focus-visible {
+    color: #1a6b9e;
+}
+
+.exercises-library-page .exercise-card__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #d8e0e6;
+    border-radius: 10px;
+    background: #fff;
+    color: #667085;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.exercises-library-page .exercise-card__icon-btn:focus-visible,
+.exercises-library-page .exercise-card__action:focus-visible,
+.exercises-library-page .exercise-card__menu-item:focus-visible {
+    outline: 2px solid #1a6b9e;
+    outline-offset: 2px;
+}
+
+.exercises-library-page .exercise-card__icon {
+    width: 18px;
+    height: 18px;
+}
+
+.exercises-library-page .exercise-card__more {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.exercises-library-page .exercise-card__menu {
+    min-width: 11rem;
+    padding: 6px;
+    border: 1px solid #e4ebf0;
+    border-radius: 12px;
+    background: #fff;
+    color: #344054;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.exercises-library-page .exercise-card__menu-item {
+    display: flex;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #344054;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.exercises-library-page .exercise-card__menu-item:hover:not(:disabled) {
+    background: #f3f7fa;
+    color: #1a6b9e;
+}
+
+.exercises-library-page .exercise-card__menu-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.exercises-library-page .exercises-page__card--selected {
+    border-color: #1a6b9e;
+    background: #f4fbfc;
+    box-shadow: none;
+}
+
+.exercises-library-page .exercises-page__card--selected .exercise-card__action,
+.exercises-library-page .exercises-page__card--selected .exercise-card__icon-btn {
+    background: #fff;
+}
+
+.exercises-library-page .exercises-page__card--inactive {
+    border-style: solid;
+    background: #f8fafc;
+}
+
+.exercises-library-page .exercises-page__card--inactive .exercise-card-image,
+.exercises-library-page .exercises-page__card--inactive .exercise-name,
+.exercises-library-page .exercises-page__card--inactive .exercise-card__meta,
+.exercises-library-page .exercises-page__card--inactive .exercise-card__level {
+    opacity: 0.72;
+    filter: none;
+}
+
+@media (max-width: 767px) {
+    .exercises-library-page .exercise-card {
+        padding: 12px;
+        border-radius: 16px;
+    }
+
+    .exercises-library-page .exercise-card__footer {
+        flex-direction: row;
+        gap: 8px;
+        padding-top: 0;
+    }
+
+    .exercises-library-page .exercise-card__action,
+    .exercises-library-page .exercise-card__icon-btn {
+        width: auto;
+        min-height: 36px;
+    }
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__action,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__icon-btn,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__menu {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card-image {
+    background: var(--physio-surface-elevated);
+    border-color: transparent;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__badge--library,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__check-face {
+    background: var(--physio-surface-elevated);
+    color: var(--physio-muted);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__check-input:checked + .exercise-card__check-face {
+    background: var(--ex-primary);
+    border-color: var(--ex-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__meta,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__level-label,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__inactive,
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__icon-btn {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__dot.is-on {
+    background: var(--ex-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__play {
+    background: #fff;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__play svg {
+    fill: var(--ex-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-page__card--selected {
+    background: color-mix(in srgb, var(--ex-primary) 12%, var(--physio-surface));
+    border-color: var(--ex-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__menu-item {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card__menu-item:hover:not(:disabled) {
+    background: var(--ex-primary-soft);
+    color: var(--ex-primary-hover);
 }

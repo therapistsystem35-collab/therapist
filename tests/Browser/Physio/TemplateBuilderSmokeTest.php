@@ -109,6 +109,7 @@ test('physio template builder survives SPA navigate from list with labeled save 
         ->assertPresent('aside.tpl-forms-fab')
         ->assertPresent('button.tpl-forms-fab__btn[title="Add section"]')
         ->assertSee('Return to draft')
+        ->assertSee('Save changes')
         ->assertDontSee('Save draft')
         ->assertSee('Cancel')
         ->assertValue('#field-label-0', 'Baseline pain')

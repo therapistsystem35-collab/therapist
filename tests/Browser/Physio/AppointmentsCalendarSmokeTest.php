@@ -135,7 +135,7 @@ test('appointment booking modal closes from cancel and close buttons', function 
     DomClick::text($page, 'Add Appointment');
     $page->assertSee('New appointment');
 
-    DomClick::selector($page, '#appointment-form [aria-label="Close"]');
+    DomClick::selector($page, '[aria-labelledby="appointment-form-title"] [aria-label="Close"]');
     $page->assertDontSee('New appointment');
 })->group('e2e', 'e2e-phase-5');
 

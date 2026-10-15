@@ -179,9 +179,10 @@ test('admin analytics page renders with period filter pills', function (): void 
         ->navigate(BrowserPath::fromUrl(Analytics::getUrl(panel: 'admin')))
         ->assertSee('Analytics')
         ->assertSee('Platform growth')
-        ->assertSee('Weekly')
-        ->assertSee('Monthly')
-        ->assertSee('Yearly');
+        ->assertSee('7 days')
+        ->assertSee('30 days')
+        ->assertSee('90 days')
+        ->assertSee('12 months');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin storage overview page renders metrics and therapists table', function (): void {

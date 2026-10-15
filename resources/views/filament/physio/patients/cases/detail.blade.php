@@ -351,49 +351,6 @@
 
             return this.waitForCaseFormsWire();
         },
-        async openCaseAgentBrief() {
-            if (! $wire.canUseCaseBrief) {
-                return;
-            }
-
-            if (! $wire.caseAgentBriefMounted) {
-                await $wire.ensureCaseAgentBriefMounted();
-            }
-
-            const briefWire = await this.waitForCaseAgentBriefWire();
-            await briefWire.call('openSheet');
-        },
-        async waitForCaseAgentBriefWire(maxAttempts = 40) {
-            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-                const wire = this.findCaseAgentBriefWire();
-                if (wire) {
-                    return wire;
-                }
-
-                await new Promise((resolve) => {
-                    window.requestAnimationFrame(() => resolve());
-                });
-            }
-
-            throw new Error('CaseAgentBriefSheet Livewire component not found');
-        },
-        findCaseAgentBriefWire() {
-            if (typeof Livewire === 'undefined') {
-                return null;
-            }
-
-            const root = document.querySelector('[data-case-agent-brief]');
-            if (! root) {
-                return null;
-            }
-
-            const wireId = root.getAttribute('wire:id') || root.closest('[wire\\:id]')?.getAttribute('wire:id');
-            if (! wireId) {
-                return null;
-            }
-
-            return window.Livewire.find(wireId);
-        },
         async waitForCaseFormsWire(maxAttempts = 40) {
             for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
                 const wire = this.findCaseFormsWire();
@@ -778,7 +735,7 @@
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                     data-open-case-agent-brief
-                    x-on:click="openCaseAgentBrief()"
+                    x-on:click="$dispatch('open-case-agent-brief')"
                 >
                     <x-physio.icon name="sparkles" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Case brief</span>
@@ -1434,8 +1391,7 @@
     @include('filament.physio.patients.partials.case-text-preview-modal')
     @include('filament.physio.patients.partials.case-layout-settings-modal')
 
-    {{-- B1: CaseAgentBriefSheet mounts on first Case brief open. --}}
-    @if ($canUseCaseBrief && $caseAgentBriefMounted)
+    @if ($canUseCaseBrief)
         @livewire(\App\Filament\Physio\Patients\Livewire\CaseAgentBriefSheet::class, [
             'patientId' => $patientId,
             'caseId' => $caseId,

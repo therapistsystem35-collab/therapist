@@ -54,9 +54,21 @@ it('saves a builder template as a draft and publishes it from the same page', fu
         ->assertSet('templateStatus', TemplatePublicationStatus::Published->value)
         ->assertNotified('Template published.')
         ->assertSee('Return to draft')
+        ->assertSee('Save changes')
         ->assertDontSee('Save draft');
 
     expect($template->fresh()->status)->toBe(TemplatePublicationStatus::Published);
+
+    $component
+        ->set('newTemplate_name', 'Clinic intake revised')
+        ->call('saveTemplate', null, 'published')
+        ->assertHasNoErrors()
+        ->assertSet('templateStatus', TemplatePublicationStatus::Published->value)
+        ->assertNotified('Changes saved.')
+        ->assertSee('Save changes');
+
+    expect($template->fresh()->name)->toBe('Clinic Intake Revised')
+        ->and($template->fresh()->status)->toBe(TemplatePublicationStatus::Published);
 });
 
 it('shows draft and published on the template library', function (): void {
