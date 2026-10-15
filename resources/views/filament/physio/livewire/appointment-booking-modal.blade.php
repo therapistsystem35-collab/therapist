@@ -116,6 +116,9 @@
                             Focus to browse your patients, or type to filter / use a walk-in name.
                         </span>
                     </p>
+                    <p class="tm-hint appt-patient-picker__hint" x-show="selectedPatientRemindersOff()" x-cloak>
+                        Reminders are off for this patient.
+                    </p>
                     @error('newPatient')
                         <span class="tm-error">{{ $message }}</span>
                     @enderror

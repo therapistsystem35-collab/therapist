@@ -17,18 +17,19 @@ use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\SubscriptionExpiryNotificationRunResult;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
-use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -142,6 +143,9 @@ final class SubscriptionExpiryService
     // -------------------------------------------------------------------------
 
     /**
+     * Auto grace is granted once per plan subscription, enforced by a partial unique index
+     * on add_validity_days (therapist_id, subscription_id) WHERE source = 'auto_grace'.
+     *
      * @return array{processed: int, skipped: int}
      */
     public function processGrace(int $adminUserId): array
@@ -168,13 +172,9 @@ final class SubscriptionExpiryService
                 continue;
             }
 
-            if ($this->graceAlreadyGranted($profile)) {
-                $skipped++;
+            $planSubscription = $this->resolveGraceEligiblePlanSubscription((int) $user->id);
 
-                continue;
-            }
-
-            if ($this->graceNotificationAlreadySentToday((int) $user->id)) {
+            if ($planSubscription === null || $this->graceAlreadyGranted((int) $user->id, (int) $planSubscription->id)) {
                 $skipped++;
 
                 continue;
@@ -183,23 +183,35 @@ final class SubscriptionExpiryService
             $expiryDate = $profile->subscription_ends_at->copy();
             $therapistName = $this->resolveTherapistName($user);
 
-            $this->assignmentService->assignManualDays(new AssignManualDaysSubscriptionData(
-                therapistProfileId: (int) $profile->id,
-                therapistUserId: (int) $profile->user_id,
-                days: self::GRACE_DAYS,
-                notes: self::GRACE_NOTES,
-                isGrace: true,
-            ));
+            try {
+                $this->assignmentService->assignManualDays(new AssignManualDaysSubscriptionData(
+                    therapistProfileId: (int) $profile->id,
+                    therapistUserId: (int) $profile->user_id,
+                    days: self::GRACE_DAYS,
+                    notes: self::GRACE_NOTES,
+                    isGrace: true,
+                    source: AddValidityDaySource::AutoGrace,
+                    subscriptionId: (int) $planSubscription->id,
+                ));
+            } catch (UniqueConstraintViolationException) {
+                // A concurrent run granted this subscription between the check and the write.
+                // assignManualDays runs in a transaction, so nothing from this attempt persisted.
+                $skipped++;
+
+                continue;
+            }
 
             $messages = $this->buildGraceMessages($expiryDate, $therapistName);
 
-            $this->notificationService->create(new CreateNotificationData(
-                type: SystemNotificationType::SUB_RENEWAL_GRACE,
-                toUserId: (int) $user->id,
-                fromUserId: $adminUserId,
-                title: $messages['therapist']['title'],
-                message: $messages['therapist']['message'],
-            ));
+            if (! $this->graceNotificationAlreadySentToday((int) $user->id)) {
+                $this->notificationService->create(new CreateNotificationData(
+                    type: SystemNotificationType::SUB_RENEWAL_GRACE,
+                    toUserId: (int) $user->id,
+                    fromUserId: $adminUserId,
+                    title: $messages['therapist']['title'],
+                    message: $messages['therapist']['message'],
+                ));
+            }
 
             if (! $this->adminGraceNotificationAlreadySentToday($adminUserId, $messages['admin']['message'])) {
                 $this->notificationService->create(new CreateNotificationData(
@@ -507,14 +519,30 @@ final class SubscriptionExpiryService
         return true;
     }
 
-    private function graceAlreadyGranted(TherapistProfile $profile): bool
+    /**
+     * The therapist's latest plan subscription when it may receive auto grace: a paid plan
+     * (not the free trial) that has not been cancelled. Null means no auto grace.
+     */
+    private function resolveGraceEligiblePlanSubscription(int $therapistUserId): ?Subscription
     {
-        $fromDate = SubscriptionDurationCalculator::extensionBase($profile->subscription_ends_at);
+        $subscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist($therapistUserId);
 
+        if ($subscription === null
+            || $subscription->plan === null
+            || $subscription->plan->is_free_trial
+            || $subscription->status === SubscriptionStatus::Cancelled) {
+            return null;
+        }
+
+        return $subscription;
+    }
+
+    private function graceAlreadyGranted(int $therapistUserId, int $subscriptionId): bool
+    {
         return AddValidityDay::query()
-            ->where('therapist_id', (int) $profile->user_id)
-            ->where('notes', self::GRACE_NOTES)
-            ->whereDate('from_date', $fromDate)
+            ->where('therapist_id', $therapistUserId)
+            ->where('source', AddValidityDaySource::AutoGrace->value)
+            ->where('subscription_id', $subscriptionId)
             ->exists();
     }
 

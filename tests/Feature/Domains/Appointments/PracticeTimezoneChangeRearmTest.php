@@ -293,6 +293,7 @@ describe('Beirut to Freetown', function (): void {
                 'timezone' => 'Africa/Freetown',
                 'reminders_rearmed' => 1,
                 'close_jobs_rearmed' => 4,
+                'skipped_opted_out' => 0,
                 'completed_on_change_ids' => [],
                 'skipped' => [
                     'reminder_already_sent' => 1,
@@ -300,6 +301,25 @@ describe('Beirut to Freetown', function (): void {
                     'not_due_now' => 0,
                 ],
             ]);
+    });
+
+    it('counts opted-out reminders without invoking the arm safety gate', function (): void {
+        $this->patient->forceFill(['appointment_reminders_enabled' => false])->save();
+
+        foreach (range(1, 3) as $day) {
+            reminderAppointment($this->therapist, $this->patient, [
+                'date' => '2026-10-'.(21 + $day),
+                'time' => '09:00:00',
+                'duration' => 45,
+                'reminder_job_id' => (string) Str::uuid(),
+            ]);
+        }
+
+        zoneChangeTo($this->therapist, 'Africa/Freetown');
+
+        expect(AuditLog::query()->where('action', 'reminder.skipped_patient_opted_out')->count())->toBe(0)
+            ->and(zoneChangeSummary()->new_values['skipped_opted_out'])->toBe(3)
+            ->and(zoneChangeSummary()->new_values['reminders_rearmed'])->toBe(0);
     });
 
     it('moves each side of the 25 Oct 2026 Beirut DST change by its own offset', function (): void {

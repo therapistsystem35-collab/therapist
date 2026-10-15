@@ -1219,6 +1219,24 @@ window.physioExercisesPage = function (options) {
 
             this.closeEditModalFromServer();
         },
+        closeEditModalAccidentally(formEl) {
+            if (this.editSubmitting) {
+                return;
+            }
+
+            var wire = resolveWire(this);
+            if (wire && typeof window.theralinkSyncMappedFormToWire === 'function' && formEl) {
+                window.theralinkSyncMappedFormToWire(wire, formEl);
+            }
+
+            if (wire && typeof this.editExerciseDraftAccidentalClose === 'function') {
+                this.editExerciseDraftAccidentalClose(wire);
+
+                return;
+            }
+
+            this.closeEditModalFromServer();
+        },
         closeEditModalFromServer() {
             this.editModalOpen = false;
             this.editingExerciseIdLocal = null;

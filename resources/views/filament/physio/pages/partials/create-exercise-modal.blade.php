@@ -7,23 +7,12 @@
     $createExerciseDraftRestoredVar = $createExerciseDraftRestoredVar ?? 'createExerciseDraftRestored';
     $createExerciseDraftHadAttachmentsVar = $createExerciseDraftHadAttachmentsVar ?? 'createExerciseDraftHadAttachments';
     $createExerciseTeleport = $createExerciseTeleport ?? false;
-    $createExerciseFormSyncMap = [
-        '#'.$createExerciseFieldIdPrefix.'-name' => 'createData.name',
-        '#'.$createExerciseFieldIdPrefix.'-desc' => 'createData.desc',
-        '#'.$createExerciseFieldIdPrefix.'-target' => 'createData.target_munscle',
-        '#'.$createExerciseFieldIdPrefix.'-equipment' => 'createData.equipment_needed',
-        '#'.$createExerciseFieldIdPrefix.'-body' => 'createData.body_area',
-        '#'.$createExerciseFieldIdPrefix.'-difficulty' => 'createData.difficulety_klevel',
-        '#'.$createExerciseFieldIdPrefix.'-instructions' => 'createData.instructions',
-        '#'.$createExerciseFieldIdPrefix.'-video-url' => 'createData.video_url',
-        '#'.$createExerciseFieldIdPrefix.'-active' => 'createData.is_active',
-    ];
 @endphp
 <x-form-modal
     title="Create exercise"
     subtitle="Create and organize exercises for your therapist library."
     alpine-show="{{ $createExerciseModalShow }}"
-    alpine-close-method="(window.theralinkSyncMappedFormToWire?.($wire, $el.querySelector('form')), {{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire))"
+    alpine-close-method="{{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire)"
     lock-when="{{ $createExerciseModalSubmitting }}"
     dialog-id="{{ $createExerciseDialogId }}"
     overlay-class="exercise-create-overlay"
@@ -32,11 +21,9 @@
 >
     <form
         wire:ignore
-        data-wire-sync-map="{{ json_encode($createExerciseFormSyncMap, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) }}"
         x-on:submit.prevent="
             if ({{ $createExerciseModalSubmitting }}) return;
             if (! $el.reportValidity()) return;
-            window.theralinkSyncMappedFormToWire?.($wire, $el);
             {{ $createExerciseModalSubmitting }} = true;
             $wire.submitCreateExercise().finally(() => { {{ $createExerciseModalSubmitting }} = false; });
         "

@@ -8,6 +8,7 @@ use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysResult;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
@@ -181,6 +182,7 @@ final class AssignPlanSubscriptionWithOptionalExtraDaysAction
             therapistUserId: $planData->therapistUserId,
             days: $days,
             notes: ($notes !== null && $notes !== '') ? $notes : null,
+            source: AddValidityDaySource::PlanExtraDays,
         );
     }
 }
