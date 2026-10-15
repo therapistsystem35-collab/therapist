@@ -46,6 +46,11 @@ class EditTemplate extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
+    protected static function deniesPageAccess(): bool
+    {
+        return TemplateManagementHold::active();
+    }
+
     protected string $view = 'filament.physio.templates.edit-template';
 
     #[Locked]
