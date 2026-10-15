@@ -1986,9 +1986,12 @@ svg.tl-home-icon {
 .tl-footer {
     position: relative;
     color: var(--tl-footer-text);
-    background: var(--tl-footer-bg);
+    background:
+        radial-gradient(ellipse 42rem 16rem at 8% -20%, rgba(76, 175, 147, 0.16), transparent 70%),
+        radial-gradient(ellipse 28rem 14rem at 100% 0%, rgba(26, 107, 158, 0.28), transparent 68%),
+        var(--tl-footer-bg);
     padding:
-        2.75rem clamp(1.25rem, 5vw, 4rem)
+        3.25rem clamp(1.25rem, 5vw, 4rem)
         calc(1.75rem + env(safe-area-inset-bottom));
     overflow: hidden;
 }
@@ -2032,18 +2035,22 @@ svg.tl-home-icon {
     margin-inline-end: auto;
 }
 
-.tl-footer__brand-name {
-    font-family: var(--tl-font);
-    font-size: 1.375rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    color: var(--tl-footer-text);
+.tl-footer__logo-link {
+    display: inline-flex;
+    width: fit-content;
+    line-height: 0;
     text-decoration: none;
 }
 
-.tl-footer__brand-name:hover {
-    color: var(--hero-accent-green, #5FD3AE);
+.tl-footer .tl-footer__logo {
+    display: block;
+    width: auto;
+    height: 2.35rem;
+    max-width: none;
+}
+
+.tl-footer__logo-link:hover .tl-footer__logo {
+    opacity: 0.86;
 }
 
 .tl-footer__tagline {
@@ -2054,7 +2061,17 @@ svg.tl-home-icon {
     color: var(--tl-footer-muted);
 }
 
-.tl-footer__nav {
+.tl-footer__label {
+    margin: 0 0 0.55rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--hero-accent-green, #5FD3AE);
+}
+
+.tl-footer__nav,
+.tl-footer__reach {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2151,18 +2168,32 @@ svg.tl-home-icon {
         margin-inline-end: 0;
     }
 
+    .tl-footer .tl-footer__logo {
+        height: 2.1rem;
+    }
+
     .tl-footer__tagline {
         max-width: 28ch;
+    }
+
+    .tl-footer__nav,
+    .tl-footer__reach {
+        align-items: center;
+        min-width: 0;
     }
 
     .tl-footer__nav {
         flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
-        align-items: center;
         gap: 0.35rem 1rem;
         max-width: 22rem;
-        min-width: 0;
+    }
+
+    .tl-footer__nav .tl-footer__label,
+    .tl-footer__reach .tl-footer__label {
+        flex: 1 1 100%;
+        margin-bottom: 0.15rem;
     }
 
     .tl-footer__nav a {

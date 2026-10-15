@@ -5,6 +5,8 @@ return [
     'brand_name' => 'TheraLink',
     'tagline' => 'إدارة العيادات للمعالجين والمراكز الطبية.',
     'nav_aria_label' => 'روابط التذييل',
+    'explore_label' => 'تصفّح',
+    'reach_label' => 'تواصل معنا',
     'home' => 'الرئيسية',
     'about' => 'من نحن',
     'policies' => 'السياسات',

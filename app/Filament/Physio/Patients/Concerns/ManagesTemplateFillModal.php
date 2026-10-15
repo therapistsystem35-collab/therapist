@@ -243,20 +243,25 @@ trait ManagesTemplateFillModal
         $this->fillSavedIndicator = false;
     }
 
-    public function saveFillTemplateAnswers(): void
+    /**
+     * @return array{ok: bool, unchanged?: bool}
+     */
+    public function saveFillTemplateAnswers(): array
     {
         if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
-            return;
+            return ['ok' => false];
         }
 
         if (! $this->fillIsDirty) {
-            return;
+            $this->skipRender();
+
+            return ['ok' => true, 'unchanged' => true];
         }
 
         $entry = $this->fillingEntry;
 
         if ($entry === null) {
-            return;
+            return ['ok' => false];
         }
 
         if ($entry->injury_id !== null) {
@@ -289,12 +294,14 @@ trait ManagesTemplateFillModal
         }
 
         if ($hadError) {
-            return;
+            return ['ok' => false];
         }
 
         $this->fillIsDirty = false;
         $this->fillSavedIndicator = true;
-        $this->notifySuccess('Answers saved.');
+        $this->skipRender();
+
+        return ['ok' => true];
     }
 
     public function deleteFillAnswer(int $fieldId): void

@@ -23,8 +23,19 @@
 {{-- Pattern A chrome — field body keeps tpl-fillout-* styles; drop slide-over backdrop. --}}
 <div
     data-fill-template-host
+    wire:key="fill-template-host-{{ $fillingEntry?->id ?? 'none' }}"
+    data-fill-status="{{ $saveStatusKey === 'idle' ? '' : $this->fillSaveStatusLabel() }}"
     x-data="{
         fillSaving: false,
+        fillSaveState: 'idle',
+        fillSaveTimer: null,
+        locallySaved: false,
+        baseStatus: '',
+        init() {
+            const status = this.$root?.dataset.fillStatus || '';
+            this.baseStatus = status;
+            this.locallySaved = status === 'Saved';
+        },
         deleteResponseOpen: false,
         deleteResponseSubmitting: false,
         closeDeleteResponse() {
@@ -41,13 +52,64 @@
             }
             return this.$wire;
         },
+        fillStatusText() {
+            if (this.fillSaveState === 'saving') return 'Saving…';
+            if (this.fillSaveState === 'error') return 'Could not save';
+            if (this.locallySaved || this.fillSaveState === 'saved') return 'Saved';
+            return this.baseStatus || '';
+        },
+        fillStatusClass() {
+            const text = this.fillStatusText();
+            if (text === 'Saving…') return 'tpl-fillout-header__status--saving';
+            if (text === 'Could not save' || text === 'Some fields need attention') return 'tpl-fillout-header__status--error';
+            if (text === 'Saved') return 'tpl-fillout-header__status--saved';
+            if (text === 'Unsaved changes') return 'tpl-fillout-header__status--dirty';
+            return 'tpl-fillout-header__status--idle';
+        },
+        noteFillEdit() {
+            if (this.fillSaveState === 'saving') return;
+            this.locallySaved = false;
+            this.baseStatus = 'Unsaved changes';
+            if (this.fillSaveState === 'saved' || this.fillSaveState === 'error') {
+                this.fillSaveState = 'idle';
+            }
+        },
+        finishFillSaveState(next) {
+            if (this.fillSaveTimer) {
+                clearTimeout(this.fillSaveTimer);
+            }
+            this.fillSaveState = next;
+            this.fillSaveTimer = setTimeout(() => {
+                if (this.fillSaveState === next) {
+                    this.fillSaveState = 'idle';
+                }
+            }, 1000);
+        },
         async saveFill() {
-            if (this.fillSaving) {
+            if (this.fillSaving || this.fillSaveState === 'saved') {
                 return;
             }
             this.fillSaving = true;
+            this.fillSaveState = 'saving';
             try {
-                await this.fillWire().call('saveFillTemplateAnswers');
+                const result = await this.fillWire().call('saveFillTemplateAnswers');
+                if (result && result.unchanged) {
+                    this.fillSaveState = 'idle';
+                    return;
+                }
+                if (result && result.ok) {
+                    this.locallySaved = true;
+                    this.baseStatus = 'Saved';
+                    this.finishFillSaveState('saved');
+                    return;
+                }
+                this.locallySaved = false;
+                this.baseStatus = 'Some fields need attention';
+                this.finishFillSaveState('error');
+            } catch (error) {
+                this.locallySaved = false;
+                this.baseStatus = 'Could not save';
+                this.finishFillSaveState('error');
             } finally {
                 this.fillSaving = false;
             }
@@ -73,14 +135,13 @@
     >
         @if ($saveStatusKey !== 'idle' || $canEdit)
             <div class="tpl-fillout-status-row">
-                @if ($saveStatusKey !== 'idle')
-                    <p
-                        class="tpl-fillout-header__status tpl-fillout-header__status--{{ $saveStatusKey }}"
-                        wire:key="fill-save-status-{{ $saveStatusKey }}-{{ $fillSaveInFlight }}-{{ $isDirty ? '1' : '0' }}"
-                    >
-                        {{ $this->fillSaveStatusLabel() }}
-                    </p>
-                @endif
+                <p
+                    class="tpl-fillout-header__status"
+                    x-bind:class="fillStatusClass()"
+                    x-show="fillStatusText() !== ''"
+                    x-text="fillStatusText()"
+                    x-cloak
+                >{{ $saveStatusKey === 'idle' ? '' : $this->fillSaveStatusLabel() }}</p>
                 @if ($canEdit)
                     <button
                         type="button"
@@ -97,7 +158,7 @@
         @endif
 
         @if ($fillingEntry !== null)
-            <div class="tpl-fillout-body" aria-label="Assigned template form">
+            <div class="tpl-fillout-body" aria-label="Assigned template form" x-on:input="noteFillEdit()" x-on:change="noteFillEdit()">
                 @if ($customFillLayout)
                     @include($customFillLayout, [
                         'fillingEntry' => $fillingEntry,
@@ -144,18 +205,24 @@
                     Close
                 </button>
 
-                @if ($canEdit && $isDirty)
+                @if ($canEdit)
                     <button
                         type="button"
-                        class="tm-btn tm-btn--primary"
+                        class="tm-btn tm-btn--primary tpl-fillout-save"
+                        x-bind:class="{ 'is-saved': fillSaveState === 'saved', 'is-failed': fillSaveState === 'error' }"
                         x-on:click="saveFill()"
                         x-bind:disabled="fillSaving"
                     >
-                        <x-loading.busy-button
-                            alpine-busy="fillSaving"
-                            idle-label="Save"
-                            busy-label="Saving…"
-                        />
+                        <span class="tpl-fillout-save__label" x-bind:hidden="fillSaveState !== 'idle'">Save</span>
+                        <span class="tpl-fillout-save__label" x-show="fillSaveState === 'saving'" x-cloak>Saving…</span>
+                        <span class="tpl-fillout-save__mark" x-show="fillSaveState === 'saved'" x-cloak>
+                            <x-heroicon-o-check class="size-5" />
+                            <span class="sr-only">Saved</span>
+                        </span>
+                        <span class="tpl-fillout-save__mark" x-show="fillSaveState === 'error'" x-cloak>
+                            <x-heroicon-o-x-mark class="size-5" />
+                            <span class="sr-only">Could not save</span>
+                        </span>
                     </button>
                 @endif
             </div>

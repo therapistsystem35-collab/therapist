@@ -124,7 +124,7 @@ final class TypeSafeSystemOneClient
             'status' => $response->status(),
             'duration_ms' => $durationMs,
             'answer_count' => count($json['answers']),
-        ], (string) json_encode($json['answers'], JSON_UNESCAPED_UNICODE));
+        ]);
         $this->persistTrace($trace, $model, $durationMs, $requestMessages, $json, CaseAgentBriefRequestStatus::Success);
 
         return $json;

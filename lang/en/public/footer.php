@@ -5,6 +5,8 @@ return [
     'brand_name' => 'TheraLink',
     'tagline' => 'Practice management for therapists and clinics.',
     'nav_aria_label' => 'Footer',
+    'explore_label' => 'Explore',
+    'reach_label' => 'Reach us',
     'home' => 'Home',
     'about' => 'About Us',
     'policies' => 'Policies',

@@ -103,6 +103,11 @@ class CaseAgentBriefSheet extends Component
         $this->assertOwnedCase($patientId, $caseId);
         $this->patientId = $patientId;
         $this->caseId = $caseId;
+    }
+
+    public function loadForOpen(): void
+    {
+        $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->hydrateBrief();
     }
 
@@ -202,12 +207,14 @@ class CaseAgentBriefSheet extends Component
 
     public function openHistoryAt(int $index): void
     {
+        $this->loadHistoryItems();
         $this->openHistoryBrief($this->historyItemIdAt($index));
     }
 
     public function askDiscardHistoryAt(int $index): void
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
+        $this->loadHistoryItems();
 
         $brief = $this->ownedHistoryBrief($this->historyItemIdAt($index));
 
@@ -279,7 +286,7 @@ class CaseAgentBriefSheet extends Component
 
     public function refreshStatus(): void
     {
-        $this->assertOwnedCase($this->patientId, $this->caseId);
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $brief = app(CaseAgentBriefRepository::class)->findOwnedProgress(
             $this->caseId,
@@ -305,6 +312,13 @@ class CaseAgentBriefSheet extends Component
         }
 
         $this->hydrateBrief();
+    }
+
+    public function dehydrate(): void
+    {
+        $this->diffGroups = [];
+        $this->historyItems = [];
+        $this->historySections = [];
     }
 
     public function render(): View

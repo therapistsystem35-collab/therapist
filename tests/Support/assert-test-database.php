@@ -17,3 +17,22 @@ if (! function_exists('assertSafeTestDatabase')) {
         }
     }
 }
+
+if (! function_exists('ensureTestingDatabaseExists')) {
+    function ensureTestingDatabaseExists(string $host, string $port, string $username, string $password, string $database): void
+    {
+        $pdo = new PDO(
+            "pgsql:host={$host};port={$port};dbname=postgres",
+            $username,
+            $password,
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+
+        $exists = $pdo->prepare('SELECT 1 FROM pg_database WHERE datname = ?');
+        $exists->execute([$database]);
+
+        if ($exists->fetchColumn() === false) {
+            $pdo->exec('CREATE DATABASE "'.$database.'"');
+        }
+    }
+}

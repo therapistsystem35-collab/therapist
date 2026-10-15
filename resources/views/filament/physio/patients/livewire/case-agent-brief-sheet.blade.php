@@ -24,12 +24,27 @@
         historyViewOpen: @entangle('historyViewOpen'),
         historyDeleteOpen: @entangle('historyDeleteOpen'),
         historyDeleting: false,
+        briefLoaded: false,
+        loadingBrief: false,
         openFromEvent() {
             if (this.sheetOpen || this.sheetClosing) {
                 return;
             }
 
             this.sheetOpen = true;
+
+            if (this.briefLoaded || this.loadingBrief) {
+                return;
+            }
+
+            this.loadingBrief = true;
+            this.$wire.loadForOpen()
+                .then(() => {
+                    this.briefLoaded = true;
+                })
+                .finally(() => {
+                    this.loadingBrief = false;
+                });
         },
         async closeSheet() {
             if (! this.sheetOpen || this.sheetClosing || this.historyViewOpen || this.historyDeleteOpen) {
@@ -251,12 +266,12 @@
                         <p class="pcd-agent-brief__lead">{{ $isFailed
                             ? 'Last generate failed. Showing the latest saved brief.'
                             : 'Clinic card — check it, then you decide.' }}</p>
+                        <div wire:ignore>
                         @if ($sectionsEn !== [])
                             <div
                                 class="pcd-agent-brief__sections"
                                 dir="ltr"
                                 lang="en"
-                                wire:ignore
                                 x-show="locale === 'en'"
                                 @if ($briefLocale !== 'en') x-cloak @endif
                             >
@@ -277,7 +292,6 @@
                                 class="pcd-agent-brief__sections"
                                 dir="rtl"
                                 lang="ar"
-                                wire:ignore
                                 x-show="locale === 'ar'"
                                 @if ($briefLocale !== 'ar') x-cloak @endif
                             >
@@ -293,6 +307,7 @@
                                 @endforeach
                             </div>
                         @endif
+                        </div>
                     </div>
                     <div
                         class="pcd-agent-brief__pane"
@@ -358,14 +373,17 @@
                         size="compact"
                     />
                 @elseif (! $isHistory)
-                    <x-ui.empty-state
-                        title="No brief yet"
-                        :description="$caseClosed
-                            ? 'This case has no saved brief.'
-                            : ($failedMessage !== '' ? $failedMessage : 'Start to draft a therapist brief from this case.')"
-                        icon="document-text"
-                        size="compact"
-                    />
+                    <p class="pcd-agent-brief__lead" x-show="loadingBrief" x-cloak>Loading the brief…</p>
+                    <div x-show="!loadingBrief">
+                        <x-ui.empty-state
+                            title="No brief yet"
+                            :description="$caseClosed
+                                ? 'This case has no saved brief.'
+                                : ($failedMessage !== '' ? $failedMessage : 'Start to draft a therapist brief from this case.')"
+                            icon="document-text"
+                            size="compact"
+                        />
+                    </div>
                 @endif
                 <div
                     class="pcd-agent-brief__pane"

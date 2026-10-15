@@ -640,6 +640,8 @@
 
     @include('public.partials.clinical-record')
 
+    @include('public.partials.closing-cta')
+
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {
         "@@context": "https://schema.org",
