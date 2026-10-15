@@ -258,7 +258,7 @@ trait ManagesAppointmentBooking
     /**
      * Load (once) this therapist's patients for the appointment picker.
      *
-     * @return list<array{id: int, name: string, phone: ?string}>
+     * @return list<array{id: int, name: string, phone: ?string, reminders_enabled: bool}>
      */
     public function openPatientPicker(): array
     {
@@ -285,6 +285,7 @@ trait ManagesAppointmentBooking
                     'phone_display' => $rawPhone !== null
                         ? app(PhoneDisplayFormatter::class)->format($rawPhone)
                         : null,
+                    'reminders_enabled' => (bool) $p->appointment_reminders_enabled,
                 ];
             })
             ->values()

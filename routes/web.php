@@ -11,10 +11,12 @@ use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
+use App\Http\Controllers\PublicSite\ExerciseShareController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
+use App\Http\Middleware\MarkExerciseShareResponse;
 use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
@@ -80,6 +82,16 @@ Route::middleware('web')->group(function (): void {
         ->where('token', '[A-Za-z0-9]+')
         ->name('activate.store');
 });
+
+// Public "Play animation" page of an exercise in a patient's program PDF. No login; the token is the key.
+Route::middleware(['web', MarkExerciseShareResponse::class, 'throttle:exercise-share'])
+    ->prefix('e/{token}')
+    ->where(['token' => '[A-Za-z0-9]{1,128}'])
+    ->group(function (): void {
+        Route::get('/', [ExerciseShareController::class, 'show'])->name('exercise-share.show');
+        Route::get('/media', [ExerciseShareController::class, 'media'])->name('exercise-share.media');
+        Route::get('/download', [ExerciseShareController::class, 'download'])->name('exercise-share.download');
+    });
 
 Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web']))->group(function (): void {
     Route::get('/forgot-password', [PasswordRecoveryController::class, 'showForgotForm'])

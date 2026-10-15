@@ -9,6 +9,7 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
+use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Support\ReferralGiftSupport;
@@ -29,6 +30,7 @@ final class GrantReferralGiftToTherapistAction
             therapistUserId: $data->therapistUserId,
             days: ReferralGiftSupport::giftDays(),
             notes: ReferralGiftSupport::buildNotes($data->notes),
+            source: AddValidityDaySource::ReferralGift,
         ));
 
         $profile = $this->therapistRepository->findById($data->therapistProfileId);

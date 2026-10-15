@@ -15,6 +15,7 @@ use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
+use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
@@ -22,6 +23,7 @@ use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
 use App\Domains\PatientPortal\Listeners\QueueCaseReportEmailOnCaseClosedListener;
 use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
+use App\Domains\Patients\Events\PatientAppointmentRemindersChanged;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
@@ -119,6 +121,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         \Illuminate\Support\Facades\Blade::directive('arabicText', function (string $expression) {
+            return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
+        });
+
+        // Same as @arabicText, plus a column width in characters: @arabicTextWrapped($text, 80).
+        \Illuminate\Support\Facades\Blade::directive('arabicTextWrapped', function (string $expression) {
             return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
         });
 
@@ -320,6 +327,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
         Event::listen(TherapistReminderTimingChanged::class, RearmUpcomingRemindersOnTimingChangedListener::class);
         Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
+        Event::listen(PatientAppointmentRemindersChanged::class, ApplyPatientReminderPreferenceListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 

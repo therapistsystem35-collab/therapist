@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Patient\Pages;
 
 use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Patients\Actions\Patient\SetPatientAppointmentRemindersAction;
 use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
+use App\Domains\Patients\DTO\Patient\SetPatientAppointmentRemindersData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -23,6 +25,7 @@ use App\Domains\Users\Support\PhoneNumberRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -367,6 +370,35 @@ class Profile extends Page
 
         Notification::make()
             ->title('Profile updated successfully.')
+            ->success()
+            ->send();
+    }
+
+    #[Computed]
+    public function remindersEnabled(): bool
+    {
+        return (bool) ($this->selectedPatient?->appointment_reminders_enabled ?? true);
+    }
+
+    public function saveReminderPreference(bool $enabled): void
+    {
+        abort_unless(auth()->user()?->isPatient(), 403);
+
+        $patient = $this->selectedPatient;
+        abort_if($patient === null, 403);
+
+        try {
+            app(SetPatientAppointmentRemindersAction::class)->execute(
+                new SetPatientAppointmentRemindersData((int) $patient->id, (int) auth()->id(), $enabled),
+            );
+        } catch (AuthorizationException) {
+            abort(403);
+        }
+
+        unset($this->visiblePatients, $this->selectedPatient, $this->remindersEnabled);
+
+        Notification::make()
+            ->title($enabled ? 'Appointment reminders are on.' : 'Appointment reminders are off.')
             ->success()
             ->send();
     }

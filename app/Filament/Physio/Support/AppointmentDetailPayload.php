@@ -82,6 +82,8 @@ final class AppointmentDetailPayload
             'displayStatusValue' => $appointment->displayStatusValue(),
             'statusLabel' => $appointment->displayStatusLabel(),
             'canRevertToScheduled' => ! $appointmentClock->endAt($appointment, $practiceTimezone)->isPast(),
+            'remindersEnabled' => $appointment->patient_id === null
+                || (bool) ($appointment->patient?->appointment_reminders_enabled ?? true),
             'phone' => $phone,
             'phoneDisplay' => filled($phone)
                 ? app(PhoneDisplayFormatter::class)->format($phone)

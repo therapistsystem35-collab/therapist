@@ -68,6 +68,12 @@ final class SessionExerciseLogModal extends Component
 
     public ?int $exerciseForm_duration_seconds = null;
 
+    public ?int $exerciseForm_times_per_day = null;
+
+    public ?int $exerciseForm_days_per_week = null;
+
+    public ?string $exerciseForm_side = null;
+
     public ?string $exerciseForm_equipment = null;
 
     public ?string $exerciseForm_notes = null;
@@ -297,6 +303,9 @@ final class SessionExerciseLogModal extends Component
         $this->exerciseForm_reps = null;
         $this->exerciseForm_weight = null;
         $this->exerciseForm_duration_seconds = null;
+        $this->exerciseForm_times_per_day = null;
+        $this->exerciseForm_days_per_week = null;
+        $this->exerciseForm_side = null;
         $this->exerciseForm_equipment = null;
         $this->exerciseForm_notes = null;
         $this->exercisePickerSearch = '';
@@ -331,6 +340,9 @@ final class SessionExerciseLogModal extends Component
             durationSeconds: $this->exerciseForm_duration_seconds,
             equipment: $this->exerciseForm_equipment,
             notes: $this->exerciseForm_notes,
+            timesPerDay: $this->exerciseForm_times_per_day,
+            daysPerWeek: $this->exerciseForm_days_per_week,
+            side: $this->exerciseForm_side ?: null,
         );
 
         try {

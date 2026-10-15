@@ -7,6 +7,7 @@ namespace App\Domains\Sessions\Services;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
+use App\Domains\Sessions\Events\SessionExerciseRemoving;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -34,6 +35,9 @@ class SessionExerciseService
             $data->reps,
             $data->weight,
             $data->durationSeconds,
+            $data->timesPerDay,
+            $data->daysPerWeek,
+            $data->side,
         );
 
         $this->assertNoDuplicateExercise($data->sessionId, $data->exerciseId);
@@ -45,6 +49,9 @@ class SessionExerciseService
             'reps' => $data->reps,
             'weight' => $data->weight,
             'duration_seconds' => $data->durationSeconds,
+            'times_per_day' => $data->timesPerDay,
+            'days_per_week' => $data->daysPerWeek,
+            'side' => $data->side,
             'eequipment' => $data->equipment,
             'notes' => $data->notes,
         ]);
@@ -61,6 +68,9 @@ class SessionExerciseService
             $data->reps,
             $data->weight,
             $data->durationSeconds,
+            $data->timesPerDay,
+            $data->daysPerWeek,
+            $data->side,
         );
 
         if ((int) $sessionExercise->exercise_id !== $data->exerciseId) {
@@ -73,6 +83,9 @@ class SessionExerciseService
             'reps' => $data->reps,
             'weight' => $data->weight,
             'duration_seconds' => $data->durationSeconds,
+            'times_per_day' => $data->timesPerDay,
+            'days_per_week' => $data->daysPerWeek,
+            'side' => $data->side,
             'eequipment' => $data->equipment,
             'notes' => $data->notes,
         ]);
@@ -82,6 +95,8 @@ class SessionExerciseService
     {
         $this->assertCaseOpenForSession((int) $sessionExercise->session_id);
 
+        // Listeners clear what hangs off the row (the printed Play animation link) before it goes.
+        event(new SessionExerciseRemoving((int) $sessionExercise->getKey()));
         $this->sessionExerciseRepository->remove($sessionExercise);
     }
 
@@ -95,8 +110,11 @@ class SessionExerciseService
         ?int $reps,
         ?float $weight,
         ?int $durationSeconds,
+        ?int $timesPerDay,
+        ?int $daysPerWeek,
+        ?string $side,
     ): void {
-        SessionExerciseFieldGuard::assertBounds($sets, $reps, $weight, $durationSeconds);
+        SessionExerciseFieldGuard::assertBounds($sets, $reps, $weight, $durationSeconds, $timesPerDay, $daysPerWeek, $side);
     }
 
     private function assertNoDuplicateExercise(int $sessionId, int $exerciseId): void

@@ -73,6 +73,13 @@ class AppointmentReminderService
             return;
         }
 
+        if ($appointment->patient_id !== null
+            && ! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
+            $this->auditPatientOptedOut($appointment, $actorId, $trigger);
+
+            return;
+        }
+
         $therapist = User::query()
             ->with('therapistProfile')
             ->find((int) $appointment->therapist_id);
@@ -142,6 +149,21 @@ class AppointmentReminderService
     public function invalidate(int $appointmentId): void
     {
         $this->repository->clearJobId($appointmentId);
+    }
+
+    private function auditPatientOptedOut(AppointmentSchedule $appointment, ?int $actorId, string $trigger): void
+    {
+        $this->auditLogService->log(
+            'reminder.skipped_patient_opted_out',
+            $appointment,
+            $actorId,
+            [],
+            [
+                'appointment_id' => (int) $appointment->id,
+                'patient_id' => (int) $appointment->patient_id,
+                'trigger' => $trigger,
+            ],
+        );
     }
 
     public function resetAndReconcileAfterStartChange(
@@ -234,6 +256,12 @@ class AppointmentReminderService
             return;
         }
 
+        if (! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
+            $this->auditPatientOptedOut($appointment, $actorId, 'fixed_time_batch');
+
+            return;
+        }
+
         $now = $this->clock->nowFor((int) $appointment->therapist_id);
         $startAt = $this->clock->startAt($appointment);
         $sendAt = AppointmentReminderSendInstantResolver::resolve(
@@ -288,6 +316,13 @@ class AppointmentReminderService
 
         if ($appointment->reminder_job_id !== $jobId) {
             $this->tryRecoverPersistAfterSuccessfulDelivery($appointment, $appointmentId, $jobId, $attempt);
+
+            return;
+        }
+
+        if (! $this->reminderEligibility->patientAcceptsReminders((int) $appointment->patient_id)) {
+            $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
+            $this->auditPatientOptedOut($appointment, null, 'send');
 
             return;
         }

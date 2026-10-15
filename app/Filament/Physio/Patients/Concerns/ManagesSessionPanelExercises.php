@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
+use App\Core\Export\ExportResponse;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -13,6 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Inline session-exercise table: pagination, edit row, remove confirm.
@@ -43,6 +47,12 @@ trait ManagesSessionPanelExercises
 
     public ?int $exerciseEditForm_duration_seconds = null;
 
+    public ?int $exerciseEditForm_times_per_day = null;
+
+    public ?int $exerciseEditForm_days_per_week = null;
+
+    public ?string $exerciseEditForm_side = null;
+
     public ?string $exerciseEditForm_equipment = null;
 
     public ?string $exerciseEditForm_notes = null;
@@ -71,6 +81,37 @@ trait ManagesSessionPanelExercises
         $this->exercisePage = $this->exercisesLastPage;
     }
 
+    /**
+     * Streams this session's exercises as a PDF. The ids are locked and were
+     * authorised at mount; the existing guards and the action both re-check the whole chain.
+     */
+    public function downloadExerciseProgram(): ?StreamedResponse
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $patient = $this->patient;
+        abort_if($patient === null, 404);
+
+        $this->authorizePatientOwnership($this->patientId);
+        $this->authorizeCaseBelongsToPatient($this->caseId, (int) $patient->user_id);
+        $this->authorizeSessionBelongsToCase($this->sessionId, $this->caseId);
+
+        try {
+            $document = app(ExportExerciseProgramAction::class)->execute(
+                $this->therapistUserId(),
+                $this->patientId,
+                $this->caseId,
+                $this->sessionId,
+            );
+        } catch (ExerciseProgramTooLargeException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return null;
+        }
+
+        return ExportResponse::streamPdf($document->pdf, $document->fileName);
+    }
+
     public function getExercisesProperty(): Collection
     {
         if ($this->sessionId <= 0) {
@@ -79,6 +120,17 @@ trait ManagesSessionPanelExercises
 
         return app(SessionExerciseService::class)
             ->listForSession($this->sessionId);
+    }
+
+    /**
+     * How many exercises in this session carry no sets, reps, weight, duration or frequency.
+     * The Download PDF button warns before printing a program with such rows.
+     */
+    public function getExercisesWithoutDoseCountProperty(): int
+    {
+        return $this->exercises
+            ->reject(static fn (SessionExercise $assignment): bool => ExportExerciseProgramAction::hasDose($assignment))
+            ->count();
     }
 
     public function getExercisesTotalProperty(): int
@@ -155,6 +207,9 @@ trait ManagesSessionPanelExercises
         $this->exerciseEditForm_reps = $exercise->reps;
         $this->exerciseEditForm_weight = $exercise->weight;
         $this->exerciseEditForm_duration_seconds = $exercise->duration_seconds;
+        $this->exerciseEditForm_times_per_day = $exercise->times_per_day;
+        $this->exerciseEditForm_days_per_week = $exercise->days_per_week;
+        $this->exerciseEditForm_side = $exercise->side?->value;
         $this->exerciseEditForm_equipment = $exercise->eequipment;
         $this->exerciseEditForm_notes = $exercise->notes;
     }
@@ -204,6 +259,9 @@ trait ManagesSessionPanelExercises
             durationSeconds: $this->exerciseEditForm_duration_seconds,
             equipment: $this->exerciseEditForm_equipment,
             notes: $this->exerciseEditForm_notes,
+            timesPerDay: $this->exerciseEditForm_times_per_day,
+            daysPerWeek: $this->exerciseEditForm_days_per_week,
+            side: $this->exerciseEditForm_side ?: null,
         );
 
         try {

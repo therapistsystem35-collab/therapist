@@ -192,7 +192,7 @@
                 class="tm-input @error('caseForm.body_area') is-invalid @enderror"
             >
                 <option value="">Select body area</option>
-                @foreach (['Neck', 'Shoulder', 'Elbow', 'Wrist', 'Hand', 'Upper Back', 'Lower Back', 'Hip', 'Knee', 'Ankle', 'Foot', 'Other'] as $bodyArea)
+                @foreach (\App\Domains\Injuries\Support\CaseBodyAreas::values() as $bodyArea)
                     <option value="{{ $bodyArea }}">{{ $bodyArea }}</option>
                 @endforeach
             </select>
