@@ -13,9 +13,9 @@ use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
 use App\Core\AgenticAi\Support\AiUsageAdminCache;
 use App\Core\AgenticAi\Support\AiUsageLabel;
 use App\Core\Analytics\Support\AnalyticsPeriodResolver;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
+use Illuminate\Validation\ValidationException;
 
 final class AiUsageAdminService
 {

@@ -41,7 +41,8 @@ it('records therapist activity at most once per Beirut day', function (): void {
 
 it('never lets a daily activity write failure break the request', function (): void {
     Cache::flush();
-    app()->instance(\App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository::class, new class implements \App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository {
+    app()->instance(\App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository::class, new class implements \App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository
+    {
         public function record(int $userId, string $activityDate, \Carbon\CarbonImmutable $seenAt): void
         {
             throw new RuntimeException('activity table is down');

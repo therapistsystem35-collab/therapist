@@ -202,7 +202,7 @@ it('averages revenue over therapists who paid in the window', function (): void 
 });
 
 it('builds the funnel from the cohort created in the period', function (): void {
-    [$activated, , ] = aaTherapist(['payment' => 'real', 'user' => ['account_claimed_at' => now()->subDay()], 'created_at' => now()->subDays(10)]);
+    [$activated] = aaTherapist(['payment' => 'real', 'user' => ['account_claimed_at' => now()->subDay()], 'created_at' => now()->subDays(10)]);
     aaPatient($activated);
     aaAppointment($activated, '2026-10-09');
     aaTherapist(['created_at' => now()->subDays(8)]);

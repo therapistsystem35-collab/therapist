@@ -28,6 +28,91 @@
     flex: 1 1 auto;
 }
 
+.exercises-page__header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .exercises-page__header-actions {
+        width: auto;
+    }
+}
+
+.exercises-page__menu {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.exercises-page__menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    padding: 0;
+    color: #64748b;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: var(--physio-radius-sm, 0.5rem);
+    cursor: pointer;
+}
+
+.exercises-page__menu-btn:hover,
+.exercises-page__menu-btn[aria-expanded='true'] {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+.exercises-page__menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 40;
+    min-width: 11.5rem;
+    padding: 0.3rem 0;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.65rem;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+.exercises-page__menu-item {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.9rem;
+    color: #374151;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    background: transparent;
+}
+
+.exercises-page__menu-item:hover {
+    background: #f8fafc;
+    color: #111827;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page__menu-btn,
+html[data-theme='dark'] .fi-panel-physio .exercises-page__menu-panel {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page__menu-btn:hover,
+html[data-theme='dark'] .fi-panel-physio .exercises-page__menu-btn[aria-expanded='true'],
+html[data-theme='dark'] .fi-panel-physio .exercises-page__menu-item:hover {
+    background: var(--physio-surface-muted, var(--physio-surface-elevated));
+    color: var(--physio-text);
+}
+
 .exercises-page__btn-add {
     flex-shrink: 0;
     align-self: flex-start;
@@ -1156,8 +1241,14 @@ a.exercise-card-btn {
         font-size: 0.9375rem;
     }
 
-    .exercises-page__header-row .pcd-btn {
+    .exercises-page__header-row .pcd-btn,
+    .exercises-page__menu-btn {
         min-height: 48px;
+    }
+
+    .exercises-page__menu-btn {
+        width: 48px;
+        height: 48px;
     }
 }
 
@@ -1229,15 +1320,14 @@ a.exercise-card-btn {
     cursor: not-allowed;
 }
 
-.exercises-page__header-row .pcd-btn {
-    flex-shrink: 0;
-    align-self: center;
-    width: 100%;
+.exercises-page__header-actions > .pcd-btn {
+    flex: 1 1 auto;
+    width: auto;
 }
 
 @media (min-width: 768px) {
-    .exercises-page__header-row .pcd-btn {
-        width: auto;
+    .exercises-page__header-actions > .pcd-btn {
+        flex: 0 0 auto;
     }
 }
 
@@ -1995,7 +2085,6 @@ html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card_
     font-weight: 700;
 }
 
-.exercises-library-page .exercises-filters__manage,
 .exercises-library-page .exercises-filters__select-btn,
 .exercises-library-page .exercises-filters__toggle {
     display: inline-flex;
@@ -2016,7 +2105,6 @@ html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercise-card_
     cursor: pointer;
 }
 
-.exercises-library-page .exercises-filters__manage:hover,
 .exercises-library-page .exercises-filters__select-btn:hover,
 .exercises-library-page .exercises-filters__toggle:hover {
     border-color: #b7c6d1;
@@ -2152,7 +2240,6 @@ html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-filt
 
 html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-filters__pill.is-on,
 html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-filters__form,
-html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-filters__manage,
 html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-filters__select-btn,
 html[data-theme='dark'] .fi-panel-physio .exercises-library-page .exercises-filters__toggle {
     background: var(--physio-surface);

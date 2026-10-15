@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Cache\Repository;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 
 /**

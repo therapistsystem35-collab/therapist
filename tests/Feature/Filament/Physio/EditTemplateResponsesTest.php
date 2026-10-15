@@ -127,8 +127,8 @@ it('pages one submission at a time and keeps a deactivated answer on that page a
     $user = User::query()->findOrFail($therapist->user_id);
     $nora = makePatient((int) $therapist->user_id);
     $omar = makePatient((int) $therapist->user_id);
-    $nora->user->update(['first_name' => 'Nora', 'last_name' => 'Adey']);
-    $omar->user->update(['first_name' => 'Omar', 'last_name' => 'Haddad']);
+    $nora->user->update(['first_name' => 'Nora', 'middle_name' => null, 'last_name' => 'Adey']);
+    $omar->user->update(['first_name' => 'Omar', 'middle_name' => null, 'last_name' => 'Haddad']);
 
     $template = Template::query()->create([
         'user_id' => $user->id,
