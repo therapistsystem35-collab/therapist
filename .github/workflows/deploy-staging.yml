@@ -3,6 +3,7 @@ name: Deploy staging to VPS
 # Runs only after `tests` succeeds on a push to `dev` (not in parallel with failing CI).
 # Failed tests → this workflow's deploy job is skipped (cannot auto-deploy).
 # Manual run still allowed via workflow_dispatch (use only when you intend to redeploy).
+# The image is built here and pushed to GHCR. The VPS only pulls it.
 on:
   workflow_run:
     workflows: ["tests"]
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-staging:
+  build:
     if: >-
       github.event_name == 'workflow_dispatch'
       || (
@@ -24,6 +25,75 @@ jobs:
         && github.event.workflow_run.head_branch == 'dev'
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      sha: ${{ steps.meta.outputs.sha }}
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'dev' }}
+
+      - name: Image coordinates
+        id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          sha="$(git rev-parse HEAD)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Publishing $image:$sha"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push staging image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.prod
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.image }}:staging
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=staging
+          cache-to: type=gha,mode=max,scope=staging
+
+  deploy-staging:
+    needs: build
+    if: >-
+      needs.build.result == 'success'
+      && (
+        github.event_name == 'workflow_dispatch'
+        || (
+          github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push'
+          && github.event.workflow_run.head_branch == 'dev'
+        )
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GHCR_IMAGE: ${{ needs.build.outputs.image }}
+      IMAGE_SHA: ${{ needs.build.outputs.sha }}
+      GHCR_USERNAME: ${{ github.actor }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Deploy staging over SSH (attempt 1)
         id: deploy_attempt_1
@@ -37,8 +107,9 @@ jobs:
           port: 22
           timeout: 180s
           command_timeout: 25m
+          envs: GHCR_IMAGE,IMAGE_SHA,GHCR_USERNAME,GHCR_TOKEN
           script: |
-            set -e
+            set -eo pipefail
             cd /root/therapist-staging
             mkdir -p /tmp
             exec 9>/tmp/therapist-staging-deploy.lock
@@ -47,6 +118,10 @@ jobs:
             # traefik overlay is VPS-local (untracked); keep it across git reset
             COMPOSE="docker compose --env-file .env.staging -f docker-compose.staging.yml -f docker-compose.traefik.staging.yml"
 
+            if [ -z "${IMAGE_SHA:-}" ] || [ -z "${GHCR_IMAGE:-}" ] || [ -z "${GHCR_TOKEN:-}" ]; then
+              echo "Missing GHCR image coordinates" >&2
+              exit 1
+            fi
             if [ ! -f .env.staging ]; then
               echo "Missing /root/therapist-staging/.env.staging" >&2
               exit 1
@@ -56,15 +131,20 @@ jobs:
               exit 1
             fi
 
-            git fetch origin dev
-            git checkout dev
-            git reset --hard origin/dev
+            git fetch origin "$IMAGE_SHA"
+            git checkout -f -B dev "$IMAGE_SHA"
 
             mkdir -p nginx-public
             rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
-            $COMPOSE build app queue scheduler reverb
 
-            $COMPOSE create app >/dev/null
+            # Drop BuildKit cache from the old on-server builds before pulling.
+            docker builder prune -af || true
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+            docker pull "$GHCR_IMAGE:$IMAGE_SHA"
+            docker tag "$GHCR_IMAGE:$IMAGE_SHA" therapist-system-app:staging
+
+            $COMPOSE create --no-build app >/dev/null
             asset_container="$($COMPOSE ps -a -q app)"
             if [ -z "$asset_container" ]; then
               echo "Failed to resolve asset_container ID for staging app service" >&2
@@ -82,7 +162,7 @@ jobs:
             cleanup_asset_container
             trap - EXIT
 
-            $COMPOSE run --rm app php artisan migrate --force --no-interaction
+            $COMPOSE run --no-build --rm app php artisan migrate --force --no-interaction
 
             for c in therapist-staging-app-1 therapist-staging-queue-1 therapist-staging-scheduler-1 therapist-staging-nginx-1; do
               docker rm -f "$c" >/dev/null 2>&1 || true
@@ -92,7 +172,7 @@ jobs:
               | xargs -r docker rm -f \
               || true
 
-            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler reverb nginx
+            $COMPOSE up -d --no-build --force-recreate --remove-orphans app queue scheduler reverb nginx
 
             running_app="$($COMPOSE ps -q app)"
             if [ -z "$running_app" ]; then
@@ -179,6 +259,8 @@ jobs:
 
             curl -sS -o /dev/null -w "staging_home_http=%{http_code}\n" https://staging.theralink.cloud
             curl -sS -o /dev/null -w "prod_home_http=%{http_code}\n" https://theralink.cloud
+
+            docker image prune -f || true
 
       - name: Wait before SSH retry 2
         if: steps.deploy_attempt_1.outcome == 'failure'
