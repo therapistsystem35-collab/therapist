@@ -63,6 +63,8 @@ return [
     'record_step_3_number' => '03',
     'record_step_3_title' => 'One patient record',
     'record_step_3_copy' => 'History, sessions, exercises, reminders, and income stay on the same case.',
+    'close_heading' => 'Ready when your practice is.',
+    'close_lead' => 'Join the waiting list, or talk with us about setting up your clinic.',
     'plans_kicker' => 'Plans',
     'plans_heading' => 'A plan for the size of your practice.',
     'billing_period_aria_label' => 'Billing period',

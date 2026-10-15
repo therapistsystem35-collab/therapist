@@ -229,6 +229,8 @@ window.physioExercisesPage = function (options) {
         librarySource: 'all',
         activeStatus: DEFAULT_ACTIVE_STATUS,
         selectMode: false,
+        filtersPanelOpen: false,
+        libraryView: 'grid',
         selectedIds: {},
         visibilitySubmitting: false,
         skipEmptyGuardOnce: false,
@@ -337,6 +339,24 @@ window.physioExercisesPage = function (options) {
                 return 'Maximum 15 pinned exercises';
             }
             return 'Pin exercise';
+        },
+        exerciseById(id) {
+            var numeric = Number(id);
+            return (this.exercises || []).find(function (row) {
+                return Number(row.id) === numeric;
+            });
+        },
+        toggleExercisePinFromMenu(detail) {
+            var exercise = this.exerciseById(detail && detail.id);
+            if (exercise) {
+                return this.toggleExercisePin(exercise);
+            }
+        },
+        toggleExerciseActiveFromMenu(detail) {
+            var exercise = this.exerciseById(detail && detail.id);
+            if (exercise) {
+                return this.toggleExerciseActive(exercise);
+            }
         },
         async toggleExercisePin(exercise) {
             if (!exercise || !exercise.can_pin || this.pinSubmitting) {
@@ -1037,6 +1057,22 @@ window.physioExercisesPage = function (options) {
         },
         get selectedCount() {
             return Object.keys(this.selectedIds).length;
+        },
+        selectedExerciseRows() {
+            var ids = this.selectedIds || {};
+            return (this.exercises || []).filter(function (exercise) {
+                return !!ids[exercise.id];
+            });
+        },
+        selectedHasActive() {
+            return this.selectedExerciseRows().some(function (exercise) {
+                return !!exercise.is_active;
+            });
+        },
+        selectedHasInactive() {
+            return this.selectedExerciseRows().some(function (exercise) {
+                return !exercise.is_active;
+            });
         },
         async setSelectedActive(isActive) {
             if (this.selectedCount === 0 || this.visibilitySubmitting) {

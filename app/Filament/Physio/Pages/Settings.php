@@ -62,6 +62,7 @@ class Settings extends Page
             'account', 'profile' => 'profile',
             'security' => 'security',
             'appointment' => 'appointment',
+            'exercises' => 'exercises',
             default => 'profile',
         };
     }
