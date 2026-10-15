@@ -322,7 +322,9 @@ class EditTemplate extends Page
     private function publicationSavedMessage(TemplatePublicationStatus $status, string $previousStatus): string
     {
         if ($status === TemplatePublicationStatus::Published) {
-            return 'Template published.';
+            return $previousStatus === TemplatePublicationStatus::Published->value
+                ? 'Changes saved.'
+                : 'Template published.';
         }
 
         if ($previousStatus === TemplatePublicationStatus::Published->value) {

@@ -167,6 +167,10 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.filamentData/s')
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const register = \(\) => \{\s*Alpine\.data\(\'panelPageSearch\'/s')
         ->toContain('window.__theralinkCspNavigateBridgeReady')
+        ->toContain('const mintedScripts = new WeakSet()')
+        ->toContain('const seenOnce = new Set()')
+        ->toContain('fresh.nonce = nonce')
+        ->toContain('fresh.textContent = node.textContent ?? \'\'')
         ->toMatch('/<script(?=[^>]*data-navigate-track)(?=[^>]*nonce="[^"]+")[^>]*filament-realtime[^"]*\.js/')
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const registerFormDraftsStore/');
 });

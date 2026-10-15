@@ -56,7 +56,7 @@ it('defers pain-map artwork until the modal is opened', function (): void {
         ->assertSeeHtml('loading="lazy"');
 });
 
-it('defers case agent brief sheet until ensureCaseAgentBriefMounted', function (): void {
+it('mounts the case agent brief sheet with the case page when access is granted', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
     grantCaseAgentBriefAccess((int) $user->id);
@@ -71,11 +71,8 @@ it('defers case agent brief sheet until ensureCaseAgentBriefMounted', function (
     ])
         ->test(PatientCaseDetail::class)
         ->assertSet('canUseCaseBrief', true)
-        ->assertSet('caseAgentBriefMounted', false)
-        ->assertDontSee('data-case-agent-brief', false)
-        ->call('ensureCaseAgentBriefMounted')
-        ->assertSet('caseAgentBriefMounted', true)
-        ->assertSee('data-case-agent-brief', false);
+        ->assertSee('data-case-agent-brief', false)
+        ->assertSee('open-case-agent-brief', false);
 });
 
 it('defers session exercise and payment modal islands until first open', function (): void {

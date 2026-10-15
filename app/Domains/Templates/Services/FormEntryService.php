@@ -179,11 +179,7 @@ class FormEntryService
 
     public function fieldIsReadOnlyOnEntry(FormEntry $entry, TemplateField $field): bool
     {
-        if ($field->archived_at !== null) {
-            return true;
-        }
-
-        return isset($this->answeredFieldIdsOnEntry($entry)[(int) $field->id]);
+        return $field->archived_at !== null;
     }
 
     /**
@@ -447,15 +443,6 @@ class FormEntryService
 
         if ($field === null) {
             throw FormEntryAnswerCannotBeSavedException::fieldNotOnTemplate();
-        }
-
-        $alreadyAnswered = FormAnswer::query()
-            ->where('form_entry_id', (int) $entry->id)
-            ->where('template_field_id', (int) $field->id)
-            ->exists();
-
-        if ($alreadyAnswered) {
-            throw FormEntryAnswerCannotBeSavedException::alreadyAnswered();
         }
 
         if ($field->archived_at !== null) {

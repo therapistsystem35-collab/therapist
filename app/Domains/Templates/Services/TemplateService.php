@@ -496,31 +496,27 @@ class TemplateService
         }
 
         $normalized = [];
+        $errors = [];
 
         foreach ($fields as $index => $field) {
             $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
 
             if ($type === null || $type === TemplateFieldType::Grid) {
-                throw ValidationException::withMessages([
-                    "newTemplate_fields.{$index}.type" => 'The selected field type is invalid.',
-                ]);
+                $errors["newTemplate_fields.{$index}.type"] = 'The selected field type is invalid.';
+
+                continue;
             }
 
             $label = trim((string) ($field['label'] ?? ''));
+            $fieldErrors = [];
 
             if ($label === '') {
-                throw ValidationException::withMessages([
-                    "newTemplate_fields.{$index}.label" => 'The label field is required.',
-                ]);
-            }
-
-            if (strlen($label) > TemplateAnswerValidator::LABEL_MAX_LENGTH) {
-                throw ValidationException::withMessages([
-                    "newTemplate_fields.{$index}.label" => sprintf(
-                        'The label may not be greater than %d characters.',
-                        TemplateAnswerValidator::LABEL_MAX_LENGTH,
-                    ),
-                ]);
+                $fieldErrors["newTemplate_fields.{$index}.label"] = 'The label field is required.';
+            } elseif (strlen($label) > TemplateAnswerValidator::LABEL_MAX_LENGTH) {
+                $fieldErrors["newTemplate_fields.{$index}.label"] = sprintf(
+                    'The label may not be greater than %d characters.',
+                    TemplateAnswerValidator::LABEL_MAX_LENGTH,
+                );
             }
 
             $required = $type === TemplateFieldType::Section
@@ -539,28 +535,22 @@ class TemplateService
                 ));
 
                 if ($options === []) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.options" => 'Select fields need at least one option.',
-                    ]);
-                }
-
-                if (count($options) > TemplateAnswerValidator::OPTIONS_MAX_COUNT) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.options" => sprintf(
-                            'Select fields may have at most %d options.',
-                            TemplateAnswerValidator::OPTIONS_MAX_COUNT,
-                        ),
-                    ]);
-                }
-
-                foreach ($options as $option) {
-                    if (strlen($option) > TemplateAnswerValidator::OPTION_MAX_LENGTH) {
-                        throw ValidationException::withMessages([
-                            "newTemplate_fields.{$index}.options" => sprintf(
+                    $fieldErrors["newTemplate_fields.{$index}.options"] = 'Select fields need at least one option.';
+                } elseif (count($options) > TemplateAnswerValidator::OPTIONS_MAX_COUNT) {
+                    $fieldErrors["newTemplate_fields.{$index}.options"] = sprintf(
+                        'Select fields may have at most %d options.',
+                        TemplateAnswerValidator::OPTIONS_MAX_COUNT,
+                    );
+                } else {
+                    foreach ($options as $option) {
+                        if (strlen($option) > TemplateAnswerValidator::OPTION_MAX_LENGTH) {
+                            $fieldErrors["newTemplate_fields.{$index}.options"] = sprintf(
                                 'Each option may not be greater than %d characters.',
                                 TemplateAnswerValidator::OPTION_MAX_LENGTH,
-                            ),
-                        ]);
+                            );
+
+                            break;
+                        }
                     }
                 }
 
@@ -573,47 +563,33 @@ class TemplateService
                 $step = (int) ($field['scale_step'] ?? 1);
 
                 if ($step < TemplateAnswerValidator::SCALE_STEP_MIN) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.scale_step" => sprintf(
-                            'Scale step must be at least %d.',
-                            TemplateAnswerValidator::SCALE_STEP_MIN,
-                        ),
-                    ]);
-                }
-
-                if ($step > TemplateAnswerValidator::SCALE_STEP_MAX) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.scale_step" => sprintf(
-                            'Scale step may not be greater than %d.',
-                            TemplateAnswerValidator::SCALE_STEP_MAX,
-                        ),
-                    ]);
+                    $fieldErrors["newTemplate_fields.{$index}.scale_step"] = sprintf(
+                        'Scale step must be at least %d.',
+                        TemplateAnswerValidator::SCALE_STEP_MIN,
+                    );
+                } elseif ($step > TemplateAnswerValidator::SCALE_STEP_MAX) {
+                    $fieldErrors["newTemplate_fields.{$index}.scale_step"] = sprintf(
+                        'Scale step may not be greater than %d.',
+                        TemplateAnswerValidator::SCALE_STEP_MAX,
+                    );
                 }
 
                 if ($min < TemplateAnswerValidator::SCALE_VALUE_MIN || $min > TemplateAnswerValidator::SCALE_VALUE_MAX) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.scale_min" => sprintf(
-                            'Scale minimum must be between %d and %d.',
-                            TemplateAnswerValidator::SCALE_VALUE_MIN,
-                            TemplateAnswerValidator::SCALE_VALUE_MAX,
-                        ),
-                    ]);
+                    $fieldErrors["newTemplate_fields.{$index}.scale_min"] = sprintf(
+                        'Scale minimum must be between %d and %d.',
+                        TemplateAnswerValidator::SCALE_VALUE_MIN,
+                        TemplateAnswerValidator::SCALE_VALUE_MAX,
+                    );
                 }
 
                 if ($max < TemplateAnswerValidator::SCALE_VALUE_MIN || $max > TemplateAnswerValidator::SCALE_VALUE_MAX) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.scale_max" => sprintf(
-                            'Scale maximum must be between %d and %d.',
-                            TemplateAnswerValidator::SCALE_VALUE_MIN,
-                            TemplateAnswerValidator::SCALE_VALUE_MAX,
-                        ),
-                    ]);
-                }
-
-                if ($max < $min) {
-                    throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.scale_max" => 'Scale maximum must be greater than or equal to minimum.',
-                    ]);
+                    $fieldErrors["newTemplate_fields.{$index}.scale_max"] = sprintf(
+                        'Scale maximum must be between %d and %d.',
+                        TemplateAnswerValidator::SCALE_VALUE_MIN,
+                        TemplateAnswerValidator::SCALE_VALUE_MAX,
+                    );
+                } elseif ($max < $min) {
+                    $fieldErrors["newTemplate_fields.{$index}.scale_max"] = 'Scale maximum must be greater than or equal to minimum.';
                 }
 
                 $optionJson = [
@@ -621,6 +597,12 @@ class TemplateService
                     'max' => $max,
                     'step' => $step,
                 ];
+            }
+
+            if ($fieldErrors !== []) {
+                $errors = [...$errors, ...$fieldErrors];
+
+                continue;
             }
 
             $normalized[] = [
@@ -631,6 +613,10 @@ class TemplateService
                 'option_json' => $optionJson,
                 'archived' => (bool) ($field['archived'] ?? false),
             ];
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
 
         return $normalized;

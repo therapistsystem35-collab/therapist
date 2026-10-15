@@ -39,11 +39,6 @@
             @if ($typeBadge !== '')
                 <span class="tpl-fillout-type-badge">{{ $typeBadge }}</span>
             @endif
-            @if ($showDeleteAnswer ?? false)
-                <button type="button" class="tpl-fillout-delete" x-on:click="openDeleteAnswer({{ (int) $fieldId }})">
-                    Delete answer
-                </button>
-            @endif
         </div>
 
         @switch($fieldType)

@@ -65,11 +65,6 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($canEdit && ! $romEditable)
-                    <button type="button" class="tpl-fillout-delete" x-on:click="openDeleteAnswer({{ $romFieldId }})">
-                        Delete answer
-                    </button>
-                @endif
                 @if ($romEditable && isset($fillFieldErrors[$romFieldId]))
                     <p class="rom-strength-fill__error">{{ $fillFieldErrors[$romFieldId] }}</p>
                 @endif
@@ -117,11 +112,6 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($canEdit && ! $strengthEditable)
-                    <button type="button" class="tpl-fillout-delete" x-on:click="openDeleteAnswer({{ $strengthFieldId }})">
-                        Delete answer
-                    </button>
-                @endif
                 @if ($strengthEditable && isset($fillFieldErrors[$strengthFieldId]))
                     <p class="rom-strength-fill__error">{{ $fillFieldErrors[$strengthFieldId] }}</p>
                 @endif

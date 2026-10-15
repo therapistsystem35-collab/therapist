@@ -143,7 +143,7 @@ it('normalizes wrapped and flat select option_json shapes', function (): void {
         ->and($service->normalizeSelectOptions($choices))->toBe(['Left', 'Right']);
 });
 
-it('rejects a second save for a question that already has an answer', function (): void {
+it('overwrites a question that already has an answer', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -173,17 +173,17 @@ it('rejects a second save for a question that already has an answer', function (
         therapistUserId: (int) $therapist->user_id,
     ));
 
-    expect(fn () => $action->saveAnswer(new SaveFormEntryAnswerData(
+    $action->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $entry->id,
         templateFieldId: (int) $field->id,
         value: 'second',
         therapistUserId: (int) $therapist->user_id,
-    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'This question already has an answer.');
+    ));
 
-    $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
+    $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->sole();
 
-    expect($answer->fresh()->value)->toBe('first');
-    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', 'first');
+    expect($answer->fresh()->value)->toBe('second');
+    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', 'second');
 });
 
 it('rejects invalid multiselect json payloads', function (): void {

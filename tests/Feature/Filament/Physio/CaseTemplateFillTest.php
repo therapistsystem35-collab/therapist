@@ -70,15 +70,13 @@ it('assigns fills and reloads a case template entry', function (): void {
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('7')
         ->and($entry->fresh()->filled_at)->not->toBeNull();
 
-    $component->assertSeeHtml('tpl-fillout-delete')
-        ->assertSee('Delete response')
-        ->call('deleteFillAnswer', (int) $field->id);
+    $component->assertDontSee('Delete answer')
+        ->assertSee('Delete response');
 
-    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->exists())->toBeFalse()
-        ->and($component->html())->not->toContain('tpl-fillout-delete');
+    expect($component->html())->not->toMatch('/id="tpl-field-'.$field->id.'"[^>]*disabled/');
 });
 
-it('keeps the first saved answer when the same field is saved again', function (): void {
+it('overwrites a saved answer when the same field is saved again', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -103,8 +101,8 @@ it('keeps the first saved answer when the same field is saved again', function (
         ->call('persistFillAnswer', (int) $field->id, 'first')
         ->call('persistFillAnswer', (int) $field->id, 'second');
 
-    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('first')
-        ->and($component->get('fillFieldErrors')[(int) $field->id])->toBe('This question already has an answer.');
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('second')
+        ->and($component->get('fillFieldErrors'))->not->toHaveKey((int) $field->id);
 });
 
 it('shows an inline field error without blocking sibling field saves', function (): void {

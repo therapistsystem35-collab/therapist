@@ -55,7 +55,7 @@ it('indexes physio sidebar pages without patient detail routes', function (): vo
         ->toContain('Appointments')
         ->toContain('My Income')
         ->toContain('Notifications')
-        ->not->toContain('Templates');
+        ->toContain('Templates');
 
     foreach ($urls as $url) {
         expect($url)

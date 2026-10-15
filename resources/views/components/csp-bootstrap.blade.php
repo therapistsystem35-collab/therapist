@@ -13,9 +13,8 @@
     };
 
     /**
-     * wire:navigate CSP: the document keeps the first-paint nonce, but every
-     * Livewire fetch ships HTML stamped with a new nonce. Rewrite fetched HTML
-     * + force script.nonce to the document nonce so inline scripts don't report.
+     * wire:navigate re-inserts one-time inline scripts. Chrome logs those copies.
+     * Keep the first copy, and give any script that must run its nonce before text.
      */
     if (! window.__theralinkCspNavigateBridgeReady) {
         window.__theralinkCspNavigateBridgeReady = true;
@@ -32,6 +31,11 @@
                 return html;
             }
 
+            const incoming = html.match(/\bnonce=(['"])([^'"]+)\1/i);
+            if (incoming && incoming[2] && incoming[2] !== nonce) {
+                html = html.split(incoming[2]).join(nonce);
+            }
+
             return html
                 .replace(/\snonce=(['"])[^'"]*\1/gi, ` nonce="${nonce}"`)
                 .replace(
@@ -45,16 +49,126 @@
         };
 
         const applyScriptNonce = (node) => {
-            if (! (node instanceof HTMLScriptElement)) {
+            if (! (node instanceof HTMLScriptElement) || node.textContent) {
                 return;
             }
             const nonce = documentNonce();
             if (! nonce) {
                 return;
             }
-            node.setAttribute('nonce', nonce);
             node.nonce = nonce;
         };
+
+        const mintedScripts = new WeakSet();
+        const originalCreateElement = document.createElement;
+        document.createElement = function (name, options) {
+            const el = originalCreateElement.call(this, name, options);
+            if (String(name).toLowerCase() === 'script') {
+                const nonce = documentNonce();
+                if (nonce) {
+                    el.nonce = nonce;
+                }
+                mintedScripts.add(el);
+            }
+
+            return el;
+        };
+
+        const remintInlineScript = (node) => {
+            if (! (node instanceof HTMLScriptElement) || node.src || mintedScripts.has(node) || document.documentElement.contains(node)) {
+                return node;
+            }
+            const nonce = documentNonce();
+            if (! nonce) {
+                return node;
+            }
+
+            const fresh = originalCreateElement.call(document, 'script');
+            fresh.nonce = nonce;
+            mintedScripts.add(fresh);
+            fresh.async = node.async;
+
+            for (const attr of node.attributes) {
+                if (attr.name.toLowerCase() === 'nonce') {
+                    continue;
+                }
+                fresh.setAttribute(attr.name, attr.value);
+            }
+
+            fresh.textContent = node.textContent ?? '';
+
+            return fresh;
+        };
+
+        const seenOnce = new Set();
+        const normalizeOnce = (text) => (text || '')
+            .replace(/nonce:\s*['"][^'"]*['"]/g, 'nonce:""')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const rememberOnceScripts = () => {
+            document.querySelectorAll('script[data-navigate-once]:not([src])').forEach((script) => {
+                if (! script.textContent || script.type === 'application/json') {
+                    return;
+                }
+                seenOnce.add(normalizeOnce(script.textContent));
+            });
+        };
+        const isDuplicateOnce = (script) => script instanceof HTMLScriptElement
+            && ! script.src
+            && script.hasAttribute('data-navigate-once')
+            && seenOnce.has(normalizeOnce(script.textContent));
+        const disarm = (script) => {
+            script.type = 'application/json';
+            script.textContent = '';
+        };
+
+        const originalReplaceWith = Element.prototype.replaceWith;
+        const prepareTree = (node) => {
+            if (! node) {
+                return;
+            }
+            const scripts = node instanceof HTMLScriptElement
+                ? [node]
+                : (typeof node.querySelectorAll === 'function' ? [...node.querySelectorAll('script')] : []);
+
+            scripts.forEach((script) => {
+                if (script.src) {
+                    applyScriptNonce(script);
+                    return;
+                }
+                if (isDuplicateOnce(script)) {
+                    disarm(script);
+                    return;
+                }
+                const fresh = remintInlineScript(script);
+                if (fresh !== script && script.parentNode) {
+                    originalReplaceWith.call(script, fresh);
+                }
+            });
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', rememberOnceScripts);
+        } else {
+            rememberOnceScripts();
+        }
+        document.addEventListener('livewire:navigate', rememberOnceScripts);
+        document.addEventListener('livewire:navigated', rememberOnceScripts);
+
+        const outerHtml = Object.getOwnPropertyDescriptor(Element.prototype, 'outerHTML');
+        if (outerHtml?.get) {
+            const outerHtmlDefinition = {
+                configurable: true,
+                enumerable: outerHtml.enumerable,
+                get() {
+                    return outerHtml.get.call(this).replace(/\snonce=(['"])[^'"]*\1/gi, '');
+                },
+            };
+            if (outerHtml.set) {
+                outerHtmlDefinition.set = outerHtml.set;
+            }
+            Object.defineProperty(Element.prototype, 'outerHTML', outerHtmlDefinition);
+        }
 
         const originalParseFromString = DOMParser.prototype.parseFromString;
         DOMParser.prototype.parseFromString = function (string, type) {
@@ -68,9 +182,9 @@
         const originalSetAttribute = Element.prototype.setAttribute;
         Element.prototype.setAttribute = function (name, value) {
             if (String(name).toLowerCase() === 'nonce' && this instanceof HTMLScriptElement) {
-                const nonce = documentNonce() || String(value ?? '');
-                originalSetAttribute.call(this, name, nonce);
-                this.nonce = nonce;
+                if (! this.textContent) {
+                    this.nonce = documentNonce() || String(value ?? '');
+                }
 
                 return;
             }
@@ -78,14 +192,21 @@
             originalSetAttribute.call(this, name, value);
         };
 
+        Element.prototype.replaceWith = function (...nodes) {
+            rememberOnceScripts();
+            nodes.forEach((node) => prepareTree(node));
+
+            return originalReplaceWith.apply(this, nodes);
+        };
+
         const wrapInsert = (proto, method) => {
             const original = proto[method];
             proto[method] = function (node, referenceNode) {
-                if (node instanceof HTMLScriptElement) {
-                    applyScriptNonce(node);
-                } else if (node instanceof DocumentFragment) {
-                    node.querySelectorAll?.('script')?.forEach(applyScriptNonce);
+                rememberOnceScripts();
+                if (node instanceof HTMLScriptElement && isDuplicateOnce(node)) {
+                    return node;
                 }
+                prepareTree(node);
 
                 return method === 'insertBefore'
                     ? original.call(this, node, referenceNode)

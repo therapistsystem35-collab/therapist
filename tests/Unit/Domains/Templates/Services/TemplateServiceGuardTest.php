@@ -410,3 +410,37 @@ it('rejects a select option that exceeds the maximum length', function (): void 
     expect(fn () => app(TemplateService::class)->normalizeCustomTemplateFields($fields))
         ->toThrow(ValidationException::class);
 });
+
+it('reports every incomplete question instead of stopping at the first', function (): void {
+    $blank = static fn (string $type): array => [
+        'label' => '',
+        'type' => $type,
+        'required' => false,
+        'options' => [],
+        'scale_min' => 0,
+        'scale_max' => 10,
+        'scale_step' => 1,
+    ];
+
+    try {
+        app(TemplateService::class)->normalizeCustomTemplateFields([
+            $blank('section'),
+            [
+                'label' => 'Pain',
+                'type' => 'text',
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+            $blank('section'),
+        ]);
+        expect(false)->toBeTrue();
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKeys([
+            'newTemplate_fields.0.label',
+            'newTemplate_fields.2.label',
+        ])->and($exception->errors())->not->toHaveKey('newTemplate_fields.1.label');
+    }
+});

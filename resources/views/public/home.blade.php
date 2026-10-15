@@ -638,61 +638,7 @@
          ======================================================== --}}
     @include('partials.public-subscription-plans', ['plansPreview' => $plansPreview ?? ['periods' => [], 'plans' => []]])
 
-    {{-- ========================================================
-         GETTING STARTED — light academia (flat section)
-         ======================================================== --}}
-    <section class="tl-section tl-section--getting-started" id="getting-started" aria-labelledby="tl-getting-started-heading">
-        <div class="tl-la-start tl-reveal">
-            <header class="tl-la-start__header">
-                <p class="tl-la-start__kicker">{{ __('public/features.getting_started_kicker') }}</p>
-
-                <div class="tl-la-start__ornament" aria-hidden="true">
-                    <span class="tl-la-start__ornament-line"></span>
-                    <span class="tl-la-start__ornament-mark"></span>
-                    <span class="tl-la-start__ornament-line"></span>
-                </div>
-
-                <h2 id="tl-getting-started-heading" class="tl-la-start__headline">
-                    {{ __('public/features.getting_started_line_1') }}
-                    <em>{{ __('public/features.getting_started_line_2') }}</em>
-                    {{ __('public/features.getting_started_line_3') }}
-                </h2>
-
-                <p class="tl-la-start__lead">
-                    {{ __('public/features.getting_started_lead') }}
-                </p>
-            </header>
-
-            <ol class="tl-la-start__chapters" aria-label="{{ __('public/features.getting_started_heading') }}">
-                <li class="tl-la-start__chapter" data-reveal>
-                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_1_number') }}</span>
-                    <h3>{{ __('public/features.step_contact_title') }}</h3>
-                    <p>{{ __('public/features.step_contact_copy') }}</p>
-                </li>
-
-                <li class="tl-la-start__chapter" data-reveal>
-                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_2_number') }}</span>
-                    <h3>{{ __('public/features.step_activate_title') }}</h3>
-                    <p>{{ __('public/features.step_activate_copy') }}</p>
-                </li>
-
-                <li class="tl-la-start__chapter" data-reveal>
-                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_3_number') }}</span>
-                    <h3>{{ __('public/features.step_manage_title') }}</h3>
-                    <p>{{ __('public/features.step_manage_copy') }}</p>
-                </li>
-            </ol>
-
-            <div class="tl-la-start__actions">
-                <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary">
-                    <span>{{ __('public/features.getting_started_cta') }}</span>
-                    <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    @include('public.partials.start-today')
+    @include('public.partials.clinical-record')
 
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {

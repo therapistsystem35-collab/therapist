@@ -52,10 +52,6 @@
                 sessionStorage.setItem('tl-login-pending', '1');
             } catch (e) {}
 
-            if (window.tlPageLoader) {
-                window.tlPageLoader.show({ immediate: true });
-            }
-
             return;
         }
 

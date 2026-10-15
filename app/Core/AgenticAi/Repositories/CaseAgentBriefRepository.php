@@ -14,9 +14,98 @@ class CaseAgentBriefRepository
 
     public const HISTORY_LIMIT = 40;
 
+    /**
+     * Ownership columns for authorize checks. Omits brief text and the chart snapshot.
+     *
+     * @var list<string>
+     */
+    private const IDENTITY_COLUMNS = [
+        'id',
+        'injury_id',
+        'patient_id',
+        'therapist_id',
+        'status',
+    ];
+
+    /**
+     * Sheet display columns. Omits brief_markdown and request_context.
+     *
+     * @var list<string>
+     */
+    private const SHEET_COLUMNS = [
+        'id',
+        'injury_id',
+        'patient_id',
+        'therapist_id',
+        'status',
+        'step_index',
+        'brief_sections',
+        'failed_message',
+        'has_request_context',
+        'preview',
+        'updated_at',
+        'created_at',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    private const POLL_COLUMNS = [
+        'id',
+        'status',
+        'step_index',
+        'failed_message',
+        'updated_at',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    private const SNAPSHOT_COLUMNS = [
+        'id',
+        'injury_id',
+        'patient_id',
+        'therapist_id',
+        'status',
+        'request_context',
+        'has_request_context',
+    ];
+
     public function findOwnedForTherapist(int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
         return $this->currentQuery($injuryId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findOwnedIdentity(int $injuryId, int $therapistUserId): ?CaseAgentBrief
+    {
+        return $this->currentQuery($injuryId)
+            ->select(self::IDENTITY_COLUMNS)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findOwnedForSheet(int $injuryId, int $therapistUserId): ?CaseAgentBrief
+    {
+        return $this->currentQuery($injuryId)
+            ->select(self::SHEET_COLUMNS)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findOwnedProgress(int $injuryId, int $therapistUserId): ?CaseAgentBrief
+    {
+        return $this->currentQuery($injuryId)
+            ->select(self::POLL_COLUMNS)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findOwnedRequestContext(int $injuryId, int $therapistUserId): ?CaseAgentBrief
+    {
+        return $this->currentQuery($injuryId)
+            ->select(self::SNAPSHOT_COLUMNS)
             ->where('therapist_id', $therapistUserId)
             ->first();
     }
@@ -68,6 +157,7 @@ class CaseAgentBriefRepository
     public function findHistoryOwnedForTherapist(int $briefId, int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
         return CaseAgentBrief::query()
+            ->select(self::SHEET_COLUMNS)
             ->where('id', $briefId)
             ->where('injury_id', $injuryId)
             ->where('therapist_id', $therapistUserId)
@@ -78,6 +168,7 @@ class CaseAgentBriefRepository
     public function findLatestArchivedForTherapist(int $injuryId, int $therapistUserId): ?CaseAgentBrief
     {
         return CaseAgentBrief::query()
+            ->select(self::SHEET_COLUMNS)
             ->where('injury_id', $injuryId)
             ->where('therapist_id', $therapistUserId)
             ->where('status', CaseAgentBriefStatus::Archived)

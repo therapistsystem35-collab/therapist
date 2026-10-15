@@ -125,7 +125,7 @@ it('hides a deactivated question from a new assignment and keeps it read-only on
         templateFieldId: (int) $locked->id,
         value: 'Changed',
         therapistUserId: (int) $therapist->user_id,
-    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'This question already has an answer.');
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'This question is deactivated and is not on this form.');
 
     expect(fn () => $forms->saveAnswer(new SaveFormEntryAnswerData(
         formEntryId: (int) $next->id,

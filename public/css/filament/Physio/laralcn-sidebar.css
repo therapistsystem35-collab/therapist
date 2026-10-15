@@ -523,16 +523,17 @@ html[data-theme='dark'] .fi-panel-physio .physio-laralcn-shell__header {
     overscroll-behavior: contain;
     border-bottom-left-radius: var(--physio-shell-content-radius);
     border-bottom-right-radius: var(--physio-shell-content-radius);
-    background: var(--background);
+    background: var(--tl-panel-bg);
 }
 
-/* Page chrome inside the rounded card stays white (outer blue is only the frame). */
+/* One canvas for the whole page body. The content inset lives on .fi-page-content. */
 .physio-laralcn-shell__body .fi-main-ctn,
 .physio-laralcn-shell__body .fi-main,
 .physio-laralcn-shell__body .physio-page-shell,
 .physio-laralcn-shell__body .fi-page,
-.physio-laralcn-shell__body .fi-page-header-main-ctn {
-    background-color: var(--tl-panel-surface) !important;
+.physio-laralcn-shell__body .fi-page-header-main-ctn,
+.physio-laralcn-shell__body .fi-page-content {
+    background-color: var(--tl-panel-bg) !important;
 }
 
 /* Hide any leftover Filament chrome — LaralCN owns sidebar + header */

@@ -5,6 +5,7 @@
     $showSaveDraft = $isUnsavedTemplate;
     $showPublish = $isUnsavedTemplate || $this->templateStatus === 'draft';
     $showReturnToDraft = ! $isUnsavedTemplate && $this->templateStatus === 'published';
+    $showSavePublished = $showReturnToDraft;
 @endphp
 
 <x-filament::page>
@@ -124,6 +125,20 @@
                                 alpine-busy="saveSubmitting && saveIntent === 'draft'"
                                 idle-label="Return to draft"
                                 busy-label="Returning…"
+                            />
+                        </button>
+                    @endif
+                    @if ($showSavePublished)
+                        <button
+                            type="button"
+                            class="create-template-btn tpl-forms-header__save"
+                            x-bind:disabled="saveSubmitting || discardSubmitting"
+                            x-on:click="saveTemplate('published')"
+                        >
+                            <x-loading.busy-button
+                                alpine-busy="saveSubmitting && saveIntent === 'published'"
+                                idle-label="Save changes"
+                                busy-label="Saving…"
                             />
                         </button>
                     @endif
@@ -314,8 +329,8 @@
                             class="tpl-forms-card tpl-forms-q"
                             role="listitem"
                             x-show="!isArchived(field)"
-                            x-bind:class="{ 'is-active': activeIndex === index && !patientView, 'is-deactivated': isArchived(field) }"
-                            x-on:click="if (!patientView) activeIndex = index"
+                            x-bind:class="{ 'is-active': isSelected(field), 'is-invalid': field._errors }"
+                            x-on:click="selectField(field)"
                         >
                             <div
                                 class="tpl-forms-q__handle"
@@ -337,13 +352,13 @@
                                             x-bind:disabled="isLocked(field)"
                                             x-bind:placeholder="isSection(field.type) ? 'Section title' : 'Untitled question'"
                                             class="tpl-forms-q__title-input"
-                                            x-bind:class="{ 'is-invalid': fieldError(index, 'label') }"
+                                            x-bind:class="{ 'is-invalid': field._errors && field._errors.label }"
                                         >
                                         <p
                                             class="builder-field-error"
                                             x-cloak
-                                            x-show="fieldError(index, 'label')"
-                                            x-text="fieldError(index, 'label')"
+                                            x-show="field._errors && field._errors.label"
+                                            x-text="field._errors ? field._errors.label : ''"
                                         ></p>
                                     </div>
 
@@ -361,7 +376,7 @@
                                             x-on:change="onTypeChange(index)"
                                             x-bind:disabled="isLocked(field)"
                                             class="tpl-forms-q__type-select"
-                                            x-bind:class="{ 'is-invalid': fieldError(index, 'type') }"
+                                            x-bind:class="{ 'is-invalid': field._errors && field._errors.type }"
                                         >
                                             <template x-for="opt in creatableTypeOptions" :key="opt.value">
                                                 <option x-bind:value="opt.value" x-text="opt.label"></option>
@@ -370,8 +385,8 @@
                                         <p
                                             class="builder-field-error"
                                             x-cloak
-                                            x-show="fieldError(index, 'type')"
-                                            x-text="fieldError(index, 'type')"
+                                            x-show="field._errors && field._errors.type"
+                                            x-text="field._errors ? field._errors.type : ''"
                                         ></p>
                                     </div>
                                 </div>
@@ -428,8 +443,8 @@
                                             <p
                                                 class="builder-field-error"
                                                 x-cloak
-                                                x-show="fieldError(index, 'options')"
-                                                x-text="fieldError(index, 'options')"
+                                                x-show="field._errors && field._errors.options"
+                                                x-text="field._errors ? field._errors.options : ''"
                                             ></p>
                                             <div class="tpl-forms-patient-control" x-show="patientView" x-cloak>
                                                 <template x-if="field.type === multiselectType">
@@ -565,7 +580,7 @@
                                     ></div>
                                 </div>
 
-                                <div class="tpl-forms-q__footer" x-show="activeIndex === index && !patientView" x-cloak>
+                                <div class="tpl-forms-q__footer" x-show="isSelected(field)" x-cloak>
                                     <div class="tpl-forms-q__footer-actions">
                                         <button
                                             type="button"
@@ -582,7 +597,7 @@
                                             class="tpl-forms-icon-btn"
                                             title="Delete"
                                             x-show="canEditOrDelete(field)"
-                                            x-on:click.stop="removeField(index)"
+                                            x-on:click.stop="removeField(field)"
                                         >
                                             <x-heroicon-o-trash class="size-5" />
                                             <span class="sr-only">Delete</span>
@@ -672,21 +687,23 @@
                             description="Questions you deactivate leave the form and show up here. Restore puts one back at the end of the form."
                         />
                     </div>
-                    <div class="tpl-deactivated-list" role="list" aria-label="Deactivated questions" x-show="deactivatedCount() > 0" x-cloak>
+                    <div class="tpl-deactivated-list" role="list" aria-label="Deactivated questions" wire:ignore x-show="deactivatedCount() > 0" x-cloak>
                         <template x-for="(field, index) in fields" :key="'deactivated-' + fieldKey(field)">
-                            <article class="tpl-forms-card tpl-deactivated-row" role="listitem" x-show="isArchived(field)">
-                                <div class="tpl-deactivated-row__copy">
-                                    <h2 class="tpl-deactivated-row__title" x-text="field.label || 'Untitled question'"></h2>
-                                    <p class="tpl-deactivated-row__type" x-text="typeLabel(field.type)"></p>
-                                </div>
-                                <button
-                                    type="button"
-                                    class="tpl-forms-secondary-btn"
-                                    x-on:click="restoreField(index)"
-                                >
-                                    Restore
-                                </button>
-                            </article>
+                            <template x-if="isArchived(field)">
+                                <article class="tpl-forms-card tpl-deactivated-row" role="listitem">
+                                    <div class="tpl-deactivated-row__copy">
+                                        <h2 class="tpl-deactivated-row__title" x-text="field.label || 'Untitled question'"></h2>
+                                        <p class="tpl-deactivated-row__type" x-text="typeLabel(field.type)"></p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="tpl-forms-secondary-btn"
+                                        x-on:click="restoreField(index)"
+                                    >
+                                        Restore
+                                    </button>
+                                </article>
+                            </template>
                         </template>
                     </div>
                 </div>
@@ -698,7 +715,7 @@
             <div class="builder-footer-copy">
                 <span x-show="saveStatus === 'idle'">
                     @if ($showReturnToDraft)
-                        Return to draft takes this template off the assign list.
+                        Save changes keeps this template published. Return to draft takes it off the assign list.
                     @elseif ($showSaveDraft)
                         Save draft keeps this template off assignment. Publish makes it available to assign.
                     @else
@@ -749,6 +766,20 @@
                             alpine-busy="saveSubmitting && saveIntent === 'draft'"
                             idle-label="Return to draft"
                             busy-label="Returning…"
+                        />
+                    </button>
+                @endif
+                @if ($showSavePublished)
+                    <button
+                        type="button"
+                        class="create-template-btn"
+                        x-bind:disabled="saveSubmitting || discardSubmitting"
+                        x-on:click="saveTemplate('published')"
+                    >
+                        <x-loading.busy-button
+                            alpine-busy="saveSubmitting && saveIntent === 'published'"
+                            idle-label="Save changes"
+                            busy-label="Saving…"
                         />
                     </button>
                 @endif
