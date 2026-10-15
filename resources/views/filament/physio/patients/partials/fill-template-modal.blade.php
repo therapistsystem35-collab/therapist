@@ -205,7 +205,7 @@
                     Close
                 </button>
 
-                @if ($canEdit)
+                @if ($canEdit && $isDirty)
                     <button
                         type="button"
                         class="tm-btn tm-btn--primary tpl-fillout-save"

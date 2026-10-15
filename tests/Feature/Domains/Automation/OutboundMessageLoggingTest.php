@@ -21,7 +21,8 @@ beforeEach(function (): void {
 
 function fakeTwilio(?Closure $create = null): object
 {
-    return new class($create) {
+    return new class($create)
+    {
         public object $messages;
 
         public array $calls = [];
@@ -29,7 +30,8 @@ function fakeTwilio(?Closure $create = null): object
         public function __construct(?Closure $create)
         {
             $outer = $this;
-            $this->messages = new class($outer, $create) {
+            $this->messages = new class($outer, $create)
+            {
                 public function __construct(private object $outer, private ?Closure $create) {}
 
                 public function create(string $to, array $options): object
@@ -68,7 +70,8 @@ it('passes the status callback url only when enabled', function (): void {
 });
 
 it('never blocks or fails a send when the outbound log breaks', function (): void {
-    $broken = new class implements IOutboundMessageRepository {
+    $broken = new class implements IOutboundMessageRepository
+    {
         public function recordAccepted(?string $providerSid, string $templateKey, ?int $therapistId, ?int $userId, string $providerStatus): void
         {
             throw new RuntimeException('log table is down');

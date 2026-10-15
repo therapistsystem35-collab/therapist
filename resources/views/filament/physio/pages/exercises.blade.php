@@ -134,14 +134,47 @@
                     <h1 class="exercises-page__title">Exercises</h1>
                     <p class="exercises-page__intro">Manage your exercise library and assign to patients.</p>
                 </div>
-                <button
-                    type="button"
-                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                    x-on:click="openCreateExerciseModal()"
-                >
-                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">New exercise</span>
-                </button>
+                <div class="exercises-page__header-actions">
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                        x-on:click="openCreateExerciseModal()"
+                    >
+                        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">New exercise</span>
+                    </button>
+                    <div
+                        class="exercises-page__menu"
+                        x-data="{ menuOpen: false }"
+                        x-on:keydown.escape.window="menuOpen = false"
+                        x-on:click.outside="menuOpen = false"
+                    >
+                        <button
+                            type="button"
+                            class="exercises-page__menu-btn"
+                            x-on:click="menuOpen = ! menuOpen"
+                            x-bind:aria-expanded="menuOpen.toString()"
+                            aria-haspopup="menu"
+                            aria-label="Exercise actions"
+                        >
+                            <x-physio.icon name="dots-vertical" class="pcd-icon pcd-icon--md" aria-hidden="true" />
+                        </button>
+                        <div
+                            class="exercises-page__menu-panel"
+                            role="menu"
+                            x-show="menuOpen"
+                            x-cloak
+                        >
+                            <a
+                                href="{{ \App\Filament\Physio\Pages\Settings::getUrl(panel: 'physio') }}?section=exercises"
+                                class="exercises-page__menu-item"
+                                role="menuitem"
+                                wire:navigate
+                                x-on:click="menuOpen = false"
+                            >Manage library</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </header>
 

@@ -9,6 +9,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
+use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Services\FormEntryService;
@@ -274,9 +275,21 @@ trait ManagesTemplateFillModal
 
         $formEntryService = app(FormEntryService::class);
         $hadError = false;
+        $answeredFieldIds = array_fill_keys(
+            FormAnswer::query()
+                ->where('form_entry_id', (int) $entry->id)
+                ->pluck('template_field_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all(),
+            true,
+        );
 
         foreach ($formEntryService->answerableFields($entry) as $field) {
             if ($formEntryService->fieldIsReadOnlyOnEntry($entry, $field)) {
+                continue;
+            }
+
+            if (isset($answeredFieldIds[(int) $field->id])) {
                 continue;
             }
 
@@ -299,7 +312,6 @@ trait ManagesTemplateFillModal
 
         $this->fillIsDirty = false;
         $this->fillSavedIndicator = true;
-        $this->skipRender();
 
         return ['ok' => true];
     }

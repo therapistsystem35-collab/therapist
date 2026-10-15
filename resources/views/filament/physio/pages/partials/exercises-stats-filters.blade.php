@@ -4,7 +4,6 @@
     $statTotal = (int) ($stats['total'] ?? 0);
     $statDefault = (int) ($stats['defaultLibrary'] ?? 0);
     $statCustom = (int) ($stats['myCustom'] ?? 0);
-    $manageLibraryUrl = \App\Filament\Physio\Pages\Settings::getUrl(panel: 'physio').'?section=exercises';
 @endphp
 <section class="exercises-filters" aria-label="Filter exercises" x-on:keydown.escape.window="if (filtersPanelOpen) filtersPanelOpen = false">
     <div class="exercises-filters__sources">
@@ -67,7 +66,6 @@
                     </svg>
                 </button>
             </div>
-            <a class="exercises-filters__manage" href="{{ $manageLibraryUrl }}">Manage library</a>
             <button
                 type="button"
                 class="exercises-filters__toggle"

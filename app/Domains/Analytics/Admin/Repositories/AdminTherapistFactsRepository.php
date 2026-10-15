@@ -51,7 +51,7 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
         $status = Rules::ACTIVE_SUBSCRIPTION_STATUS;
 
         $subscribed = "(users.is_active AND es.status = '{$status}' AND {$ends} > {$now})";
-        $trial = "(sp.is_free_trial IS TRUE)";
+        $trial = '(sp.is_free_trial IS TRUE)';
         $autoGrace = '(es.is_grace IS TRUE)';
 
         return [

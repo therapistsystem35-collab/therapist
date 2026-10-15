@@ -7,8 +7,8 @@ namespace App\Domains\Analytics\Admin\Repositories;
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsSnapshotRepository;
 use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
-use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
