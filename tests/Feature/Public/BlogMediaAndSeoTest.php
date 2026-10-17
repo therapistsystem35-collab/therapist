@@ -128,13 +128,21 @@ it('invalidates every seo cache document whenever blog content is saved or delet
     $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
     $post = seoBlogPost($author, $category);
     $keys = ['blog:sitemap', 'blog:llms', 'blog:feed:en', 'blog:feed:ar'];
-    foreach ($keys as $key) Cache::put($key, 'stale');
+    foreach ($keys as $key) {
+        Cache::put($key, 'stale');
+    }
     $post->update(['title' => 'Updated']);
-    foreach ($keys as $key) expect(Cache::has($key))->toBeFalse();
+    foreach ($keys as $key) {
+        expect(Cache::has($key))->toBeFalse();
+    }
 
-    foreach ($keys as $key) Cache::put($key, 'stale');
+    foreach ($keys as $key) {
+        Cache::put($key, 'stale');
+    }
     $post->delete();
-    foreach ($keys as $key) expect(Cache::has($key))->toBeFalse();
+    foreach ($keys as $key) {
+        expect(Cache::has($key))->toBeFalse();
+    }
 });
 
 it('keeps the existing organization schema partial byte-identical', function (): void {
