@@ -6,6 +6,7 @@ return [
     'primary_aria_label' => 'التنقل الرئيسي',
     'home' => 'الرئيسية',
     'about' => 'من نحن',
+    'blog' => 'المدونة',
     'policies' => 'السياسات',
     'contact' => 'اتصل بنا',
     'sign_in' => 'تسجيل الدخول',

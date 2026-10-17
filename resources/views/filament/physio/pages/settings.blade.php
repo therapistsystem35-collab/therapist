@@ -9,20 +9,74 @@
 
     @php
         $tabs = [
-            'profile' => 'Profile',
-            'appointment' => 'Appointment',
-            'exercises' => 'Exercise library',
-            'security' => 'Security',
+            'profile' => ['label' => 'Profile', 'hint' => 'Name and contact', 'icon' => 'user-circle'],
+            'practice' => ['label' => 'Practice', 'hint' => 'Locations and billing', 'icon' => 'building-office-2'],
+            'reminders' => ['label' => 'Reminders', 'hint' => 'WhatsApp messages', 'icon' => 'chat-bubble-left-right'],
+            'exercises' => ['label' => 'Exercises', 'hint' => 'Default library', 'icon' => 'play-circle'],
+            'security' => ['label' => 'Security', 'hint' => 'Password and devices', 'icon' => 'shield-check'],
         ];
         $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
+        if (! $appointmentRemindersEnabled) {
+            unset($tabs['reminders']);
+        }
     @endphp
 
     <div
         class="tm-settings-page"
         x-data="{
             activeTab: @js($activeTab),
+            tabKeys: @js(array_keys($tabs)),
+            init() {
+                this.$nextTick(() => this.moveIndicator(false));
+                window.addEventListener('load', () => this.moveIndicator(false));
+                if (document.fonts?.ready) {
+                    document.fonts.ready.then(() => this.moveIndicator(false));
+                }
+            },
+            moveIndicator(animate = true) {
+                const tab = document.getElementById('settings-tab-' + this.activeTab);
+                const bar = this.$refs.indicator;
+                if (! tab || ! bar) return;
+                const strip = this.$refs.tabs;
+                if (strip && strip.scrollWidth > strip.clientWidth) {
+                    strip.scrollTo({
+                        left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2,
+                        behavior: animate ? 'smooth' : 'auto',
+                    });
+                }
+                if (! animate) bar.style.transition = 'none';
+                if (window.matchMedia('(min-width: 1280px)').matches) {
+                    bar.style.transform = 'translateY(' + tab.offsetTop + 'px) scaleY(' + (tab.offsetHeight / 100) + ')';
+                } else {
+                    bar.style.transform = 'translateX(' + tab.offsetLeft + 'px) scaleX(' + (tab.offsetWidth / 100) + ')';
+                }
+                bar.style.opacity = '1';
+                if (! animate) {
+                    void bar.offsetWidth;
+                    bar.style.transition = '';
+                }
+            },
             setTab(tab) {
                 this.activeTab = tab;
+                this.moveIndicator();
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('section', tab);
+                    window.history.replaceState(window.history.state, '', url);
+                } catch (e) {}
+            },
+            onTabKeydown(event) {
+                const keys = {
+                    ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last',
+                };
+                if (! (event.key in keys)) return;
+                event.preventDefault();
+                const count = this.tabKeys.length;
+                const current = this.tabKeys.indexOf(this.activeTab);
+                const step = keys[event.key];
+                const next = step === 'first' ? 0 : step === 'last' ? count - 1 : (current + step + count) % count;
+                this.setTab(this.tabKeys[next]);
+                this.$nextTick(() => document.getElementById('settings-tab-' + this.tabKeys[next])?.focus());
             },
         }"
     >
@@ -30,41 +84,62 @@
             <div>
                 <h1 class="tm-settings-page__title">Settings</h1>
                 <p class="tm-settings-page__subtitle">
-                    Manage your profile and account security.
+                    Manage your profile, appointments, exercise library and security.
                 </p>
             </div>
         </header>
 
-        <nav class="tm-settings-tabs" aria-label="Settings sections">
-            @foreach ($tabs as $key => $label)
+        <div class="tm-settings-shell">
+        <nav class="tm-settings-tabs" x-ref="tabs" role="tablist" aria-label="Settings sections" x-on:keydown="onTabKeydown($event)" x-on:resize.window="moveIndicator(false)">
+            @foreach ($tabs as $key => $meta)
                 <button
                     type="button"
+                    role="tab"
+                    id="settings-tab-{{ $key }}"
                     class="tm-settings-tab"
                     x-bind:class="{ 'is-active': activeTab === @js($key) }"
-                    x-bind:aria-current="activeTab === @js($key) ? 'page' : null"
+                    x-bind:aria-selected="activeTab === @js($key) ? 'true' : 'false'"
+                    x-bind:tabindex="activeTab === @js($key) ? 0 : -1"
                     x-on:click="setTab(@js($key))"
                 >
-                    {{ $label }}
+                    <span class="tm-settings-tab__icon" aria-hidden="true">
+                        <x-dynamic-component :component="'heroicon-o-'.$meta['icon']" />
+                    </span>
+                    <span class="tm-settings-tab__text">
+                        <span class="tm-settings-tab__label">{{ $meta['label'] }}</span>
+                        <span class="tm-settings-tab__hint">{{ $meta['hint'] }}</span>
+                    </span>
                 </button>
             @endforeach
+            <span class="tm-settings-tabs__indicator" x-ref="indicator" aria-hidden="true"></span>
         </nav>
 
-        <div class="tm-settings-panel" x-show="activeTab === 'profile'" x-cloak>
-            @livewire(\App\Filament\Physio\Livewire\PhysioSettingsProfileTab::class, key('physio-settings-profile'))
-        </div>
+        <div
+            class="tm-settings-stage"
+            role="tabpanel"
+            x-bind:data-tab="activeTab"
+            x-bind:aria-labelledby="'settings-tab-' + activeTab"
+        >
+            <div class="tm-settings-panel tm-tab-section" x-show="activeTab === 'security'" x-cloak>
+                @livewire(\App\Filament\Physio\Livewire\PhysioSettingsSecurityTab::class, key('physio-settings-security'))
+            </div>
 
-        <div class="tm-settings-panel tm-settings-appointment" x-show="activeTab === 'appointment'" x-cloak>
-            <div class="tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout @unless($appointmentRemindersEnabled) appt-settings-layout--locations-only @endunless">
-                @if ($appointmentRemindersEnabled)
+            @if ($appointmentRemindersEnabled)
+                <div class="tm-settings-panel tm-tab-section tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout appt-settings-layout--reminders-only" x-show="activeTab === 'reminders'" x-cloak>
                     @livewire(\App\Filament\Physio\Livewire\PhysioSettingsRemindersTab::class, key('physio-settings-reminders'))
-                @endif
+                </div>
+            @endif
+
+            <div class="tm-settings-panel tm-tab-section tm-stage-locations tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout appt-settings-layout--locations-only" x-show="activeTab === 'practice'" x-cloak>
                 @livewire(\App\Filament\Physio\Livewire\PhysioSettingsLocationsTab::class, key('physio-settings-locations'))
             </div>
-        </div>
 
-        @livewire(\App\Filament\Physio\Livewire\PhysioSettingsExerciseLibraryTab::class, key('physio-settings-exercise-library'))
-        <div class="tm-settings-panel" x-show="activeTab === 'security'" x-cloak>
-            @livewire(\App\Filament\Physio\Livewire\PhysioSettingsSecurityTab::class, key('physio-settings-security'))
+            <div class="tm-settings-panel tm-stage-profile" x-show="['profile', 'practice', 'security'].includes(activeTab)" x-cloak>
+                @livewire(\App\Filament\Physio\Livewire\PhysioSettingsProfileTab::class, key('physio-settings-profile'))
+            </div>
+
+            @livewire(\App\Filament\Physio\Livewire\PhysioSettingsExerciseLibraryTab::class, key('physio-settings-exercise-library'))
+        </div>
         </div>
     </div>
 </x-filament::page>

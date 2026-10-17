@@ -2,6 +2,7 @@
 /tmp
 /vendor
 /.claude
+/.cursor
 
 .env
 .env.production

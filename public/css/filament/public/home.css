@@ -219,7 +219,8 @@ body.tl-contact-page .tl-contact-main {
 body.tl-home-page .tl-footer,
 body.tl-about-page .tl-footer,
 body.tl-policies-page .tl-footer,
-body.tl-contact-page .tl-footer {
+body.tl-contact-page .tl-footer,
+body.tl-blog-page .tl-footer {
     flex: 0 0 auto;
     margin-top: auto;
 }

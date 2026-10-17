@@ -2,6 +2,9 @@
                 <header class="tm-settings-card__head appt-settings-head">
                     <div>
                         <h2 class="tm-settings-card__title">Clinic locations</h2>
+                        @if($appointmentRemindersEnabled)
+                            <x-ui.info-tip label="Where this appears">The default location's address, phone and map link are included in patient reminders.</x-ui.info-tip>
+                        @endif
                     </div>
                     <button
                         type="button"
@@ -39,42 +42,33 @@
                                                 <span class="appt-location-badge">Default</span>
                                             @endif
                                         </div>
+                                        @php
+                                            $patientMapUrl = app(\App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver::class)->patientFacingUrl($location);
+                                            $addressText = trim((string) ($location->address ?? ''));
+                                            $phoneText = trim((string) ($location->phone ?? ''));
+                                        @endphp
                                         <dl class="appt-location-meta">
-                                            @if($appointmentRemindersEnabled)
-                                                <div>
-                                                    <dt>Location name</dt>
-                                                    <dd>{{ $location->name }}</dd>
-                                                </div>
-                                                <div>
-                                                    <dt>Address in reminder</dt>
-                                                    <dd>{{ $this->reminderLocationLineForUi($location) }}</dd>
-                                                </div>
-                                                <div>
-                                                    <dt>Phone in reminder</dt>
-                                                    <dd>{{ $this->reminderPhoneLineForUi($location) }}</dd>
-                                                </div>
-                                            @else
-                                                <div>
-                                                    <dt>Address</dt>
-                                                    <dd>{{ $location->address ?: 'No address set' }}</dd>
-                                                </div>
-                                                <div>
-                                                    <dt>Phone</dt>
-                                                    <dd>{{ $location->phone ? app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($location->phone) : 'No phone set' }}</dd>
-                                                </div>
-                                            @endif
-                                            @php
-                                                $patientMapUrl = app(\App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver::class)->patientFacingUrl($location);
-                                            @endphp
+                                            <div>
+                                                <dt>Address</dt>
+                                                <dd @class(['is-unset' => $addressText === ''])>{{ $addressText !== '' ? $addressText : 'Not set' }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Phone</dt>
+                                                <dd @class(['is-unset' => $phoneText === ''])>{{ $phoneText !== '' ? app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($phoneText) : 'Not set' }}</dd>
+                                            </div>
                                             @if($patientMapUrl !== null)
                                                 <div>
-                                                    <dt>Maps</dt>
+                                                    <dt>Map</dt>
                                                     <dd>
                                                         <a
+                                                            class="appt-location-maplink"
                                                             href="{{ $patientMapUrl }}"
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                        >{{ filled($location->maps_url) ? 'Google Maps' : 'Map pin' }}</a>
+                                                        >
+                                                            <x-heroicon-o-map-pin class="appt-location-maplink__icon" aria-hidden="true" />
+                                                            View on map
+                                                        </a>
                                                     </dd>
                                                 </div>
                                             @endif

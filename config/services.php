@@ -109,6 +109,7 @@ return [
     ],
 
     'theralink' => [
+        'facebook_url' => env('THERALINK_FACEBOOK_URL', 'https://www.facebook.com/theralink.lb'),
         'social_links' => array_values(array_filter([
             env('THERALINK_LINKEDIN_URL'),
             env('THERALINK_FACEBOOK_URL'),

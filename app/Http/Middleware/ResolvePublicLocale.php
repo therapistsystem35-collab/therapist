@@ -18,6 +18,7 @@ final class ResolvePublicLocale
         'about' => '/about',
         'contact' => '/contact',
         'policies' => '/policies',
+        'blog' => '/blog',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -27,7 +28,8 @@ final class ResolvePublicLocale
         }
 
         $locale = PublicLocale::fromCookie($request);
-        $suffix = self::LOCALE_LESS_PATHS[trim($request->path(), '/')] ?? self::LOCALE_LESS_PATHS[''];
+        $path = trim($request->path(), '/');
+        $suffix = str_starts_with($path, 'blog/') ? '/'.$path : (self::LOCALE_LESS_PATHS[$path] ?? self::LOCALE_LESS_PATHS['']);
         $target = '/'.$locale.$suffix;
 
         if ($request->getQueryString() !== null) {
@@ -48,7 +50,7 @@ final class ResolvePublicLocale
 
         $path = trim($request->path(), '/');
 
-        if (! array_key_exists($path, self::LOCALE_LESS_PATHS)) {
+        if (! array_key_exists($path, self::LOCALE_LESS_PATHS) && ! preg_match('#^blog/[^/]+$#', $path)) {
             return false;
         }
 

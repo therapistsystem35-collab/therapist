@@ -9,6 +9,7 @@ return [
     'reach_label' => 'Reach us',
     'home' => 'Home',
     'about' => 'About Us',
+    'blog' => 'Blog',
     'policies' => 'Policies',
     'contact' => 'Contact Us',
     'sign_in' => 'Sign in',
