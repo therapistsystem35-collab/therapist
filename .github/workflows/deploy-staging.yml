@@ -257,8 +257,17 @@ jobs:
               exit 1
             fi
 
-            curl -sS -o /dev/null -w "staging_home_http=%{http_code}\n" https://staging.theralink.cloud
-            curl -sS -o /dev/null -w "prod_home_http=%{http_code}\n" https://theralink.cloud
+            # A plain Traefik "404 page not found" means the staging router is
+            # missing.  `curl` without --fail previously let that broken state
+            # pass as a successful deployment.
+            curl --fail-with-body --silent --show-error \
+              --retry 10 --retry-all-errors --retry-delay 3 \
+              --output /dev/null --write-out "staging_home_http=%{http_code}\n" \
+              https://staging.theralink.cloud
+            curl --fail-with-body --silent --show-error \
+              --retry 3 --retry-all-errors --retry-delay 2 \
+              --output /dev/null --write-out "prod_home_http=%{http_code}\n" \
+              https://theralink.cloud
 
             docker image prune -f || true
 
