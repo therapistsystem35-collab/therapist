@@ -25,6 +25,7 @@
         restored: false,
         submitting: false,
         saveTimer: null,
+        initialSnapshot: '',
         /**
          * Prefer the nearest nested Livewire island (overview / clinical), not the
          * parent PatientSubjectiveInfo page — draft fields live on the child.
@@ -42,6 +43,11 @@
             return this.$wire ?? null;
         },
         init() {
+            Alpine.store('unsavedChanges')?.register(config.key, {
+                save: () => this.saveForm(),
+                discard: () => this.discardChanges(),
+            });
+            this.$nextTick(() => { this.initialSnapshot = this.formSnapshot(); });
             const draft = Alpine.store('formDrafts')?.get(config.key);
 
             if (!draft) {
@@ -75,8 +81,18 @@
             });
         },
         markDirty() {
-            this.dirty = true;
+            this.$nextTick(() => {
+                this.dirty = this.formSnapshot() !== this.initialSnapshot;
+                this.dirty
+                    ? Alpine.store('unsavedChanges')?.markDirty(config.key)
+                    : Alpine.store('unsavedChanges')?.markClean(config.key);
+            });
             this.queueDraftSave();
+        },
+        formSnapshot() {
+            const form = this.$el?.querySelector('form');
+            if (! form) return '';
+            return JSON.stringify(Array.from(form.querySelectorAll('input:not([type="hidden"]), textarea, select')).map((field) => [field.name || field.id || field.getAttribute('wire:model') || '', ['checkbox', 'radio'].includes(field.type) ? field.checked : field.value]));
         },
         queueDraftSave() {
             window.clearTimeout(this.saveTimer);
@@ -119,6 +135,7 @@
                 wire.cancelPatientInfo();
             }
             this.resetDirty();
+            Alpine.store('unsavedChanges')?.markClean(config.key);
         },
         saveForm() {
             if (this.submitting || !this.dirty) {
@@ -140,6 +157,8 @@
         handleSaved() {
             this.clearDraft();
             this.resetDirty();
+            this.$nextTick(() => { this.initialSnapshot = this.formSnapshot(); });
+            Alpine.store('unsavedChanges')?.continueAfterSave(config.key);
         },
     });
 })();
@@ -219,6 +238,10 @@
                 }
             },
             goToTab(tab, sectionId = null) {
+                if (sectionId == null && this.activeTab !== tab && Alpine.store('unsavedChanges')?.isDirty()) {
+                    Alpine.store('unsavedChanges').requestAction(() => this.goToTab(tab));
+                    return;
+                }
                 if (sectionId != null) {
                     this.activeTab = tab;
                     if (typeof $wire !== 'undefined' && typeof $wire.loadTab === 'function') {
@@ -279,13 +302,13 @@
             {{-- Tab navigation --}}
             <nav class="pp-tabs" role="tablist" aria-label="Subjective info sections">
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'overview' }" :aria-selected="activeTab === 'overview'" x-on:click="goToTab('overview')">Overview</button>
-                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Dymographic</button>
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Demographic</button>
             </nav>
 
             <div x-show="activeTab === null" x-cloak class="pp-tab-panel">
                 <x-ui.empty-state
                     title="Select a section"
-                    description="Choose Overview or Dymographic above to view and edit details."
+                    description="Choose Overview or Demographic above to view and edit details."
                     size="compact"
                 >
                     <x-slot:icon>

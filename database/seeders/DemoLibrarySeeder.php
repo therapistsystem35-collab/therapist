@@ -237,40 +237,46 @@ class DemoLibrarySeeder extends Seeder
             return;
         }
 
-        if (Template::query()
-            ->where('user_id', $therapist->id)
-            ->where('type', TemplateType::Custom->value)
-            ->exists()) {
-            return;
-        }
+        $template = Template::query()->firstOrCreate(
+            [
+                'user_id' => $therapist->id,
+                'name' => 'Lower Back Follow-Up',
+            ],
+            [
+                'desc' => 'Custom follow-up checklist for lumbar cases.',
+                'is_default' => false,
+                'type' => TemplateType::Custom->value,
+                'applies_to_case' => true,
+                'applies_to_session' => false,
+            ],
+        );
 
-        $template = Template::query()->create([
-            'user_id' => $therapist->id,
-            'name' => 'Lower Back Follow-Up',
-            'desc' => 'Custom follow-up checklist for lumbar cases.',
-            'is_default' => false,
-            'type' => TemplateType::Custom->value,
-            'applies_to_case' => true,
-            'applies_to_session' => false,
-        ]);
+        TemplateField::query()->updateOrCreate(
+            [
+                'template_id' => $template->id,
+                'field_key' => 'pain_today',
+            ],
+            [
+                'label' => 'Pain today (0–10)',
+                'type' => 'scale',
+                'required' => true,
+                'option_json' => ['min' => 0, 'max' => 10, 'step' => 1],
+                'order_indx' => 1,
+            ],
+        );
 
-        TemplateField::query()->create([
-            'template_id' => $template->id,
-            'label' => 'Pain today (0–10)',
-            'field_key' => 'pain_today',
-            'type' => 'number',
-            'required' => true,
-            'order_indx' => 1,
-        ]);
-
-        TemplateField::query()->create([
-            'template_id' => $template->id,
-            'label' => 'Home exercise compliance',
-            'field_key' => 'compliance',
-            'type' => 'select',
-            'required' => true,
-            'option_json' => ['options' => ['Daily', 'Most days', 'Rarely', 'None']],
-            'order_indx' => 2,
-        ]);
+        TemplateField::query()->updateOrCreate(
+            [
+                'template_id' => $template->id,
+                'field_key' => 'compliance',
+            ],
+            [
+                'label' => 'Home exercise compliance',
+                'type' => 'select',
+                'required' => true,
+                'option_json' => ['options' => ['Daily', 'Most days', 'Rarely', 'None']],
+                'order_indx' => 2,
+            ],
+        );
     }
 }

@@ -10,6 +10,7 @@
     title="Assign template"
     subtitle="Choose an active template for this {{ $this->templateAssignmentContext() }}."
     dialog-id="assign-template"
+    dirty-key="case.assign-template"
     alpine-show="assignTemplateModalOpen"
     alpine-close-method="assignTemplateDraftAccidentalClose(_assignWire)"
     lock-when="assignTemplateSubmitting"

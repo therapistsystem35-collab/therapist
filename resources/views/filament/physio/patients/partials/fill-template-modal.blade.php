@@ -93,6 +93,9 @@
             this.fillSaveState = 'saving';
             try {
                 const result = await this.fillWire().call('saveFillTemplateAnswers');
+                if (result?.ok) {
+                    window.dispatchEvent(new CustomEvent('unsaved-changes-clean', { detail: { key: 'case.fill-template' } }));
+                }
                 if (result && result.unchanged) {
                     this.fillSaveState = 'idle';
                     return;
@@ -130,6 +133,7 @@
         alpine-close-method="closeFill()"
         lock-when="fillSaving"
         dialog-id="fill-template"
+        dirty-key="case.fill-template"
         :modal-class="$modalClass"
         :teleport="$teleportFillModal"
     >

@@ -54,6 +54,10 @@
          },
          async goToTab(tab) {
              if (this.activeTab === tab) return;
+             if (Alpine.store('unsavedChanges')?.isDirty()) {
+                 Alpine.store('unsavedChanges').requestAction(() => this.goToTab(tab));
+                 return;
+             }
              this.activeTab = tab;
              await $wire.cancelAddForTabSwitch(tab);
              const needsSectionLoad = tab === 'rehab' || tab === 'surgical' || tab === 'medications' || tab === 'documents';
@@ -267,7 +271,7 @@
     <div class="relative min-h-[120px]">
       <x-loading.section-overlay alpine-show="sectionLoading === 'documents'" variant="spinner" message="Loading documents…" />
 
-        <div x-show="showUpload" x-cloak class="doc-upload-panel"
+        <div x-show="showUpload" x-cloak class="doc-upload-panel" data-unsaved-key="health.document-upload" data-unsaved-page="1"
              x-on:input.debounce.400ms="showUpload && mhUploadDraftQueueSave($wire)"
              x-on:change="showUpload && mhUploadDraftQueueSave($wire)">
           <p class="doc-upload-title">Upload New Document</p>

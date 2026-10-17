@@ -5,6 +5,7 @@
     wire-reset-method="resetEditCaseDischargeSummary"
     lock-when="editCaseDischargeSubmitting"
     dialog-id="edit-case-discharge"
+    dirty-key="case.discharge"
 >
     <form
         x-on:submit.prevent="

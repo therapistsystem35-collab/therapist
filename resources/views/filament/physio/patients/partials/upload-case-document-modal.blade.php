@@ -5,6 +5,7 @@
     alpine-close-method="uploadDocDraftAccidentalClose(document.querySelector('[data-case-assign-host]')?.__tlAssignWire ?? $wire)"
     lock-when="uploadDocSubmitting"
     dialog-id="case-upload-document"
+    dirty-key="case.upload-document"
 >
     {{-- Errors outside wire:ignore so Livewire morph can show them after failed submit. --}}
     @error('caseUploadFile')

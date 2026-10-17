@@ -5,6 +5,7 @@
     wire-reset-method="resetEditCaseNotes"
     lock-when="editCaseNotesSubmitting"
     dialog-id="edit-case-notes"
+    dirty-key="case.notes"
 >
     <form
         x-on:submit.prevent="

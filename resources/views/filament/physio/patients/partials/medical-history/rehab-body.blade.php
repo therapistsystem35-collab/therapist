@@ -1,4 +1,4 @@
-  <div class="mh-card">
+  <div class="mh-card" data-unsaved-key="health.rehabilitation" data-unsaved-page="1">
     <div class="mh-card-head">
       <p class="mh-section-label" id="mh-rehab-heading">
         Previous Rehabilitation

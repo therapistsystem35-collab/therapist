@@ -7,14 +7,16 @@
     $createExerciseDraftRestoredVar = $createExerciseDraftRestoredVar ?? 'createExerciseDraftRestored';
     $createExerciseDraftHadAttachmentsVar = $createExerciseDraftHadAttachmentsVar ?? 'createExerciseDraftHadAttachments';
     $createExerciseTeleport = $createExerciseTeleport ?? false;
+    $createExerciseDirtyKey = $createExerciseDirtyKey ?? "exercise.create.{$createExerciseDialogId}";
 @endphp
 <x-form-modal
     title="Create exercise"
     subtitle="Create and organize exercises for your therapist library."
     alpine-show="{{ $createExerciseModalShow }}"
-    alpine-close-method="{{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire)"
+    alpine-close-method="{{ $createExerciseDraftPrefix }}DraftCancel($wire)"
     lock-when="{{ $createExerciseModalSubmitting }}"
     dialog-id="{{ $createExerciseDialogId }}"
+    dirty-key="{{ $createExerciseDirtyKey }}"
     overlay-class="exercise-create-overlay"
     modal-class="exercise-create-modal"
     :teleport="$createExerciseTeleport"
