@@ -65,6 +65,9 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Library')
                     ->label('Library')
                     ->collapsed(),
+                NavigationGroup::make('Content')
+                    ->label('Content')
+                    ->collapsed(),
                 NavigationGroup::make('Business')
                     ->label('Business')
                     ->collapsed(),
@@ -73,6 +76,7 @@ class AdminPanelProvider extends PanelProvider
                     ->collapsed(),
             ])
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
+            ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

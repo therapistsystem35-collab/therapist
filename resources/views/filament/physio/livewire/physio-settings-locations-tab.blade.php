@@ -66,11 +66,7 @@
         },
         openCreateLocation() {
             this.editingLocationIdLocal = null;
-            this.locationDraft = {
-                ...this.defaultLocationDraft(),
-                address: this.locationFormExampleAddress,
-                phone: this.locationFormExamplePhone,
-            };
+            this.locationDraft = this.defaultLocationDraft();
             this.resetPinCapture();
             this.resetPinSync();
             this.locationFormModalOpen = true;

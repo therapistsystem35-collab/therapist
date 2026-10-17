@@ -1,8 +1,8 @@
             <div class="tm-settings-workspace tm-settings-workspace--security">
                 <div class="tm-settings-main tm-settings-main--narrow">
-                    <article class="tm-settings-card">
+                    <article class="tm-settings-card tm-settings-card--split">
             <header class="tm-settings-card__head">
-                <h2 class="tm-settings-card__title">Security</h2>
+                <h2 class="tm-settings-card__title">Change password</h2>
                 <p class="tm-settings-card__subtitle">Update your password to keep your account secure.</p>
             </header>
             <form
@@ -44,7 +44,6 @@
                                 x-on:click="showCurrentPassword = !showCurrentPassword"
                                 x-bind:aria-label="showCurrentPassword ? 'Hide password' : 'Show password'"
                                 x-bind:aria-pressed="showCurrentPassword.toString()"
-                                tabindex="-1"
                             >
                                 <svg x-show="!showCurrentPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
@@ -55,7 +54,7 @@
                             </button>
                         </div>
                         @error('formSecurity.current_password')
-                            <span class="tm-error">{{ $message }}</span>
+                            <span class="tm-error" role="alert">{{ $message }}</span>
                         @enderror
                     </div>
                     <div class="tm-field">
@@ -79,7 +78,6 @@
                                 x-on:click="showNewPassword = !showNewPassword"
                                 x-bind:aria-label="showNewPassword ? 'Hide password' : 'Show password'"
                                 x-bind:aria-pressed="showNewPassword.toString()"
-                                tabindex="-1"
                             >
                                 <svg x-show="!showNewPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
@@ -91,7 +89,7 @@
                         </div>
                         <span class="tm-hint stg-password-hint">At least 8 characters</span>
                         @error('formSecurity.new_password')
-                            <span class="tm-error">{{ $message }}</span>
+                            <span class="tm-error" role="alert">{{ $message }}</span>
                         @enderror
                     </div>
                     <div class="tm-field">
@@ -114,7 +112,6 @@
                                 x-on:click="showConfirmPassword = !showConfirmPassword"
                                 x-bind:aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
                                 x-bind:aria-pressed="showConfirmPassword.toString()"
-                                tabindex="-1"
                             >
                                 <svg x-show="!showConfirmPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
@@ -133,7 +130,7 @@
                             aria-live="polite"
                         ></span>
                         @error('formSecurity.confirm_password')
-                            <span class="tm-error">{{ $message }}</span>
+                            <span class="tm-error" role="alert">{{ $message }}</span>
                         @enderror
                     </div>
                 </div>
