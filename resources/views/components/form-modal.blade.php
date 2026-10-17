@@ -14,6 +14,8 @@
     'modalClass' => '',
     /** Teleport to body + tl-modal-overlay for viewport-centered fixed positioning. */
     'teleport' => false,
+    /** Optional key enabling Physio's shared dirty-modal guard. */
+    'dirtyKey' => null,
 ])
 
 @php
@@ -30,10 +32,13 @@
     }
 
     // Alpine attributes must be single expressions (no `if` / block statements).
-    $closeAction = $closeCore;
-    $escapeAction = $alpineShow !== null
-        ? "{$alpineShow} && {$closeCore}"
+    $guardedCloseCore = $dirtyKey !== null
+        ? "\$store.unsavedChanges.requestClose(".\Illuminate\Support\Js::from($dirtyKey).", () => { {$closeCore} })"
         : $closeCore;
+    $closeAction = $guardedCloseCore;
+    $escapeAction = $alpineShow !== null
+        ? "{$alpineShow} && {$guardedCloseCore}"
+        : $guardedCloseCore;
 @endphp
 
 @if ($teleport)
@@ -50,6 +55,9 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
+    @if ($dirtyKey !== null)
+        data-unsaved-key="{{ $dirtyKey }}"
+    @endif
     @if ($alpineShow !== null)
         x-bind:class="{ 'is-open': {{ $alpineShow }}, 'tm-overlay--locked': {{ $lockWhen ?? 'false' }} }"
         x-trap.noscroll="{{ $alpineShow }}"

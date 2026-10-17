@@ -160,6 +160,7 @@ final class SessionTreatmentSection extends Component
         $this->treatmentEditing = false;
         unset($this->session);
         $this->notifySuccess('Treatment notes saved.');
+        $this->dispatch('session-treatment-saved', key: 'case.session-treatment.'.$this->sessionId);
         // Do not dispatch to CaseSessionPanel here — a parent re-render remorphs this
         // nested island and Livewire throws "Snapshot missing". Edit-session modal
         // reloads treatment via initSessionEditFields() when opened.

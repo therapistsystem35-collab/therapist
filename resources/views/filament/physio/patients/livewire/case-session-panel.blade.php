@@ -497,7 +497,7 @@
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
-          <tr wire:key="session-exercise-row-{{ $ex->id }}-edit" class="psd-exercises-table__row psd-exercises-table__row--edit">
+          <tr wire:key="session-exercise-row-{{ $ex->id }}-edit" class="psd-exercises-table__row psd-exercises-table__row--edit" data-unsaved-key="case.edit-session-exercise.{{ $ex->id }}" data-unsaved-page="1">
             <td class="psd-exercises-table__cell psd-exercises-table__cell--num" data-label="#">
               {{ $rowOffset + $index + 1 }}
             </td>

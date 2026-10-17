@@ -192,9 +192,32 @@ it('saves treatment notes inline from the treatment section', function (): void 
         ->assertSet('sessionTreatmentDraft', '')
         ->call('saveTreatment', 'Manual therapy and progressive loading.')
         ->assertSet('sessionTreatmentDraft', null)
-        ->assertSet('treatmentEditing', false);
+        ->assertSet('treatmentEditing', false)
+        ->assertDispatched('session-treatment-saved', key: 'case.session-treatment.'.$session->id);
 
     expect($session->fresh()->treatment)->toBe('Manual therapy and progressive loading.');
+});
+
+it('keeps treatment dirty when validation fails', function (): void {
+    $user = caseSessionEmbedTherapist();
+    $this->actingAs($user);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $user->id,
+    ]);
+
+    Livewire::test(SessionTreatmentSection::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->call('startTreatmentEdit')
+        ->call('saveTreatment', str_repeat('x', 5001))
+        ->assertHasErrors(['sessionTreatmentDraft'])
+        ->assertNotDispatched('session-treatment-saved')
+        ->assertSet('treatmentEditing', true);
 });
 
 it('redirects the legacy session URL to case detail with session selected', function (): void {

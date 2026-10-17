@@ -5,6 +5,7 @@
     alpine-close-method="editReferralDraftAccidentalClose($wire)"
     lock-when="editCaseReferralBackgroundSubmitting"
     dialog-id="edit-case-referral-background"
+    dirty-key="case.referral-background"
 >
     <form
         wire:ignore

@@ -6,6 +6,7 @@
     alpine-close-method="newSessionDraftAccidentalClose($wire)"
     lock-when="sessionSubmitting"
     dialog-id="log-session"
+    dirty-key="case.new-session"
     modal-class="tm-modal--wide"
 >
     <x-modal-draft-restored prefix="newSession" />

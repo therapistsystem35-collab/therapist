@@ -11,6 +11,7 @@
     alpine-close-method="typeof addPaymentDraftAccidentalClose === 'function' ? addPaymentDraftAccidentalClose(null) : (paymentModalOpen = false)"
     lock-when="paymentSubmitting"
     dialog-id="session-add-payment"
+    dirty-key="case.session-payment"
 >
     <form x-on:submit.prevent="submitPayment()">
         <x-modal-draft-restored prefix="addPayment" />

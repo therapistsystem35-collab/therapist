@@ -5,6 +5,7 @@
     alpine-show="layoutSettingsModalOpen"
     alpine-close-method="closeLayoutSettingsModal"
     dialog-id="case-layout-settings"
+    dirty-key="case.layout-settings"
     modal-class="pcd-layout-settings-modal"
 >
     <div class="tm-form-body">

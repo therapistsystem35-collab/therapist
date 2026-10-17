@@ -1,5 +1,5 @@
 {{-- Chronic medication table (Medical History page) --}}
-<div class="mh-card">
+<div class="mh-card" data-unsaved-key="health.medications" data-unsaved-page="1">
   <div class="mh-card-head">
     <p class="mh-section-label" id="mh-medications-heading">
       Chronic medication

@@ -31,6 +31,7 @@
         alpine-close-method="$wire.closePainMapModal()"
         lock-when="painMapSaving"
         dialog-id="pain-map"
+        dirty-key="case.pain-map"
         modal-class="tm-modal--wide"
         teleport
     >
@@ -133,6 +134,21 @@
     window.__painMapEditorInitialized = true;
 
     var currentSeverity = 'mild';
+    var initialPoints = '[]';
+
+    function pointsSnapshot() {
+        return JSON.stringify(($wire.painMapPoints || []).map(function (point) {
+            return [Number(point.x), Number(point.y), String(point.severity)];
+        }));
+    }
+
+    function updatePainMapDirty() {
+        var store = window.Alpine?.store('unsavedChanges');
+        if (! store) return;
+        pointsSnapshot() === initialPoints
+            ? store.markClean('case.pain-map')
+            : store.markDirty('case.pain-map');
+    }
 
     function setActiveSeverity(value) {
         currentSeverity = value;
@@ -193,18 +209,21 @@
         }
 
         drawMarker(markersLayer, x, y, currentSeverity);
-        $wire.call('addPoint', x, y, currentSeverity);
+        $wire.call('addPoint', x, y, currentSeverity).then(updatePainMapDirty);
     }, true);
 
     $wire.on('pain-map-opened', function () {
         setActiveSeverity('mild');
         syncMarkersFromWire();
+        initialPoints = pointsSnapshot();
+        Alpine.store('unsavedChanges')?.markClean('case.pain-map');
     });
 
     $wire.on('pain-map-cleared', function () {
         document.querySelectorAll('.pcd-pain-map-editor__markers .pcd-pain-map-marker').forEach(function (marker) {
             marker.remove();
         });
+        window.setTimeout(updatePainMapDirty, 0);
     });
 
     $wire.on('pain-map-undo', function () {
@@ -217,6 +236,7 @@
         if (markers.length > 0) {
             markers[markers.length - 1].remove();
         }
+        window.setTimeout(updatePainMapDirty, 0);
     });
 })();
 </script>

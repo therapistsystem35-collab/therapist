@@ -145,7 +145,7 @@ it('saveInsuranceReferralDetails persists referral diagnosis and family history 
 
     profileSaveClinicalSection($user, (int) $patient->id)
         ->assertDontSee('Insurance & Referral')
-        ->assertSee('Dymographic')
+        ->assertSee('Demographic')
         ->set('profileForm_family_history', 'Diabetes')
         ->set('profileForm_diagnosis', 'ACL sprain')
         ->call('saveInsuranceReferralDetails')

@@ -25,7 +25,7 @@
 >
     <div class="pp-card-head">
         <div>
-            <p class="pp-section-label">Dymographic</p>
+            <p class="pp-section-label">Demographic</p>
             <p class="pp-section-sub">Edit fields directly — save when something changes</p>
         </div>
     </div>
