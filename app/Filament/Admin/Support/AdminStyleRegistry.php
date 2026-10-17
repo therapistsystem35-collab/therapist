@@ -50,6 +50,8 @@ final class AdminStyleRegistry
 
     private const BUNDLE_MODALS = 'modals';
 
+    private const BUNDLE_BLOG = 'blog';
+
     /**
      * @return list<string> Public asset paths relative to /public (no leading slash).
      */
@@ -86,6 +88,10 @@ final class AdminStyleRegistry
      */
     private static function bundlesFor(object $livewire): array
     {
+        if (str_starts_with($livewire::class, 'App\\Filament\\Admin\\Resources\\Blog')) {
+            return [self::BUNDLE_PCD, self::BUNDLE_MODALS, self::BUNDLE_BLOG];
+        }
+
         return match ($livewire::class) {
             // Dashboard chrome (stats/badges) — keep stable across list ↔ detail hops.
             Dashboard::class,
@@ -144,6 +150,7 @@ final class AdminStyleRegistry
             self::BUNDLE_DASHBOARD => 'css/filament/Admin/Pages/admin-dashboard.css',
             self::BUNDLE_PCD => 'css/filament/Physio/physio-pcd-components.css',
             self::BUNDLE_MODALS => self::FORM_MODAL_CSS,
+            self::BUNDLE_BLOG => 'css/filament/Admin/Pages/blog.css',
             default => null,
         };
     }

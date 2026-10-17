@@ -1,164 +1,82 @@
 @php
+    use App\Support\Localization\PublicTranslator;
+
     /** @var array<string, mixed> $plan */
     $planId = (int) $plan['id'];
-    $activeDiscount = $plan['active_discount'] ?? null;
-    $planDesc = trim((string) ($plan['desc'] ?? ''));
-    $hasPlanDesc = $planDesc !== '';
-    $subscribeLocked = (bool) ($subscribeLocked ?? false);
-    $subscribeLockedMessage = (string) ($subscribeLockedMessage ?? '');
+    $isStarter = strcasecmp((string) $plan['name'], 'Starter') === 0;
+    $isBasic = strcasecmp((string) $plan['name'], 'Basic') === 0;
+    $isCurrentPlan = (int) ($currentPlanId ?? 0) === $planId;
 @endphp
 
 <article
-    class="plans-view-mode__card"
-    x-bind:class="{
-        'plans-view-mode__card--unavailable': ! planPeriodById({{ $planId }})?.available,
-    }"
+    @class([
+        'plans-view-mode__card',
+        'plans-view-mode__card--current' => $isCurrentPlan,
+        'plans-view-mode__card--recommended' => ! $isCurrentPlan && $isBasic,
+    ])
+    x-bind:class="{ 'plans-view-mode__card--unavailable': ! planPeriodById({{ $planId }})?.available }"
     aria-label="{{ $plan['name'] }} plan card"
     wire:key="physio-plan-card-{{ $planId }}"
 >
     <div class="plans-view-mode__card-top">
-        <div class="plans-view-mode__card-intro">
-            <h3 class="plans-view-mode__card-name">{{ $plan['name'] }}</h3>
-            @if ($hasPlanDesc)
-                <div class="plans-view-mode__card-desc-block">
-                    <p
-                        id="plan-desc-{{ $planId }}"
-                        class="plans-view-mode__card-desc"
-                        x-show="isPlanDescOpen({{ $planId }})"
-                        x-cloak
-                    >
-                        {{ $planDesc }}
-                    </p>
-                    <button
-                        type="button"
-                        class="plans-view-mode__desc-toggle"
-                        x-on:click="togglePlanDesc({{ $planId }})"
-                        x-bind:aria-expanded="isPlanDescOpen({{ $planId }})"
-                        aria-controls="plan-desc-{{ $planId }}"
-                    >
-                        <span x-show="! isPlanDescOpen({{ $planId }})">Show description</span>
-                        <span x-show="isPlanDescOpen({{ $planId }})" x-cloak>Hide description</span>
-                        <span
-                            class="plans-view-mode__desc-toggle-icon-wrap"
-                            x-bind:class="{ 'plans-view-mode__desc-toggle-icon-wrap--open': isPlanDescOpen({{ $planId }}) }"
-                            aria-hidden="true"
-                        >
-                            <x-heroicon-o-chevron-down class="plans-view-mode__desc-toggle-icon" />
-                        </span>
-                    </button>
-                </div>
-            @endif
-        </div>
-        <div class="plans-view-mode__card-badges">
-            <span class="plans-view-mode__badge plans-view-mode__badge--success">Active</span>
-            @if ($activeDiscount !== null)
-                <template x-if="planPeriodById({{ $planId }})?.has_discount">
-                    <span class="plans-view-mode__badge plans-view-mode__badge--promo">Promo</span>
-                </template>
-            @endif
-        </div>
+        <h3 class="plans-view-mode__card-name">{{ $plan['name'] }}</h3>
+        @if ($isCurrentPlan)
+            <span class="plans-view-mode__badge plans-view-mode__badge--current">Current plan</span>
+        @elseif ($isBasic)
+            <span class="plans-view-mode__badge plans-view-mode__badge--recommended">Recommended</span>
+        @endif
     </div>
 
     <div class="plans-view-mode__pricing" aria-label="Price for selected period">
         <template x-if="planPeriodById({{ $planId }})?.available">
             <div class="plans-view-mode__pricing-inner">
+                <div class="plans-view-mode__price-stack">
+                    <span class="plans-view-mode__price-original" x-show="planPeriodById({{ $planId }})?.has_discount" x-text="periodDisplayLabel(planPeriodById({{ $planId }}), false)"></span>
+                    <span class="plans-view-mode__price-amount" x-text="periodDisplayLabel(planPeriodById({{ $planId }}), !!planPeriodById({{ $planId }})?.has_discount)"></span>
+                    <span class="plans-view-mode__price-qualifier">/ month</span>
+                </div>
+                <p class="plans-view-mode__price-period" x-text="billingSummary(planPeriodById({{ $planId }}))"></p>
                 <template x-if="planPeriodById({{ $planId }})?.has_discount">
-                    <div class="plans-view-mode__price-stack">
-                        <span
-                            class="plans-view-mode__price-original"
-                            x-text="periodDisplayLabel(planPeriodById({{ $planId }}), false)"
-                        ></span>
-                        <span
-                            class="plans-view-mode__price-amount"
-                            x-text="periodDisplayLabel(planPeriodById({{ $planId }}), true)"
-                        ></span>
-                        <span class="plans-view-mode__price-qualifier">/ month</span>
-                    </div>
+                    <p class="plans-view-mode__discount-pill" x-text="discountPillLabel(planPeriodById({{ $planId }}))"></p>
                 </template>
-                <template x-if="! planPeriodById({{ $planId }})?.has_discount">
-                    <div class="plans-view-mode__price-stack">
-                        <span
-                            class="plans-view-mode__price-amount"
-                            x-text="periodDisplayLabel(planPeriodById({{ $planId }}), false)"
-                        ></span>
-                        <span class="plans-view-mode__price-qualifier">/ month</span>
-                    </div>
-                </template>
-                <p
-                    class="plans-view-mode__price-period"
-                    x-show="periodSupportingLabel(planPeriodById({{ $planId }})) !== ''"
-                    x-cloak
-                >
-                    <span x-text="periodSupportingLabel(planPeriodById({{ $planId }}))"></span>
-                </p>
             </div>
         </template>
         <template x-if="! planPeriodById({{ $planId }})?.available">
             <div class="plans-view-mode__pricing-unavailable">
                 <p class="plans-view-mode__pricing-unavailable-title">Not offered</p>
-                <p class="plans-view-mode__pricing-unavailable-copy">
-                    This plan is not available for
-                    <span x-text="periodLabel(selectedMonths)"></span>.
-                </p>
+                <p class="plans-view-mode__pricing-unavailable-copy">This plan is not available for <span x-text="periodLabel(selectedMonths)"></span>.</p>
             </div>
         </template>
     </div>
-
-    @if ($activeDiscount !== null)
-        <template x-if="planPeriodById({{ $planId }})?.has_discount">
-            <div class="plans-view-mode__discount-badge" aria-label="Active discount">
-                <x-heroicon-o-tag class="plans-view-mode__discount-icon" />
-                <div class="plans-view-mode__discount-copy">
-                    <span class="plans-view-mode__discount-label">{{ $activeDiscount['label'] }}</span>
-                    <span class="plans-view-mode__discount-expiry">{{ $activeDiscount['expiry_label'] }}</span>
-                </div>
-            </div>
-        </template>
-    @endif
-
-    <div class="plans-view-mode__meta" aria-label="Plan limits">
-        <div class="plans-view-mode__meta-item">
-            <span class="plans-view-mode__meta-label">Max patients</span>
-            <span class="plans-view-mode__meta-value">Up to {{ number_format((int) $plan['max_patients']) }}</span>
-        </div>
-        <div class="plans-view-mode__meta-item">
-            <span class="plans-view-mode__meta-label">Storage</span>
-            <span class="plans-view-mode__meta-value">{{ $plan['max_storage_label'] }}</span>
-        </div>
-    </div>
-
-    <ul class="plans-view-mode__features" aria-label="Included features">
-        <li class="plans-view-mode__feature">
-            <span class="plans-view-mode__check" aria-hidden="true">
-                <x-heroicon-o-check class="plans-view-mode__check-icon" />
-            </span>
-            <span>Up to {{ number_format((int) $plan['max_patients']) }} patients</span>
-        </li>
-        <li class="plans-view-mode__feature">
-            <span class="plans-view-mode__check" aria-hidden="true">
-                <x-heroicon-o-check class="plans-view-mode__check-icon" />
-            </span>
-            <span>{{ $plan['max_storage_label'] }} total storage</span>
-        </li>
-    </ul>
 
     <template x-if="planPeriodById({{ $planId }})?.available">
-        <div class="plans-view-mode__subscribe-wrap">
-            <button
-                type="button"
-                class="plans-view-mode__subscribe-btn"
-                @class(['plans-view-mode__subscribe-btn--locked' => $subscribeLocked])
-                @disabled($subscribeLocked)
-                @if ($subscribeLocked)
-                    title="{{ $subscribeLockedMessage }}"
-                @endif
-                x-on:click="openSubscribeModal(planById({{ $planId }}))"
-            >
-                {{ $subscribeLocked ? 'Renewal locked' : 'Subscribe' }}
-            </button>
-            @if ($subscribeLocked)
-                <p class="plans-view-mode__subscribe-hint">{{ $subscribeLockedMessage }}</p>
-            @endif
-        </div>
+        <button
+            type="button"
+            @class([
+                'plans-view-mode__subscribe-btn',
+                'plans-view-mode__subscribe-btn--current' => $isCurrentPlan,
+            ])
+            x-bind:disabled="subscribeLocked || {{ $isCurrentPlan ? 'true' : 'false' }}"
+            x-on:click="openSubscribeModal(planById({{ $planId }}))"
+        >{{ $isCurrentPlan ? 'Your current plan' : 'Switch to '.$plan['name'] }}</button>
     </template>
+
+    <div class="plans-view-mode__card-divider" aria-hidden="true"></div>
+
+    <ul class="plans-view-mode__features" aria-label="{{ $plan['name'] }} plan features">
+        <li>
+            <svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <span>{{ PublicTranslator::trans('public/features.plan_limits', ['patients' => (int) $plan['max_patients'], 'count' => (int) $plan['max_patients'], 'storage' => $plan['max_storage_label']]) }}</span>
+        </li>
+        <li><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>{{ __('public/features.plan_feature_appointments_records') }}</span></li>
+        <li><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>{{ __('public/features.plan_feature_cases_sessions') }}</span></li>
+        <li><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>{{ __('public/features.plan_feature_progress_reports') }}</span></li>
+        @if ($isStarter)
+            <li><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>{{ __('public/features.plan_feature_partial_analytics') }}</span></li>
+            <li class="plans-view-mode__feature--unavailable"><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>{{ __('public/features.plan_feature_whatsapp_reminders') }}</span></li>
+        @elseif ($isBasic)
+            <li><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>{{ __('public/features.plan_feature_full_analytics') }}</span></li>
+            <li class="plans-view-mode__feature--highlight"><svg class="plans-view-mode__feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>{{ __('public/features.plan_feature_whatsapp_reminders') }}</span></li>
+        @endif
+    </ul>
 </article>

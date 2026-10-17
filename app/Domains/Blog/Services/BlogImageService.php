@@ -23,12 +23,11 @@ final class BlogImageService
 
     public const int MAX_DIMENSION = 6000;
 
-    public function upload(BlogPost $post, UploadedFile $file, BlogImageRole $role, string $alt): BlogPostImage
+    public const int MAX_ALT = 125;
+
+    public function upload(BlogPost $post, UploadedFile $file, BlogImageRole $role, string $alt, ?string $imageUuid = null): BlogPostImage
     {
-        $alt = trim($alt);
-        if ($alt === '') {
-            throw ValidationException::withMessages(['alt' => 'Alt text is required.']);
-        }
+        $alt = $this->normalizeAlt($alt);
         if (($file->getSize() ?: 0) > self::MAX_BYTES) {
             throw ValidationException::withMessages(['file' => 'The image must not exceed 8 MB.']);
         }
@@ -48,7 +47,7 @@ final class BlogImageService
             throw ValidationException::withMessages(['file' => 'Image dimensions must not exceed 6000 pixels.']);
         }
 
-        $imageUuid = (string) Str::uuid();
+        $imageUuid ??= (string) Str::uuid();
         $prefix = "blog/{$post->uuid}/{$imageUuid}";
         $written = [];
         $bytes = 0;
@@ -85,6 +84,26 @@ final class BlogImageService
             Storage::disk($this->disk())->delete($written);
             throw $exception;
         }
+    }
+
+    public function updateAlt(BlogPostImage $image, string $alt): BlogPostImage
+    {
+        $image->forceFill(['alt' => $this->normalizeAlt($alt)])->save();
+
+        return $image;
+    }
+
+    private function normalizeAlt(string $alt): string
+    {
+        $alt = trim($alt);
+        if ($alt === '') {
+            throw ValidationException::withMessages(['alt' => 'Alt text is required.']);
+        }
+        if (mb_strlen($alt) > self::MAX_ALT) {
+            throw ValidationException::withMessages(['alt' => 'Alt text must be '.self::MAX_ALT.' characters or fewer.']);
+        }
+
+        return $alt;
     }
 
     public function delete(BlogPostImage $image): void

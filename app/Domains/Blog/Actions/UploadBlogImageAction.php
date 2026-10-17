@@ -14,8 +14,8 @@ final class UploadBlogImageAction
 {
     public function __construct(private readonly BlogImageService $service) {}
 
-    public function execute(BlogPost $post, UploadedFile $file, BlogImageRole $role, string $alt): BlogPostImage
+    public function execute(BlogPost $post, UploadedFile $file, BlogImageRole $role, string $alt, ?string $imageUuid = null): BlogPostImage
     {
-        return $this->service->upload($post, $file, $role, $alt);
+        return $this->service->upload($post, $file, $role, $alt, $imageUuid);
     }
 }

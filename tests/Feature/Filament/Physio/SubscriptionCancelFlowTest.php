@@ -109,6 +109,7 @@ it('shows subscribe buttons even when subscription access is active', function (
     Livewire::test(SubscriptionPage::class)
         ->assertSuccessful()
         ->assertSee('Renewal locked')
+        ->assertSee('Cancel subscription to change plan')
         ->assertSeeHtml("entangle('subscribeLocked')");
 });
 
@@ -144,7 +145,8 @@ it('unlocks renewal after cancel so subscribe is available without a full refres
         ->assertHasNoErrors()
         ->assertSet('subscribeLocked', false)
         ->assertDontSee('Renewal locked')
-        ->assertSee('Subscribe')
+        ->assertSee('Your current plan')
+        ->assertSee('Switch to Another Plan')
         ->assertSeeHtml("entangle('subscribeLocked')");
 
     Carbon::setTestNow();

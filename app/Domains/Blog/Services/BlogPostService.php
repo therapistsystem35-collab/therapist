@@ -17,12 +17,12 @@ final class BlogPostService
 {
     public function __construct(private readonly IBlogPostRepository $posts) {}
 
-    public function create(BlogPostData $data, int $actorId): BlogPost
+    public function create(BlogPostData $data, int $actorId, ?string $uuid = null): BlogPost
     {
         $this->validate($data);
 
         return $this->posts->create([
-            ...$data->attributes(), 'uuid' => (string) Str::uuid(),
+            ...$data->attributes(), 'uuid' => $uuid ?? (string) Str::uuid(),
             'status' => BlogPostStatus::Draft, 'created_by' => $actorId, 'updated_by' => $actorId,
         ]);
     }
@@ -44,7 +44,17 @@ final class BlogPostService
 
     public function publish(BlogPost $post, int $actorId): BlogPost
     {
-        if (! $post->featuredImage()->whereNotNull('alt')->where('alt', '<>', '')->exists()) {
+        if (trim($post->title) === '') {
+            throw ValidationException::withMessages(['title' => 'Add a title before publishing.']);
+        }
+        if (trim($post->body) === '') {
+            throw ValidationException::withMessages(['body' => 'Add the article body before publishing.']);
+        }
+        if ($post->blog_category_id === null) {
+            throw ValidationException::withMessages(['blog_category_id' => 'Choose a category before publishing.']);
+        }
+        $featured = $post->featuredImage()->first();
+        if ($featured === null || trim((string) $featured->alt) === '') {
             throw ValidationException::withMessages(['featured_image' => 'Add a featured image with alt text before publishing.']);
         }
 
@@ -73,10 +83,6 @@ final class BlogPostService
     {
         if (! in_array($data->locale, ['en', 'ar'], true)) {
             throw ValidationException::withMessages(['locale' => 'Locale must be English or Arabic.']);
-        }
-        $words = count(preg_split('/\s+/u', trim(strip_tags($data->summary)), -1, PREG_SPLIT_NO_EMPTY) ?: []);
-        if ($words < 40 || $words > 60) {
-            throw ValidationException::withMessages(['summary' => 'The quick answer must contain 40 to 60 words.']);
         }
         if (! in_array($data->robots, ['index,follow', 'noindex,follow'], true)) {
             throw ValidationException::withMessages(['robots' => 'Select a supported robots directive.']);

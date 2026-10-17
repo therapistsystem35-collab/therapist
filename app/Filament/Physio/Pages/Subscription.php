@@ -15,6 +15,8 @@ use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionCancellationService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Therapists\Enums\QuotaLimitType;
+use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
@@ -53,6 +55,8 @@ class Subscription extends Page
 
     protected SubscriptionRenewalGate $renewalGate;
 
+    protected QuotaLimitRepository $quotaLimitRepository;
+
     public bool $subscribeThankYouOpen = false;
 
     /**
@@ -88,6 +92,7 @@ class Subscription extends Page
         TherapistUsageService $usageService,
         AdminSettingService $adminSettingService,
         SubscriptionRenewalGate $renewalGate,
+        QuotaLimitRepository $quotaLimitRepository,
     ): void {
         $this->renewalGate = $renewalGate;
         $this->previewService = $previewService;
@@ -95,6 +100,7 @@ class Subscription extends Page
         $this->subscriptionRepository = $subscriptionRepository;
         $this->usageService = $usageService;
         $this->adminSettingService = $adminSettingService;
+        $this->quotaLimitRepository = $quotaLimitRepository;
     }
 
     public function mount(): void
@@ -190,6 +196,36 @@ class Subscription extends Page
         }
 
         return $this->usageService->trendsForTherapist((int) $userId, 30);
+    }
+
+    /**
+     * Read-only patient capacity breakdown for the usage presentation.
+     *
+     * @return array{base: int|null, extra: int, effective: int|null, label: string}
+     */
+    public function getPatientCapacityProperty(): array
+    {
+        $userId = Auth::id();
+        $accountContext = $this->accountContext;
+        $base = isset($accountContext['current_plan']['max_patients'])
+            ? (int) $accountContext['current_plan']['max_patients']
+            : null;
+        $effective = $this->usageStats['patients']['max'] ?? null;
+        $extra = $userId !== null
+            ? $this->quotaLimitRepository->sumNumberForTherapist((int) $userId, QuotaLimitType::Patients)
+            : 0;
+
+        return [
+            'base' => $base,
+            'extra' => $extra,
+            'effective' => is_numeric($effective) ? (int) $effective : null,
+            'label' => TherapistUsageFormatter::formatPatientLimitBreakdown(
+                $base,
+                TherapistUsageFormatter::isUnlimited($base),
+                $extra,
+                is_numeric($effective) ? (int) $effective : null,
+            ),
+        ];
     }
 
     public function getPlansPurchaseEnabledProperty(): bool

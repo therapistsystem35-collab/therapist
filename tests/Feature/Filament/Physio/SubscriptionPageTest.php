@@ -8,6 +8,7 @@ use App\Domains\Settings\Support\AdminSettingDefaults;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
+use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription;
@@ -58,7 +59,10 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         ->assertSuccessful()
         ->assertSee('Professional')
         ->assertSee('Billing period')
-        ->assertSee('Subscribe')
+        ->assertSee('Monthly')
+        ->assertSee('Yearly')
+        ->assertSee('Switch to Professional')
+        ->assertDontSee('Save ')
         ->assertSee('Confirm subscription')
         ->assertSee('Before you confirm')
         ->assertSee('Your new plan starts today')
@@ -135,9 +139,9 @@ it('hides only the purchase storefront when plans purchasing is disabled', funct
 
     Livewire::test(Subscription::class)
         ->assertSuccessful()
-        ->assertSee('Your registered plan')
+        ->assertSee('Current plan')
         ->assertSee('Current Banner Plan')
-        ->assertSee('Storage usage')
+        ->assertSee('Storage')
         ->assertSee('Patients')
         ->assertSee('Subscription history')
         ->assertSee('Cancel subscription')
@@ -166,8 +170,8 @@ it('shows unavailable copy instead of choose-a-plan copy when purchasing is disa
     Livewire::test(Subscription::class)
         ->assertSuccessful()
         ->assertSee('No active plan')
-        ->assertSee('Plan purchasing is temporarily unavailable')
-        ->assertDontSee('Choose a plan below')
+        ->assertSee('Plan changes are unavailable right now')
+        ->assertDontSee('Choose a plan to unlock')
         ->assertDontSee('Unavailable Copy Plan')
         ->assertDontSeeHtml('plans-view-mode__billing-bar')
         ->assertDontSee('Select billing months')
@@ -206,6 +210,15 @@ it('uses monthly equivalent display labels for annual pricing in the preview pay
         ->and($plan['periods']['12']['discounted_display_label'])->toBe('$13')
         ->and($plan['periods']['12']['supporting_price_label'])->toBe('billed annually · $153')
         ->and($plan['periods']['1']['supporting_price_label'])->toBe('');
+
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Save 15%')
+        ->assertSee('Switch to Annual Rounded')
+        ->assertSee('billed yearly');
 });
 
 it('excludes zero-price plans from the physio preview payload', function (): void {
@@ -257,7 +270,7 @@ it('does not expose another therapist subscription history on the subscription p
         ->assertDontSee('$999');
 });
 
-it('renders usage trend chart payload on the subscription page', function (): void {
+it('renders the 30-day new-patient stat without loading a chart', function (): void {
     Carbon::setTestNow('2026-04-10 12:00:00');
 
     $user = physioSubscriptionTherapist();
@@ -285,13 +298,46 @@ it('renders usage trend chart payload on the subscription page', function (): vo
 
     Livewire::test(Subscription::class)
         ->assertSuccessful()
-        ->assertSee('New patients · last 30 days')
+        ->assertSee('1')
+        ->assertSee('new patient in the last 30 days')
         ->assertSee('Storage')
-        ->assertSeeHtml('physio-usage-patients-chart')
-        ->assertDontSeeHtml('physio-usage-storage-chart')
-        ->assertSeeHtml('physio-usage-trends-payload')
+        ->assertDontSeeHtml('physio-usage-patients-chart')
+        ->assertDontSeeHtml('physio-usage-trends-payload')
+        ->assertDontSeeHtml('data-subscription-chartjs')
         ->assertSet('usageTrends.patients.has_data', true)
         ->assertSet('usageTrends.storage.has_data', true);
 
     Carbon::setTestNow();
+});
+
+it('shows plan and extra patient capacity without changing the effective limit', function (): void {
+    $user = physioSubscriptionTherapist();
+    $user->therapistProfile?->update([
+        'max_patients' => 620,
+        'subscription_ends_at' => now()->addDays(20),
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Capacity Plan',
+        'max_patients' => 500,
+        'is_active' => true,
+    ]);
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+    ]);
+    QuotaLimit::factory()->create([
+        'therapist_id' => $user->id,
+        'type' => 'patients',
+        'number' => 120,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('0 / 620')
+        ->assertSee('500 plan + 120 extra')
+        ->assertSet('patientCapacity.base', 500)
+        ->assertSet('patientCapacity.extra', 120)
+        ->assertSet('patientCapacity.effective', 620);
 });

@@ -34,6 +34,7 @@ function seoBlogPost(User $author, BlogCategory $category, array $overrides = []
 }
 
 beforeEach(function (): void {
+    config(['blog.arabic_enabled' => true]);
     config(['filesystems.blog_disk' => 'r2', 'app.url' => 'https://theralink.test']);
     Storage::fake('r2');
     Cache::flush();

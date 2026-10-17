@@ -33,6 +33,14 @@ function blogTestData(User $author, array $overrides = []): BlogPostData
 
 function blogTestPost(User $admin, array $overrides = []): BlogPost
 {
+    if (! array_key_exists('blog_category_id', $overrides)) {
+        $category = BlogCategory::query()->firstOrCreate(
+            ['slug' => 'test-category'],
+            ['name_en' => 'Test category', 'name_ar' => 'فئة اختبار', 'is_active' => true],
+        );
+        $overrides['blog_category_id'] = $category->id;
+    }
+
     return app(BlogPostService::class)->create(blogTestData($admin, $overrides), $admin->id);
 }
 
@@ -96,7 +104,7 @@ it('blocks deleting a category that has posts', function (): void {
     $category = BlogCategory::query()->create(['slug' => 'used', 'name_en' => 'Used', 'name_ar' => 'مستخدم']);
     blogTestPost($admin, ['blog_category_id' => $category->id]);
     app(DeleteBlogCategoryAction::class)->execute($category);
-})->throws(ValidationException::class, 'has posts');
+})->throws(ValidationException::class, 'used by 1 post');
 
 it('renders safe markdown and strips html unsafe links and foreign images', function (): void {
     $admin = User::factory()->admin()->create();

@@ -55,7 +55,7 @@ final class BlogContentRenderer
     /** @return array{html:string,toc:list<array{id:string,title:string}>} */
     private function enhanceDocument(string $html, ?BlogPost $post = null): array
     {
-        if (! str_contains($html, '<h2') && ! str_contains($html, '<img')) {
+        if (! str_contains($html, '<h2') && ! str_contains($html, '<img') && ! str_contains($html, '<table')) {
             return ['html' => $html, 'toc' => []];
         }
 
@@ -79,6 +79,26 @@ final class BlogContentRenderer
             $toc[] = ['id' => $id, 'title' => $title];
         }
 
+        foreach (iterator_to_array($document->getElementsByTagName('table')) as $table) {
+            if ($table->parentNode instanceof \DOMElement && str_contains($table->parentNode->getAttribute('class'), 'tl-article__table-scroll')) {
+                continue;
+            }
+            $outer = $document->createElement('div');
+            $outer->setAttribute('class', 'tl-article__table');
+            $hint = $document->createElement('p', htmlspecialchars(__('public/blog.table_scroll_hint')));
+            $hint->setAttribute('class', 'tl-article__table-hint');
+            $hint->setAttribute('aria-hidden', 'true');
+            $wrapper = $document->createElement('div');
+            $wrapper->setAttribute('class', 'tl-article__table-scroll');
+            $wrapper->setAttribute('role', 'region');
+            $wrapper->setAttribute('tabindex', '0');
+            $wrapper->setAttribute('aria-label', __('public/blog.table_label'));
+            $table->parentNode?->replaceChild($outer, $table);
+            $outer->appendChild($hint);
+            $outer->appendChild($wrapper);
+            $wrapper->appendChild($table);
+        }
+
         if ($post !== null) {
             $imagesByUrl = [];
             foreach ($post->images as $image) {
@@ -94,7 +114,7 @@ final class BlogContentRenderer
                 $element->setAttribute('width', (string) $dimensions['width']);
                 $element->setAttribute('height', (string) $dimensions['height']);
                 $element->setAttribute('srcset', $this->imageUrl($image, 'card').' 800w, '.$this->imageUrl($image, 'hero').' 1600w');
-                $element->setAttribute('sizes', '(max-width: 720px) 100vw, 72ch');
+                $element->setAttribute('sizes', '(min-width: 1024px) 46rem, 100vw');
                 $element->setAttribute('loading', 'lazy');
                 $element->setAttribute('decoding', 'async');
             }
