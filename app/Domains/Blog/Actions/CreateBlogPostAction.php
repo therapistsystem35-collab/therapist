@@ -12,8 +12,8 @@ final class CreateBlogPostAction
 {
     public function __construct(private readonly BlogPostService $service) {}
 
-    public function execute(BlogPostData $data, int $actorId): BlogPost
+    public function execute(BlogPostData $data, int $actorId, ?string $uuid = null): BlogPost
     {
-        return $this->service->create($data, $actorId);
+        return $this->service->create($data, $actorId, $uuid);
     }
 }

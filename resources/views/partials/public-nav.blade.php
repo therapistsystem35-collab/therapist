@@ -3,6 +3,7 @@
 
     $currentLocale = $locale ?? PublicLocale::DEFAULT;
     $currentRoute = request()->route();
+    $showBlogLink = config('blog.arabic_enabled') || $currentLocale !== 'ar';
     $namedPublicRoutes = ['public.home', 'about', 'policies', 'contact.show'];
     $query = request()->getQueryString();
 
@@ -40,7 +41,9 @@
     <nav class="tl-nav__links tl-nav__links--desktop" aria-label="{{ __('public/nav.primary_aria_label') }}">
         <a href="{{ route('public.home', ['locale' => $currentLocale]) }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>{{ __('public/nav.home') }}</a>
         <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('public/nav.about') }}</a>
-        <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/nav.blog') }}</a>
+        @if ($showBlogLink)
+            <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/nav.blog') }}</a>
+        @endif
         <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('public/nav.policies') }}</a>
         <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('public/nav.contact') }}</a>
     </nav>
@@ -84,7 +87,9 @@
     >
         <a href="{{ route('public.home', ['locale' => $currentLocale]) }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>{{ __('public/nav.home') }}</a>
         <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('public/nav.about') }}</a>
-        <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/nav.blog') }}</a>
+        @if ($showBlogLink)
+            <a href="{{ route('blog.index', ['locale' => $currentLocale]) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/nav.blog') }}</a>
+        @endif
         <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('public/nav.policies') }}</a>
         <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('public/nav.contact') }}</a>
 

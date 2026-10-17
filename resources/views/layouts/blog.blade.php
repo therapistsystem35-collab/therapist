@@ -17,6 +17,7 @@
     @endisset
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/blog.css') }}?v={{ filemtime(public_path('css/filament/public/blog.css')) }}">
+    <script src="{{ asset('js/blog.js') }}?v={{ filemtime(public_path('js/blog.js')) }}" defer nonce="{{ $cspNonce ?? '' }}"></script>
 </head>
 <body class="{{ $bodyClass ?? 'tl-blog-page' }}">
     @include('partials.public-nav', ['publicLocaleUrls' => $publicLocaleUrls ?? null])

@@ -13,7 +13,15 @@ final class BlogSeoCache
     public static function forget(): void
     {
         foreach (['blog:sitemap', 'blog:llms', 'blog:feed:en', 'blog:feed:ar'] as $key) {
-            Cache::forget($key);
+            foreach (['', ':ar'] as $variant) {
+                Cache::forget($key.$variant);
+            }
         }
+    }
+
+    /** Cache key suffix so the Arabic setting never serves stale output after a config change. */
+    public static function variant(): string
+    {
+        return config('blog.arabic_enabled') ? ':ar' : '';
     }
 }

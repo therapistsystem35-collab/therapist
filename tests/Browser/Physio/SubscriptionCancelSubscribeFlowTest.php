@@ -52,18 +52,21 @@ test('physio cancel unlocks subscribe and opens confirm modal without refresh', 
     $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(SubscriptionPage::getUrl(panel: 'physio')))
         ->resize(1280, 900)
-        ->assertSee('Compare plans and manage your TheraLink subscription.')
-        ->assertSee('Renewal locked')
-        ->assertSee('Cancel subscription');
+        ->assertSee('Manage your plan, usage, and billing history.')
+        ->assertSee('Change plan')
+        ->assertSee('Manage');
 
+    DomClick::text($page, 'Manage');
     DomClick::text($page, 'Cancel subscription');
     $page->assertSee('What happens when you cancel')
         ->assertSee('Confirm cancellation');
 
     DomClick::text($page, 'Confirm cancellation');
-    $page->assertSee('Subscribe')
-        ->assertDontSee('Renewal locked');
+    $page->assertSee('Change plan');
 
+    DomClick::text($page, 'Change plan');
+    $page->assertSee('Switch to E2e Renewal Plan')
+        ->assertDontSee('Renewal locked');
     DomClick::selector($page, 'article[aria-label="E2e Renewal Plan plan card"] button.plans-view-mode__subscribe-btn');
     $page->assertSee('Confirm subscription')
         ->assertSee('Confirm & subscribe')
@@ -93,9 +96,11 @@ test('physio demo subscribe from unlocked plan shows thank you chrome', function
     $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(SubscriptionPage::getUrl(panel: 'physio')))
         ->resize(1280, 900)
-        ->assertSee('E2e Demo Checkout Plan')
-        ->assertSee('Subscribe');
+        ->assertSee('Change plan');
 
+    DomClick::text($page, 'Change plan');
+    $page->assertSee('E2e Demo Checkout Plan')
+        ->assertSee('Switch to E2e Demo Checkout Plan');
     DomClick::selector($page, 'article[aria-label="E2e Demo Checkout Plan plan card"] button.plans-view-mode__subscribe-btn');
     $page->assertSee('Confirm subscription');
     DomClick::text($page, 'Confirm & subscribe');

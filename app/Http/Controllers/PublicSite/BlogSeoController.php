@@ -16,21 +16,21 @@ final class BlogSeoController extends Controller
 {
     public function sitemap(): Response
     {
-        $xml = Cache::remember('blog:sitemap', BlogSeoCache::TTL_SECONDS, fn (): string => $this->buildSitemap());
+        $xml = Cache::remember('blog:sitemap'.BlogSeoCache::variant(), BlogSeoCache::TTL_SECONDS, fn (): string => $this->buildSitemap());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
     public function feed(string $locale): Response
     {
-        $xml = Cache::remember('blog:feed:'.$locale, BlogSeoCache::TTL_SECONDS, fn (): string => $this->buildFeed($locale));
+        $xml = Cache::remember('blog:feed:'.$locale.BlogSeoCache::variant(), BlogSeoCache::TTL_SECONDS, fn (): string => $this->buildFeed($locale));
 
         return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
     }
 
     public function llms(): Response
     {
-        $text = Cache::remember('blog:llms', BlogSeoCache::TTL_SECONDS, fn (): string => $this->buildLlms());
+        $text = Cache::remember('blog:llms'.BlogSeoCache::variant(), BlogSeoCache::TTL_SECONDS, fn (): string => $this->buildLlms());
 
         return response($text, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
@@ -52,7 +52,10 @@ final class BlogSeoController extends Controller
             }
         }
 
-        $posts = BlogPost::query()->published()->orderBy('translation_group_id')->get();
+        $arabic = (bool) config('blog.arabic_enabled');
+        $posts = BlogPost::query()->published()
+            ->when(! $arabic, fn ($query) => $query->where('locale', 'en'))
+            ->orderBy('translation_group_id')->get();
         $byGroup = $posts->groupBy('translation_group_id');
         foreach ($posts as $post) {
             $translations = $byGroup->get($post->translation_group_id, collect())->keyBy('locale');
@@ -61,6 +64,9 @@ final class BlogSeoController extends Controller
             ])->all();
             if (isset($alternates['en'])) {
                 $alternates['x-default'] = $alternates['en'];
+            }
+            if (! $arabic) {
+                $alternates = [];
             }
             $entries[] = [
                 'loc' => "{$base}/{$post->locale}/blog/{$post->slug}",
@@ -74,10 +80,14 @@ final class BlogSeoController extends Controller
             ->with(['posts' => fn ($query) => $query->published()->select('id', 'blog_category_id', 'locale', 'published_at', 'content_updated_at')])
             ->get();
         foreach ($categories as $category) {
-            $locales = $category->posts->pluck('locale')->unique()->sort()->values();
+            $locales = $category->posts->pluck('locale')->unique()->sort()
+                ->when(! $arabic, fn ($items) => $items->filter(fn (string $locale): bool => $locale === 'en'))->values();
             $alternates = $locales->mapWithKeys(fn (string $locale) => [$locale => "{$base}/{$locale}/blog/category/{$category->slug}"])->all();
             if (isset($alternates['en'])) {
                 $alternates['x-default'] = $alternates['en'];
+            }
+            if (! $arabic) {
+                $alternates = [];
             }
             foreach ($locales as $locale) {
                 $latest = $category->posts->where('locale', $locale)
@@ -147,12 +157,17 @@ final class BlogSeoController extends Controller
             'TheraLink is a physiotherapy practice management platform built in Lebanon.', '',
             '## Main pages',
         ];
+        $arabic = (bool) config('blog.arabic_enabled');
+        $locales = $arabic ? ['en', 'ar'] : ['en'];
         foreach (['en', 'ar'] as $locale) {
             foreach (['home', 'about', 'contact', 'policies', 'blog'] as $path) {
+                if ($path === 'blog' && $locale === 'ar' && ! $arabic) {
+                    continue;
+                }
                 $lines[] = "- {$base}/{$locale}/{$path}";
             }
         }
-        foreach (['en', 'ar'] as $locale) {
+        foreach ($locales as $locale) {
             $lines[] = '';
             $lines[] = '## Latest published posts ('.$locale.')';
             foreach (BlogPost::query()->published()->where('locale', $locale)->orderByDesc('published_at')->limit(20)->get(['title', 'slug']) as $post) {

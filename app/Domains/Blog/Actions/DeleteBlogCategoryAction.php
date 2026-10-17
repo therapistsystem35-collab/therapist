@@ -11,8 +11,13 @@ final class DeleteBlogCategoryAction
 {
     public function execute(BlogCategory $category): void
     {
-        if ($category->posts()->exists()) {
-            throw ValidationException::withMessages(['category' => 'This category has posts and cannot be deleted.']);
+        $count = $category->posts()->count();
+        if ($count > 0) {
+            throw ValidationException::withMessages(['category' => sprintf(
+                'This category is used by %d %s and cannot be deleted. Move or delete those posts first.',
+                $count,
+                $count === 1 ? 'post' : 'posts',
+            )]);
         }
         $category->deleteOrFail();
     }

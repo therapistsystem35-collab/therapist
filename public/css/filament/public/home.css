@@ -884,14 +884,16 @@ svg.tl-policies-icon--card {
 body.tl-home-page .tl-nav,
 body.tl-about-page .tl-nav,
 body.tl-policies-page .tl-nav,
-body.tl-contact-page .tl-nav {
+body.tl-contact-page .tl-nav,
+body.tl-blog-page .tl-nav {
     background: #ffffff;
 }
 
 body.tl-home-page .tl-nav__links a:not(.tl-btn),
 body.tl-about-page .tl-nav__links a:not(.tl-btn),
 body.tl-policies-page .tl-nav__links a:not(.tl-btn),
-body.tl-contact-page .tl-nav__links a:not(.tl-btn) {
+body.tl-contact-page .tl-nav__links a:not(.tl-btn),
+body.tl-blog-page .tl-nav__links a:not(.tl-btn) {
     color: var(--tl-text-secondary);
     background: transparent;
     box-shadow: none;
@@ -901,7 +903,8 @@ body.tl-contact-page .tl-nav__links a:not(.tl-btn) {
 body.tl-home-page .tl-nav__links a:not(.tl-btn):hover,
 body.tl-about-page .tl-nav__links a:not(.tl-btn):hover,
 body.tl-policies-page .tl-nav__links a:not(.tl-btn):hover,
-body.tl-contact-page .tl-nav__links a:not(.tl-btn):hover {
+body.tl-contact-page .tl-nav__links a:not(.tl-btn):hover,
+body.tl-blog-page .tl-nav__links a:not(.tl-btn):hover {
     color: var(--tl-blue);
     background: rgba(26, 107, 158, 0.08);
 }
@@ -909,7 +912,8 @@ body.tl-contact-page .tl-nav__links a:not(.tl-btn):hover {
 body.tl-home-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
 body.tl-about-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
 body.tl-policies-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
-body.tl-contact-page .tl-nav__links a:not(.tl-btn)[aria-current="page"] {
+body.tl-contact-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
+body.tl-blog-page .tl-nav__links a:not(.tl-btn)[aria-current="page"] {
     color: var(--tl-surface);
     background: var(--tl-blue);
     box-shadow: none;
@@ -919,7 +923,8 @@ body.tl-contact-page .tl-nav__links a:not(.tl-btn)[aria-current="page"] {
 body.tl-home-page .tl-btn--nav,
 body.tl-about-page .tl-btn--nav,
 body.tl-policies-page .tl-btn--nav,
-body.tl-contact-page .tl-btn--nav {
+body.tl-contact-page .tl-btn--nav,
+body.tl-blog-page .tl-btn--nav {
     min-height: 32px;
     padding-inline: 0.9rem;
     font-size: 0.82rem;
@@ -935,7 +940,8 @@ body.tl-contact-page .tl-btn--nav {
 body.tl-home-page .tl-btn--nav:hover,
 body.tl-about-page .tl-btn--nav:hover,
 body.tl-policies-page .tl-btn--nav:hover,
-body.tl-contact-page .tl-btn--nav:hover {
+body.tl-contact-page .tl-btn--nav:hover,
+body.tl-blog-page .tl-btn--nav:hover {
     color: var(--hero-grad-1);
     background: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
     border-color: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
@@ -947,7 +953,8 @@ body.tl-contact-page .tl-btn--nav:hover {
 body.tl-home-page .tl-btn--nav:active,
 body.tl-about-page .tl-btn--nav:active,
 body.tl-policies-page .tl-btn--nav:active,
-body.tl-contact-page .tl-btn--nav:active {
+body.tl-contact-page .tl-btn--nav:active,
+body.tl-blog-page .tl-btn--nav:active {
     color: var(--hero-grad-1);
     background: color-mix(in srgb, var(--hero-accent-green) 78%, var(--hero-grad-1));
     border-color: color-mix(in srgb, var(--hero-accent-green) 78%, var(--hero-grad-1));
@@ -957,7 +964,8 @@ body.tl-contact-page .tl-btn--nav:active {
 body.tl-home-page .tl-nav__menu-button,
 body.tl-about-page .tl-nav__menu-button,
 body.tl-policies-page .tl-nav__menu-button,
-body.tl-contact-page .tl-nav__menu-button {
+body.tl-contact-page .tl-nav__menu-button,
+body.tl-blog-page .tl-nav__menu-button {
     color: var(--tl-navy);
     background: rgba(31, 42, 55, 0.05);
     border-color: rgba(31, 42, 55, 0.12);
@@ -2697,7 +2705,8 @@ body.tl-static .tl-webgl-note {
     body.tl-home-page .tl-nav__mobile-menu,
     body.tl-about-page .tl-nav__mobile-menu,
     body.tl-policies-page .tl-nav__mobile-menu,
-    body.tl-contact-page .tl-nav__mobile-menu {
+    body.tl-contact-page .tl-nav__mobile-menu,
+    body.tl-blog-page .tl-nav__mobile-menu {
         background: #ffffff;
         border-color: rgba(31, 42, 55, 0.1);
     }
@@ -2705,7 +2714,8 @@ body.tl-static .tl-webgl-note {
     body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
     body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option) {
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
+    body.tl-blog-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option) {
         color: var(--tl-text);
     }
 
@@ -2716,7 +2726,9 @@ body.tl-static .tl-webgl-note {
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible,
     body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible {
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible,
+    body.tl-blog-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
+    body.tl-blog-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible {
         color: var(--tl-blue-dark);
         background: var(--tl-pale-blue);
     }
@@ -2724,7 +2736,8 @@ body.tl-static .tl-webgl-note {
     body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
     body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"] {
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
+    body.tl-blog-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"] {
         color: var(--tl-surface);
         background: var(--tl-blue);
         box-shadow: inset 3px 0 0 var(--tl-green);
@@ -2733,7 +2746,8 @@ body.tl-static .tl-webgl-note {
     body.tl-home-page .tl-nav__mobile-menu .tl-btn--nav,
     body.tl-about-page .tl-nav__mobile-menu .tl-btn--nav,
     body.tl-policies-page .tl-nav__mobile-menu .tl-btn--nav,
-    body.tl-contact-page .tl-nav__mobile-menu .tl-btn--nav {
+    body.tl-contact-page .tl-nav__mobile-menu .tl-btn--nav,
+    body.tl-blog-page .tl-nav__mobile-menu .tl-btn--nav {
         color: var(--hero-grad-1);
         background: var(--hero-accent-green);
         border-color: var(--hero-accent-green);
@@ -2746,7 +2760,8 @@ body.tl-static .tl-webgl-note {
     body.tl-home-page .tl-nav__mobile-menu .tl-btn--nav:hover,
     body.tl-about-page .tl-nav__mobile-menu .tl-btn--nav:hover,
     body.tl-policies-page .tl-nav__mobile-menu .tl-btn--nav:hover,
-    body.tl-contact-page .tl-nav__mobile-menu .tl-btn--nav:hover {
+    body.tl-contact-page .tl-nav__mobile-menu .tl-btn--nav:hover,
+    body.tl-blog-page .tl-nav__mobile-menu .tl-btn--nav:hover {
         color: var(--hero-grad-1);
         background: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
         border-color: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));

@@ -23,7 +23,9 @@
                 <p class="tl-footer__label">{{ __('public/footer.explore_label') }}</p>
                 <a href="{{ route('public.home', ['locale' => $locale ?? 'en']) }}">{{ __('public/footer.home') }}</a>
                 <a href="{{ route('about', ['locale' => $locale ?? 'en']) }}">{{ __('public/footer.about') }}</a>
-                <a href="{{ route('blog.index', ['locale' => $locale ?? 'en']) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/footer.blog') }}</a>
+                @if (config('blog.arabic_enabled') || ($locale ?? 'en') !== 'ar')
+                    <a href="{{ route('blog.index', ['locale' => $locale ?? 'en']) }}" @if (request()->routeIs('blog.*')) aria-current="page" @endif>{{ __('public/footer.blog') }}</a>
+                @endif
                 <a href="{{ route('policies', ['locale' => $locale ?? 'en']) }}">{{ __('public/footer.policies') }}</a>
                 <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}">{{ __('public/footer.contact') }}</a>
                 <a href="{{ url('/login') }}">{{ __('public/footer.sign_in') }}</a>

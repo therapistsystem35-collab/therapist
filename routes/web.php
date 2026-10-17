@@ -11,6 +11,7 @@ use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\BlogController;
 use App\Http\Controllers\PublicSite\BlogMediaController;
+use App\Http\Controllers\PublicSite\BlogPreviewController;
 use App\Http\Controllers\PublicSite\BlogSeoController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\MarkExerciseShareResponse;
 use App\Http\Middleware\ProtectContactForm;
+use App\Http\Middleware\RedirectArabicBlog;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
 use Illuminate\Support\Facades\Route;
@@ -53,7 +55,7 @@ Route::middleware('web')->group(function (): void {
 
     Route::prefix('{locale}')
         ->where(['locale' => 'en|ar'])
-        ->middleware(SetPublicLocale::class)
+        ->middleware([RedirectArabicBlog::class, SetPublicLocale::class])
         ->group(function (): void {
             Route::get('/home', HomeController::class)->name('public.home');
             Route::view('/about', 'public.about')->name('about');
@@ -67,6 +69,16 @@ Route::middleware('web')->group(function (): void {
             Route::get('/blog/category/{slug}', [BlogController::class, 'category'])->name('blog.category');
             Route::get('/blog/{slug}', [BlogController::class, 'article'])->name('blog.show');
         });
+
+    Route::get('/blog-preview/{post}', BlogPreviewController::class)
+        ->middleware(['signed', 'auth', EnsureUserIsAdmin::class])
+        ->whereUuid('post')
+        ->name('blog.preview');
+
+    Route::get('/blog-preview/{post}/open', [BlogPreviewController::class, 'open'])
+        ->middleware(['auth', EnsureUserIsAdmin::class])
+        ->whereUuid('post')
+        ->name('blog.preview.open');
 
     Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
 

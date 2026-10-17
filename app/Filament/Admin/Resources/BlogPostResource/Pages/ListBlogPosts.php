@@ -22,7 +22,7 @@ final class ListBlogPosts extends ListRecords
                 ->color('gray')
                 ->url(fn (): string => route('blog.index', ['locale' => 'en']))
                 ->openUrlInNewTab(),
-            CreateAction::make(),
+            CreateAction::make()->label('Write a post'),
         ];
     }
 }

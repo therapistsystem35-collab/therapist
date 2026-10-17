@@ -36,8 +36,9 @@ final class BlogController extends Controller
     public function article(string $locale, string $slug): View
     {
         $post = $this->blog->article($locale, $slug);
+        $arabic = (bool) config('blog.arabic_enabled');
         $otherLocale = $locale === 'en' ? 'ar' : 'en';
-        $translation = $this->blog->translation($post, $otherLocale);
+        $translation = $arabic ? $this->blog->translation($post, $otherLocale) : null;
         $rendered = $this->renderer->renderWithToc($post);
 
         return view('public.blog.show', [
@@ -48,9 +49,11 @@ final class BlogController extends Controller
             'translation' => $translation,
             'publicLocaleUrls' => [
                 $locale => route('blog.show', ['locale' => $locale, 'slug' => $post->slug]),
-                $otherLocale => $translation
-                    ? route('blog.show', ['locale' => $otherLocale, 'slug' => $translation->slug])
-                    : route('blog.index', ['locale' => $otherLocale]),
+                $otherLocale => match (true) {
+                    ! $arabic => route('public.home', ['locale' => 'ar']),
+                    $translation !== null => route('blog.show', ['locale' => $otherLocale, 'slug' => $translation->slug]),
+                    default => route('blog.index', ['locale' => $otherLocale]),
+                },
             ],
         ]);
     }
@@ -63,7 +66,11 @@ final class BlogController extends Controller
             'activeCategory' => $category,
             'publicLocaleUrls' => [
                 'en' => $category ? route('blog.category', ['locale' => 'en', 'slug' => $category->slug]) : route('blog.index', ['locale' => 'en']),
-                'ar' => $category ? route('blog.category', ['locale' => 'ar', 'slug' => $category->slug]) : route('blog.index', ['locale' => 'ar']),
+                'ar' => match (true) {
+                    ! config('blog.arabic_enabled') => route('public.home', ['locale' => 'ar']),
+                    $category !== null => route('blog.category', ['locale' => 'ar', 'slug' => $category->slug]),
+                    default => route('blog.index', ['locale' => 'ar']),
+                },
             ],
         ]);
     }
