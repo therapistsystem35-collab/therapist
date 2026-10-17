@@ -8,10 +8,10 @@ use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\PublicBlogService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Http\Response;
 
 /**
  * Admin-only article preview (drafts included), reached through a 30-minute signed URL.

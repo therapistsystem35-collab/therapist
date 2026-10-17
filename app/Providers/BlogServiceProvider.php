@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\Blog\Repositories\BlogPostRepository;
-use App\Domains\Blog\Repositories\Contracts\IBlogPostRepository;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Repositories\BlogPostRepository;
+use App\Domains\Blog\Repositories\Contracts\IBlogPostRepository;
 use App\Domains\Blog\Services\BlogSeoCache;
 use Illuminate\Support\ServiceProvider;
 

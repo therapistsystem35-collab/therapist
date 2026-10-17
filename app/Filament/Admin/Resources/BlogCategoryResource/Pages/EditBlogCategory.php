@@ -10,9 +10,9 @@ use App\Domains\Blog\Models\BlogCategory;
 use App\Filament\Admin\Resources\BlogCategoryResource;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
-use Illuminate\Validation\ValidationException;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 final class EditBlogCategory extends EditRecord
 {

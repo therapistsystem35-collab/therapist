@@ -88,7 +88,7 @@ it('backfills lead links by phone and supports a dry run', function (): void {
 });
 
 it('flags only subscriptions created by the automatic grace job', function (): void {
-    [$user, $profile] = aaTherapist(['ends' => now()->addDay(), 'subscribed' => false]);
+    [$user, $profile] = aaTherapist(['ends' => now()->addDay()]);
     $admin = User::factory()->admin()->create();
 
     app(SubscriptionExpiryService::class)->processGrace((int) $admin->id);

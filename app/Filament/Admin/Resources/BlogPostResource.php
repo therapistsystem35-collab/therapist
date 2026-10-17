@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources;
 
-use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Enums\BlogPostStatus;
+use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Filament\Admin\Resources\BlogPostResource\Pages;
 use App\Filament\Admin\Resources\BlogPostResource\Schemas\BlogPostForm;
-use App\Domains\Blog\Services\BlogContentRenderer;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Actions\CreateAction;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -82,7 +82,7 @@ final class BlogPostResource extends Resource
             ->emptyStateHeading('No blog posts yet')
             ->emptyStateDescription('Posts appear on the public blog at /en/blog once they are published.')
             ->emptyStateActions([
-                CreateAction::make()->label('Write your first post')->url(fn (): string => static::getUrl('create')),
+                CreateAction::make()->label('Write your first post')->url(fn (): string => self::getUrl('create')),
             ]);
     }
 
