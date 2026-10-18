@@ -8,7 +8,7 @@
     gap: 0.45rem;
     padding: 0.55rem 0.95rem;
     border-radius: 0.55rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     border: 1px solid rgba(62, 106, 179, 0.45);
     color: #ffffff;
     font-size: 0.8125rem;
@@ -117,7 +117,7 @@
 
 .templates-page__badge--default {
     background: rgba(62, 106, 179, 0.12);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .templates-page__radio-group {
@@ -141,7 +141,7 @@
 }
 
 .templates-page__radio input {
-    accent-color: #3e6ab3;
+    accent-color: var(--admin-primary);
 }
 
 .tm-checkbox-row {
@@ -162,7 +162,7 @@
     block-size: 1rem;
     flex: 0 0 auto;
     padding: 0;
-    accent-color: #3e6ab3;
+    accent-color: var(--admin-primary);
 }
 
 .dark .tm-checkbox-row {
@@ -210,7 +210,7 @@
 
 .tm-applies-toggle:has(input:checked) {
     border-color: rgba(62, 106, 179, 0.65);
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
     box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
 }
@@ -246,7 +246,7 @@
 
 .dark .tm-applies-toggle:has(input:checked) {
     border-color: rgba(62, 106, 179, 0.78);
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
 }
 
@@ -341,7 +341,7 @@
 .tm-btn--secondary {
     background: none;
     border: 1px solid #cbd5e1;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .tm-btn--secondary:hover {
@@ -364,7 +364,7 @@
 .tm-add-field-btn {
     width: 100%;
     font-size: 0.8rem;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     background: none;
     border: 1px dashed #cbd5e1;
     border-radius: 0.55rem;

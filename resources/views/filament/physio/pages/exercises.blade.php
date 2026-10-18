@@ -5,7 +5,7 @@
     @endpush
 
     <div
-        class="exercises-page"
+        class="exercises-page exercises-library-page"
         x-data="Object.assign(
             (typeof window.physioExercisesPage === 'function'
                 ? physioExercisesPage({
@@ -61,14 +61,21 @@
                     removeFilterChip() {},
                     applyTargetMuscleFilter() {},
                     hasActiveFilters() { return false; },
+                    hasAdvancedFiltersExceptSource() { return false; },
                     refreshLibraryFromJson() {},
                     selectMode: false,
+                    filtersPanelOpen: false,
+                    libraryView: 'grid',
                     selectedCount: 0,
+                    selectedHasActive() { return false; },
+                    selectedHasInactive() { return false; },
                     visibilitySubmitting: false,
                     bulkConfirm: { open: false, isActive: false, loading: false, submitting: false, defaultCount: 0, customCount: 0, total: 0, libraryModeChanged: false },
                     filterScopeDescription: '',
                     isSelected() { return false; },
                     toggleSelected() {},
+                    exerciseMeta() { return ''; },
+                    difficultyDots() { return 0; },
                     toggleSelectMode() {},
                     selectAllOnScreen() {},
                     clearSelection() {},
@@ -80,9 +87,7 @@
                     closeFilterBulkConfirm() {},
                     confirmFilterBulk() {},
                     pluralExercises(n) { return String(n); },
-                    init() {
-                        console.warn('[TheraLink] physioExercisesPage missing on boot — hard refresh if the library looks empty.');
-                    },
+                    init() {},
                 }),
             {
                 createModalOpen: false,
@@ -100,6 +105,8 @@
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="refreshLibraryFromJson(false, false, true)"
         x-on:exercise-attachments-changed.window="refreshLibraryFromJson(true, false, true)"
+        x-on:exercise-menu-pin="toggleExercisePinFromMenu($event.detail)"
+        x-on:exercise-menu-active="toggleExerciseActiveFromMenu($event.detail)"
         x-on:exercise-pin-toggled.window="
             if ($event.detail && $event.detail.exerciseId != null && serverStats) {
                 const id = Number($event.detail.exerciseId);
@@ -127,14 +134,47 @@
                     <h1 class="exercises-page__title">Exercises</h1>
                     <p class="exercises-page__intro">Manage your exercise library and assign to patients.</p>
                 </div>
-                <button
-                    type="button"
-                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                    x-on:click="openCreateExerciseModal()"
-                >
-                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">New exercise</span>
-                </button>
+                <div class="exercises-page__header-actions">
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                        x-on:click="openCreateExerciseModal()"
+                    >
+                        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">New exercise</span>
+                    </button>
+                    <div
+                        class="exercises-page__menu"
+                        x-data="{ menuOpen: false }"
+                        x-on:keydown.escape.window="menuOpen = false"
+                        x-on:click.outside="menuOpen = false"
+                    >
+                        <button
+                            type="button"
+                            class="exercises-page__menu-btn"
+                            x-on:click="menuOpen = ! menuOpen"
+                            x-bind:aria-expanded="menuOpen.toString()"
+                            aria-haspopup="menu"
+                            aria-label="Exercise actions"
+                        >
+                            <x-physio.icon name="dots-vertical" class="pcd-icon pcd-icon--md" aria-hidden="true" />
+                        </button>
+                        <div
+                            class="exercises-page__menu-panel"
+                            role="menu"
+                            x-show="menuOpen"
+                            x-cloak
+                        >
+                            <a
+                                href="{{ \App\Filament\Physio\Pages\Settings::getUrl(panel: 'physio') }}?section=exercises"
+                                class="exercises-page__menu-item"
+                                role="menuitem"
+                                wire:navigate
+                                x-on:click="menuOpen = false"
+                            >Manage library</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -147,7 +187,7 @@
                 message="Loading exercises…"
             />
 
-            <div class="exercise-grid" x-show="!loadingList && filteredExercises.length > 0" x-cloak>
+            <div class="exercise-grid" x-show="!loadingList && filteredExercises.length > 0 && libraryView === 'grid'" x-cloak>
             <template x-for="exercise in visibleFilteredExercises" :key="exercise.id">
                 <div
                     class="exercise-card"
@@ -156,23 +196,29 @@
                         'exercise-card--default-library': exercise.is_default,
                         'exercise-card--inactive-own': !exercise.is_default && !exercise.is_active,
                         'exercises-page__card--inactive': !exercise.is_active,
-                        'exercises-page__card--selected': selectMode && isSelected(exercise),
+                        'exercises-page__card--selected': isSelected(exercise),
                     }"
                 >
                     <div class="exercise-card-image" x-bind:class="{ 'exercise-card-image--has-cover': !!exercise.cover_url }">
                         <label
-                            class="exercises-page__card-check"
-                            x-show="selectMode && exercise.can_toggle_active"
+                            class="exercises-page__card-check exercise-card__check"
+                            x-show="exercise.can_toggle_active"
                             x-cloak
                         >
                             <input
+                                class="exercise-card__check-input"
                                 type="checkbox"
                                 x-bind:checked="isSelected(exercise)"
                                 x-on:change="toggleSelected(exercise)"
                                 x-bind:aria-label="'Select ' + exercise.name"
                             />
+                            <span class="exercise-card__check-face" aria-hidden="true"></span>
                         </label>
-                        <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_active" x-cloak>Inactive</span>
+                        <span
+                            class="exercise-card__badge"
+                            x-bind:class="exercise.is_default ? 'exercise-card__badge--library' : 'exercise-card__badge--mine'"
+                            x-text="exercise.is_default ? 'Library' : 'Mine'"
+                        ></span>
                         <template x-if="exercise.cover_url">
                             <x-ui.animated-cover
                                 wrapper-class="exercise-card-cover-wrap"
@@ -180,89 +226,267 @@
                                 alt-expr="exercise.name"
                             />
                         </template>
-                        <template x-if="!exercise.cover_url">
-                            <div class="exercise-card-image-placeholder" aria-hidden="true">
-                                <div class="exercise-card-image-icon">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
-                                    </svg>
-                                </div>
-                                <span>Exercise Demo</span>
-                            </div>
-                        </template>
+                        <span class="exercise-card__play" x-show="!exercise.cover_url" x-cloak aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M9.2 7.4v9.2l8.2-4.6-8.2-4.6z" />
+                            </svg>
+                        </span>
                     </div>
 
                     <div class="exercise-card-content">
-                        <div class="exercise-card-top">
-                            <h2 class="exercise-name" x-text="exercise.name"></h2>
+                        <h2 class="exercise-name" x-text="exercise.name"></h2>
+                        <p class="exercise-card__meta" x-show="exercise.target_munscle || exercise.body_area" x-cloak>
                             <button
                                 type="button"
-                                class="exercise-card-pin-btn"
-                                x-show="exercise.can_pin"
-                                x-cloak
-                                x-bind:class="{ 'exercise-card-pin-btn--active': exercise.is_pinned }"
-                                x-bind:disabled="pinSubmitting || (!exercise.is_pinned && pinsAtLimit)"
-                                x-bind:title="pinButtonTitle(exercise)"
-                                x-bind:aria-label="exercise.is_pinned ? 'Unpin exercise' : 'Pin exercise'"
-                                x-bind:aria-pressed="exercise.is_pinned ? 'true' : 'false'"
-                                x-on:click.stop="toggleExercisePin(exercise)"
-                            >
-                                <template x-if="exercise.is_pinned">
-                                    <span class="exercise-card-pin-btn__icon-wrap">
-                                        <x-physio.push-pin class="exercise-card-pin-btn__icon" />
-                                    </span>
-                                </template>
-                                <template x-if="!exercise.is_pinned">
-                                    <span class="exercise-card-pin-btn__icon-wrap">
-                                        <x-physio.push-pin class="exercise-card-pin-btn__icon exercise-card-pin-btn__icon--outline" />
-                                    </span>
-                                </template>
-                            </button>
-                        </div>
-
-                        <div class="exercise-tags">
-                            <span class="exercise-tag exercise-tag--inactive" x-show="!exercise.is_active" x-cloak>Inactive</span>
-                            <button type="button" class="exercise-tag subtle-tag exercise-tag--button" x-show="exercise.target_munscle" x-on:click="applyTargetMuscleFilter(exercise.target_munscle)" x-text="formatTargetMuscleLabel(exercise.target_munscle)"></button>
-                            <span class="exercise-tag subtle-tag" x-show="exercise.difficulety_klevel" x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
+                                class="exercise-card__meta-btn"
+                                x-show="exercise.target_munscle"
+                                x-on:click="applyTargetMuscleFilter(exercise.target_munscle)"
+                                x-text="formatTargetMuscleLabel(exercise.target_munscle)"
+                            ></button>
+                            <span x-show="exercise.target_munscle && exercise.body_area" aria-hidden="true"> · </span>
+                            <span x-show="exercise.body_area" x-text="formatBodyAreaLabel(exercise.body_area)"></span>
+                        </p>
+                        <div class="exercise-card__level" x-show="exercise.difficulety_klevel || !exercise.is_active" x-cloak>
+                            <span class="exercise-card__dots" x-show="exercise.difficulety_klevel" aria-hidden="true">
+                                <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 1 }"></span>
+                                <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 2 }"></span>
+                                <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 3 }"></span>
+                                <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 4 }"></span>
+                                <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 5 }"></span>
+                            </span>
+                            <span class="exercise-card__level-label" x-show="exercise.difficulety_klevel" x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
+                            <span class="exercise-card__inactive" x-show="!exercise.is_active">Inactive</span>
                         </div>
                     </div>
 
-                    <div class="exercise-card-actions">
+                    <div class="exercise-card__footer">
                         <button
                             type="button"
+                            class="exercise-card__action"
                             x-show="exercise.can_edit"
                             x-cloak
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                            title="Edit exercise"
                             x-on:click="openEditModal(exercise)"
                         >
-                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">Edit</span>
+                            Edit
                         </button>
                         <button
                             type="button"
-                            x-show="exercise.is_default && exercise.can_toggle_active"
+                            class="exercise-card__action"
+                            x-show="!exercise.can_edit && exercise.is_default && exercise.can_toggle_active"
                             x-cloak
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact exercises-page__active-toggle"
-                            x-bind:class="{ 'exercises-page__active-toggle--activate': !exercise.is_active }"
+                            x-bind:disabled="visibilitySubmitting"
                             x-bind:title="activeToggleTitle(exercise)"
                             x-bind:aria-pressed="exercise.is_active ? 'true' : 'false'"
-                            x-bind:disabled="visibilitySubmitting"
                             x-on:click="toggleExerciseActive(exercise)"
-                        >
-                            <span class="pcd-btn__label" x-text="activeToggleLabel(exercise)"></span>
-                        </button>
+                            x-text="activeToggleLabel(exercise)"
+                        ></button>
                         <a
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
-                            x-bind:class="{ 'exercise-card-actions__full': !exercise.can_edit && !exercise.is_default }"
+                            class="exercise-card__icon-btn"
                             x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
+                            x-bind:aria-label="'View ' + exercise.name"
+                            title="View"
                         >
-                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">View</span>
+                            <x-physio.icon name="eye" class="exercise-card__icon" aria-hidden="true" />
                         </a>
+                        <div
+                            class="exercise-card__more"
+                            x-show="exercise.can_pin || (exercise.can_edit && exercise.can_toggle_active)"
+                            x-cloak
+                        >
+                            <x-laralcn.dropdown-menu align="end" class="exercise-card__menu">
+                                <x-slot:trigger>
+                                    <button type="button" class="exercise-card__icon-btn" aria-label="Exercise actions">
+                                        <svg class="exercise-card__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <circle cx="5" cy="12" r="1.6" />
+                                            <circle cx="12" cy="12" r="1.6" />
+                                            <circle cx="19" cy="12" r="1.6" />
+                                        </svg>
+                                    </button>
+                                </x-slot:trigger>
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    class="exercise-card__menu-item"
+                                    x-show="exercise.can_pin"
+                                    x-cloak
+                                    x-bind:disabled="pinSubmitting || (!exercise.is_pinned && pinsAtLimit)"
+                                    x-bind:title="pinButtonTitle(exercise)"
+                                    x-on:click.stop="open = false; $dispatch('exercise-menu-pin', { id: exercise.id })"
+                                >
+                                    <span x-text="exercise.is_pinned ? 'Unpin' : 'Pin'"></span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    class="exercise-card__menu-item"
+                                    x-show="exercise.can_edit && exercise.can_toggle_active"
+                                    x-cloak
+                                    x-bind:disabled="visibilitySubmitting"
+                                    x-bind:title="activeToggleTitle(exercise)"
+                                    x-on:click.stop="open = false; $dispatch('exercise-menu-active', { id: exercise.id })"
+                                >
+                                    <span x-text="activeToggleLabel(exercise)"></span>
+                                </button>
+                            </x-laralcn.dropdown-menu>
+                        </div>
                     </div>
                 </div>
             </template>
+            </div>
+
+            <div class="exercise-table-wrap" x-show="!loadingList && filteredExercises.length > 0 && libraryView === 'table'" x-cloak>
+                <table class="exercise-table">
+                    <thead>
+                        <tr>
+                            <th class="exercise-table__check-col" scope="col"><span class="sr-only">Select</span></th>
+                            <th scope="col">Exercise</th>
+                            <th scope="col">Target muscle</th>
+                            <th scope="col">Difficulty</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <template x-for="exercise in visibleFilteredExercises" :key="'row-' + exercise.id">
+                        <tr
+                            x-bind:class="{
+                                'exercises-page__card--inactive': !exercise.is_active,
+                                'exercises-page__card--selected': isSelected(exercise),
+                            }"
+                        >
+                            <td class="exercise-table__check-col">
+                                <label class="exercise-table__check exercise-card__check" x-show="exercise.can_toggle_active" x-cloak>
+                                    <input
+                                        class="exercise-card__check-input"
+                                        type="checkbox"
+                                        x-bind:checked="isSelected(exercise)"
+                                        x-on:change="toggleSelected(exercise)"
+                                        x-bind:aria-label="'Select ' + exercise.name"
+                                    />
+                                    <span class="exercise-card__check-face" aria-hidden="true"></span>
+                                </label>
+                            </td>
+                            <td>
+                                <div class="exercise-table__name">
+                                    <span class="exercise-table__thumb" x-bind:class="{ 'exercise-card-image--has-cover': !!exercise.cover_url }">
+                                        <template x-if="exercise.cover_url">
+                                            <x-ui.animated-cover
+                                                wrapper-class="exercise-card-cover-wrap"
+                                                src-expr="exercise.cover_url"
+                                                alt-expr="exercise.name"
+                                            />
+                                        </template>
+                                        <span class="exercise-card__play exercise-table__play" x-show="!exercise.cover_url" x-cloak aria-hidden="true">
+                                            <svg viewBox="0 0 24 24">
+                                                <path d="M9.2 7.4v9.2l8.2-4.6-8.2-4.6z" />
+                                            </svg>
+                                        </span>
+                                    </span>
+                                    <span class="exercise-table__title" x-text="exercise.name"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <button
+                                    type="button"
+                                    class="exercise-card__meta-btn"
+                                    x-show="exercise.target_munscle"
+                                    x-cloak
+                                    x-on:click="applyTargetMuscleFilter(exercise.target_munscle)"
+                                    x-text="formatTargetMuscleLabel(exercise.target_munscle)"
+                                ></button>
+                                <span x-show="!exercise.target_munscle">—</span>
+                            </td>
+                            <td>
+                                <span class="exercise-table__level" x-show="exercise.difficulety_klevel" x-cloak>
+                                    <span class="exercise-card__dots" aria-hidden="true">
+                                        <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 1 }"></span>
+                                        <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 2 }"></span>
+                                        <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 3 }"></span>
+                                        <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 4 }"></span>
+                                        <span class="exercise-card__dot" x-bind:class="{ 'is-on': difficultyDots(exercise) >= 5 }"></span>
+                                    </span>
+                                    <span x-text="formatDifficultyLabel(exercise.difficulety_klevel)"></span>
+                                </span>
+                                <span x-show="!exercise.difficulety_klevel">—</span>
+                            </td>
+                            <td x-text="exercise.is_active ? 'Active' : 'Inactive'"></td>
+                            <td>
+                                <div class="exercise-card__footer exercise-table__actions">
+                                    <button
+                                        type="button"
+                                        class="exercise-card__action"
+                                        x-show="exercise.can_edit"
+                                        x-cloak
+                                        x-on:click="openEditModal(exercise)"
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="exercise-card__action"
+                                        x-show="!exercise.can_edit && exercise.is_default && exercise.can_toggle_active"
+                                        x-cloak
+                                        x-bind:disabled="visibilitySubmitting"
+                                        x-bind:title="activeToggleTitle(exercise)"
+                                        x-bind:aria-pressed="exercise.is_active ? 'true' : 'false'"
+                                        x-on:click="toggleExerciseActive(exercise)"
+                                        x-text="activeToggleLabel(exercise)"
+                                    ></button>
+                                    <a
+                                        class="exercise-card__icon-btn"
+                                        x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
+                                        x-bind:aria-label="'View ' + exercise.name"
+                                        title="View"
+                                    >
+                                        <x-physio.icon name="eye" class="exercise-card__icon" aria-hidden="true" />
+                                    </a>
+                                    <div
+                                        class="exercise-card__more"
+                                        x-show="exercise.can_pin || (exercise.can_edit && exercise.can_toggle_active)"
+                                        x-cloak
+                                    >
+                                        <x-laralcn.dropdown-menu align="end" class="exercise-card__menu">
+                                            <x-slot:trigger>
+                                                <button type="button" class="exercise-card__icon-btn" aria-label="Exercise actions">
+                                                    <svg class="exercise-card__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                        <circle cx="5" cy="12" r="1.6" />
+                                                        <circle cx="12" cy="12" r="1.6" />
+                                                        <circle cx="19" cy="12" r="1.6" />
+                                                    </svg>
+                                                </button>
+                                            </x-slot:trigger>
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                class="exercise-card__menu-item"
+                                                x-show="exercise.can_pin"
+                                                x-cloak
+                                                x-bind:disabled="pinSubmitting || (!exercise.is_pinned && pinsAtLimit)"
+                                                x-bind:title="pinButtonTitle(exercise)"
+                                                x-on:click.stop="open = false; $dispatch('exercise-menu-pin', { id: exercise.id })"
+                                            >
+                                                <span x-text="exercise.is_pinned ? 'Unpin' : 'Pin'"></span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                class="exercise-card__menu-item"
+                                                x-show="exercise.can_edit && exercise.can_toggle_active"
+                                                x-cloak
+                                                x-bind:disabled="visibilitySubmitting"
+                                                x-bind:title="activeToggleTitle(exercise)"
+                                                x-on:click.stop="open = false; $dispatch('exercise-menu-active', { id: exercise.id })"
+                                            >
+                                                <span x-text="activeToggleLabel(exercise)"></span>
+                                            </button>
+                                        </x-laralcn.dropdown-menu>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                    </tbody>
+                </table>
             </div>
 
             <div
@@ -316,7 +540,36 @@
                 x-cloak
             />
         </div>
-        @include('filament.physio.pages.partials.exercises-bulk-confirm')
+            @include('filament.physio.pages.partials.exercises-bulk-confirm')
+
+            <div class="exercises-selection-actions" x-show="selectedCount > 0" x-cloak role="toolbar" aria-label="Selected exercises">
+                <button
+                    type="button"
+                    class="exercises-selection-actions__btn"
+                    x-show="selectedHasInactive()"
+                    x-cloak
+                    x-bind:disabled="visibilitySubmitting"
+                    title="Activate selected"
+                    aria-label="Activate selected"
+                    x-on:click="setSelectedActive(true)"
+                >
+                    <x-physio.icon name="check" class="exercises-selection-actions__icon" aria-hidden="true" />
+                    <span>Activate</span>
+                </button>
+                <button
+                    type="button"
+                    class="exercises-selection-actions__btn exercises-selection-actions__btn--off"
+                    x-show="selectedHasActive()"
+                    x-cloak
+                    x-bind:disabled="visibilitySubmitting"
+                    title="Deactivate selected"
+                    aria-label="Deactivate selected"
+                    x-on:click="setSelectedActive(false)"
+                >
+                    <x-physio.icon name="x-mark" class="exercises-selection-actions__icon" aria-hidden="true" />
+                    <span>Deactivate</span>
+                </button>
+            </div>
         </div>{{-- /wire:ignore library island --}}
 
         <div wire:ignore>

@@ -28,18 +28,44 @@ $testEnv = [
     'WHISH_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
+    // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.
+    // 10 is low enough to cut fill loops vs prod 60, high enough for multi-search Feature cases.
+    'THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT' => '10',
+    'THERALINK_EXERCISE_API_RATE_LIMIT' => '10',
+    'THERALINK_LIVEWIRE_RATE_LIMIT_CAP' => '10',
 ];
 
 // Local Docker Compose: force host, database, and credentials that match the
-// compose network and therapist_testing DB. On CI (GITHUB_ACTIONS), skip these
-// so phpunit.xml and the workflow env block supply theralink_test / theralink.
-// Optional PEST_DB_* overrides let Browser runs use therapist_testing_iso while
-// Feature pest holds therapist_testing.
+// compose network. On CI (GITHUB_ACTIONS), skip these so phpunit.xml and the
+// workflow env block supply theralink_test / theralink.
+// Browser runs use therapist_testing_iso so a Feature migrate:fresh cannot
+// drop tables under an in-flight Playwright request. PEST_DB_DATABASE overrides.
 if (! getenv('GITHUB_ACTIONS')) {
+    $argv = implode(' ', array_map('strval', $_SERVER['argv'] ?? []));
+    $browserSuite = str_contains($argv, '--testsuite=Browser')
+        || str_contains($argv, '--testsuite Browser')
+        || str_contains($argv, 'tests/Browser')
+        || str_contains($argv, 'tests\\Browser');
+
     $testEnv['DB_HOST'] = getenv('PEST_DB_HOST') ?: 'postgres';
-    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: 'therapist_testing';
+    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: ($browserSuite ? 'therapist_testing_iso' : 'therapist_testing');
     $testEnv['DB_USERNAME'] = getenv('PEST_DB_USERNAME') ?: 'therapist';
     $testEnv['DB_PASSWORD'] = getenv('PEST_DB_PASSWORD') ?: 'secret';
+}
+
+require_once __DIR__.'/Support/assert-test-database.php';
+
+// Applies to local Docker and CI alike: the effective database must be a test database.
+assertSafeTestDatabase((string) ($testEnv['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: ''));
+
+if (($testEnv['DB_DATABASE'] ?? '') === 'therapist_testing_iso') {
+    ensureTestingDatabaseExists(
+        (string) $testEnv['DB_HOST'],
+        (string) $testEnv['DB_PORT'],
+        (string) $testEnv['DB_USERNAME'],
+        (string) $testEnv['DB_PASSWORD'],
+        'therapist_testing_iso',
+    );
 }
 
 foreach ($testEnv as $key => $value) {

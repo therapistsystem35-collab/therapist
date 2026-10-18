@@ -50,12 +50,84 @@
  * "Unsaved changes" / save-status chip sits above .tpl-fillout-body.
  * .tm-modal__body has no padding — inset to match the form body.
  */
-.tpl-fillout-modal .tm-modal__body > .tpl-fillout-header__status {
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin: 1rem 1.15rem 0;
-    padding: 0.5rem 1rem;
 }
 
-.tpl-fillout-modal .tm-modal__body > .tpl-fillout-header__status + .tpl-fillout-body {
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row .tpl-fillout-header__status {
+    margin: 0;
+}
+
+.tpl-fillout-modal .tm-modal__body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row,
+.tpl-fillout-modal .tm-modal__body > .tm-footer {
+    flex-shrink: 0;
+}
+
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.tpl-fillout-save {
+    min-width: 6.25rem;
+}
+
+.tpl-fillout-save.is-saved {
+    background: #639922;
+    border-color: #639922;
+    color: #ffffff;
+}
+
+.tpl-fillout-save.is-failed {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+}
+
+.tpl-fillout-save__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tpl-fillout-status-row__delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-left: auto;
+    flex-shrink: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.tpl-fillout-status-row__delete:hover:not(:disabled) {
+    color: #b91c1c;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.tpl-fillout-status-row__delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.tpl-fillout-modal .tm-modal__body > .tpl-fillout-status-row + .tpl-fillout-body {
     padding-top: 0.85rem;
 }
 
@@ -222,6 +294,20 @@
 .tpl-fillout-label-row .tpl-fillout-label {
     margin-bottom: 0;
     min-width: 0;
+}
+
+.tpl-fillout-delete {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: #b91c1c;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tpl-fillout-delete:hover {
+    text-decoration: underline;
 }
 
 .tpl-fillout-type-badge {
@@ -398,8 +484,26 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-choice:has(input:checked) 
     box-shadow: 0 0 0 3px rgba(91, 164, 224, 0.12);
 }
 
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-scale-btn.is-selected {
+    background: rgba(91, 164, 224, 0.18);
+    border-color: rgba(91, 164, 224, 0.28);
+    color: #9ec9ea;
+}
+
 html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close {
     color: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-status-row__delete {
+    border-color: #334155;
+    background: #0f172a;
+    color: #94a3b8;
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-status-row__delete:hover:not(:disabled) {
+    color: #fca5a5;
+    border-color: #7f1d1d;
+    background: #450a0a;
 }
 
 html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
@@ -478,10 +582,10 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
 }
 
 .tpl-fillout-scale-btn.is-selected {
-    background: #1a6b9e;
-    border-color: #1a6b9e;
-    color: #ffffff;
-    box-shadow: 0 10px 20px rgba(26, 107, 158, 0.2);
+    background: #e8f2f8;
+    border-color: rgba(26, 107, 158, 0.28);
+    color: #155a7f;
+    box-shadow: none;
 }
 
 .tpl-fillout-scale-btn:disabled {

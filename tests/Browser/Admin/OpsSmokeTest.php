@@ -36,7 +36,7 @@ test('admin billing table renders', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Billing::getUrl(panel: 'admin')))
         ->assertSee('Billing');
 })->group('e2e', 'e2e-phase-8');
@@ -47,7 +47,7 @@ test('admin settings page loads without triggering backup', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(SystemSettings::getUrl(panel: 'admin')))
         ->assertSee('General Settings')
         ->assertSee('Notifications');
@@ -59,7 +59,7 @@ test('admin seeds page loads and opens confirm modal without running', function 
         'is_active' => true,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($admin);
+    $page = AuthBrowser::openDashboard($admin);
     $page->navigate(BrowserPath::fromUrl(Seeds::getUrl(panel: 'admin')))
         ->assertSee('Seeds')
         ->assertSee('Seed subscription plans')
@@ -77,7 +77,7 @@ test('admin exercise library import page loads', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(ExerciseLibraryImport::getUrl(panel: 'admin')))
         ->assertSee('Exercise library import')
         ->assertSee('Import all')
@@ -104,7 +104,7 @@ test('admin notifications list opens detail modal', function (): void {
         'severity' => 'info',
     ]);
 
-    $page = AuthBrowser::loginToDashboard($admin);
+    $page = AuthBrowser::openDashboard($admin);
     $page->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'admin')))
         ->assertSee('E2e Storage Warning');
 
@@ -116,6 +116,7 @@ test('admin system activity opens details modal', function (): void {
     $admin = User::factory()->admin()->create([
         'email' => 'e2e-admin-activity@example.com',
         'first_name' => 'E2e',
+        'middle_name' => null,
         'last_name' => 'Ops',
         'is_active' => true,
     ]);
@@ -131,12 +132,14 @@ test('admin system activity opens details modal', function (): void {
         'updated_at' => now(),
     ]);
 
-    $page = AuthBrowser::loginToDashboard($admin);
+    $page = AuthBrowser::openDashboard($admin);
     $page->navigate(BrowserPath::fromUrl(SystemActivity::getUrl(panel: 'admin')))
         ->assertSee('System activity');
 
     DomClick::text($page, 'View details');
-    $page->assertSee('admin.analytics_exported');
+    $page->assertSee('E2e Ops exported admin analytics as csv.')
+        ->assertSee('Analytics Exported')
+        ->assertSee('Developer details');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin contact inbox renders', function (): void {
@@ -145,7 +148,7 @@ test('admin contact inbox renders', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(ContactSubmissions::getUrl(panel: 'admin')))
         ->assertSee('Contact submissions');
 })->group('e2e', 'e2e-phase-8');
@@ -159,7 +162,7 @@ test('admin admins management table renders and lists accounts', function (): vo
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Admins::getUrl(panel: 'admin')))
         ->assertSee('Admins')
         ->assertSee('Super Administrator')
@@ -172,13 +175,14 @@ test('admin analytics page renders with period filter pills', function (): void 
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Analytics::getUrl(panel: 'admin')))
         ->assertSee('Analytics')
         ->assertSee('Platform growth')
-        ->assertSee('Weekly')
-        ->assertSee('Monthly')
-        ->assertSee('Yearly');
+        ->assertSee('7 days')
+        ->assertSee('30 days')
+        ->assertSee('90 days')
+        ->assertSee('12 months');
 })->group('e2e', 'e2e-phase-8');
 
 test('admin storage overview page renders metrics and therapists table', function (): void {
@@ -196,7 +200,7 @@ test('admin storage overview page renders metrics and therapists table', functio
         'user_id' => $therapist->id,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(StoragePage::getUrl(panel: 'admin')))
         ->assertSee('Storage')
         ->assertSee('TOTAL USED')
@@ -215,7 +219,7 @@ test('admin system errors viewer renders and displays error modal', function ():
         'message_stack_trace' => "RuntimeError: Simulated system error for E2E verification\n  at /var/www/html/app/Test.php:42",
     ]);
 
-    $page = AuthBrowser::loginToDashboard($admin);
+    $page = AuthBrowser::openDashboard($admin);
     $page->navigate(BrowserPath::fromUrl(SystemErrors::getUrl(panel: 'admin')))
         ->assertSee('System Errors')
         ->assertSee('https://theralink.cloud/api/v1/test-failure');
@@ -242,7 +246,7 @@ test('admin leads list renders and opens create modal', function (): void {
         'last_contacted_at' => null,
     ]);
 
-    $page = AuthBrowser::loginToDashboard($admin);
+    $page = AuthBrowser::openDashboard($admin);
     $page->navigate(BrowserPath::fromUrl(Leads::getUrl(panel: 'admin')))
         ->assertSee('Leads')
         ->assertSee('E2e Lead Prospect')
@@ -260,7 +264,7 @@ test('admin company expenses page renders categories shell', function (): void {
         'is_active' => true,
     ]);
 
-    AuthBrowser::loginToDashboard($admin)
+    AuthBrowser::openDashboard($admin)
         ->navigate(BrowserPath::fromUrl(CompanyExpenses::getUrl(panel: 'admin')))
         ->assertSee('Company Expenses')
         ->assertSee('Company expenses');

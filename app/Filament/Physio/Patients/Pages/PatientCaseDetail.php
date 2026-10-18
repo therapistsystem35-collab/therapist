@@ -97,6 +97,9 @@ class PatientCaseDetail extends Page
     /** B1: mount PatientCaseFieldModals only after first modal open. */
     public bool $caseFieldModalsMounted = false;
 
+    /** B1: mount pain-map artwork/markers inside the always-on Pattern A shell. */
+    public bool $painMapBodyMounted = false;
+
     public string $sessionForm_date = '';
 
     public ?int $sessionForm_duration = null;
@@ -581,6 +584,7 @@ class PatientCaseDetail extends Page
             ])
             ->all();
 
+        $this->painMapBodyMounted = true;
         $this->showPainMapModal = true;
 
         $this->dispatch('pain-map-opened');

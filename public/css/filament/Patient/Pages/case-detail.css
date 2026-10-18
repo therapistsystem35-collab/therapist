@@ -59,7 +59,7 @@
     padding: 1rem 1.25rem;
     background: #E8F2F8;
     border: 1px solid #B8D4E8;
-    border-left: 3px solid #1A6B9E;
+    border-left: 3px solid #0EA5E9;
     border-radius: 12px;
     margin-top: 1rem;
 }
@@ -268,7 +268,7 @@
 }
 
 .cd-download-icon-btn:hover:not(:disabled) {
-    color: var(--pt-primary, #1A6B9E);
+    color: var(--pt-primary, #0EA5E9);
     border-color: #B8D4E8;
     background: #E8F2F8;
 }
@@ -435,7 +435,7 @@
     height: 1.75rem;
     margin-right: 0.5rem;
     border-radius: 8px;
-    color: var(--pt-primary, #1A6B9E);
+    color: var(--pt-primary, #0EA5E9);
     background: #E8F2F8;
     flex: 0 0 auto;
 }
@@ -532,7 +532,7 @@
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #1A6B9E);
+    color: var(--pt-primary, #0EA5E9);
     text-decoration: none;
     cursor: pointer;
     text-align: left;
@@ -546,16 +546,16 @@
 }
 
 .cd-attachment-link:hover {
-    color: var(--pt-primary-dark, #155A7F);
+    color: var(--pt-primary-dark, #0284C7);
     text-decoration: underline;
 }
 
 .cd-attachment-link--video {
-    color: #1A6B9E;
+    color: #0EA5E9;
 }
 
 .cd-attachment-link--video:hover {
-    color: #3d9a7f;
+    color: #0284C7;
 }
 
 @media (max-width: 900px) {
@@ -621,7 +621,7 @@
     background: var(--pt-surface, #fff);
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #1A6B9E);
+    color: var(--pt-primary, #0EA5E9);
     text-decoration: none;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -630,8 +630,8 @@
 
 .cd-case-download-btn:hover {
     background: #EBF4FA;
-    border-color: var(--pt-primary, #1A6B9E);
-    color: var(--pt-primary-dark, #155A7F);
+    border-color: var(--pt-primary, #0EA5E9);
+    color: var(--pt-primary-dark, #0284C7);
 }
 
 .cd-case-download-btn svg {

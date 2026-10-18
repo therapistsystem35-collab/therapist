@@ -47,9 +47,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | When true, Filament list screens that use LogsFilterApplyDebug emit
-    | filter.apply.debug events (file log / system_errors) with query SQL and returned
-    | totals — without requiring APP_DEBUG=true. Use for short capture
-    | windows during filter audits.
+    | slow/error filter.apply events (file log / system_errors) with query SQL
+    | and returned totals — without requiring APP_DEBUG=true. Use for short
+    | capture windows during filter audits.
     |
     */
 

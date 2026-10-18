@@ -1,5 +1,8 @@
 .si-page {
-    --si-primary: #1A6B9E;
+    --si-primary: #1a6b9e;
+    --si-primary-hover: #155a7f;
+    --si-primary-soft: rgba(26, 107, 158, 0.12);
+    --si-primary-border: rgba(26, 107, 158, 0.28);
     --si-surface: #ffffff;
     --si-border: #e5e7eb;
     --si-muted: #6b7280;
@@ -9,6 +12,10 @@
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page {
+    --si-primary: #5ba4e0;
+    --si-primary-hover: #9ec9ea;
+    --si-primary-soft: rgba(91, 164, 224, 0.18);
+    --si-primary-border: rgba(91, 164, 224, 0.28);
     --si-surface: #0f172a;
     --si-border: rgba(148, 163, 184, 0.15);
     --si-muted: #94a3b8;
@@ -39,13 +46,13 @@ html[data-theme='dark'] .fi-panel-physio .si-page {
     min-height: 0;
 }
 
-/* Main tab card shells — soft blue wash (not flat white) */
+/* Main tab cards stay quiet. Accent stays on the save button, active tab, and focus. */
 .si-page .si-overview-card,
 .si-page .si-clinical-card,
 .si-page .si-insurance-card {
-    background: #eef5fa;
-    border-color: #c5dce6;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    background: var(--si-surface);
+    border-color: var(--si-border);
+    box-shadow: none;
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-card,
@@ -54,36 +61,6 @@ html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card {
     background: var(--physio-surface);
     border-color: var(--physio-border);
     box-shadow: none;
-}
-
-/*
- * Tab form inputs — unified blue left accent.
- * Locked fields keep the red theme (see .si-locked-input below).
- */
-.si-page .si-overview-card .si-overview-grid > * .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > * .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > * .pp-inp,
-.si-page .si-overview-card .si-overview-grid > * .phone-country-input .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > * .phone-country-input .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > * .phone-country-input .pp-inp,
-.si-page .si-overview-card .si-overview-grid > * .flag-select__trigger,
-.si-page .si-clinical-card .si-overview-grid > * .flag-select__trigger,
-.si-page .si-insurance-card .si-overview-grid > * .flag-select__trigger {
-    border-left-width: 3px;
-    border-left-style: solid;
-    border-left-color: #1a6b9e;
-}
-
-html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-card .si-overview-grid > * .pp-inp,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-clinical-card .si-overview-grid > * .pp-inp,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card .si-overview-grid > * .pp-inp,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-card .si-overview-grid > * .phone-country-input .pp-inp,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-clinical-card .si-overview-grid > * .phone-country-input .pp-inp,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card .si-overview-grid > * .phone-country-input .pp-inp,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-card .si-overview-grid > * .flag-select__trigger,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-clinical-card .si-overview-grid > * .flag-select__trigger,
-html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card .si-overview-grid > * .flag-select__trigger {
-    border-left-color: #4a8fb8;
 }
 
 /* Overview — single always-editable form */
@@ -301,7 +278,7 @@ html[data-theme='dark'] .fi-panel-physio .si-locked-input__icon {
 }
 
 .si-overview-form__actions.is-active {
-    border-color: rgba(26, 107, 158, 0.35);
+    border-color: var(--si-primary-border);
     box-shadow: 0 4px 14px rgba(26, 107, 158, 0.12);
 }
 
@@ -312,7 +289,7 @@ html[data-theme='dark'] .fi-panel-physio .si-locked-input__icon {
 }
 
 .si-overview-form__hint--dirty {
-    color: #155a7f;
+    color: var(--si-primary-hover);
     font-weight: 600;
 }
 
@@ -430,9 +407,9 @@ html[data-theme='dark'] .fi-panel-physio .si-page .pp-tab:hover {
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page .pp-tab--active {
-    color: #8ed0ff;
-    background: color-mix(in srgb, var(--physio-primary) 16%, var(--physio-surface));
-    border-color: color-mix(in srgb, var(--physio-primary) 36%, var(--physio-border));
+    color: var(--si-primary-hover);
+    background: var(--si-primary-soft);
+    border-color: var(--si-primary-border);
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-inp--readonly, .pp-inp, .nationality-select .flag-select__trigger.pp-inp) {
@@ -446,8 +423,8 @@ html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-inp::placeholder, .nat
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page .pp-inp--readonly {
-    background: color-mix(in srgb, var(--physio-primary) 10%, var(--physio-surface));
-    border-color: color-mix(in srgb, var(--physio-primary) 22%, var(--physio-border));
+    background: color-mix(in srgb, var(--physio-border) 35%, var(--physio-surface));
+    border-color: var(--physio-border);
     color: var(--physio-text);
 }
 
@@ -464,5 +441,52 @@ html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__he
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-form__hint--dirty {
-    color: #8ed0ff;
+    color: var(--si-primary-hover);
+}
+
+.si-page .pp-tab--active {
+    color: var(--si-primary-hover);
+    background: var(--si-primary-soft);
+    border-color: var(--si-primary-border);
+}
+
+.si-page .pp-folder,
+.si-page .pp-folder--medical,
+.si-page .pp-folder--subjective {
+    --folder-tab: #155a7f;
+    --folder-face: #e8f2f8;
+    --folder-edge: #1a6b9e;
+    --folder-ink: #155a7f;
+}
+
+.si-page .pp-folder-visual__body {
+    background: var(--folder-face);
+    box-shadow: inset 0 0 0 1px var(--si-primary-border);
+}
+
+.si-page .pp-folder-visual__glyph {
+    color: var(--folder-ink);
+}
+
+.si-page .pp-folder-count--filled {
+    color: var(--si-primary-hover);
+}
+
+.si-page .patient-guardian-details {
+    background: var(--tl-panel-card-bg-muted, #f8fafc);
+    border-color: var(--tl-panel-border, #e5e7eb);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-folder,
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-folder--medical,
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-folder--subjective {
+    --folder-tab: #9ec9ea;
+    --folder-face: rgba(91, 164, 224, 0.18);
+    --folder-edge: #5ba4e0;
+    --folder-ink: #9ec9ea;
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .patient-guardian-details {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
 }

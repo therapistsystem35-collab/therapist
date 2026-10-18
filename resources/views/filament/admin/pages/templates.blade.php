@@ -8,7 +8,7 @@
         <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
     @endpush
 
-    @include('components.survey-js-assets')
+    @include('components.survey-js-assets', ['lazy' => true])
 
     @php
         $templateRowsById = $this->templates
@@ -133,6 +133,26 @@
                     .submitEditTemplateFromClient(Number(this.editingTemplateIdLocal), this.editTemplateDraft)
                     .finally(() => { this.templateEditSubmitting = false; });
             },
+            surveyAssetsLoading: false,
+            async openCreateTemplateModal() {
+                if (this.templateCreateSubmitting || this.surveyAssetsLoading) {
+                    return;
+                }
+
+                this.surveyAssetsLoading = true;
+
+                try {
+                    if (typeof window.theralinkEnsureSurveyJsAssets === 'function') {
+                        await window.theralinkEnsureSurveyJsAssets();
+                    }
+
+                    this.createModalOpen = true;
+                } catch (error) {
+                    console.error('[TheraLink] SurveyJS assets failed to load', error);
+                } finally {
+                    this.surveyAssetsLoading = false;
+                }
+            },
             submitCreateTemplate(formEl) {
                 if (this.templateCreateSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
@@ -161,10 +181,11 @@
                     <button
                         type="button"
                         class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                        x-on:click="createModalOpen = true"
+                        x-bind:disabled="surveyAssetsLoading"
+                        x-on:click="openCreateTemplateModal()"
                     >
                         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        <span class="pcd-btn__label">Create template</span>
+                        <span class="pcd-btn__label" x-text="surveyAssetsLoading ? 'Loading editor…' : 'Create template'"></span>
                     </button>
                 </x-slot:actions>
             </x-ui.admin-page-header>

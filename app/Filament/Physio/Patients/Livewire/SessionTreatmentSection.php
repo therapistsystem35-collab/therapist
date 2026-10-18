@@ -15,6 +15,7 @@ use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Sessions\Services\SessionService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
+use App\Filament\Physio\Patients\Concerns\MountsAuthorizedSessionContext;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -27,6 +28,7 @@ final class SessionTreatmentSection extends Component
 {
     use AuthorizesPhysioPatientAccess;
     use GuardsClosedPhysioCase;
+    use MountsAuthorizedSessionContext;
     use NotifiesWithFilament;
 
     #[Locked]
@@ -46,38 +48,7 @@ final class SessionTreatmentSection extends Component
 
     public function mount(int $patientId, int $caseId, int $sessionId): void
     {
-        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
-
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = app(PatientService::class)
-            ->findForTherapist($patientId, $this->therapistUserId());
-
-        if (! $patient) {
-            abort(404);
-        }
-
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
-
-        $case = app(InjuryService::class)
-            ->findForPatient($caseId, $patient->user_id);
-
-        if (! $case) {
-            abort(404);
-        }
-
-        $this->authorizeSessionBelongsToCase($sessionId, $caseId);
-
-        $session = app(SessionService::class)
-            ->findById($sessionId);
-
-        if (! $session || $session->injury_id !== $case->id) {
-            abort(404);
-        }
-
-        $this->patientId = (int) $patient->id;
-        $this->caseId = (int) $case->id;
-        $this->sessionId = (int) $session->id;
+        $this->mountAuthorizedSessionContext($patientId, $caseId, $sessionId);
     }
 
     #[On('session-updated')]
@@ -189,6 +160,7 @@ final class SessionTreatmentSection extends Component
         $this->treatmentEditing = false;
         unset($this->session);
         $this->notifySuccess('Treatment notes saved.');
+        $this->dispatch('session-treatment-saved', key: 'case.session-treatment.'.$this->sessionId);
         // Do not dispatch to CaseSessionPanel here — a parent re-render remorphs this
         // nested island and Livewire throws "Snapshot missing". Edit-session modal
         // reloads treatment via initSessionEditFields() when opened.

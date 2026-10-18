@@ -313,6 +313,22 @@ describe('admin confirmDelete — per-relationship unlink', function (): void {
     });
 });
 
+describe('admin patients page — deferred modal mount', function (): void {
+    it('does not mount AdminPatientModal until ensureAdminPatientModalMounted', function (): void {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->assertSet('adminPatientModalMounted', false)
+            ->assertDontSee('id="admin-ap-phone"', false)
+            ->assertDontSee('id="admin-ap-title"', false)
+            ->call('ensureAdminPatientModalMounted')
+            ->assertSet('adminPatientModalMounted', true)
+            ->assertSee('id="admin-ap-phone"', false)
+            ->assertSee('id="admin-ap-title"', false);
+    });
+});
+
 describe('admin patients list filters — Apply button', function (): void {
     it('applies search, therapistSearch, and accountStatusFilter together on submit', function (): void {
         $admin = User::factory()->admin()->create();

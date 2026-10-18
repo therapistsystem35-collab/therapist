@@ -19,12 +19,16 @@
 .analytics-page {
     --analytics-touch-target: 32px;
     --analytics-input-font: inherit;
-    --analytics-volume: #207FBF;
-    --analytics-volume-muted: rgba(32, 127, 191, 0.42);
-    --analytics-volume-fill: rgba(32, 127, 191, 0.10);
-    --analytics-volume-soft: rgba(32, 127, 191, 0.14);
-    --analytics-closed: #4CAF93;
+    --analytics-volume: #1a6b9e;
+    --analytics-volume-muted: rgba(26, 107, 158, 0.42);
+    --analytics-volume-fill: rgba(26, 107, 158, 0.10);
+    --analytics-volume-soft: rgba(26, 107, 158, 0.12);
+    --analytics-closed: #639922;
+    --analytics-status-completed: #639922;
+    --analytics-status-missed: #e24b4a;
+    --analytics-status-cancelled: #cbd5e1;
     width: 100%;
+    background: #f8fafc;
     color: var(--physio-text, #111827);
 }
 
@@ -43,11 +47,15 @@
 }
 
 html[data-theme='dark'] .fi-panel-physio .analytics-page {
-    --analytics-volume: #5DB3E6;
-    --analytics-volume-muted: rgba(93, 179, 230, 0.42);
-    --analytics-volume-fill: rgba(93, 179, 230, 0.16);
-    --analytics-volume-soft: rgba(93, 179, 230, 0.18);
-    --analytics-closed: #72D9BD;
+    --analytics-volume: #5ba4e0;
+    --analytics-volume-muted: rgba(91, 164, 224, 0.42);
+    --analytics-volume-fill: rgba(91, 164, 224, 0.16);
+    --analytics-volume-soft: rgba(91, 164, 224, 0.18);
+    --analytics-closed: #94c748;
+    --analytics-status-completed: #94c748;
+    --analytics-status-missed: #f87171;
+    --analytics-status-cancelled: #94a3b8;
+    background: var(--tl-panel-bg);
 }
 
 .analytics-card {
@@ -131,10 +139,10 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
 }
 
 .analytics-period-pills button.is-active {
-    background: #ffffff;
-    color: var(--physio-text, #111827);
-    border-color: #e5e7eb;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    background: #e8f2f8;
+    color: #155a7f;
+    border-color: rgba(26, 107, 158, 0.28);
+    box-shadow: none;
 }
 
 .analytics-filter-group--date .date-to {
@@ -178,14 +186,14 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
     font-size: var(--physio-font-sm);
     font-weight: 600;
     color: #ffffff;
-    background: #155a7f;
+    background: #1a6b9e;
     border: none;
     border-radius: var(--physio-radius-sm);
     cursor: pointer;
 }
 
 .analytics-btn-apply:hover {
-    background: #1569a3;
+    background: #155a7f;
 }
 
 .analytics-btn-outline {
@@ -302,7 +310,7 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
 
 .analytics-stat-icon--sessions-week {
     background: #e8f2f8;
-    color: #1a6b9e;
+    color: #155a7f;
 }
 
 .analytics-stat-icon--noshow {
@@ -341,11 +349,11 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
 }
 
 .analytics-stat-trend--up {
-    color: #6ee7b7;
+    color: #3b6d11;
 }
 
 .analytics-stat-trend--down {
-    color: #fca5a5;
+    color: #a32d2d;
 }
 
 .analytics-insight {
@@ -372,11 +380,11 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
     margin: 0;
     font-size: var(--physio-font-sm);
     line-height: 1.5;
-    color: #000;
+    color: var(--physio-text, #111827);
 }
 
 .analytics-insight-text strong {
-    color: #000;
+    color: inherit;
     font-weight: 600;
 }
 
@@ -725,8 +733,8 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page {
     justify-content: center;
     font-size: 10px;
     font-weight: 600;
-    color: #1a6b9e;
-    background: #d6e8f2;
+    color: #155a7f;
+    background: #e8f2f8;
     border-radius: 50%;
 }
 
@@ -1057,9 +1065,9 @@ html[data-theme='dark'] .fi-panel-physio .analytics-period-pills button {
 }
 
 html[data-theme='dark'] .fi-panel-physio .analytics-period-pills button.is-active {
-    background: #ffffff;
-    color: #0f172a;
-    border-color: #e5e7eb;
+    background: rgba(91, 164, 224, 0.18);
+    color: #9ec9ea;
+    border-color: rgba(91, 164, 224, 0.28);
 }
 
 html[data-theme='dark'] .fi-panel-physio .analytics-page :is(table th, table tbody tr:hover td) {
@@ -1078,8 +1086,8 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page table tbody tr:hover td
 /* ── Reminders sent (stat card, tooltip, chart) ─────────────────────── */
 
 .analytics-stat-icon--reminders {
-    background: #e3f6f1;
-    color: #1d7f6a;
+    background: #e8f2f8;
+    color: #155a7f;
 }
 
 .analytics-info-tip {
@@ -1228,9 +1236,20 @@ html[data-theme='dark'] .fi-panel-physio .analytics-page table tbody tr:hover td
     opacity: 1;
 }
 
-html[data-theme='dark'] .fi-panel-physio .analytics-stat-icon--reminders {
-    background: rgba(45, 184, 154, 0.16);
-    color: #7ee0c8;
+html[data-theme='dark'] .fi-panel-physio .analytics-stat-icon--reminders,
+html[data-theme='dark'] .fi-panel-physio .analytics-stat-icon--calendar,
+html[data-theme='dark'] .fi-panel-physio .analytics-stat-icon--sessions-week,
+html[data-theme='dark'] .fi-panel-physio .analytics-avatar {
+    background: rgba(91, 164, 224, 0.18);
+    color: #9ec9ea;
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-stat-trend--up {
+    color: #b9de81;
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-stat-trend--down {
+    color: #fca5a5;
 }
 
 html[data-theme='dark'] .fi-panel-physio .analytics-info-tip__bubble {
@@ -1251,9 +1270,9 @@ html[data-theme='dark'] .fi-panel-physio .analytics-info-tip__bubble {
     border: 0;
 }
 
-.analytics-legend-swatch--completed { background: #155a7f; }
-.analytics-legend-swatch--missed { background: #e24b4a; }
-.analytics-legend-swatch--cancelled { background: #cbd5e1; }
+.analytics-legend-swatch--completed { background: var(--analytics-status-completed); }
+.analytics-legend-swatch--missed { background: var(--analytics-status-missed); }
+.analytics-legend-swatch--cancelled { background: var(--analytics-status-cancelled); }
 
 .analytics-legend-count {
     margin-left: 2px;
@@ -1605,10 +1624,10 @@ html[data-theme='dark'] .fi-panel-physio .analytics-heatmap-scroll {
     gap: 12px;
     margin-top: 12px;
     padding: 12px 14px;
-    border: 1px solid #bfdbfe;
+    border: 1px solid #e5e7eb;
     border-radius: var(--physio-radius-md);
-    background: #eff6ff;
-    color: #1e3a5f;
+    background: #ffffff;
+    color: var(--physio-text, #111827);
     font-size: var(--physio-font-sm);
     line-height: 1.5;
 }
@@ -1618,7 +1637,7 @@ html[data-theme='dark'] .fi-panel-physio .analytics-heatmap-scroll {
     height: 18px;
     margin-top: 2px;
     flex-shrink: 0;
-    color: #1a6b9e;
+    color: #155a7f;
 }
 
 .analytics-release-note__body {
@@ -1641,13 +1660,13 @@ html[data-theme='dark'] .fi-panel-physio .analytics-heatmap-scroll {
 }
 
 html[data-theme='dark'] .fi-panel-physio .analytics-release-note {
-    border-color: rgba(96, 165, 250, 0.35);
-    background: rgba(59, 130, 246, 0.12);
-    color: #dbeafe;
+    border-color: var(--physio-border, rgba(148, 163, 184, 0.24));
+    background: var(--physio-surface, #0f172a);
+    color: var(--physio-text, #e2e8f0);
 }
 
 html[data-theme='dark'] .fi-panel-physio .analytics-release-note__icon {
-    color: #93c5fd;
+    color: #9ec9ea;
 }
 
 /* ── Clinical insights: pain relief vs lasting change ─────────────────── */
@@ -1754,7 +1773,7 @@ html[data-theme='dark'] .fi-panel-physio .analytics-release-note__icon {
     overflow: hidden;
     height: 8px;
     border-radius: 999px;
-    background: rgba(32, 127, 191, 0.12);
+    background: var(--analytics-volume-soft);
 }
 
 .analytics-pain-card__comparison-fill {

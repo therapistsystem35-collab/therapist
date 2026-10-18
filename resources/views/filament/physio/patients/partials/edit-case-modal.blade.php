@@ -5,6 +5,7 @@
     alpine-close-method="editCaseDetailDraftAccidentalClose($wire)"
     lock-when="editCaseSubmitting"
     dialog-id="edit-case-info"
+    dirty-key="case.info"
 >
     <form
         wire:ignore

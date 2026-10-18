@@ -42,7 +42,7 @@ it('queues admin analytics csv export for authorized admins', function (): void 
     $admin = User::factory()->admin()->create();
 
     $response = $this->actingAs($admin)
-        ->post('/admin-dashboard/exports/analytics', ['period' => 'monthly']);
+        ->post('/admin-dashboard/exports/analytics', ['period' => '30_days']);
 
     $response->assertRedirect();
     Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
@@ -111,7 +111,7 @@ it('queues physio analytics pdf export for the authenticated therapist', functio
     $therapist = directExportTherapistWithBasicPlan();
 
     $response = $this->actingAs($therapist)
-        ->post('/physio-dashboard/exports/analytics/pdf', ['period' => 'monthly']);
+        ->post('/physio-dashboard/exports/analytics/pdf', ['period' => '30_days']);
 
     $response->assertRedirect();
     Queue::assertPushed(GeneratePhysioExportJob::class);

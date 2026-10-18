@@ -5,6 +5,7 @@
     alpine-close-method="editSessionDraftAccidentalClose($wire)"
     lock-when="editSessionSubmitting"
     dialog-id="session-edit"
+    dirty-key="case.edit-session"
 >
     <form
         wire:ignore
@@ -84,26 +85,41 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <div class="pcd-pain-slider">
+                        <div
+                            class="pcd-pain-slider"
+                            x-data="{
+                                v: Number(@js($sessionEdit_pain_before ?? 0)),
+                                pullFromWire() {
+                                    const n = Number($wire.sessionEdit_pain_before ?? 0);
+                                    this.v = Number.isFinite(n) ? n : 0;
+                                },
+                                pushToWire() {
+                                    $wire.set('sessionEdit_pain_before', Number(this.v), false);
+                                },
+                            }"
+                            x-init="$watch(() => editSessionModalOpen, (open) => { if (open) pullFromWire(); })"
+                            x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
+                        >
                             <div class="pcd-pain-slider__head">
                                 <label class="tm-label" for="session-edit-pain-before">Pain level before</label>
-                                <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionEdit_pain_before ?? '—' }}</span>
+                                <span class="pcd-pain-slider__value" aria-live="polite" x-text="v"></span>
                             </div>
                             <input
                                 id="session-edit-pain-before"
                                 class="pcd-pain-slider__input @error('sessionEdit_pain_before') is-invalid @enderror"
                                 type="range"
-                                wire:model.live="sessionEdit_pain_before"
+                                x-model.number="v"
+                                x-on:input="pushToWire()"
                                 min="0"
                                 max="10"
                                 step="1"
                                 aria-valuemin="0"
                                 aria-valuemax="10"
-                                aria-valuenow="{{ $sessionEdit_pain_before ?? 0 }}"
+                                x-bind:aria-valuenow="v"
                             />
                             <div class="pcd-pain-slider__ticks" aria-hidden="true">
                                 @foreach (range(0, 10) as $tick)
-                                    <span @class(['is-active' => $sessionEdit_pain_before !== null && (int) $sessionEdit_pain_before === $tick])>{{ $tick }}</span>
+                                    <span x-bind:class="{ 'is-active': Number(v) === {{ $tick }} }">{{ $tick }}</span>
                                 @endforeach
                             </div>
                             @error('sessionEdit_pain_before')
@@ -113,26 +129,41 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <div class="pcd-pain-slider">
+                        <div
+                            class="pcd-pain-slider"
+                            x-data="{
+                                v: Number(@js($sessionEdit_pain_after ?? 0)),
+                                pullFromWire() {
+                                    const n = Number($wire.sessionEdit_pain_after ?? 0);
+                                    this.v = Number.isFinite(n) ? n : 0;
+                                },
+                                pushToWire() {
+                                    $wire.set('sessionEdit_pain_after', Number(this.v), false);
+                                },
+                            }"
+                            x-init="$watch(() => editSessionModalOpen, (open) => { if (open) pullFromWire(); })"
+                            x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
+                        >
                             <div class="pcd-pain-slider__head">
                                 <label class="tm-label" for="session-edit-pain-after">Pain level after</label>
-                                <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionEdit_pain_after ?? '—' }}</span>
+                                <span class="pcd-pain-slider__value" aria-live="polite" x-text="v"></span>
                             </div>
                             <input
                                 id="session-edit-pain-after"
                                 class="pcd-pain-slider__input @error('sessionEdit_pain_after') is-invalid @enderror"
                                 type="range"
-                                wire:model.live="sessionEdit_pain_after"
+                                x-model.number="v"
+                                x-on:input="pushToWire()"
                                 min="0"
                                 max="10"
                                 step="1"
                                 aria-valuemin="0"
                                 aria-valuemax="10"
-                                aria-valuenow="{{ $sessionEdit_pain_after ?? 0 }}"
+                                x-bind:aria-valuenow="v"
                             />
                             <div class="pcd-pain-slider__ticks" aria-hidden="true">
                                 @foreach (range(0, 10) as $tick)
-                                    <span @class(['is-active' => $sessionEdit_pain_after !== null && (int) $sessionEdit_pain_after === $tick])>{{ $tick }}</span>
+                                    <span x-bind:class="{ 'is-active': Number(v) === {{ $tick }} }">{{ $tick }}</span>
                                 @endforeach
                             </div>
                             @error('sessionEdit_pain_after')

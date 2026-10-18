@@ -8,10 +8,17 @@
     var DRAG_THRESHOLD_PX = 4;
     var SHIFT_MS = 180;
 
+    function isShownFieldCard(el) {
+        return !!(
+            el.matches
+            && el.matches('[data-field-key]')
+            && el.style.display !== 'none'
+            && !el.classList.contains('is-tpl-dragging-origin')
+        );
+    }
+
     function fieldCards(container) {
-        return Array.prototype.filter.call(container.children, function (el) {
-            return el.matches && el.matches('[data-field-key]');
-        });
+        return Array.prototype.filter.call(container.children, isShownFieldCard);
     }
 
     function collectFieldKeys(container, draggedKey) {
@@ -23,6 +30,10 @@
                     keys.push(draggedKey);
                 }
 
+                return;
+            }
+
+            if (!isShownFieldCard(el)) {
                 return;
             }
 
@@ -95,6 +106,7 @@
         var offsetX = 0;
         var offsetY = 0;
         var card = null;
+        var floater = null;
         var placeholder = null;
         var dragging = false;
         var didReorder = false;
@@ -108,12 +120,12 @@
         }
 
         function positionFloater(clientX, clientY) {
-            if (!card) {
+            if (!floater) {
                 return;
             }
 
-            card.style.left = clientX - offsetX + 'px';
-            card.style.top = clientY - offsetY + 'px';
+            floater.style.left = clientX - offsetX + 'px';
+            floater.style.top = clientY - offsetY + 'px';
         }
 
         function slotFromPoint(clientY) {
@@ -179,12 +191,19 @@
 
             originNext = card.nextElementSibling;
             container.insertBefore(placeholder, card);
+            card.classList.add('is-tpl-dragging-origin');
 
-            card.classList.add('is-tpl-float');
-            card.style.width = rect.width + 'px';
-            card.style.left = rect.left + 'px';
-            card.style.top = rect.top + 'px';
-            document.body.appendChild(card);
+            floater = card.cloneNode(true);
+            floater.classList.remove('is-tpl-dragging-origin');
+            floater.classList.add('is-tpl-float');
+            floater.setAttribute('data-field-key', '');
+            floater.querySelectorAll('[id]').forEach(function (el) {
+                el.removeAttribute('id');
+            });
+            floater.style.width = rect.width + 'px';
+            floater.style.left = rect.left + 'px';
+            floater.style.top = rect.top + 'px';
+            document.body.appendChild(floater);
 
             positionFloater(event.clientX, event.clientY);
         }
@@ -201,18 +220,15 @@
 
             if (placeholder && placeholder.parentNode === container) {
                 keys = collectFieldKeys(container, draggedKey);
-                container.insertBefore(card, placeholder);
                 placeholder.parentNode.removeChild(placeholder);
-            } else if (originNext && originNext.parentNode === container) {
-                container.insertBefore(card, originNext);
-            } else {
-                container.appendChild(card);
             }
 
-            card.classList.remove('is-tpl-float');
-            card.style.width = '';
-            card.style.left = '';
-            card.style.top = '';
+            if (floater && floater.parentNode) {
+                floater.parentNode.removeChild(floater);
+            }
+            floater = null;
+
+            card.classList.remove('is-tpl-dragging-origin');
             resetTransforms();
 
             var shouldPersist = dragging && didReorder && keys && keys.length > 0;
@@ -235,6 +251,10 @@
 
             pointerId = null;
             card = null;
+            if (floater && floater.parentNode) {
+                floater.parentNode.removeChild(floater);
+            }
+            floater = null;
             placeholder = null;
             originNext = null;
             dragging = false;

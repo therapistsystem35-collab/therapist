@@ -55,6 +55,8 @@ final class SendTherapistActivationMessageAction
             body: $body,
             variables: ActivationWhatsAppVariables::fromToken($activationLink->token),
             contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
+            therapistId: (int) $user->id,
+            userId: (int) $user->id,
         ));
 
         return true;

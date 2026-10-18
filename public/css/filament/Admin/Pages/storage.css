@@ -255,7 +255,7 @@
     border-radius: 999px;
     background: #eaf0f8;
     border: 1px solid #dbe7fb;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -345,7 +345,7 @@
 .storage-page__progress-bar {
     height: 100%;
     width: var(--storage-progress, 0%);
-    background: var(--storage-bar-color, #3e6ab3);
+    background: var(--storage-bar-color, var(--admin-primary));
     border-radius: 999px;
     transition: width 0.2s ease;
 }
@@ -532,7 +532,7 @@
 .storage-page__visual-bar {
     height: 100%;
     width: var(--storage-bar-width, 0%);
-    background: var(--storage-bar-color, #3e6ab3);
+    background: var(--storage-bar-color, var(--admin-primary));
     border-radius: 999px;
 }
 

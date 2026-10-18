@@ -7,7 +7,6 @@ namespace App\Core\AgenticAi\DTO;
 final readonly class CaseAgentBriefSheetView
 {
     /**
-     * @param  list<array{heading: string, body: string, lines: list<string>}>  $sections
      * @param  list<array{heading: string, body: string, lines: list<string>}>  $sectionsEn
      * @param  list<array{heading: string, body: string, lines: list<string>}>  $sectionsAr
      */
@@ -21,7 +20,6 @@ final readonly class CaseAgentBriefSheetView
         public bool $hasArabic,
         public bool $hasSnapshot,
         public string $briefLocale,
-        public array $sections,
         public array $sectionsEn,
         public array $sectionsAr,
         public int $stepIndex,

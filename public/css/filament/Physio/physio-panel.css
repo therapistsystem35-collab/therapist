@@ -10,8 +10,8 @@
     --physio-primary-tint: color-mix(in srgb, var(--tl-panel-accent) 8%, var(--tl-panel-surface));
     --physio-primary-hover-bg: color-mix(in srgb, var(--tl-panel-accent) 16%, transparent);
     --physio-primary-hover-border: color-mix(in srgb, var(--tl-panel-accent) 38%, transparent);
-    --physio-success: var(--tl-panel-accent);
-    --physio-success-soft: var(--tl-panel-accent-soft);
+    --physio-success: var(--tl-panel-status-success-dot);
+    --physio-success-soft: var(--tl-panel-status-success-bg);
     --physio-danger: var(--tl-panel-status-danger-dot);
     --physio-danger-soft: color-mix(in srgb, var(--tl-panel-status-danger-dot) 16%, transparent);
     --physio-muted: var(--tl-panel-text-muted);
@@ -35,20 +35,20 @@
     --physio-radius-md: 12px;
     --physio-shadow-card: var(--tl-panel-shadow);
     --physio-sidebar-gap: 0.375rem;
-    --physio-content-inset-x: 1.25rem;
-    --physio-content-inset-y: 0.35rem;
-    --physio-content-inset-bottom: 0.75rem;
+    --physio-content-inset-x: 1rem;
+    --physio-content-inset-y: 0.75rem;
+    --physio-content-inset-bottom: 1rem;
     --tl-loading-primary: var(--physio-primary);
     --tl-loading-primary-soft: var(--tl-panel-loading-track);
     --tl-loading-accent: var(--tl-panel-accent-hover);
-    /* Type scale — covers the panel's highest-frequency literal font-size values.
-       Lower-frequency one-offs (e.g. 10px, 0.8125rem, 0.72rem) are not mapped here;
-       migrate them to this scale opportunistically as pages are touched. */
+    /* Type scale — aligned to shared Manrope roles (see shared/manrope.css).
+       Lower-frequency one-offs migrate opportunistically as pages are touched. */
     --physio-font-2xs: 11px;
-    --physio-font-xs: 12px;
+    --physio-font-xs: var(--tl-type-label-size, 12px);
     --physio-font-sm: 13px;
-    --physio-font-base: 14px;
-    --physio-font-lg: 16px;
+    --physio-font-base: var(--tl-type-body-size, 14px);
+    --physio-font-lg: var(--tl-type-name-size, 16px);
+    --physio-font-dashboard: var(--tl-type-dashboard-size, 28px);
     /* Spacing scale — for new/touched components to reference going forward.
        Not a retrofit: existing one-off padding/margin values are left as-is. */
     --physio-space-1: 4px;
@@ -171,7 +171,7 @@
     }
 }
 
-/* Shared page title typography */
+/* Shared page title typography (size/weight from shared/manrope.css roles) */
 .fi-panel-physio :is(
         .physio-dashboard__title,
         .patients-page__heading,
@@ -188,10 +188,10 @@
         .template-details-title
     ) {
     margin: 0;
-    font-size: 1.55rem;
-    font-weight: 700;
+    font-size: var(--tl-type-dashboard-size, 28px);
+    font-weight: var(--tl-type-dashboard-weight, 700);
     letter-spacing: -0.03em;
-    line-height: 1.15;
+    line-height: 1.25;
     color: var(--physio-text);
 }
 
@@ -230,6 +230,12 @@
 }
 
 @media (min-width: 768px) {
+    .fi-panel-physio {
+        --physio-content-inset-x: 1.25rem;
+    }
+}
+
+@media (min-width: 1280px) {
     .fi-panel-physio {
         --physio-content-inset-x: 1.5rem;
     }
@@ -377,8 +383,8 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 
 .fi-panel-physio .physio-section-card__title {
     margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: var(--tl-type-section-size, 15px);
+    font-weight: var(--tl-type-section-weight, 600);
     letter-spacing: -0.01em;
     color: var(--physio-text);
 }
@@ -407,9 +413,9 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 
 @media (max-width: 640px) {
     .fi-panel-physio {
-        --physio-content-inset-x: 0.75rem;
-        --physio-content-inset-y: 0.25rem;
-        --physio-content-inset-bottom: 0.5rem;
+        --physio-content-inset-x: 1rem;
+        --physio-content-inset-y: 0.75rem;
+        --physio-content-inset-bottom: 1rem;
     }
 
     .fi-panel-physio .physio-page-shell {
@@ -475,18 +481,28 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 }
 
 .fi-panel-physio .fi-page-content > .p-4\!,
-.fi-panel-physio .fi-page-content .p-4\!,
-.fi-panel-physio .fi-page-content > .pp-page,
-.fi-panel-physio .fi-page-content > .case-detail-page,
-.fi-panel-physio .fi-page-content > .si-page,
-.fi-panel-physio .fi-page-content > .mh-page,
-.fi-panel-physio .fi-page-content > .page-container,
-.fi-panel-physio .fi-page-content > .patients-page {
+.fi-panel-physio .fi-page-content .p-4\! {
     width: 100% !important;
     max-width: none !important;
     margin-inline: 0 !important;
     box-sizing: border-box;
     padding: 0 !important;
+}
+
+/* Patient record pages zero their own root. Keep one small inset on that root. */
+.fi-panel-physio .fi-page-content > :is(
+    .pp-page,
+    .case-detail-page,
+    .si-page,
+    .mh-page,
+    .page-container,
+    .patients-page
+) {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box;
+    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom) !important;
 }
 
 /* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).

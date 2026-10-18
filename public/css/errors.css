@@ -1,5 +1,7 @@
 /* TheraLink — HTTP error pages (static; no Vite required) */
 
+@import url('/css/filament/shared/manrope.css');
+
 *,
 *::before,
 *::after {
@@ -19,7 +21,7 @@ body {
     width: 100%;
     min-height: 100%;
     min-height: 100dvh;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--tl-font-sans, "Manrope", "Segoe UI", system-ui, sans-serif);
     font-size: 16px;
     line-height: 1.5;
     color: #1F2A37;
@@ -153,14 +155,14 @@ body {
 }
 
 .error-btn--primary {
-    background: #207FBF;
+    background: #1A6B9E;
     color: #FFFFFF;
-    border-color: #207FBF;
+    border-color: #1A6B9E;
 }
 
 .error-btn--primary:hover {
-    background: #1a6a9e;
-    border-color: #1a6a9e;
+    background: #155A7F;
+    border-color: #155A7F;
 }
 
 .error-btn--secondary {

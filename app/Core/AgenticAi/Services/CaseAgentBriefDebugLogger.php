@@ -9,8 +9,6 @@ use Illuminate\Support\Facades\Log;
 
 final class CaseAgentBriefDebugLogger
 {
-    private const PREVIEW_CHARS = 800;
-
     public function enabled(): bool
     {
         return (bool) config('services.openai.log_enabled', false);
@@ -81,29 +79,22 @@ final class CaseAgentBriefDebugLogger
      */
     public function openaiRequest(string $label, string $model, array $input, ?array $tools): void
     {
-        $previews = [];
+        $contentChars = 0;
 
-        foreach ($input as $index => $item) {
+        foreach ($input as $item) {
             if (! is_array($item)) {
                 continue;
             }
 
-            $role = (string) ($item['role'] ?? $item['type'] ?? 'input');
-            $content = (string) ($item['content'] ?? $item['output'] ?? $item['name'] ?? '');
-            $previews[] = sprintf(
-                '[%d] %s (%d chars)',
-                $index + 1,
-                $role,
-                strlen($content),
-            );
-            $previews[] = $this->preview($content);
+            $contentChars += strlen((string) ($item['content'] ?? $item['output'] ?? ''));
         }
 
         $this->event('openai.request.'.$label, [
             'model' => $model,
             'input_count' => count($input),
+            'content_chars' => $contentChars,
             'tool_count' => $tools === null ? 0 : count($tools),
-        ], implode("\n\n", $previews));
+        ]);
     }
 
     public function openaiResponse(string $label, int $status, int $durationMs, string $preview): void
@@ -112,7 +103,7 @@ final class CaseAgentBriefDebugLogger
             'status' => $status,
             'duration_ms' => $durationMs,
             'preview_chars' => strlen($preview),
-        ], $this->preview($preview));
+        ]);
     }
 
     public function openaiError(string $label, int $status, int $durationMs, string $message): void
@@ -140,17 +131,6 @@ final class CaseAgentBriefDebugLogger
         }
 
         return $this->redact((string) $value);
-    }
-
-    private function preview(string $value): string
-    {
-        $clean = $this->redact(trim($value));
-
-        if (strlen($clean) <= self::PREVIEW_CHARS) {
-            return $clean;
-        }
-
-        return substr($clean, 0, self::PREVIEW_CHARS)."\n… [truncated]";
     }
 
     private function redact(string $value): string

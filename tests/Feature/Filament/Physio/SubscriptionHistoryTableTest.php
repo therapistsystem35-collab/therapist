@@ -36,9 +36,9 @@ it('renders subscription history for the authenticated therapist', function (): 
         ->assertSee('History Professional')
         ->assertSee('$120')
         ->assertSee('Active')
-        ->assertSee('Newest first')
-        ->assertSee('All dates')
-        ->assertSee('All records');
+        ->assertDontSee('Newest first')
+        ->assertDontSee('All dates')
+        ->assertDontSee('All records');
 });
 
 it('includes validity days rows in subscription history', function (): void {
@@ -64,11 +64,11 @@ it('includes validity days rows in subscription history', function (): void {
     Livewire::test(SubscriptionHistoryTable::class)
         ->assertSuccessful()
         ->assertSee('Mixed History Plan')
-        ->assertSee('Validity days')
+        ->assertSee('Bonus days')
         ->assertSee('Granted')
         ->assertSee('7 days')
         ->assertSeeHtml('physio-subscription-history__note-btn')
-        ->assertSee('Validity days note');
+        ->assertSee('Bonus days note');
 });
 
 it('filters subscription history to subscriptions only', function (): void {
@@ -115,7 +115,7 @@ it('filters subscription history to validity days only', function (): void {
 
     Livewire::test(SubscriptionHistoryTable::class)
         ->set('subscriptionRecordTypeFilter', 'validity_days')
-        ->assertSee('Validity days')
+        ->assertSee('Bonus days')
         ->assertSee('5 days')
         ->assertDontSee('Hidden Subscription Plan');
 });

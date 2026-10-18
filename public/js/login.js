@@ -48,6 +48,10 @@
                 loginButtonLoader.hidden = false;
             }
 
+            try {
+                sessionStorage.setItem('tl-login-pending', '1');
+            } catch (e) {}
+
             return;
         }
 
@@ -60,6 +64,14 @@
 
         if (loginButtonLoader) {
             loginButtonLoader.hidden = true;
+        }
+
+        try {
+            sessionStorage.removeItem('tl-login-pending');
+        } catch (e) {}
+
+        if (window.tlPageLoader) {
+            window.tlPageLoader.hideNow();
         }
     }
 

@@ -324,10 +324,10 @@
                         <a
                             href="{{ $result['profile_url'] }}"
                             wire:key="add-patient-result-{{ $result['encrypted_user_id'] }}"
-                            class="rounded-lg border border-emerald-200 bg-emerald-50/70 py-2.5 px-3 flex items-center justify-between gap-3 text-inherit no-underline transition hover:bg-emerald-100/60 dark:border-emerald-800/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/30"
+                            class="physio-add-patient-result physio-add-patient-result--mine rounded-lg border py-2.5 px-3 flex items-center justify-between gap-3 text-inherit no-underline transition"
                         >
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="size-[34px] rounded-full shrink-0 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 text-[11px] font-semibold flex items-center justify-center">
+                                <div class="physio-add-patient-result__avatar size-[34px] rounded-full shrink-0 text-[11px] font-semibold flex items-center justify-center">
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                                 </div>
                                 <div class="min-w-0">
@@ -350,7 +350,7 @@
                                 </div>
                             </div>
 
-                            <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0">
+                            <span class="physio-add-patient-result__mine text-[11px] font-medium whitespace-nowrap shrink-0">
                                 ✓ Your patient
                             </span>
                         </a>
@@ -360,7 +360,7 @@
                             class="rounded-lg border border-gray-200 bg-white py-2.5 px-3 flex items-center justify-between gap-3 shadow-xs dark:border-white/10 dark:bg-gray-800/80"
                         >
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="size-[34px] rounded-full shrink-0 bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 text-[11px] font-semibold flex items-center justify-center">
+                                <div class="physio-add-patient-result__avatar size-[34px] rounded-full shrink-0 text-[11px] font-semibold flex items-center justify-center">
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                                 </div>
                                 <div class="min-w-0">
@@ -406,7 +406,7 @@
                     type="button"
                     x-bind:disabled="forceCreateStateSubmitting"
                     x-on:click="runWire('forceCreateStateSubmitting', () => addPatientWire().forceCreateState())"
-                    class="w-full py-2.5 px-3 text-xs font-medium border border-dashed border-sky-300 dark:border-sky-500/40 rounded-lg bg-white dark:bg-gray-800/60 text-sky-700 dark:text-sky-400 cursor-pointer flex items-center justify-center gap-1.5 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    class="physio-add-patient-result__create w-full py-2.5 px-3 text-xs font-medium border border-dashed rounded-lg cursor-pointer flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" x-show="!forceCreateStateSubmitting" />
                     <x-loading.busy-button alpine-busy="forceCreateStateSubmitting" idle-label="None of these — create new patient" busy-label="Switching…" />

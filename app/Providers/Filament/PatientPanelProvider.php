@@ -14,6 +14,7 @@ use App\Http\Controllers\Exports\PatientExportController;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -37,12 +38,18 @@ class PatientPanelProvider extends PanelProvider
             ->path('patient-dashboard')
             ->login(null)
             ->brandName('TheraLink · Patient Portal')
-            ->brandLogo(asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png')))
+            ->brandLogo(asset('Images/Logo-dashboards.webp').'?v='.filemtime(public_path('Images/Logo-dashboards.webp')))
             ->favicon('/favicon.ico?v='.filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('50px')
+            ->font(
+                'Manrope',
+                asset('css/filament/shared/manrope.css'),
+                LocalFontProvider::class,
+                [asset('fonts/manrope/manrope-latin-wght-normal.woff2')],
+            )
             ->colors([
-                'primary' => '#1A6B9E',
-                'success' => '#1A6B9E',
+                'primary' => '#0EA5E9',
+                'success' => '#639922',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)
@@ -72,34 +79,36 @@ class PatientPanelProvider extends PanelProvider
                 RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
-                Route::get('/view/case/{injuryId}', function (string $injuryId) {
-                    $decodedInjuryId = EncryptedId::decode($injuryId);
+                Route::middleware('throttle:pdf-exports')->group(function (): void {
+                    Route::get('/view/case/{injuryId}', function (string $injuryId) {
+                        $decodedInjuryId = EncryptedId::decode($injuryId);
 
-                    $result = app(PatientReportViewService::class)
-                        ->getCaseReportForViewing($decodedInjuryId, (int) auth()->id());
+                        $result = app(PatientReportViewService::class)
+                            ->getCaseReportForViewing($decodedInjuryId, (int) auth()->id());
 
-                    return response($result['pdf']->output(), 200, [
-                        'Content-Type' => 'application/pdf',
-                        'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-                    ]);
-                })->name('report.case.view');
+                        return response($result['pdf']->output(), 200, [
+                            'Content-Type' => 'application/pdf',
+                            'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
+                        ]);
+                    })->name('report.case.view');
 
-                Route::get('/view/session/{sessionId}', function (string $sessionId) {
-                    $decodedSessionId = EncryptedId::decode($sessionId);
+                    Route::get('/view/session/{sessionId}', function (string $sessionId) {
+                        $decodedSessionId = EncryptedId::decode($sessionId);
 
-                    $result = app(PatientReportViewService::class)
-                        ->getSessionReportForViewing($decodedSessionId, (int) auth()->id());
+                        $result = app(PatientReportViewService::class)
+                            ->getSessionReportForViewing($decodedSessionId, (int) auth()->id());
 
-                    return response($result['pdf']->output(), 200, [
-                        'Content-Type' => 'application/pdf',
-                        'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
-                    ]);
-                })->name('report.session.view');
+                        return response($result['pdf']->output(), 200, [
+                            'Content-Type' => 'application/pdf',
+                            'Content-Disposition' => 'inline; filename="'.$result['filename'].'"',
+                        ]);
+                    })->name('report.session.view');
 
-                Route::get('/exports/case/{injuryId}', [PatientExportController::class, 'caseReport'])
-                    ->name('exports.case');
-                Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])
-                    ->name('exports.session');
+                    Route::get('/exports/case/{injuryId}', [PatientExportController::class, 'caseReport'])
+                        ->name('exports.case');
+                    Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])
+                        ->name('exports.session');
+                });
             })
             ->spa()
             // Hooks must use null/global scope (not panel id). Filament matches
@@ -114,12 +123,16 @@ class PatientPanelProvider extends PanelProvider
                 fn (): string => view('filament.patient.theme-bootstrap')->render(),
             )
             ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): string => view('filament.shared.css-gate-critical')->render(),
+            )
+            ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => view('filament.patient.styles')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_START,
-                fn (): string => view('filament.shared.loading-body')->render(),
+                fn (): string => view('components.loading.css-gate')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::LAYOUT_START,
@@ -149,7 +162,7 @@ class PatientPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => view('filament.shared.notification-inbox-echo')->render(),
+                fn (): string => view('filament.shared.filament-realtime-echo')->render(),
             );
     }
 }

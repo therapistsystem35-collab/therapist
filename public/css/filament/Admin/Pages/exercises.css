@@ -16,7 +16,7 @@
     align-self: flex-start;
     border: none;
     border-radius: 0.65rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
     font-size: 0.88rem;
     font-weight: 700;
@@ -315,7 +315,7 @@
 .exercises-page__load-more-btn {
     border: none;
     border-radius: 0.65rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
     font-size: 0.88rem;
     font-weight: 700;
@@ -479,7 +479,7 @@
 }
 
 .exercises-page__badge--success {
-    background: rgba(76, 175, 147, 0.15);
+    background: rgba(99, 153, 34, 0.15);
     color: #166534;
 }
 
@@ -490,7 +490,7 @@
 
 .exercises-page__badge--neutral {
     background: rgba(62, 106, 179, 0.12);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .exercises-page__badge--outline {
@@ -534,7 +534,7 @@
 
 .exercises-page__tag--accent {
     background: rgba(62, 106, 179, 0.12);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .exercises-page__tag--subtle {
@@ -654,7 +654,7 @@ a.exercises-page__card-action-btn {
 .exercises-page__card-action-btn--edit {
     border: 1px solid rgba(62, 106, 179, 0.35);
     background: rgba(62, 106, 179, 0.08);
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .exercises-page__card-action-btn:disabled {
@@ -765,7 +765,7 @@ a.exercises-page__card-action-btn {
     height: 1.65rem;
     border-radius: 999px;
     border: 2px solid rgba(62, 106, 179, 0.25);
-    border-top-color: #3e6ab3;
+    border-top-color: var(--admin-primary);
     animation: exercises-modal-spin 0.75s linear infinite;
 }
 
@@ -932,7 +932,7 @@ a.exercises-page__card-action-btn {
 .exercises-page__modal-input:focus,
 .exercises-page__modal-textarea:focus,
 .exercises-page__modal-select:focus {
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
     box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.18);
 }
 
@@ -1027,7 +1027,7 @@ a.exercises-page__card-action-btn {
 }
 
 .exercises-page__modal-check:has(input:focus-visible) {
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
     box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.14);
 }
 
@@ -1048,7 +1048,7 @@ a.exercises-page__card-action-btn {
     width: 1rem;
     height: 1rem;
     margin: 0 0 0.15rem;
-    accent-color: #3e6ab3;
+    accent-color: var(--admin-primary);
     cursor: pointer;
 }
 
@@ -1088,7 +1088,7 @@ a.exercises-page__card-action-btn {
 .exercises-page__modal-submit {
     border: none;
     border-radius: 0.65rem;
-    background: #3e6ab3;
+    background: var(--admin-primary);
     color: #ffffff;
     font-size: 0.85rem;
     font-weight: 700;
@@ -1203,7 +1203,7 @@ a.exercises-page__card-action-btn {
 }
 
 .exercises-page__modal-radio:has(input:focus-visible) {
-    outline: 2px solid #3e6ab3;
+    outline: 2px solid var(--admin-primary);
     outline-offset: 1px;
 }
 
@@ -1291,7 +1291,7 @@ a.exercises-page__card-action-btn {
 }
 
 .dark .exercises-page__modal-auto-status-value--on {
-    color: #86efac;
+    color: #b9de81;
 }
 
 .dark .exercises-page__modal-auto-status-value--off {

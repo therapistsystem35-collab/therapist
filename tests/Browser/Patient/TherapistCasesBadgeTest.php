@@ -59,7 +59,7 @@ function patientTherapistCasesBadgeFixture(): array
 test('patient therapist detail shows Active and Closed case status badges', function (): void {
     ['patientUser' => $patientUser, 'patient' => $patient] = patientTherapistCasesBadgeFixture();
 
-    AuthBrowser::loginToDashboard($patientUser)
+    AuthBrowser::openDashboard($patientUser)
         ->navigate(PatientCaseDetailBrowser::therapistDetailPath((int) $patient->id))
         ->assertSee('Treatment cases')
         ->assertSee('Active treatment')

@@ -2,154 +2,128 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Models\Payment;
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Analytics;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
-it('forbids therapist users from the admin analytics page over HTTP', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+require_once __DIR__.'/../../../Support/admin-analytics-fixtures.php';
 
-    $response = $this->actingAs($therapist)->get('/admin-dashboard/analytics');
+it('allows only admins to view analytics', function (): void {
+    [$therapist] = aaTherapist();
 
-    $response->assertRedirect();
+    $this->actingAs($therapist)->get('/admin-dashboard/analytics')->assertRedirect();
+    Livewire::actingAs($therapist)->test(Analytics::class)->assertForbidden();
+    Livewire::actingAs($therapist)->test(Analytics::class)->assertForbidden();
+    expect(Analytics::canAccess())->toBeFalse();
+
+    $this->actingAs(User::factory()->admin()->create());
+    expect(Analytics::canAccess())->toBeTrue();
 });
 
-it('forbids therapist users from the admin analytics Livewire page', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+it('refuses to load a section for a non-admin', function (): void {
+    $admin = User::factory()->admin()->create();
+    $component = Livewire::actingAs($admin)->test(Analytics::class);
+    [$therapist] = aaTherapist();
+
     $this->actingAs($therapist);
-
-    Livewire::test(Analytics::class)->assertForbidden();
+    $component->call('loadSection', 'growth')->assertForbidden();
 });
 
-it('forbids patient users from the admin analytics page over HTTP', function (): void {
-    $patient = User::factory()->patient()->create();
-
-    $response = $this->actingAs($patient)->get('/admin-dashboard/analytics');
-
-    $response->assertRedirect();
-});
-
-it('updates analytics data when period filter changes', function (): void {
-    // Frozen to a Wednesday: `now()->subDays(2)` must land inside the same
-    // Mon-Sun window as `now()` for the "weekly" period assertion below to
-    // hold. Unfrozen, this test failed deterministically every Monday/Tuesday
-    // (the fixture's created_at fell into the prior week's window).
-    Carbon::setTestNow('2025-06-11 10:00:00');
-
+it('renders every row of the page', function (): void {
     $admin = User::factory()->admin()->create();
-    $therapist = User::factory()->therapist()->create();
+    [$therapist] = aaTherapist(['payment' => 'real']);
+    aaAppointment($therapist, now()->subDays(2)->toDateString());
 
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create([
-        'created_at' => now()->subDays(2),
-    ]);
+    $component = Livewire::actingAs($admin)->test(Analytics::class)->assertSuccessful();
 
-    $this->actingAs($admin);
+    foreach (AdminAnalyticsService::SECTIONS as $key) {
+        $component->assertSet("ready.{$key}", true);
+    }
 
-    Livewire::test(Analytics::class)
-        ->call('setPeriod', 'weekly')
-        ->assertSet('period', 'weekly')
-        ->assertSet('summary.new_therapists', 1);
-
-    Carbon::setTestNow();
+    $component
+        ->assertSee('Subscribed therapists')
+        ->assertSee('Active this week')
+        ->assertSee('Paying therapists')
+        ->assertSee('New therapists')
+        ->assertSee('New patients')
+        ->assertSee('Sessions completed')
+        ->assertSee('Trials')
+        ->assertSee('In grace')
+        ->assertSee('Expiring in 7 days')
+        ->assertSee('Cases opened')
+        ->assertSee('WhatsApp sent')
+        ->assertSee('AI requests')
+        ->assertSee('Platform growth')
+        ->assertSee('Subscription status')
+        ->assertSee('Therapist funnel')
+        ->assertSee('Engagement')
+        ->assertSee('When sessions happen')
+        ->assertSee('Patients per therapist')
+        ->assertSee('Sessions per therapist')
+        ->assertSee('WhatsApp messages')
+        ->assertSee('AI usage')
+        ->assertSee('Top therapists')
+        ->assertSee('Needs attention')
+        ->assertSee('admin-analytics-data-kpi_primary', false)
+        ->assertSee('data-aa-chart="growth"', false);
 });
 
-it('shows revenue insufficient-data empty state when paid payments are below threshold', function (): void {
+it('links top and attention therapists to the existing details page', function (): void {
     $admin = User::factory()->admin()->create();
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    [$therapist, $profile] = aaTherapist(['ends' => now()->addDays(2), 'user' => ['last_seen_at' => null]]);
+    aaAppointment($therapist, now()->subDay()->toDateString());
 
-    $plan = SubscriptionPlan::factory()->create();
-    $subscription = Subscription::factory()->create([
-        'therapist_id' => $therapist->id,
-        'plan_id' => $plan->id,
-    ]);
+    $html = Livewire::actingAs($admin)->test(Analytics::class)->html();
+    $url = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt($profile->id)]);
 
-    Payment::factory()->paid()->create([
-        'subscription_id' => $subscription->id,
-        'amount' => 49.00,
-    ]);
-
-    $this->actingAs($admin);
-
-    Livewire::test(Analytics::class)
-        ->assertSee('Insufficient payment data')
-        ->assertSee('at least 5 required');
+    // encrypt() output is random, so compare the path only.
+    expect($html)->toContain(parse_url($url, PHP_URL_PATH));
 });
 
-it('queues admin analytics csv via the export route', function (): void {
+it('hides top therapists when one therapist is selected', function (): void {
+    $admin = User::factory()->admin()->create();
+    [$therapist] = aaTherapist();
+
+    Livewire::actingAs($admin)->test(Analytics::class)
+        ->set('therapistId', (string) $therapist->id)
+        ->call('applyFilters')
+        ->assertDontSee('data-aa-chart="top"', false);
+});
+
+it('applies trailing presets compare plan and therapist filters and reloads every section', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = aaPlan();
+    [$therapist] = aaTherapist(['plan' => $plan]);
+
+    Livewire::actingAs($admin)->test(Analytics::class)
+        ->call('setPeriod', '90_days')
+        ->set('compare', false)
+        ->set('planId', (string) $plan->id)
+        ->set('therapistId', (string) $therapist->id)
+        ->call('applyFilters')
+        ->assertSet('period', '90_days')
+        ->assertSet('ready.attention', true);
+});
+
+it('rejects custom ranges longer than 24 months', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    Livewire::actingAs($admin)->test(Analytics::class)
+        ->call('setPeriod', 'custom')
+        ->set('dateFrom', '2023-01-01')
+        ->set('dateTo', '2026-01-02')
+        ->call('applyFilters')
+        ->assertSet('ready', [])
+        ->assertHasErrors('dateTo');
+});
+
+it('queues admin analytics csv with all filters', function (): void {
     Queue::fake();
+    $this->actingAs(User::factory()->admin()->create());
 
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    $this->post('/admin-dashboard/exports/analytics', ['period' => 'monthly'])
-        ->assertRedirect();
+    $this->post('/admin-dashboard/exports/analytics', ['period' => '30_days', 'compare' => true])->assertRedirect();
 
     Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
-});
-
-it('applies a complete custom date range and labels the subscription donut as all time', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(Analytics::class)
-        ->assertSee('All time')
-        ->set('dateFrom', '2026-01-01')
-        ->set('dateTo', '2026-01-31')
-        ->call('applyFilters')
-        ->assertSet('dateFrom', '2026-01-01')
-        ->assertSet('dateTo', '2026-01-31')
-        ->assertSet('summary.new_therapists', 0);
-});
-
-it('rejects an incomplete custom date range and clears lying inputs', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(Analytics::class)
-        ->call('setPeriod', 'monthly')
-        ->set('dateFrom', '2026-01-01')
-        ->set('dateTo', '')
-        ->call('applyFilters')
-        ->assertSet('dateFrom', '')
-        ->assertSet('dateTo', '')
-        ->assertNotified();
-});
-
-it('clears custom dates when switching period pills', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    Livewire::test(Analytics::class)
-        ->set('dateFrom', '2026-01-01')
-        ->set('dateTo', '2026-01-31')
-        ->call('applyFilters')
-        ->call('setPeriod', 'weekly')
-        ->assertSet('dateFrom', '')
-        ->assertSet('dateTo', '')
-        ->assertSet('period', 'weekly');
-});
-
-it('keeps chart series in a single chartPayload bag instead of per-chart Livewire props', function (): void {
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    $component = Livewire::test(Analytics::class)->assertSuccessful();
-
-    expect($component->get('chartPayload'))->toBeArray()
-        ->and($component->get('chartPayload')['therapistGrowth'] ?? null)->toBeArray()
-        ->and($component->get('chartPayload')['patientGrowth'] ?? null)->toBeArray()
-        ->and($component->get('chartPayload')['subscriptionBreakdown'] ?? null)->toBeArray()
-        ->and($component->get('chartsLoaded'))->toBeTrue()
-        ->and(property_exists($component->instance(), 'therapistGrowth'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'patientGrowth'))->toBeFalse()
-        ->and(property_exists($component->instance(), 'subscriptionBreakdown'))->toBeFalse();
 });

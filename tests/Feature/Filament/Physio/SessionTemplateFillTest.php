@@ -151,7 +151,7 @@ it('accepts duplicate not-yet-filled entries from repeated assign clicks', funct
         ->and($entries->every(fn (FormEntry $entry): bool => $entry->filled_at === null))->toBeTrue();
 });
 
-it('unassigns a session template entry without deleting the template definition', function (): void {
+it('deletes a session template assignment without deleting the template definition', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -174,7 +174,7 @@ it('unassigns a session template entry without deleting the template definition'
         ->call('removeAssignedTemplate')
         ->assertSet('removeAssignedTemplateEntryId', null);
 
-    expect($entry->fresh()->isActive())->toBeFalse()
+    expect(FormEntry::query()->whereKey($entry->id)->exists())->toBeFalse()
         ->and(Template::query()->whereKey($template->id)->exists())->toBeTrue()
-        ->and(FormEntry::query()->where('session_id', $session->id)->where('is_active', true)->count())->toBe(0);
+        ->and(FormEntry::query()->where('session_id', $session->id)->count())->toBe(0);
 });

@@ -21,9 +21,11 @@
             createPatientDirectlySubmitting: false,
             /**
              * Nested AdminPatientModal owns create / unlink / hard-delete state.
+             * B1: island mounts on first open via ensureAdminPatientModalMounted.
              */
             patientModalWire() {
-                const el = document.querySelector('[data-admin-patient-modal] [wire\\:id]');
+                const root = document.querySelector('[data-admin-patient-modal]');
+                const el = root?.querySelector('[wire\\:id]') || (root?.hasAttribute('wire:id') ? root : null);
                 if (!el || typeof Livewire === 'undefined') {
                     throw new Error('AdminPatientModal Livewire component not found');
                 }
@@ -34,6 +36,23 @@
                 }
 
                 return component;
+            },
+            async ensurePatientModalReady(maxAttempts = 40) {
+                if (! $wire.adminPatientModalMounted) {
+                    await $wire.ensureAdminPatientModalMounted();
+                }
+
+                for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                    try {
+                        return this.patientModalWire();
+                    } catch (error) {
+                        await new Promise((resolve) => {
+                            window.requestAnimationFrame(() => resolve());
+                        });
+                    }
+                }
+
+                throw new Error('AdminPatientModal Livewire component not found');
             },
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
@@ -60,11 +79,11 @@
                 this.forceCreateStateSubmitting = false;
                 this.createPatientDirectlySubmitting = false;
             },
-            openAddPatientModal() {
+            async openAddPatientModal() {
+                const modalWire = await this.ensurePatientModalReady();
                 this.createModalOpen = true;
-                const modalWire = this.patientModalWire();
-                if (modalWire && typeof modalWire.resetAddModal === 'function') {
-                    modalWire.resetAddModal();
+                if (typeof modalWire.resetAddModal === 'function') {
+                    await modalWire.resetAddModal();
                 }
                 if (typeof Livewire !== 'undefined') {
                     Livewire.dispatch('open-admin-add-patient');
@@ -73,13 +92,18 @@
             closeCreateModal() {
                 this.createModalOpen = false;
                 this.clearPatientModalBusyState();
-                const modalWire = this.patientModalWire();
-                if (modalWire && typeof modalWire.resetAddModal === 'function') {
-                    modalWire.resetAddModal();
+                try {
+                    const modalWire = this.patientModalWire();
+                    if (modalWire && typeof modalWire.resetAddModal === 'function') {
+                        modalWire.resetAddModal();
+                    }
+                } catch (error) {
+                    // Island not mounted — nothing to reset.
                 }
             },
-            openDeletePatientModal(encryptedId, patientName, therapistName, relationshipCount) {
-                this.patientModalWire().call(
+            async openDeletePatientModal(encryptedId, patientName, therapistName, relationshipCount) {
+                const modalWire = await this.ensurePatientModalReady();
+                await modalWire.call(
                     'openDeleteModal',
                     encryptedId,
                     patientName,
@@ -87,8 +111,9 @@
                     relationshipCount ?? 1,
                 );
             },
-            openHardDeletePatientModal(encryptedId, patientName, therapistName) {
-                this.patientModalWire().call(
+            async openHardDeletePatientModal(encryptedId, patientName, therapistName) {
+                const modalWire = await this.ensurePatientModalReady();
+                await modalWire.call(
                     'openHardDeleteModal',
                     encryptedId,
                     patientName,
@@ -587,12 +612,14 @@
 
         {{--
             Patient create / unlink / hard-delete modals.
-            Nested AdminPatientModal owns form + confirm state.
+            Nested AdminPatientModal owns form + confirm state (B1: mount on first open).
             Alpine `createModalOpen` on this page wrapper remains the visibility
             source of truth for Add Patient; open also Livewire.dispatch('open-admin-add-patient').
         --}}
         <div data-admin-patient-modal>
-            @livewire(\App\Filament\Admin\Livewire\AdminPatientModal::class, key('admin-patient-modal'))
+            @if ($adminPatientModalMounted)
+                @livewire(\App\Filament\Admin\Livewire\AdminPatientModal::class, key('admin-patient-modal'))
+            @endif
         </div>
     </div>
 </x-filament::page>

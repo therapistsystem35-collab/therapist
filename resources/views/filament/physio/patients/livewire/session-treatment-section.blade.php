@@ -14,6 +14,8 @@
 <div
     class="psd-session-treatment-island"
     wire:key="session-treatment-section-{{ $sessionId }}"
+    data-unsaved-key="case.session-treatment.{{ $sessionId }}"
+    data-unsaved-page="1"
     x-data="{
         sessionTextPreviewOpen: false,
         sessionTextPreviewTitle: '',
@@ -36,6 +38,7 @@
         },
     }"
     x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
+    x-on:session-treatment-saved.window="window.dispatchEvent(new CustomEvent('unsaved-changes-clean', { detail: { key: $event.detail.key } }))"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-treatment-preview-{{ $sessionId }}', sessionTextPreviewOpen)"
 >
 @if ($session !== null)

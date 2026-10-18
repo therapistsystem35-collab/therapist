@@ -130,9 +130,9 @@
 }
 
 .pcd-pain-map-severity-btn.is-active {
-    border-color: #1a6b9e;
-    background: #eaf1fb;
-    color: #1a6b9e;
+    border-color: rgba(26, 107, 158, 0.28);
+    background: #e8f2f8;
+    color: #155a7f;
 }
 
 .pcd-pain-map-editor__canvas-wrap {
@@ -222,4 +222,16 @@ html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-thumb__canvas {
 
 html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-thumb__label {
     color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-severity-btn {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-severity-btn.is-active {
+    background: rgba(91, 164, 224, 0.18);
+    border-color: rgba(91, 164, 224, 0.28);
+    color: #9ec9ea;
 }

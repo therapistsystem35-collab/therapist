@@ -145,7 +145,10 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*var collapsedGroups/s')
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.filamentData/s')
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const register = \(\) => \{\s*Alpine\.data\(\'panelPageSearch\'/s')
-        ->toContain('window.__theralinkSpaNavListenersReady');
+        ->toContain('window.__theralinkSpaNavListenersReady')
+        ->toContain('window.__theralinkCspNavigateBridgeReady')
+        // Livewire SPA mode stamps Vite module tags with data-navigate-track (reload), not data-navigate-once.
+        ->toMatch('/<script(?=[^>]*data-navigate-track)(?=[^>]*nonce="[^"]+")[^>]*filament-realtime[^"]*\.js/');
 });
 
 it('marks one-time Filament SPA layout inline scripts with data-navigate-once on physio panel', function (): void {
@@ -162,7 +165,14 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*document\.documentElement\.classList\.add\(\'tl-css-pending\'\)/s')
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*var collapsedGroups/s')
         ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.filamentData/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const register = \(\) => \{\s*Alpine\.data\(\'panelPageSearch\'/s');
+        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const register = \(\) => \{\s*Alpine\.data\(\'panelPageSearch\'/s')
+        ->toContain('window.__theralinkCspNavigateBridgeReady')
+        ->toContain('const mintedScripts = new WeakSet()')
+        ->toContain('const seenOnce = new Set()')
+        ->toContain('fresh.nonce = nonce')
+        ->toContain('fresh.textContent = node.textContent ?? \'\'')
+        ->toMatch('/<script(?=[^>]*data-navigate-track)(?=[^>]*nonce="[^"]+")[^>]*filament-realtime[^"]*\.js/')
+        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const registerFormDraftsStore/');
 });
 
 it('does not render a per-navigation therapists scroll inline script on the therapists page', function (): void {

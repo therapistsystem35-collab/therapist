@@ -2,8 +2,8 @@
    Nested scroll areas (forms, tables, carousels, sidebars) keep the browser default. */
 
 :root {
-    --tl-page-scrollbar-thumb: #4caf93;
-    --tl-page-scrollbar-thumb-hover: color-mix(in srgb, #4caf93 82%, #0f172a);
+    --tl-page-scrollbar-thumb: #94a3b8;
+    --tl-page-scrollbar-thumb-hover: #64748b;
     --tl-page-scrollbar-track: transparent;
 }
 

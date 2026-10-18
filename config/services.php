@@ -63,6 +63,8 @@ return [
             'TWILIO_WHATSAPP_SUBSCRIPTION_EXPIRY_TEMPLATE_SID',
             '',
         ),
+        // Off by default: when true, sends carry a status callback URL and Twilio posts delivery receipts.
+        'status_callback_enabled' => (bool) env('TWILIO_STATUS_CALLBACK_ENABLED', false),
     ],
 
     'turnstile' => [
@@ -92,6 +94,12 @@ return [
         'brief_request_limit' => max(1, (int) env('OPENAI_BRIEF_REQUEST_LIMIT', 40)),
     ],
 
+    'typesafe' => [
+        'key' => env('TYPESAFE_API_KEY'),
+        'model' => env('TYPESAFE_MODEL', 'jev-latest'),
+        'base_url' => env('TYPESAFE_BASE_URL', 'https://api.typesafe.ai/v1'),
+    ],
+
     'google' => [
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
     ],
@@ -101,6 +109,7 @@ return [
     ],
 
     'theralink' => [
+        'facebook_url' => env('THERALINK_FACEBOOK_URL', 'https://www.facebook.com/theralink.lb'),
         'social_links' => array_values(array_filter([
             env('THERALINK_LINKEDIN_URL'),
             env('THERALINK_FACEBOOK_URL'),

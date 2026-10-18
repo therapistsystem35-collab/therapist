@@ -67,7 +67,7 @@
     border-radius: 0.75rem;
     padding: 0.5rem;
     background: rgba(62, 106, 179, 0.1);
-    color: #3e6ab3;
+    color: var(--admin-primary);
     flex-shrink: 0;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .billing-page__stat-icon--success {
-    background: rgba(76, 175, 147, 0.12);
+    background: rgba(99, 153, 34, 0.12);
     color: #2f7a62;
 }
 
@@ -319,7 +319,7 @@
     border-radius: 999px;
     background: #eaf0f8;
     border: 1px solid #dbe7fb;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -388,7 +388,7 @@
 .billing-page__plan-chip--Professional {
     border-color: rgba(16, 185, 129, 0.22);
     background: rgba(16, 185, 129, 0.10);
-    color: #047857;
+    color: #3b6d11;
 }
 
 .billing-page__plan-chip--Enterprise {
@@ -554,7 +554,7 @@ button.billing-page__action-item {
 }
 
 .billing-page__amount-btn:focus-visible {
-    outline: 2px solid #3e6ab3;
+    outline: 2px solid var(--admin-primary);
     outline-offset: 2px;
 }
 
@@ -583,7 +583,7 @@ button.billing-page__action-item {
 }
 
 .billing-amount-modal {
-    --color-primary: #3e6ab3;
+    --color-primary: var(--admin-primary);
     --color-surface: #ffffff;
     --color-surface-muted: #f8fafc;
     --color-border: #e5e7eb;

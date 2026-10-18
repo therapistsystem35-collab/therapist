@@ -25,7 +25,29 @@
         restored: false,
         submitting: false,
         saveTimer: null,
+        initialSnapshot: '',
+        /**
+         * Prefer the nearest nested Livewire island (overview / clinical), not the
+         * parent PatientSubjectiveInfo page — draft fields live on the child.
+         */
+        resolveWire() {
+            const root = this.$el?.closest?.('[wire\\:id]');
+            const id = root?.getAttribute?.('wire:id');
+            if (id && window.Livewire && typeof window.Livewire.find === 'function') {
+                const found = window.Livewire.find(id);
+                if (found) {
+                    return found;
+                }
+            }
+
+            return this.$wire ?? null;
+        },
         init() {
+            Alpine.store('unsavedChanges')?.register(config.key, {
+                save: () => this.saveForm(),
+                discard: () => this.discardChanges(),
+            });
+            this.$nextTick(() => { this.initialSnapshot = this.formSnapshot(); });
             const draft = Alpine.store('formDrafts')?.get(config.key);
 
             if (!draft) {
@@ -33,17 +55,25 @@
             }
 
             this.$nextTick(() => {
+                const wire = this.resolveWire();
+                if (!wire) {
+                    return;
+                }
+
                 for (const field of config.fields) {
                     if (!Object.prototype.hasOwnProperty.call(draft, field)) {
                         continue;
                     }
 
-                    if (typeof this.$wire?.set === 'function') {
-                        this.$wire.set(field, draft[field], false);
-                        continue;
+                    try {
+                        if (typeof wire.set === 'function') {
+                            wire.set(field, draft[field], false);
+                        } else {
+                            wire[field] = draft[field];
+                        }
+                    } catch (error) {
+                        // Wrong wire scope or missing prop — leave server state authoritative.
                     }
-
-                    this.$wire[field] = draft[field];
                 }
 
                 this.dirty = true;
@@ -51,20 +81,36 @@
             });
         },
         markDirty() {
-            this.dirty = true;
+            this.$nextTick(() => {
+                this.dirty = this.formSnapshot() !== this.initialSnapshot;
+                this.dirty
+                    ? Alpine.store('unsavedChanges')?.markDirty(config.key)
+                    : Alpine.store('unsavedChanges')?.markClean(config.key);
+            });
             this.queueDraftSave();
+        },
+        formSnapshot() {
+            const form = this.$el?.querySelector('form');
+            if (! form) return '';
+            return JSON.stringify(Array.from(form.querySelectorAll('input:not([type="hidden"]), textarea, select')).map((field) => [field.name || field.id || field.getAttribute('wire:model') || '', ['checkbox', 'radio'].includes(field.type) ? field.checked : field.value]));
         },
         queueDraftSave() {
             window.clearTimeout(this.saveTimer);
             this.saveTimer = window.setTimeout(() => this.persistDraft(), 400);
         },
         persistDraft() {
+            const wire = this.resolveWire();
             Alpine.store('formDrafts')?.save(
                 config.key,
                 Object.fromEntries(config.fields.map((field) => {
-                    const value = typeof this.$wire?.get === 'function'
-                        ? this.$wire.get(field)
-                        : this.$wire[field];
+                    let value = null;
+                    try {
+                        value = typeof wire?.get === 'function'
+                            ? wire.get(field)
+                            : wire?.[field];
+                    } catch (error) {
+                        value = null;
+                    }
 
                     return [field, value ?? null];
                 })),
@@ -84,23 +130,35 @@
             }
 
             this.clearDraft();
-            this.$wire.cancelPatientInfo();
+            const wire = this.resolveWire();
+            if (typeof wire?.cancelPatientInfo === 'function') {
+                wire.cancelPatientInfo();
+            }
             this.resetDirty();
+            Alpine.store('unsavedChanges')?.markClean(config.key);
         },
         saveForm() {
             if (this.submitting || !this.dirty) {
                 return;
             }
 
+            const wire = this.resolveWire();
+            const submit = wire?.[config.submitMethod];
+            if (typeof submit !== 'function') {
+                return;
+            }
+
             this.submitting = true;
             this.persistDraft();
-            this.$wire[config.submitMethod]().finally(() => {
+            Promise.resolve(submit.call(wire)).finally(() => {
                 this.submitting = false;
             });
         },
         handleSaved() {
             this.clearDraft();
             this.resetDirty();
+            this.$nextTick(() => { this.initialSnapshot = this.formSnapshot(); });
+            Alpine.store('unsavedChanges')?.continueAfterSave(config.key);
         },
     });
 })();
@@ -180,6 +238,10 @@
                 }
             },
             goToTab(tab, sectionId = null) {
+                if (sectionId == null && this.activeTab !== tab && Alpine.store('unsavedChanges')?.isDirty()) {
+                    Alpine.store('unsavedChanges').requestAction(() => this.goToTab(tab));
+                    return;
+                }
                 if (sectionId != null) {
                     this.activeTab = tab;
                     if (typeof $wire !== 'undefined' && typeof $wire.loadTab === 'function') {
@@ -240,13 +302,13 @@
             {{-- Tab navigation --}}
             <nav class="pp-tabs" role="tablist" aria-label="Subjective info sections">
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'overview' }" :aria-selected="activeTab === 'overview'" x-on:click="goToTab('overview')">Overview</button>
-                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Dymographic</button>
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Demographic</button>
             </nav>
 
             <div x-show="activeTab === null" x-cloak class="pp-tab-panel">
                 <x-ui.empty-state
                     title="Select a section"
-                    description="Choose Overview or Dymographic above to view and edit details."
+                    description="Choose Overview or Demographic above to view and edit details."
                     size="compact"
                 >
                     <x-slot:icon>

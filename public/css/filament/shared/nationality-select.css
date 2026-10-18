@@ -134,8 +134,8 @@
 .timezone-select .flag-select__trigger.pp-inp:focus-visible,
 .timezone-select .flag-select__trigger.tm-input:focus,
 .timezone-select .flag-select__trigger.tm-input:focus-visible {
-    border-color: var(--physio-primary, var(--admin-primary, #207fbf));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--physio-primary, var(--admin-primary, #207fbf)) 12%, transparent);
+    border-color: var(--physio-primary, var(--admin-primary, #1a6b9e));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--physio-primary, var(--admin-primary, #1a6b9e)) 12%, transparent);
     outline: none;
 }
 

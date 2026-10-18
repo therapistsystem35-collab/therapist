@@ -225,6 +225,9 @@
                     window.theralinkModalDraftApplySessionDefaults(wire);
                     wire.closeSessionModal();
                 },
+                onAfterRestore() {
+                    window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                },
             }));
 
             const prefs = window.theralinkPhysioUiPrefs;
@@ -334,10 +337,6 @@
             this.$nextTick(() => {
                 returnFocus?.focus?.({ preventScroll: true });
             });
-        },
-        submitCaseExport() {
-            this.caseExportSubmitting = true;
-            setTimeout(() => { this.caseExportSubmitting = false }, 6000);
         },
         /**
          * Nested PatientCaseFieldModals owns case field modal state.
@@ -534,13 +533,18 @@
 
             if (hasDraft) {
                 $wire.set('showSessionModal', true).then(() => {
-                    this.$nextTick(() => this.newSessionDraftRestore($wire));
+                    this.$nextTick(() => {
+                        this.newSessionDraftRestore($wire);
+                        window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+                    });
                 });
 
                 return;
             }
 
-            $wire.openSessionModal();
+            $wire.openSessionModal().then(() => {
+                window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
+            });
         },
         submitNewSession() {
             if (this.sessionSubmitting) {
@@ -594,7 +598,7 @@
 @endscript
 
 <div
-    class="case-detail-page"
+    class="case-detail-page pcd-case-page"
     data-case-assign-host
     x-data="window.physioCaseDetailPage ? physioCaseDetailPage() : {
         closeCaseModalOpen: false,
@@ -729,7 +733,8 @@
             @if ($canUseCaseBrief)
                 <button
                     type="button"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-green pcd-btn--section-edit"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                    data-open-case-agent-brief
                     x-on:click="$dispatch('open-case-agent-brief')"
                 >
                     <x-physio.icon name="sparkles" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -805,7 +810,20 @@
                     <form
                         method="POST"
                         action="{{ route('filament.physio.exports.case-report') }}"
-                        x-on:submit="open = false; submitCaseExport()"
+                        x-on:submit.prevent="
+                            if (caseExportSubmitting) return;
+                            open = false;
+                            caseExportSubmitting = true;
+                            const queue = window.__theralinkQueueExportForm;
+                            if (typeof queue !== 'function') {
+                                $el.submit();
+                                return;
+                            }
+                            queue($el, {
+                                title: 'Case report PDF queued',
+                                body: 'We\'ll add a Download notification to your bell menu when it\'s ready.',
+                            }).finally(() => { caseExportSubmitting = false; });
+                        "
                     >
                         @csrf
                         <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
@@ -817,7 +835,7 @@
                             x-bind:disabled="caseExportSubmitting"
                         >
                             <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Exporting..." />
+                            <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Queuing…" />
                         </button>
                     </form>
 
@@ -1386,7 +1404,7 @@
         @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
     @endif
 
-    <x-chart-js-script />
+    {{-- Chart.js is injected on first visible pain-chart build (see ensureChartJs). --}}
     @script
     <script nonce="{{ $cspNonce }}">
     (function () {
@@ -1669,7 +1687,31 @@
             }
         }
 
-        ensureChartJs(buildPainChart);
+        function observePainChartUntilVisible() {
+            var canvas = document.getElementById('pcd-pain-chart-canvas');
+            if (! canvas) {
+                return;
+            }
+
+            if (! ('IntersectionObserver' in window)) {
+                scheduleBuild();
+
+                return;
+            }
+
+            var observer = new IntersectionObserver(function (entries) {
+                if (! entries.some(function (entry) { return entry.isIntersecting; })) {
+                    return;
+                }
+
+                observer.disconnect();
+                scheduleBuild();
+            }, { rootMargin: '120px 0px' });
+
+            observer.observe(canvas);
+        }
+
+        observePainChartUntilVisible();
 
         $wire.on('pain-chart-updated', scheduleBuild);
 

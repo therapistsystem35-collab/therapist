@@ -9,8 +9,6 @@ use App\Domains\Analytics\Admin\Support\AdminDashboardActivityPresenter;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
-use App\Domains\Users\Models\User;
-use App\Domains\Users\Repositories\UserPresenceRepository;
 
 final class AdminDashboardService
 {
@@ -22,14 +20,11 @@ final class AdminDashboardService
 
     private const WHATSAPP_24H_CACHE_TTL = 60;
 
-    private const int ONLINE_WINDOW_MINUTES = 5;
-
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
         private readonly PaymentRepository $paymentRepository,
         private readonly StorageService $storageService,
         private readonly AuditLogRepository $auditLogRepository,
-        private readonly UserPresenceRepository $userPresenceRepository,
     ) {}
 
     public function attentionStats(): array
@@ -49,28 +44,6 @@ final class AdminDashboardService
                 ];
             },
         );
-    }
-
-    /**
-     * @return array{total: int, therapists: int, patients: int, admins: int}
-     */
-    public function onlineStats(): array
-    {
-        return $this->userPresenceRepository->countSeenSince(
-            now()->subMinutes(self::ONLINE_WINDOW_MINUTES),
-        );
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function onlineTherapistNames(): array
-    {
-        return $this->userPresenceRepository
-            ->listTherapistsSeenSince(now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
-            ->map(static fn (User $user): string => $user?->fullName() ?? '')
-            ->values()
-            ->all();
     }
 
     public function recentActivity(int $limit = 5): array

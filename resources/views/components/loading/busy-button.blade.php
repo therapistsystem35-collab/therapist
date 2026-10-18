@@ -15,9 +15,10 @@
             x-cloak
             aria-hidden="true"
         ></span>
+        {{-- Idle label stays in layout without x-show so text remains visible if Alpine is late/fails. --}}
         <span
             class="tl-loading-busy-label"
-            x-show="!{{ $alpineBusy }}"
+            x-bind:hidden="{{ $alpineBusy }}"
             @if ($idleLabelAlpine)
                 x-text="{{ $idleLabelAlpine }}"
             @endif

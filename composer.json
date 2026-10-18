@@ -15,6 +15,7 @@
         "filament/filament": "~4.0",
         "gehrisandro/tailwind-merge-laravel": "^1.4",
         "helgesverre/toon": "^3.2",
+        "intervention/image": "^3.0",
         "khaled.alshamaa/ar-php": "^7.0",
         "laravel/fortify": "^1.30",
         "laravel/framework": "^12.0",
@@ -68,7 +69,7 @@
         ],
         "test:unit": [
             "@php artisan config:clear --ansi",
-            "@php artisan test --parallel --processes=4 --testsuite=Unit"
+            "@php artisan test --parallel --processes=6 --testsuite=Unit"
         ],
         "test:feature": [
             "@php artisan config:clear --ansi",
@@ -77,6 +78,10 @@
         "test:e2e": [
             "Composer\\Config::disableProcessTimeout",
             "php artisan config:clear --ansi; ./vendor/bin/pest --testsuite=Browser"
+        ],
+        "test:e2e:parallel": [
+            "Composer\\Config::disableProcessTimeout",
+            "php artisan config:clear --ansi; ./vendor/bin/pest --parallel --processes=2 --testsuite=Browser"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

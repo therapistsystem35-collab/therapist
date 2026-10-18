@@ -29,7 +29,53 @@ it('does not mount case field modals until ensureCaseFieldModalsMounted', functi
         ->assertSet('caseFieldModalsMounted', true);
 });
 
-it('mounts session exercise and payment modal islands with the session panel', function (): void {
+it('defers pain-map artwork until the modal is opened', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('painMapBodyMounted', false)
+        ->assertDontSee('id="pain-map-image"', false)
+        ->assertDontSee('Images/pain_image.png', false)
+        ->assertSee('pcd-pain-map-editor--deferred', false)
+        ->call('openPainMapModal')
+        ->assertSet('painMapBodyMounted', true)
+        ->assertSet('showPainMapModal', true)
+        ->assertSeeHtml('id="pain-map-image"')
+        ->assertSeeHtml('Images/pain_image.png')
+        ->assertSeeHtml('Images/pain_image.avif')
+        ->assertSeeHtml('Images/pain_image.webp')
+        ->assertSeeHtml('loading="lazy"');
+});
+
+it('mounts the case agent brief sheet with the case page when access is granted', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    grantCaseAgentBriefAccess((int) $user->id);
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('canUseCaseBrief', true)
+        ->assertSee('data-case-agent-brief', false)
+        ->assertSee('open-case-agent-brief', false);
+});
+
+it('defers session exercise and payment modal islands until first open', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
     $patient = makePatient((int) $user->id);
@@ -46,7 +92,15 @@ it('mounts session exercise and payment modal islands with the session panel', f
         'caseId' => (int) $case->id,
         'sessionId' => (int) $session->id,
     ])
+        ->assertSet('sessionExerciseLogModalMounted', false)
+        ->assertSet('sessionPaymentModalMounted', false)
+        ->assertDontSee('data-session-exercise-log-modal="'.(int) $session->id.'"', false)
+        ->assertDontSee('data-tl-session-payment="'.(int) $session->id.'"', false)
+        ->call('ensureSessionExerciseLogModalMounted')
+        ->assertSet('sessionExerciseLogModalMounted', true)
         ->assertSee('data-session-exercise-log-modal="'.(int) $session->id.'"', false)
+        ->call('ensureSessionPaymentModalMounted')
+        ->assertSet('sessionPaymentModalMounted', true)
         ->assertSee('data-tl-session-payment="'.(int) $session->id.'"', false);
 });
 

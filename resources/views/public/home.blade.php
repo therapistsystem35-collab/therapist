@@ -39,10 +39,6 @@
     {{-- Favicon --}}
     @include('partials.favicon')
 
-    {{-- Literata — light-academia display face for Getting started (Bunny; CSP allowlisted). --}}
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=literata:400,400i,600,700" rel="stylesheet" />
-
     {{-- Manrope — self-hosted WOFF2, single face for headings + body. --}}
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
@@ -57,10 +53,8 @@
     {{-- Feature wheel default preview — the remaining screenshots lazy-load. --}}
     <link rel="preload" href="{{ asset('Images/spin-images/patient records.webp') }}" as="image" type="image/webp">
 
-
-    {{-- Shared nav / footer / .tl-btn tokens from home.css --}}
+    {{-- Shared nav / footer / .tl-btn tokens + self-hosted Literata (@font-face in home.css). --}}
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/shared/nationality-select.css') }}?v={{ filemtime(public_path('css/filament/shared/nationality-select.css')) }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
     <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
@@ -644,86 +638,9 @@
          ======================================================== --}}
     @include('partials.public-subscription-plans', ['plansPreview' => $plansPreview ?? ['periods' => [], 'plans' => []]])
 
-    {{-- ========================================================
-         GETTING STARTED — light academia (flat section)
-         ======================================================== --}}
-    <section class="tl-section tl-section--getting-started" id="getting-started" aria-labelledby="tl-getting-started-heading">
-        <div class="tl-la-start tl-reveal">
-            <header class="tl-la-start__header">
-                <p class="tl-la-start__kicker">{{ __('public/features.getting_started_kicker') }}</p>
+    @include('public.partials.clinical-record')
 
-                <div class="tl-la-start__ornament" aria-hidden="true">
-                    <span class="tl-la-start__ornament-line"></span>
-                    <span class="tl-la-start__ornament-mark"></span>
-                    <span class="tl-la-start__ornament-line"></span>
-                </div>
-
-                <h2 id="tl-getting-started-heading" class="tl-la-start__headline">
-                    {{ __('public/features.getting_started_line_1') }}
-                    <em>{{ __('public/features.getting_started_line_2') }}</em>
-                    {{ __('public/features.getting_started_line_3') }}
-                </h2>
-
-                <p class="tl-la-start__lead">
-                    {{ __('public/features.getting_started_lead') }}
-                </p>
-            </header>
-
-            <ol class="tl-la-start__chapters" aria-label="{{ __('public/features.getting_started_heading') }}">
-                <li class="tl-la-start__chapter" data-reveal>
-                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_1_number') }}</span>
-                    <h3>{{ __('public/features.step_contact_title') }}</h3>
-                    <p>{{ __('public/features.step_contact_copy') }}</p>
-                </li>
-
-                <li class="tl-la-start__chapter" data-reveal>
-                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_2_number') }}</span>
-                    <h3>{{ __('public/features.step_activate_title') }}</h3>
-                    <p>{{ __('public/features.step_activate_copy') }}</p>
-                </li>
-
-                <li class="tl-la-start__chapter" data-reveal>
-                    <span class="tl-la-start__num" aria-hidden="true">{{ __('public/features.step_3_number') }}</span>
-                    <h3>{{ __('public/features.step_manage_title') }}</h3>
-                    <p>{{ __('public/features.step_manage_copy') }}</p>
-                </li>
-            </ol>
-
-            <div class="tl-la-start__actions">
-                <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary">
-                    <span>{{ __('public/features.getting_started_cta') }}</span>
-                    <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    {{-- ========================================================
-         FINAL CTA
-         ======================================================== --}}
-    <section class="tl-section tl-section--cta" aria-labelledby="tl-cta-heading">
-        <div class="tl-cta tl-reveal">
-            <div class="tl-cta__row">
-                <div class="tl-cta__copy">
-                    <p class="tl-kicker">{{ __('public/features.final_cta_kicker') }}</p>
-                    <h2 id="tl-cta-heading">{{ __('public/features.final_cta_heading') }}</h2>
-                    <p class="tl-cta__lead">
-                        {!! __('public/features.final_cta_copy') !!}
-                    </p>
-                </div>
-                <div class="tl-cta__actions">
-                    <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary tl-cta__btn">
-                        <span>{{ __('public/features.final_cta_primary') }}</span>
-                        <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
-                    </a>
-                    <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary tl-cta__btn">
-                        <span>{{ __('public/features.final_cta_secondary') }}</span>
-                    </a>
-                </div>
-            </div>
-            <p class="tl-cta__trust">{!! __('public/features.final_cta_trust') !!}</p>
-        </div>
-    </section>
+    @include('public.partials.closing-cta')
 
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {

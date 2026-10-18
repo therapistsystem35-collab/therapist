@@ -11,11 +11,11 @@ use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
 use App\Core\AgenticAi\Support\AiUsageAdminCache;
-use App\Core\AgenticAi\Support\AiUsageDateRangeResolver;
 use App\Core\AgenticAi\Support\AiUsageLabel;
-use Carbon\Carbon;
+use App\Core\Analytics\Support\AnalyticsPeriodResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
+use Illuminate\Validation\ValidationException;
 
 final class AiUsageAdminService
 {
@@ -27,7 +27,7 @@ final class AiUsageAdminService
 
     public function __construct(
         private readonly CaseAgentBriefRequestRepository $requestRepository,
-        private readonly AiUsageDateRangeResolver $dateRangeResolver,
+        private readonly AnalyticsPeriodResolver $periodResolver,
     ) {}
 
     public function cacheTtlSeconds(): int
@@ -42,11 +42,21 @@ final class AiUsageAdminService
         string $label = 'all',
         string $status = 'all',
     ): AiUsageFilterData {
-        [$from, $to] = $this->dateRangeResolver->resolve($period, $dateFrom, $dateTo);
+        $presets = AnalyticsPeriodResolver::CALENDAR_PRESETS;
+        $preset = in_array($period, $presets, true) ? $period : 'monthly';
+
+        // Custom dates win only when both are set. An unapplied or invalid
+        // range (the page validates on Apply) falls back to the pill period.
+        try {
+            $resolved = ! blank($dateFrom) && ! blank($dateTo)
+                ? $this->periodResolver->resolve('custom', $dateFrom, $dateTo, $presets)
+                : $this->periodResolver->resolve($preset, allowedPresets: $presets);
+        } catch (ValidationException) {
+            $resolved = $this->periodResolver->resolve($preset, allowedPresets: $presets);
+        }
 
         return new AiUsageFilterData(
-            from: $from,
-            to: $to,
+            period: $resolved,
             label: in_array($label, self::LABELS, true) ? $label : 'all',
             status: in_array($status, self::STATUSES, true) ? $status : 'all',
         );
@@ -126,13 +136,7 @@ final class AiUsageAdminService
     private function buildSummary(AiUsageFilterData $filter): AiUsageSummaryData
     {
         $current = $this->requestRepository->summarize($filter);
-        [$previousFrom, $previousTo] = $this->previousPeriod($filter->from, $filter->to);
-        $previous = $this->requestRepository->summarize(new AiUsageFilterData(
-            from: $previousFrom,
-            to: $previousTo,
-            label: $filter->label,
-            status: $filter->status,
-        ));
+        $previous = $this->requestRepository->summarize($filter, previous: true);
 
         $requestTrend = $this->countTrendDelta($current['request_count'], $previous['request_count']);
         $tokenTrend = $this->countTrendDelta($current['total_tokens'], $previous['total_tokens']);
@@ -157,7 +161,7 @@ final class AiUsageAdminService
      */
     private function buildDailyChart(AiUsageFilterData $filter): array
     {
-        $buckets = $this->requestRepository->dailyBuckets($filter, $this->shouldGroupByDay($filter));
+        $buckets = $this->requestRepository->dailyBuckets($filter);
         $hasData = array_sum(array_column($buckets, 'request_count')) > 0;
 
         if (! $hasData) {
@@ -280,24 +284,6 @@ final class AiUsageAdminService
         ];
     }
 
-    private function shouldGroupByDay(AiUsageFilterData $filter): bool
-    {
-        return $filter->from->copy()->startOfDay()->diffInDays($filter->to->copy()->startOfDay()) + 1 <= 31;
-    }
-
-    /**
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function previousPeriod(Carbon $from, Carbon $to): array
-    {
-        $days = $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
-
-        return [
-            $from->copy()->subDays($days)->startOfDay(),
-            $from->copy()->subSecond(),
-        ];
-    }
-
     /**
      * @return array{label: string, positive: bool}
      */
@@ -329,12 +315,11 @@ final class AiUsageAdminService
     private function cacheKey(string $segment, AiUsageFilterData $filter): string
     {
         return sprintf(
-            '%s:%d:%s:%s:%s:%s:%s',
+            '%s:%d:%s:%s:%s:%s',
             AiUsageAdminCache::PREFIX,
             AiUsageAdminCache::version(),
             $segment,
-            $filter->from->toDateString(),
-            $filter->to->toDateString(),
+            $filter->period->fingerprint(),
             $filter->label,
             $filter->status,
         );

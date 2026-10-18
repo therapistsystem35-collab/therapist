@@ -18,6 +18,16 @@ final class TemplateCannotBeAssignedException extends LogicException
         return new self('Inactive templates cannot be assigned.');
     }
 
+    public static function unpublished(): self
+    {
+        return new self('Draft templates cannot be assigned. Publish the template first.');
+    }
+
+    public static function repeatNotAllowed(): self
+    {
+        return new self('This template is already assigned here. Delete that response before assigning it again.');
+    }
+
     public static function contextMismatch(string $context): self
     {
         return new self(sprintf(

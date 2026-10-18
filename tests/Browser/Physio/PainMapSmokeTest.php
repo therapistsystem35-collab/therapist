@@ -37,13 +37,11 @@ test('physio opens empty pain map modal from case detail thumbnail', function ()
         ->assertSee('Not yet assessed');
 
     DomClick::selector($page, 'button.pcd-pain-map-thumb');
-    $page->wait(1);
     $page->assertSee('Pain Map')
         ->assertPresent('#pain-map-image')
         ->assertSee('Clear all');
 
     DomClick::selector($page, '.tm-overlay.is-open [aria-label="Close"]');
-    $page->wait(0.5);
     $page->assertSee('Not yet assessed');
 })->group('e2e', 'e2e-phase-4');
 
@@ -79,7 +77,6 @@ test('physio opens populated pain map modal and keeps markers chrome', function 
         ->assertDontSee('Not yet assessed');
 
     DomClick::selector($page, 'button.pcd-pain-map-thumb');
-    $page->wait(1);
     $page->assertSee('Pain Map')
         ->assertPresent('.pcd-pain-map-marker--severe');
 

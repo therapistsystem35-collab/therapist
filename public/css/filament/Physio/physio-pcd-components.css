@@ -1,6 +1,6 @@
 /**
- * Physio-only extract of shared .pcd-btn and clinical chrome.
- * Admin still uses full patientCaseDetail.css — do not remove rules from that file.
+ * Shared .pcd-btn / clinical chrome extract (Physio + Admin via style registries).
+ * Full case layout stays in patientCaseDetail.css (Physio case-flow only).
  */
 /* —— Buttons —— */
 .pcd-btn {
@@ -716,7 +716,9 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
 }
 
 .pcd-section__titles .pcd-section-label {
-    letter-spacing: 0.06em;
+    font-size: var(--tl-type-section-size, 15px);
+    font-weight: var(--tl-type-section-weight, 600);
+    letter-spacing: 0.04em;
     color: #0f172a;
 }
 

@@ -16,7 +16,11 @@
     ])
 >
     <head>
-        {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::HEAD_START, scopes: $renderHookScopes) }}
+        {{ \Filament\Support\Facades\FilamentView::renderHook(
+            \Filament\View\PanelsRenderHook::HEAD_START,
+            scopes: $renderHookScopes,
+            data: ['livewire' => $livewire],
+        ) }}
 
         <meta charset="utf-8" />
         <meta name="csrf-token" content="{{ csrf_token() }}" />
@@ -161,7 +165,11 @@
 
         @stack('scripts')
 
-        {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SCRIPTS_AFTER, scopes: $renderHookScopes) }}
+        {{ \Filament\Support\Facades\FilamentView::renderHook(
+            \Filament\View\PanelsRenderHook::SCRIPTS_AFTER,
+            scopes: $renderHookScopes,
+            data: ['livewire' => $livewire],
+        ) }}
 
         {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::BODY_END, scopes: $renderHookScopes) }}
     </body>

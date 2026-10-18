@@ -1,1719 +1,1154 @@
-/* Physio subscription plans — therapist-facing preview */
+/* Physio subscription page — all selectors are page-scoped. */
 .plans-view-mode {
-    --color-primary: var(--physio-primary, #1a6b9e);
-    --color-primary-hover: var(--physio-primary-hover, #155a7f);
-    --color-primary-soft: var(--physio-primary-soft, rgba(26, 107, 158, 0.12));
-    --color-surface: #ffffff;
-    --color-border: #e5e7eb;
-    --color-muted: #6b7280;
-    --radius-card: var(--physio-radius-card, 0.875rem);
-    --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
+    --subscription-surface: var(--tl-panel-card-bg, var(--tl-panel-surface));
+    --subscription-surface-muted: var(--tl-panel-card-bg-muted, var(--tl-panel-surface-alt));
+    --subscription-border: var(--tl-panel-card-border, var(--tl-panel-border));
+    --subscription-text: var(--tl-panel-text);
+    --subscription-muted: var(--tl-panel-text-muted);
+    --subscription-accent: var(--tl-panel-accent);
+    --subscription-accent-hover: var(--tl-panel-accent-hover);
+    --subscription-accent-soft: var(--tl-panel-accent-soft);
+    --subscription-focus: var(--tl-panel-accent);
+    --subscription-radius: var(--physio-radius-card, 0.875rem);
+    color: var(--subscription-text);
     width: 100%;
+}
+
+.plans-view-mode *,
+.plans-view-mode *::before,
+.plans-view-mode *::after {
+    box-sizing: border-box;
+}
+
+.plans-view-mode__header {
+    align-items: flex-start;
+}
+
+.plans-view-mode__change-plan-btn,
+.plans-view-mode__changes-note {
+    flex: 0 0 auto;
+}
+
+.plans-view-mode__change-plan-btn {
+    min-height: 44px;
+    padding: 0.65rem 1.1rem;
+    border: 1px solid var(--subscription-accent);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-accent);
+    color: var(--tl-panel-accent-contrast, #fff);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.plans-view-mode__change-plan-btn:hover {
+    border-color: var(--subscription-accent-hover);
+    background: var(--subscription-accent-hover);
+}
+
+.plans-view-mode__changes-note {
+    margin: 0;
+    max-width: 24rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--subscription-muted);
 }
 
 .plans-view-mode__shell {
-    padding: 1.25rem;
-    border-radius: 1rem;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-    min-width: 0;
-    max-width: 100%;
-}
-
-@media (min-width: 768px) {
-    .plans-view-mode__shell {
-        padding: 1.5rem;
-    }
-}
-
-.plans-view-mode__billing-bar {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.75rem;
-}
-
-@media (min-width: 640px) {
-    .plans-view-mode__billing-bar {
-        flex-direction: row;
-        justify-content: center;
-        gap: 1rem;
-    }
-}
-
-.plans-view-mode__billing-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-primary);
-}
-
-.plans-view-mode__billing-toggle {
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.2rem;
-    padding: 0.2rem;
-    border-radius: 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
-    overflow: hidden;
-    background: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
-}
-
-.plans-view-mode__billing-toggle-btn {
-    margin: 0;
-    border: none;
-    border-inline-end: none;
-    border-radius: 0.7rem;
-    background: transparent;
-    padding: 0.55rem 1rem;
-    min-width: 4.25rem;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    color: var(--color-muted);
-    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.plans-view-mode__billing-toggle-btn:last-child {
-    border-inline-end: none;
-}
-
-.plans-view-mode__billing-toggle-btn:hover {
-    background: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
-    color: var(--color-primary);
-}
-
-.plans-view-mode__billing-toggle-btn--active {
-    background: var(--color-primary);
-    color: #ffffff;
-    box-shadow: 0 1px 3px rgba(26, 107, 158, 0.35);
-}
-
-.plans-view-mode__billing-toggle-btn--active:hover {
-    background: var(--color-primary-hover);
-    color: #ffffff;
-}
-
-.plans-view-mode__grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: stretch;
-    gap: 1rem;
-    width: 100%;
-}
-
-.plans-view-mode__card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.95rem;
-    flex: 1 1 100%;
-    width: 100%;
-    max-width: 100%;
-    min-height: 320px;
-    padding: 1.15rem;
-    border-radius: 1rem;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
-}
-
-@media (min-width: 768px) {
-    .plans-view-mode__card {
-        flex: 1 1 calc((100% - 1rem) / 2);
-        width: calc((100% - 1rem) / 2);
-        max-width: calc((100% - 1rem) / 2);
-    }
-}
-
-@container main (min-width: 48rem) {
-    .plans-view-mode__card {
-        flex: 1 1 calc((100% - 2rem) / 3);
-        width: calc((100% - 2rem) / 3);
-        max-width: calc((100% - 2rem) / 3);
-    }
-}
-
-.plans-view-mode__card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 40px rgba(26, 107, 158, 0.12);
-    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
-}
-
-.plans-view-mode__card--unavailable {
-    opacity: 0.72;
-}
-
-.plans-view-mode__card-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.plans-view-mode__card-intro {
-    min-width: 0;
-    flex: 1 1 auto;
-}
-
-.plans-view-mode__card-name {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--physio-text, #111827);
-}
-
-.plans-view-mode__card-desc-block {
-    margin-top: 0.35rem;
-}
-
-.plans-view-mode__card-desc {
-    margin: 0 0 0.45rem;
-    font-size: 0.88rem;
-    line-height: 1.45;
-    color: var(--color-muted);
-}
-
-.plans-view-mode__desc-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--color-primary);
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: color 0.15s ease;
-}
-
-.plans-view-mode__desc-toggle:hover,
-.plans-view-mode__desc-toggle:focus-visible {
-    color: var(--color-primary-hover);
-    outline: none;
-}
-
-.plans-view-mode__desc-toggle-icon-wrap {
-    display: inline-flex;
-    transition: transform 0.18s ease;
-}
-
-.plans-view-mode__desc-toggle-icon-wrap--open {
-    transform: rotate(180deg);
-}
-
-.plans-view-mode__desc-toggle-icon {
-    width: 0.85rem;
-    height: 0.85rem;
-}
-
-.plans-view-mode__badge {
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    padding: 0.2rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.plans-view-mode__badge--success {
-    background: #ecfdf5;
-    color: #047857;
-}
-
-.plans-view-mode__card-badges {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.35rem;
-    flex-shrink: 0;
-}
-
-.plans-view-mode__badge--promo {
-    background: rgba(26, 107, 158, 0.12);
-    color: var(--color-primary);
-}
-
-.plans-view-mode__pricing {
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
-}
-
-.plans-view-mode__pricing-inner {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-}
-
-.plans-view-mode__price-stack {
-    display: flex;
-    align-items: baseline;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-}
-
-.plans-view-mode__price-original {
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: var(--physio-muted);
-    text-decoration: line-through;
-}
-
-.plans-view-mode__price-amount {
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    color: var(--color-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.plans-view-mode__price-period {
-    margin: 0;
-    font-size: 0.82rem;
-    color: var(--color-muted);
-}
-
-.plans-view-mode__price-qualifier {
-    align-self: flex-end;
-    padding-bottom: 0.32rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--color-muted);
-}
-
-.plans-view-mode__pricing-unavailable-title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--physio-muted);
-}
-
-.plans-view-mode__pricing-unavailable-copy {
-    margin: 0.25rem 0 0;
-    font-size: 0.82rem;
-    color: var(--color-muted);
-}
-
-.plans-view-mode__discount-badge {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
-    padding: 0.65rem 0.75rem;
-    border-radius: var(--physio-radius-md);
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
-}
-
-.plans-view-mode__discount-icon {
-    width: 1rem;
-    height: 1rem;
-    color: #059669;
-    flex-shrink: 0;
-    margin-top: 0.1rem;
-}
-
-.plans-view-mode__discount-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    min-width: 0;
-}
-
-.plans-view-mode__discount-label {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #047857;
-}
-
-.plans-view-mode__discount-expiry {
-    font-size: 0.75rem;
-    color: #059669;
-}
-
-.plans-view-mode__meta {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 2rem;
+    min-width: 0;
 }
 
-.plans-view-mode__meta-label {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-}
-
-.plans-view-mode__meta-value {
-    display: block;
-    margin-top: 0.2rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--physio-text, #111827);
-}
-
-.plans-view-mode__features {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-}
-
-.plans-view-mode__feature {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 0.88rem;
-    color: #374151;
-}
-
-.plans-view-mode__check {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 999px;
-    background: rgba(26, 107, 158, 0.12);
-    color: var(--color-primary);
-    flex-shrink: 0;
-}
-
-.plans-view-mode__check-icon {
-    width: 0.8rem;
-    height: 0.8rem;
-}
-
-.plans-view-mode__subscribe-wrap {
-    margin-top: auto;
-    padding-top: 0.5rem;
-}
-
-.plans-view-mode__subscribe-btn {
-    display: block;
-    width: 100%;
-    margin: 0;
-    padding: 0.7rem 1rem;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, #ffffff);
-    border-radius: var(--physio-radius-md);
-    background: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
-    color: var(--color-primary);
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.plans-view-mode__subscribe-btn:hover {
-    background: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
-    border-color: var(--color-primary);
-    color: var(--color-primary-hover);
-    box-shadow: 0 1px 3px rgba(26, 107, 158, 0.16);
-}
-
-.plans-view-mode__subscribe-btn--locked,
-.plans-view-mode__subscribe-btn:disabled {
-    border-color: var(--color-border, #e5e7eb);
-    background: color-mix(in srgb, var(--color-muted, #6b7280) 8%, #ffffff);
-    color: var(--color-muted, #6b7280);
-    cursor: not-allowed;
-    box-shadow: none;
-}
-
-.plans-view-mode__subscribe-btn--locked:hover,
-.plans-view-mode__subscribe-btn:disabled:hover {
-    border-color: var(--color-border, #e5e7eb);
-    background: color-mix(in srgb, var(--color-muted, #6b7280) 8%, #ffffff);
-    color: var(--color-muted, #6b7280);
-    box-shadow: none;
-}
-
-.plans-view-mode__subscribe-hint {
-    margin: 0.5rem 0 0;
-    font-size: 0.75rem;
-    line-height: 1.35;
-    color: var(--color-muted, #6b7280);
-}
-
-.plans-view-mode__renew-lock {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
+.plans-view-mode__whish-flash {
     margin-bottom: 1rem;
     padding: 0.875rem 1rem;
-    border: 1px solid color-mix(in srgb, #f59e0b 35%, #ffffff);
-    border-radius: var(--physio-radius-md);
-    background: color-mix(in srgb, #f59e0b 8%, #ffffff);
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-surface);
+    color: var(--subscription-text);
+    font-size: 0.875rem;
+    line-height: 1.5;
 }
 
-.plans-view-mode__renew-lock-icon {
-    display: inline-flex;
-    color: #b45309;
+.plans-view-mode__whish-flash--error {
+    border-color: var(--tl-panel-status-danger-dot);
+    background: var(--tl-panel-status-danger-bg);
+    color: var(--tl-panel-status-danger-text);
 }
 
-.plans-view-mode__renew-lock-title {
-    margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: #92400e;
+.physio-subscription-overview {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
 }
 
-.plans-view-mode__renew-lock-text {
-    margin: 0.125rem 0 0;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    color: color-mix(in srgb, #92400e 80%, #000000);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock {
-    border-color: rgba(245, 158, 11, 0.28);
-    background: rgba(245, 158, 11, 0.12);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock-icon,
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock-title,
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock-text {
-    color: #fbbf24;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__subscribe-btn:disabled {
-    border-color: rgba(148, 163, 184, 0.2);
-    background: rgba(148, 163, 184, 0.1);
-    color: #94a3b8;
-}
-
-.plans-view-mode__subscribe-btn:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-}
-
-/* Outline / secondary actions on this page (e.g. Clear filters) */
-.plans-view-mode .pcd-btn--secondary {
-    color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, #ffffff);
-}
-
-.plans-view-mode .pcd-btn--secondary:hover {
-    color: var(--color-primary-hover);
-    background: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
-    border-color: var(--color-primary);
+.physio-subscription-current,
+.physio-subscription-usage__card {
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--subscription-radius);
+    background: var(--subscription-surface);
+    box-shadow: var(--tl-panel-shadow);
 }
 
 .physio-subscription-current {
-    position: relative;
-    margin-bottom: 1.5rem;
-    border-radius: var(--radius-card, 0.875rem);
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
-    background: linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--color-primary) 10%, #ffffff) 0%,
-        #ffffff 55%
-    );
-    box-shadow: 0 1px 2px rgba(26, 107, 158, 0.06);
+    padding: clamp(1rem, 2vw, 1.5rem);
 }
 
-.physio-subscription-current__inner {
-    position: relative;
-    padding: 1.25rem 1.35rem;
-}
-
-.physio-subscription-current__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.1rem;
-}
-
-.physio-subscription-current__eyebrow {
-    margin: 0 0 0.35rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-primary);
-}
-
-.physio-subscription-current__title {
-    margin: 0;
-    font-size: 1.45rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #0f172a;
-}
-
-.physio-subscription-current__badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.3rem 0.75rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    flex-shrink: 0;
-}
-
-.physio-subscription-current__badge--active {
-    background: rgba(26, 107, 158, 0.14);
-    color: #047857;
-}
-
-.physio-subscription-current__badge--expired {
-    background: #fef2f2;
-    color: #dc2626;
-}
-
-.physio-subscription-current__badge--cancelled {
-    background: rgba(220, 38, 38, 0.1);
-    color: #b91c1c;
-}
-
-.physio-subscription-current__grace-note {
-    margin: 0.65rem 0 0;
-    max-width: 36rem;
-    font-size: var(--physio-font-base);
-    line-height: 1.45;
-    color: #92400e;
-}
-
-.physio-subscription-current--expired {
-    border-color: rgba(220, 38, 38, 0.18);
-    background: #f8fafc;
-}
-
-.physio-subscription-current__subtitle {
-    margin: 0.35rem 0 0;
-    font-size: 0.82rem;
-    color: var(--color-muted);
-}
-
-.physio-subscription-current__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.9rem 1.25rem;
-}
-
-@media (min-width: 768px) {
-    .physio-subscription-current__grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-.physio-subscription-current__stat-label {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-}
-
-.physio-subscription-current__stat-value {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--physio-text, #111827);
-}
-
-.physio-subscription-current__stat-note {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: 0.78rem;
-    font-weight: 500;
-    line-height: 1.45;
-    color: var(--color-muted);
-}
-
-.physio-subscription-current__storage {
-    margin-top: 1.15rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-border);
-}
-
-.physio-subscription-current__storage--empty-plan {
-    margin-top: 1.25rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-border);
-}
-
-.physio-subscription-current__storage-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.65rem;
-}
-
-.physio-subscription-current__storage-summary {
-    font-size: 0.9rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: #0f172a;
-}
-
-.physio-subscription-current__storage-caption {
-    margin: 0.55rem 0 0;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-}
-
-.physio-subscription-page-footer {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.55rem;
-    margin-top: 1.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--color-border);
-}
-
-.physio-subscription-page-footer__cancel-btn {
-    min-width: 14rem;
-    padding: 0.7rem 1.25rem;
-    border-radius: var(--physio-radius-md);
-    border: 1px solid #fecaca;
-    background: #fff;
-    color: #dc2626;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.physio-subscription-page-footer__cancel-btn:hover {
-    background: #fef2f2;
-    border-color: #fca5a5;
-}
-
-.physio-subscription-page-footer__hint {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-    text-align: center;
-}
-
-.physio-subscribe-summary {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem;
-    border-radius: var(--physio-radius-md);
-    border: 1px solid var(--color-border);
-    background: #f8fafc;
-}
-
-.physio-subscribe-summary__row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-}
-
-@media (min-width: 480px) {
-    .physio-subscribe-summary__row {
-        flex-direction: row;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 1rem;
-    }
-}
-
-.physio-subscribe-summary__label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    flex-shrink: 0;
-}
-
-.physio-subscribe-summary__value {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--physio-text, #111827);
-    text-align: left;
-}
-
-@media (min-width: 480px) {
-    .physio-subscribe-summary__value {
-        text-align: right;
-    }
-}
-
-.physio-subscribe-summary__value--muted {
-    font-weight: 500;
-    color: #4b5563;
-}
-
-.physio-subscribe-summary__value--price {
-    font-size: 1.05rem;
-    color: var(--color-primary);
-}
-
-.physio-subscribe-summary__value--discount {
-    color: #047857;
-}
-
-.physio-subscribe-summary__discount-note {
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--color-muted);
-}
-
-.physio-subscribe-summary__price-original {
-    margin-right: 0.5rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--physio-muted);
-    text-decoration: line-through;
-}
-
-.physio-subscribe-confirmation__notice {
-    margin-top: 1rem;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, #ffffff);
-    border-radius: 0.875rem;
-    background: color-mix(in srgb, var(--color-primary) 10%, #ffffff);
-    padding: 1rem 1.1rem;
-}
-
-.physio-subscribe-confirmation__notice-title {
-    margin: 0 0 0.65rem;
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--color-primary-hover);
-}
-
-.physio-subscribe-confirmation__notice-list {
-    margin: 0;
-    padding-left: 1.15rem;
-    color: #155a7f;
-    font-size: var(--physio-font-base);
-    line-height: 1.55;
-}
-
-.physio-subscribe-confirmation__notice-list li + li {
-    margin-top: 0.45rem;
-}
-
-/* Subscription overview: plan (with storage) + patients chart */
-.physio-subscription-overview {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-    width: 100%;
-    min-width: 0;
-    align-items: stretch;
-}
-
-@media (min-width: 1024px) {
-    .physio-subscription-overview {
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    }
-}
-
-.physio-subscription-overview .physio-subscription-current {
-    margin-bottom: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-.physio-subscription-overview .physio-subscription-current__inner {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.physio-subscription-overview .physio-subscription-current__grid {
-    margin-top: auto;
-}
-
-.physio-subscription-usage__card {
-    border-radius: var(--radius-card, 0.875rem);
-    border: 1px solid var(--color-border);
-    background: #f8fafc;
-    padding: 1.25rem;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-usage__card {
-    background: rgba(15, 23, 42, 0.45);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current {
-    background: rgba(15, 23, 42, 0.45);
-    border-color: color-mix(in srgb, var(--physio-primary) 28%, var(--physio-border));
-    box-shadow: none;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current--expired {
-    background: rgba(15, 23, 42, 0.45);
-    border-color: rgba(248, 113, 113, 0.28);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current :is(
-    .physio-subscription-current__title,
-    .physio-subscription-current__storage-summary,
-    .physio-subscription-current__stat-value
-) {
-    color: var(--physio-text);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current :is(
-    .physio-subscription-current__stat-label,
-    .physio-subscription-current__stat-note,
-    .physio-subscription-current__subtitle,
-    .physio-subscription-current__storage-caption
-) {
-    color: var(--physio-muted);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current :is(
-    .physio-subscription-current__storage,
-    .physio-subscription-current__storage--empty-plan
-) {
-    border-top-color: var(--physio-border);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current__badge--active {
-    background: rgba(52, 211, 153, 0.12);
-    color: #86efac;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current__badge--expired {
-    background: rgba(248, 113, 113, 0.12);
-    color: #fecaca;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current__badge--cancelled {
-    background: rgba(248, 113, 113, 0.1);
-    color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-current__grace-note {
-    color: #fcd34d;
-}
-
-.physio-subscription-usage__card--plan-empty {
-    background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
-}
-
+.physio-subscription-current__head,
+.physio-subscription-current__title-row,
+.physio-subscription-current__access,
 .physio-subscription-usage__card-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.85rem;
+    gap: 1rem;
+}
+
+.physio-subscription-current__identity {
+    min-width: 0;
+}
+
+.physio-subscription-current__title-row {
+    justify-content: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.physio-subscription-current__title,
+.physio-subscription-section-heading__title,
+.physio-subscription-history__title {
+    margin: 0;
+    color: var(--subscription-text);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.physio-subscription-current__title {
+    overflow-wrap: anywhere;
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+}
+
+.physio-subscription-current__badge,
+.plans-view-mode__badge,
+.physio-subscription-history__badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.625rem;
+    width: fit-content;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.physio-subscription-current__badge--current,
+.plans-view-mode__badge--current,
+.physio-subscription-history__badge--success {
+    background: var(--tl-panel-status-success-bg);
+    color: var(--tl-panel-status-success-text);
+}
+
+.physio-subscription-current__badge--cancelled,
+.physio-subscription-history__badge--danger {
+    background: var(--tl-panel-status-danger-bg);
+    color: var(--tl-panel-status-danger-text);
+}
+
+.physio-subscription-current__badge--expired,
+.physio-subscription-history__badge--gray {
+    background: var(--tl-panel-status-neutral-bg);
+    color: var(--tl-panel-status-neutral-text);
+}
+
+.plans-view-mode__badge--recommended,
+.physio-subscription-history__badge--info {
+    background: var(--tl-panel-badge-bg);
+    color: var(--tl-panel-badge-text);
+}
+
+.physio-subscription-current__price {
+    margin: 0.75rem 0 0;
+    color: var(--subscription-text);
+    font-size: 1.5rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.physio-subscription-current__price span,
+.physio-subscription-current__billing-note,
+.physio-subscription-current__access-label,
+.physio-subscription-current__days,
+.physio-subscription-current__empty-copy,
+.physio-subscription-current__grace-note,
+.physio-subscription-section-heading__copy,
+.physio-subscription-history__subtitle {
+    color: var(--subscription-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.physio-subscription-current__price span {
+    font-weight: 500;
+}
+
+.physio-subscription-current__billing-note,
+.physio-subscription-current__access-label,
+.physio-subscription-current__days,
+.physio-subscription-current__empty-copy,
+.physio-subscription-current__grace-note,
+.physio-subscription-section-heading__copy,
+.physio-subscription-history__subtitle {
+    margin: 0.25rem 0 0;
+}
+
+.physio-subscription-current__access {
+    align-items: flex-end;
+    margin-top: 1.5rem;
+}
+
+.physio-subscription-current__access-label {
+    margin: 0;
+    font-weight: 600;
+}
+
+.physio-subscription-current__access-date {
+    margin: 0.2rem 0 0;
+    color: var(--subscription-text);
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.physio-subscription-current__days {
+    margin: 0;
+    text-align: end;
+    font-weight: 600;
+}
+
+.physio-subscription-current__term-meter,
+.physio-subscription-usage__meter {
+    overflow: hidden;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--tl-panel-loading-track);
+}
+
+.physio-subscription-current__term-meter {
+    height: 0.375rem;
+    margin-top: 0.75rem;
+}
+
+.physio-subscription-current__term-meter span,
+.physio-subscription-usage__meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--subscription-accent);
+    transition: width 200ms ease;
+}
+
+.physio-subscription-current__grace-note {
+    color: var(--tl-panel-status-warning-text);
+}
+
+.physio-subscription-manage {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.physio-subscription-manage__trigger,
+.physio-subscription-manage__danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: var(--physio-radius-md, 0.75rem);
+    font-size: 0.875rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.physio-subscription-manage__trigger {
+    gap: 0.5rem;
+    padding: 0.55rem 0.875rem;
+    border: 1px solid var(--subscription-border);
+    background: var(--subscription-surface-muted);
+    color: var(--subscription-text);
+}
+
+.physio-subscription-manage__trigger svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.physio-subscription-manage__menu {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline-end: 0;
+    min-width: 12rem;
+    padding: 0.375rem;
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-surface);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+}
+
+.physio-subscription-manage__danger {
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--tl-panel-status-danger-text);
+}
+
+.physio-subscription-manage__danger:hover {
+    background: var(--tl-panel-status-danger-bg);
+}
+
+.physio-subscription-section-heading,
+.physio-subscription-history__head {
+    margin-bottom: 1rem;
+}
+
+.physio-subscription-section-heading__title,
+.physio-subscription-history__title {
+    font-size: 1.125rem;
+}
+
+.physio-subscription-usage__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.physio-subscription-usage__card {
+    min-width: 0;
+    padding: 1.25rem;
 }
 
 .physio-subscription-usage__label {
     margin: 0;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    color: var(--subscription-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--color-muted);
 }
 
 .physio-subscription-usage__value {
-    margin: 0.5rem 0 0;
-    font-size: 1.35rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    margin: 0.4rem 0 0;
+    color: var(--subscription-text);
+    font-size: clamp(1.125rem, 2vw, 1.375rem);
+    font-weight: 750;
     font-variant-numeric: tabular-nums;
-    color: #0f172a;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-usage__value {
-    color: #f8fafc;
 }
 
 .physio-subscription-usage__icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--physio-radius-md);
-    padding: 0.5rem;
-    background: rgba(26, 107, 158, 0.1);
-    color: var(--color-primary);
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-accent-soft);
+    color: var(--subscription-accent);
 }
 
-.physio-subscription-usage__icon--storage {
-    background: rgba(26, 107, 158, 0.12);
-    color: #2f7a62;
+.physio-subscription-usage__icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
 .physio-subscription-usage__meter {
     height: 0.5rem;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.2);
-    overflow: hidden;
+    margin-top: 1rem;
 }
 
-.physio-subscription-usage__meter--lg {
-    height: 0.75rem;
-    margin-top: 0.35rem;
-}
-
-.physio-subscription-usage__meter-fill {
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #1a6b9e 0%, #155a7f 100%);
-    transition: width 240ms ease;
+.physio-subscription-usage__caption,
+.physio-subscription-usage__stat {
+    color: var(--subscription-muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
 }
 
 .physio-subscription-usage__caption {
-    margin: 0.65rem 0 0;
-    font-size: 0.8rem;
-    color: var(--color-muted);
+    margin: 0.5rem 0 0;
 }
 
-.physio-subscription-usage__chart-wrap {
-    margin-top: auto;
+.physio-subscription-usage__stat {
+    margin: 1rem 0 0;
     padding-top: 1rem;
+    border-top: 1px solid var(--subscription-border);
 }
 
-.physio-subscription-usage__chart-label {
-    margin: 0 0 0.65rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-muted);
+.physio-subscription-usage__stat strong {
+    color: var(--subscription-text);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
 }
 
-.physio-subscription-usage__chart {
-    position: relative;
-    height: 8.5rem;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-}
-
-.physio-subscription-usage__chart canvas {
-    max-width: 100%;
-}
-
-/* Subscription history section */
 .physio-subscription-history {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--color-border);
-    width: 100%;
     min-width: 0;
-    max-width: 100%;
-}
-
-.physio-subscription-history__head {
-    margin-bottom: 1.25rem;
-}
-
-.physio-subscription-history__title {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--physio-text, #111827);
-}
-
-.physio-subscription-history__subtitle {
-    margin: 0.35rem 0 0;
-    font-size: var(--physio-font-base);
-    color: var(--color-muted);
+    padding-top: 2rem;
+    border-top: 1px solid var(--subscription-border);
 }
 
 .physio-subscription-history__filters {
     display: flex;
+    align-items: flex-end;
     flex-wrap: wrap;
-    gap: 0.75rem 1rem;
+    gap: 0.75rem;
     margin-bottom: 1rem;
 }
 
 .physio-subscription-history__filter-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    min-width: 9rem;
-}
-
-.physio-subscription-history__filter-field--actions {
-    justify-content: flex-end;
-    min-width: auto;
-}
-
-.physio-subscription-history__filter-field--actions .pcd-btn {
-    min-height: 2.375rem;
-    white-space: nowrap;
+    display: grid;
+    gap: 0.375rem;
+    flex: 1 1 10rem;
 }
 
 .physio-subscription-history__filter-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--subscription-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
 }
 
-.physio-subscription-history__filter-label--spacer {
-    visibility: hidden;
-    user-select: none;
-    pointer-events: none;
+.physio-subscription-history__filter-input,
+.physio-subscription-history__clear-btn {
+    min-height: 44px;
+    border: 1px solid var(--tl-panel-input-border);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    font-size: 0.875rem;
 }
 
 .physio-subscription-history__filter-input {
-    border: 1px solid var(--color-border);
-    border-radius: 0.625rem;
-    background: #ffffff;
-    padding: 0.55rem 0.75rem;
-    font-size: var(--physio-font-base);
-    color: var(--physio-text, #111827);
-    min-height: 2.375rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    background: var(--tl-panel-input-bg);
+    color: var(--tl-panel-input-text);
 }
 
-.physio-subscription-history__filter-input:focus {
-    outline: 2px solid rgba(26, 107, 158, 0.25);
-    border-color: var(--color-primary);
+.physio-subscription-history__clear-btn {
+    padding: 0.625rem 0.875rem;
+    background: var(--subscription-surface-muted);
+    color: var(--subscription-accent);
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.physio-subscription-history__loading {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    color: var(--subscription-muted);
+    font-size: 0.8125rem;
+}
+
+.physio-subscription-history__spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--subscription-border);
+    border-top-color: var(--subscription-accent);
+    border-radius: 50%;
+    animation: physio-subscription-spin 700ms linear infinite;
+}
+
+.physio-subscription-history__content--loading {
+    opacity: 0.55;
+    pointer-events: none;
 }
 
 .physio-subscription-history__table-wrap {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: #ffffff;
+    overflow: hidden;
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--subscription-radius);
+    background: var(--subscription-surface);
 }
 
 .physio-subscription-history__table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--physio-font-base);
+    color: var(--subscription-text);
+    font-size: 0.8125rem;
 }
 
-.physio-subscription-history__table thead th {
-    padding: 0.75rem 1rem;
-    text-align: left;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    background: #f8fafc;
-    border-bottom: 1px solid var(--color-border);
+.physio-subscription-history__table th,
+.physio-subscription-history__table td {
+    padding: 0.75rem 0.875rem;
+    text-align: start;
+    border-bottom: 1px solid var(--subscription-border);
+    vertical-align: middle;
+}
+
+.physio-subscription-history__table th {
+    background: var(--tl-panel-table-head-bg);
+    color: var(--subscription-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
     white-space: nowrap;
-}
-
-.physio-subscription-history__table tbody td {
-    padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--color-border);
-    vertical-align: top;
-    color: var(--physio-text, #111827);
 }
 
 .physio-subscription-history__table tbody tr:last-child td {
-    border-bottom: none;
+    border-bottom: 0;
 }
 
 .physio-subscription-history__table tbody tr:hover td {
-    background: rgba(26, 107, 158, 0.04);
+    background: var(--tl-panel-table-row-hover);
+}
+
+.physio-subscription-history__cell-text,
+.physio-subscription-history__date,
+.physio-subscription-history__time {
+    display: block;
 }
 
 .physio-subscription-history__cell-text {
-    display: inline-block;
-    max-width: 100%;
+    max-width: 14rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    vertical-align: top;
 }
 
-.physio-subscription-history__cell-datetime {
-    display: inline-block;
+.physio-subscription-history__date,
+.physio-subscription-history__time {
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
-.physio-subscription-history__badge {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 9999px;
-    padding: 0.2rem 0.55rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    white-space: nowrap;
+.physio-subscription-history__time {
+    margin-top: 0.125rem;
+    color: var(--subscription-muted);
+    font-size: 0.75rem;
 }
 
-.physio-subscription-history__badge--success {
-    background: rgba(26, 107, 158, 0.12);
-    color: #2f7a62;
-}
-
-.physio-subscription-history__badge--danger {
-    background: rgba(220, 38, 38, 0.1);
-    color: #b91c1c;
-}
-
-.physio-subscription-history__badge--info {
-    background: rgba(26, 107, 158, 0.12);
-    color: #155a7f;
-}
-
-.physio-subscription-history__badge--gray {
-    background: rgba(107, 114, 128, 0.12);
-    color: #4b5563;
-}
-
-.physio-subscription-history__col-plan {
-    min-width: 9rem;
-}
-
-.physio-subscription-history__col-duration {
-    min-width: 5.5rem;
-}
-
-.physio-subscription-history__col-price {
-    min-width: 5.5rem;
-}
-
-.physio-subscription-history__col-discount {
-    min-width: 5rem;
-}
-
-.physio-subscription-history__col-status {
-    min-width: 5.5rem;
-}
-
-.physio-subscription-history__col-created {
-    min-width: 8.5rem;
-}
-
-.physio-subscription-history__col-actions {
-    width: 3rem;
-    min-width: 3rem;
-    text-align: center;
+.physio-subscription-history__actions {
+    width: 3.5rem;
 }
 
 .physio-subscription-history__note-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    margin: 0;
+    width: 44px;
+    height: 44px;
     padding: 0;
-    border: 1px solid rgba(26, 107, 158, 0.25);
-    border-radius: 0.65rem;
-    background: #ffffff;
-    color: var(--color-primary);
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-surface-muted);
+    color: var(--subscription-accent);
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.physio-subscription-history__note-btn:hover {
-    background: rgba(26, 107, 158, 0.08);
-    border-color: rgba(26, 107, 158, 0.45);
-    box-shadow: 0 1px 3px rgba(26, 107, 158, 0.12);
-}
-
-.physio-subscription-history__note-btn:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-}
-
-.physio-subscription-history__note-icon {
-    width: 1rem;
-    height: 1rem;
-}
-
-.physio-subscription-history__note-body {
-    padding: 0;
+.physio-subscription-history__note-btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
 }
 
 .physio-subscription-history__note-text {
     margin: 0;
-    font-size: 0.9rem;
-    line-height: 1.55;
-    color: #374151;
+    overflow-wrap: anywhere;
+    color: var(--subscription-text);
+    font-size: 0.875rem;
+    line-height: 1.6;
     white-space: pre-wrap;
-    word-break: break-word;
 }
 
 .physio-subscription-history__pagination {
     margin-top: 1rem;
 }
 
-.physio-subscription-history__pagination nav {
+.physio-change-plan-modal {
+    width: min(57.5rem, calc(100vw - 2rem));
+    max-width: 57.5rem;
+    max-height: min(90dvh, 56rem);
+}
+
+.physio-change-plan-modal .tm-modal__header {
+    flex: 0 0 auto;
+}
+
+.physio-change-plan-modal .tm-modal__body {
+    padding: 1.5rem 2rem 2rem;
+    scrollbar-color: color-mix(in srgb, var(--subscription-muted) 36%, transparent) transparent;
+}
+
+.physio-change-plan-modal .tm-modal__body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.physio-change-plan-modal .tm-modal__body::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--subscription-muted) 36%, transparent);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.physio-change-plan {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.plans-view-mode__renew-lock {
     display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--tl-panel-status-warning-dot);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--tl-panel-status-warning-bg);
+    color: var(--tl-panel-status-warning-text);
+}
+
+.plans-view-mode__renew-lock > svg {
+    flex: 0 0 auto;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.plans-view-mode__renew-lock-title,
+.plans-view-mode__renew-lock-text {
+    margin: 0;
+    color: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.plans-view-mode__renew-lock-title {
+    font-weight: 700;
+}
+
+.plans-view-mode__renew-lock-action {
+    min-height: 44px;
+    margin-top: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid currentColor;
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: transparent;
+    color: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.plans-view-mode__renew-lock-action:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.plans-view-mode__billing-bar {
+    display: flex;
+    align-items: center;
     justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.plans-view-mode__billing-toggle {
+    display: inline-flex;
+    gap: 0;
+    padding: 0.1875rem;
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-surface-muted);
+}
+
+.plans-view-mode__billing-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 7rem;
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    border: 0;
+    border-radius: calc(var(--physio-radius-md, 0.75rem) - 0.2rem);
+    background: transparent;
+    color: var(--subscription-muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.plans-view-mode__billing-saving {
+    padding: 0.125rem 0.375rem;
+    border-radius: 999px;
+    background: var(--tl-panel-status-success-bg);
+    color: var(--tl-panel-status-success-text);
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.plans-view-mode__billing-toggle-btn--active {
+    background: var(--subscription-surface);
+    color: var(--subscription-accent);
+    box-shadow: var(--tl-panel-shadow);
+}
+
+.plans-view-mode__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+}
+
+.plans-view-mode__card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.125rem;
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--subscription-radius);
+    background: var(--subscription-surface);
+}
+
+.plans-view-mode__card--recommended {
+    border-color: var(--subscription-accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--subscription-accent) 24%, transparent);
+}
+
+.plans-view-mode__card--current {
+    border-color: var(--subscription-border);
+    box-shadow: none;
+}
+
+.plans-view-mode__card--unavailable {
+    opacity: 0.65;
+}
+
+.plans-view-mode__card-top,
+.plans-view-mode__price-stack,
+.plans-view-mode__features li {
+    display: flex;
+    align-items: flex-start;
+}
+
+.plans-view-mode__card-top {
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.plans-view-mode__card-name {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--subscription-text);
+    font-size: 1.125rem;
+    font-weight: 750;
+}
+
+.plans-view-mode__pricing {
+    min-height: 5rem;
+}
+
+.plans-view-mode__price-stack {
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.plans-view-mode__price-original,
+.plans-view-mode__price-period,
+.plans-view-mode__price-qualifier,
+.plans-view-mode__pricing-unavailable-copy {
+    color: var(--subscription-muted);
+    font-size: 0.8125rem;
+}
+
+.plans-view-mode__price-original {
+    text-decoration: line-through;
+}
+
+.plans-view-mode__price-amount {
+    color: var(--subscription-accent);
+    font-size: 1.75rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.plans-view-mode__price-period,
+.plans-view-mode__pricing-unavailable-title,
+.plans-view-mode__pricing-unavailable-copy {
+    margin: 0.25rem 0 0;
+}
+
+.plans-view-mode__pricing-unavailable-title {
+    margin-top: 0;
+    color: var(--subscription-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.plans-view-mode__discount-pill {
+    display: inline-flex;
+    width: fit-content;
+    margin: 0.625rem 0 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 999px;
+    background: var(--tl-panel-status-success-bg);
+    color: var(--tl-panel-status-success-text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.plans-view-mode__feature-icon {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+}
+
+.plans-view-mode__features {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plans-view-mode__features li {
+    gap: 0.5rem;
+    color: var(--subscription-text);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.plans-view-mode__feature-icon {
+    margin-top: 0.125rem;
+    color: var(--tl-panel-status-success-dot);
+}
+
+.plans-view-mode__feature--unavailable {
+    color: var(--subscription-muted) !important;
+}
+
+.plans-view-mode__feature--unavailable .plans-view-mode__feature-icon {
+    color: var(--tl-panel-status-danger-dot);
+}
+
+.plans-view-mode__feature--highlight {
+    font-weight: 700;
+}
+
+.plans-view-mode__subscribe-btn {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--subscription-accent);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-accent);
+    color: var(--tl-panel-accent-contrast, #fff);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.plans-view-mode__subscribe-btn--current {
+    background: transparent;
+    color: var(--subscription-text);
+    border-color: var(--subscription-border);
+}
+
+.plans-view-mode__card-divider {
+    height: 1px;
+    margin-block: 0.125rem;
+    background: var(--subscription-border);
+}
+
+.plans-view-mode__subscribe-btn:hover:not(:disabled) {
+    border-color: var(--subscription-accent-hover);
+    background: var(--subscription-accent-hover);
+}
+
+.plans-view-mode__subscribe-btn:disabled,
+.plans-view-mode button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.physio-change-plan__custom-note {
+    margin: 0.25rem 0 0;
+    color: var(--subscription-muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.physio-change-plan__custom-note a {
+    color: var(--subscription-accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.physio-subscribe-summary,
+.physio-subscribe-confirmation__notice,
+.physio-cancel-subscription__warning {
+    padding: 1rem;
+    border: 1px solid var(--subscription-border);
+    border-radius: var(--physio-radius-md, 0.75rem);
+    background: var(--subscription-surface-muted);
+}
+
+.physio-subscribe-summary {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.physio-subscribe-summary__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.physio-subscribe-summary__label,
+.physio-subscribe-summary__value,
+.physio-subscribe-confirmation__notice,
+.physio-cancel-subscription__warning {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.physio-subscribe-summary__label {
+    color: var(--subscription-muted);
+}
+
+.physio-subscribe-summary__value {
+    color: var(--subscription-text);
+    font-weight: 650;
+    text-align: end;
+}
+
+.physio-subscribe-summary__price-original {
+    margin-inline-end: 0.4rem;
+    color: var(--subscription-muted);
+    text-decoration: line-through;
+}
+
+.physio-subscribe-confirmation__notice {
+    margin-top: 1rem;
+    border-color: var(--subscription-accent);
+    background: var(--subscription-accent-soft);
+    color: var(--subscription-text);
+}
+
+.physio-subscribe-confirmation__notice-title,
+.physio-cancel-subscription__warning-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.physio-subscribe-confirmation__notice-list,
+.physio-cancel-subscription__warning-list {
+    margin: 0;
+    padding-inline-start: 1.25rem;
 }
 
 .physio-cancel-subscription__warning {
-    border: 1px solid #fecaca;
-    border-radius: 0.875rem;
-    background: #fef2f2;
-    padding: 1rem 1.1rem;
-}
-
-.physio-cancel-subscription__warning-title {
-    margin: 0 0 0.65rem;
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: #991b1b;
-}
-
-.physio-cancel-subscription__warning-list {
-    margin: 0;
-    padding-left: 1.15rem;
-    color: #7f1d1d;
-    font-size: var(--physio-font-base);
-    line-height: 1.55;
-}
-
-.physio-cancel-subscription__warning-list li + li {
-    margin-top: 0.45rem;
+    border-color: var(--tl-panel-status-danger-dot);
+    background: var(--tl-panel-status-danger-bg);
+    color: var(--tl-panel-status-danger-text);
 }
 
 .physio-subscribe-thank-you {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
+    display: grid;
+    gap: 0.875rem;
 }
 
 .physio-subscribe-thank-you__icon {
     display: flex;
     justify-content: center;
-    color: var(--physio-primary, #1a6b9e);
+    color: var(--subscription-accent);
 }
 
-.physio-subscribe-thank-you__icon svg {
-    width: 3rem;
-    height: 3rem;
-}
-
-.physio-subscribe-thank-you__summary {
-    margin-top: 0.15rem;
-}
-
-.physio-subscription-addons {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--color-border);
-}
-
-.physio-subscription-addons__head {
-    margin-bottom: 1.25rem;
-}
-
-.physio-subscription-addons__title {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--physio-text, #111827);
-}
-
-.physio-subscription-addons__subtitle {
-    margin: 0.35rem 0 0;
-    font-size: var(--physio-font-base);
-    color: var(--color-muted);
-}
-
-.physio-subscription-addons__card {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-    padding: 1.25rem 1.35rem;
-    box-shadow: var(--shadow-card);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.physio-subscription-addons__card--active {
-    border-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
-    background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--color-primary) 9%, #ffffff) 0%,
-        #ffffff 100%
-    );
-    box-shadow: 0 8px 24px rgba(26, 107, 158, 0.08);
-}
-
-.physio-subscription-addons__card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.physio-subscription-addons__card-identity {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.85rem;
-    min-width: 0;
-}
-
-.physio-subscription-addons__label {
-    margin: 0;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-}
-
-.physio-subscription-addons__value {
-    margin: 0.3rem 0 0;
-    font-size: 1.05rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--physio-text, #111827);
-}
-
-.physio-subscription-addons__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--physio-radius-md);
-    background: rgba(26, 107, 158, 0.1);
-    color: var(--color-primary);
-}
-
-.physio-subscription-addons__badge {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    padding: 0.28rem 0.7rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-
-.physio-subscription-addons__badge--active {
-    background: rgba(26, 107, 158, 0.14);
-    color: #047857;
-}
-
-.physio-subscription-addons__badge--inactive {
-    background: #f3f4f6;
-    color: #6b7280;
-}
-
-.physio-subscription-addons__stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem 1.25rem;
-    margin-top: 1.15rem;
-    padding-top: 1.15rem;
-    border-top: 1px solid var(--color-border);
-}
-
-@media (min-width: 640px) {
-    .physio-subscription-addons__stats {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-.physio-subscription-addons__stat-label {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-}
-
-.physio-subscription-addons__stat-value {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--physio-text, #111827);
-}
-
-.physio-subscription-addons__note {
-    margin: 0.85rem 0 0;
-    font-size: 0.82rem;
-    line-height: 1.45;
-    color: #92400e;
-}
-
-.physio-subscription-addons__offer {
-    margin-top: 1.15rem;
-    padding-top: 1.15rem;
-    border-top: 1px solid var(--color-border);
-}
-
-.physio-subscription-addons__price-block {
-    display: flex;
-    align-items: baseline;
-    gap: 0.35rem;
-}
-
-.physio-subscription-addons__price {
-    font-size: 1.65rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--physio-text, #111827);
-    font-variant-numeric: tabular-nums;
-}
-
-.physio-subscription-addons__price-period {
-    font-size: var(--physio-font-base);
-    font-weight: 500;
-    color: var(--color-muted);
-}
-
-.physio-subscription-addons__caption {
-    margin: 0.55rem 0 0;
-    font-size: var(--physio-font-base);
-    line-height: 1.45;
-    color: var(--color-muted);
-}
-
-.physio-subscription-addons__footer {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 1.15rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-border);
-}
-
-.physio-subscription-addons__subscribe-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 8.5rem;
-    padding: 0.62rem 1.25rem;
-    border: none;
-    border-radius: var(--physio-radius-md);
-    background: var(--color-primary);
-    color: #ffffff;
-    font-size: var(--physio-font-base);
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-
-.physio-subscription-addons__subscribe-btn:hover:not(:disabled) {
-    background: var(--color-primary-hover, #155a7f);
-}
-
-.physio-subscription-addons__subscribe-btn:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-}
-
-.physio-subscription-addons__subscribe-btn:focus-visible {
-    outline: 2px solid var(--color-primary);
+.plans-view-mode :is(button, select, a):focus-visible {
+    outline: 2px solid var(--subscription-focus);
     outline-offset: 2px;
 }
 
-.physio-subscription-addons__cancel-btn {
-    border: none;
-    background: transparent;
-    padding: 0;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #dc2626;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+.plans-view-mode .tm-btn,
+.plans-view-mode .tm-modal__close {
+    min-height: 44px;
 }
 
-.physio-subscription-addons__cancel-btn:hover:not(:disabled) {
-    color: #b91c1c;
+.plans-view-mode .tm-modal__close {
+    min-width: 44px;
 }
 
-.physio-subscription-addons__cancel-btn:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
+@keyframes physio-subscription-spin {
+    to { transform: rotate(360deg); }
 }
 
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode {
-    --color-surface: var(--physio-surface);
-    --color-border: var(--physio-border);
-    --color-muted: var(--physio-muted);
-    color: var(--physio-text);
+@media (min-width: 768px) {
+    .plans-view-mode__header {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between;
+        gap: 1.5rem;
+    }
 }
 
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode :is(.plans-view-mode__shell, .plans-view-mode__plan-card, .plans-view-mode__plan-card-shell, .physio-subscription-addons__card) {
-    background: var(--physio-surface);
-    border-color: var(--physio-border);
-    box-shadow: none;
+@media (max-width: 639px) {
+    .plans-view-mode__change-plan-btn {
+        width: 100%;
+    }
+
+    .physio-subscription-current__head,
+    .physio-subscription-current__access {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .physio-subscription-current__days {
+        text-align: start;
+    }
+
+    .physio-subscription-manage,
+    .physio-subscription-manage__trigger {
+        width: 100%;
+    }
+
+    .physio-subscription-manage__menu {
+        inset-inline: 0;
+    }
+
+    .physio-subscription-usage__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .physio-subscription-history__filters {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .physio-subscription-history__filter-field,
+    .physio-subscription-history__clear-btn {
+        width: 100%;
+        flex-basis: auto;
+    }
+
+    .physio-subscription-history__table-wrap {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+    }
+
+    .physio-subscription-history__table,
+    .physio-subscription-history__table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .physio-subscription-history__table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .physio-subscription-history__table tbody {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .physio-subscription-history__table tbody tr {
+        display: grid;
+        gap: 0;
+        padding: 0.375rem 0.875rem;
+        border: 1px solid var(--subscription-border);
+        border-radius: var(--subscription-radius);
+        background: var(--subscription-surface);
+    }
+
+    .physio-subscription-history__table tbody td {
+        display: grid;
+        grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr);
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.625rem 0;
+        border-bottom: 1px solid var(--subscription-border);
+        background: transparent !important;
+    }
+
+    .physio-subscription-history__table tbody td::before {
+        content: attr(data-label);
+        color: var(--subscription-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .physio-subscription-history__table tbody td:last-child {
+        border-bottom: 0;
+    }
+
+    .physio-subscription-history__cell-text {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .physio-subscription-history__actions {
+        width: auto;
+    }
+
+    .physio-change-plan-modal {
+        width: calc(100vw - 1rem);
+    }
+
+    .physio-change-plan-modal .tm-modal__body {
+        padding: 1.25rem 1.25rem 1.5rem;
+    }
+
+    .plans-view-mode__billing-toggle {
+        width: min(100%, 18rem);
+    }
+
+    .plans-view-mode__billing-toggle-btn {
+        flex: 1 1 50%;
+        min-width: 0;
+        padding-inline: 0.625rem;
+    }
+
+    .physio-subscribe-summary__row {
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .physio-subscribe-summary__value {
+        text-align: start;
+    }
 }
 
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode :is(.plans-view-mode__billing-toggle, .plans-view-mode__feature-pill, .plans-view-mode__summary-note) {
-    background: var(--physio-table-head);
-    border-color: var(--physio-border);
+@media (prefers-reduced-motion: reduce) {
+    .plans-view-mode *,
+    .plans-view-mode *::before,
+    .plans-view-mode *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
 }
 
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode :is(.plans-view-mode__card, .plans-view-mode__pricing, .plans-view-mode__meta, .physio-subscription-history__table-block) {
-    background: var(--physio-surface);
-    border-color: var(--physio-border);
-    color: var(--physio-text);
-    box-shadow: none;
-}
+@media (forced-colors: active) {
+    .plans-view-mode :is(button, select, a):focus-visible {
+        outline-color: Highlight;
+    }
 
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode :is(.plans-view-mode__billing-toggle-btn, .plans-view-mode__card-desc, .plans-view-mode__price-qualifier, .plans-view-mode__meta-label) {
-    color: var(--physio-muted);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode :is(.plans-view-mode__card-name, .plans-view-mode__price-amount, .plans-view-mode__meta-value) {
-    color: var(--physio-text);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__billing-toggle-btn--active {
-    background: var(--physio-primary);
-    color: #08111f;
-    box-shadow: 0 1px 3px rgba(14, 165, 233, 0.28);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__billing-toggle-btn--active:hover {
-    background: var(--physio-primary-hover);
-    color: #08111f;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode :is(.plans-view-mode__price-period, .plans-view-mode__price-original, .plans-view-mode__feature, .physio-subscription-page-footer__hint) {
-    color: var(--physio-text-muted, #cbd5e1);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__check {
-    background: color-mix(in srgb, var(--physio-primary) 16%, transparent);
-    color: #8ed0ff;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__subscribe-btn {
-    background: var(--physio-table-head);
-    border-color: color-mix(in srgb, var(--tl-panel-accent) 38%, var(--physio-border));
-    color: var(--tl-panel-accent);
-    box-shadow: none;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__subscribe-btn:hover {
-    background: color-mix(in srgb, var(--tl-panel-accent) 14%, var(--physio-surface));
-    border-color: color-mix(in srgb, var(--tl-panel-accent) 52%, var(--physio-border));
-    color: var(--tl-panel-accent);
-    box-shadow: none;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .pcd-btn--secondary {
-    background: var(--physio-table-head);
-    border-color: var(--physio-border);
-    color: var(--tl-panel-accent);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode .pcd-btn--secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--tl-panel-accent) 14%, var(--physio-surface));
-    border-color: color-mix(in srgb, var(--tl-panel-accent) 38%, var(--physio-border));
-    color: var(--tl-panel-accent);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-page-footer__cancel-btn {
-    background: var(--physio-surface);
-    border-color: color-mix(in srgb, #f87171 35%, var(--physio-border));
-    color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-page-footer__cancel-btn:hover {
-    background: rgba(248, 113, 113, 0.12);
-    border-color: color-mix(in srgb, #f87171 45%, var(--physio-border));
-    color: #fca5a5;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode__card:hover {
-    border-color: color-mix(in srgb, var(--physio-primary) 35%, var(--physio-border));
-    box-shadow: 0 16px 36px rgba(2, 6, 23, 0.24);
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode__badge--success {
-    background: rgba(52, 211, 153, 0.12);
-    color: #86efac;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode__badge--promo {
-    background: rgba(74, 156, 214, 0.16);
-    color: #8ed0ff;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode__whish-flash {
-    border-radius: 0.75rem;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode__whish-flash--error {
-    background: rgba(248, 113, 113, 0.12);
-    border: 1px solid rgba(248, 113, 113, 0.28);
-    color: #fecaca;
-}
-
-html[data-theme='dark'] .fi-panel-physio .plans-view-mode__whish-flash--info {
-    background: rgba(52, 211, 153, 0.12);
-    border: 1px solid rgba(52, 211, 153, 0.24);
-    color: #bbf7d0;
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-history__table-wrap {
-    background: var(--physio-surface);
-    border-color: var(--physio-border);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-history__table thead th {
-    background: var(--physio-table-head);
-    border-bottom-color: var(--physio-border);
-    color: var(--physio-muted);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-history__table tbody td {
-    background: var(--physio-surface);
-    border-bottom-color: rgba(148, 163, 184, 0.12);
-    color: var(--physio-text);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-history__table tbody tr:hover td {
-    background: var(--physio-table-hover);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-history__note-btn {
-    background: var(--physio-table-head);
-    border-color: color-mix(in srgb, var(--tl-panel-accent) 38%, var(--physio-border));
-    color: var(--tl-panel-accent);
-}
-
-html[data-theme='dark'] .fi-panel-physio .physio-subscription-history__note-btn:hover {
-    background: color-mix(in srgb, var(--tl-panel-accent) 14%, var(--physio-surface));
-    border-color: color-mix(in srgb, var(--tl-panel-accent) 52%, var(--physio-border));
-    color: var(--tl-panel-accent);
+    .physio-subscription-current__term-meter span,
+    .physio-subscription-usage__meter-fill {
+        background: Highlight;
+    }
 }

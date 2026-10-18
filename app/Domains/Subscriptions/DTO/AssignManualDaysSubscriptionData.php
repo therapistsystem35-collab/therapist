@@ -13,6 +13,7 @@ readonly class AssignManualDaysSubscriptionData
         public int $therapistUserId,
         public int $days,
         public ?string $notes = null,
+        public bool $isGrace = false,
         public AddValidityDaySource $source = AddValidityDaySource::Manual,
         public ?int $subscriptionId = null,
     ) {}

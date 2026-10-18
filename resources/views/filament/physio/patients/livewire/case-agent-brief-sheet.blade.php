@@ -4,33 +4,47 @@
     $isFailed = $status === 'failed';
     $isDiff = $sheetTab === 'diff';
     $isHistory = $sheetTab === 'history';
-    $hasCards = $sections !== [];
+    $hasCards = $sectionsEn !== [] || $sectionsAr !== [];
     $showReadyChrome = $hasCards || $isReady;
 @endphp
 
 <div
     class="pcd-agent-brief"
+    data-case-agent-brief
     wire:key="case-agent-brief-{{ $caseId }}"
     wire:ignore.self
     x-data="{
         sheetOpen: false,
-        sheetSettled: false,
         sheetClosing: false,
-        closeMs: 280,
+        closeMs: 320,
+        pane: @js($sheetTab),
+        locale: @js($briefLocale === 'ar' ? 'ar' : 'en'),
         startSubmitting: false,
         settingsOpen: false,
         historyViewOpen: @entangle('historyViewOpen'),
         historyDeleteOpen: @entangle('historyDeleteOpen'),
         historyDeleting: false,
-        markSheetSettled() {
-            window.setTimeout(() => { this.sheetSettled = true; }, this.closeMs);
-        },
-        syncOpenFromWire() {
-            if (this.$wire.open && ! this.sheetOpen && ! this.sheetClosing) {
-                this.sheetOpen = true;
-                this.sheetSettled = false;
-                this.markSheetSettled();
+        briefLoaded: false,
+        loadingBrief: false,
+        openFromEvent() {
+            if (this.sheetOpen || this.sheetClosing) {
+                return;
             }
+
+            this.sheetOpen = true;
+
+            if (this.briefLoaded || this.loadingBrief) {
+                return;
+            }
+
+            this.loadingBrief = true;
+            this.$wire.loadForOpen()
+                .then(() => {
+                    this.briefLoaded = true;
+                })
+                .finally(() => {
+                    this.loadingBrief = false;
+                });
         },
         async closeSheet() {
             if (! this.sheetOpen || this.sheetClosing || this.historyViewOpen || this.historyDeleteOpen) {
@@ -39,13 +53,11 @@
 
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             this.sheetClosing = true;
-            this.sheetSettled = false;
 
             if (! reduced) {
                 await new Promise((resolve) => window.setTimeout(resolve, this.closeMs));
             }
 
-            await this.$wire.close();
             this.sheetOpen = false;
             this.sheetClosing = false;
         },
@@ -54,6 +66,8 @@
                 return;
             }
 
+            this.locale = 'en';
+            this.pane = 'brief';
             this.startSubmitting = true;
 
             try {
@@ -90,10 +104,7 @@
             }
         },
     }"
-    x-init="
-        syncOpenFromWire();
-        $wire.$watch('open', () => syncOpenFromWire());
-    "
+    x-on:open-case-agent-brief.window="openFromEvent()"
 >
     <div
         class="pcd-agent-brief__backdrop"
@@ -101,9 +112,8 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="pcd-agent-brief-title"
-        x-bind:class="{ 'is-open': sheetOpen && !sheetClosing, 'is-closing': sheetClosing, 'is-settled': sheetSettled && sheetOpen && !sheetClosing }"
+        x-bind:class="{ 'is-open': sheetOpen && !sheetClosing, 'is-closing': sheetClosing }"
         x-bind:aria-hidden="(sheetOpen || sheetClosing) ? 'false' : 'true'"
-        x-cloak
         x-trap.noscroll="sheetOpen && !sheetClosing && !historyViewOpen && !historyDeleteOpen"
         x-on:keydown.escape.window="
             if (settingsOpen) { settingsOpen = false; return; }
@@ -152,16 +162,16 @@
                                 wire:click="showDiff"
                                 wire:loading.attr="disabled"
                                 wire:target="showDiff"
-                                x-on:click="settingsOpen = false"
-                                aria-current="{{ $isDiff ? 'page' : 'false' }}"
+                                x-on:click="settingsOpen = false; pane = 'diff'"
+                                x-bind:aria-current="pane === 'diff' ? 'page' : 'false'"
                             >Diff</button>
                             <button
                                 type="button"
                                 role="menuitem"
                                 class="pcd-agent-brief__settings-item"
                                 wire:click="showHistory"
-                                x-on:click="settingsOpen = false"
-                                aria-current="{{ $isHistory ? 'page' : 'false' }}"
+                                x-on:click="settingsOpen = false; pane = 'history'"
+                                x-bind:aria-current="pane === 'history' ? 'page' : 'false'"
                             >History</button>
                         </div>
                     </div>
@@ -187,8 +197,8 @@
                                 type="button"
                                 role="tab"
                                 class="pcd-agent-brief__tab"
-                                wire:click="showHistory"
-                                aria-selected="{{ $isHistory ? 'true' : 'false' }}"
+                                x-on:click="pane = 'history'"
+                                x-bind:aria-selected="pane === 'history' ? 'true' : 'false'"
                             >History</button>
                         @endif
                         @if ($hasEnglish)
@@ -196,8 +206,8 @@
                                 type="button"
                                 role="tab"
                                 class="pcd-agent-brief__tab"
-                                wire:click="showEnglish"
-                                aria-selected="{{ ! $isDiff && ! $isHistory && $briefLocale === 'en' ? 'true' : 'false' }}"
+                                x-on:click="locale = 'en'; pane = 'brief'"
+                                x-bind:aria-selected="pane === 'brief' && locale === 'en' ? 'true' : 'false'"
                             >English</button>
                         @endif
                         @if ($hasArabic)
@@ -205,8 +215,8 @@
                                 type="button"
                                 role="tab"
                                 class="pcd-agent-brief__tab"
-                                wire:click="showArabic"
-                                aria-selected="{{ ! $isDiff && ! $isHistory && $briefLocale === 'ar' ? 'true' : 'false' }}"
+                                x-on:click="locale = 'ar'; pane = 'brief'"
+                                x-bind:aria-selected="pane === 'brief' && locale === 'ar' ? 'true' : 'false'"
                                 lang="ar"
                             >العربية</button>
                         @endif
@@ -248,33 +258,63 @@
                 @elseif ($showReadyChrome)
                     <div
                         class="pcd-agent-brief__pane"
-                        @if ($isDiff || $isHistory) hidden @endif
+                        wire:ignore.self
                         wire:key="brief-pane"
+                        @if ($isDiff || $isHistory) hidden @endif
+                        x-bind:hidden="pane !== 'brief'"
                     >
                         <p class="pcd-agent-brief__lead">{{ $isFailed
                             ? 'Last generate failed. Showing the latest saved brief.'
                             : 'Clinic card — check it, then you decide.' }}</p>
-                        <div
-                            class="pcd-agent-brief__sections"
-                            dir="{{ $briefLocale === 'ar' ? 'rtl' : 'ltr' }}"
-                            lang="{{ $briefLocale === 'ar' ? 'ar' : 'en' }}"
-                        >
-                            @foreach ($sections as $section)
-                                <article class="pcd-agent-brief__card">
-                                    <h3 class="pcd-agent-brief__card-title">{{ $section['heading'] }}</h3>
-                                    <ul class="pcd-agent-brief__list">
-                                        @foreach ($section['lines'] as $line)
-                                            <li class="pcd-agent-brief__list-item">{{ $line }}</li>
-                                        @endforeach
-                                    </ul>
-                                </article>
-                            @endforeach
+                        <div wire:ignore>
+                        @if ($sectionsEn !== [])
+                            <div
+                                class="pcd-agent-brief__sections"
+                                dir="ltr"
+                                lang="en"
+                                x-show="locale === 'en'"
+                                @if ($briefLocale !== 'en') x-cloak @endif
+                            >
+                                @foreach ($sectionsEn as $section)
+                                    <article class="pcd-agent-brief__card">
+                                        <h3 class="pcd-agent-brief__card-title">{{ $section['heading'] }}</h3>
+                                        <ul class="pcd-agent-brief__list">
+                                            @foreach ($section['lines'] as $line)
+                                                <li class="pcd-agent-brief__list-item">{{ $line }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </article>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if ($sectionsAr !== [])
+                            <div
+                                class="pcd-agent-brief__sections"
+                                dir="rtl"
+                                lang="ar"
+                                x-show="locale === 'ar'"
+                                @if ($briefLocale !== 'ar') x-cloak @endif
+                            >
+                                @foreach ($sectionsAr as $section)
+                                    <article class="pcd-agent-brief__card">
+                                        <h3 class="pcd-agent-brief__card-title">{{ $section['heading'] }}</h3>
+                                        <ul class="pcd-agent-brief__list">
+                                            @foreach ($section['lines'] as $line)
+                                                <li class="pcd-agent-brief__list-item">{{ $line }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </article>
+                                @endforeach
+                            </div>
+                        @endif
                         </div>
                     </div>
                     <div
                         class="pcd-agent-brief__pane"
-                        @if (! $isDiff) hidden @endif
+                        wire:ignore.self
                         wire:key="diff-pane"
+                        @if (! $isDiff) hidden @endif
+                        x-bind:hidden="pane !== 'diff'"
                     >
                         <x-loading.section-overlay
                             wire:loading
@@ -333,19 +373,24 @@
                         size="compact"
                     />
                 @elseif (! $isHistory)
-                    <x-ui.empty-state
-                        title="No brief yet"
-                        :description="$caseClosed
-                            ? 'This case has no saved brief.'
-                            : ($failedMessage !== '' ? $failedMessage : 'Start to draft a therapist brief from this case.')"
-                        icon="document-text"
-                        size="compact"
-                    />
+                    <p class="pcd-agent-brief__lead" x-show="loadingBrief" x-cloak>Loading the brief…</p>
+                    <div x-show="!loadingBrief">
+                        <x-ui.empty-state
+                            title="No brief yet"
+                            :description="$caseClosed
+                                ? 'This case has no saved brief.'
+                                : ($failedMessage !== '' ? $failedMessage : 'Start to draft a therapist brief from this case.')"
+                            icon="document-text"
+                            size="compact"
+                        />
+                    </div>
                 @endif
                 <div
                     class="pcd-agent-brief__pane"
-                    @if (! $isHistory) hidden @endif
+                    wire:ignore.self
                     wire:key="history-pane"
+                    @if (! $isHistory) hidden @endif
+                    x-bind:hidden="pane !== 'history'"
                 >
                     <p class="pcd-agent-brief__lead">{{ $atLimit
                         ? 'You have used all case brief requests. Briefs for this case stay on file.'

@@ -9,7 +9,7 @@ use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 
 /**
- * Clinical / Dymographic tab: social & background + clinical note saves.
+ * Clinical / Demographic tab: social & background + clinical note saves.
  *
  * Requires {@see PersistsSubjectiveProfileSection} on the host component.
  */

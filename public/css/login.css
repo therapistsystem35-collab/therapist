@@ -1,19 +1,21 @@
 /* TheraLink — Public auth pages (login, forgot-password, activate, OTP, activation states)
-   Tokens: Physio primary #207FBF, success #4CAF93
+   Tokens: clinical blue #1A6B9E, theme green #4CAF93
    Background: soft wash + brand blobs + layered parallax "connection" motif
 
    Gradient variant: public auth flow pages opt into the marketing blue-green
    gradient via body.auth-theme-gradient (see "Gradient theme" section below).
 */
 
+@import url('/css/filament/shared/manrope.css');
+
 :root {
-    --color-primary: #207FBF;
-    --color-primary-hover: #1a6b9e;
-    --color-primary-ring: rgba(32, 127, 191, 0.15);
-    --color-primary-ring-strong: rgba(32, 127, 191, 0.25);
-    --color-primary-soft: rgba(32, 127, 191, 0.08);
+    --color-primary: #1A6B9E;
+    --color-primary-hover: #155a7f;
+    --color-primary-ring: rgba(26, 107, 158, 0.15);
+    --color-primary-ring-strong: rgba(26, 107, 158, 0.25);
+    --color-primary-soft: rgba(26, 107, 158, 0.08);
     --color-success: #4CAF93;
-    --color-success-soft: rgba(76, 175, 147, 0.08);
+    --color-success-soft: rgba(76, 175, 147, 0.12);
     --color-danger: #c75b5b;
     --color-danger-soft: rgba(199, 91, 91, 0.08);
     --color-text: #1F2A37;
@@ -28,8 +30,8 @@
     --radius-input: 8px;
     /* Blue-dominant brand glow: tight definition + soft ambient lift */
     --shadow-card:
-        0 4px 14px rgba(32, 127, 191, 0.10),
-        0 22px 52px rgba(32, 127, 191, 0.14);
+        0 4px 14px rgba(26, 107, 158, 0.10),
+        0 22px 52px rgba(26, 107, 158, 0.14);
     /* Logo-dashboards.png has generous canvas padding — crop via scale + overflow */
     --login-brand-logo-height: 2.5rem;
     --login-brand-logo-scale: 2.25;
@@ -44,12 +46,12 @@
 }
 
 ::selection {
-    background: #4CAF93;
+    background: #1A6B9E;
     color: #ffffff;
 }
 
 ::-moz-selection {
-    background: #4CAF93;
+    background: #1A6B9E;
     color: #ffffff;
 }
 
@@ -89,7 +91,7 @@ body {
     min-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--tl-font-sans, "Manrope", "Segoe UI", system-ui, sans-serif);
     font-size: 16px;
     line-height: 1.5;
     color: var(--color-text);
@@ -226,7 +228,7 @@ body:has(.login-page--fit-viewport) {
     border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
     background: var(--color-surface);
     color: var(--color-primary);
-    box-shadow: 0 2px 8px rgba(32, 127, 191, 0.12);
+    box-shadow: 0 2px 8px rgba(26, 107, 158, 0.12);
 }
 
 .login-page-home-btn:focus-visible {
@@ -305,7 +307,7 @@ body:has(.login-page--fit-viewport) {
    public/css/filament/public/home.css --hero-gradient): same 135deg
    navy→blue→green direction, but lighter stops and lower contrast so the
    opaque white card stays visually dominant on a trust-critical page.
-   Hero stops for reference: #0A1F2E → #0B4F8A → #207FBF → #4CAF93. */
+   Hero stops for reference: #0A1F2E → #0B4F8A → #1A6B9E → #155A7F. */
 
 body.auth-theme-gradient {
     --login-grad-1: #16455F;

@@ -82,6 +82,9 @@ class PatientMedicalHistory extends Page
 
     public string $activeSection = 'chronic';
 
+    /** Tab chip. Server-rendered so a Livewire redraw does not leave Chronic Conditions selected. */
+    public string $selectedTab = 'chronic';
+
     public int $chronicTotal = 0;
 
     public int $allergyTotal = 0;
@@ -168,6 +171,8 @@ class PatientMedicalHistory extends Page
             return;
         }
 
+        $this->selectedTab = $tab;
+
         if (($this->loadedTabs[$tab] ?? false) === true) {
             return;
         }
@@ -181,6 +186,10 @@ class PatientMedicalHistory extends Page
 
     public function cancelAddForTabSwitch(string $section): void
     {
+        if (in_array($section, ['chronic', 'allergy', 'rehab', 'surgical', 'medications', 'documents'], true)) {
+            $this->selectedTab = $section;
+        }
+
         $this->activeSection = $section;
         $this->dispatch('mh-cancel-add-for-tab', section: $section);
     }

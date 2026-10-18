@@ -229,6 +229,8 @@ window.physioExercisesPage = function (options) {
         librarySource: 'all',
         activeStatus: DEFAULT_ACTIVE_STATUS,
         selectMode: false,
+        filtersPanelOpen: false,
+        libraryView: 'grid',
         selectedIds: {},
         visibilitySubmitting: false,
         skipEmptyGuardOnce: false,
@@ -311,6 +313,21 @@ window.physioExercisesPage = function (options) {
             var count = Number(this.pinnedCount) || 0;
             return count >= 15;
         },
+        exerciseMeta(exercise) {
+            if (!exercise) {
+                return '';
+            }
+            var muscle = exercise.target_munscle ? this.formatTargetMuscleLabel(exercise.target_munscle) : '';
+            var area = exercise.body_area ? this.formatBodyAreaLabel(exercise.body_area) : '';
+
+            return [muscle, area].filter(function (part) { return !!part; }).join(' · ');
+        },
+        difficultyDots(exercise) {
+            var level = String(exercise && exercise.difficulety_klevel ? exercise.difficulety_klevel : '').toLowerCase();
+            var ranks = { beginner: 1, easy: 2, intermediate: 3, advanced: 4, expert: 5 };
+
+            return ranks[level] || 0;
+        },
         pinButtonTitle(exercise) {
             if (!exercise) {
                 return '';
@@ -322,6 +339,24 @@ window.physioExercisesPage = function (options) {
                 return 'Maximum 15 pinned exercises';
             }
             return 'Pin exercise';
+        },
+        exerciseById(id) {
+            var numeric = Number(id);
+            return (this.exercises || []).find(function (row) {
+                return Number(row.id) === numeric;
+            });
+        },
+        toggleExercisePinFromMenu(detail) {
+            var exercise = this.exerciseById(detail && detail.id);
+            if (exercise) {
+                return this.toggleExercisePin(exercise);
+            }
+        },
+        toggleExerciseActiveFromMenu(detail) {
+            var exercise = this.exerciseById(detail && detail.id);
+            if (exercise) {
+                return this.toggleExerciseActive(exercise);
+            }
         },
         async toggleExercisePin(exercise) {
             if (!exercise || !exercise.can_pin || this.pinSubmitting) {
@@ -1004,6 +1039,7 @@ window.physioExercisesPage = function (options) {
                 delete next[exercise.id];
             } else {
                 next[exercise.id] = true;
+                this.selectMode = true;
             }
             this.selectedIds = next;
         },
@@ -1021,6 +1057,22 @@ window.physioExercisesPage = function (options) {
         },
         get selectedCount() {
             return Object.keys(this.selectedIds).length;
+        },
+        selectedExerciseRows() {
+            var ids = this.selectedIds || {};
+            return (this.exercises || []).filter(function (exercise) {
+                return !!ids[exercise.id];
+            });
+        },
+        selectedHasActive() {
+            return this.selectedExerciseRows().some(function (exercise) {
+                return !!exercise.is_active;
+            });
+        },
+        selectedHasInactive() {
+            return this.selectedExerciseRows().some(function (exercise) {
+                return !exercise.is_active;
+            });
         },
         async setSelectedActive(isActive) {
             if (this.selectedCount === 0 || this.visibilitySubmitting) {

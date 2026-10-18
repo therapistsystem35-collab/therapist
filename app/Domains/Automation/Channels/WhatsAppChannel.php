@@ -9,6 +9,8 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
+use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
 
@@ -19,7 +21,10 @@ final class WhatsAppChannel implements IMessageChannel
      *                                      An object with a `messages->create()` method
      *                                      can be injected in tests.
      */
-    public function __construct(private readonly mixed $client = null) {}
+    public function __construct(
+        private readonly mixed $client = null,
+        private readonly ?IOutboundMessageRepository $outbound = null,
+    ) {}
 
     public function send(MessageData $data): void
     {
@@ -49,12 +54,22 @@ final class WhatsAppChannel implements IMessageChannel
                 );
             }
 
-            $this->resolveClient()->messages->create($toWhatsapp, [
+            $options = [
                 'from' => $fromWhatsapp,
                 'contentSid' => $contentSid,
                 'contentVariables' => json_encode($variables, JSON_THROW_ON_ERROR),
-            ]);
+            ];
+
+            if ((bool) config('services.twilio.status_callback_enabled', false)) {
+                $options['statusCallback'] = route('webhooks.twilio.status');
+            }
+
+            $message = $this->resolveClient()->messages->create($toWhatsapp, $options);
+
+            $this->logAccepted($data, $contentSid, $message);
         } catch (TwilioException $e) {
+            $this->logFailedSend($data, $contentSid ?? '', $e);
+
             try {
                 SystemErrorReporter::report('whatsapp.send_failed', 'error', [
                     'exception_class' => $e::class,
@@ -77,6 +92,56 @@ final class WhatsAppChannel implements IMessageChannel
                 0,
                 $e,
             );
+        }
+    }
+
+    /**
+     * Logging is best effort: a logging error is reported and swallowed so the
+     * message that already went out is never failed or retried because of it.
+     */
+    private function logAccepted(MessageData $data, string $contentSid, mixed $message): void
+    {
+        try {
+            $this->outboundRepository()->recordAccepted(
+                is_object($message) && isset($message->sid) ? (string) $message->sid : null,
+                $data->templateKey ?? WhatsAppTemplateKey::fromContentSid($contentSid),
+                $data->therapistId,
+                $data->userId,
+                is_object($message) && isset($message->status) ? (string) $message->status : 'sent',
+            );
+        } catch (\Throwable $loggingError) {
+            $this->reportLoggingError($loggingError);
+        }
+    }
+
+    private function logFailedSend(MessageData $data, string $contentSid, TwilioException $exception): void
+    {
+        try {
+            $this->outboundRepository()->recordFailedSend(
+                $data->templateKey ?? WhatsAppTemplateKey::fromContentSid($contentSid),
+                $data->therapistId,
+                $data->userId,
+                (string) $exception->getCode(),
+            );
+        } catch (\Throwable $loggingError) {
+            $this->reportLoggingError($loggingError);
+        }
+    }
+
+    private function outboundRepository(): IOutboundMessageRepository
+    {
+        return $this->outbound ?? app(IOutboundMessageRepository::class);
+    }
+
+    private function reportLoggingError(\Throwable $error): void
+    {
+        try {
+            SystemErrorReporter::report('whatsapp.outbound_log_failed', 'warning', [
+                'exception_class' => $error::class,
+                'message' => LogRedactor::maskSensitiveSubstrings($error->getMessage()),
+            ], $error);
+        } catch (\Throwable) {
+            // Reporting must never throw.
         }
     }
 

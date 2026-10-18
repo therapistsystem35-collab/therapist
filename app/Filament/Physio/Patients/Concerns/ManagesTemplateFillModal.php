@@ -9,6 +9,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
+use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Services\FormEntryService;
@@ -243,20 +244,25 @@ trait ManagesTemplateFillModal
         $this->fillSavedIndicator = false;
     }
 
-    public function saveFillTemplateAnswers(): void
+    /**
+     * @return array{ok: bool, unchanged?: bool}
+     */
+    public function saveFillTemplateAnswers(): array
     {
         if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
-            return;
+            return ['ok' => false];
         }
 
         if (! $this->fillIsDirty) {
-            return;
+            $this->skipRender();
+
+            return ['ok' => true, 'unchanged' => true];
         }
 
         $entry = $this->fillingEntry;
 
         if ($entry === null) {
-            return;
+            return ['ok' => false];
         }
 
         if ($entry->injury_id !== null) {
@@ -269,8 +275,24 @@ trait ManagesTemplateFillModal
 
         $formEntryService = app(FormEntryService::class);
         $hadError = false;
+        $answeredFieldIds = array_fill_keys(
+            FormAnswer::query()
+                ->where('form_entry_id', (int) $entry->id)
+                ->pluck('template_field_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all(),
+            true,
+        );
 
         foreach ($formEntryService->answerableFields($entry) as $field) {
+            if ($formEntryService->fieldIsReadOnlyOnEntry($entry, $field)) {
+                continue;
+            }
+
+            if (isset($answeredFieldIds[(int) $field->id])) {
+                continue;
+            }
+
             $fieldId = (int) $field->id;
             $serialized = $formEntryService->serializeFillAnswerValue(
                 $entry,
@@ -285,12 +307,93 @@ trait ManagesTemplateFillModal
         }
 
         if ($hadError) {
-            return;
+            return ['ok' => false];
         }
 
         $this->fillIsDirty = false;
         $this->fillSavedIndicator = true;
-        $this->notifySuccess('Answers saved.');
+
+        return ['ok' => true];
+    }
+
+    public function deleteFillAnswer(int $fieldId): void
+    {
+        if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
+            return;
+        }
+
+        $entry = $this->fillingEntry;
+
+        if ($entry === null) {
+            return;
+        }
+
+        $this->authorizeFillEntry($entry);
+
+        try {
+            app(FormEntryService::class)->deleteAnswer(
+                (int) $entry->id,
+                $fieldId,
+                $this->therapistUserId(),
+            );
+        } catch (FormEntryAnswerCannotBeSavedException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        $field = $entry->template?->fields->firstWhere('id', $fieldId);
+        $type = TemplateFieldType::tryFrom((string) ($field?->type ?? ''));
+        $this->fillAnswers[$fieldId] = $type === TemplateFieldType::Multiselect || $type === TemplateFieldType::Grid
+            ? []
+            : '';
+        unset($this->fillFieldErrors[$fieldId], $this->fillingEntry);
+        $this->notifySuccess('Answer deleted.');
+    }
+
+    public function deleteFillResponse(): void
+    {
+        if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
+            return;
+        }
+
+        $entry = $this->fillingEntry;
+
+        if ($entry === null) {
+            return;
+        }
+
+        $this->authorizeFillEntry($entry);
+
+        try {
+            app(FormEntryService::class)->deleteResponse(
+                (int) $entry->id,
+                $this->therapistUserId(),
+            );
+        } catch (FormEntryAnswerCannotBeSavedException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        $this->resetFillTemplateModal();
+        unset($this->assignedTemplates, $this->assignedTemplatesForAssessment);
+        $this->notifySuccess('Response deleted.');
+    }
+
+    private function authorizeFillEntry(FormEntry $entry): void
+    {
+        if ($entry->injury_id !== null) {
+            $injury = Injury::query()->findOrFail((int) $entry->injury_id);
+            $this->authorize('update', $injury);
+
+            return;
+        }
+
+        if ($entry->session_id !== null) {
+            $session = WorkoutSession::query()->findOrFail((int) $entry->session_id);
+            $this->authorize('update', $session);
+        }
     }
 
     /**
@@ -419,27 +522,16 @@ trait ManagesTemplateFillModal
         return app(FormEntryService::class)->decodedAnswerValue($entry, $field);
     }
 
+    public function fillFieldIsReadOnly(FormEntry $entry, TemplateField $field): bool
+    {
+        return app(FormEntryService::class)->fieldIsReadOnlyOnEntry($entry, $field);
+    }
+
     /**
      * @return Collection<int, TemplateField>
      */
     public function displayFieldsForEntry(FormEntry $entry): Collection
     {
-        return app(FormEntryService::class)->activeFields($entry);
-    }
-
-    /**
-     * @return Collection<int, TemplateField>
-     */
-    public function answerableFieldsForEntry(FormEntry $entry): Collection
-    {
-        return app(FormEntryService::class)->answerableFields($entry);
-    }
-
-    /**
-     * @return Collection<int, TemplateField>
-     */
-    public function activeFieldsForEntry(FormEntry $entry): Collection
-    {
-        return app(FormEntryService::class)->activeFields($entry);
+        return app(FormEntryService::class)->visibleFields($entry);
     }
 }

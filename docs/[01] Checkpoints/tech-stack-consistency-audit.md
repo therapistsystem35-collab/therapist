@@ -269,7 +269,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Charts vs rules | ✅ Chart.js |
 | Empty states | ✅ `<x-ui.empty-state>` + `shared/empty-state.css`; migrated; guarded by `EmptyStateComponentGuardTest` |
 | Backup UI | ✅ Removed |
-| Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — consistent where applied |
+| Panel brand colors | Admin `#3E6AB3`, Physio `#1A6B9E` (live panel is the reference), Patient `#0EA5E9`. Success is olive `#639922`, not the panel accent. |
 
 ### 7.1 Formal Engine Exemptions (DomPDF & Transactional HTML Emails)
 

@@ -56,7 +56,7 @@
                         <div class="appt-reminder-field">
                             <label for="reminder-display-name" class="tm-label">
                                 Name on the message
-                                <span class="tm-hint">Saved to your profile; shown as therapist name in appointment reminders</span>
+                                <x-ui.info-tip label="About the name on the message">Saved to your profile; shown as therapist name in appointment reminders.</x-ui.info-tip>
                             </label>
                             <input
                                 id="reminder-display-name"
@@ -88,6 +88,7 @@
                     class="tm-settings-card appt-preview-card tm-settings-card--compact"
                     x-data="{
                         template: 'clinic',
+                        lang: 'en',
                         samplePatientName: 'Patient',
                         sampleAppointmentDate: @js($previewSampleAppointmentDate),
                         sampleAppointmentTime: @js($previewSampleAppointmentTime),
@@ -150,6 +151,27 @@
                                         Private
                                     </button>
                                 </div>
+                                <div class="appt-template-toggle appt-lang-toggle" role="group" aria-label="Preview language">
+                                    <button
+                                        type="button"
+                                        class="appt-template-toggle__btn"
+                                        x-bind:class="{ 'is-selected': lang === 'en' }"
+                                        x-bind:aria-pressed="lang === 'en'"
+                                        x-on:click="lang = 'en'"
+                                    >
+                                        English
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="appt-template-toggle__btn"
+                                        x-bind:class="{ 'is-selected': lang === 'ar' }"
+                                        x-bind:aria-pressed="lang === 'ar'"
+                                        x-on:click="lang = 'ar'"
+                                        lang="ar"
+                                    >
+                                        العربية
+                                    </button>
+                                </div>
                             @endif
                         </div>
                     @endif
@@ -163,6 +185,7 @@
                             />
                         @else
                             <div class="appt-preview-editor">
+                                <p class="tm-hint appt-preview-note">Patients receive both languages in one message.</p>
                                 <x-appointment-reminder-preview />
                             </div>
                         @endif

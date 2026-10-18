@@ -189,6 +189,7 @@ final class SubscriptionExpiryService
                     therapistUserId: (int) $profile->user_id,
                     days: self::GRACE_DAYS,
                     notes: self::GRACE_NOTES,
+                    isGrace: true,
                     source: AddValidityDaySource::AutoGrace,
                     subscriptionId: (int) $planSubscription->id,
                 ));
@@ -372,6 +373,8 @@ final class SubscriptionExpiryService
             body: '',
             variables: ['1' => $therapistName],
             contentSid: trim((string) config('services.twilio.whatsapp_subscription_expiry_template')),
+            therapistId: (int) $user->id,
+            userId: (int) $user->id,
         ));
 
         $this->markWhatsAppStatus($deliveryId, SubscriptionExpiryWhatsAppDelivery::STATUS_SENT, sent: true);

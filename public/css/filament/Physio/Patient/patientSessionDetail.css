@@ -300,13 +300,13 @@
 }
 
 .psd-session-treatment-card {
-    --pcd-section-accent: #4caf93;
-    --pcd-section-head-bg: #eef8f4;
-    --pcd-section-head-border: #cce8dc;
+    --pcd-section-accent: #1a6b9e;
+    --pcd-section-head-bg: #e8f2f8;
+    --pcd-section-head-border: rgba(26, 107, 158, 0.28);
 }
 
 .psd-session-treatment-card--editing {
-    --pcd-section-accent: #3d9a7f;
+    --pcd-section-accent: #155a7f;
 }
 
 .psd-treatment-body {
@@ -343,14 +343,14 @@
     background: transparent;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pcd-section-accent, #4caf93);
+    color: var(--pcd-section-accent, #1a6b9e);
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
 .psd-treatment-content__more:hover {
-    color: #3d9a7f;
+    color: #155a7f;
 }
 
 .psd-treatment-editor {
@@ -376,8 +376,8 @@
 }
 
 .psd-treatment-editor__input:focus {
-    border-color: var(--pcd-section-accent, #4caf93);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pcd-section-accent, #4caf93) 18%, transparent);
+    border-color: var(--pcd-section-accent, #1a6b9e);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pcd-section-accent, #1a6b9e) 18%, transparent);
 }
 
 .psd-treatment-editor__input.is-invalid {
@@ -394,9 +394,9 @@
 }
 
 .psd-templates-card {
-    --pcd-section-accent: #6366f1;
-    --pcd-section-head-bg: #eef2ff;
-    --pcd-section-head-border: #d9defe;
+    --pcd-section-accent: #1a6b9e;
+    --pcd-section-head-bg: #e8f2f8;
+    --pcd-section-head-border: rgba(26, 107, 158, 0.28);
 }
 
 html[data-theme='dark'] .fi-panel-physio .psd-session-info-card {
@@ -410,8 +410,8 @@ html[data-theme='dark'] .fi-panel-physio .psd-exercises-card {
 }
 
 html[data-theme='dark'] .fi-panel-physio .psd-session-treatment-card {
-    --pcd-section-head-bg: rgba(76, 175, 147, 0.14);
-    --pcd-section-head-border: rgba(76, 175, 147, 0.28);
+    --pcd-section-head-bg: rgba(91, 164, 224, 0.14);
+    --pcd-section-head-border: rgba(91, 164, 224, 0.28);
 }
 
 html[data-theme='dark'] .fi-panel-physio .psd-treatment-editor__input {
@@ -425,8 +425,8 @@ html[data-theme='dark'] .fi-panel-physio .psd-treatment-editor__footer {
 }
 
 html[data-theme='dark'] .fi-panel-physio .psd-templates-card {
-    --pcd-section-head-bg: rgba(99, 102, 241, 0.16);
-    --pcd-section-head-border: rgba(99, 102, 241, 0.3);
+    --pcd-section-head-bg: rgba(91, 164, 224, 0.14);
+    --pcd-section-head-border: rgba(91, 164, 224, 0.28);
 }
 
 html[data-theme='dark'] .fi-panel-physio .pcd-session-panel > .pcd-section-card,

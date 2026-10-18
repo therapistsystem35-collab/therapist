@@ -18,9 +18,14 @@ final class FormEntryAnswerCannotBeSavedException extends LogicException
         return new self('You cannot save answers for this form entry.');
     }
 
-    public static function archivedField(): self
+    public static function alreadyAnswered(): self
     {
-        return new self('This field is no longer editable.');
+        return new self('This question already has an answer.');
+    }
+
+    public static function deactivatedField(): self
+    {
+        return new self('This question is deactivated and is not on this form.');
     }
 
     public static function closedCase(): self

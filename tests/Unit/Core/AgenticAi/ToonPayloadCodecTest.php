@@ -38,10 +38,11 @@ it('tells both request prompts the case payload is toon', function (): void {
 
     expect($reader->firstRequestPrompt())
         ->toContain('TOON (Token-Oriented Object Notation), not JSON')
-        ->toContain('Call tools only')
-        ->toContain('at most 6 function calls')
+        ->toContain('Document selection only')
+        ->toContain('at most 6 documents')
         ->not->toContain('Output JSON only')
         ->and($reader->secondRequestPrompt())
-        ->toContain('function results')
+        ->toContain('CASE PAYLOAD (TOON)')
+        ->toContain('ATTACHED KNOWLEDGE DOCUMENTS')
         ->not->toContain('encoded as TOON (not JSON)');
 });

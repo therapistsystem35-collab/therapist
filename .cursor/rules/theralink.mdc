@@ -85,18 +85,18 @@ Validate → DTO → Action. Page stays thin.
 | Action | Use |
 |--------|-----|
 | Save / delete / confirm | `busy-button` + Alpine `*Submitting` |
-| Nav | `nav-progress` |
+| Nav | delayed `#tl-css-gate` / `tlPageLoader` |
 | Filter / search / paginate | `table-overlay` |
 | Async section | `section-overlay` |
 | Upload | `upload-progress` |
 | Export / PDF | busy-button (`Generating…`) |
 | Toggle / status switch | inline control loader |
 | Prefetch then open modal | busy on **trigger** |
-| Auth POST | login CSS only |
+| Auth POST | login CSS + `tlPageLoader` handoff |
 | Wizard / 2FA panel | `section-overlay` `pulse` |
-| First paint FOUC | `css-gate` via PanelProvider only |
+| First paint FOUC | `#tl-css-gate` via PanelProvider (`css-gate-critical`) |
 
-Components under `resources/views/components/loading/`. CSS: `loading.css` only.
+Components under `resources/views/components/loading/`. CSS: `page-loader.css` (gate) + `loading.css` (Pattern A cases).
 
 ### Filters
 
@@ -117,7 +117,7 @@ No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore isla
 - **Icons:** Heroicons only. **Charts:** Chart.js 4.4.1 via `<x-chart-js-script />` (domain supplies series; `wire:ignore` on canvas). **Calendar:** FullCalendar 6 where used.
 - **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
 - **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.
-- **Colors:** Admin `#3E6AB3` · Physio `#4CAF93` · Patient `#0EA5E9`.
+- **Colors:** Admin `#3E6AB3` · Physio `#1A6B9E` · Patient `#0EA5E9`. Success stays olive `#639922`, separate from the panel accent.
 - No React/Vue/Bootstrap. Premium SaaS bar — not generic admin chrome.
 
 ---

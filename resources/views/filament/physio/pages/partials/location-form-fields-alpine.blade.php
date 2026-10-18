@@ -25,7 +25,7 @@
                 type="tel"
                 class="tm-input"
                 maxlength="40"
-                placeholder="+961 70 123 456"
+                placeholder="e.g. +961 70 111 111"
                 x-bind:value="typeof window.theralinkFormatTelInputDisplay === 'function' ? window.theralinkFormatTelInputDisplay(locationDraft.phone) : locationDraft.phone"
                 x-on:input="
                     locationDraft.phone = window.theralinkNormalizeTelCompact($event.target.value);
@@ -43,7 +43,7 @@
                 class="tm-input appt-location-textarea"
                 maxlength="500"
                 rows="3"
-                placeholder="Street, building, floor, city"
+                placeholder="e.g. 123 Hamra Street, Beirut"
                 x-model="locationDraft.address"
             ></textarea>
         </div>

@@ -2,61 +2,33 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Admin\Support\AdminAnalyticsDateRangeResolver;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 
-it('resolves daily period to today start through end of day', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-06-04 15:30:00'));
+it('builds the page filter in Beirut with a matching previous period', function (): void {
+    Carbon::setTestNow('2026-10-03 12:00:00 Asia/Beirut');
+    $filter = app(AdminAnalyticsService::class)->buildFilter('7_days');
 
-    $resolver = new AdminAnalyticsDateRangeResolver;
-    [$from, $to] = $resolver->resolve('daily', '', '');
-
-    expect($from->toDateTimeString())->toBe('2026-06-04 00:00:00')
-        ->and($to->toDateTimeString())->toBe('2026-06-04 23:59:59');
-
+    expect($filter->dateFrom())->toBe('2026-09-27')
+        ->and($filter->dateTo())->toBe('2026-10-04')
+        ->and($filter->previousDateFrom())->toBe('2026-09-20')
+        ->and($filter->previousTo->equalTo($filter->from))->toBeTrue();
     Carbon::setTestNow();
 });
 
-it('resolves weekly period to current week Monday through Sunday', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-06-04 12:00:00'));
+it('rejects unknown presets, legacy calendar presets, incomplete custom dates and ranges over 24 months', function (): void {
+    $service = app(AdminAnalyticsService::class);
 
-    $resolver = new AdminAnalyticsDateRangeResolver;
-    [$from, $to] = $resolver->resolve('weekly', '', '');
-
-    expect($from->toDateString())->toBe('2026-06-01')
-        ->and($to->toDateString())->toBe('2026-06-07');
-
-    Carbon::setTestNow();
+    expect(fn () => $service->buildFilter('not-a-period'))->toThrow(ValidationException::class)
+        ->and(fn () => $service->buildFilter('weekly'))->toThrow(ValidationException::class)
+        ->and(fn () => $service->buildFilter('custom', '2026-01-01', ''))->toThrow(ValidationException::class)
+        ->and(fn () => $service->buildFilter('custom', '2023-01-01', '2026-01-02'))->toThrow(ValidationException::class);
 });
 
-it('resolves monthly period to current calendar month', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-06-15 10:00:00'));
+it('validates plan and therapist filters through the repository', function (): void {
+    $service = app(AdminAnalyticsService::class);
 
-    $resolver = new AdminAnalyticsDateRangeResolver;
-    [$from, $to] = $resolver->resolve('monthly', '', '');
-
-    expect($from->toDateString())->toBe('2026-06-01')
-        ->and($to->toDateString())->toBe('2026-06-30');
-
-    Carbon::setTestNow();
-});
-
-it('resolves yearly period to current calendar year', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-06-15 10:00:00'));
-
-    $resolver = new AdminAnalyticsDateRangeResolver;
-    [$from, $to] = $resolver->resolve('yearly', '', '');
-
-    expect($from->toDateString())->toBe('2026-01-01')
-        ->and($to->toDateString())->toBe('2026-12-31');
-
-    Carbon::setTestNow();
-});
-
-it('gives priority to custom date range over period pill', function (): void {
-    $resolver = new AdminAnalyticsDateRangeResolver;
-    [$from, $to] = $resolver->resolve('yearly', '2026-03-01', '2026-03-31');
-
-    expect($from->toDateString())->toBe('2026-03-01')
-        ->and($to->toDateString())->toBe('2026-03-31');
+    expect(fn () => $service->buildFilter('30_days', planId: 999999))->toThrow(ValidationException::class)
+        ->and(fn () => $service->buildFilter('30_days', therapistId: 999999))->toThrow(ValidationException::class);
 });

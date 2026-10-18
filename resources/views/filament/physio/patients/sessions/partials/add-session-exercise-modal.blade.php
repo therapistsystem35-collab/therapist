@@ -5,6 +5,7 @@
     alpine-close-method="addExerciseDraftAccidentalClose($wire)"
     lock-when="createExerciseSubmitting"
     dialog-id="add-session-exercise"
+    dirty-key="case.add-session-exercise"
 >
     <form
         x-on:submit.prevent="

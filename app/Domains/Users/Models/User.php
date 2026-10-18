@@ -107,6 +107,14 @@ class User extends Authenticatable implements FilamentUser, HasName
         return config('therapist.roles', ['admin', 'therapist', 'patient']);
     }
 
+    /**
+     * Stable presence / broadcast member id (string) so multi-tab sockets collapse to one user.
+     */
+    public function getAuthIdentifierForBroadcasting(): mixed
+    {
+        return (string) $this->getAuthIdentifier();
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

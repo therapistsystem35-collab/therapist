@@ -34,9 +34,17 @@ it('mounts subjective overview and clinical intake section islands', function ()
         ->assertSet('patientId', (int) $patient->id)
         ->assertOk();
 
-    Livewire::test(SubjectiveClinicalIntakeSection::class, [
+    $clinicalHtml = Livewire::test(SubjectiveClinicalIntakeSection::class, [
         'encryptedPatientId' => $encryptedPatientId,
     ])
         ->assertSet('patientId', (int) $patient->id)
-        ->assertOk();
+        ->assertOk()
+        ->html();
+
+    $clinicalRoot = ltrim($clinicalHtml);
+    $firstTagEnd = strpos($clinicalRoot, '>');
+    $firstTag = $firstTagEnd === false ? '' : substr($clinicalRoot, 0, $firstTagEnd);
+
+    expect($firstTag)->toContain('wire:id=')
+        ->and(strpos($clinicalRoot, 'id="so-work-phone"'))->toBeGreaterThan($firstTagEnd);
 });

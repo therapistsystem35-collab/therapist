@@ -22,7 +22,6 @@ use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Filament\Concerns\NotifiesWithFilament;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\On;
 use Livewire\Component;
 
 class CaseAgentBriefSheet extends Component
@@ -35,8 +34,6 @@ class CaseAgentBriefSheet extends Component
 
     #[Locked]
     public int $caseId = 0;
-
-    public bool $open = false;
 
     public bool $caseClosed = false;
 
@@ -81,14 +78,12 @@ class CaseAgentBriefSheet extends Component
     /** @var array<string, list<array{path: string, kind: string, before: ?string, after: ?string}>> */
     public array $diffGroups = [];
 
-    /** @var list<array{heading: string, body: string, lines: list<string>}> */
-    public array $sections = [];
-
-    /** @var list<array{heading: string, body: string, lines: list<string>}> */
-    public array $sectionsEn = [];
-
-    /** @var list<array{heading: string, body: string, lines: list<string>}> */
-    public array $sectionsAr = [];
+    /**
+     * Card text for this request only. Kept off the Livewire snapshot so the page HTML carries it once.
+     *
+     * @var array{en: list<array{heading: string, body: string, lines: list<string>}>, ar: list<array{heading: string, body: string, lines: list<string>}>}|null
+     */
+    private ?array $sectionCache = null;
 
     /** @var list<array{id: string, when: string, preview: string, canDelete: bool}> */
     public array $historyItems = [];
@@ -108,20 +103,12 @@ class CaseAgentBriefSheet extends Component
         $this->assertOwnedCase($patientId, $caseId);
         $this->patientId = $patientId;
         $this->caseId = $caseId;
-        $this->hydrateBrief();
     }
 
-    #[On('open-case-agent-brief')]
-    public function openSheet(): void
+    public function loadForOpen(): void
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->hydrateBrief();
-        $this->open = true;
-    }
-
-    public function close(): void
-    {
-        $this->open = false;
     }
 
     public function start(): void
@@ -134,7 +121,7 @@ class CaseAgentBriefSheet extends Component
             return;
         }
 
-        $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+        $brief = app(CaseAgentBriefRepository::class)->findOwnedIdentity(
             $this->caseId,
             $this->therapistUserId(),
         );
@@ -164,28 +151,12 @@ class CaseAgentBriefSheet extends Component
         $this->dispatch('case-agent-brief-usage-changed');
     }
 
-    public function showEnglish(): void
-    {
-        $this->assertOwnedCase($this->patientId, $this->caseId);
-        $this->sheetTab = 'brief';
-        $this->briefLocale = 'en';
-        $this->sections = $this->sectionsEn !== [] ? $this->sectionsEn : $this->sectionsAr;
-    }
-
-    public function showArabic(): void
-    {
-        $this->assertOwnedCase($this->patientId, $this->caseId);
-        $this->sheetTab = 'brief';
-        $this->briefLocale = 'ar';
-        $this->sections = $this->sectionsAr !== [] ? $this->sectionsAr : $this->sectionsEn;
-    }
-
     public function showDiff(): void
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
         $this->sheetTab = 'diff';
 
-        $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+        $brief = app(CaseAgentBriefRepository::class)->findOwnedRequestContext(
             $this->caseId,
             $this->therapistUserId(),
         );
@@ -236,12 +207,14 @@ class CaseAgentBriefSheet extends Component
 
     public function openHistoryAt(int $index): void
     {
+        $this->loadHistoryItems();
         $this->openHistoryBrief($this->historyItemIdAt($index));
     }
 
     public function askDiscardHistoryAt(int $index): void
     {
         $this->assertOwnedCase($this->patientId, $this->caseId);
+        $this->loadHistoryItems();
 
         $brief = $this->ownedHistoryBrief($this->historyItemIdAt($index));
 
@@ -313,9 +286,9 @@ class CaseAgentBriefSheet extends Component
 
     public function refreshStatus(): void
     {
-        $this->assertOwnedCase($this->patientId, $this->caseId);
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+        $brief = app(CaseAgentBriefRepository::class)->findOwnedProgress(
             $this->caseId,
             $this->therapistUserId(),
         );
@@ -341,9 +314,21 @@ class CaseAgentBriefSheet extends Component
         $this->hydrateBrief();
     }
 
+    public function dehydrate(): void
+    {
+        $this->diffGroups = [];
+        $this->historyItems = [];
+        $this->historySections = [];
+    }
+
     public function render(): View
     {
-        return view('filament.physio.patients.livewire.case-agent-brief-sheet');
+        $sections = $this->sectionsForRender();
+
+        return view('filament.physio.patients.livewire.case-agent-brief-sheet', [
+            'sectionsEn' => $sections['en'],
+            'sectionsAr' => $sections['ar'],
+        ]);
     }
 
     private function assertOwnedCase(int $patientId, int $caseId): void
@@ -364,7 +349,7 @@ class CaseAgentBriefSheet extends Component
 
     private function hydrateBrief(): void
     {
-        $brief = app(CaseAgentBriefRepository::class)->findOwnedForTherapist(
+        $brief = app(CaseAgentBriefRepository::class)->findOwnedForSheet(
             $this->caseId,
             $this->therapistUserId(),
         );
@@ -378,6 +363,7 @@ class CaseAgentBriefSheet extends Component
             $this->therapistUserId(),
             $this->caseClosed,
             $this->briefLocale,
+            $brief,
         ));
     }
 
@@ -392,13 +378,14 @@ class CaseAgentBriefSheet extends Component
         $this->hasArabic = $view->hasArabic;
         $this->hasSnapshot = $view->hasSnapshot;
         $this->briefLocale = $view->briefLocale;
-        $this->sections = $view->sections;
-        $this->sectionsEn = $view->sectionsEn;
-        $this->sectionsAr = $view->sectionsAr;
+        $this->sectionCache = [
+            'en' => $view->sectionsEn,
+            'ar' => $view->sectionsAr,
+        ];
         $this->stepIndex = $view->stepIndex;
         $this->atLimit = $view->atLimit;
         $stayOnBrief = $view->status === CaseAgentBriefStatus::Pending->value
-            || ($view->status === CaseAgentBriefStatus::Failed->value && $view->sections !== []);
+            || ($view->status === CaseAgentBriefStatus::Failed->value && ($view->sectionsEn !== [] || $view->sectionsAr !== []));
 
         $this->sheetTab = $view->atLimit && ! $stayOnBrief
             ? 'history'
@@ -456,6 +443,21 @@ class CaseAgentBriefSheet extends Component
         $this->historyItems = [];
         $this->historyDeleteOpen = false;
         $this->resetHistoryView();
+    }
+
+    /**
+     * @return array{en: list<array{heading: string, body: string, lines: list<string>}>, ar: list<array{heading: string, body: string, lines: list<string>}>}
+     */
+    private function sectionsForRender(): array
+    {
+        if ($this->sectionCache !== null) {
+            return $this->sectionCache;
+        }
+
+        return [
+            'en' => [],
+            'ar' => [],
+        ];
     }
 
     private function sheetQuery(): CaseAgentBriefSheetQuery

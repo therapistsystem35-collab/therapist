@@ -17,6 +17,7 @@
 }
 
 html:has(.fi-panel-admin) {
+    --panel-primary: #3e6ab3;
     --tm-brand: #3e6ab3;
     --tm-brand-hover: #355a99;
     --tm-brand-soft-border: rgba(62, 106, 179, 0.22);
@@ -37,6 +38,7 @@ html:has(.fi-panel-physio) {
     --tm-brand-soft-bg: rgba(26, 107, 158, 0.08);
     --tm-brand-soft-text: #0f3d5c;
     --color-primary: var(--tm-brand);
+    --panel-primary: var(--tm-brand);
     --physio-primary: var(--tm-brand);
     --physio-primary-hover: var(--tm-brand-hover);
     --tl-loading-primary: var(--tm-brand);
@@ -45,16 +47,17 @@ html:has(.fi-panel-physio) {
 }
 
 html:has(.fi-panel-patient) {
-    --tm-brand: #1a6b9e;
-    --tm-brand-hover: #155a7f;
-    --tm-brand-soft-border: rgba(26, 107, 158, 0.22);
-    --tm-brand-soft-bg: rgba(26, 107, 158, 0.08);
-    --tm-brand-soft-text: #0f3d5c;
+    --tm-brand: #0ea5e9;
+    --tm-brand-hover: #0284c7;
+    --tm-brand-soft-border: rgba(14, 165, 233, 0.28);
+    --tm-brand-soft-bg: rgba(14, 165, 233, 0.12);
+    --tm-brand-soft-text: #0369a1;
     --color-primary: var(--tm-brand);
+    --panel-primary: var(--tm-brand);
     --physio-primary: var(--tm-brand);
     --physio-primary-hover: var(--tm-brand-hover);
     --tl-loading-primary: var(--tm-brand);
-    --tl-loading-primary-soft: #e8f2f8;
+    --tl-loading-primary-soft: #e0f2fe;
     --tl-loading-accent: var(--tm-brand-hover);
 }
 

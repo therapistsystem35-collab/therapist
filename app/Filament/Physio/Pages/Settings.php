@@ -61,7 +61,9 @@ class Settings extends Page
         return match ($section) {
             'account', 'profile' => 'profile',
             'security' => 'security',
-            'appointment' => 'appointment',
+            'reminders' => $this->appointmentRemindersEnabled() ? 'reminders' : 'practice',
+            'appointment', 'practice', 'locations' => 'practice',
+            'exercises' => 'exercises',
             default => 'profile',
         };
     }

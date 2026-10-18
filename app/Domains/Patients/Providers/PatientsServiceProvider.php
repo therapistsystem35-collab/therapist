@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\Providers;
+
+use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
+use App\Domains\Patients\Audit\PatientActivityEntityResolver;
+use Illuminate\Support\ServiceProvider;
+
+final class PatientsServiceProvider extends ServiceProvider
+{
+    public function boot(ActivityEntityResolverRegistry $registry, PatientActivityEntityResolver $resolver): void
+    {
+        $registry->register($resolver);
+    }
+}

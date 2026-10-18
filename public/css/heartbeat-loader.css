@@ -14,7 +14,7 @@
     color: var(--tl-heartbeat-color);
 }
 
-/* Slightly brighter green on blue primary buttons (#207FBF) */
+/* Theme green, lightened so the trace stays visible on a blue button. */
 .tl-heartbeat-loader--on-primary {
     --tl-heartbeat-color: #6FE0B8;
 }

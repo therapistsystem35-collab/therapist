@@ -86,12 +86,12 @@
     height: 2.15rem;
     border-radius: 0.6rem;
     background: #eaf0f8;
-    color: #3e6ab3;
+    color: var(--admin-primary);
 }
 
 .patients-page__stat-icon--success {
     background: #ecfdf5;
-    color: #047857;
+    color: #3b6d11;
 }
 
 .patients-page__stat-icon--muted {
@@ -100,8 +100,8 @@
 }
 
 .patients-page__stat-icon--info {
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: var(--admin-primary-soft-solid, #eef2f9);
+    color: var(--admin-primary);
 }
 
 .patients-page__status-badges {
@@ -201,7 +201,7 @@
 }
 
 .patients-page__filter-actions .pcd-btn--secondary-blue {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     background: #eff4fb;
     border-color: rgba(62, 106, 179, 0.5);
 }
@@ -209,7 +209,7 @@
 .patients-page__filter-actions .pcd-btn--secondary-blue:hover {
     color: #2f55a0;
     background: #e4ecf7;
-    border-color: #3e6ab3;
+    border-color: var(--admin-primary);
 }
 
 .patients-page__label--spacer {
@@ -365,7 +365,7 @@
 
 .patients-page__row--clickable:hover {
     background: #e8eef7;
-    box-shadow: inset 3px 0 0 #3E6AB3;
+    box-shadow: inset 3px 0 0 var(--admin-primary);
 }
 
 .patients-page__row--clickable:focus-visible {
@@ -447,7 +447,7 @@
 }
 
 .patients-page__name-link:hover {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     text-decoration: underline;
 }
 
@@ -480,7 +480,7 @@
 
 /* Therapist cell */
 .patients-page__link {
-    color: #3e6ab3;
+    color: var(--admin-primary);
     text-decoration: none;
     font-weight: 600;
     font-size: 0.84rem;
@@ -512,7 +512,7 @@
 
 .patients-page__more-therapists:hover {
     background: #e5e7eb;
-    color: #3e6ab3;
+    color: var(--admin-primary);
     text-decoration: none;
 }
 
@@ -726,8 +726,8 @@
 }
 
 .dark .patients-page__pagination .tl-pagination__page-btn--active {
-    background: #3e6ab3;
-    border-color: #3e6ab3;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
     color: #ffffff;
 }
 
@@ -1025,7 +1025,7 @@
     height: 2rem;
     border-radius: 999px;
     background: #eff6ff;
-    color: #1d4ed8;
+    color: var(--admin-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1375,4 +1375,45 @@
         min-width: 44px;
         min-height: 44px;
     }
+}
+
+.admin-existing-user.is-selected {
+    border-color: rgba(62, 106, 179, 0.35);
+    background: #eef2f9;
+}
+
+.admin-existing-user__mark {
+    background: #eef2f9;
+    color: #1e3a66;
+}
+
+.admin-existing-user__action {
+    background: var(--admin-primary);
+    color: #ffffff;
+}
+
+.admin-existing-user__action:hover {
+    background: var(--admin-primary-hover, #355a99);
+}
+
+.admin-existing-user__action.is-selected,
+.admin-existing-user__action.is-selected:hover {
+    background: #eaf3de;
+    color: #3b6d11;
+}
+
+html[data-theme='dark'] .fi-panel-admin .admin-existing-user.is-selected {
+    border-color: rgba(62, 106, 179, 0.45);
+    background: rgba(62, 106, 179, 0.16);
+}
+
+html[data-theme='dark'] .fi-panel-admin .admin-existing-user__mark {
+    background: rgba(62, 106, 179, 0.2);
+    color: #dbe7f8;
+}
+
+html[data-theme='dark'] .fi-panel-admin .admin-existing-user__action.is-selected,
+html[data-theme='dark'] .fi-panel-admin .admin-existing-user__action.is-selected:hover {
+    background: rgba(99, 153, 34, 0.18);
+    color: #b9de81;
 }

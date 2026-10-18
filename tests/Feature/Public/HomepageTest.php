@@ -259,6 +259,37 @@ it('loads public plan previews in a fixed number of queries', function (): void 
         ->and($queries)->toHaveCount(4);
 });
 
+it('closes the homepage with the clinical record section', function (): void {
+    $this->get('/en/home')
+        ->assertOk()
+        ->assertSee('From scattered notes into one clinical record')
+        ->assertSee('Scattered notes')
+        ->assertSee('The visit starts to hold')
+        ->assertSee('One patient record')
+        ->assertSee('id="clinical-record"', false)
+        ->assertSee('Ready when your practice is.')
+        ->assertSee('Join the waiting list, or talk with us about setting up your clinic.')
+        ->assertSee('Join waiting list')
+        ->assertSee(route('public.home', ['locale' => 'en']).'#waiting-list', false)
+        ->assertSee('Images/Logo-dashboards.svg', false)
+        ->assertDontSee('Start today')
+        ->assertDontSee('Sign up free')
+        ->assertDontSee('Book a demo')
+        ->assertDontSee('Start with a guided setup.')
+        ->assertDontSee('Begin the enquiry');
+
+    $this->get('/ar/home')
+        ->assertOk()
+        ->assertSee('من ملاحظات مبعثرة إلى ملف سريري واحد')
+        ->assertSee('ملاحظات مبعثرة')
+        ->assertSee('ملف مريض واحد')
+        ->assertSee('جاهزون عندما تكون عيادتك جاهزة.')
+        ->assertSee('انضم إلى قائمة الانتظار')
+        ->assertDontSee('ابدأ اليوم')
+        ->assertDontSee('سجّل مجاناً')
+        ->assertDontSee('ابدأ بإعداد موجَّه.');
+});
+
 it('positions TheraLink for therapy practices with transparent physiotherapy-first availability', function (): void {
     $this->get('/en/home')
         ->assertOk()

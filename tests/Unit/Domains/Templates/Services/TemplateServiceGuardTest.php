@@ -344,16 +344,17 @@ it('hard-deletes an unanswered field via removeFieldFromTemplate', function () {
     expect(DB::table('template_fields')->where('id', $field->id)->exists())->toBeFalse();
 });
 
-it('archives an answered field via removeFieldFromTemplate instead of deleting it', function () {
+it('refuses to delete an answered field via removeFieldFromTemplate', function () {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $template = makeAnsweredCustomTemplate((int) $therapist->user_id, (int) $patient->user_id);
     $field = $template->fields->first();
 
-    app(TemplateService::class)->removeFieldFromTemplate($field);
+    expect(fn () => app(TemplateService::class)->removeFieldFromTemplate($field))
+        ->toThrow(ValidationException::class, 'This question has existing patient answers, so it cannot be deleted. Deactivate it instead.');
 
     expect(DB::table('template_fields')->where('id', $field->id)->exists())->toBeTrue()
-        ->and($field->fresh()->archived_at)->not->toBeNull()
+        ->and($field->fresh()->archived_at)->toBeNull()
         ->and(FormAnswer::query()->where('template_field_id', $field->id)->exists())->toBeTrue();
 });
 
@@ -408,4 +409,38 @@ it('rejects a select option that exceeds the maximum length', function (): void 
 
     expect(fn () => app(TemplateService::class)->normalizeCustomTemplateFields($fields))
         ->toThrow(ValidationException::class);
+});
+
+it('reports every incomplete question instead of stopping at the first', function (): void {
+    $blank = static fn (string $type): array => [
+        'label' => '',
+        'type' => $type,
+        'required' => false,
+        'options' => [],
+        'scale_min' => 0,
+        'scale_max' => 10,
+        'scale_step' => 1,
+    ];
+
+    try {
+        app(TemplateService::class)->normalizeCustomTemplateFields([
+            $blank('section'),
+            [
+                'label' => 'Pain',
+                'type' => 'text',
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+            $blank('section'),
+        ]);
+        expect(false)->toBeTrue();
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKeys([
+            'newTemplate_fields.0.label',
+            'newTemplate_fields.2.label',
+        ])->and($exception->errors())->not->toHaveKey('newTemplate_fields.1.label');
+    }
 });

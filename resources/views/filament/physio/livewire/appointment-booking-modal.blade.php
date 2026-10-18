@@ -8,6 +8,7 @@
     alpine-close-method="(appointmentModalOpen = false, typeof appointmentDraftAccidentalClose === 'function' && appointmentDraftAccidentalClose(bookingWire()))"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
+    dirty-key="physio.appointment"
     :modal-class="($mobileAppointmentPage ?? false) ? 'appt-phone-form' : ''"
     teleport
 >

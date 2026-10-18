@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
-use App\Filament\Concerns\ValidatesCustomDateRangeApply;
+use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Concerns\HasAnalyticsPeriod;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 class Analytics extends Page
 {
-    use ValidatesCustomDateRangeApply;
+    use HasAnalyticsPeriod;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
@@ -30,47 +33,36 @@ class Analytics extends Page
 
     protected string $view = 'filament.admin.pages.analytics';
 
-    public string $period = 'monthly';
+    /** @var array<string, bool> sections whose data has been loaded for the current filters */
+    public array $ready = [];
 
-    public string $dateFrom = '';
+    /** @var list<array{id:int,name:string}> */
+    public array $planOptions = [];
 
-    public string $dateTo = '';
+    /** @var list<array{id:int,name:string}> */
+    public array $therapistOptions = [];
 
-    /** @var array<string, mixed> */
-    public array $summary = [];
+    protected AdminAnalyticsService $analytics;
 
-    /** @var array<string, mixed> */
-    public array $revenueAvailability = [];
-
-    /** @var list<array<string, mixed>> */
-    public array $therapistLimits = [];
-
-    /** @var array<string, mixed> */
-    public array $storageOverview = [];
-
-    /**
-     * Single deferred Chart.js bag. Null until {@see loadChartSeries()} runs.
-     *
-     * @var array<string, mixed>|null
-     */
-    public ?array $chartPayload = null;
-
-    public bool $chartsLoaded = false;
-
-    public int $chartsRevision = 0;
-
-    protected AdminAnalyticsService $adminAnalyticsService;
-
-    public function boot(AdminAnalyticsService $adminAnalyticsService): void
+    public function boot(AdminAnalyticsService $analytics): void
     {
-        $this->adminAnalyticsService = $adminAnalyticsService;
+        $this->analytics = $analytics;
+    }
+
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isAdmin() ?? false;
     }
 
     public function mount(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $this->loadAnalytics();
+        $options = $this->analytics->getFilterOptions();
+        $this->planOptions = $options['plans'];
+        $this->therapistOptions = $options['therapists'];
+
+        $this->queueSections();
     }
 
     public function getHeading(): string|Htmlable|null
@@ -83,117 +75,169 @@ class Analytics extends Page
         return null;
     }
 
-    public function applyFilters(): void
+    /** Loads one page section. Each section is its own deferred call. */
+    public function loadSection(string $key): void
     {
-        $this->applyCustomDateRangeOrNotify(fn (): mixed => $this->loadAnalytics());
+        abort_unless(auth()->user()?->isAdmin(), 403);
+        abort_unless(in_array($key, AdminAnalyticsService::SECTIONS, true), 404);
+
+        try {
+            $period = $this->resolvePeriod();
+        } catch (ValidationException $exception) {
+            $this->setErrorBag($exception->errors());
+
+            return;
+        }
+
+        $this->analytics->section($key, $period);
+        $this->ready[$key] = true;
+        $this->dispatch('admin-analytics-updated', section: $key);
     }
 
-    public function setPeriod(string $period): void
-    {
-        $this->period = $period;
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->loadAnalytics();
-    }
-
-    public function updatedPeriod(): void
-    {
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->loadAnalytics();
-    }
-
-    public function clearDateRange(): void
-    {
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->loadAnalytics();
-    }
-
-    /**
-     * @return array{seconds: int, label: string}
-     */
+    /** @return array{seconds:int,label:string} */
     public function getCacheMetaProperty(): array
     {
-        $seconds = app(AdminAnalyticsService::class)->cacheTtlSeconds();
-        $minutes = (int) round($seconds / 60);
+        try {
+            $period = $this->resolvePeriod();
+        } catch (ValidationException) {
+            return ['seconds' => 0, 'label' => ''];
+        }
+
+        $seconds = $this->analytics->cacheTtl('kpi_primary', $period)[0];
 
         return [
             'seconds' => $seconds,
-            'label' => $minutes >= 1
-                ? "Metrics cached for {$minutes} minute".($minutes === 1 ? '' : 's')
-                : "Metrics cached for {$seconds} seconds",
+            'label' => $this->analytics->isPastPeriod($period)
+                ? 'Past period: figures are kept for a day'
+                : 'Key metrics refresh every '.max(1, (int) round($seconds / 60)).' minutes, charts every 5 to 15',
         ];
     }
 
-    /**
-     * First paint: summary cards + tables only. Chart series load via {@see loadChartSeries()}.
-     */
-    public function loadAnalytics(): void
+    protected function periodChanged(): void
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+        $this->resetErrorBag();
+        $this->ready = [];
 
-        $filter = $this->resolveFilter();
+        try {
+            $this->resolvePeriod();
+        } catch (ValidationException $exception) {
+            $this->setErrorBag($exception->errors());
+            Notification::make()->title('Check the analytics filters')->body(collect($exception->errors())->flatten()->first())->warning()->send();
 
-        $this->summary = $this->adminAnalyticsService->getSummary($filter)->toArray();
-        $this->revenueAvailability = $this->adminAnalyticsService->getRevenueAvailability()->toArray();
-        $this->therapistLimits = array_map(
-            static fn ($row): array => $row->toArray(),
-            $this->adminAnalyticsService->getTherapistLimits(),
-        );
-        $this->storageOverview = $this->adminAnalyticsService->getStorageOverview();
-
-        $this->chartPayload = null;
-        $this->chartsLoaded = false;
-
-        // Feature / unit tests assert charts on the same request; browsers defer
-        // so first paint HTML skips the chart-series fan-out.
-        if ($this->shouldLoadChartsSynchronously()) {
-            $this->loadChartSeries();
-        } else {
-            $this->js('queueMicrotask(function () { $wire.loadChartSeries(); })');
+            return;
         }
+
+        $this->queueSections();
     }
 
-    /**
-     * Deferred Chart.js pack: one public bag instead of per-chart Livewire props.
-     */
-    public function loadChartSeries(): void
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+        $sections = [];
+        $period = null;
 
-        $filter = $this->resolveFilter();
+        try {
+            $period = $this->resolvePeriod();
+        } catch (ValidationException) {
+            // The error bag already explains it; render skeletons only.
+        }
 
-        $this->chartPayload = [
-            'period' => $this->period,
-            'dateFrom' => $this->dateFrom,
-            'dateTo' => $this->dateTo,
-            'therapistGrowth' => $this->adminAnalyticsService->getTherapistGrowth($filter)->toChartArray(),
-            'patientGrowth' => $this->adminAnalyticsService->getPatientGrowth($filter)->toChartArray(),
-            'subscriptionBreakdown' => $this->adminAnalyticsService->getSubscriptionBreakdown()->toChartArray(),
-        ];
+        if ($period !== null) {
+            foreach (array_keys(array_filter($this->ready)) as $key) {
+                $sections[$key] = $this->analytics->section($key, $period)['view'];
+            }
+        }
 
-        $this->chartsLoaded = true;
-        $this->chartsRevision++;
-        $this->dispatchChartsReady();
+        return array_merge(parent::getViewData(), [
+            'sections' => $sections,
+            'sectionKeys' => AdminAnalyticsService::SECTIONS,
+            'therapistUrls' => $this->therapistUrls($sections),
+            'periodSummary' => $period !== null ? $this->summarize($period) : '',
+            'fingerprint' => $period?->fingerprint() ?? 'invalid',
+        ]);
     }
 
-    private function shouldLoadChartsSynchronously(): bool
+    private function resolvePeriod(): AnalyticsPeriod
     {
-        return app()->runningUnitTests() || app()->runningInConsole();
-    }
-
-    private function resolveFilter(): AdminAnalyticsFilterData
-    {
-        return $this->adminAnalyticsService->buildFilter(
+        return $this->analytics->buildFilter(
             $this->period,
             $this->dateFrom,
             $this->dateTo,
+            $this->compare,
+            $this->nullableId($this->planId),
+            $this->nullableId($this->therapistId),
         );
     }
 
-    private function dispatchChartsReady(): void
+    private function queueSections(): void
     {
-        $this->dispatch('admin-analytics-updated', period: $this->period);
+        if ($this->shouldLoadSectionsSynchronously()) {
+            foreach (AdminAnalyticsService::SECTIONS as $key) {
+                $this->loadSection($key);
+            }
+
+            return;
+        }
+
+        $keys = json_encode(AdminAnalyticsService::SECTIONS, JSON_THROW_ON_ERROR);
+        // One request per section, in order, so rows appear as they finish.
+        $this->js('queueMicrotask(function () { '.$keys.'.reduce(function (chain, key) { return chain.then(function () { return $wire.loadSection(key); }).catch(function () {}); }, Promise.resolve()); })');
+    }
+
+    /**
+     * Feature tests render the page in-process and need every section in the
+     * first response. Pest Browser also runs under the testing env, but it
+     * waits on a real HTTP response — building all twelve sections there
+     * blows the first navigation attempt.
+     */
+    private function shouldLoadSectionsSynchronously(): bool
+    {
+        if (! app()->runningUnitTests()) {
+            return false;
+        }
+
+        return ! request()->headers->has('sec-fetch-mode');
+    }
+
+    /**
+     * Existing Therapists-section details page URL per therapist profile id.
+     *
+     * @param  array<string, array<string, mixed>>  $sections
+     * @return array<int, string>
+     */
+    private function therapistUrls(array $sections): array
+    {
+        $ids = [];
+
+        foreach ($sections['top']['metrics'] ?? [] as $metric) {
+            foreach ($metric['rows'] as $row) {
+                $ids[(int) $row['profile_id']] = true;
+            }
+        }
+
+        foreach ($sections['attention']['rows'] ?? [] as $row) {
+            $ids[(int) $row['profile_id']] = true;
+        }
+
+        $urls = [];
+
+        foreach (array_keys($ids) as $profileId) {
+            $urls[$profileId] = TherapistDetails::getUrl(['therapist_id' => encrypt($profileId)]);
+        }
+
+        return $urls;
+    }
+
+    private function summarize(AnalyticsPeriod $period): string
+    {
+        $format = static fn (\Carbon\CarbonInterface $date): string => $date->format('M j, Y');
+        $last = $period->effectiveTo()->equalTo($period->to) ? $period->to->subDay() : $period->now;
+        $text = $format($period->from).' to '.$format($last);
+
+        if ($period->compare) {
+            $text .= ' compared with '.$format($period->previousFrom).' to '.$format($period->previousTo->subDay());
+        }
+
+        return $text;
     }
 }

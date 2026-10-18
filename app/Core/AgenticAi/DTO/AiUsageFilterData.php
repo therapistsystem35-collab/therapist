@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\AgenticAi\DTO;
 
-use Carbon\Carbon;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
 
 final readonly class AiUsageFilterData
 {
     public function __construct(
-        public Carbon $from,
-        public Carbon $to,
+        public AnalyticsPeriod $period,
         public string $label,
         public string $status,
     ) {}

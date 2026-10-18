@@ -1,10 +1,10 @@
 /**
  * Physio case agent brief — right sheet overlay.
- * Always mounted; visibility via `.is-open` / `.is-closing`.
+ * Always mounted. Closed state stays off-screen; `.is-open` / `.is-closing` transition it.
  */
 
 .pcd-agent-brief {
-    --agent-brief-primary: #4caf93;
+    --agent-brief-primary: #1a6b9e;
     --agent-brief-surface: #ffffff;
     --agent-brief-border: #e5e7eb;
     --agent-brief-muted: #6b7280;
@@ -17,34 +17,31 @@ html:has(.pcd-agent-brief) {
 }
 
 .pcd-agent-brief__backdrop {
-    display: none;
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 100;
-    justify-content: flex-end;
-    align-items: stretch;
     overflow: hidden;
     overscroll-behavior: none;
     background-color: rgba(15, 23, 42, 0.4);
+    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-}
-
-.pcd-agent-brief__backdrop.is-open,
-.pcd-agent-brief__backdrop.is-closing {
-    display: flex;
+    transition: opacity 0.2s ease, visibility 0s linear 0.28s;
 }
 
 .pcd-agent-brief__backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
     pointer-events: auto;
-}
-
-.pcd-agent-brief__backdrop.is-open:not(.is-settled) {
-    animation: pcd-agent-brief-backdrop-in 0.2s ease-out both;
+    transition: opacity 0.2s ease, visibility 0s linear 0s;
 }
 
 .pcd-agent-brief__backdrop.is-closing {
+    opacity: 0;
+    visibility: visible;
     pointer-events: none;
-    animation: pcd-agent-brief-backdrop-out 0.2s ease-in both;
+    transition: opacity 0.2s ease, visibility 0s linear 0.28s;
 }
 
 html:has(.pcd-agent-brief__backdrop.is-open),
@@ -55,73 +52,42 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
     overscroll-behavior: none;
 }
 
-@keyframes pcd-agent-brief-backdrop-in {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes pcd-agent-brief-backdrop-out {
-    from {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
-    }
-}
-
 .pcd-agent-brief__panel {
     display: flex;
     flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    z-index: 1;
+    box-sizing: border-box;
     width: min(40rem, 100%);
     max-width: 100%;
-    height: 100%;
-    max-height: 100dvh;
+    height: auto;
+    min-width: 0;
     min-height: 0;
+    margin: 0;
     overflow: hidden;
     background: var(--agent-brief-surface);
     box-shadow: var(--agent-brief-shadow);
+    transform: translate3d(100%, 0, 0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.pcd-agent-brief__backdrop.is-open:not(.is-settled) .pcd-agent-brief__panel {
-    animation: pcd-agent-brief-panel-in 0.28s ease-out both;
-}
-
-.pcd-agent-brief__backdrop.is-closing .pcd-agent-brief__panel {
-    animation: pcd-agent-brief-panel-out 0.28s ease-in both;
-}
-
-@keyframes pcd-agent-brief-panel-in {
-    from {
-        transform: translateX(100%);
-    }
-
-    to {
-        transform: translateX(0);
-    }
-}
-
-@keyframes pcd-agent-brief-panel-out {
-    from {
-        transform: translateX(0);
-    }
-
-    to {
-        transform: translateX(100%);
-    }
+.pcd-agent-brief__backdrop.is-open .pcd-agent-brief__panel {
+    transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .pcd-agent-brief__backdrop,
     .pcd-agent-brief__backdrop.is-open,
-    .pcd-agent-brief__backdrop.is-closing,
-    .pcd-agent-brief__backdrop.is-open .pcd-agent-brief__panel,
-    .pcd-agent-brief__backdrop.is-closing .pcd-agent-brief__panel {
-        animation: none !important;
+    .pcd-agent-brief__backdrop.is-closing {
+        transition: none !important;
+    }
+
+    .pcd-agent-brief__panel {
+        transition: none !important;
     }
 }
 
@@ -535,6 +501,7 @@ html:has(.pcd-agent-brief__backdrop.is-closing) body {
 }
 
 html[data-theme='dark'] .fi-panel-physio .pcd-agent-brief {
+    --agent-brief-primary: #5ba4e0;
     --agent-brief-surface: #111827;
     --agent-brief-border: #374151;
     --agent-brief-muted: #9ca3af;

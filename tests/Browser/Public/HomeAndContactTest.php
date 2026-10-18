@@ -21,7 +21,7 @@ test('contact form shows success feedback after submit', function (): void {
     expect($token)->toBeString()->not->toBeEmpty();
 
     // ContactFormProtection::MINIMUM_AGE_SECONDS = 2
-    $page->wait(3);
+    $page->wait(2.1);
 
     $page->fill('#contact-name', 'Jane Therapist')
         ->fill('#contact-email', 'jane@example.com')

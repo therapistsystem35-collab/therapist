@@ -4,272 +4,155 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Services;
 
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsFilterData;
-use App\Domains\Analytics\Admin\DTO\AdminAnalyticsSummaryDTO;
-use App\Domains\Analytics\Admin\DTO\GrowthPointDTO;
-use App\Domains\Analytics\Admin\DTO\GrowthSeriesDTO;
-use App\Domains\Analytics\Admin\DTO\RevenueAvailabilityDTO;
-use App\Domains\Analytics\Admin\DTO\SubscriptionBreakdownDTO;
-use App\Domains\Analytics\Admin\Repositories\PatientGrowthRepository;
-use App\Domains\Analytics\Admin\Repositories\SubscriptionOverviewRepository;
-use App\Domains\Analytics\Admin\Repositories\TherapistGrowthRepository;
-use App\Domains\Analytics\Admin\Repositories\TherapistLimitsRepository;
-use App\Domains\Analytics\Admin\Support\AdminAnalyticsDateRangeResolver;
-use App\Domains\Storage\Services\StorageService;
-use Carbon\Carbon;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Core\Analytics\Support\AnalyticsPeriodResolver;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
+use Illuminate\Validation\ValidationException;
 
+/**
+ * Entry point for the Admin Analytics page and export: builds the shared
+ * period and serves each page section (cached per section and period).
+ */
 final class AdminAnalyticsService
 {
-    public const string CACHE_PREFIX = 'admin:analytics';
+    /** Page sections in render order. Each loads with its own deferred call. */
+    public const array SECTIONS = [
+        'kpi_primary', 'revenue', 'kpi_secondary', 'growth', 'engagement', 'therapist_usage', 'sessions', 'sessions_heatmap', 'distributions', 'usage', 'top', 'attention',
+    ];
 
-    public const int CACHE_TTL_SECONDS = 120;
-
-    private const int MIN_PAID_PAYMENTS_FOR_REVENUE = 5;
+    /** @var array<string, list<array<string, mixed>>> */
+    private array $rosters = [];
 
     public function __construct(
-        private readonly TherapistGrowthRepository $therapistGrowthRepository,
-        private readonly PatientGrowthRepository $patientGrowthRepository,
-        private readonly SubscriptionOverviewRepository $subscriptionOverviewRepository,
-        private readonly TherapistLimitsRepository $therapistLimitsRepository,
-        private readonly StorageService $storageService,
-        private readonly AdminAnalyticsDateRangeResolver $dateRangeResolver,
+        private readonly IAdminAnalyticsRepository $repository,
+        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly IAdminTherapistAnalyticsRepository $therapists,
+        private readonly AnalyticsPeriodResolver $periodResolver,
+        private readonly AdminAnalyticsSectionCache $cache,
+        private readonly AdminOverviewAnalyticsService $overview,
+        private readonly AdminPatientAnalyticsService $patients,
+        private readonly AdminSubscriptionAnalyticsService $subscriptions,
+        private readonly AdminTherapistAnalyticsService $therapistCharts,
+        private readonly AdminSessionAnalyticsService $sessions,
+        private readonly AdminMessagingAnalyticsService $messaging,
+        private readonly AdminUsageAnalyticsService $usage,
+        private readonly AdminRevenueAnalyticsService $revenue,
     ) {}
 
-    public function cacheTtlSeconds(): int
+    /** @return array{0: int, 1: int} [fresh, stale] seconds for one section of this period. */
+    public function cacheTtl(string $section, AnalyticsPeriod $period): array
     {
-        return self::CACHE_TTL_SECONDS;
+        return $this->cache->ttl($section, $period);
     }
 
-    public function buildFilter(string $period, string $dateFrom, string $dateTo): AdminAnalyticsFilterData
+    public function isPastPeriod(AnalyticsPeriod $period): bool
     {
-        [$from, $to] = $this->dateRangeResolver->resolve($period, $dateFrom, $dateTo);
-
-        return new AdminAnalyticsFilterData($from, $to);
+        return $this->cache->isPast($period);
     }
 
-    public function getSummary(AdminAnalyticsFilterData $filter): AdminAnalyticsSummaryDTO
-    {
-        return cache()->remember(
-            $this->cacheKey('summary', $filter),
-            self::CACHE_TTL_SECONDS,
-            fn (): AdminAnalyticsSummaryDTO => $this->buildSummary($filter),
-        );
-    }
-
-    public function getTherapistGrowth(AdminAnalyticsFilterData $filter): GrowthSeriesDTO
-    {
-        return cache()->remember(
-            $this->cacheKey('growth:therapists', $filter),
-            self::CACHE_TTL_SECONDS,
-            fn (): GrowthSeriesDTO => $this->buildTherapistGrowth($filter),
-        );
-    }
-
-    public function getPatientGrowth(AdminAnalyticsFilterData $filter): GrowthSeriesDTO
-    {
-        return cache()->remember(
-            $this->cacheKey('growth:patients', $filter),
-            self::CACHE_TTL_SECONDS,
-            fn (): GrowthSeriesDTO => $this->buildPatientGrowth($filter),
-        );
-    }
-
-    public function getSubscriptionBreakdown(): SubscriptionBreakdownDTO
-    {
-        return cache()->remember(
-            self::CACHE_PREFIX.':subscriptions',
-            self::CACHE_TTL_SECONDS,
-            fn (): SubscriptionBreakdownDTO => $this->buildSubscriptionBreakdown(),
-        );
-    }
-
-    public function getRevenueAvailability(): RevenueAvailabilityDTO
-    {
-        return cache()->remember(
-            self::CACHE_PREFIX.':revenue:availability',
-            self::CACHE_TTL_SECONDS,
-            fn (): RevenueAvailabilityDTO => $this->buildRevenueAvailability(),
-        );
-    }
-
-    public function getTherapistLimits(int $limit = 10): array
-    {
-        return cache()->remember(
-            self::CACHE_PREFIX.':limits:'.$limit,
-            self::CACHE_TTL_SECONDS,
-            fn (): array => $this->therapistLimitsRepository->listNearLimits($limit),
-        );
-    }
-
-    public function getStorageOverview(): array
-    {
-        return $this->storageService->getSystemStats();
-    }
-
-    private function buildSummary(AdminAnalyticsFilterData $filter): AdminAnalyticsSummaryDTO
-    {
-        [$previousFrom, $previousTo] = $this->previousPeriod($filter->from, $filter->to);
-
-        $newTherapists = $this->therapistGrowthRepository->countNewInRange($filter->from, $filter->to);
-        $previousTherapists = $this->therapistGrowthRepository->countNewInRange($previousFrom, $previousTo);
-        $therapistTrend = $this->countTrendDelta($newTherapists, $previousTherapists);
-
-        $newPatients = $this->patientGrowthRepository->countNewInRange($filter->from, $filter->to);
-        $previousPatients = $this->patientGrowthRepository->countNewInRange($previousFrom, $previousTo);
-        $patientTrend = $this->countTrendDelta($newPatients, $previousPatients);
-
-        $storage = $this->storageService->getSystemStats();
-
-        return new AdminAnalyticsSummaryDTO(
-            totalTherapists: $this->therapistGrowthRepository->countTotal(),
-            activeTherapists: $this->therapistGrowthRepository->countActive(),
-            newTherapists: $newTherapists,
-            newTherapistsTrend: $therapistTrend['label'],
-            newTherapistsTrendUp: $therapistTrend['positive'],
-            totalPatients: $this->patientGrowthRepository->countTotal(),
-            newPatients: $newPatients,
-            newPatientsTrend: $patientTrend['label'],
-            newPatientsTrendUp: $patientTrend['positive'],
-            subscriptionsExpiringSoon: $this->therapistGrowthRepository->countExpiringSoon(),
-            storageAtLimit: (int) $storage['at_limit_count'],
-            storageNearLimit: (int) $storage['near_limit_count'],
-        );
-    }
-
-    private function buildTherapistGrowth(AdminAnalyticsFilterData $filter): GrowthSeriesDTO
-    {
-        return $this->buildGrowthSeries(
-            $this->therapistGrowthRepository->getGrowthBuckets(
-                $filter->from,
-                $filter->to,
-                $this->shouldGroupByDay($filter),
-            ),
-        );
-    }
-
-    private function buildPatientGrowth(AdminAnalyticsFilterData $filter): GrowthSeriesDTO
-    {
-        return $this->buildGrowthSeries(
-            $this->patientGrowthRepository->getGrowthBuckets(
-                $filter->from,
-                $filter->to,
-                $this->shouldGroupByDay($filter),
-            ),
-        );
-    }
-
-    /**
-     * @param  list<array{bucket_key: string, label: string, count: int}>  $buckets
-     */
-    private function buildGrowthSeries(array $buckets): GrowthSeriesDTO
-    {
-        $hasData = collect($buckets)->contains(
-            static fn (array $bucket): bool => $bucket['count'] > 0,
+    public function buildFilter(
+        string $preset,
+        string $dateFrom = '',
+        string $dateTo = '',
+        bool $compare = true,
+        ?int $planId = null,
+        ?int $therapistId = null,
+    ): AnalyticsPeriod {
+        $period = $this->periodResolver->resolve(
+            $preset,
+            $dateFrom,
+            $dateTo,
+            AnalyticsPeriodResolver::TRAILING_PRESETS,
+            $compare,
+            $planId,
+            $therapistId,
         );
 
-        $points = array_map(
-            static fn (array $bucket): GrowthPointDTO => new GrowthPointDTO(
-                label: $bucket['label'],
-                bucketKey: $bucket['bucket_key'],
-                count: $bucket['count'],
-            ),
-            $buckets,
-        );
-
-        return new GrowthSeriesDTO($hasData, $points);
-    }
-
-    private function buildSubscriptionBreakdown(): SubscriptionBreakdownDTO
-    {
-        $statusRows = $this->subscriptionOverviewRepository->countByStatus();
-        $planRows = $this->subscriptionOverviewRepository->countByPlan();
-
-        $statusSegments = array_map(
-            static fn (array $row): array => [
-                'label' => ucfirst($row['status']),
-                'count' => $row['count'],
-                'color' => match ($row['status']) {
-                    'active' => '#4CAF93',
-                    'expired' => '#DC2626',
-                    'cancelled' => '#6B7280',
-                    default => '#3E6AB3',
-                },
-            ],
-            $statusRows,
-        );
-
-        $planSegments = array_map(
-            static fn (array $row): array => [
-                'label' => $row['plan_name'],
-                'count' => $row['count'],
-            ],
-            $planRows,
-        );
-
-        $hasData = array_sum(array_column($statusSegments, 'count')) > 0;
-
-        return new SubscriptionBreakdownDTO($hasData, $statusSegments, $planSegments);
-    }
-
-    private function buildRevenueAvailability(): RevenueAvailabilityDTO
-    {
-        $paidCount = $this->subscriptionOverviewRepository->countPaidPayments();
-        $hasSufficientData = $paidCount >= self::MIN_PAID_PAYMENTS_FOR_REVENUE;
-
-        return new RevenueAvailabilityDTO(
-            hasSufficientData: $hasSufficientData,
-            paidPaymentCount: $paidCount,
-            message: $hasSufficientData
-                ? ''
-                : 'Revenue analytics will populate once the Billing module has enough payment history. Currently '.$paidCount.' paid payment(s) on record — at least '.self::MIN_PAID_PAYMENTS_FOR_REVENUE.' required.',
-        );
-    }
-
-    private function shouldGroupByDay(AdminAnalyticsFilterData $filter): bool
-    {
-        return $filter->from->copy()->startOfDay()->diffInDays($filter->to->copy()->startOfDay()) + 1 <= 31;
-    }
-
-    /**
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function previousPeriod(Carbon $from, Carbon $to): array
-    {
-        $days = $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
-
-        return [
-            $from->copy()->subDays($days)->startOfDay(),
-            $from->copy()->subSecond(),
-        ];
-    }
-
-    /**
-     * @return array{label: string, positive: bool}
-     */
-    private function countTrendDelta(int $current, int $previous): array
-    {
-        $delta = $current - $previous;
-
-        if ($delta === 0) {
-            return ['label' => '0 vs prior period', 'positive' => false];
+        if ($planId !== null && ! $this->facts->planExists($planId)) {
+            throw ValidationException::withMessages(['planId' => 'Choose a valid current plan.']);
         }
 
-        $sign = $delta > 0 ? '+' : '';
+        if ($therapistId !== null && ! $this->facts->therapistExists($therapistId)) {
+            throw ValidationException::withMessages(['therapistId' => 'Choose a valid therapist.']);
+        }
 
-        return [
-            'label' => "{$sign}{$delta} vs prior period",
-            'positive' => $delta > 0,
-        ];
+        return $period;
     }
 
-    private function cacheKey(string $segment, AdminAnalyticsFilterData $filter): string
+    /** @return array{plans: list<array{id:int,name:string}>, therapists: list<array{id:int,name:string}>} */
+    public function getFilterOptions(): array
     {
-        return sprintf(
-            '%s:%s:%s:%s',
-            self::CACHE_PREFIX,
-            $segment,
-            $filter->from->toDateString(),
-            $filter->to->toDateString(),
-        );
+        return $this->cache->rememberOptions(fn (): array => $this->repository->filterOptions());
+    }
+
+    /**
+     * One page section: ['view' => payload for the page, 'export' => CSV blocks].
+     *
+     * @return array{view: array<string, mixed>, export: list<array<string, mixed>>}
+     */
+    public function section(string $key, AnalyticsPeriod $period): array
+    {
+        if (! in_array($key, self::SECTIONS, true)) {
+            throw new \InvalidArgumentException("Unknown analytics section [{$key}].");
+        }
+
+        return $this->cache->remember($key, $period, fn (): array => $this->build($key, $period));
+    }
+
+    /** @return list<array<string, mixed>> Every chart and KPI block, for the CSV export. */
+    public function exportBlocks(AnalyticsPeriod $period): array
+    {
+        $blocks = [];
+
+        foreach (self::SECTIONS as $key) {
+            foreach ($this->section($key, $period)['export'] as $block) {
+                $blocks[] = $block;
+            }
+        }
+
+        return $blocks;
+    }
+
+    /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */
+    private function build(string $key, AnalyticsPeriod $period): array
+    {
+        return match ($key) {
+            'kpi_primary' => $this->overview->primaryRow($period, $this->roster($period)),
+            'revenue' => $this->revenue->overview($period),
+            'kpi_secondary' => $this->overview->secondaryRow($period, $this->roster($period)),
+            'growth' => $this->growth($period),
+            'engagement' => $this->therapistCharts->engagement($period, $this->roster($period)),
+            'therapist_usage' => $this->usage->overview($period, $this->roster($period)),
+            'sessions' => $this->sessions->overview($period),
+            'sessions_heatmap' => $this->sessions->heatmapSection($period),
+            'distributions' => $this->therapistCharts->distributions($period, $this->roster($period)),
+            'usage' => $this->messaging->usage($period),
+            'top' => $this->therapistCharts->top($period, $this->roster($period)),
+            'attention' => $this->therapistCharts->attention($period, $this->roster($period)),
+        };
+    }
+
+    /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */
+    private function growth(AnalyticsPeriod $period): array
+    {
+        $growth = $this->patients->growth($period);
+        $status = $this->subscriptions->statusChart($period, $this->roster($period));
+
+        $growth['view']['status'] = $status;
+        $growth['export'][] = [
+            'title' => 'Subscription status',
+            'header' => ['Status', 'Therapists', 'Share'],
+            'rows' => array_map(static fn (array $slice): array => [$slice['label'], $slice['value'], $slice['percent'].'%'], $status['slices']),
+        ];
+
+        return $growth;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function roster(AnalyticsPeriod $period): array
+    {
+        return $this->rosters[$period->fingerprint()] ??= $this->therapists->roster($period);
     }
 }

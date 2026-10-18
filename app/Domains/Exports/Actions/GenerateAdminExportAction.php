@@ -68,18 +68,22 @@ final class GenerateAdminExportAction
      */
     private function generateAnalytics(int $adminUserId, array $payload): ExportBinary
     {
-        $period = (string) ($payload['period'] ?? 'monthly');
+        $period = (string) ($payload['period'] ?? '30_days');
         $dateFrom = (string) ($payload['date_from'] ?? '');
         $dateTo = (string) ($payload['date_to'] ?? '');
+        $compare = (bool) ($payload['compare'] ?? true);
+        $planId = isset($payload['plan_id']) ? (int) $payload['plan_id'] : null;
+        $therapistId = isset($payload['therapist_id']) ? (int) $payload['therapist_id'] : null;
 
-        $filter = $this->adminAnalyticsService->buildFilter($period, $dateFrom, $dateTo);
+        $filter = $this->adminAnalyticsService->buildFilter($period, $dateFrom, $dateTo, $compare, $planId, $therapistId);
 
         return $this->analyticsAction->generate(new AdminAnalyticsExportData(
             adminUserId: $adminUserId,
             filter: $filter,
             period: $period,
-            dateFrom: $dateFrom,
-            dateTo: $dateTo,
+            compare: $compare,
+            planId: $planId,
+            therapistId: $therapistId,
         ));
     }
 

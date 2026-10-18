@@ -57,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\App\Core\Audit\Presentation\ActivityPresenterRegistry::class);
+        $this->app->singleton(\App\Core\Audit\Presentation\ActivityEntityResolverRegistry::class);
+
         // Scoped: its report-once memo resets per request / queued job.
         $this->app->scoped(
             \App\Domains\Appointments\Interface\Services\IAppointmentClock::class,
@@ -175,6 +178,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\PublicIntake\Submissions\Models\ContactSubmission::class,
             \App\Domains\PublicIntake\Submissions\Policies\ContactSubmissionPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Automation\Models\OutboundMessage::class,
+            \App\Domains\Automation\Policies\OutboundMessagePolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
@@ -312,6 +320,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
 
         Event::listen(TherapistAccountCreated::class, SendTherapistActivationMessageListener::class);
+        Event::listen(TherapistAccountCreated::class, \App\Domains\PublicIntake\TherapistLeads\Listeners\LinkTherapistLeadOnTherapistCreatedListener::class);
 
         Event::listen(PatientTherapistCountIncreased::class, NotifyPatientLimitAfterCountIncreaseListener::class);
         Event::listen(PatientLinkedToExistingTherapist::class, NotifyPatientTherapistLinkedListener::class);
@@ -332,6 +341,29 @@ class AppServiceProvider extends ServiceProvider
             'appointment-reminders',
             function (): \Illuminate\Cache\RateLimiting\Limit {
                 return \Illuminate\Cache\RateLimiting\Limit::perSecond(25)->by('twilio-whatsapp');
+            },
+        );
+
+        // Patient portal DomPDF view/download routes (PatientPanelProvider).
+        // 10/min/user — expensive DomPDF renders must not be hammered.
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'pdf-exports',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
+
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by($key);
+            },
+        );
+
+        // Physio/Admin exercise JSON islands (routes/web.php). Configurable so
+        // Feature rate-limit tests can use a small ceiling without changing prod.
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'exercises-api',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                $max = max(1, (int) config('theralink.rate_limits.exercises_api_per_minute', 60));
+                $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
+
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute($max)->by($key);
             },
         );
 

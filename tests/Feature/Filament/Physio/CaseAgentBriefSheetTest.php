@@ -22,6 +22,17 @@ it('renders the case brief header button on case detail', function (): void {
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create();
 
+    CaseAgentBrief::query()->create([
+        'injury_id' => $case->id,
+        'patient_id' => $patient->id,
+        'therapist_id' => $user->id,
+        'status' => CaseAgentBriefStatus::Ready,
+        'brief_sections' => [
+            'en' => [['heading' => 'Do now', 'body' => 'Hidden until the sheet opens.']],
+            'ar' => [],
+        ],
+    ]);
+
     $this->actingAs($user);
 
     Livewire::withQueryParams([
@@ -30,7 +41,9 @@ it('renders the case brief header button on case detail', function (): void {
     ])
         ->test(PatientCaseDetail::class)
         ->assertSee('Case brief', false)
-        ->assertSee('open-case-agent-brief', false);
+        ->assertSee('data-open-case-agent-brief', false)
+        ->assertSee('data-case-agent-brief', false)
+        ->assertDontSee('Hidden until the sheet opens.');
 });
 
 it('starts a brief and shows do now and picture cards', function (): void {
@@ -48,8 +61,6 @@ it('starts a brief and shows do now and picture cards', function (): void {
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
     ])
-        ->call('openSheet')
-        ->assertSet('open', true)
         ->call('start')
         ->assertSet('status', 'ready')
         ->assertSee('Do now')
@@ -63,7 +74,6 @@ it('starts a brief and shows do now and picture cards', function (): void {
         ->assertSee('Diff')
         ->assertSee('History')
         ->assertDontSee('View diff')
-        ->call('showArabic')
         ->assertSee('افعل الآن')
         ->assertDontSee('قل للمريض')
         ->assertDontSee('هذه ركبة حساسة للحمل وليست خطرة.')
@@ -105,7 +115,7 @@ it('asks to regenerate when a ready brief has no snapshot', function (): void {
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
     ])
-        ->call('openSheet')
+        ->call('loadForOpen')
         ->assertSee('Diff')
         ->call('showDiff')
         ->assertSet('sheetTab', 'diff')
@@ -226,9 +236,8 @@ it('shows the reasoning steps again when regenerating a ready brief', function (
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
     ])
-        ->call('openSheet')
+        ->call('loadForOpen')
         ->assertSee('Keep the old clinic card hidden.')
-        ->call('showArabic')
         ->call('start')
         ->assertSet('status', 'pending')
         ->assertSet('briefLocale', 'en')
@@ -296,7 +305,7 @@ it('hides the case brief button when the therapist has no active brief access', 
     ])
         ->test(PatientCaseDetail::class)
         ->assertSet('canUseCaseBrief', false)
-        ->assertDontSee('open-case-agent-brief', false);
+        ->assertDontSee('data-open-case-agent-brief', false);
 });
 
 it('forbids another therapist from opening the sheet', function (): void {
@@ -358,7 +367,6 @@ it('opens a previous brief and discards it without changing the request count', 
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
     ])
-        ->call('openSheet')
         ->assertSee('History')
         ->call('showHistory')
         ->assertSet('sheetTab', 'history')
@@ -427,7 +435,7 @@ it('opens this case history as the main sheet when the request limit is reached'
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
     ])
-        ->call('openSheet')
+        ->call('loadForOpen')
         ->assertSet('atLimit', true)
         ->assertSet('canGenerate', false)
         ->assertSet('sheetTab', 'history')
@@ -479,7 +487,7 @@ it('shows the latest saved brief and try again after a failed generate', functio
         'patientId' => (int) $patient->id,
         'caseId' => (int) $case->id,
     ])
-        ->call('openSheet')
+        ->call('loadForOpen')
         ->assertSet('status', 'failed')
         ->assertSet('canGenerate', true)
         ->assertSet('generateIdleLabel', 'Try again')

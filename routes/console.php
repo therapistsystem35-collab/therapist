@@ -22,6 +22,14 @@ Schedule::command('theralink:backup-database')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Capture the completed previous day in the business time zone. Idempotent upsert.
+Schedule::command('theralink:capture-admin-analytics-snapshot')
+    ->dailyAt('00:10')
+    ->timezone('Asia/Beirut')
+    ->name('capture-admin-analytics-snapshot')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Recalculate storage_used_bytes for all therapists from the file_usage ledger.
 Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 

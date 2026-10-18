@@ -89,7 +89,6 @@ test('physio opens patient case and session panel from list click path', functio
         ->assertSee($sessionDateLabel);
 
     DomClick::selector($page, '.pcd-session-card');
-    $page->wait(1);
     $page->assertSee('Add Payment')
         ->assertSee('Not paid yet')
         ->assertSee('Session Info');
@@ -120,7 +119,6 @@ test('physio records session payment and sees Paid badge', function (): void {
         ->fill('#session-payment-date', '2026-07-10');
 
     DomClick::text($page, 'Save payment');
-    $page->wait(1);
     $page->assertSee('Paid:')
         ->assertDontSee('Not paid yet');
 })->group('e2e', 'e2e-phase-4');
@@ -180,6 +178,5 @@ test('physio opens delete session modal and cancels', function (): void {
             cancel.click();
         })()
     JS);
-    $page->wait(0.5);
     $page->assertDontSee('This action cannot be undone');
 })->group('e2e', 'e2e-phase-4');
