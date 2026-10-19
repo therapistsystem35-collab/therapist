@@ -2,7 +2,7 @@
     @include('filament.physio.partials.modal-draft-js')
 
     @push('styles')
-        <link href="{{ asset('css/filament/Physio/Pages/subscription.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/subscription.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/subscription.css')) }}" rel="stylesheet">
     @endpush
 
     @php
@@ -28,6 +28,7 @@
         class="plans-view-mode"
         x-data="{
             selectedMonths: 1,
+            subscriptionTab: 'plan',
             periods: @js($periods),
             plans: @js($plansPurchaseEnabled ? $plans : []),
             subscribeLocked: @entangle('subscribeLocked').live,
@@ -110,12 +111,61 @@
         </header>
 
         <main class="plans-view-mode__shell">
-            @include('filament.physio.pages.partials.subscription-overview', [
-                'accountContext' => $accountContext,
-                'plansPurchaseEnabled' => $plansPurchaseEnabled,
-            ])
+            <div class="plans-view-mode__tabs" role="tablist" aria-label="Subscription sections">
+                <button
+                    type="button"
+                    class="plans-view-mode__tab"
+                    id="subscription-tab-plan"
+                    role="tab"
+                    aria-controls="subscription-panel-plan"
+                    x-bind:class="{ 'is-active': subscriptionTab === 'plan' }"
+                    x-bind:aria-selected="subscriptionTab === 'plan' ? 'true' : 'false'"
+                    x-on:click="subscriptionTab = 'plan'"
+                >
+                    Plan
+                </button>
+                <span class="plans-view-mode__tab-sep" aria-hidden="true"></span>
+                <button
+                    type="button"
+                    class="plans-view-mode__tab"
+                    id="subscription-tab-history"
+                    role="tab"
+                    aria-controls="subscription-panel-history"
+                    x-bind:class="{ 'is-active': subscriptionTab === 'history' }"
+                    x-bind:aria-selected="subscriptionTab === 'history' ? 'true' : 'false'"
+                    x-on:click="subscriptionTab = 'history'"
+                >
+                    Subscription history
+                </button>
+            </div>
 
-            <section class="physio-subscription-history" aria-labelledby="physio-subscription-history-heading">
+            <div
+                id="subscription-panel-plan"
+                role="tabpanel"
+                aria-labelledby="subscription-tab-plan"
+                x-show="subscriptionTab === 'plan'"
+                x-cloak
+                x-transition:enter="plans-view-mode__panel-in"
+                x-transition:enter-start="is-start"
+                x-transition:enter-end="is-end"
+            >
+                @include('filament.physio.pages.partials.subscription-overview', [
+                    'accountContext' => $accountContext,
+                    'plansPurchaseEnabled' => $plansPurchaseEnabled,
+                ])
+            </div>
+
+            <section
+                id="subscription-panel-history"
+                class="physio-subscription-history"
+                role="tabpanel"
+                aria-labelledby="subscription-tab-history"
+                x-show="subscriptionTab === 'history'"
+                x-cloak
+                x-transition:enter="plans-view-mode__panel-in"
+                x-transition:enter-start="is-start"
+                x-transition:enter-end="is-end"
+            >
                 <div class="physio-subscription-history__head">
                     <h2 id="physio-subscription-history-heading" class="physio-subscription-history__title">Subscription history</h2>
                     <p class="physio-subscription-history__subtitle">Past subscriptions and bonus days recorded on your account.</p>
