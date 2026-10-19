@@ -25,6 +25,14 @@ class InjuryDocumentService
         return $this->injuryDocumentRepository->listForCase($injuryId);
     }
 
+    /**
+     * @param  list<int>  $injuryIds
+     */
+    public function listForInjuryIds(array $injuryIds): Collection
+    {
+        return $this->injuryDocumentRepository->listForInjuryIds($injuryIds);
+    }
+
     public function findById(int $id): ?InjuryDocument
     {
         return $this->injuryDocumentRepository->findById($id);

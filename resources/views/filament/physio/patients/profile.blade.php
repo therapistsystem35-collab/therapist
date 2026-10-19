@@ -346,6 +346,9 @@
                             <a href="{{ $appointmentsChainUrl }}" wire:navigate class="pp-dropdown-item" x-on:click="open = false">
                                 <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Appointment chain
                             </a>
+                            <button type="button" class="pp-dropdown-item pp-global-docs-only" x-on:click="open = false; $dispatch('open-global-documents')">
+                                <x-physio.icon name="folder" class="pp-icon pp-icon--sm" aria-hidden="true" /> Global documents
+                            </button>
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
                                 <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" /> Export record
                             </button>
@@ -438,6 +441,10 @@
         @if ($patient && ($this->canSendPortalActivation || $this->canResendPortalActivation))
             @include('filament.physio.patients.partials.activation-link-confirm-modal', ['patient' => $patient])
         @endif
+
+        @livewire(\App\Filament\Physio\Patients\Livewire\PatientGlobalDocumentsModal::class, [
+            'encryptedPatientId' => $this->encryptedPatientId,
+        ])
 
         @include('filament.physio.patients.partials.export-modal', [
             'modalTitle' => 'Export patient record',

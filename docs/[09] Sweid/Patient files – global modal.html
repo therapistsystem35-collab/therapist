@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patient files – global modal</title>
+<style>
+:root{--bg:#eef3f5;--card:#fff;--ink:#0f1f2a;--mute:#5d6f7a;--line:#d5e0e5;--brand:#0f6e8c;--soft:#e3f1f6;--pdf:#c43c2f;--img:#2f7d32;--vid:#7a4bc4;--doc:#1f6fc4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1419;--card:#14232b;--ink:#e8f1f5;--mute:#93a7b2;--line:#2a3f47;--brand:#5bc0de;--soft:#17363f;--pdf:#f08a7f;--img:#7ccf80;--vid:#b99af0;--doc:#7db4f0}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1419;--card:#14232b;--ink:#e8f1f5;--mute:#93a7b2;--line:#2a3f47;--brand:#5bc0de;--soft:#17363f;--pdf:#f08a7f;--img:#7ccf80;--vid:#b99af0;--doc:#7db4f0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.page{max-width:900px;margin:0 auto;padding:40px 16px}
+.page h1{margin:0 0 4px;font-size:24px}.page p{color:var(--mute);margin:0 0 16px}
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--brand)}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+:root:not([data-theme="light"]) .btn.p{color:#06232c}
+.scrim{position:fixed;inset:0;background:rgba(5,15,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.scrim.on{display:flex}
+.modal{background:var(--card);border-radius:18px;width:min(1040px,100%);height:min(720px,100%);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+.mh{display:flex;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+.mh h2{margin:0;font-size:17px}.mh small{color:var(--mute)}
+.x{margin-left:auto;background:none;border:0;font-size:20px;cursor:pointer;color:var(--mute);padding:4px 8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line)}
+.bar input{flex:1;min-width:160px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:5px 12px;cursor:pointer;color:var(--mute)}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+.body{flex:1;display:grid;grid-template-columns:1.25fr 1fr;min-height:0}
+.treeWrap{overflow:auto;padding:14px 16px 20px 20px;border-right:1px solid var(--line)}
+.tools{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;margin-bottom:8px}
+.link{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;text-decoration:underline}
+ul{list-style:none;margin:0;padding:0}
+ul ul{padding-left:26px}
+ul ul>li{position:relative}
+ul ul>li::before{content:"";position:absolute;left:-14px;top:16px;width:14px;border-top:2px solid var(--line)}
+ul ul>li::after{content:"";position:absolute;left:-14px;top:0;bottom:0;border-left:2px solid var(--line)}
+ul ul>li:last-child::after{bottom:auto;height:17px;border-bottom-left-radius:6px}
+li{padding:2px 0}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:9px;padding:5px 8px;cursor:pointer;min-height:32px}
+.row:hover{background:var(--bg)}
+.row[aria-selected="true"]{background:var(--soft);border-color:var(--brand)}
+.chev{width:14px;color:var(--mute);transition:transform .15s;flex:none;text-align:center}
+.open>.row>.chev{transform:rotate(90deg)}
+.fold{flex:none}
+.l1>.row{font-weight:600}
+.l2>.row{color:var(--mute)}
+.badge{margin-left:auto;font-size:12px;color:var(--mute);background:var(--bg);border-radius:99px;padding:1px 9px;flex:none}
+.root>.row{font-weight:700;font-size:15px}
+.ft{flex:none;width:30px;height:20px;border-radius:5px;font-size:10px;font-weight:700;display:grid;place-items:center;color:#fff;letter-spacing:.02em}
+.ft.pdf{background:var(--pdf)}.ft.img{background:var(--img)}.ft.vid{background:var(--vid)}.ft.doc{background:var(--doc)}
+:root:not([data-theme="light"]) .ft{color:#0b1419}
+.fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.fd{color:var(--mute);font-size:12px;flex:none}
+li.closed>ul{display:none}
+.prev{padding:20px;overflow:auto}
+.pv{height:170px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--soft),var(--bg));border:1px solid var(--line);margin-bottom:14px}
+.pv .ft{width:56px;height:36px;font-size:14px;border-radius:8px}
+.prev h3{margin:0 0 2px;font-size:16px;word-break:break-word}
+dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:14px 0}
+dt{color:var(--mute)}dd{margin:0}
+.trail{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--mute);font-size:12.5px}
+.empty{color:var(--mute);text-align:center;padding:60px 10px}
+.none{padding:24px 6px;color:var(--mute)}
+li.fl{position:relative}.frow{padding-right:40px}
+.dl{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:28px;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer;font-size:15px}
+.dl:hover{background:var(--soft);color:var(--brand)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);background:var(--bg)}
+.foot label{color:var(--mute);font-weight:600}
+.foot select,.foot input[type=text]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-width:0}
+.foot select{min-width:190px}
+.foot input[type=text]{width:170px}
+.status{margin-left:auto;color:var(--mute);font-size:12.5px}
+@media (max-width:760px){.body{grid-template-columns:1fr;grid-template-rows:1.3fr 1fr}.treeWrap{border-right:0;border-bottom:1px solid var(--line)}.pv{height:90px}.modal{border-radius:14px}}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Sara Haddad</h1>
+  <p>Patient profile (demo page). The button below opens the global files modal; it can be placed on any page.</p>
+  <button class="btn p" id="open">All files</button>
+</div>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="mh">
+      <div class="av">SH</div>
+      <div><h2 id="mt">Sara Haddad · All files</h2><small id="meta"></small></div>
+      <button class="x" id="close" aria-label="Close">✕</button>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search by title, file or page…" aria-label="Search files">
+      <button class="chip" data-t="all" aria-pressed="true">All</button>
+      <button class="chip" data-t="pdf" aria-pressed="false">PDF</button>
+      <button class="chip" data-t="img" aria-pressed="false">Images</button>
+      <button class="chip" data-t="vid" aria-pressed="false">Video</button>
+      <button class="chip" data-t="doc" aria-pressed="false">Docs</button>
+    </div>
+    <div class="body">
+      <div class="treeWrap">
+        <div class="tools"><span id="shown"></span><span><button class="link" id="ea">Expand all</button> · <button class="link" id="ca">Collapse all</button></span></div>
+        <ul id="tree"></ul>
+      </div>
+      <div class="prev" id="prev"></div>
+    </div>
+    <div class="foot">
+      <label for="ug">Upload to</label>
+      <select id="ug" aria-label="Group"></select>
+      <input type="text" id="ng" placeholder="New group name" aria-label="New group name" hidden>
+      <input type="file" id="fi" multiple hidden>
+      <button class="btn p" id="up">Choose files &amp; upload</button>
+      <span class="status" id="st" role="status">Pick a group, then add files.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var F=function(n,t,sz,src,dt,by){return{n:n,t:t,sz:sz,src:src,dt:dt,by:by}};
+var groups=[
+ {title:"Imaging & scans",files:[F("MRI knee – left.pdf","pdf","2.4 MB","Appointments","Oct 12, 2026","Dr. Karam"),F("MRI knee – slices 1.jpg","img","1.1 MB","Appointments","Oct 12, 2026","Dr. Karam"),F("MRI knee – slices 2.jpg","img","1.3 MB","Appointments","Oct 12, 2026","Dr. Karam"),F("X-ray ankle.jpg","img","860 KB","Patient profile","Aug 30, 2026","Reception")]},
+ {title:"Consent & legal",files:[F("Treatment consent.pdf","pdf","310 KB","Patient profile","Aug 30, 2026","Reception"),F("Photo release.pdf","pdf","180 KB","Patient profile","Aug 30, 2026","Reception"),F("Telehealth agreement.docx","doc","64 KB","Appointments","Sep 14, 2026","Physio Demo")]},
+ {title:"Insurance",files:[F("Insurance card – front.jpg","img","420 KB","Patient profile","Aug 30, 2026","Reception"),F("Insurance card – back.jpg","img","390 KB","Patient profile","Aug 30, 2026","Reception"),F("Claim #4471.pdf","pdf","220 KB","Income","Oct 3, 2026","Physio Demo")]},
+ {title:"Progress photos",files:[F("Week 1 – posture.jpg","img","2.0 MB","Notes","Sep 2, 2026","Physio Demo"),F("Week 4 – posture.jpg","img","1.9 MB","Notes","Sep 30, 2026","Physio Demo"),F("Week 7 – posture.jpg","img","2.1 MB","Notes","Oct 14, 2026","Physio Demo")]},
+ {title:"Exercise recordings",files:[F("Squat form check.mp4","vid","18.4 MB","Exercises","Sep 21, 2026","Physio Demo"),F("Hip hinge demo.mp4","vid","12.7 MB","Exercises","Oct 5, 2026","Physio Demo"),F("Home program.pdf","pdf","540 KB","Exercises","Oct 5, 2026","Physio Demo")]},
+ {title:"Assessment forms",files:[F("Initial assessment.pdf","pdf","760 KB","Assessments","Aug 31, 2026","Physio Demo"),F("Pain diary – Sept.docx","doc","48 KB","Notes","Sep 28, 2026","Sara Haddad"),F("Re-assessment.pdf","pdf","690 KB","Assessments","Oct 15, 2026","Physio Demo")]}
+];
+var all=[];groups.forEach(function(g){g.files.forEach(function(f){f.g=g.title;all.push(f)})});
+var state={q:"",t:"all",sel:null,closed:{}};
+var TL={pdf:"PDF",img:"IMG",vid:"MP4",doc:"DOC"};
+var folder='<svg class="fold" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="var(--brand)" opacity=".85"/></svg>';
+var folder2='<svg class="fold" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="none" stroke="var(--mute)" stroke-width="1.5"/></svg>';
+function match(f){var q=state.q.toLowerCase();return(state.t==="all"||f.t===state.t)&&(!q||(f.n+" "+f.g+" "+f.src).toLowerCase().indexOf(q)>-1)}
+function node(key,cls,icon,label,count,kids){var closed=state.closed[key]&&!state.q;return'<li class="'+cls+(closed?" closed":" open")+'"><button class="row" data-k="'+esc(key)+'" aria-expanded="'+!closed+'"><span class="chev">›</span>'+icon+'<span>'+esc(label)+'</span><span class="badge">'+count+'</span></button><ul>'+kids+'</ul></li>'}
+function render(){
+  var out="",shown=0;
+  groups.forEach(function(g){
+    var fs=g.files.filter(match);if(!fs.length)return;shown+=fs.length;
+    var by={};fs.forEach(function(f){(by[f.src]=by[f.src]||[]).push(f)});
+    var sub=Object.keys(by).map(function(s){
+      var items=by[s].map(function(f){var id=all.indexOf(f);return'<li class="fl"><button class="row frow" data-f="'+id+'" aria-selected="'+(state.sel===id)+'"><span class="ft '+f.t+'">'+TL[f.t]+'</span><span class="fn">'+esc(f.n)+'</span><span class="fd">'+f.dt.replace(/, 2026/,"")+'</span></button><button class="dl" data-d="'+id+'" aria-label="Download '+esc(f.n)+'" title="Download">⬇</button></li>'}).join("");
+      return node(g.title+"/"+s,"l2",folder2,"from "+s,by[s].length,items)}).join("");
+    out+=node(g.title,"l1",folder,g.title,fs.length,sub);
+  });
+  $("tree").innerHTML=out?node("root","root",folder,"Patient files",shown,out):'<li class="none">No files match. Try another word or switch the type filter.</li>';
+  $("tree").firstChild&&$("tree").firstChild.classList&&$("tree").firstChild.classList.remove("closed");
+  $("shown").textContent=shown+" of "+all.length+" files";
+  $("meta").textContent=all.length+" files · "+groups.length+" groups · from "+Object.keys(all.reduce(function(o,f){o[f.src]=1;return o},{})).length+" pages";
+  preview();
+}
+function preview(){
+  var f=all[state.sel];
+  if(!f){$("prev").innerHTML='<div class="empty"><b>Select a file</b><br>Its details and where it came from will show here.</div>';return}
+  $("prev").innerHTML='<div class="pv"><span class="ft '+f.t+'">'+TL[f.t]+'</span></div><h3>'+esc(f.n)+'</h3><div class="trail"><span>Patient files</span>›<span>'+esc(f.g)+'</span>›<span>from '+esc(f.src)+'</span></div><dl><dt>Type</dt><dd>'+TL[f.t]+'</dd><dt>Size</dt><dd>'+f.sz+'</dd><dt>Uploaded</dt><dd>'+f.dt+'</dd><dt>By</dt><dd>'+esc(f.by)+'</dd><dt>Page</dt><dd>'+esc(f.src)+'</dd></dl><div style="display:flex;gap:8px"><button class="btn p" onclick="alert(\'Open file (demo)\')">Open</button><button class="btn" onclick="dl(state.sel)">Download</button></div>';
+}
+$("tree").onclick=function(e){
+  var d=e.target.closest(".dl");if(d){dl(+d.dataset.d);return}var b=e.target.closest(".row");if(!b)return;
+  if(b.dataset.f!==undefined){state.sel=+b.dataset.f;render()}
+  else{var k=b.dataset.k;state.closed[k]=!state.closed[k];render()}
+};
+$("q").oninput=function(){state.q=this.value.trim();render()};
+document.querySelectorAll(".chip").forEach(function(c){c.onclick=function(){state.t=c.dataset.t;document.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed",String(x===c))});render()}});
+function setAll(v){state.closed={};if(v){groups.forEach(function(g){state.closed[g.title]=true})}render()}
+$("ea").onclick=function(){setAll(false)};$("ca").onclick=function(){setAll(true)};
+function show(o){$("scrim").classList.toggle("on",o);if(o){$("q").focus()}else{$("open").focus()}}
+$("open").onclick=function(){show(true)};$("close").onclick=function(){show(false)};
+$("scrim").onclick=function(e){if(e.target===this)show(false)};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")show(false)});
+function dl(i){var f=all[i];if(!f)return;
+  try{var b=f.blob||new Blob(["Demo placeholder for "+f.n+"\n"],{type:"text/plain"});var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=f.n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500);$("st").textContent="Downloading "+f.n}
+  catch(e){$("st").textContent="Download is blocked in this preview; it works in your app."}}
+var NEW="__new";
+function fillGroups(keep){$("ug").innerHTML=groups.map(function(g,i){return'<option value="'+i+'">'+esc(g.title)+' ('+g.files.length+')</option>'}).join("")+'<option value="'+NEW+'">+ New group…</option>';if(keep!==undefined)$("ug").value=keep;ng()}
+function ng(){var n=$("ug").value===NEW;$("ng").hidden=!n}
+$("ug").onchange=ng;
+$("up").onclick=function(){if($("ug").value===NEW&&!$("ng").value.trim()){$("st").textContent="Name the new group first.";$("ng").focus();return}$("fi").click()};
+$("fi").onchange=function(){
+  var list=Array.prototype.slice.call(this.files);if(!list.length)return;
+  var gi=$("ug").value,g;
+  if(gi===NEW){var nm=$("ng").value.trim();g=groups.filter(function(x){return x.title.toLowerCase()===nm.toLowerCase()})[0];if(!g){g={title:nm,files:[]};groups.push(g)}}else g=groups[+gi];
+  var d=new Date().toLocaleDateString("en",{month:"short",day:"numeric",year:"numeric"}),first=null;
+  list.forEach(function(file){var x=(file.name.split(".").pop()||"").toLowerCase(),t=/^(png|jpe?g|gif|webp|heic)$/.test(x)?"img":/^(mp4|mov|webm|avi)$/.test(x)?"vid":x==="pdf"?"pdf":"doc";
+    var sz=file.size>1048576?(file.size/1048576).toFixed(1)+" MB":Math.max(1,Math.round(file.size/1024))+" KB";
+    var f=F(file.name,t,sz,"Files modal",d,"You");f.g=g.title;f.blob=file;g.files.push(f);all.push(f);first=first||f});
+  state.sel=all.indexOf(first);state.q="";$("q").value="";state.t="all";document.querySelectorAll(".chip").forEach(function(c){c.setAttribute("aria-pressed",String(c.dataset.t==="all"))});
+  state.closed[g.title]=false;state.closed[g.title+"/Files modal"]=false;
+  fillGroups(String(groups.indexOf(g)));$("ng").value="";this.value="";render();
+  $("st").textContent=list.length+(list.length>1?" files":" file")+" added to "+g.title;
+};
+fillGroups(0);render();show(true);
+</script>
+</body>
+</html>

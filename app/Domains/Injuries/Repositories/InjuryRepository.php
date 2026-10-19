@@ -62,6 +62,32 @@ class InjuryRepository
             ->get();
     }
 
+    /**
+     * Id, title, and status for this therapist's cases. Used by the global files tree.
+     */
+    public function listCaseSummariesForPatient(int $patientUserId, int $therapistUserId): Collection
+    {
+        return Injury::query()
+            ->select(['id', 'user_id', 'therapist_id', 'title', 'status'])
+            ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function findCaseSummaryForTherapist(
+        int $injuryId,
+        int $patientUserId,
+        int $therapistUserId,
+    ): ?Injury {
+        return Injury::query()
+            ->select(['id', 'user_id', 'therapist_id', 'title', 'status'])
+            ->whereKey($injuryId)
+            ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
     public function findForPatient(int $injuryId, int $patientUserId): ?Injury
     {
         return Injury::query()
