@@ -61,7 +61,9 @@ class Settings extends Page
         return match ($section) {
             'account', 'profile' => 'profile',
             'security' => 'security',
-            'appointment' => 'appointment',
+            'reminders' => $this->appointmentRemindersEnabled() ? 'reminders' : 'practice',
+            'appointment', 'practice', 'locations' => 'practice',
+            'exercises' => 'exercises',
             // Hidden entirely behind the feature flag (spec 4): a direct link falls back to Profile.
             'booking' => $this->bookingTabEnabled() ? 'booking' : 'profile',
             default => 'profile',

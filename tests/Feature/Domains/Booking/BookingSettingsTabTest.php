@@ -249,8 +249,13 @@ it('keeps a saved value that is not on a dropdown list and does not change it on
     $component = Livewire::test(PhysioSettingsBookingTab::class);
     $html = $component->html();
 
-    // Each stored value is a choice in its list and is the selected one.
-    foreach ([['50', '50 minutes'], ['35', '35 minutes'], ['20', '20 minutes'], ['5', '5 hours'], ['45', '45 days'], ['4', '4 hours']] as [$value, $label]) {
+    // Custom session lengths use the manual inputs; other odd stored values remain selected choices.
+    expect($html)->toContain('id="bkset-new_duration_min-manual"')
+        ->toContain('id="bkset-returning_duration_min-manual"')
+        ->toContain('value="50"')
+        ->toContain('value="35"');
+
+    foreach ([['20', '20 minutes'], ['5', '5 hours'], ['45', '45 days'], ['4', '4 hours']] as [$value, $label]) {
         expect(bookingTabHasOption($html, $value, $label, true))->toBeTrue("{$label} should be offered and selected");
     }
 

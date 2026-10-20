@@ -77,27 +77,18 @@
     }"
     x-on:bkset-block-saved.window="blockOpen = false"
 >
-    <header class="bkset__intro">
-        <h2 class="bkset__heading">Online booking</h2>
-        <p class="bkset__lede">
-            Patients book from your link. Returning patients confirm with their phone and file number and are booked right away. New patients send a request, and you contact them to confirm.
-        </p>
-    </header>
-
     {{-- 1. Status --}}
-    <section class="tm-settings-card bkset__card bkset__status" aria-labelledby="bkset-enabled-label">
-        <div class="tm-settings-card__body bkset__form">
-            @php
-                $switchLocked = ! $status['canEnable'] && ! ($form['enabled'] ?? false);
-            @endphp
-
-            <div class="bkset__status-top">
-                <div class="bkset__switch-label">
-                    <span class="bkset__label-row">
-                        <label id="bkset-enabled-label" class="bkset__status-title" for="bkset-enabled">Accept online bookings</label>
-                        @include($info, ['id' => 'bkset-enabled-info', 'label' => 'Accept online bookings', 'text' => 'Patients can book from your link only while this is on. Turning it off shows them that you are not taking online bookings.'])
-                    </span>
-                </div>
+    @php
+        $switchLocked = ! $status['canEnable'] && ! ($form['enabled'] ?? false);
+    @endphp
+    <section class="tm-settings-sheet bkset__card bkset__status" aria-labelledby="bkset-heading">
+        <header class="bkset__card-head">
+            <h2 id="bkset-heading" class="bkset__card-title">Online booking</h2>
+            <span class="bkset__master">
+                <span class="bkset__label-row">
+                    <label id="bkset-enabled-label" class="bkset__master-label" for="bkset-enabled">Accept online bookings</label>
+                    @include($info, ['id' => 'bkset-enabled-info', 'label' => 'Accept online bookings', 'text' => 'Patients book from your link. Returning patients confirm with their phone and file number and are booked right away. New patients send a request, and you contact them to confirm. While this is off, your page says you are not taking online bookings.'])
+                </span>
                 <input
                     id="bkset-enabled"
                     type="checkbox"
@@ -107,240 +98,322 @@
                     aria-describedby="bkset-enabled-info @if ($switchLocked) bkset-enabled-reason @endif"
                     @disabled($switchLocked)
                 >
-            </div>
+            </span>
+        </header>
 
-            <p class="bkset__pagestatus bkset__pagestatus--{{ $pageStatus['tone'] }}" data-page-status="{{ $pageStatus['state'] }}" role="status">
-                <span class="bkset__pagestatus-label">Your booking page</span>
-                <span class="bkset__pagestatus-text">{{ $pageStatus['text'] }}</span>
-                @if ($pageStatus['linkUrl'])
-                    <a class="bkset__pagestatus-link" href="{{ $pageStatus['linkUrl'] }}" @if ($pageStatus['state'] === 'live') target="_blank" rel="noopener noreferrer" @endif>{{ $pageStatus['linkLabel'] }}</a>
-                @endif
-            </p>
-
-            @if ($switchLocked)
-                <p id="bkset-enabled-reason" class="bkset__reason">{{ $status['reason'] }}</p>
+        <p class="bkset__pagestatus bkset__pagestatus--{{ $pageStatus['tone'] }}" data-page-status="{{ $pageStatus['state'] }}" role="status">
+            <span class="bkset__pagestatus-dot" aria-hidden="true"></span>
+            <span class="bkset__pagestatus-label">Your booking page</span>
+            <span class="bkset__pagestatus-text">{{ $pageStatus['text'] }}</span>
+            @if ($pageStatus['linkUrl'])
+                <a class="bkset__pagestatus-link" href="{{ $pageStatus['linkUrl'] }}" @if ($pageStatus['state'] === 'live') target="_blank" rel="noopener noreferrer" @endif>
+                    <span>{{ $pageStatus['linkLabel'] }}</span>
+                    @if ($pageStatus['state'] === 'live')
+                        <x-heroicon-o-arrow-top-right-on-square class="bkset__pagestatus-icon" aria-hidden="true" />
+                    @endif
+                </a>
             @endif
-            @error('enabled')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
+        </p>
 
-            @if (! $persistedEnabled)
-                <ol class="bkset__steps" aria-label="Setup steps">
-                    @foreach ($status['steps'] as $n => $step)
-                        <li class="bkset__step @if ($step['done']) is-done @endif">
-                            <span class="bkset__step-mark" aria-hidden="true">
-                                @if ($step['done'])
-                                    <x-heroicon-o-check class="bkset__step-icon" />
-                                @else
-                                    {{ $n + 1 }}
-                                @endif
-                            </span>
-                            <span>{{ $step['label'] }}</span>
-                            <span class="bkset__sr">{{ $step['done'] ? 'Done' : 'Not done yet' }}</span>
-                        </li>
-                    @endforeach
-                </ol>
-            @endif
+        @if ($switchLocked)
+            <p id="bkset-enabled-reason" class="bkset__reason">{{ $status['reason'] }}</p>
+        @endif
+        @error('enabled')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
 
-            <div class="bkset__link-block">
-                <span class="bkset__label">Your booking link</span>
-                <div class="bkset__link-row">
-                    <span class="bkset__link" id="bkset-link-text" dir="ltr">{{ $linkDisplay }}</span>
-                    <div class="bkset__link-buttons">
-                        <button type="button" class="tm-btn tm-btn--primary" x-on:click="copyLink(@js($linkUrl))">
-                            <span x-show="! copied">Copy link</span>
-                            <span x-show="copied" x-cloak>Copied</span>
+        @if (! $persistedEnabled)
+            <ol class="bkset__steps" aria-label="Setup steps">
+                @foreach ($status['steps'] as $n => $step)
+                    <li class="bkset__step @if ($step['done']) is-done @endif">
+                        <span class="bkset__step-mark" aria-hidden="true">
+                            @if ($step['done'])
+                                <x-heroicon-o-check class="bkset__step-icon" />
+                            @else
+                                {{ $n + 1 }}
+                            @endif
+                        </span>
+                        <span>{{ $step['label'] }}</span>
+                        <span class="bkset__sr">{{ $step['done'] ? 'Done' : 'Not done yet' }}</span>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+
+        <div class="bkset__link-block">
+            <span class="bkset__sr" id="bkset-link-label">Your booking link</span>
+            <div class="bkset__link-row">
+                <span class="bkset__link" id="bkset-link-text" dir="ltr">
+                    <x-heroicon-o-link class="bkset__link-icon" aria-hidden="true" />
+                    <span class="bkset__link-url">{{ $linkDisplay }}</span>
+                </span>
+                <div class="bkset__link-buttons">
+                    <button type="button" class="tm-btn tm-btn--primary bkset__btn" x-bind:class="{ 'is-copied': copied }" x-on:click="copyLink(@js($linkUrl))">
+                        <x-heroicon-o-clipboard-document class="bkset__btn-icon" aria-hidden="true" x-show="! copied" />
+                        <x-heroicon-o-check class="bkset__btn-icon" aria-hidden="true" x-show="copied" x-cloak />
+                        <span x-show="! copied">Copy link</span>
+                        <span x-show="copied" x-cloak>Copied</span>
+                    </button>
+                    <a class="tm-btn bkset__btn bkset__btn-quiet" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">
+                        <x-heroicon-o-chat-bubble-left-ellipsis class="bkset__btn-icon" aria-hidden="true" />
+                        <span>Share on WhatsApp</span>
+                    </a>
+                    {{-- Reset breaks every shared link and QR code, so it sits behind a menu, away from the everyday actions. --}}
+                    <div class="bkset__menu bkset__link-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+                        <button
+                            type="button"
+                            class="tm-btn bkset__btn bkset__btn-quiet bkset__link-menu-btn"
+                            id="bkset-link-menu-btn"
+                            aria-label="More link actions"
+                            aria-haspopup="menu"
+                            aria-controls="bkset-link-menu"
+                            aria-expanded="false"
+                            x-bind:aria-expanded="open.toString()"
+                            x-on:click="open = ! open"
+                        >
+                            <x-heroicon-o-ellipsis-horizontal class="bkset__btn-icon" aria-hidden="true" />
                         </button>
-                        <a class="tm-btn bkset__btn-quiet" href="{{ $whatsAppUrl }}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+                        <div
+                            id="bkset-link-menu"
+                            class="bkset__menu-list"
+                            role="menu"
+                            aria-labelledby="bkset-link-menu-btn"
+                            x-show="open"
+                            x-transition:enter="bkset-pop-enter"
+                            x-transition:enter-start="bkset-pop-from"
+                            x-transition:leave="bkset-pop-leave"
+                            x-transition:leave-end="bkset-pop-from"
+                            x-cloak
+                        >
+                            <button type="button" role="menuitem" class="bkset__menu-item bkset__menu-item--danger" x-on:click="open = false; resetOpen = true">
+                                <x-heroicon-o-arrow-path class="bkset__btn-icon" aria-hidden="true" />
+                                Reset link…
+                            </button>
+                        </div>
                     </div>
                 </div>
+            </div>
 
-                <div class="bkset__text-actions">
-                    <span class="bkset__qr">
-                        <span class="bkset__hint">QR code:</span>
-                        <button type="button" class="bkset__text-btn" wire:click="downloadQr('png')">Download PNG</button>
-                        <button type="button" class="bkset__text-btn" wire:click="downloadQr('svg')">Download SVG</button>
-                    </span>
-                    <button type="button" class="bkset__text-btn bkset__text-btn--danger" x-on:click="resetOpen = true">Reset link</button>
-                </div>
-
-                <p class="bkset__hint bkset__month" data-month-stats>
-                    This month: {{ number_format($monthStats['visits']) }} {{ \Illuminate\Support\Str::plural('visit', $monthStats['visits']) }} to your link, {{ number_format($monthStats['bookings']) }} {{ $monthStats['bookings'] === 1 ? 'booking or request' : 'bookings and requests' }} from it.
-                </p>
+            <div class="bkset__link-foot">
+                <span class="bkset__qr" role="group" aria-label="Download QR code">
+                    <x-heroicon-o-qr-code class="bkset__foot-icon" aria-hidden="true" />
+                    <span class="bkset__qr-label">QR code</span>
+                    <button type="button" class="bkset__text-btn" aria-label="Download QR code as PNG" wire:click="downloadQr('png')">PNG</button>
+                    <span class="bkset__dot" aria-hidden="true">·</span>
+                    <button type="button" class="bkset__text-btn" aria-label="Download QR code as SVG" wire:click="downloadQr('svg')">SVG</button>
+                </span>
+                <span class="bkset__month" data-month-stats>
+                    <x-heroicon-o-chart-bar class="bkset__foot-icon" aria-hidden="true" />
+                    <span><strong class="bkset__month-num">{{ number_format($monthStats['visits']) }}</strong> {{ \Illuminate\Support\Str::plural('visit', $monthStats['visits']) }}<span class="bkset__dot" aria-hidden="true"> · </span><span class="bkset__sr">, </span><strong class="bkset__month-num">{{ number_format($monthStats['bookings']) }}</strong> {{ $monthStats['bookings'] === 1 ? 'booking or request' : 'bookings and requests' }} this month</span>
+                </span>
             </div>
         </div>
     </section>
 
     {{-- 2. Where and when --}}
-    <div class="bkset__group" id="bkset-where-and-when">
-        <header class="bkset__group-head">
+    <section class="tm-settings-sheet bkset__card" id="bkset-where-and-when" aria-labelledby="bkset-where-heading">
+        <header class="bkset__card-head">
             <span class="bkset__label-row">
-                <h3 class="bkset__group-title">Where and when</h3>
+                <h3 id="bkset-where-heading" class="bkset__card-title">Where and when</h3>
                 @include($info, ['id' => 'bkset-where-info', 'label' => 'Where and when', 'text' => 'Choose where patients can book and the hours they can pick from. Each place you offer needs its own weekly hours.'])
             </span>
-            <p class="bkset__hint">Times are in your practice time zone ({{ $practiceTimezone }}).</p>
+            <span class="bkset__chip" title="Your practice time zone">
+                <x-heroicon-o-globe-alt class="bkset__chip-icon" aria-hidden="true" />
+                <span><span class="bkset__sr">Times are in your practice time zone: </span>{{ $practiceTimezone }}</span>
+            </span>
         </header>
 
         @error('locations')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
         @error('location')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
 
-        @forelse ($locationRows as $i => $row)
-            @php $locId = $row['location_id']; @endphp
-            <section class="tm-settings-card bkset__card bkset__loc" wire:key="bkset-loc-{{ $locId }}" aria-labelledby="bkset-loc-name-{{ $locId }}">
-                <header class="bkset__loc-head">
-                    <div class="bkset__loc-main">
-                        <h4 id="bkset-loc-name-{{ $locId }}" class="bkset__loc-name">{{ $row['name'] }}</h4>
-                        @if ($row['address'] !== '')
-                            <span class="bkset__hint">{{ $row['address'] }}</span>
-                        @endif
-                    </div>
-                    <label class="bkset__inline-switch" for="bkset-offered-{{ $locId }}">
-                        <input id="bkset-offered-{{ $locId }}" type="checkbox" role="switch" class="bkset__switch" wire:model.live="locationRows.{{ $i }}.offered">
-                        <span>Offered online</span>
-                    </label>
-                    @include($info, ['id' => 'bkset-offered-info-'.$locId, 'label' => 'Offered online at '.$row['name'], 'text' => 'Turn this on to let patients book here. Then set the hours they can pick from.'])
-                </header>
-
-                @if ($row['offered'])
-                    <div class="bkset__loc-body">
-                        <div class="bkset__hours-tools">
-                            <div class="bkset__menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
-                                <button
-                                    type="button"
-                                    class="tm-btn bkset__btn-quiet bkset__btn-small bkset__menu-btn"
-                                    id="bkset-quickfill-{{ $locId }}"
-                                    aria-haspopup="menu"
-                                    aria-controls="bkset-quickfill-menu-{{ $locId }}"
-                                    aria-expanded="false"
-                                    x-bind:aria-expanded="open.toString()"
-                                    x-on:click="open = ! open"
-                                >
-                                    <span>Quick fill</span>
-                                    <x-heroicon-o-chevron-down class="bkset__menu-chevron" aria-hidden="true" />
-                                </button>
-                                <div id="bkset-quickfill-menu-{{ $locId }}" class="bkset__menu-list" role="menu" aria-labelledby="bkset-quickfill-{{ $locId }}" x-show="open" x-cloak>
-                                    <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="copyToAllDays({{ $locId }})">Copy to all days</button>
-                                    <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="applyWeekdayPreset({{ $locId }})">{{ $weekdayPreset }}</button>
+        <div class="bkset__locs">
+            @forelse ($locationRows as $i => $row)
+                @php $locId = $row['location_id']; @endphp
+                <section class="bkset__loc @if ($row['offered']) is-offered @endif" wire:key="bkset-loc-{{ $locId }}" aria-labelledby="bkset-loc-name-{{ $locId }}">
+                    <header class="bkset__loc-head">
+                        <div class="bkset__loc-main">
+                            <h4 id="bkset-loc-name-{{ $locId }}" class="bkset__loc-name">{{ $row['name'] }}</h4>
+                            @if ($row['address'] !== '')
+                                <span class="bkset__hint">{{ $row['address'] }}</span>
+                            @endif
+                        </div>
+                        <div class="bkset__loc-actions">
+                            @if ($row['offered'])
+                                <div class="bkset__menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+                                    <button
+                                        type="button"
+                                        class="tm-btn bkset__btn bkset__btn-quiet bkset__btn-small bkset__menu-btn"
+                                        id="bkset-quickfill-{{ $locId }}"
+                                        aria-haspopup="menu"
+                                        aria-controls="bkset-quickfill-menu-{{ $locId }}"
+                                        aria-expanded="false"
+                                        x-bind:aria-expanded="open.toString()"
+                                        x-on:click="open = ! open"
+                                    >
+                                        <x-heroicon-o-bolt class="bkset__btn-icon" aria-hidden="true" />
+                                        <span>Quick fill</span>
+                                        <x-heroicon-o-chevron-down class="bkset__menu-chevron" x-bind:class="{ 'is-open': open }" aria-hidden="true" />
+                                    </button>
+                                    <div
+                                        id="bkset-quickfill-menu-{{ $locId }}"
+                                        class="bkset__menu-list"
+                                        role="menu"
+                                        aria-labelledby="bkset-quickfill-{{ $locId }}"
+                                        x-show="open"
+                                        x-transition:enter="bkset-pop-enter"
+                                        x-transition:enter-start="bkset-pop-from"
+                                        x-transition:leave="bkset-pop-leave"
+                                        x-transition:leave-end="bkset-pop-from"
+                                        x-cloak
+                                    >
+                                        <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="copyToAllDays({{ $locId }})">Copy to all days</button>
+                                        <button type="button" role="menuitem" class="bkset__menu-item" x-on:click="open = false" wire:click="applyWeekdayPreset({{ $locId }})">{{ $weekdayPreset }}</button>
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
+                            <span class="bkset__loc-toggle">
+                                <label class="bkset__inline-switch" for="bkset-offered-{{ $locId }}">
+                                    <input id="bkset-offered-{{ $locId }}" type="checkbox" role="switch" class="bkset__switch" wire:model.live="locationRows.{{ $i }}.offered">
+                                    <span>Offered online</span>
+                                </label>
+                                @include($info, ['id' => 'bkset-offered-info-'.$locId, 'label' => 'Offered online at '.$row['name'], 'text' => 'Turn this on to let patients book here. Then set the hours they can pick from.'])
+                            </span>
+                        </div>
+                    </header>
+
+                    @if ($row['offered'])
+                        <div class="bkset__week">
+                            @foreach ($weekdayOrder as $wd)
+                                @php
+                                    $ranges = array_values($hours[$locId][$wd] ?? []);
+                                    $isOpen = $ranges !== [];
+                                    $dayId = "bkset-day-{$locId}-{$wd}";
+                                @endphp
+                                <div class="bkset__day @if ($isOpen) is-open @endif" wire:key="bkset-day-{{ $locId }}-{{ $wd }}">
+                                    <div class="bkset__day-head">
+                                        <input
+                                            id="{{ $dayId }}"
+                                            type="checkbox"
+                                            role="switch"
+                                            class="bkset__switch bkset__switch--sm"
+                                            @checked($isOpen)
+                                            wire:click="toggleDay({{ $locId }}, {{ $wd }})"
+                                        >
+                                        <label class="bkset__day-name" for="{{ $dayId }}">{{ $dayNames[$wd] }}</label>
+                                        @if ($isOpen)<span class="bkset__sr">Open</span>@endif
+                                    </div>
+
+                                    <div class="bkset__day-body">
+                                        @if ($isOpen)
+                                            @foreach ($ranges as $idx => $range)
+                                                <div class="bkset__range" wire:key="bkset-range-{{ $locId }}-{{ $wd }}-{{ $idx }}">
+                                                    <div class="bkset__range-fields">
+                                                        <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ $dayNames[$wd] }} start time" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.start">
+                                                        <span class="bkset__to" aria-hidden="true">–</span>
+                                                        <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ $dayNames[$wd] }} end time" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.end">
+                                                        <button type="button" class="bkset__icon-btn" title="Remove" aria-label="Remove {{ $dayNames[$wd] }} hours{{ count($ranges) > 1 ? ', range '.($idx + 1) : '' }}" wire:click="removeRange({{ $locId }}, {{ $wd }}, {{ $idx }})">
+                                                            <x-heroicon-o-x-mark class="bkset__icon-btn-icon" aria-hidden="true" />
+                                                        </button>
+                                                    </div>
+                                                    @if (isset($rangeProblems[$locId][$wd][$idx]))
+                                                        <p class="bkset__error bkset__range-error" role="alert">{{ $rangeProblems[$locId][$wd][$idx] }}</p>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                            <button type="button" class="bkset__add" wire:click="addRange({{ $locId }}, {{ $wd }})" aria-label="Add hours on {{ $dayNames[$wd] }}">
+                                                <x-heroicon-o-plus class="bkset__add-icon" aria-hidden="true" />
+                                                <span>Add hours</span>
+                                            </button>
+                                            @error("hours.{$locId}.{$wd}")<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
+                                        @else
+                                            <span class="bkset__day-closed">Closed</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
 
-                        @foreach ($weekdayOrder as $wd)
-                            @php
-                                $ranges = array_values($hours[$locId][$wd] ?? []);
-                                $isOpen = $ranges !== [];
-                                $dayId = "bkset-day-{$locId}-{$wd}";
-                            @endphp
-                            <div class="bkset__day" wire:key="bkset-day-{{ $locId }}-{{ $wd }}">
-                                <div class="bkset__day-head">
-                                    <input
-                                        id="{{ $dayId }}"
-                                        type="checkbox"
-                                        role="switch"
-                                        class="bkset__switch bkset__switch--sm"
-                                        @checked($isOpen)
-                                        wire:click="toggleDay({{ $locId }}, {{ $wd }})"
-                                    >
-                                    <label class="bkset__day-name" for="{{ $dayId }}">{{ $dayNames[$wd] }}</label>
-                                    <span class="bkset__day-state @if ($isOpen) is-open @endif">{{ $isOpen ? 'Open' : 'Closed' }}</span>
-                                </div>
-
-                                @if ($isOpen)
-                                    <div class="bkset__ranges">
-                                        @foreach ($ranges as $idx => $range)
-                                            <div class="bkset__range" wire:key="bkset-range-{{ $locId }}-{{ $wd }}-{{ $idx }}">
-                                                <div class="bkset__range-fields">
-                                                    <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ $dayNames[$wd] }} start time" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.start">
-                                                    <span class="bkset__to">to</span>
-                                                    <input type="time" step="900" dir="ltr" class="tm-input bkset__time" aria-label="{{ $dayNames[$wd] }} end time" wire:model.live.debounce.400ms="hours.{{ $locId }}.{{ $wd }}.{{ $idx }}.end">
-                                                    <button type="button" class="bkset__icon-btn" aria-label="Remove {{ $dayNames[$wd] }} hours" wire:click="removeRange({{ $locId }}, {{ $wd }}, {{ $idx }})">Remove</button>
-                                                </div>
-                                                @if (isset($rangeProblems[$locId][$wd][$idx]))
-                                                    <p class="bkset__error bkset__range-error" role="alert">{{ $rangeProblems[$locId][$wd][$idx] }}</p>
-                                                @endif
-                                            </div>
-                                        @endforeach
-                                        <button type="button" class="bkset__add" wire:click="addRange({{ $locId }}, {{ $wd }})">Add hours</button>
-                                        @error("hours.{$locId}.{$wd}")<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
-                                    </div>
-                                @endif
-                            </div>
-                        @endforeach
-
                         @error("hours.{$locId}")<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
-                    </div>
-                @endif
-            </section>
-        @empty
-            <section class="tm-settings-card bkset__card">
-                <div class="tm-settings-card__body">
-                    <p class="bkset__hint">
-                        You have no locations yet. Add one under the Appointment tab, then come back to offer it online.
-                    </p>
-                </div>
-            </section>
-        @endforelse
-    </div>
+                    @endif
+                </section>
+            @empty
+                <x-ui.empty-state
+                    icon="map-pin"
+                    size="compact"
+                    title="No locations yet"
+                    description="Add a location under the Practice tab, then come back to offer it online."
+                >
+                    <x-slot:actions>
+                        <button type="button" class="tm-btn tm-btn--primary" x-on:click="typeof setTab === 'function' && setTab('practice')">Go to Practice</button>
+                    </x-slot:actions>
+                </x-ui.empty-state>
+            @endforelse
+        </div>
+    </section>
 
     {{-- 3. Session length --}}
-    <section class="tm-settings-card bkset__card" aria-labelledby="bkset-length-heading">
-        <header class="tm-settings-card__head">
-            <h3 id="bkset-length-heading" class="tm-settings-card__title">Session length</h3>
+    <section class="tm-settings-sheet bkset__card" aria-labelledby="bkset-length-heading">
+        <header class="bkset__card-head">
+            <h3 id="bkset-length-heading" class="bkset__card-title">Session length</h3>
         </header>
-        <div class="tm-settings-card__body bkset__form">
-            <div class="bkset__grid">
-                @include('filament.physio.livewire.partials.booking-setting-select', [
-                    'field' => 'new_duration_min',
-                    'label' => 'New patients',
-                    'choices' => $options['new_duration_min'],
-                ])
-                @include('filament.physio.livewire.partials.booking-setting-select', [
-                    'field' => 'returning_duration_min',
-                    'label' => 'Returning patients',
-                    'choices' => $options['returning_duration_min'],
-                ])
-            </div>
+        <div class="bkset__fields">
+            @include('filament.physio.livewire.partials.booking-setting-select', [
+                'field' => 'new_duration_min',
+                'label' => 'New patients',
+                'choices' => $options['new_duration_min'],
+                'manual' => true,
+            ])
+            @include('filament.physio.livewire.partials.booking-setting-select', [
+                'field' => 'returning_duration_min',
+                'label' => 'Returning patients',
+                'choices' => $options['returning_duration_min'],
+                'manual' => true,
+            ])
         </div>
     </section>
 
     {{-- 4. Time off --}}
-    <section class="tm-settings-card bkset__card" aria-labelledby="bkset-blocks-heading">
-        <header class="tm-settings-card__head bkset__head-row">
+    <section class="tm-settings-sheet bkset__card" aria-labelledby="bkset-blocks-heading">
+        <header class="bkset__card-head">
             <span class="bkset__label-row">
-                <h3 id="bkset-blocks-heading" class="tm-settings-card__title">Time off</h3>
+                <h3 id="bkset-blocks-heading" class="bkset__card-title">Time off</h3>
                 @include($info, ['id' => 'bkset-blocks-info', 'label' => 'Time off', 'text' => 'Block a day, a holiday or part of a day so patients cannot book online. Appointments you already have are never changed.'])
             </span>
-            <button type="button" class="tm-btn bkset__btn-quiet bkset__btn-small" x-on:click="blockOpen = true">Add time off</button>
+            <button type="button" class="tm-btn bkset__btn bkset__btn-quiet bkset__btn-small" x-on:click="blockOpen = true">
+                <x-heroicon-o-plus class="bkset__btn-icon" aria-hidden="true" />
+                <span>Add time off</span>
+            </button>
         </header>
-        <div class="tm-settings-card__body bkset__form">
-            @if ($blocks->isEmpty())
-                <p class="bkset__empty">No upcoming time off.</p>
-            @else
-                <ul class="bkset__block-list">
-                    @foreach ($blocks as $block)
-                        @php
-                            $when = $block->start_date->equalTo($block->end_date)
-                                ? $block->start_date->format('D j M Y')
-                                : $block->start_date->format('D j M Y').' to '.$block->end_date->format('D j M Y');
-                            if ($block->start_time !== null) {
-                                $when .= ', '.substr((string) $block->start_time, 0, 5).' to '.substr((string) $block->end_time, 0, 5);
-                            }
-                            $where = $block->therapist_location_id === null ? 'All locations' : ($locationNames[$block->therapist_location_id] ?? $block->therapistLocation?->name ?? 'A location');
-                        @endphp
-                        <li class="bkset__block" wire:key="bkset-block-{{ $block->id }}">
-                            <div class="bkset__block-main">
-                                <span class="bkset__block-when">{{ $when }}</span>
-                                <span class="bkset__hint">{{ $where }}@if ($block->label) · {{ $block->label }}@endif</span>
-                            </div>
-                            <button type="button" class="tm-btn bkset__btn-danger bkset__btn-small" x-on:click="askDelete(@js($block->id), @js($when))">Remove</button>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-            @error('block')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
-        </div>
+        @if ($blocks->isEmpty())
+            <p class="bkset__empty">No upcoming time off.</p>
+        @else
+            <ul class="bkset__block-list">
+                @foreach ($blocks as $block)
+                    @php
+                        $when = $block->start_date->equalTo($block->end_date)
+                            ? $block->start_date->format('D j M Y')
+                            : $block->start_date->format('D j M Y').' to '.$block->end_date->format('D j M Y');
+                        if ($block->start_time !== null) {
+                            $when .= ', '.substr((string) $block->start_time, 0, 5).' to '.substr((string) $block->end_time, 0, 5);
+                        }
+                        $where = $block->therapist_location_id === null ? 'All locations' : ($locationNames[$block->therapist_location_id] ?? $block->therapistLocation?->name ?? 'A location');
+                    @endphp
+                    <li class="bkset__block" wire:key="bkset-block-{{ $block->id }}">
+                        <x-heroicon-o-calendar-days class="bkset__block-icon" aria-hidden="true" />
+                        <div class="bkset__block-main">
+                            <span class="bkset__block-when">{{ $when }}</span>
+                            <span class="bkset__hint">{{ $where }}@if ($block->label) · {{ $block->label }}@endif</span>
+                        </div>
+                        <button type="button" class="bkset__icon-btn" title="Remove" aria-label="Remove time off {{ $when }}" x-on:click="askDelete(@js($block->id), @js($when))">
+                            <x-heroicon-o-trash class="bkset__icon-btn-icon" aria-hidden="true" />
+                        </button>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        @error('block')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
     </section>
 
     {{-- 5. More options --}}
-    <section class="tm-settings-card bkset__card" aria-labelledby="bkset-more-toggle">
+    <section class="tm-settings-sheet bkset__card bkset__more" aria-labelledby="bkset-more-toggle">
         <div class="bkset__more-head">
             <button
                 id="bkset-more-toggle"
@@ -351,19 +424,21 @@
                 aria-expanded="false"
                 aria-controls="bkset-more-panel"
             >
-                <span class="tm-settings-card__title">More options</span>
+                <span class="bkset__more-text">
+                    <span class="bkset__card-title">More options</span>
+                    <span class="bkset__hint">Booking window, cancellations and emails</span>
+                </span>
                 <x-heroicon-o-chevron-down class="bkset__chevron" x-bind:class="{ 'is-open': more }" aria-hidden="true" />
             </button>
-            @include($info, ['id' => 'bkset-more-info', 'label' => 'More options', 'text' => 'Booking window, cancellations and emails.'])
         </div>
 
-        <div id="bkset-more-panel" class="bkset__more-panel" x-show="more" x-cloak>
-            <div class="bkset__form">
-                <div class="bkset__subsection">
-                    <h4 class="bkset__sub-title">Booking window</h4>
+        <div id="bkset-more-panel" class="bkset__more-panel" x-show="more" x-transition:enter="bkset-reveal-enter" x-transition:enter-start="bkset-reveal-from" x-cloak>
+            <div class="bkset__subsection">
+                <h4 class="bkset__sub-title">Booking window</h4>
+                <div class="bkset__fields bkset__fields--3">
                     @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'min_notice_hours',
-                        'label' => 'Patients can book up to',
+                        'label' => 'Booking closes',
                         'choices' => $options['min_notice_hours'],
                         'suffix' => 'before the session',
                         'hint' => 'Booking for a session closes this long before it starts.',
@@ -383,9 +458,11 @@
                         'hint' => 'After that, patients need to contact you to cancel.',
                     ])
                 </div>
+            </div>
 
-                <div class="bkset__subsection">
-                    <h4 class="bkset__sub-title">Sessions</h4>
+            <div class="bkset__subsection">
+                <h4 class="bkset__sub-title">Sessions</h4>
+                <div class="bkset__fields bkset__fields--3">
                     @include('filament.physio.livewire.partials.booking-setting-select', [
                         'field' => 'buffer_min',
                         'label' => 'Break between sessions',
@@ -399,35 +476,53 @@
                         'max' => 10,
                         'hint' => 'How many future appointments a returning patient can book online at the same time.',
                     ])
-                    @foreach ($locationRows as $i => $row)
-                        @if ($row['offered'])
+                    @php($capacityRows = array_filter($locationRows, fn (array $row): bool => $row['offered']))
+                    @if (count($capacityRows) > 1)
+                        {{-- Several places: one group, one dropdown per place labelled by its name, so labels stay short and line up. --}}
+                        <div class="bkset__opt bkset__capacity" role="group" aria-labelledby="bkset-capacity-label">
+                            <span class="bkset__label-row">
+                                <span class="bkset__label" id="bkset-capacity-label">Patients at the same time</span>
+                                @include($info, ['id' => 'bkset-capacity-info', 'label' => 'Patients at the same time', 'text' => 'How many patients you see in the same time slot.'])
+                            </span>
+                            <div class="bkset__capacity-grid">
+                                @foreach ($capacityRows as $i => $row)
+                                    @include('filament.physio.livewire.partials.booking-setting-select', [
+                                        'field' => 'capacity',
+                                        'label' => $row['name'],
+                                        'model' => "locationRows.{$i}.capacity",
+                                        'fieldId' => 'bkset-capacity-'.$row['location_id'],
+                                        'errorKey' => 'capacity-'.$row['location_id'],
+                                        'choices' => $options['capacity'][$row['location_id']],
+                                    ])
+                                @endforeach
+                            </div>
+                        </div>
+                    @else
+                        @foreach ($capacityRows as $i => $row)
                             @include('filament.physio.livewire.partials.booking-setting-select', [
                                 'field' => 'capacity',
-                                'label' => count($locationRows) > 1 ? 'Patients at the same time at '.$row['name'] : 'Patients at the same time',
+                                'label' => 'Patients at the same time',
                                 'model' => "locationRows.{$i}.capacity",
                                 'fieldId' => 'bkset-capacity-'.$row['location_id'],
                                 'errorKey' => 'capacity-'.$row['location_id'],
                                 'choices' => $options['capacity'][$row['location_id']],
                                 'hint' => 'How many patients you see in the same time slot.',
                             ])
-                        @endif
-                    @endforeach
+                        @endforeach
+                    @endif
                 </div>
+            </div>
 
-                <div class="bkset__subsection">
-                    <h4 class="bkset__sub-title">Emails</h4>
-                    <div class="bkset__field bkset__field--switch">
-                        <span class="bkset__switch-label">
-                            <span class="bkset__label-row">
-                                <label class="bkset__label" for="bkset-notify_email">Email me about online bookings</label>
-                                @include($info, ['id' => 'bkset-notify-info', 'label' => 'Email me about online bookings', 'text' => 'You always see them in the app. This also sends you an email.'])
-                            </span>
-                        </span>
-                        <input id="bkset-notify_email" type="checkbox" role="switch" class="bkset__switch" wire:model.live="form.notify_email">
-                    </div>
-                    @error('notify_email')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
+            <div class="bkset__subsection">
+                <h4 class="bkset__sub-title">Emails</h4>
+                <div class="bkset__field bkset__field--switch">
+                    <span class="bkset__label-row">
+                        <label class="bkset__label" for="bkset-notify_email">Email me about online bookings</label>
+                        @include($info, ['id' => 'bkset-notify-info', 'label' => 'Email me about online bookings', 'text' => 'You always see them in the app. This also sends you an email.'])
+                    </span>
+                    <input id="bkset-notify_email" type="checkbox" role="switch" class="bkset__switch" wire:model.live="form.notify_email">
                 </div>
-
+                @error('notify_email')<p class="bkset__error" role="alert">{{ $message }}</p>@enderror
             </div>
         </div>
     </section>
@@ -439,12 +534,12 @@
                 @if ($failedParts !== [])
                     <p class="bkset__error" role="alert">Not saved: {{ implode(', ', $failedParts) }}. Fix the messages above and save again.</p>
                 @else
-                    <p class="bkset__savebar-text">You have unsaved changes.</p>
+                    <p class="bkset__savebar-text"><span class="bkset__savebar-dot" aria-hidden="true"></span>You have unsaved changes.</p>
                 @endif
             </div>
             <div class="bkset__savebar-actions">
-                <button type="button" class="tm-btn tm-btn--cancel" wire:click="discardChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">Discard</button>
-                <button type="button" class="tm-btn tm-btn--primary" wire:click="saveChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">
+                <button type="button" class="tm-btn tm-btn--cancel bkset__btn" wire:click="discardChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">Discard</button>
+                <button type="button" class="tm-btn tm-btn--primary bkset__btn" wire:click="saveChanges" wire:loading.attr="disabled" wire:target="saveChanges,discardChanges">
                     <span wire:loading.remove wire:target="saveChanges">Save changes</span>
                     <span wire:loading wire:target="saveChanges">Saving…</span>
                 </button>
@@ -574,7 +669,7 @@
         </p>
         <x-slot name="footer">
             <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="resetBusy" x-on:click="resetOpen = false">Keep my link</button>
-            <button type="button" class="tm-btn tm-btn--primary" x-bind:disabled="resetBusy" x-on:click="confirmReset()">
+            <button type="button" class="tm-btn tm-btn--danger" x-bind:disabled="resetBusy" x-on:click="confirmReset()">
                 <span x-show="! resetBusy">Reset link</span>
                 <span x-show="resetBusy" x-cloak>Resetting…</span>
             </button>
@@ -593,7 +688,7 @@
         </p>
         <x-slot name="footer">
             <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="deleteBusy" x-on:click="cancelDelete()">Keep it</button>
-            <button type="button" class="tm-btn tm-btn--primary" x-bind:disabled="deleteBusy" x-on:click="confirmDelete()">
+            <button type="button" class="tm-btn tm-btn--danger" x-bind:disabled="deleteBusy" x-on:click="confirmDelete()">
                 <span x-show="! deleteBusy">Remove time off</span>
                 <span x-show="deleteBusy" x-cloak>Removing…</span>
             </button>

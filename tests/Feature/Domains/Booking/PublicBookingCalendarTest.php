@@ -7,7 +7,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
-use App\Domains\Therapists\Enums\TherapistTitle;
+use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Filament\Physio\Livewire\PhysioSettingsProfileTab;
 use Livewire\Livewire;
 
@@ -229,38 +229,30 @@ it('counts the steps for new and returning patients and for one or many location
 
 // ─── Title ─────────────────────────────────────────────────────────────────
 
-it('shows the therapist title on the booking pages the same way as in reminders', function (): void {
+it('always shows Dr. before the therapist name on the booking pages, the same way as in reminders', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
-    $therapist->therapistProfile->forceFill(['title' => TherapistTitle::Dr->value])->save();
 
-    $html = $this->get("/book/{$slug}")->assertOk()->getContent();
+    $this->get("/book/{$slug}")->assertOk()
+        ->assertSee('data-therapist-name>Dr. '.e($therapist->fullName()).'<', false);
 
-    expect($html)->toContain('Dr. '.e($therapist->fullName()))
-        ->and(App\Domains\Booking\Support\BookingTherapistName::for($therapist->fresh()))
+    expect(App\Domains\Booking\Support\BookingTherapistName::for($therapist->fresh()))
         ->toBe(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($therapist->fresh()->therapistProfile, $therapist->fresh()));
 });
 
-it('shows the plain name when there is no title', function (): void {
-    [$therapist, , $slug] = publicFlowSetUp();
-
-    $this->get("/book/{$slug}")->assertSee('data-therapist-name>'.$therapist->fullName().'<', false);
+it('never doubles the title when the name already starts with Dr', function (): void {
+    expect(TherapistTitledName::for('Rana Haddad'))->toBe('Dr. Rana Haddad')
+        ->and(TherapistTitledName::for('Dr. Rana Haddad'))->toBe('Dr. Rana Haddad')
+        ->and(TherapistTitledName::for('dr Rana'))->toBe('dr Rana')
+        ->and(TherapistTitledName::for('Drew Smith'))->toBe('Dr. Drew Smith')
+        ->and(TherapistTitledName::for(''))->toBe('');
 });
 
-it('saves the title from Profile settings and offers None, Dr., Mr., Ms. and Mrs.', function (): void {
+it('has no title field in Profile settings', function (): void {
     [$therapist] = publicFlowSetUp();
     $this->actingAs($therapist);
 
-    $component = Livewire::test(PhysioSettingsProfileTab::class)->assertSet('formProfile.title', '');
-    $component->set('formProfile.title', 'dr')->call('saveProfile')->assertHasNoErrors();
-
-    expect($therapist->therapistProfile->fresh()->title)->toBe('dr');
-
-    $component->set('formProfile.title', 'king')->call('saveProfile')->assertHasErrors(['formProfile.title']);
-    $component->set('formProfile.title', '')->call('saveProfile')->assertHasNoErrors();
-    expect($therapist->therapistProfile->fresh()->title)->toBeNull();
-
     $this->get(App\Filament\Physio\Pages\Settings::getUrl(panel: 'physio'))->assertOk()
-        ->assertSee('<option value="">None</option>', false)->assertSee('>Dr.</option>', false)->assertSee('>Mrs.</option>', false);
+        ->assertDontSee('id="profile-title"', false)->assertDontSee('>Mrs.</option>', false);
 });
 
 it('adds and drops the title column with the migration', function (): void {

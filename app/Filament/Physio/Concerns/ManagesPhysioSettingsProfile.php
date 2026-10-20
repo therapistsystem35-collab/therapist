@@ -12,13 +12,11 @@ use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\Actions\UpdateTherapistTimezoneAction;
-use App\Domains\Therapists\Actions\UpdateTherapistTitleAction;
 use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
 use App\Domains\Therapists\Devices\Services\DeviceSessionService;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Therapists\DTO\UpdateTherapistTimezoneData;
-use App\Domains\Therapists\Enums\TherapistTitle;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserProfileAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
@@ -40,9 +38,8 @@ trait ManagesPhysioSettingsProfile
 
     public string $formTimezone = TherapistTimezone::DEFAULT;
 
-    /** @var array{title: string, first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string} */
+    /** @var array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string} */
     public array $formProfile = [
-        'title' => '',
         'first_name' => '',
         'middle_name' => '',
         'last_name' => '',
@@ -263,8 +260,6 @@ trait ManagesPhysioSettingsProfile
                 $user,
                 UpdateAuthenticatedUserProfileDTO::fromArray($this->formProfile),
             );
-            app(UpdateTherapistTitleAction::class)->execute((int) $user->id, $this->formProfile['title'] ?? null);
-            $updated->unsetRelation('therapistProfile');
 
             $this->formProfile = $this->profileFormFromUser($updated);
             $this->notifyProfileSaved();
@@ -351,7 +346,6 @@ trait ManagesPhysioSettingsProfile
         $user = Auth::user();
 
         return [
-            'formProfile.title' => ['nullable', 'string', Rule::in(array_column(TherapistTitle::cases(), 'value'))],
             'formProfile.first_name' => ['required', 'string', 'min:1', 'max:100'],
             'formProfile.middle_name' => ['nullable', 'string', 'max:100'],
             'formProfile.last_name' => ['required', 'string', 'min:1', 'max:100'],
@@ -401,7 +395,6 @@ trait ManagesPhysioSettingsProfile
     private function profileValidationAttributes(): array
     {
         return [
-            'formProfile.title' => 'title',
             'formProfile.first_name' => 'first name',
             'formProfile.middle_name' => 'middle name',
             'formProfile.last_name' => 'last name',
@@ -447,14 +440,13 @@ trait ManagesPhysioSettingsProfile
     }
 
     /**
-     * @return array{title: string, first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string}
+     * @return array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string}
      */
     private function profileFormFromUser(User $user): array
     {
         $gender = strtolower((string) ($user->gender ?? ''));
 
         return [
-            'title' => (string) ($user->therapistProfile?->title ?? ''),
             'first_name' => (string) $user->first_name,
             'middle_name' => (string) ($user->middle_name ?? ''),
             'last_name' => (string) $user->last_name,
