@@ -184,8 +184,8 @@ it('puts Copy to all days and Weekdays 9 to 5 in one Quick fill menu per locatio
     $html = Livewire::test(PhysioSettingsBookingTab::class)->html();
 
     expect(substr_count($html, 'Quick fill'))->toBe(2)
-        ->and(substr_count($html, 'role="menu"'))->toBe(2)
-        ->and(substr_count($html, 'role="menuitem"'))->toBe(4)
+        ->and(substr_count($html, 'aria-labelledby="bkset-quickfill-'))->toBe(2)
+        ->and(preg_match_all('/role="menuitem"[^>]*wire:click="(copyToAllDays|applyWeekdayPreset)\(/', $html))->toBe(4)
         ->and($html)->not->toMatch('/<button[^>]*class="tm-btn[^"]*"[^>]*>\s*Copy to all days/');
 });
 
@@ -210,7 +210,7 @@ it('declares the (i) styles and the quick fill menu in the page stylesheet with 
 
     expect($css)
         ->toContain('@media (hover: hover)')
-        ->toContain('.bkset__loc-head > .bkset__info .bkset__info-tip')
+        ->toContain('.bkset__loc-toggle > .bkset__info .bkset__info-tip')
         ->toContain('.bkset__more-head > .bkset__info .bkset__info-tip')
         ->toMatch('/\.bkset__more-head[^}]+inset-inline-start:\s*auto;[^}]+inset-inline-end:\s*0;/s')
         ->not->toContain('margin-left')

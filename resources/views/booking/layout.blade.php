@@ -45,11 +45,11 @@
     <main class="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content" tabindex="-1">
         {{-- Who you book with and where. Phone: flat, the location on one line. Tablet and up: a card. --}}
         <section class="tlb-card tlb-headcard flex flex-col gap-3" aria-label="{{ __('booking.online_booking') }}">
-            <div class="flex min-w-0 items-center gap-3">
+            <div class="flex min-w-0 items-center gap-3" @if (isset($therapist) && $therapist) data-therapist-id="{{ $therapist->id }}" @endif>
                 @if (! empty($headerPhotoUrl))
                     <img class="size-12 flex-none rounded-full object-cover" src="{{ $headerPhotoUrl }}" alt="" width="48" height="48" data-therapist-photo>
                 @else
-                    <span class="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white" aria-hidden="true">{{ isset($therapist) && $therapist ? $therapist->initials() : 'T' }}</span>
+                    <span class="inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white" aria-hidden="true" data-therapist-initials>{{ isset($therapist) && $therapist ? $therapist->initials() : 'T' }}</span>
                 @endif
                 <div class="min-w-0">
                     <p class="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>{{ isset($therapist) && $therapist ? ($therapistName ?? $therapist->fullName()) : __('booking.brand') }}</p>

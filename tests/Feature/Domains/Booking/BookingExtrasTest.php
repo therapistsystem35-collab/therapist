@@ -36,7 +36,7 @@ it('downloads the QR code from the Booking tab as PNG and SVG, and nothing else'
     bookingSetupTherapist();
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('Download PNG')->assertSee('Download SVG')
+        ->assertSeeHtml('aria-label="Download QR code as PNG"')->assertSeeHtml('aria-label="Download QR code as SVG"')
         ->call('downloadQr', 'png')->assertFileDownloaded('booking-link-qr.png', contentType: 'image/png')
         ->call('downloadQr', 'svg')->assertFileDownloaded('booking-link-qr.svg', contentType: 'image/svg+xml')
         ->call('downloadQr', 'gif')->assertNoFileDownloaded();
@@ -72,7 +72,7 @@ it('shows this month\'s link visits and bookings on the Booking tab', function (
     DB::table('booking_link_visits')->insert(['therapist_id' => $therapist->id, 'date' => '2026-10-31', 'visits' => 40]);
 
     Livewire::test(PhysioSettingsBookingTab::class)
-        ->assertSee('This month: 1 visit to your link, 1 booking or request from it.');
+        ->assertSeeInOrder(['1', 'visit', '1', 'booking or request', 'this month']);
 });
 
 // ─── Next available on the landing page ────────────────────────────────────

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Livewire;
 
+use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Domains\Therapists\Actions\RemoveTherapistPhotoAction;
 use App\Domains\Therapists\Actions\UpdateTherapistPhotoAction;
 use App\Domains\Therapists\Services\TherapistPhotoService;
@@ -42,6 +43,7 @@ final class PhysioProfilePhoto extends Component
 
         /** @var UploadedFile $file */
         $file = $this->photo;
+        $previous = $this->panelAvatarUrl();
 
         try {
             $action->execute($this->therapist(), (string) file_get_contents($file->getRealPath()));
@@ -53,12 +55,15 @@ final class PhysioProfilePhoto extends Component
             $this->photo = null;
         }
 
+        $this->announcePhotoChange($previous);
         Notification::make()->title('Photo saved')->success()->send();
     }
 
     public function removePhoto(RemoveTherapistPhotoAction $action): void
     {
+        $previous = $this->panelAvatarUrl();
         $action->execute($this->therapist());
+        $this->announcePhotoChange($previous);
 
         Notification::make()->title('Photo removed')->success()->send();
     }
@@ -69,8 +74,32 @@ final class PhysioProfilePhoto extends Component
 
         return view('filament.physio.livewire.physio-profile-photo', [
             'photoUrl' => app(TherapistPhotoService::class)->urlFor((int) $therapist->id, 128),
+            'photoLargeUrl' => app(TherapistPhotoService::class)->urlFor((int) $therapist->id, 512),
             'initials' => $therapist->initials(),
         ]);
+    }
+
+    /**
+     * Tells the page (and other tabs of this browser, such as an open booking page) about the new photo, so the
+     * panel avatars and the booking header change without a reload.
+     */
+    private function announcePhotoChange(string $previousPanelAvatar): void
+    {
+        $therapist = $this->therapist();
+
+        $this->dispatch(
+            'therapist-photo-changed',
+            therapistId: (int) $therapist->id,
+            previousAvatar: $previousPanelAvatar,
+            avatar: $this->panelAvatarUrl(),
+            bookingPhoto: app(TherapistPhotoService::class)->urlFor((int) $therapist->id, 512),
+            initials: $therapist->initials(),
+        );
+    }
+
+    private function panelAvatarUrl(): string
+    {
+        return app(TheraLinkUiAvatarsProvider::class)->get($this->therapist());
     }
 
     private function therapist(): User

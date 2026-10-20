@@ -113,7 +113,7 @@ final class PhysioSettingsBookingTab extends Component
     }
 
     /**
-     * Locations were added, renamed or removed on the Appointment tab. Rows the therapist is
+     * Locations were added, renamed or removed on the Practice tab. Rows the therapist is
      * editing keep their unsaved offered and capacity values.
      */
     #[On('physio-settings-locations-updated')]
@@ -869,7 +869,7 @@ final class PhysioSettingsBookingTab extends Component
         $hoursDone = $placesDone && $withoutHours === [];
 
         $reason = match (true) {
-            $this->locationRows === [] => 'Add a location under the Appointment tab first.',
+            $this->locationRows === [] => 'Add a location under the Practice tab first.',
             ! $placesDone => 'Turn on "Offered online" for a location below first.',
             ! $hoursDone => 'Set hours for '.implode(', ', array_column($withoutHours, 'name')).' below first.',
             default => '',
@@ -935,8 +935,8 @@ final class PhysioSettingsBookingTab extends Component
         }
 
         return [
-            'new_duration_min' => $this->numericOptions(range(15, 180, 15), $saved['new_duration_min'] ?? null, $f['new_duration_min'] ?? null, $minutes),
-            'returning_duration_min' => $this->numericOptions(range(15, 180, 15), $saved['returning_duration_min'] ?? null, $f['returning_duration_min'] ?? null, $minutes),
+            'new_duration_min' => $this->numericOptions(range(15, 90, 15), null, null, $minutes),
+            'returning_duration_min' => $this->numericOptions(range(15, 90, 15), null, null, $minutes),
             'min_notice_hours' => $this->numericOptions(self::NOTICE_HOURS, $saved['min_notice_hours'] ?? null, $f['min_notice_hours'] ?? null, $hours),
             'horizon_days' => $this->numericOptions(self::HORIZON_DAYS, $saved['horizon_days'] ?? null, $f['horizon_days'] ?? null, fn (int $n): string => $n === 1 ? '1 day' : "{$n} days"),
             'cancel_cutoff_hours' => $this->numericOptions(self::CANCEL_HOURS, $saved['cancel_cutoff_hours'] ?? null, $f['cancel_cutoff_hours'] ?? null, $hours),

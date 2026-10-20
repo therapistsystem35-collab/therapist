@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Presenters;
 
-use App\Domains\Therapists\Enums\TherapistTitle;
+use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
@@ -33,7 +33,7 @@ final class TherapistProfilePresenter
 
         $accountName = trim($fallbackUser?->fullName() ?? '');
 
-        return $accountName !== '' ? TherapistTitle::prefix($profile?->title, $accountName) : 'Therapist';
+        return $accountName !== '' ? TherapistTitledName::for($accountName) : 'Therapist';
     }
 
     /**

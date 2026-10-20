@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Models;
 
-use App\Domains\Therapists\Enums\TherapistTitle;
+use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -81,7 +81,7 @@ class TherapistProfile extends Model
 
         $name = trim($this->user?->fullName() ?? '');
 
-        return $name !== '' ? TherapistTitle::prefix($this->title, $name) : 'Therapist';
+        return $name !== '' ? TherapistTitledName::for($name) : 'Therapist';
     }
 
     public function getPhoneAttribute(): ?string

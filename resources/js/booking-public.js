@@ -10,6 +10,8 @@
  *  - [data-country] the flag next to the country code follows the selected country.
  *  - [data-booking-calendar] picking a day loads its times in place (GET /book/{code}/times?date=)
  *                  instead of reloading the page. Any failure falls back to following the day's link.
+ *  - [data-therapist-id] the header photo follows a change made in Profile settings in another tab of the
+ *                  same browser (BroadcastChannel), without a reload.
  */
 
 function initOtp(root) {
@@ -312,6 +314,54 @@ function initCalendar(root) {
     });
 }
 
+const PHOTO_CLASS = 'size-12 flex-none rounded-full object-cover';
+const INITIALS_CLASS = 'inline-flex size-12 flex-none items-center justify-center rounded-full bg-tl-blue text-base font-bold text-white';
+
+function initLivePhoto(root) {
+    if (typeof BroadcastChannel !== 'function') {
+        return;
+    }
+
+    const channel = new BroadcastChannel('theralink-therapist-photo');
+
+    channel.addEventListener('message', (event) => {
+        const data = event.data || {};
+
+        if (String(data.therapistId) !== root.dataset.therapistId) {
+            return;
+        }
+
+        const current = root.querySelector('[data-therapist-photo], [data-therapist-initials]');
+        let next;
+
+        if (data.photo) {
+            next = document.createElement('img');
+            next.className = PHOTO_CLASS;
+            next.alt = '';
+            next.width = 48;
+            next.height = 48;
+            next.setAttribute('data-therapist-photo', '');
+            next.src = data.photo;
+        } else {
+            next = document.createElement('span');
+            next.className = INITIALS_CLASS;
+            next.setAttribute('aria-hidden', 'true');
+            next.setAttribute('data-therapist-initials', '');
+            next.textContent = data.initials || 'T';
+        }
+
+        if (current) {
+            current.replaceWith(next);
+        } else {
+            root.prepend(next);
+        }
+
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof next.animate === 'function') {
+            next.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
+        }
+    });
+}
+
 document.querySelectorAll('[data-otp]').forEach(initOtp);
 document.querySelectorAll('[data-booking-calendar]').forEach(initCalendar);
 document.querySelectorAll('[data-resend]').forEach(initResend);
@@ -319,3 +369,4 @@ document.querySelectorAll('[data-country]').forEach(initCountry);
 document.querySelectorAll('[data-copy]').forEach(initCopy);
 document.querySelectorAll('[data-share]').forEach(initShare);
 document.querySelectorAll('[data-persist-form]').forEach(initLanguagePersist);
+document.querySelectorAll('[data-therapist-id]').forEach(initLivePhoto);

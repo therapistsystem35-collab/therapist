@@ -220,7 +220,7 @@ it('offers Add to calendar for a confirmed appointment: a Google link and an .ic
     $ics->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
     expect($ics->getContent())->toContain("BEGIN:VCALENDAR\r\n")
         ->toContain('DTSTART:20261104T080000Z')->toContain('DTEND:20261104T084500Z')
-        ->toContain('SUMMARY:Appointment with '.$therapist->fullName())
+        ->toContain('SUMMARY:Appointment with Dr. '.$therapist->fullName())
         ->toContain('LOCATION:'.$location->name)
         ->not->toContain('+961');
 });

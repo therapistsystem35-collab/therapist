@@ -320,7 +320,7 @@ it('sends approved variables and marks success so replay cannot duplicate delive
             '1' => 'Rana Saleh',
             '2' => 'Aug 1, 2026',
             '3' => '2:30 PM',
-            '4' => 'Maya Haddad',
+            '4' => 'Dr. Maya Haddad',
             '5' => 'Clinic location',
             '6' => '+961 70 999 999',
         ])
@@ -534,7 +534,7 @@ it('sends the private template SID when location_type is private', function (): 
             '1' => 'Rana Saleh',
             '2' => 'Aug 1, 2026',
             '3' => '2:30 PM',
-            '4' => 'Maya Haddad',
+            '4' => 'Dr. Maya Haddad',
             '5' => 'Contact your clinic',
         ]);
 
@@ -966,9 +966,8 @@ it('falls back to plain address text in variable five when neither a link nor a 
 
 // ─── Therapist title (booking pass UX3) ────────────────────────────────────
 
-it('keeps every reminder variable byte identical when the therapist has no title', function (): void {
+it('always puts Dr. before the account name in reminder variable four', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
-    expect($profile->fresh()->title)->toBeNull();
     $patient = reminderPatient($therapist);
     $jobId = (string) Str::uuid();
     $appointment = reminderAppointment($therapist, $patient, [
@@ -981,14 +980,13 @@ it('keeps every reminder variable byte identical when the therapist has no title
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
     $variables = $this->channel->messages[0]->variables;
 
-    // Variable 4 is still exactly the account name, as before titles existed.
-    expect($variables['4'])->toBe('Maya Haddad')
-        ->and($variables['4'])->toBe($therapist->fullName())
+    expect($variables['4'])->toBe('Dr. Maya Haddad')
+        ->and($variables['4'])->toBe('Dr. '.$therapist->fullName())
         ->and($variables['2'])->toBe('Sep 2, 2026')
         ->and($variables['3'])->toBe('2:30 PM');
 });
 
-it('puts the chosen title before the name in reminder variable four, and a custom name still wins', function (): void {
+it('puts Dr. before the name in reminder variable four, and a custom name still wins', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
     $profile->forceFill(['title' => 'dr'])->save();
     $patient = reminderPatient($therapist);
