@@ -5,8 +5,43 @@
 
 <div
     class="bkset"
+    data-bkset-dirty="{{ $dirty ? '1' : '0' }}"
     x-data="{
         livewireId: @js($this->getId()),
+        unsavedKey: 'settings.booking',
+        // Leaving with unsaved changes (sidebar link, back button) asks Keep editing / Discard / Save, the same
+        // dialog as the patient file. The server's own dirty flag (data-bkset-dirty) is the source of truth.
+        init() {
+            const store = window.Alpine?.store('unsavedChanges');
+            if (! store) { return; }
+            store.register(this.unsavedKey, {
+                save: async () => {
+                    await this.wire()?.call('saveChanges');
+                    await new Promise((resolve) => setTimeout(resolve, 0));
+                    if (this.isDirty()) {
+                        store.keepEditing();
+                        document.getElementById('bkset-savebar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                },
+                // Discard here only ever runs while leaving the page, and leaving already drops the unsaved state.
+                // Calling the server too would race the navigation and morph a component that is gone.
+                discard: () => {},
+            });
+            this.syncDirty();
+            new MutationObserver(() => this.syncDirty()).observe(this.$root, { attributes: true, attributeFilter: ['data-bkset-dirty'] });
+        },
+        isDirty() {
+            return this.$root.dataset.bksetDirty === '1';
+        },
+        syncDirty() {
+            const store = window.Alpine?.store('unsavedChanges');
+            if (! store) { return; }
+            if (this.isDirty()) {
+                store.markDirty(this.unsavedKey);
+            } else if (store.entries[this.unsavedKey]?.dirty) {
+                store.continueAfterSave(this.unsavedKey);
+            }
+        },
         more: false,
         blockOpen: false,
         resetOpen: false,
