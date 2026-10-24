@@ -12,7 +12,7 @@
     class="income-statement-transactions-island"
     data-income-tx-island
     x-data="{
-        surface: 'manage',
+        surface: 'sessions',
         editModalOpen: false,
         deleteModalOpen: false,
         createTransactionModalOpen: false,
@@ -228,7 +228,7 @@
             }
         },
         onIncomeViewChanged(ev) {
-            if (ev && ev.view && (ev.view === 'transactions' || ev.view === 'manage')) {
+            if (ev && ev.view && (ev.view === 'sessions' || ev.view === 'accounting')) {
                 this.surface = ev.view;
             }
         },
@@ -261,7 +261,7 @@
 
     <div
         x-cloak
-        x-show="surface === 'manage'"
+        x-show="surface === 'accounting'"
         x-transition:enter="is-view-panel-enter"
         x-transition:enter-start="is-view-panel-enter-start"
         x-transition:enter-end="is-view-panel-enter-end"
@@ -271,7 +271,7 @@
 
     <div
         x-cloak
-        x-show="surface === 'transactions'"
+        x-show="surface === 'sessions'"
         x-transition:enter="is-view-panel-enter"
         x-transition:enter-start="is-view-panel-enter-start"
         x-transition:enter-end="is-view-panel-enter-end"

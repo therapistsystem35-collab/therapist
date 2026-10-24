@@ -27,7 +27,7 @@
             <button
                 type="button"
                 class="tpl-responses-text-btn"
-                wire:click="setResponseQuestion({{ $question->fieldId }})"
+                wire:click="setResponseQuestionFilter({{ $question->fieldId }})"
             >
                 View all
             </button>

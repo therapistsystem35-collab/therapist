@@ -26,29 +26,17 @@
         $palette = ['#1a6b9e','#155a7f','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
     @endphp
 
-    <script
-        type="application/json"
-        id="finance-categories-by-type-payload"
-        wire:key="finance-cats-{{ md5(json_encode($allCategoriesByType)) }}"
-    >@json($allCategoriesByType)</script>
-
     <div
         class="is-page"
         x-on:is-charts-mounted.window="chartsBooting = false"
         x-data="{
             chartsBooting: true,
-            categoryFormModalOpen: false,
-            categoryDeleteModalOpen: false,
-            categoryFormSubmitting: false,
-            categoryDeleteSubmitting: false,
-            showAllLockedCategories: { income: false, expense: false },
-            activeView: 'manage',
+            activeView: 'sessions',
             displayCurrency: @js($displayCurrency),
-            allCategoriesByType: { income: [], expense: [] },
 
             setIncomeView(view) {
                 this.activeView = view;
-                if (view === 'transactions' || view === 'manage') {
+                if (view === 'sessions' || view === 'accounting') {
                     window.dispatchEvent(new CustomEvent('income-view-changed', { detail: { view: view } }));
                 }
                 if (view === 'analytics') {
@@ -60,42 +48,6 @@
                 }
             },
 
-            parseJsonPayload(elId) {
-                var el = document.getElementById(elId);
-                if (!el || !el.textContent) return null;
-                try {
-                    return JSON.parse(el.textContent);
-                } catch (error) {
-                    return null;
-                }
-            },
-            syncCategoriesByType() {
-                var payload = this.parseJsonPayload('finance-categories-by-type-payload');
-                if (!payload) return;
-                this.allCategoriesByType = payload;
-                window.financeAllCategoriesByType = payload;
-            },
-            onFinanceCategoryAdded(ev) {
-                if (ev && ev.type && ev.id && ev.name) {
-                    if (!this.allCategoriesByType[ev.type]) this.allCategoriesByType[ev.type] = [];
-                    this.allCategoriesByType[ev.type].push({ id: ev.id, name: ev.name });
-                    window.financeAllCategoriesByType = this.allCategoriesByType;
-                    var catsEl = document.getElementById('finance-categories-by-type-payload');
-                    if (catsEl) {
-                        catsEl.textContent = JSON.stringify(this.allCategoriesByType);
-                    }
-                }
-            },
-            onFinanceCategoriesChanged(ev) {
-                if (ev && ev.allCategoriesByType) {
-                    window.financeAllCategoriesByType = ev.allCategoriesByType;
-                    this.allCategoriesByType = ev.allCategoriesByType;
-                    var catsEl = document.getElementById('finance-categories-by-type-payload');
-                    if (catsEl) {
-                        catsEl.textContent = JSON.stringify(ev.allCategoriesByType);
-                    }
-                }
-            },
             onDisplayCurrencyReverted(ev) {
                 if (ev && ev.currency) {
                     this.displayCurrency = ev.currency;
@@ -107,71 +59,8 @@
                 await $wire.setDisplayCurrency(currency);
                 $wire.persistDisplayCurrency();
             },
-
-            openAddCategoryModal() {
-                var self = this;
-                $wire.resetCategoryFormForAdd().then(function () {
-                    self.categoryFormModalOpen = true;
-                });
-            },
-            openEditCategoryModal(categoryId) {
-                var self = this;
-                $wire.loadCategoryFormForEdit(Number(categoryId)).then(function () {
-                    if (!$wire.categoryFormData.id) {
-                        return;
-                    }
-                    self.categoryFormModalOpen = true;
-                });
-            },
-            closeCategoryFormModal() {
-                if (this.categoryFormSubmitting) return;
-                this.categoryFormModalOpen = false;
-                $wire.resetCategoryForm();
-            },
-            closeCategoryFormModalFromServer() {
-                this.categoryFormModalOpen = false;
-            },
-            submitCategoryForm(formEl) {
-                if (this.categoryFormSubmitting || !formEl || !formEl.reportValidity()) return;
-                this.categoryFormSubmitting = true;
-                var self = this;
-                $wire.saveCategoryForm().finally(function () {
-                    self.categoryFormSubmitting = false;
-                });
-            },
-            openCategoryDeleteModal(categoryId, name) {
-                this.categoryDeleteModalOpen = true;
-                $wire.openDeleteCategoryModal(Number(categoryId), name);
-            },
-            closeCategoryDeleteModal() {
-                if (this.categoryDeleteSubmitting) return;
-                this.categoryDeleteModalOpen = false;
-                $wire.resetDeleteCategoryModal();
-            },
-            closeCategoryDeleteModalFromServer() {
-                this.categoryDeleteModalOpen = false;
-            },
-            confirmDeleteCategory() {
-                if (this.categoryDeleteSubmitting) return;
-                this.categoryDeleteSubmitting = true;
-                var self = this;
-                $wire.deleteCustomCategory().finally(function () {
-                    self.categoryDeleteSubmitting = false;
-                });
-            },
         }"
-        x-init="
-            syncCategoriesByType();
-            const onFinancePayloadUpdated = () => syncCategoriesByType();
-            document.addEventListener('livewire:morph.updated', onFinancePayloadUpdated);
-            document.addEventListener('livewire:navigated', onFinancePayloadUpdated);
-        "
-        x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
-        x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
         x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
-        x-on:close-category-form-modal.window="closeCategoryFormModalFromServer()"
-        x-on:close-category-delete-modal.window="closeCategoryDeleteModalFromServer()"
-        x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement', (categoryFormModalOpen || categoryDeleteModalOpen))"
         x-effect="displayCurrency = $wire.displayCurrency"
     >
         <header class="is-page__header">
@@ -203,56 +92,9 @@
                     'yearly' => 'This year',
                     default => 'Monthly',
                 };
+            $netProfit = (float) ($sd['netProfit'] ?? 0);
+            $isProfitable = $netProfit >= 0;
         @endphp
-        {{-- Stat cards — totals served from getCachedStatCardTotals() only --}}
-        <div
-            class="is-stat-grid tl-stat-skeleton-anchor"
-            wire:loading.class="is-stat-grid--loading"
-            wire:target="setPeriod, applyFilters, clearDateRange, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
-        >
-            <x-loading.stat-grid-skeleton
-                class="tl-stat-skeleton-overlay tl-stat-skeleton-grid--3"
-                wire:loading
-                wire:target="setPeriod, applyFilters, clearDateRange, setDisplayCurrency"
-                :count="3"
-            />
-            <div class="is-stat-card is-stat-card--revenue">
-                <div class="is-stat-icon is-stat-icon--revenue" aria-hidden="true">
-                    <x-ui.icon name="trending-up" class="is-stat-icon__svg" />
-                </div>
-                <div>
-                    <p class="is-stat-label">Total Revenue</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $displayCurrency, $lbpRate) }}</p>
-                </div>
-            </div>
-            <div class="is-stat-card is-stat-card--expense">
-                <div class="is-stat-icon is-stat-icon--expense" aria-hidden="true">
-                    <x-ui.icon name="trending-down" class="is-stat-icon__svg" />
-                </div>
-                <div>
-                    <p class="is-stat-label">Total Expenses</p>
-                    <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $displayCurrency, $lbpRate) }}</p>
-                </div>
-            </div>
-            @php
-                $netProfit = (float) ($sd['netProfit'] ?? 0);
-                $isProfitable = $netProfit >= 0;
-            @endphp
-            <div @class(['is-stat-card', 'is-stat-card--profit' => $isProfitable, 'is-stat-card--loss' => ! $isProfitable])>
-                <div @class(['is-stat-icon', 'is-stat-icon--profit' => $isProfitable, 'is-stat-icon--loss' => ! $isProfitable]) aria-hidden="true">
-                    <x-heroicon-o-banknotes class="is-stat-icon__svg" />
-                </div>
-                <div>
-                    <p class="is-stat-label">Net Profit</p>
-                    <p @class(['is-stat-value', 'is-stat-value--positive' => $isProfitable, 'is-stat-value--negative' => ! $isProfitable])>
-                        {{ $formatter::format($netProfit, $displayCurrency, $lbpRate) }}
-                    </p>
-                    @if (($sd['marginPercent'] ?? 0) != 0 || ($sd['totalRevenue'] ?? 0) > 0)
-                        <p class="is-stat-sub">{{ number_format((float) ($sd['marginPercent'] ?? 0), 1) }}% margin</p>
-                    @endif
-                </div>
-            </div>
-        </div>
 
         {{-- Tabs and the page-level filters share one row: the filters read as
              controls over the section below them, and the row collapses to
@@ -263,11 +105,21 @@
                     type="button"
                     role="tab"
                     class="is-view-tab"
-                    x-bind:class="{ 'is-active': activeView === 'manage' }"
-                    x-bind:aria-selected="activeView === 'manage'"
-                    x-on:click="setIncomeView('manage')"
+                    x-bind:class="{ 'is-active': activeView === 'sessions' }"
+                    x-bind:aria-selected="activeView === 'sessions'"
+                    x-on:click="setIncomeView('sessions')"
                 >
-                    Manage
+                    Sessions
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    class="is-view-tab"
+                    x-bind:class="{ 'is-active': activeView === 'accounting' }"
+                    x-bind:aria-selected="activeView === 'accounting'"
+                    x-on:click="setIncomeView('accounting')"
+                >
+                    Accounting
                 </button>
                 <button
                     type="button"
@@ -278,16 +130,6 @@
                     x-on:click="setIncomeView('analytics')"
                 >
                     Analytics
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    class="is-view-tab"
-                    x-bind:class="{ 'is-active': activeView === 'transactions' }"
-                    x-bind:aria-selected="activeView === 'transactions'"
-                    x-on:click="setIncomeView('transactions')"
-                >
-                    Transactions
                 </button>
             </nav>
 
@@ -377,7 +219,7 @@
         </div>
 
         <div class="is-view-panels">
-            {{-- ── Analytics: trend + breakdown ─────────────────────────────── --}}
+            {{-- ── Analytics: totals + trend + breakdown ─────────────────────── --}}
             <section
                 class="is-view-panel"
                 role="tabpanel"
@@ -391,6 +233,52 @@
                 x-transition:leave-start="is-view-panel-leave-start"
                 x-transition:leave-end="is-view-panel-leave-end"
             >
+                {{-- Stat cards — totals served from getCachedStatCardTotals() only --}}
+                <div
+                    class="is-stat-grid tl-stat-skeleton-anchor"
+                    wire:loading.class="is-stat-grid--loading"
+                    wire:target="setPeriod, applyFilters, clearDateRange, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
+                >
+                    <x-loading.stat-grid-skeleton
+                        class="tl-stat-skeleton-overlay tl-stat-skeleton-grid--3"
+                        wire:loading
+                        wire:target="setPeriod, applyFilters, clearDateRange, setDisplayCurrency"
+                        :count="3"
+                    />
+                    <div class="is-stat-card is-stat-card--revenue">
+                        <div class="is-stat-icon is-stat-icon--revenue" aria-hidden="true">
+                            <x-ui.icon name="trending-up" class="is-stat-icon__svg" />
+                        </div>
+                        <div>
+                            <p class="is-stat-label">Total Revenue</p>
+                            <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalRevenue'] ?? 0), $displayCurrency, $lbpRate) }}</p>
+                        </div>
+                    </div>
+                    <div class="is-stat-card is-stat-card--expense">
+                        <div class="is-stat-icon is-stat-icon--expense" aria-hidden="true">
+                            <x-ui.icon name="trending-down" class="is-stat-icon__svg" />
+                        </div>
+                        <div>
+                            <p class="is-stat-label">Total Expenses</p>
+                            <p class="is-stat-value">{{ $formatter::format((float) ($sd['totalExpenses'] ?? 0), $displayCurrency, $lbpRate) }}</p>
+                        </div>
+                    </div>
+                    <div @class(['is-stat-card', 'is-stat-card--profit' => $isProfitable, 'is-stat-card--loss' => ! $isProfitable])>
+                        <div @class(['is-stat-icon', 'is-stat-icon--profit' => $isProfitable, 'is-stat-icon--loss' => ! $isProfitable]) aria-hidden="true">
+                            <x-heroicon-o-banknotes class="is-stat-icon__svg" />
+                        </div>
+                        <div>
+                            <p class="is-stat-label">Net Profit</p>
+                            <p @class(['is-stat-value', 'is-stat-value--positive' => $isProfitable, 'is-stat-value--negative' => ! $isProfitable])>
+                                {{ $formatter::format($netProfit, $displayCurrency, $lbpRate) }}
+                            </p>
+                            @if (($sd['marginPercent'] ?? 0) != 0 || ($sd['totalRevenue'] ?? 0) > 0)
+                                <p class="is-stat-sub">{{ number_format((float) ($sd['marginPercent'] ?? 0), 1) }}% margin</p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
                 <div class="is-two-col tl-chart-skeleton-anchor">
                     <x-loading.section-overlay
                         alpine-show="chartsBooting"
@@ -477,14 +365,13 @@
                 </div>
             </section>
 
-            {{-- ── Transactions + Manage (island owns Quick Entry + table) ──── --}}
+            {{-- ── Sessions + Accounting (island owns Quick Entry + table) ──── --}}
             <div
                 class="is-view-panel"
                 x-cloak
-                x-show="activeView === 'transactions' || activeView === 'manage'"
-                x-bind:class="{ 'is-manage-stack': activeView === 'manage' }"
+                x-show="activeView === 'sessions' || activeView === 'accounting'"
                 role="tabpanel"
-                x-bind:aria-label="activeView === 'manage' ? 'Manage' : 'Transactions'"
+                x-bind:aria-label="activeView === 'accounting' ? 'Accounting' : 'Sessions'"
                 x-transition:enter="is-view-panel-enter"
                 x-transition:enter-start="is-view-panel-enter-start"
                 x-transition:enter-end="is-view-panel-enter-end"
@@ -497,16 +384,8 @@
                     'statementDateFrom' => $dateFrom !== '' ? $dateFrom : null,
                     'statementDateTo' => $dateTo !== '' ? $dateTo : null,
                 ], key('income-statement-transactions'))
-
-                <div x-cloak x-show="activeView === 'manage'">
-                    @include('filament.physio.pages.finance.partials.categories-section')
-                </div>
             </div>
         </div>
-
-        {{-- Category modals (page-owned) ───────────────────────────────────── --}}
-        @include('filament.physio.pages.finance.partials.category-form-modal')
-        @include('filament.physio.pages.finance.partials.category-delete-modal')
 
         {{-- ── Chart payload ───────────────────────────────────────────────── --}}
         <script

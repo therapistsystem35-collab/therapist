@@ -45,8 +45,11 @@ it('opens the Responses tab on a published template and keeps the questions canv
         ->assertDontSeeHtml('tpl-builder-tabs__tab--disabled')
         ->call('setBuilderTab', 'responses')
         ->assertSet('builderTab', 'responses')
-        ->assertSee('No responses yet')
-        ->assertSee('Submissions')
+        ->assertSet('responseEntryId', null)
+        ->assertSee('View scope')
+        ->assertSee('Overview')
+        ->assertSee('All questions')
+        ->assertDontSee('Submissions')
         ->call('setBuilderTab', 'questions')
         ->assertSet('builderTab', 'questions');
 });
@@ -76,7 +79,7 @@ it('shows an empty Responses tab on drafts and does not list submissions', funct
         ->assertSet('builderTab', 'responses')
         ->assertSee('Publish this template before it can be assigned')
         ->assertDontSee('Draft Only')
-        ->assertDontSee('Search by patient name');
+        ->assertDontSee('View scope');
 });
 
 it('opens system templates on EditTemplate in read-only questions mode with a disabled Responses tab', function (): void {
@@ -117,12 +120,14 @@ it('opens system templates on EditTemplate in read-only questions mode with a di
         ->assertDontSeeHtml('tpl-forms-header__save')
         ->call('setBuilderTab', 'responses')
         ->assertSet('builderTab', 'responses')
-        ->assertSee('No responses yet')
+        ->assertSet('responseEntryId', null)
+        ->assertSee('View scope')
+        ->assertSee('Overview')
         ->call('saveTemplate')
         ->assertNotified();
 });
 
-it('pages one submission at a time and keeps a deactivated answer on that page and on overview', function (): void {
+it('defaults to overview, pages submissions with arrows, and filters the body by question', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
     $nora = makePatient((int) $therapist->user_id);
@@ -204,36 +209,52 @@ it('pages one submission at a time and keeps a deactivated answer on that page a
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(EditTemplate::class)
         ->call('setBuilderTab', 'responses')
-        ->assertSee('Nora Adey')
-        ->assertSee('Omar Haddad')
-        ->assertDontSee('Keep this goal')
-        ->assertDontSee('Other note only');
+        ->assertSet('responseEntryId', null)
+        ->assertSee('View scope')
+        ->assertSee('All questions')
+        ->assertSee('Next goal')
+        ->assertSee('Keep this goal')
+        ->assertSee('Left')
+        ->assertSee('100%')
+        ->assertSee('Other note only');
 
-    $loadedAnswers = $component->instance()->responseSubmissions()->getCollection()->contains(
+    $loadedAnswers = $component->instance()->responseSubmissionChoices()->contains(
         static fn (FormEntry $entry): bool => $entry->relationLoaded('answers'),
     );
     expect($loadedAnswers)->toBeFalse();
 
     $component
-        ->call('openResponse', (int) $noraEntry->id)
+        ->call('openAdjacentResponse', 'next')
+        ->assertSet('responseEntryId', (int) $noraEntry->id)
+        ->assertSee('Nora Adey')
         ->assertSee('Keep this goal')
-        ->assertSee('Left')
         ->assertSee('Deactivated')
         ->assertSee('1 of 2')
         ->assertDontSee('Other note only')
         ->call('openAdjacentResponse', 'next')
+        ->assertSet('responseEntryId', (int) $omarEntry->id)
+        ->assertSee('Omar Haddad')
         ->assertSee('Other note only')
         ->assertDontSee('Keep this goal')
-        ->set('responseSearch', 'Omar')
-        ->assertSee('Omar Haddad')
-        ->assertDontSee('Nora Adey')
-        ->call('setResponseView', 'overview')
-        ->assertSee('Next goal')
+        ->call('selectResponseSubject', (string) $noraEntry->id)
+        ->assertSet('responseEntryId', (int) $noraEntry->id)
+        ->assertSee('Nora Adey')
+        ->call('setResponseQuestionFilter', (string) $goal->id)
+        ->assertSee('Keep this goal');
+
+    $noraLines = $component->instance()->responseLines(
+        $component->instance()->selectedSubmission(),
+    );
+    expect($noraLines)->toHaveCount(1)
+        ->and($noraLines[0]['value'])->toBe('Keep this goal');
+
+    $component
+        ->call('openAdjacentResponse', 'previous')
+        ->assertSet('responseEntryId', null)
         ->assertSee('Keep this goal')
-        ->assertSee('Left')
+        ->assertDontSee('Other note only')
+        ->call('setResponseQuestionFilter', '')
+        ->assertSee('Affected side')
         ->assertSee('100%')
-        ->call('setResponseQuestion', (int) $goal->id)
-        ->assertSee('Select question')
-        ->assertSee('Keep this goal')
-        ->assertDontSee('Other note only');
+        ->assertSee('Other note only');
 });
