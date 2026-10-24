@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates\Concerns;
 
-use App\Domains\Templates\DTO\TemplateQuestionSummaryData;
 use App\Domains\Templates\DTO\TemplateResponseOverviewData;
 use App\Domains\Templates\DTO\TemplateSubmissionCursorData;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
@@ -16,20 +15,15 @@ use Livewire\Attributes\Locked;
 /**
  * Responses tab for {@see \App\Filament\Physio\Templates\EditTemplate}.
  *
- * One pane: Overview by default, whom + arrows for submissions, question filter for the body.
+ * One pane: Overview by default, scope card + arrows for submissions.
  * The page validates and reads. Aggregation lives in {@see TemplateResponseService}.
  */
 trait ManagesTemplateResponses
 {
     public string $builderTab = 'questions';
 
-    public int $responseQuestionPage = 1;
-
     #[Locked]
     public ?int $responseEntryId = null;
-
-    #[Locked]
-    public ?int $responseQuestionId = null;
 
     protected TemplateResponseService $templateResponseService;
 
@@ -81,7 +75,7 @@ trait ManagesTemplateResponses
             return;
         }
 
-        $entry = $this->templateResponseService->findSubmission(
+        $this->templateResponseService->findSubmission(
             $entryId,
             (int) $this->templateId,
             (int) auth()->id(),
@@ -89,10 +83,6 @@ trait ManagesTemplateResponses
 
         $this->builderTab = 'responses';
         $this->responseEntryId = $entryId;
-
-        if ($entry === null) {
-            return;
-        }
     }
 
     public function openAdjacentResponse(string $direction): void
@@ -137,23 +127,6 @@ trait ManagesTemplateResponses
         }
 
         $this->openResponse($nextId);
-    }
-
-    public function setResponseQuestion(int $fieldId): void
-    {
-        $this->responseQuestionId = $fieldId > 0 ? $fieldId : null;
-        $this->responseQuestionPage = 1;
-    }
-
-    public function setResponseQuestionFilter(string|int|null $fieldId): void
-    {
-        $id = is_numeric($fieldId) ? (int) $fieldId : 0;
-        $this->setResponseQuestion($id);
-    }
-
-    public function gotoQuestionPage(int $page): void
-    {
-        $this->responseQuestionPage = max(1, $page);
     }
 
     /**
@@ -214,7 +187,7 @@ trait ManagesTemplateResponses
      */
     public function responseLines(FormEntry $entry): array
     {
-        return $this->templateResponseService->submissionLines($entry, $this->responseQuestionId);
+        return $this->templateResponseService->submissionLines($entry);
     }
 
     public function responseOverview(): TemplateResponseOverviewData
@@ -224,32 +197,6 @@ trait ManagesTemplateResponses
         }
 
         return $this->templateResponseService->overview((int) $this->templateId, (int) auth()->id());
-    }
-
-    /**
-     * @return list<array{id: int, label: string}>
-     */
-    public function responseQuestionChoices(): array
-    {
-        if (! $this->responsesCollecting() || $this->templateId === null) {
-            return [];
-        }
-
-        return $this->templateResponseService->questionChoices((int) $this->templateId, (int) auth()->id());
-    }
-
-    public function responseQuestionSummary(): ?TemplateQuestionSummaryData
-    {
-        if (! $this->responsesCollecting() || $this->templateId === null || $this->responseQuestionId === null) {
-            return null;
-        }
-
-        return $this->templateResponseService->question(
-            (int) $this->templateId,
-            (int) auth()->id(),
-            $this->responseQuestionId,
-            $this->responseQuestionPage,
-        );
     }
 
     public function responsePatientLabel(FormEntry $entry): string

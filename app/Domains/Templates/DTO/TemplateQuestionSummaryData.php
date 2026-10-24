@@ -9,6 +9,7 @@ readonly class TemplateQuestionSummaryData
     /**
      * @param  list<array{label: string, count: int, percent: int}>  $buckets
      * @param  list<array{patient: string, value: string}>  $samples
+     * @param  'none'|'doughnut'|'bar'|'line'  $chartType
      */
     public function __construct(
         public int $fieldId,
@@ -26,5 +27,6 @@ readonly class TemplateQuestionSummaryData
         public int $sampleTotal,
         public int $samplePage,
         public int $sampleLastPage,
+        public string $chartType = 'none',
     ) {}
 }
