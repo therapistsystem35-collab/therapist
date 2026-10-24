@@ -97,43 +97,34 @@ final class AuthBrowser
 
         $page->resize(1280, 900);
 
-        // Prefer waiting for either the briefing controls or the panel shell, not a sleep.
+        // Sheet opens first, then loads (same as case AI brief). Wait briefly for auto-open.
         $page->script(<<<'JS'
             (() => {
-                const gotIt = document.querySelector('.physio-daily-briefing__got-it');
-                if (gotIt) {
-                    gotIt.click();
-                    return;
-                }
-                const closeBtn = document.querySelector('.physio-daily-briefing__close');
-                if (closeBtn) {
-                    closeBtn.click();
-                }
-            })()
-        JS);
-
-        // Briefing close animation is ~280ms when present; assertPathIs already passed.
-        // Only wait when the overlay is still in the DOM after the click attempt.
-        $stillOpen = (bool) $page->script(<<<'JS'
-            (() => {
-                const panel = document.querySelector('.physio-daily-briefing__panel');
-                if (!panel) return false;
-                const style = window.getComputedStyle(panel);
-                return style.display !== 'none' && style.visibility !== 'hidden';
-            })()
-        JS);
-
-        if ($stillOpen) {
-            $page->wait(0.35);
-            $page->script(<<<'JS'
-                (() => {
+                const deadline = Date.now() + 2500;
+                const dismiss = () => {
+                    const open = document.querySelector('.physio-daily-briefing__backdrop.is-open');
+                    if (! open) {
+                        if (Date.now() < deadline) {
+                            window.setTimeout(dismiss, 50);
+                        }
+                        return;
+                    }
                     const gotIt = document.querySelector('.physio-daily-briefing__got-it');
-                    if (gotIt) gotIt.click();
+                    if (gotIt) {
+                        gotIt.click();
+                        return;
+                    }
                     const closeBtn = document.querySelector('.physio-daily-briefing__close');
-                    if (closeBtn) closeBtn.click();
-                })()
-            JS);
-        }
+                    if (closeBtn) {
+                        closeBtn.click();
+                    }
+                };
+                dismiss();
+            })()
+        JS);
+
+        // Close animation is ~280ms when present.
+        $page->wait(0.4);
     }
 
     /**

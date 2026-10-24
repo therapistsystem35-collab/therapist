@@ -3308,7 +3308,19 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
 
 /* ── Responses panel ── */
 .tpl-responses-stage {
+    /* 60-30-10: quiet canvas (60), structured cards/chrome (30), sparse accent (10). */
+    --tpl-responses-dominant: var(--tpl-builder-canvas, #f5f9fc);
+    --tpl-responses-secondary: var(--tpl-builder-surface, #ffffff);
+    --tpl-responses-secondary-muted: var(--tpl-builder-surface-muted, #f8fafc);
+    --tpl-responses-secondary-border: var(--tpl-builder-border, #d0d9e4);
+    --tpl-responses-text: var(--tpl-builder-text, #0f172a);
+    --tpl-responses-muted: var(--tpl-builder-muted, #64748b);
+    --tpl-responses-accent: var(--tpl-builder-accent, #1a6b9e);
+    --tpl-responses-accent-hover: var(--physio-primary-hover, #155a7f);
+    --tpl-responses-accent-soft: var(--physio-primary-soft, #e8f2f8);
+    --tpl-responses-accent-border: var(--physio-primary-border-soft, color-mix(in srgb, #1a6b9e 35%, #ffffff));
     justify-content: center;
+    background: transparent;
 }
 
 .tpl-responses-canvas {
@@ -3378,13 +3390,13 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
 }
 
 .tpl-responses-chip--filled {
-    background: color-mix(in srgb, var(--tpl-builder-accent, #1a6b9e) 14%, #ffffff);
-    color: var(--tpl-builder-accent, #1a6b9e);
+    background: var(--tpl-responses-accent-soft, var(--physio-primary-soft, #e8f2f8));
+    color: var(--tpl-responses-accent-hover, var(--physio-primary-hover, #155a7f));
 }
 
 .tpl-responses-chip--open {
-    background: var(--tpl-builder-surface-muted, #f1f5f9);
-    color: var(--tpl-builder-muted, #64748b);
+    background: var(--tpl-responses-secondary-muted, var(--tpl-builder-surface-muted, #f1f5f9));
+    color: var(--tpl-responses-muted, var(--tpl-builder-muted, #64748b));
 }
 
 .tpl-responses-back {
@@ -3480,53 +3492,123 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     font-size: 0.8125rem;
 }
 
-.tpl-responses-views {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.25rem;
-    margin: 1rem 0 1.25rem;
-    padding: 0.3rem;
-    border: 1px solid color-mix(in srgb, var(--tpl-builder-border, #d0d9e4) 88%, #ffffff);
-    border-radius: 0.8rem;
-    background: color-mix(in srgb, var(--tpl-builder-surface-muted, #f8fafc) 82%, var(--tpl-builder-canvas, #f5f9fc));
+.tpl-responses-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin: 0.25rem 0 1.25rem;
 }
 
-.tpl-responses-views__tab {
-    min-height: 2.25rem;
-    padding: 0.45rem 0.8rem;
-    border: 0;
-    border-radius: 0.55rem;
-    background: transparent;
-    color: var(--tpl-builder-muted, #64748b);
-    font-size: 0.8125rem;
-    font-weight: 650;
+.tpl-responses-scope {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0.65rem;
+}
+
+.tpl-responses-scope__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
+    color: var(--tpl-responses-muted);
     cursor: pointer;
 }
 
-.tpl-responses-views__tab:hover {
-    color: var(--tpl-builder-text, #0f172a);
-    background: color-mix(in srgb, var(--tpl-builder-surface, #ffffff) 70%, transparent);
+.tpl-responses-scope__arrow:hover:not(:disabled) {
+    border-color: var(--tpl-responses-accent-border);
+    background: var(--tpl-responses-accent-soft);
+    color: var(--tpl-responses-accent);
 }
 
-.tpl-responses-views__tab[aria-current="page"],
-.tpl-responses-views__tab[aria-current="page"]:hover {
-    background: var(--tpl-builder-surface, #ffffff);
-    color: var(--tpl-builder-text, #0f172a);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-}
-
-.tpl-responses-views__tab:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--tpl-builder-accent, #1a6b9e) 55%, transparent);
+.tpl-responses-scope__arrow:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--tpl-responses-accent) 55%, transparent);
     outline-offset: 2px;
+}
+
+.tpl-responses-scope__arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.tpl-responses-scope__card {
+    min-width: 0;
+    padding: 0.95rem 1.1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    text-align: center;
+}
+
+.tpl-responses-scope__kicker {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--tpl-responses-muted);
+}
+
+.tpl-responses-scope__title {
+    margin: 0.25rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--tpl-responses-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tpl-responses-scope__meta {
+    margin: 0.3rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--tpl-responses-muted);
+}
+
+.tpl-responses-controls__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: min(100%, 18rem);
+    min-width: 0;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    color: var(--tpl-responses-muted);
+}
+
+.tpl-responses-controls__field select {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
+    color: var(--tpl-responses-text);
+    font-size: 0.875rem;
+}
+
+.tpl-responses-controls__field select:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--tpl-responses-accent) 28%, var(--tpl-responses-secondary-border));
+}
+
+.tpl-responses-controls__field select:focus {
+    outline: none;
+    border-color: var(--tpl-responses-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tpl-responses-accent) 18%, transparent);
+}
+
+.tpl-responses-controls__field select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .tpl-responses-pane {
     animation: tpl-responses-pane-in 220ms ease;
-}
-
-.tpl-responses-pane.is-switching {
-    opacity: 0.55;
-    transition: opacity 160ms ease;
 }
 
 @keyframes tpl-responses-pane-in {
@@ -3573,7 +3655,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     justify-content: space-between;
     gap: 0.5rem;
     margin-top: 0.75rem;
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
     font-size: 0.8125rem;
 }
 
@@ -3581,12 +3663,23 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     min-height: 2rem;
     padding: 0.2rem 0.65rem;
     border-radius: 0.45rem;
-    border: 1px solid color-mix(in srgb, var(--tpl-builder-border, #d0d9e4) 85%, #ffffff);
-    background: var(--tpl-builder-surface, #ffffff);
-    color: var(--tpl-builder-text, #0f172a);
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
+    color: var(--tpl-responses-text);
     font-size: 0.8125rem;
     font-weight: 650;
     cursor: pointer;
+}
+
+.tpl-responses-pager button:hover:not(:disabled) {
+    border-color: var(--tpl-responses-accent-border);
+    background: var(--tpl-responses-accent-soft);
+    color: var(--tpl-responses-accent);
+}
+
+.tpl-responses-pager button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--tpl-responses-accent) 55%, transparent);
+    outline-offset: 2px;
 }
 
 .tpl-responses-pager button:disabled {
@@ -3598,8 +3691,8 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     margin: 0 0 0.9rem;
     padding: 0.85rem 1rem;
     border-radius: 0.65rem;
-    border: 1px solid color-mix(in srgb, var(--tpl-builder-border, #d0d9e4) 85%, #ffffff);
-    background: var(--tpl-builder-surface, #ffffff);
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
 }
 
 .tpl-responses-qa__label {
@@ -3609,13 +3702,13 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     margin: 0;
     font-size: 0.8125rem;
     font-weight: 650;
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
 }
 
 .tpl-responses-qa__value {
     margin: 0.35rem 0 0;
     font-size: 0.975rem;
-    color: var(--tpl-builder-text, #0f172a);
+    color: var(--tpl-responses-text);
     white-space: pre-wrap;
 }
 
@@ -3623,7 +3716,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     margin: 1rem 0 0.55rem;
     font-size: 0.95rem;
     font-weight: 700;
-    color: var(--tpl-builder-text, #0f172a);
+    color: var(--tpl-responses-text);
 }
 
 .tpl-responses-metrics {
@@ -3634,13 +3727,13 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
 
 .tpl-responses-metrics__item {
     margin: 0;
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
     font-size: 0.8125rem;
 }
 
 .tpl-responses-metrics__item span {
     display: block;
-    color: var(--tpl-builder-text, #0f172a);
+    color: var(--tpl-responses-text);
     font-size: 1.35rem;
     font-weight: 700;
 }
@@ -3649,15 +3742,15 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     margin-bottom: 0.85rem;
     padding: 1rem 1.05rem;
     border-radius: 0.65rem;
-    border: 1px solid color-mix(in srgb, var(--tpl-builder-border, #d0d9e4) 85%, #ffffff);
-    background: var(--tpl-builder-surface, #ffffff);
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
 }
 
 .tpl-responses-card__kicker,
 .tpl-responses-card__count,
 .tpl-responses-card__empty {
     margin: 0;
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
     font-size: 0.8125rem;
 }
 
@@ -3665,7 +3758,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     margin: 0.2rem 0;
     font-size: 1rem;
     font-weight: 700;
-    color: var(--tpl-builder-text, #0f172a);
+    color: var(--tpl-responses-text);
 }
 
 .tpl-responses-buckets,
@@ -3686,7 +3779,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     justify-content: space-between;
     gap: 0.75rem;
     font-size: 0.8125rem;
-    color: var(--tpl-builder-text, #0f172a);
+    color: var(--tpl-responses-text);
 }
 
 .tpl-responses-samples__who {
@@ -3695,7 +3788,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
 }
 
 .tpl-responses-samples__value {
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
     text-align: right;
 }
 
@@ -3703,7 +3796,7 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     height: 0.4rem;
     margin-top: 0.25rem;
     border-radius: 999px;
-    background: var(--tpl-builder-surface-muted, #f1f5f9);
+    background: var(--tpl-responses-secondary-muted);
     overflow: hidden;
 }
 
@@ -3711,23 +3804,33 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--tpl-builder-accent, #1a6b9e);
+    background: var(--tpl-responses-accent);
 }
 
 .tpl-responses-stats {
     margin: 0.65rem 0 0;
     font-size: 0.8125rem;
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
 }
 
 .tpl-responses-text-btn {
     margin-top: 0.7rem;
     border: 0;
     background: transparent;
-    color: var(--tpl-builder-accent, #1a6b9e);
+    color: var(--tpl-responses-accent);
     font-size: 0.8125rem;
     font-weight: 650;
     cursor: pointer;
+}
+
+.tpl-responses-text-btn:hover {
+    color: var(--tpl-responses-accent-hover);
+}
+
+.tpl-responses-text-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--tpl-responses-accent) 55%, transparent);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
 }
 
 .tpl-responses-question-picker {
@@ -3737,16 +3840,16 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-scale__dot {
     margin-bottom: 0.9rem;
     font-size: 0.8125rem;
     font-weight: 650;
-    color: var(--tpl-builder-muted, #64748b);
+    color: var(--tpl-responses-muted);
 }
 
 .tpl-responses-question-picker select {
     min-height: 2.5rem;
     padding: 0.4rem 0.7rem;
     border-radius: 0.55rem;
-    border: 1px solid color-mix(in srgb, var(--tpl-builder-border, #d0d9e4) 85%, #ffffff);
-    background: var(--tpl-builder-surface, #ffffff);
-    color: var(--tpl-builder-text, #0f172a);
+    border: 1px solid var(--tpl-responses-secondary-border);
+    background: var(--tpl-responses-secondary);
+    color: var(--tpl-responses-text);
     font-size: 0.875rem;
 }
 
@@ -3781,26 +3884,28 @@ html[data-theme='dark'] .fi-panel-physio .tpl-forms-details-chip {
     color: #9ec9ea;
 }
 
-html[data-theme='dark'] .fi-panel-physio .tpl-responses-views {
-    background: color-mix(in srgb, var(--physio-surface, #0f172a) 70%, #020617);
-    border-color: rgba(148, 163, 184, 0.28);
-}
-
-html[data-theme='dark'] .fi-panel-physio .tpl-responses-views__tab[aria-current="page"],
-html[data-theme='dark'] .fi-panel-physio .tpl-responses-views__tab[aria-current="page"]:hover {
-    background: var(--physio-surface, #0f172a);
-    color: var(--physio-text, #f1f5f9);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+html[data-theme='dark'] .fi-panel-physio .tpl-responses-stage {
+    --tpl-responses-dominant: var(--tpl-builder-canvas, #0f172a);
+    --tpl-responses-secondary: var(--physio-surface, #0f172a);
+    --tpl-responses-secondary-muted: color-mix(in srgb, var(--physio-surface, #0f172a) 70%, #020617);
+    --tpl-responses-secondary-border: rgba(148, 163, 184, 0.28);
+    --tpl-responses-text: var(--physio-text, #f1f5f9);
+    --tpl-responses-muted: var(--physio-muted, #94a3b8);
+    --tpl-responses-accent: var(--physio-primary, #1a6b9e);
+    --tpl-responses-accent-hover: var(--physio-primary-hover, #9ec9ea);
+    --tpl-responses-accent-soft: rgba(91, 164, 224, 0.18);
+    --tpl-responses-accent-border: rgba(91, 164, 224, 0.45);
 }
 
 html[data-theme='dark'] .fi-panel-physio .tpl-responses-row,
 html[data-theme='dark'] .fi-panel-physio .tpl-responses-detail__header,
 html[data-theme='dark'] .fi-panel-physio .tpl-responses-qa,
 html[data-theme='dark'] .fi-panel-physio .tpl-responses-card,
-html[data-theme='dark'] .fi-panel-physio .tpl-responses-search__input,
-html[data-theme='dark'] .fi-panel-physio .tpl-responses-question-picker select,
+html[data-theme='dark'] .fi-panel-physio .tpl-responses-scope__card,
+html[data-theme='dark'] .fi-panel-physio .tpl-responses-controls__field select,
+html[data-theme='dark'] .fi-panel-physio .tpl-responses-scope__arrow,
 html[data-theme='dark'] .fi-panel-physio .tpl-responses-pager button {
-    background: var(--physio-surface, #0f172a);
-    border-color: rgba(148, 163, 184, 0.28);
-    color: var(--physio-text, #f1f5f9);
+    background: var(--tpl-responses-secondary);
+    border-color: var(--tpl-responses-secondary-border);
+    color: var(--tpl-responses-text);
 }

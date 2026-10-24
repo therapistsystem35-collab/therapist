@@ -61,6 +61,31 @@ class TemplateResponseRepository
             ->paginate($perPage, ['form_entries.*'], 'page', max(1, $page));
     }
 
+    /**
+     * Lightweight newest-first rows for the Responses "whom" picker. Answers are not loaded.
+     *
+     * @return Collection<int, FormEntry>
+     */
+    public function listSubmissionsForPicker(int $templateId, int $therapistId, int $limit = 200): Collection
+    {
+        return $this->orderedSubmissions($templateId, $therapistId, '')
+            ->with([
+                'patient:id,first_name,middle_name,last_name',
+                'injury:id,title',
+                'session:id,session_date',
+            ])
+            ->limit(max(1, $limit))
+            ->get(['form_entries.*']);
+    }
+
+    public function firstSubmissionId(int $templateId, int $therapistId): ?int
+    {
+        $id = $this->orderedSubmissions($templateId, $therapistId, '')
+            ->value('form_entries.id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
     public function findSubmission(int $entryId, int $templateId, int $therapistId): ?FormEntry
     {
         return $this->activeEntries($templateId, $therapistId)

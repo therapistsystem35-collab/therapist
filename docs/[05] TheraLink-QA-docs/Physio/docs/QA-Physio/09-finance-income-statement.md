@@ -1,6 +1,6 @@
 # Physio Panel — Page 9: Finance — Income Statement
 
-`/physio-dashboard/income-statement` — manual income/expense ledger, category management (system defaults + custom), dual-currency (USD/LBP) display, charts, printable PDF.
+`/physio-dashboard/income-statement` — manual income/expense ledger (Accounting / Analytics / Sessions tabs), dual-currency (USD/LBP) display, charts, printable PDF. Category management lives under Settings → Categories.
 
 ## 🔒 Security
 
@@ -12,10 +12,10 @@
 ## 🎨 UI
 
 - Dual-currency display — confirm the LBP-equivalent figure is clearly labeled as derived/calculated (not an independently-entered amount), and updates immediately if `lbp_rate` changes in Settings, without requiring a hard page reload.
-- Manage Categories modal — confirm rename correctly cascades the new label across all historical transactions immediately (list, charts, PDF preview if shown), and delete-blocked state (`finance-category-delete-blocked` event) shows a clear, specific reason ("Cannot delete — 12 transactions use this category").
+- Settings → Categories — confirm Accounting tab’s “Manage categories” link opens that section; rename correctly cascades the new label across all historical transactions immediately (list, charts, PDF preview if shown), and delete-blocked state shows a clear, specific reason ("Cannot delete — this category has transactions.").
 - Expense breakdown top-4 + Other rollup — confirm the "Other" segment, when clicked/hovered, shows what it's actually composed of (which categories got rolled up), rather than being an opaque unexplained bucket.
 - Quick Entry inline custom-category creation — confirm creating a category from within the transaction-entry flow doesn't lose the therapist's already-entered amount/description/date if category creation fails validation.
-- Responsive layout across desktop/tablet/phone — confirm the period-scoped transaction table with cursor pagination remains usable at 375px, and the Manage Categories modal doesn't clip off-screen on a small viewport.
+- Responsive layout across desktop/tablet/phone — confirm the period-scoped Sessions table with cursor pagination remains usable at 375px, and the Settings Categories modals don't clip off-screen on a small viewport.
 - Chart re-render after SPA navigation — confirm the confirmed `finance-charts-updated` event pattern actually fires reliably when navigating away and back within the same SPA session, not just on hard reload.
 
 ## ⚡ Performance

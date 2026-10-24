@@ -605,7 +605,7 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     font-size: var(--physio-font-xs);
 }
 
-/* ── View tabs (Analytics / Transactions / Manage) ── */
+/* ── View tabs (Sessions / Accounting / Analytics) ── */
 .is-view-tabs {
     display: inline-flex;
     align-items: center;
@@ -653,14 +653,12 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     min-width: 0;
 }
 
-.is-view-panel .is-two-col {
-    margin-bottom: 0;
+.is-view-panel .is-stat-grid {
+    margin-bottom: 1rem;
 }
 
-.is-manage-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+.is-view-panel .is-two-col {
+    margin-bottom: 0;
 }
 
 .is-entry-card__title {
@@ -669,10 +667,19 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 
 .is-entry-card__header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 1rem;
+}
+
+.is-entry-card__header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
 }
 
 .is-entry-card__mobile-cta {
@@ -1307,6 +1314,13 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         align-items: stretch;
     }
 
+    .is-entry-card__header-actions {
+        margin-left: 0;
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .is-entry-card__categories-btn,
     .is-entry-card__mobile-cta {
         display: inline-flex;
         width: 100%;

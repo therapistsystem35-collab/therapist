@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab;
 use App\Filament\Physio\Livewire\PhysioSettingsLocationsTab;
 use App\Filament\Physio\Livewire\PhysioSettingsProfileTab;
 use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
@@ -40,6 +41,9 @@ it('mounts each physio settings tab island for a therapist', function (): void {
         ->assertSet('formReminderMode', 'relative');
 
     Livewire::test(PhysioSettingsSecurityTab::class)
+        ->assertOk();
+
+    Livewire::test(PhysioSettingsCategoriesTab::class)
         ->assertOk();
 });
 

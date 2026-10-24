@@ -116,7 +116,7 @@ test('physio template builder survives SPA navigate from list with labeled save 
         ->assertSee('Questions');
 })->group('e2e', 'e2e-phase-6');
 
-test('deactivated pane docks the action bar and response tabs keep a sliding marker', function (): void {
+test('deactivated pane docks the action bar and responses opens on overview controls', function (): void {
     $therapist = e2eTemplateBuilderTherapist('dock');
 
     $template = Template::query()->create([
@@ -186,11 +186,10 @@ test('deactivated pane docks the action bar and response tabs keep a sliding mar
         ->and($docked['bottomGap'])->toBeLessThan(8);
 
     DomClick::text($page, 'Responses');
-    $page->assertSee('Submissions');
-
-    $index = $page->script(<<<'JS'
-        (() => getComputedStyle(document.querySelector('.tpl-responses-views')).getPropertyValue('--tpl-responses-index').trim())()
-    JS);
-
-    expect($index)->toBe('2');
+    $page->assertSee('View scope')
+        ->assertSee('Overview')
+        ->assertSee('All questions')
+        ->assertDontSee('Submissions')
+        ->assertPresent('.tpl-responses-scope')
+        ->assertPresent('.tpl-responses-controls');
 })->group('e2e', 'e2e-phase-6');

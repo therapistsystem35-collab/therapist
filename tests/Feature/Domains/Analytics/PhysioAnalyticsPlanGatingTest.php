@@ -105,8 +105,8 @@ it('renders no insight section in the briefing modal when neither dependency is 
     $this->actingAs($user);
 
     Livewire::test(PhysioDailyBriefing::class)
-        ->call('openBriefing')
-        ->assertSet('open', true)
+        ->call('loadForOpen')
+        ->assertSet('loaded', true)
         ->assertDontSeeHtml('physio-daily-briefing__insight');
 });
 
@@ -115,8 +115,8 @@ it('renders the insight section in the briefing modal on the basic plan', functi
     $this->actingAs($user);
 
     Livewire::test(PhysioDailyBriefing::class)
-        ->call('openBriefing')
-        ->assertSet('open', true)
+        ->call('loadForOpen')
+        ->assertSet('loaded', true)
         ->assertSeeHtml('physio-daily-briefing__insight');
 });
 

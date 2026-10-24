@@ -66,11 +66,24 @@ class TemplateResponseService
         return $this->responses->findSubmission($entryId, $templateId, $therapistId);
     }
 
+    public function firstSubmissionId(int $templateId, int $therapistId): ?int
+    {
+        return $this->responses->firstSubmissionId($templateId, $therapistId);
+    }
+
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function submissionsForPicker(int $templateId, int $therapistId): Collection
+    {
+        return $this->responses->listSubmissionsForPicker($templateId, $therapistId);
+    }
+
     public function submissionCursor(
         int $entryId,
         int $templateId,
         int $therapistId,
-        string $search,
+        string $search = '',
     ): ?TemplateSubmissionCursorData {
         $cursor = $this->responses->submissionCursor($entryId, $templateId, $therapistId, $search);
 
@@ -90,9 +103,9 @@ class TemplateResponseService
      * Answered questions in template order, plus active info blocks.
      * Unanswered questions and deactivated questions this entry never answered are omitted.
      *
-     * @return list<array{kind: string, label: string, value: string, deactivated: bool}>
+     * @return list<array{kind: string, label: string, value: string, deactivated: bool, fieldId: int|null}>
      */
-    public function submissionLines(FormEntry $entry): array
+    public function submissionLines(FormEntry $entry, ?int $fieldId = null): array
     {
         $fields = $entry->template?->fields;
 
@@ -115,13 +128,22 @@ class TemplateResponseService
                 continue;
             }
 
+            if ($fieldId !== null && (int) $field->id !== $fieldId) {
+                continue;
+            }
+
             if ($type === TemplateFieldType::Section) {
+                if ($fieldId !== null) {
+                    continue;
+                }
+
                 if ($field->archived_at === null) {
                     $lines[] = [
                         'kind' => 'section',
                         'label' => (string) $field->label,
                         'value' => '',
                         'deactivated' => false,
+                        'fieldId' => (int) $field->id,
                     ];
                 }
 
@@ -139,6 +161,7 @@ class TemplateResponseService
                 'label' => (string) $field->label,
                 'value' => $this->formEntryService->displayValue($field, (string) $answer->value),
                 'deactivated' => $field->archived_at !== null,
+                'fieldId' => (int) $field->id,
             ];
         }
 
