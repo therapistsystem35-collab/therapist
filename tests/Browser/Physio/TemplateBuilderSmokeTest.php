@@ -188,7 +188,7 @@ test('deactivated pane docks the action bar and responses opens on overview cont
     DomClick::text($page, 'Responses');
     $page->assertSee('View scope')
         ->assertSee('Overview')
-        ->assertSee('All questions')
+        ->assertDontSee('All questions')
         ->assertDontSee('Submissions')
         ->assertPresent('.tpl-responses-scope')
         ->assertPresent('.tpl-responses-controls');

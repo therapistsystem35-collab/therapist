@@ -7,6 +7,7 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Services\TemplateResponseService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Templates\EditTemplate;
 use App\Filament\Physio\Templates\TemplateManagementHold;
@@ -48,7 +49,7 @@ it('opens the Responses tab on a published template and keeps the questions canv
         ->assertSet('responseEntryId', null)
         ->assertSee('View scope')
         ->assertSee('Overview')
-        ->assertSee('All questions')
+        ->assertDontSee('All questions')
         ->assertDontSee('Submissions')
         ->call('setBuilderTab', 'questions')
         ->assertSet('builderTab', 'questions');
@@ -127,7 +128,7 @@ it('opens system templates on EditTemplate in read-only questions mode with a di
         ->assertNotified();
 });
 
-it('defaults to overview, pages submissions with arrows, and filters the body by question', function (): void {
+it('defaults to overview and pages submissions with arrows', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
     $nora = makePatient((int) $therapist->user_id);
@@ -178,7 +179,7 @@ it('defaults to overview, pages submissions with arrows, and filters the body by
         'template_id' => $template->id,
         'patient_user_id' => $nora->user_id,
         'therapist_id' => $therapist->user_id,
-        'assigned_at' => now()->subHour(),
+        'assigned_at' => now()->subDays(1),
         'filled_at' => now(),
     ]);
     FormAnswer::query()->create([
@@ -196,8 +197,8 @@ it('defaults to overview, pages submissions with arrows, and filters the body by
         'template_id' => $template->id,
         'patient_user_id' => $omar->user_id,
         'therapist_id' => $therapist->user_id,
-        'assigned_at' => now()->subHours(2),
-        'filled_at' => now()->subHour(),
+        'assigned_at' => now()->subDays(2),
+        'filled_at' => now()->subDay(),
     ]);
     FormAnswer::query()->create([
         'form_entry_id' => $omarEntry->id,
@@ -205,13 +206,19 @@ it('defaults to overview, pages submissions with arrows, and filters the body by
         'value' => 'Other note only',
     ]);
 
+    $firstId = app(TemplateResponseService::class)->firstSubmissionId(
+        (int) $template->id,
+        (int) $therapist->user_id,
+    );
+    expect($firstId)->toBe((int) $noraEntry->id);
+
     $component = Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(EditTemplate::class)
         ->call('setBuilderTab', 'responses')
         ->assertSet('responseEntryId', null)
         ->assertSee('View scope')
-        ->assertSee('All questions')
+        ->assertDontSee('All questions')
         ->assertSee('Next goal')
         ->assertSee('Keep this goal')
         ->assertSee('Left')
@@ -239,21 +246,9 @@ it('defaults to overview, pages submissions with arrows, and filters the body by
         ->call('selectResponseSubject', (string) $noraEntry->id)
         ->assertSet('responseEntryId', (int) $noraEntry->id)
         ->assertSee('Nora Adey')
-        ->call('setResponseQuestionFilter', (string) $goal->id)
-        ->assertSee('Keep this goal');
-
-    $noraLines = $component->instance()->responseLines(
-        $component->instance()->selectedSubmission(),
-    );
-    expect($noraLines)->toHaveCount(1)
-        ->and($noraLines[0]['value'])->toBe('Keep this goal');
-
-    $component
         ->call('openAdjacentResponse', 'previous')
         ->assertSet('responseEntryId', null)
         ->assertSee('Keep this goal')
-        ->assertDontSee('Other note only')
-        ->call('setResponseQuestionFilter', '')
         ->assertSee('Affected side')
         ->assertSee('100%')
         ->assertSee('Other note only');

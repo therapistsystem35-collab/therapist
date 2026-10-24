@@ -63,6 +63,7 @@ it('counts a select distribution without treating a deactivated unanswered quest
 
     expect($overview->questions)->toHaveCount(1)
         ->and($overview->questions[0]->label)->toBe('Affected side')
+        ->and($overview->questions[0]->chartType)->toBe('doughnut')
         ->and($overview->questions[0]->buckets[0]['label'])->toBe('Left')
         ->and($overview->questions[0]->buckets[0]['count'])->toBe(2)
         ->and($overview->questions[0]->buckets[0]['percent'])->toBe(100)

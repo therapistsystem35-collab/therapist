@@ -434,14 +434,26 @@ class TemplateResponseService
             }
         }
 
-        if ($type === TemplateFieldType::Date && count($counts) > 12) {
-            krsort($counts);
-            $top = array_slice($counts, 0, 12, true);
-            $rest = array_sum(array_slice($counts, 12, null, true));
-            $counts = $top;
+        if ($type === TemplateFieldType::Date) {
+            uksort($counts, function (string|int $left, string|int $right): int {
+                $leftTs = strtotime((string) $left);
+                $rightTs = strtotime((string) $right);
 
-            if ($rest > 0) {
-                $counts['Earlier'] = $rest;
+                if ($leftTs !== false && $rightTs !== false) {
+                    return $leftTs <=> $rightTs;
+                }
+
+                return strcmp((string) $left, (string) $right);
+            });
+
+            if (count($counts) > 12) {
+                $slice = array_slice($counts, -12, null, true);
+                $rest = array_sum(array_slice($counts, 0, -12, true));
+                $counts = $slice;
+
+                if ($rest > 0) {
+                    $counts = ['Earlier' => $rest] + $counts;
+                }
             }
         }
 
@@ -473,7 +485,22 @@ class TemplateResponseService
             sampleTotal: $tally['total'],
             samplePage: 1,
             sampleLastPage: 1,
+            chartType: $this->chartType($type, count($buckets)),
         );
+    }
+
+    /**
+     * @return 'doughnut'|'bar'|'line'
+     */
+    private function chartType(?TemplateFieldType $type, int $bucketCount): string
+    {
+        return match ($type) {
+            TemplateFieldType::Boolean => 'doughnut',
+            TemplateFieldType::Select, TemplateFieldType::Multiselect => $bucketCount <= 5 ? 'doughnut' : 'bar',
+            TemplateFieldType::Date => 'line',
+            TemplateFieldType::Scale, TemplateFieldType::Number => 'bar',
+            default => $bucketCount <= 4 ? 'doughnut' : 'bar',
+        };
     }
 
     /**
@@ -518,6 +545,7 @@ class TemplateResponseService
             sampleTotal: $total,
             samplePage: $page->currentPage(),
             sampleLastPage: max(1, (int) ceil($total / max(1, $perPage))),
+            chartType: 'none',
         );
     }
 
