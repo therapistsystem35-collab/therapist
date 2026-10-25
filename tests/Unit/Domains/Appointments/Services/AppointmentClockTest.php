@@ -124,7 +124,7 @@ describe('zone resolution', function (): void {
 
     it('accepts any zone PHP can load and rejects the rest', function (): void {
         expect(clock()->isValidZone('Africa/Freetown'))->toBeTrue()
-            ->and(clock()->isValidZone('US/Eastern'))->toBeTrue()
+            ->and(clock()->isValidZone('America/New_York'))->toBeTrue()
             ->and(clock()->isValidZone('Bogus/Zone'))->toBeFalse()
             ->and(clock()->isValidZone(''))->toBeFalse();
     });
