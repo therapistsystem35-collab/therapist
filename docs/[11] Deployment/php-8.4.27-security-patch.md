@@ -30,23 +30,23 @@ docker run --rm php:8.4-fpm-bookworm php -v
 Expect **PHP 8.4.27** (or newer 8.4.x).  
 If still &lt; 8.4.27, wait for the official tag to update — do not proceed.
 
-### 2. Local — rebuild with a fresh base
+### 2. Local — rebuild with a fresh base ✅
 
 Rebuild the app image so the `FROM php:8.4-fpm-bookworm` layer is not stale (use `--pull` and, if needed, `--no-cache`).
 
-### 3. Local — recreate PHP workers
+### 3. Local — recreate PHP workers ✅
 
 Recreate **app / queue / scheduler / reverb** (no `-v` — do not wipe volumes).
 
-### 4. Local — verify `php -v`
+### 4. Local — verify `php -v` ✅
 
 In the app container: expect **≥ 8.4.27**.
 
-### 5. Local — smoke test
+### 5. Local — smoke test ✅
 
 Login · Livewire save · file upload · PDF export · one queue job.
 
-### 6. Staging — trigger rebuild that pulls the new base
+### 6. Staging — trigger rebuild that pulls the new base ✅ (pushed `pull: true` to `dev` @ b018f888 — watch Actions)
 
 Push to `dev` (or manually run **Deploy staging to VPS**). Ensure the GHCR build does not reuse a stale PHP base layer (`--pull` / no-cache on the PHP stage if cache kept 8.4.26).
 
