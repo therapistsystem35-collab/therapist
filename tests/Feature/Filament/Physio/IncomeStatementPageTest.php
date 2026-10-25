@@ -9,6 +9,7 @@ use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
+use App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -217,7 +218,8 @@ it('forbids updating another therapist custom category via saveCategoryForm', fu
 
     $this->actingAs($intruder);
 
-    Livewire::test(IncomeStatement::class)
+    Livewire::test(PhysioSettingsCategoriesTab::class)
+        ->call('setCategoryFilterType', 'expense')
         ->set('categoryFormData', [
             'id' => $cat->id,
             'name' => 'Renamed By Intruder',
@@ -239,7 +241,8 @@ it('forbids deleting another therapist custom category via deleteCustomCategory'
 
     $this->actingAs($intruder);
 
-    Livewire::test(IncomeStatement::class)
+    Livewire::test(PhysioSettingsCategoriesTab::class)
+        ->call('setCategoryFilterType', 'expense')
         ->call('deleteCustomCategory', $cat->id)
         ->assertForbidden();
 });
