@@ -6,11 +6,9 @@
             return [(string) $row['id'] => SystemActivityDetailsPayload::fromPresentedRow($row)];
         })
         ->all();
-    $currentActivityPage = $activity->currentPage();
-    $lastActivityPage = $activity->lastPage();
-    $pageWindowStart = max(1, min($currentActivityPage - 2, $lastActivityPage - 4));
-    $pageWindowEnd = min($lastActivityPage, $pageWindowStart + 4);
-    $activityPages = $lastActivityPage > 1 ? range($pageWindowStart, $pageWindowEnd) : [];
+    $nextActivityCursor = $activity->nextCursor()?->encode();
+    $prevActivityCursor = $activity->previousCursor()?->encode();
+    $activityCount = $activity->count();
 @endphp
 
 <x-filament::page>
@@ -21,7 +19,7 @@
     <script
         type="application/json"
         id="system-activity-rows-payload"
-        wire:key="system-activity-rows-{{ collect($activity->items())->pluck('id')->join('-') }}-{{ $activity->currentPage() }}"
+        wire:key="system-activity-rows-{{ collect($activity->items())->pluck('id')->join('-') }}-{{ $activityCursor ?? 'start' }}"
     >@json($activityRowsById)</script>
 
     <div
@@ -288,7 +286,7 @@
                         </thead>
                         <tbody>
                             @foreach ($activity as $row)
-                                @php($rowNumber = (($activity->currentPage() - 1) * $activity->perPage()) + $loop->index + 1)
+                                @php($rowNumber = $activityRowOffset + $loop->index + 1)
                                 <tr wire:key="system-activity-{{ $row['id'] }}">
                                     <td data-label="No." data-row-number="{{ $rowNumber }}" class="system-activity-page__row-number">{{ number_format($rowNumber) }}</td>
                                     <td data-label="Time">
@@ -332,19 +330,35 @@
 
                 <nav class="system-activity-page__pagination" aria-label="Activity pagination">
                     <p class="system-activity-page__pagination-summary" aria-live="polite">
-                        Showing {{ number_format($activity->firstItem()) }} to {{ number_format($activity->lastItem()) }} of {{ number_format($activity->total()) }} events
+                        @if ($activityCount > 0)
+                            Showing {{ number_format($activityRowOffset + 1) }} to {{ number_format($activityRowOffset + $activityCount) }} events
+                            @if ($activity->hasMorePages())
+                                <span class="system-activity-page__pagination-more">· more available</span>
+                            @endif
+                        @else
+                            Showing 0 events
+                        @endif
                     </p>
-                    @if ($activity->hasPages())
+                    @if ($activity->previousCursor() !== null || $activity->hasMorePages())
                         <div class="system-activity-page__pagination-controls">
-                            <button type="button" wire:click="goToActivityPage({{ max(1, $currentActivityPage - 1) }})" @disabled($activity->onFirstPage()) aria-label="Previous page">Previous</button>
-                            @foreach ($activityPages as $page)
-                                <button
-                                    type="button"
-                                    wire:click="goToActivityPage({{ $page }})"
-                                    @if ($page === $currentActivityPage) aria-current="page" @endif
-                                >{{ $page }}</button>
-                            @endforeach
-                            <button type="button" wire:click="goToActivityPage({{ min($lastActivityPage, $currentActivityPage + 1) }})" @disabled(! $activity->hasMorePages()) aria-label="Next page">Next</button>
+                            <button
+                                type="button"
+                                @if ($prevActivityCursor !== null)
+                                    wire:click="goToPreviousActivityPage(@js($prevActivityCursor))"
+                                @else
+                                    wire:click="goToPreviousActivityPage"
+                                @endif
+                                @disabled($prevActivityCursor === null)
+                                aria-label="Previous page"
+                            >Previous</button>
+                            <button
+                                type="button"
+                                @if ($nextActivityCursor !== null)
+                                    wire:click="goToNextActivityPage(@js($nextActivityCursor))"
+                                @endif
+                                @disabled($nextActivityCursor === null)
+                                aria-label="Next page"
+                            >Next</button>
                         </div>
                     @endif
                 </nav>

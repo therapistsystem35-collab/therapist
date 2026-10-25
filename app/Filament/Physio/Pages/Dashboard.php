@@ -8,8 +8,8 @@ use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -73,8 +73,8 @@ class Dashboard extends Page
             return collect();
         }
 
-        return app(PatientCaseMetricsRepository::class)
-            ->findPendingFollowUpsForTherapist($therapistUserId, 6);
+        return app(AnalyticsService::class)
+            ->getPendingFollowUps($therapistUserId, 6);
     }
 
     public function getPendingFollowUpsPreviewProperty(): SupportCollection

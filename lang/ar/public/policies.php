@@ -9,6 +9,8 @@ return [
     'twitter_title' => 'السياسات والأحكام القانونية | TheraLink',
     'twitter_description' => 'سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.',
     'page_title' => 'السياسات والأحكام القانونية',
+    'last_updated_label' => 'آخر تحديث',
+    'last_updated_date' => '2026-09-19',
     'glance_eyebrow' => 'نظرة سريعة',
     'glance_heading' => 'الالتزامات الأكثر أهمية.',
     'glance_lead' => 'كيف يتعامل TheraLink مع بياناتك، والوصول إليها، واستخدام المنصّة.',

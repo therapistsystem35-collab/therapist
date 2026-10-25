@@ -138,10 +138,12 @@ it('normalizes and persists only supported per-page query values and resets the 
     Livewire::withQueryParams(['perPage' => '200'])
         ->test(SystemActivity::class)
         ->assertSet('perPage', 200)
-        ->call('goToActivityPage', 2)
+        ->set('activityCursor', 'stale-cursor')
+        ->set('activityRowOffset', 200)
         ->set('perPage', 500)
         ->assertSet('perPage', 500)
-        ->assertSet('paginators.systemActivityPage', 1)
+        ->assertSet('activityCursor', null)
+        ->assertSet('activityRowOffset', 0)
         ->assertDispatched('system-activity-scroll-top');
 
     Livewire::test(SystemActivity::class)
@@ -174,12 +176,27 @@ it('numbers rows across pages at every supported page size and renders one custo
 
     foreach (SystemActivity::PER_PAGE_OPTIONS as $perPage) {
         $component = Livewire::withQueryParams(['perPage' => (string) $perPage])->test(SystemActivity::class);
-        $component->assertSee('data-row-number="1"', false)
-            ->call('goToActivityPage', 2)
-            ->assertSee('data-row-number="'.($perPage + 1).'"', false)
-            ->assertDispatched('system-activity-scroll-top');
+        $component->assertSee('data-row-number="1"', false);
 
-        expect(substr_count($component->html(), 'aria-label="Activity pagination"'))->toBe(1)
-            ->and(substr_count($component->html(), 'Showing '))->toBe(1);
+        $html = $component->html();
+        expect(substr_count($html, 'aria-label="Activity pagination"'))->toBe(1)
+            ->and(substr_count($html, 'Showing '))->toBe(1)
+            ->and(substr_count($html, 'aria-label="Next page"'))->toBe(1);
+
+        // Keyset next: pull the encoded cursor from the Next button payload.
+        preg_match('/goToNextActivityPage\(([^)]+)\)/', $html, $matches);
+        expect($matches[1] ?? null)->not->toBeNull();
+
+        $nextCursor = trim($matches[1], " \t\n\r\0\x0B'\"");
+        // @js() wraps a JSON string — decode if needed.
+        $decoded = json_decode($nextCursor, true);
+        if (is_string($decoded)) {
+            $nextCursor = $decoded;
+        }
+
+        $component->call('goToNextActivityPage', $nextCursor)
+            ->assertSee('data-row-number="'.($perPage + 1).'"', false)
+            ->assertSet('activityRowOffset', $perPage)
+            ->assertDispatched('system-activity-scroll-top');
     }
 });

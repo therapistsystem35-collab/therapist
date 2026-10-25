@@ -9,14 +9,13 @@ use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Pagination\Cursor;
 use Livewire\Attributes\Url;
-use Livewire\WithPagination;
 use UnitEnum;
 
 final class SystemActivity extends Page
 {
     use ValidatesCustomDateRangeApply;
-    use WithPagination;
 
     /** @var list<int> */
     public const array PER_PAGE_OPTIONS = [100, 200, 500];
@@ -60,6 +59,12 @@ final class SystemActivity extends Page
     #[Url(as: 'perPage', except: 100)]
     public $perPage = 100;
 
+    /** Encoded keyset cursor for (created_at, id) seek pagination. */
+    public ?string $activityCursor = null;
+
+    /** Continuous row index base for the current cursor page (0 on first page). */
+    public int $activityRowOffset = 0;
+
     private SystemActivityAdminService $systemActivityService;
 
     public function boot(SystemActivityAdminService $systemActivityService): void
@@ -79,14 +84,50 @@ final class SystemActivity extends Page
             $this->perPage = $normalized;
         }
 
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
         $this->dispatch('system-activity-scroll-top');
     }
 
-    public function goToActivityPage(int $page): void
+    public function goToNextActivityPage(string $cursor): void
     {
-        $this->setPage(max(1, $page), 'systemActivityPage');
+        $decoded = Cursor::fromEncoded($cursor);
+
+        if ($decoded === null) {
+            return;
+        }
+
+        $this->activityCursor = $cursor;
+        $this->activityRowOffset += $this->normalizePerPage($this->perPage);
         $this->dispatch('system-activity-scroll-top');
+    }
+
+    public function goToPreviousActivityPage(?string $cursor = null): void
+    {
+        if ($cursor === null || $cursor === '') {
+            $this->resetActivityCursor();
+            $this->dispatch('system-activity-scroll-top');
+
+            return;
+        }
+
+        $decoded = Cursor::fromEncoded($cursor);
+
+        if ($decoded === null) {
+            $this->resetActivityCursor();
+            $this->dispatch('system-activity-scroll-top');
+
+            return;
+        }
+
+        $this->activityCursor = $cursor;
+        $this->activityRowOffset = max(0, $this->activityRowOffset - $this->normalizePerPage($this->perPage));
+        $this->dispatch('system-activity-scroll-top');
+    }
+
+    private function resetActivityCursor(): void
+    {
+        $this->activityCursor = null;
+        $this->activityRowOffset = 0;
     }
 
     public function getHeading(): string|Htmlable|null
@@ -102,7 +143,7 @@ final class SystemActivity extends Page
     public function updatedSearch(string $value): void
     {
         $this->search = trim($value);
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function updatedPanelCategory(string $value): void
@@ -115,13 +156,13 @@ final class SystemActivity extends Page
             $this->action = 'all';
         }
 
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function updatedAction(string $value): void
     {
         $this->action = array_key_exists($value, $this->actionOptions) ? $value : 'all';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function updatedActionSearch(string $value): void
@@ -132,13 +173,13 @@ final class SystemActivity extends Page
     public function updatedActorId(string $value): void
     {
         $this->actorId = $value === 'system' || array_key_exists($value, $this->actorOptions) ? $value : 'all';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function updatedEntityType(string $value): void
     {
         $this->entityType = array_key_exists($value, $this->entityTypeOptions) ? $value : 'all';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function updatedEntityTypeSearch(string $value): void
@@ -166,7 +207,7 @@ final class SystemActivity extends Page
         $this->dateTo = '';
         $this->appliedDateFrom = '';
         $this->appliedDateTo = '';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function selectPanelCategory(string $value): void
@@ -177,27 +218,27 @@ final class SystemActivity extends Page
             $this->action = 'all';
         }
 
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function selectAction(string $value): void
     {
         $this->action = $value === 'all' || array_key_exists($value, $this->actionOptions) ? $value : 'all';
         $this->actionSearch = '';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function selectActorId(string $value): void
     {
         $this->actorId = $value === 'system' || array_key_exists($value, $this->actorOptions) ? $value : 'all';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function selectEntityType(string $value): void
     {
         $this->entityType = $value === 'all' || array_key_exists($value, $this->entityTypeOptions) ? $value : 'all';
         $this->entityTypeSearch = '';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function applyFilters(): void
@@ -206,7 +247,7 @@ final class SystemActivity extends Page
             $this->datePreset = 'custom';
             $this->appliedDateFrom = $this->dateFrom;
             $this->appliedDateTo = $this->dateTo;
-            $this->resetPage('systemActivityPage');
+            $this->resetActivityCursor();
         });
     }
 
@@ -229,7 +270,7 @@ final class SystemActivity extends Page
         $this->dateTo = '';
         $this->appliedDateFrom = '';
         $this->appliedDateTo = '';
-        $this->resetPage('systemActivityPage');
+        $this->resetActivityCursor();
     }
 
     public function hasActiveFilters(): bool
@@ -354,9 +395,19 @@ final class SystemActivity extends Page
      */
     protected function getViewData(): array
     {
+        $cursor = null;
+
+        if (is_string($this->activityCursor) && $this->activityCursor !== '') {
+            $cursor = Cursor::fromEncoded($this->activityCursor);
+
+            if ($cursor === null) {
+                $this->resetActivityCursor();
+            }
+        }
+
         $activity = $this->systemActivityService->paginate(
-            page: $this->getPage('systemActivityPage'),
             perPage: $this->normalizePerPage($this->perPage),
+            cursor: $cursor,
             search: $this->search,
             panelCategory: $this->panelCategory,
             action: $this->action,
@@ -367,12 +418,13 @@ final class SystemActivity extends Page
             dateTo: $this->appliedDateTo,
         );
 
-        if ($activity->isEmpty() && $activity->total() > 0 && $this->getPage('systemActivityPage') > 1) {
-            $this->resetPage('systemActivityPage');
+        // Stale cursor (filters changed underfoot) → fall back to the first page.
+        if ($activity->isEmpty() && $cursor !== null) {
+            $this->resetActivityCursor();
 
             $activity = $this->systemActivityService->paginate(
-                page: $this->getPage('systemActivityPage'),
                 perPage: $this->normalizePerPage($this->perPage),
+                cursor: null,
                 search: $this->search,
                 panelCategory: $this->panelCategory,
                 action: $this->action,
@@ -386,6 +438,7 @@ final class SystemActivity extends Page
 
         return [
             'activity' => $activity,
+            'activityRowOffset' => $this->activityRowOffset,
         ];
     }
 

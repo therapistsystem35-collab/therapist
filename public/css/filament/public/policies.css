@@ -252,6 +252,17 @@
     line-height: 1.5;
 }
 
+.tl-policies-updated {
+    margin: 0.65rem 0 0;
+    color: var(--policy-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.tl-policies-updated time {
+    font-variant-numeric: tabular-nums;
+}
+
 .tl-policy-glance__lead--legal {
     max-width: 62ch;
 }

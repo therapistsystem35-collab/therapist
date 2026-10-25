@@ -41,10 +41,9 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 
 1. Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
 2. Kill remaining live remorphs — finish **P1-01** (draft until Save); fix **N1** medical-history live fields.
-3. Hot SQL / hydrate-then-filter — P7-02 exact-name SQL, P7-01 export N+1, P7-03/P6-03 open-case rollup + cache, P7-04 expiry job SQL+index.
-4. Cache correctness leftovers — finish **P6-01** Admin dashboard bust; pack **P6-02** Analysis first-paint; cap **P7-08/N3**, P7-09, P7-10.
-5. Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-11 `statement_timeout`.
-6. Pagination/index hygiene — P7-05, P7-06, P7-07, P7-12.
+3. Hot SQL leftovers — P7-08/N3 therapist select caps, P7-09/P7-10 unbounded lists.
+4. Cache correctness leftovers — finish **P6-01** Admin dashboard bust.
+5. Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-11 `statement_timeout`, P7-12 fan-out.
 7. Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
 
 ---
@@ -230,23 +229,17 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Problem** | Analytics invalidation fixed; dashboard cards can still stale until 30–60s TTL after therapist/payment/storage writes. |
 | **Suggested fix** | Targeted `forget` on the three dashboard keys (mirror analytics observers / billing bust listener). |
 
-### P6-02 · Physio Analysis cold path: many separate cached metrics
+### P6-02 · Physio Analysis cold path: many separate cached metrics ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 60, 62, 65 |
-| **Where** | `Analysis.php` `buildDashboardBag`; `AnalyticsRepository.php` many `rememberForPeriod` keys |
-| **Problem** | First paint still fans out many service calls; each metric is its own Redis key/query. Cold cache = serial heavy SQL; warm = many Redis round-trips. |
-| **Suggested fix** | Pack first-paint metrics into one cache entry (or one SQL CTE pack); keep deferred chart pack single-keyed. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `AnalyticsRepository::getDashboardSummaryPack` (`dashboard-summary` versioned key); `AnalyticsService::getFirstPaintDashboard`; `Analysis::buildDashboardBag` consumes the pack. Warm first paint = one Redis get (seeds individual metric keys for deferred charts). Unbooked stays on its own non-versioned key. |
 
-### P6-03 · Pending follow-ups rollup uncached (see also P7-03)
+### P6-03 · Pending follow-ups rollup uncached (see also P7-03) ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 60, 64, 75 |
-| **Where** | `PatientCaseMetricsRepository::openCaseActivityQuery` callers: Dashboard, `GetDailyBriefingAction` |
-| **Problem** | Unbooked Analysis list is cached; pending-follow-up path rebuilds correlated subqueries each time. |
-| **Suggested fix** | Cache pending-follow-up payload with the same bust hooks as unbooked patients. |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `AnalyticsRepository::getPendingFollowUps` + `pendingFollowUpsCacheKey`; Dashboard / `GetDailyBriefingAction` via `AnalyticsService::getPendingFollowUps`. Bust via `forgetPatientActivityListCaches` on the same observers as unbooked. Batch mail path stays uncached. P7-03 (correlated subquery rewrite) remains open. |
 
 ---
 
@@ -254,68 +247,47 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 69–84. Largest remaining open set.*
 
-### P7-01 · Therapist ZIP export N+1 nested `load()` per injury
+### P7-01 · Therapist ZIP export N+1 nested `load()` per injury ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 70, 76 |
-| **Where** | `app/Domains/Exports/Actions/GenerateTherapistExportAction.php` (~78–130) |
-| **Problem** | Chunked patients eager-load top-level relations, then each injury runs a separate `$injury->load([...])`. Progress is also `save()`d per patient. |
-| **Suggested fix** | Eager-load nested injury relations on the chunk. Throttle progress writes (every N patients / chunk). |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `GenerateTherapistExportAction` chunk `load()` includes nested session/form/lifestyle/psych graphs; per-injury caps via `capInjuryExportRelations` (Eloquent hasMany `limit()` is global). Progress persists on first patient + every 10 + end of chunk. |
 
-### P7-02 · Exact-name patient match hydrates full caseload, filters in PHP
+### P7-02 · Exact-name patient match hydrates full caseload, filters in PHP ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 71, 80 |
-| **Where** | `PhysioPatientListRepository::listOwnedPatientIdsByExactFullName` (~417–435); caller `AppointmentFieldGuard` |
-| **Problem** | Loads all owned patients + users (`LIST_COLUMNS`), then filters by `fullName()` in PHP. |
-| **Suggested fix** | Push equality into SQL (`LOWER(TRIM(CONCAT(...))) = ?`) with `LIMIT` (e.g. 2 for ambiguity), or a normalized name column + index. |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `PhysioPatientListRepository::listOwnedPatientIdsByExactFullName` uses `CONCAT_WS` / `NULLIF` SQL equality matching `User::fullName()`, `LIMIT 2`, `pluck` ids only. |
 
-### P7-03 · Dashboard / briefing open-case rollup: correlated subqueries
+### P7-03 · Dashboard / briefing open-case rollup: correlated subqueries ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 74, 75, 78 |
-| **Where** | `PatientCaseMetricsRepository.php` `openCaseActivityQuery` (~283+); Dashboard; `GetDailyBriefingAction` |
-| **Problem** | Hot path rebuilds open cases with per-row `selectSub(MAX(session_date))` and `selectSub(MAX(appointment date))`. |
-| **Suggested fix** | Rewrite with JOINs / pre-aggregated subqueries; cache (P6-03); consider summary table if caseloads grow. |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `openCaseActivityQuery` pre-aggregates `MAX(session_date)` / `MAX(appointment date)` then `leftJoinSub`s; same GREATEST/COALESCE anchor semantics. Pending follow-ups remain cached (P6-03). |
 
-### P7-04 · Subscription expiry job: load-all then PHP filter
+### P7-04 · Subscription expiry job: load-all then PHP filter ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 69, 80 |
-| **Where** | `SubscriptionExpiryService.php` (~82–101) |
-| **Problem** | `TherapistProfile::…->whereNotNull('subscription_ends_at')->get()` then PHP `resolveNotificationType`. No dedicated index on `subscription_ends_at` in create migration. |
-| **Suggested fix** | Constrain `subscription_ends_at` to notification windows in SQL; add index (optionally partial `WHERE subscription_ends_at IS NOT NULL`). |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `sendNotifications` constrains `subscription_ends_at <= today+7 endOfDay`; partial index `therapist_profiles_subscription_ends_at_not_null_index` in `2026_10_25_000001_add_performance_hotpath_indexes`. |
 
-### P7-05 · Admin audit / system activity: OFFSET + full COUNT
+### P7-05 · Admin audit / system activity: OFFSET + full COUNT ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 73, 74 |
-| **Where** | `AuditLogRepository.php`; `SystemActivityAdminService.php` |
-| **Problem** | Growing `audit_logs` lists use `count()` + `skip(($page-1)*$perPage)`. Deep pages scan/skip. |
-| **Suggested fix** | Keyset pagination on `(created_at, id)`; avoid exact total or approximate/cap without deep OFFSET. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `SystemActivityAdminService::paginate` uses `cursorPaginate` on `(created_at, id)`; System Activity UI is Prev/Next (no numbered pages / no full COUNT). Composite index `audit_logs_created_at_id_desc_index`. Legacy `paginateForAdminTable` caps OFFSET depth. |
 
-### P7-06 · Notification inbox OFFSET without matching sort index
+### P7-06 · Notification inbox OFFSET without matching sort index ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 69, 72, 73 |
-| **Where** | `NotificationRepository.php`; migrations create + unread indexes cover `(to_user_id, status)` / `(to_user_id, read_at)`, not inbox sort |
-| **Problem** | List is `orderByDesc('created_at')->skip()->take()`; indexes don’t match sort key. Base query also ORs `user_id` / `to_user_id`. |
-| **Suggested fix** | Composites e.g. `(to_user_id, created_at DESC)`, `(user_id, created_at DESC)`; prefer cursor/`WHERE created_at < ?`. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | Indexes `(to_user_id, created_at DESC)` + `(user_id, created_at DESC)`; inbox list adds `orderByDesc('id')` tie-break + OFFSET cap 2000. Full keyset deferred until notification UI drops page totals. |
 
-### P7-07 · Pending-follow-up mapping SELECT * + encrypted columns
+### P7-07 · Pending-follow-up mapping SELECT * + encrypted columns ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 71 |
-| **Where** | `PatientCaseMetricsRepository.php` `mapLapsedCases` (~345+) |
-| **Problem** | Needs id/file_no + name/initials, but loads full `Patient` (many encrypted casts) and full `user`. Sibling `mapPatientRollup` already narrows columns. |
-| **Suggested fix** | Narrow selects: `get(['id','user_id',...])` + `user:id,first_name,...`. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `mapLapsedCases` mirrors rollup: `get(['id','user_id'])` + `user:id,first_name,middle_name,last_name`. |
 
 ### P7-08 · Unbounded admin therapist select lists
 | | |
@@ -507,9 +479,9 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
 ### Wave C — Data layer & cache correctness
-- P7-01 … P7-11 — export N+1, SQL name match, rollup rewrite, indexes, timeouts  
-- P6-01 (finish), P6-02, P6-03 — Admin dashboard bust + packed Analysis cache + pending-follow-up cache  
-- **N3** / P7-08 — typeahead therapist options  
+- P7-08 … P7-12 — therapist select caps, unbounded lists, statement_timeout, fan-out  
+- P6-01 (finish) — Admin dashboard bust  
+- **N3** — Admin Analytics therapist options dehydrate  
 
 ### Wave D — Guardrails
 - P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
@@ -526,6 +498,8 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | P3-01, P3-02, P3-03 | 2026-10-25 re-audit |
 | P4-01, P4-02, P4-03, P4-04 | 2026-10-25 re-audit |
 | P5-01, P5-02, P5-03, P8-06 | 2026-10-25 re-audit |
+| P6-02, P6-03, P7-01, P7-02 | 2026-10-25 fix pass |
+| P7-03, P7-04, P7-05, P7-06, P7-07 | 2026-10-25 fix pass |
 
 ---
 

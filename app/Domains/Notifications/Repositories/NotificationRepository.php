@@ -100,10 +100,17 @@ final class NotificationRepository
         $this->applyDateRangeFilter($query, $filters);
         $this->applySearchFilter($query, $filters);
 
+        // Cap deep OFFSET so inbox pages stay index-friendly with
+        // (to_user_id|user_id, created_at). Full keyset can follow when the
+        // Livewire page drops numbered totals.
+        $maxOffset = 2000;
+        $offset = min(max(0, $filters->offset), $maxOffset);
+
         return $query
             ->with('fromUser')
             ->orderByDesc('created_at')
-            ->skip(max(0, $filters->offset))
+            ->orderByDesc('id')
+            ->skip($offset)
             ->take(max(1, $filters->limit))
             ->get();
     }

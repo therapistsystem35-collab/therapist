@@ -56,6 +56,10 @@
                 <div class="tl-policy-glance__heading">
                     <p class="tl-policies-eyebrow">{{ __('public/policies.glance_eyebrow') }}</p>
                     <h2 id="policy-glance-title">{{ __('public/policies.glance_heading') }}</h2>
+                    <p class="tl-policies-updated">
+                        <span>{{ __('public/policies.last_updated_label') }}:</span>
+                        <time datetime="{{ __('public/policies.last_updated_date') }}">{{ __('public/policies.last_updated_date') }}</time>
+                    </p>
                     <p class="tl-policy-glance__lead">
                         {!! __('public/policies.glance_lead') !!}
                     </p>

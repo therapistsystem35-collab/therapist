@@ -15,7 +15,7 @@ return [
     'eyebrow_line_2' => 'Through organized care.',
     'heading_line_1' => 'More time for care.',
     'heading_line_2' => 'Less time for admin.',
-    'support' => 'TheraLink is physiotherapy practice management software for Lebanese clinics. It helps therapists organize appointments, capture notes, and manage patient care so you can focus on what matters most.',
+    'support' => 'TheraLink is physiotherapy practice management software for clinics in Lebanon. It brings patient records, appointments, sessions, and progress into one connected workspace so you can focus on care.',
     'primary_cta' => 'Start free trial',
     'secondary_cta' => 'Explore features',
     'loading' => 'Loading',

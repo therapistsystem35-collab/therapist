@@ -38,21 +38,30 @@ final class BlogSeoController extends Controller
     private function buildSitemap(): string
     {
         $base = rtrim((string) config('app.url'), '/');
+        $arabic = (bool) config('blog.arabic_enabled');
         $static = [
             ['home', 'weekly', '1.0'], ['about', 'monthly', '0.8'],
-            ['contact', 'monthly', '0.7'], ['policies', 'yearly', '0.4'],
+            ['contact', 'monthly', '0.7'], ['blog', 'weekly', '0.8'],
+            ['policies', 'yearly', '0.4'],
         ];
         $entries = [];
         foreach ($static as [$path, $frequency, $priority]) {
-            foreach (['en', 'ar'] as $locale) {
+            $locales = ($path === 'blog' && ! $arabic) ? ['en'] : ['en', 'ar'];
+            foreach ($locales as $locale) {
+                // Blog hreflang only when Arabic blog is enabled (matches post/category entries).
+                $alternates = ($path === 'blog' && ! $arabic)
+                    ? []
+                    : [
+                        'en' => "{$base}/en/{$path}",
+                        'ar' => "{$base}/ar/{$path}",
+                        'x-default' => "{$base}/en/{$path}",
+                    ];
                 $entries[] = [
                     'loc' => "{$base}/{$locale}/{$path}", 'changefreq' => $frequency, 'priority' => $priority,
-                    'alternates' => ['en' => "{$base}/en/{$path}", 'ar' => "{$base}/ar/{$path}", 'x-default' => "{$base}/en/{$path}"],
+                    'alternates' => $alternates,
                 ];
             }
         }
-
-        $arabic = (bool) config('blog.arabic_enabled');
         $posts = BlogPost::query()->published()
             ->when(! $arabic, fn ($query) => $query->where('locale', 'en'))
             ->orderBy('translation_group_id')->get();
@@ -152,9 +161,18 @@ final class BlogSeoController extends Controller
     private function buildLlms(): string
     {
         $base = rtrim((string) config('app.url'), '/');
+        $entity = trans('public/entity.one_line', [], 'en');
+        $whoFor = trans('public/entity.who_for', [], 'en');
+        $notFor = trans('public/entity.not_for', [], 'en');
         $lines = [
             '# TheraLink', '',
-            'TheraLink is a physiotherapy practice management platform built in Lebanon.', '',
+            $entity, '',
+            '## Entity facts',
+            "- Who it's for: {$whoFor}",
+            "- Not for: {$notFor}",
+            '- Locales: '.trans('public/entity.locales', [], 'en'),
+            '- Primary URL: '.trans('public/entity.primary_url', [], 'en'),
+            '',
             '## Main pages',
         ];
         $arabic = (bool) config('blog.arabic_enabled');

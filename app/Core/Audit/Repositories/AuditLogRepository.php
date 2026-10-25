@@ -86,6 +86,10 @@ final class AuditLogRepository
         );
     }
 
+    /**
+     * Legacy admin-table helper. Caps OFFSET depth so deep pages cannot scan
+     * unbounded rows; prefer {@see SystemActivityAdminService::paginate()} (keyset).
+     */
     public function paginateForAdminTable(
         int $page,
         int $perPage,
@@ -97,15 +101,22 @@ final class AuditLogRepository
         ?string $dateTo,
     ): LengthAwarePaginator {
         $perPage = max(1, $perPage);
+        $maxOffset = 2000;
+        $maxPage = max(1, (int) floor($maxOffset / $perPage) + 1);
 
         $query = AuditLog::query();
         $this->applyAdminFilters($query, $search, $roleFilter, $actionKey, $datePreset, $dateFrom, $dateTo);
         $query->orderByDesc($query->qualifyColumn('created_at'))
             ->orderByDesc($query->qualifyColumn('id'));
 
-        $total = (clone $query)->count();
+        // Bound the count scan: never count past maxOffset + one page.
+        $bounded = (clone $query)
+            ->select($query->qualifyColumn('id'))
+            ->limit($maxOffset + $perPage)
+            ->get()
+            ->count();
 
-        $lastPage = max(1, (int) ceil($total / $perPage));
+        $lastPage = min($maxPage, max(1, (int) ceil($bounded / $perPage)));
         $page = max(1, min($page, $lastPage));
 
         /** @var Collection<int, AuditLog> $items */
@@ -116,7 +127,7 @@ final class AuditLogRepository
 
         return new LengthAwarePaginator(
             $items,
-            $total,
+            $bounded,
             $perPage,
             $page,
             [
