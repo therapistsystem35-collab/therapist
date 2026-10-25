@@ -7,8 +7,6 @@ namespace App\Domains\Storage\Actions;
 use App\Domains\Storage\DTO\StorageReconcileResult;
 use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Storage\Support\UploadGuard;
-use App\Domains\Therapists\Models\TherapistProfile;
-use Illuminate\Support\Facades\DB;
 
 final class ReconcileTherapistStorageUsageAction
 {
@@ -18,13 +16,14 @@ final class ReconcileTherapistStorageUsageAction
 
     public function execute(): StorageReconcileResult
     {
-        $therapists = TherapistProfile::query()->get(['id']);
+        $rows = $this->repository->listActualVsRecordedBytes();
         $fixed = 0;
         $skipped = 0;
         $messages = [];
+        $updates = [];
 
-        foreach ($therapists as $therapist) {
-            $therapistProfileId = (int) $therapist->id;
+        foreach ($rows as $row) {
+            $therapistProfileId = (int) $row->id;
 
             if (UploadGuard::hasReservationPending($therapistProfileId)) {
                 $messages[] = "Therapist {$therapistProfileId}: skipped (pending reservation)";
@@ -33,22 +32,25 @@ final class ReconcileTherapistStorageUsageAction
                 continue;
             }
 
-            $actual = $this->repository->calculateActualUsedBytes($therapistProfileId);
-            $recorded = $this->repository->getRecordedUsedBytes($therapistProfileId);
+            $actual = (int) $row->actual_bytes;
+            $recorded = (int) $row->recorded_bytes;
 
-            if ($actual !== $recorded) {
-                DB::table('therapist_profiles')
-                    ->where('id', $therapistProfileId)
-                    ->update(['storage_used_bytes' => $actual]);
-
-                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-
-                $messages[] = "Therapist {$therapistProfileId}: {$recorded} → {$actual} bytes";
-                $fixed++;
+            if ($actual === $recorded) {
+                continue;
             }
+
+            $updates[$therapistProfileId] = $actual;
+            $messages[] = "Therapist {$therapistProfileId}: {$recorded} → {$actual} bytes";
+            $fixed++;
         }
 
-        if ($fixed > 0) {
+        if ($updates !== []) {
+            $this->repository->batchUpdateUsedBytes($updates);
+
+            foreach (array_keys($updates) as $therapistProfileId) {
+                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+            }
+
             cache()->forget('admin:storage:stats');
         }
 

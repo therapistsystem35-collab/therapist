@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Observers;
 
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
-use App\Domains\Analytics\Admin\Services\AdminDashboardService;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
@@ -24,7 +24,7 @@ final class PaymentAnalyticsCacheObserver implements ShouldHandleEventsAfterComm
         }
 
         // Failed / overdue rows feed Admin Dashboard attention_stats.
-        AdminDashboardService::forgetCaches();
+        AdminDashboardCache::forget();
     }
 
     public function updated(Payment $payment): void
@@ -37,6 +37,6 @@ final class PaymentAnalyticsCacheObserver implements ShouldHandleEventsAfterComm
             $this->cache->bumpVersion();
         }
 
-        AdminDashboardService::forgetCaches();
+        AdminDashboardCache::forget();
     }
 }

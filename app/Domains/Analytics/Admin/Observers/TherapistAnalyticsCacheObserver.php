@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Observers;
 
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
-use App\Domains\Analytics\Admin\Services\AdminDashboardService;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 
@@ -58,7 +58,7 @@ final class TherapistAnalyticsCacheObserver implements ShouldHandleEventsAfterCo
     {
         if ($user->isTherapist()) {
             $this->cache->bumpVersion();
-            AdminDashboardService::forgetCaches();
+            AdminDashboardCache::forget();
         }
     }
 }

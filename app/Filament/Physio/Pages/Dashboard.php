@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
-use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;

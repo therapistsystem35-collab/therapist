@@ -228,7 +228,7 @@ test('hard-locked expired subscription shows renew chrome not patients', functio
     AuthBrowser::openDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(PatientsList::getUrl(panel: 'physio')))
         ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
-        ->assertSee('Compare plans and manage your TheraLink subscription.');
+        ->assertSee('Manage your plan, usage, and billing history.');
 })->group('e2e', 'e2e-phase-9');
 
 test('therapist cannot see another therapists patient profile URL', function (): void {
@@ -319,5 +319,5 @@ test('subscription grace period shows expiry notice chrome on physio dashboard',
 
     DomClick::text($page, 'Go to Subscription');
     $page->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
-        ->assertSee('Compare plans and manage your TheraLink subscription.');
+        ->assertSee('Manage your plan, usage, and billing history.');
 })->group('e2e', 'e2e-phase-9');

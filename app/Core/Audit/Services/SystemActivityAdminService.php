@@ -247,6 +247,8 @@ final class SystemActivityAdminService
 
         return [
             'id' => (int) $log->id,
+            // Keep created_at for cursor pagination after present() rewrites the collection.
+            'created_at' => $log->created_at,
             'timestamp' => $log->created_at?->format('Y-m-d H:i') ?? '-',
             'actor' => $presentation['actor_name'],
             'actor_role' => $presentation['actor_role'],

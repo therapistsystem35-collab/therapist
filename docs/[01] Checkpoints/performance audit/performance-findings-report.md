@@ -28,19 +28,18 @@ Each open finding lists: **problem**, **where**, **suggested fix**, and related 
 | | Count |
 |--|------:|
 | Prior actionable findings | ~41 |
-| **FIXED** | 35 |
+| **FIXED** | 36 |
 | **PARTIAL** | 0 |
-| **Still OPEN** | 6 |
+| **Still OPEN** | 5 |
 | **NEW** this checkup | 4 |
 
-Phases **2–4**, **8**, and **9** are closed. Remaining: P7-12 fan-out (+ any deferred lab score captures).
+All actionable code findings from this checkup are closed. Optional: paste first Lighthouse scores into `lighthouse-baseline.md`.
 
 ---
 
 ## Priority fix order (remaining)
 
-1. ⚠️ P7-12 — batch / fan-out gaps.
-2. Optional: run first Lighthouse staging capture and paste scores into `lighthouse-baseline.md`.
+1. Optional: run first Lighthouse staging capture and paste scores into `lighthouse-baseline.md`.
 
 ---
 
@@ -294,13 +293,11 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** (2026-10-25) |
 | **Evidence** | `config/database.php` `statement_timeout` / `idle_in_transaction_session_timeout`; `PostgresStatementTimeout` on `ConnectionEstablished`; export jobs call `raise()` (120s). |
 
-### ⚠️ P7-12 · Lower-severity batch / fan-out gaps
+### P7-12 · Lower-severity batch / fan-out gaps ✅
 | | |
 |--|--|
-| **Severity** | Low |
-| **Prompts** | 70, 76, 80 |
-| **Where** | `QueueFixedTimeAppointmentRemindersAction` (per-therapist get + PHP filter; `hasAutomation` per therapist); `AutoDeclineStalePendingReportsAccessAction` per-row `save()`; `ReconcileTherapistStorageUsageAction` per-therapist calculate+update |
-| **Suggested fix** | Push filters into SQL; batch updates; memoize subscription/automation lookups for the fan-out. |
+| **Severity** | Low → **FIXED** |
+| **Evidence** | Reminders: SQL lockout filter + `FeatureAccessService::preloadSubscriptions` + batched appointment fetch per zone. Auto-decline: one `UPDATE` + chunked `AuditLog::insert`. Storage reconcile: one actual-vs-recorded query + `CASE` batch update (still skips pending reservations). |
 
 ### Phase 7 — already fixed (not re-reported)
 - Inactive/unbooked hydrate-then-filter → SQL rollup + cache  
@@ -395,12 +392,12 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | 4 | Bundles / build | 0 (N4 accepted) | — |
 | 5 | Network / API | 0 | — |
 | 6 | Caching | 0 | — |
-| 7 | Database | 1 OPEN (P7-12) | Low |
+| 7 | Database | 0 | — |
 | 8 | Backend / concurrency | 0 | — |
 | 9 | Measurement | 0 | — |
 
-**Still actionable:** ~6 (mostly P7-12 + optional lab score paste).  
-**Closed since 2026-10-03:** 35.
+**Still actionable:** optional Lighthouse score paste only.  
+**Closed since 2026-10-03:** 36.
 
 ---
 
@@ -419,8 +416,8 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - ✅ P8-03 — queue WhatsApp create/resend  
 - ✅ P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
-### Wave C — Data layer & cache correctness
-- ⚠️ P7-12 — batch / fan-out gaps  
+### Wave C — Data layer & cache correctness ✅
+- ✅ P7-12 — batch / fan-out gaps  
 
 ### Wave D — Guardrails ✅
 - ✅ P9-01 — first-party Web Vitals RUM  
@@ -445,6 +442,7 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | P1-01, N1, N3, N4, P6-01 | 2026-10-25 fix pass |
 | P8-01, N2, P8-02, P8-03, P8-04, P8-05 | 2026-10-25 fix pass |
 | P9-01, P9-02, P9-03 | 2026-10-25 fix pass |
+| P7-12 | 2026-10-25 fix pass |
 
 ---
 

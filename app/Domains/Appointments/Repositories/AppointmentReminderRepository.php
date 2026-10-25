@@ -153,6 +153,43 @@ class AppointmentReminderRepository
     }
 
     /**
+     * Same coarse window as findUnsentScheduledBetweenDates, for many therapists at once.
+     *
+     * @param  list<int>  $therapistUserIds
+     * @return Collection<int, Collection<int, AppointmentSchedule>> keyed by therapist_id
+     */
+    public function findUnsentScheduledBetweenDatesForTherapists(
+        array $therapistUserIds,
+        string $fromDate,
+        string $toDate,
+    ): Collection {
+        $therapistUserIds = array_values(array_unique(array_filter(
+            $therapistUserIds,
+            static fn (mixed $id): bool => (int) $id > 0,
+        )));
+
+        if ($therapistUserIds === []) {
+            return new Collection;
+        }
+
+        return AppointmentSchedule::query()
+            ->whereIn('therapist_id', $therapistUserIds)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNull('reminder_sent_at')
+            ->whereNotNull('patient_id')
+            ->whereHas('patient', static fn (Builder $query) => $query
+                ->where(static fn (Builder $preference) => $preference
+                    ->whereNull('appointment_reminders_enabled')
+                    ->orWhere('appointment_reminders_enabled', true)))
+            ->whereBetween('date', [$fromDate, $toDate])
+            ->orderBy('date')
+            ->orderBy('time')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(static fn (AppointmentSchedule $appointment): int => (int) $appointment->therapist_id);
+    }
+
+    /**
      * Every Scheduled row (sent or not, linked or guest) on or after a naive
      * calendar date. Coarse candidate set for a practice zone change; callers
      * filter by instant via IAppointmentClock.

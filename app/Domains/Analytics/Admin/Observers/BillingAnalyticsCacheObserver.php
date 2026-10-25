@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Observers;
 
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
-use App\Domains\Analytics\Admin\Services\AdminDashboardService;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Database\Eloquent\Model;
 
@@ -38,6 +38,6 @@ final class BillingAnalyticsCacheObserver implements ShouldHandleEventsAfterComm
     private function bump(): void
     {
         $this->cache->bumpVersion();
-        AdminDashboardService::forgetCaches();
+        AdminDashboardCache::forget();
     }
 }
