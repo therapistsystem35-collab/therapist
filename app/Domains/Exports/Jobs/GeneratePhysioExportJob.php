@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Exports\Jobs;
 
 use App\Core\Audit\Services\AuditLogService;
+use App\Core\Database\PostgresStatementTimeout;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Actions\GeneratePhysioExportAction;
 use App\Domains\Exports\Enums\TherapistExportStatus;
@@ -56,6 +57,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
         }
 
         try {
+            PostgresStatementTimeout::raise();
             $action->execute($request);
 
             $request->refresh();

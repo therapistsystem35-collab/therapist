@@ -61,13 +61,19 @@ class TemplateResponseRepository
             ->paginate($perPage, ['form_entries.*'], 'page', max(1, $page));
     }
 
+    /** Soft cap for the Responses "whom" picker (newest first). */
+    public const int SUBMISSION_PICKER_MAX = 50;
+
     /**
      * Lightweight newest-first rows for the Responses "whom" picker. Answers are not loaded.
      *
      * @return Collection<int, FormEntry>
      */
-    public function listSubmissionsForPicker(int $templateId, int $therapistId, int $limit = 200): Collection
-    {
+    public function listSubmissionsForPicker(
+        int $templateId,
+        int $therapistId,
+        int $limit = self::SUBMISSION_PICKER_MAX,
+    ): Collection {
         return $this->orderedSubmissions($templateId, $therapistId, '')
             ->with([
                 'patient:id,first_name,middle_name,last_name',

@@ -12,6 +12,7 @@ use App\Core\Audit\Listeners\RecordPaymentAmountAuditLogs;
 use App\Core\Audit\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Core\Audit\Listeners\UpdateLastLoginAt;
 use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
+use App\Core\Database\PostgresStatementTimeout;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
@@ -41,6 +42,7 @@ use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
@@ -378,6 +380,10 @@ class AppServiceProvider extends ServiceProvider
                     ->execute($event->user);
             }
         );
+
+        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event): void {
+            PostgresStatementTimeout::applyDefaults($event->connection);
+        });
 
         if (config('app.env') !== 'testing') {
             DB::listen(function ($query): void {
