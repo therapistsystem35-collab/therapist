@@ -9,6 +9,58 @@
     padding: 0;
 }
 
+/* —— Case detail tabs (Main / Sessions / Assessments) —— */
+.pcd-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: var(--physio-radius-md);
+}
+
+.pcd-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--physio-font-sm);
+    font-weight: 500;
+    color: #6b7280;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--physio-radius-sm);
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    white-space: nowrap;
+}
+
+.pcd-tab:hover {
+    color: #374151;
+    background: #f9fafb;
+}
+
+.pcd-tab--active {
+    color: #1a6b9e;
+    background: #eef5fa;
+    border-color: #a8cce0;
+    font-weight: 600;
+}
+
+.pcd-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+@media (max-width: 1023px) {
+    /* Mobile case nav already switches these tabs. */
+    .case-detail-page .pcd-tabs {
+        display: none;
+    }
+}
+
 /* —— Page header —— */
 .pcd-page-header {
     display: flex;
@@ -2783,11 +2835,26 @@ html[data-theme='dark'] .fi-panel-physio .case-detail-page .pcd-case-info-sectio
     box-shadow: none;
 }
 
-html[data-theme='dark'] .fi-panel-physio .case-detail-page :is(.pcd-card, .pcd-card__toolbar, .pcd-section__head, .pcd-section__toolbar-row, .pcd-section__head--standalone, .pcd-case-fact, .pcd-case-block, .pcd-pain-map-panel, .pcd-overflow-btn, .pcd-dropdown, .pcd-btn--secondary, .pcd-btn--secondary-blue, .pcd-btn--secondary-sky, .pcd-btn--upload, .pcd-btn--view, .pcd-btn-view, .pcd-btn--danger-outline, .pcd-btn--success-outline, .pcd-modal-dialog, .pcd-modal-footer) {
+html[data-theme='dark'] .fi-panel-physio .case-detail-page :is(.pcd-tabs, .pcd-card, .pcd-card__toolbar, .pcd-section__head, .pcd-section__toolbar-row, .pcd-section__head--standalone, .pcd-case-fact, .pcd-case-block, .pcd-pain-map-panel, .pcd-overflow-btn, .pcd-dropdown, .pcd-btn--secondary, .pcd-btn--secondary-blue, .pcd-btn--secondary-sky, .pcd-btn--upload, .pcd-btn--view, .pcd-btn-view, .pcd-btn--danger-outline, .pcd-btn--success-outline, .pcd-modal-dialog, .pcd-modal-footer) {
     background: var(--physio-surface);
     border-color: var(--physio-border);
     color: var(--physio-text);
     box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .case-detail-page .pcd-tab {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .case-detail-page .pcd-tab:hover {
+    color: var(--physio-text);
+    background: var(--physio-table-head);
+}
+
+html[data-theme='dark'] .fi-panel-physio .case-detail-page .pcd-tab--active {
+    color: var(--tl-panel-accent);
+    background: color-mix(in srgb, var(--tl-panel-accent) 14%, var(--physio-surface));
+    border-color: color-mix(in srgb, var(--tl-panel-accent) 40%, var(--physio-border));
 }
 
 html[data-theme='dark'] .fi-panel-physio .case-detail-page #pcd-referral-assessment.pcd-section-card {

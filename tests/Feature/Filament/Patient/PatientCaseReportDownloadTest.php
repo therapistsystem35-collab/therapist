@@ -77,6 +77,18 @@ it('does not show the case report banner for an active case', function (): void 
         ->assertDontSee('Download case report');
 });
 
+it('returns 404 not 500 for a tampered patient case encrypted id', function (): void {
+    ['profile' => $profile] = caseReportTherapist();
+    ['user' => $patientUser] = caseReportPatient($profile);
+
+    $this->actingAs($patientUser);
+
+    $this->get(CaseDetail::getUrl([
+        'encryptedInjuryId' => 'not-a-valid-encrypted-id',
+    ], panel: 'patient'))
+        ->assertNotFound();
+});
+
 it('rejects download for an injury outside the viewer approved relationships', function (): void {
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $ownerUser, 'patient' => $ownerPatient] = caseReportPatient($profile);

@@ -77,6 +77,7 @@
             caseDetailDischargeOpen: 'theralink.physio.caseDetail.dischargeOpen',
             caseDetailReferralOpen: 'theralink.physio.caseDetail.referralOpen',
             caseDetailSessionsOpen: 'theralink.physio.caseDetail.sessionsOpen',
+            caseDetailActiveTab: 'theralink.physio.caseDetail.activeTab',
             caseDetailTemplatesOpen: 'theralink.physio.caseDetail.templatesOpen',
             caseDetailDocumentsOpen: 'theralink.physio.caseDetail.documentsOpen',
             caseDetailShowReferral: 'theralink.physio.caseDetail.showReferral',

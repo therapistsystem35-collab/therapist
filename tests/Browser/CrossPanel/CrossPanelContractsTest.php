@@ -9,6 +9,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Patient\Pages\CaseDetail;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Pages\Subscription;
 use Tests\Browser\Support\AuthBrowser;
@@ -192,25 +193,20 @@ test('tampered patient case encrypted id shows 404 not 500', function (): void {
         'is_active' => true,
         'account_claimed_at' => now(),
     ]);
-    $patient = Patient::factory()->create([
+    Patient::factory()->create([
         'user_id' => $patientUser->id,
         'therapist_id' => $therapist->id,
         'reports_access_status' => PatientReportsAccessStatus::Approved->value,
     ]);
-    $injury = Injury::factory()->forPatient($patient)->create([
-        'title' => 'Tamper Case',
-        'injury_date' => '2026-04-01',
-    ]);
 
-    $validPath = PatientCaseDetailBrowser::caseDetailPath((int) $injury->id);
-    $tamperedPath = preg_replace('#/case/.*$#', '/case/not-a-valid-encrypted-id', $validPath)
-        ?: '/patient-dashboard/case/not-a-valid-encrypted-id';
+    // Playwright cannot settle abort(404) pages; assert status over UI chrome.
+    $tamperedPath = BrowserPath::fromUrl(CaseDetail::getUrl([
+        'encryptedInjuryId' => 'not-a-valid-encrypted-id',
+    ], panel: 'patient'));
 
-    AuthBrowser::openDashboard($patientUser)
-        ->navigate($tamperedPath)
-        ->assertDontSee('Tamper Case')
-        ->assertDontSee('Session history')
-        ->assertDontSee('Payment');
+    $this->actingAs($patientUser)
+        ->get($tamperedPath)
+        ->assertNotFound();
 })->group('e2e', 'e2e-phase-9');
 
 test('hard-locked expired subscription shows renew chrome not patients', function (): void {
