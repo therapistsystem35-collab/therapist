@@ -613,15 +613,23 @@ class AnalyticsRepository
     }
 
     /**
-     * Unbounded "mid-treatment, nothing booked" list for Excel/PDF export.
-     * One definition with {@see getUnbookedOpenCasePatients()}; the page caps
-     * the list, the export does not.
+     * Soft cap for Excel/PDF export of mid-treatment unbooked patients.
+     * Same spirit as {@see PatientCaseMetricsRepository::BATCH_PENDING_FOLLOW_UPS_MAX}.
+     */
+    public const int EXPORT_UNBOOKED_PATIENTS_MAX = 1_000;
+
+    /**
+     * Soft-capped "mid-treatment, nothing booked" list for Excel/PDF export.
+     * UI list uses {@see UI_PATIENT_LIST_LIMIT}; export may run larger but never unbounded.
      *
      * @return list<array<string, mixed>>
      */
     public function getUnbookedOpenCasePatientsForExport(int $therapistId): array
     {
-        return app(PatientCaseMetricsRepository::class)->findUnbookedOpenCasePatientsForTherapist($therapistId);
+        return app(PatientCaseMetricsRepository::class)->findUnbookedOpenCasePatientsForTherapist(
+            $therapistId,
+            self::EXPORT_UNBOOKED_PATIENTS_MAX,
+        );
     }
 
     /**

@@ -28,9 +28,9 @@ Each open finding lists: **problem**, **where**, **suggested fix**, and related 
 | | Count |
 |--|------:|
 | Prior actionable findings | ~41 |
-| **FIXED** | 17 |
-| **PARTIAL** | 2 |
-| **Still OPEN** | 22 |
+| **FIXED** | 21 |
+| **PARTIAL** | 3 |
+| **Still OPEN** | 17 |
 | **NEW** this checkup | 4 |
 
 Phases **2–4** (loading UX, media, bundles) from the prior report are effectively closed. Remaining blast radius is request-path I/O, DB rollups, cache leftovers, and measurement.
@@ -41,10 +41,10 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 
 1. Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
 2. Kill remaining live remorphs — finish **P1-01** (draft until Save); fix **N1** medical-history live fields.
-3. Hot SQL leftovers — P7-08/N3 therapist select caps, P7-09/P7-10 unbounded lists.
+3. Finish **N3** Admin Analytics typeahead (data layer capped; Livewire still dehydrates options).
 4. Cache correctness leftovers — finish **P6-01** Admin dashboard bust.
-5. Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-11 `statement_timeout`, P7-12 fan-out.
-7. Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
+5. Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-12 fan-out.
+6. Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
 
 ---
 
@@ -205,14 +205,15 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** |
 | **Evidence** | `throttle:pdf-exports` (10/min/user) in `PatientPanelProvider` + `AppServiceProvider` rate limiter. |
 
-### N3 · Admin Analytics loads full therapist list into public Livewire state · NEW
+### N3 · Admin Analytics loads therapist list into public Livewire state · PARTIAL
 | | |
 |--|--|
 | **Severity** | Medium |
 | **Prompts** | 47, 48, 71, 80 |
-| **Where** | `app/Filament/Admin/Pages/Analytics.php` (`public $therapistOptions` / `$planOptions`, mount); `AdminAnalyticsRepository::filterOptions` unbounded therapist `get()` |
-| **Problem** | Entire therapist catalogue dehydrates on every Analytics Livewire round-trip. Overlaps P7-08 data-layer issue with dehydrate cost. |
-| **Suggested fix** | Typeahead / `suggestTherapistsForAdminFilter` pattern; keep only selected IDs in public state. |
+| **Where** | `app/Filament/Admin/Pages/Analytics.php` (`public $therapistOptions` / `$planOptions`, mount) |
+| **Problem** | Therapist options still dehydrate on every Analytics Livewire round-trip. |
+| **Mitigated** | `AdminAnalyticsRepository::filterOptions` now SQL-ordered + `THERAPIST_FILTER_OPTIONS_MAX = 200` (P7-08). |
+| **Remaining** | Typeahead / `suggestTherapistsForAdminFilter`; keep only selected IDs in public state. |
 
 ---
 
@@ -289,41 +290,29 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** (2026-10-25) |
 | **Evidence** | `mapLapsedCases` mirrors rollup: `get(['id','user_id'])` + `user:id,first_name,middle_name,last_name`. |
 
-### P7-08 · Unbounded admin therapist select lists
+### P7-08 · Unbounded admin therapist select lists ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 71, 80 |
-| **Where** | `TherapistUserSelectRepository.php`; also feeds **N3** Admin Analytics options |
-| **Problem** | `->get()` with no limit; labels sorted in PHP. Grows with every therapist. |
-| **Suggested fix** | SQL `ORDER BY` + pagination/typeahead (pattern already in `suggestTherapistsForAdminFilter`). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `TherapistUserSelectRepository` SQL `ORDER BY` + `SELECT_LIST_MAX = 200` (+ optional include id); Admin Analytics `THERAPIST_FILTER_OPTIONS_MAX = 200`. Long tail remains typeahead (**N3**). |
 
-### P7-09 · Template response list unbounded
+### P7-09 · Template response list unbounded ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 80 |
-| **Where** | `FormEntryRepository::listCaseUsagesForTemplate`; `ManagesTemplateResponses` |
-| **Problem** | Unbounded `->get()` with injury/patient for Filament responses UI. |
-| **Suggested fix** | Paginate or hard-cap (same spirit as `CASE_LIST_MAX = 50`). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `FormEntryRepository::TEMPLATE_USAGE_LIST_MAX = 50`; `TemplateResponseRepository::SUBMISSION_PICKER_MAX = 50`; narrow patient/injury columns. |
 
-### P7-10 · Unbooked-patients export path unbounded
+### P7-10 · Unbooked-patients export path unbounded ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 78, 80 |
-| **Where** | `AnalyticsRepository.php` unbooked export call with `limit = null` |
-| **Problem** | UI caps at 25; export calls with `limit = null`. |
-| **Suggested fix** | Soft cap (like `BATCH_PENDING_FOLLOW_UPS_MAX`) or stream/chunk export. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `AnalyticsRepository::EXPORT_UNBOOKED_PATIENTS_MAX = 1000` on export path (UI still `UI_PATIENT_LIST_LIMIT`). |
 
-### P7-11 · No database statement timeout configured
+### P7-11 · No database statement timeout configured ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 84 |
-| **Where** | `config/database.php` pgsql connection — no `statement_timeout` |
-| **Problem** | Heavy rollups/exports can hold connections indefinitely. |
-| **Suggested fix** | Set PostgreSQL `statement_timeout` (and optionally `idle_in_transaction_session_timeout`) via PDO options / connection init; longer allowance only for known heavy jobs. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `config/database.php` `statement_timeout` / `idle_in_transaction_session_timeout`; `PostgresStatementTimeout` on `ConnectionEstablished`; export jobs call `raise()` (120s). |
 
 ### P7-12 · Lower-severity batch / fan-out gaps
 | | |
@@ -479,9 +468,10 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
 ### Wave C — Data layer & cache correctness
-- P7-08 … P7-12 — therapist select caps, unbounded lists, statement_timeout, fan-out  
+- P7-12 — batch / fan-out gaps  
 - P6-01 (finish) — Admin dashboard bust  
-- **N3** — Admin Analytics therapist options dehydrate  
+- **N3** (finish) — Admin Analytics typeahead / stop dehydrating options  
+
 
 ### Wave D — Guardrails
 - P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
@@ -500,6 +490,7 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | P5-01, P5-02, P5-03, P8-06 | 2026-10-25 re-audit |
 | P6-02, P6-03, P7-01, P7-02 | 2026-10-25 fix pass |
 | P7-03, P7-04, P7-05, P7-06, P7-07 | 2026-10-25 fix pass |
+| P7-08, P7-09, P7-10, P7-11 | 2026-10-25 fix pass |
 
 ---
 
