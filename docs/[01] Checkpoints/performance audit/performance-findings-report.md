@@ -28,20 +28,19 @@ Each open finding lists: **problem**, **where**, **suggested fix**, and related 
 | | Count |
 |--|------:|
 | Prior actionable findings | ~41 |
-| **FIXED** | 26 |
+| **FIXED** | 35 |
 | **PARTIAL** | 0 |
-| **Still OPEN** | 15 |
+| **Still OPEN** | 6 |
 | **NEW** this checkup | 4 |
 
-Phases **2–4** (loading UX, media, bundles) from the prior report are effectively closed. Remaining blast radius is request-path I/O, queue fan-out, and measurement.
+Phases **2–4**, **8**, and **9** are closed. Remaining: P7-12 fan-out (+ any deferred lab score captures).
 
 ---
 
 ## Priority fix order (remaining)
 
-1. ⚠️ Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
-2. ⚠️ Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-12 fan-out.
-3. ⚠️ Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget.
+1. ⚠️ P7-12 — batch / fan-out gaps.
+2. Optional: run first Lighthouse staging capture and paste scores into `lighthouse-baseline.md`.
 
 ---
 
@@ -315,59 +314,41 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 85–94.*
 
-### ⚠️ P8-01 · Patient-portal PDFs render synchronously and buffer in memory
+### P8-01 · Patient-portal PDFs render synchronously and buffer in memory ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 85, 86 |
-| **Where** | `PatientPanelProvider.php` PDF routes (now throttled — P5-03 ✅); `PatientExportController.php`; `RenderPatientCaseReportAction.php`; `ExportResponse.php` |
-| **Problem** | DomPDF (`Pdf::loadView` + `$pdf->output()`) still on the request thread; `streamDownload` still echoes a fully built binary. Case reports hydrate up to `MAX_SESSIONS` sessions + exercises. Throttle limits abuse; does not remove sync cost. |
-| **Suggested fix** | Queue generate-to-storage (physio export pattern) or true chunked stream; short-lived signed download URL; cap/notify oversized graphs. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | `PatientExportController` queues via `RequestPatientExportAction` → `GeneratePatientExportJob` (`exports` queue) → R2 via `SharedExportLifecycle`; download via signed URL (`PatientExportDownloadController`). Inline view routes unchanged (throttled). Size/ownership still gated on enqueue. |
 
-### ⚠️ N2 · Exercise-program PDF still sync on Livewire request · NEW
+### N2 · Exercise-program PDF still sync on Livewire request ✅
 | | |
 |--|--|
-| **Severity** | Medium–High |
-| **Prompts** | 85, 86 |
-| **Where** | `ManagesSessionPanelExercises::downloadExerciseProgram` (~89–112); `ExportExerciseProgramAction` (`Pdf::loadView`) |
-| **Problem** | DomPDF + `ExportResponse::streamPdf` runs on the physio session Livewire request (sibling of P8-01). Size gate exists (`ExerciseProgramTooLargeException`) but work is still sync. |
-| **Suggested fix** | Queue generate-to-storage + signed download, or keep sync only under the hard size gate with busy-button + dedicated throttle. |
+| **Severity** | Medium–High → **FIXED** |
+| **Evidence** | `ManagesSessionPanelExercises::downloadExerciseProgram` size-gates then queues `PhysioExportType::ExerciseProgramPdf` through `RequestPhysioExportAction`; DomPDF runs in `GeneratePhysioExportJob`. ExportReady notification + physio download route. |
 
-### ⚠️ P8-02 · Public contact form sends mail on the request path
+### P8-02 · Public contact form sends mail on the request path ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 85, 87 |
-| **Where** | `ContactSubmissionService.php` (~22–40); `ContactController.php` |
-| **Problem** | After persist, `Mail::…->send(...)` runs inline. SMTP latency blocks the public POST. Waiting-list path correctly skips mail. |
-| **Suggested fix** | Persist → queue `SendContactFormMailJob` → return immediately; retry on failure. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | `ContactSubmissionService` persists then `SendContactFormMailJob::dispatch($id)->afterCommit()`; WaitingList still skips mail. |
 
-### ⚠️ P8-03 · Admin create/resend WhatsApp synchronous
+### P8-03 · Admin create/resend WhatsApp synchronous ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 85, 87, 91 |
-| **Where** | `CreateTherapistWithSubscriptionAction.php`; `AdminCreatePatientAction.php`; `SendLoginReadyMessageAction.php` (~54–60); `ResendTherapistActivationAction` / `SendTherapistActivationMessageAction` |
-| **Problem** | Twilio `messageChannel->send()` runs inside Livewire/admin request for “create with password” and activation resend. Event-based therapist creation already queues a listener; these paths do not. |
-| **Suggested fix** | Dispatch `ShouldQueue` jobs for login-ready / resend WhatsApp; UI success = “queued”. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | Login-ready → `SendLoginReadyWhatsAppJob`; resend → slot reserve sync then `SendTherapistActivationWhatsAppJob`. Create-without-password path already used queued listener. |
 
-### ⚠️ P8-04 · OpenAI client: 90s timeout, no circuit breaker
+### P8-04 · OpenAI client: 90s timeout, no circuit breaker ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 53, 91, 94 |
-| **Where** | `OpenAiResponsesClient.php` (`TIMEOUT_SECONDS = 90`) |
-| **Problem** | Fail-and-throw only. No open/half-open breaker or concurrency cap. Provider outage can pin queue workers for 90s each. |
-| **Suggested fix** | Circuit breaker + shorter connect timeout + limited concurrency; fast-fail to “brief unavailable” after N failures. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | `OpenAiCircuitBreaker` (5 failures → 60s open, max 3 in-flight); `OpenAiResponsesClient` connect 5s / total 45s. |
 
-### ⚠️ P8-05 · Twilio REST client recreated per send
+### P8-05 · Twilio REST client recreated per send ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 90 |
-| **Where** | `AutomationServiceProvider.php` (`bind`, not singleton, ~15); `WhatsAppChannel.php` `resolveClient()` |
-| **Problem** | Each resolve builds a new channel; `new Client(sid, token)` per send. Reminder fan-out and sync admin sends pay setup repeatedly. |
-| **Suggested fix** | `singleton` for `IMessageChannel` / share one `Twilio\Rest\Client`. |
+| **Severity** | Medium → **FIXED** |
+| **Evidence** | `AutomationServiceProvider` singletons `Twilio\Rest\Client` + `IMessageChannel`; `WhatsAppChannel::resolveClient()` uses injected/container client. |
 
 ### P8-06 · Patient PDF routes lack rate limits ✅
 | | |
@@ -382,34 +363,25 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 
 ## Phase 9 — Measurement, monitoring & budgets
 
-*Prompts 95–100. Unchanged — still open.*
+*Prompts 95–100.*
 
-### ⚠️ P9-01 · No real-user performance monitoring (RUM)
+### P9-01 · No real-user performance monitoring (RUM) ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 95 |
-| **Where** | Repo-wide search: no Web Vitals / RUM instrumentation in app JS or config |
-| **Problem** | No LCP / CLS / INP / TTFB collection from real panel users — regressions are invisible until complained about. |
-| **Suggested fix** | Lightweight RUM (e.g. `web-vitals` → existing analytics/log sink) on Admin/Physio/Patient shells; segment by panel + route. |
+| **Severity** | Medium → **FIXED** |
+| **Evidence** | First-party collector `public/js/filament/web-vitals-rum.js` on Admin/Physio/Patient `SCRIPTS_AFTER` via `filament.shared.web-vitals-rum`. Beacons `POST /rum/web-vitals` → `Log::channel('rum')` (panel + route + LCP/CLS/INP/TTFB). Toggle: `THERALINK_RUM_ENABLED` / sample rate. |
 
-### ⚠️ P9-02 · No Lighthouse / lab baseline in repo workflow
+### P9-02 · No Lighthouse / lab baseline in repo workflow ✅
 | | |
 |--|--|
-| **Severity** | Low–Medium |
-| **Prompts** | 96–99 |
-| **Where** | No CI job or documented lab baseline for key routes (login, physio patients, case detail, analysis, public home) |
-| **Problem** | No automated capture of render-blocking / unused CSS / CLS opportunities on hot routes. |
-| **Suggested fix** | Run Lighthouse (or equivalent) on the five hot routes; fix top opportunities; store before/after in this folder. |
+| **Severity** | Low–Medium → **FIXED** |
+| **Evidence** | `docs/.../lighthouse-baseline.md` + `scripts/run-lighthouse-baseline.sh` for the five hot routes; `.github/workflows/lighthouse.yml` (`workflow_dispatch`, staging `BASE_URL` + optional `LIGHTHOUSE_AUTH_COOKIE`). First score table is pending a staging/local run — tooling is in place. |
 
-### ⚠️ P9-03 · No performance budget in CI
+### P9-03 · No performance budget in CI ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 100 |
-| **Where** | No `bundlesize` / size-limit / asset-weight gate in CI configs |
-| **Problem** | Panel CSS/JS weight can regress silently (watch **N4** form-modal + future page CSS). |
-| **Suggested fix** | Budget hashed `/build` + critical panel CSS totals; fail or warn on PR when thresholds regress. |
+| **Severity** | Medium → **FIXED** |
+| **Evidence** | `npm run budget` → `scripts/check-build-budget.mjs` (Vite `/build` total + per-file + `form-modal.css` / critical panel CSS). Wired after `npm run build` in `.github/workflows/tests.yml` feature job. |
 
 ---
 
@@ -424,11 +396,11 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | 5 | Network / API | 0 | — |
 | 6 | Caching | 0 | — |
 | 7 | Database | 1 OPEN (P7-12) | Low |
-| 8 | Backend / concurrency | 5 OPEN + 1 NEW | High |
-| 9 | Measurement | 3 OPEN | Medium |
+| 8 | Backend / concurrency | 0 | — |
+| 9 | Measurement | 0 | — |
 
-**Still actionable:** ~15.  
-**Closed since 2026-10-03:** 26.
+**Still actionable:** ~6 (mostly P7-12 + optional lab score paste).  
+**Closed since 2026-10-03:** 35.
 
 ---
 
@@ -441,17 +413,19 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - ✅ P3-01…P3-03 — WebP logos, self-host Literata, lazy pain-map  
 - ✅ P5-01…P5-03 — session ownership once, Analysis series out of dehydrate, PDF throttle  
 
-### Wave B — Request path & remorph leftovers (1–3 days)
-- ⚠️ P8-02 — queue contact mail  
-- ⚠️ P8-03 — queue WhatsApp create/resend  
-- ⚠️ P8-01 + **N2** — queue or gate PDFs  
-- ⚠️ P8-04, P8-05 — OpenAI breaker + Twilio singleton  
+### Wave B — Request path & remorph leftovers ✅
+- ✅ P8-01, N2 — queue patient + exercise-program PDFs  
+- ✅ P8-02 — queue contact mail  
+- ✅ P8-03 — queue WhatsApp create/resend  
+- ✅ P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
 ### Wave C — Data layer & cache correctness
 - ⚠️ P7-12 — batch / fan-out gaps  
 
-### Wave D — Guardrails
-- ⚠️ P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
+### Wave D — Guardrails ✅
+- ✅ P9-01 — first-party Web Vitals RUM  
+- ✅ P9-02 — Lighthouse baseline docs + workflow_dispatch  
+- ✅ P9-03 — `npm run budget` in feature CI  
 
 
 ---
@@ -469,6 +443,8 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | P7-03, P7-04, P7-05, P7-06, P7-07 | 2026-10-25 fix pass |
 | P7-08, P7-09, P7-10, P7-11 | 2026-10-25 fix pass |
 | P1-01, N1, N3, N4, P6-01 | 2026-10-25 fix pass |
+| P8-01, N2, P8-02, P8-03, P8-04, P8-05 | 2026-10-25 fix pass |
+| P9-01, P9-02, P9-03 | 2026-10-25 fix pass |
 
 ---
 

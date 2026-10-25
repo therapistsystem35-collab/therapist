@@ -100,6 +100,18 @@ final class R2PathBuilder
         );
     }
 
+    public static function patientExportPath(int $patientUserId, string $type, string $timestamp, string $extension): string
+    {
+        return sprintf(
+            'patient-exports/%d/%s_%s_%s.%s',
+            $patientUserId,
+            $type,
+            $timestamp,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
     public static function adminExportPath(int $adminId, string $type, string $timestamp, string $extension): string
     {
         return sprintf(

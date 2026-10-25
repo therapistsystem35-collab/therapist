@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
+use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Services\NotificationService;
@@ -215,8 +215,8 @@ final class CreateTherapistWithSubscriptionAction
                     ['user_id' => (int) $user->id],
                 );
 
-                $postCommitStep = 'login-ready WhatsApp';
-                app(SendLoginReadyMessageAction::class)->execute($user);
+                $postCommitStep = 'login-ready WhatsApp queue';
+                SendLoginReadyWhatsAppJob::dispatch((int) $user->id)->afterCommit();
             } else {
                 $postCommitStep = 'activation WhatsApp dispatch';
                 TherapistAccountCreated::dispatch($profile->user);

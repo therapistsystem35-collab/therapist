@@ -8,17 +8,22 @@ use App\Core\AgenticAi\DTO\CaseAgentBriefRequestTrace;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRequestRepository;
+use App\Core\AgenticAi\Support\OpenAiCircuitBreaker;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 final class OpenAiResponsesClient
 {
-    private const TIMEOUT_SECONDS = 90;
+    /** Total request budget (read). Connect is shorter so hung TLS fails fast. */
+    private const TIMEOUT_SECONDS = 45;
+
+    private const CONNECT_TIMEOUT_SECONDS = 5;
 
     public function __construct(
         private readonly CaseAgentBriefDebugLogger $debugLogger,
         private readonly CaseAgentBriefRequestRepository $requestRepository,
+        private readonly OpenAiCircuitBreaker $circuitBreaker,
     ) {}
 
     /**
@@ -74,68 +79,71 @@ final class OpenAiResponsesClient
 
         $this->debugLogger->openaiRequest($label, $model, $input, $tools);
 
-        $startedAt = hrtime(true);
+        return $this->circuitBreaker->run(function () use ($apiKey, $payload, $label, $model, $input, $trace): array {
+            $startedAt = hrtime(true);
 
-        try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)
-                ->withToken($apiKey)
-                ->acceptJson()
-                ->asJson()
-                ->post($this->responsesUrl(), $payload);
-        } catch (ConnectionException $exception) {
-            $durationMs = (int) round((hrtime(true) - $startedAt) / 1_000_000);
-            $this->debugLogger->openaiError($label, 0, $durationMs, $exception->getMessage());
-            $this->persistTrace($trace, $model, $durationMs, $input, null, CaseAgentBriefRequestStatus::Failed);
+            try {
+                $response = Http::connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
+                    ->timeout(self::TIMEOUT_SECONDS)
+                    ->withToken($apiKey)
+                    ->acceptJson()
+                    ->asJson()
+                    ->post($this->responsesUrl(), $payload);
+            } catch (ConnectionException $exception) {
+                $durationMs = (int) round((hrtime(true) - $startedAt) / 1_000_000);
+                $this->debugLogger->openaiError($label, 0, $durationMs, $exception->getMessage());
+                $this->persistTrace($trace, $model, $durationMs, $input, null, CaseAgentBriefRequestStatus::Failed);
 
-            throw new CaseAgentBriefCannotGenerateException('The case brief service is unavailable.');
-        }
-
-        $durationMs = (int) round((hrtime(true) - $startedAt) / 1_000_000);
-
-        if (! $response->successful()) {
-            $status = $response->status();
-            $message = $this->messageForStatus($status);
-            $this->debugLogger->openaiError(
-                $label,
-                $status,
-                $durationMs,
-                $message.$this->apiErrorSuffix($response->json()),
-            );
-
-            if (! $this->debugLogger->enabled()) {
-                Log::warning('case_agent_brief.openai_http', ['status' => $status]);
+                throw new CaseAgentBriefCannotGenerateException('The case brief service is unavailable.');
             }
 
-            $this->persistTrace(
-                $trace,
-                $model,
+            $durationMs = (int) round((hrtime(true) - $startedAt) / 1_000_000);
+
+            if (! $response->successful()) {
+                $status = $response->status();
+                $message = $this->messageForStatus($status);
+                $this->debugLogger->openaiError(
+                    $label,
+                    $status,
+                    $durationMs,
+                    $message.$this->apiErrorSuffix($response->json()),
+                );
+
+                if (! $this->debugLogger->enabled()) {
+                    Log::warning('case_agent_brief.openai_http', ['status' => $status]);
+                }
+
+                $this->persistTrace(
+                    $trace,
+                    $model,
+                    $durationMs,
+                    $input,
+                    is_array($response->json()) ? $response->json() : ['error' => $message],
+                    CaseAgentBriefRequestStatus::Failed,
+                );
+
+                throw new CaseAgentBriefCannotGenerateException($message);
+            }
+
+            $json = $response->json();
+
+            if (! is_array($json)) {
+                $this->debugLogger->openaiError($label, $response->status(), $durationMs, 'Response was not JSON.');
+                $this->persistTrace($trace, $model, $durationMs, $input, null, CaseAgentBriefRequestStatus::Failed);
+
+                throw new CaseAgentBriefCannotGenerateException;
+            }
+
+            $this->debugLogger->openaiResponse(
+                $label,
+                $response->status(),
                 $durationMs,
-                $input,
-                is_array($response->json()) ? $response->json() : ['error' => $message],
-                CaseAgentBriefRequestStatus::Failed,
+                $this->responsePreview($json),
             );
+            $this->persistTrace($trace, $model, $durationMs, $input, $json, CaseAgentBriefRequestStatus::Success);
 
-            throw new CaseAgentBriefCannotGenerateException($message);
-        }
-
-        $json = $response->json();
-
-        if (! is_array($json)) {
-            $this->debugLogger->openaiError($label, $response->status(), $durationMs, 'Response was not JSON.');
-            $this->persistTrace($trace, $model, $durationMs, $input, null, CaseAgentBriefRequestStatus::Failed);
-
-            throw new CaseAgentBriefCannotGenerateException;
-        }
-
-        $this->debugLogger->openaiResponse(
-            $label,
-            $response->status(),
-            $durationMs,
-            $this->responsePreview($json),
-        );
-        $this->persistTrace($trace, $model, $durationMs, $input, $json, CaseAgentBriefRequestStatus::Success);
-
-        return $json;
+            return $json;
+        });
     }
 
     /**

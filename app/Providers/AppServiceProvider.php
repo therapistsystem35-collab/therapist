@@ -278,6 +278,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exports\Models\PatientExportRequest::class,
+            \App\Domains\Exports\Policies\PatientExportRequestPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Exports\Models\AdminExportRequest::class,
             \App\Domains\Exports\Policies\AdminExportRequestPolicy::class,
         );

@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Exports\Enums\PatientExportType;
+use App\Domains\Exports\Models\PatientExportRequest;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Patient\Pages\CaseDetail;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 function caseReportTherapist(): array
@@ -31,7 +34,9 @@ function caseReportPatient(TherapistProfile $profile, array $overrides = []): ar
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('downloads a case report for an approved closed case via the direct export route', function (): void {
+it('queues a case report for an approved closed case via the direct export route', function (): void {
+    Queue::fake();
+
     ['profile' => $profile] = caseReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = caseReportPatient($profile);
 
@@ -49,8 +54,12 @@ it('downloads a case report for an approved closed case via the direct export ro
         ->assertSee('Download case report');
 
     $this->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)))
-        ->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+        ->assertRedirect();
+
+    expect(PatientExportRequest::query()
+        ->where('patient_user_id', $patientUser->id)
+        ->where('export_type', PatientExportType::CaseReportPdf)
+        ->exists())->toBeTrue();
 });
 
 it('does not show the case report banner for an active case', function (): void {

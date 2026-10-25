@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Exports\Support;
 
 use App\Domains\Exports\Exceptions\AdminExportNotAvailableException;
+use App\Domains\Exports\Exceptions\PatientExportNotAvailableException;
 use App\Domains\Exports\Exceptions\PhysioExportNotAvailableException;
 use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
 use App\Domains\Exports\Models\AdminExportRequest;
+use App\Domains\Exports\Models\PatientExportRequest;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use Illuminate\Database\Eloquent\Model;
@@ -65,6 +67,17 @@ final readonly class ExportTenantStrategy
         );
     }
 
+    public static function patient(): self
+    {
+        return new self(
+            modelClass: PatientExportRequest::class,
+            auditPrefix: 'patient',
+            generatingStuckColumn: 'updated_at',
+            requireRequesterMatch: true,
+            notAvailableExceptionClass: PatientExportNotAvailableException::class,
+        );
+    }
+
     public function auditAction(string $suffix): string
     {
         return "{$this->auditPrefix}.export_{$suffix}";
@@ -83,6 +96,10 @@ final readonly class ExportTenantStrategy
 
         if ($request->getAttribute('admin_id') !== null) {
             $context['admin_id'] = (int) $request->getAttribute('admin_id');
+        }
+
+        if ($request->getAttribute('patient_user_id') !== null) {
+            $context['patient_user_id'] = (int) $request->getAttribute('patient_user_id');
         }
 
         $exportType = $request->getAttribute('export_type');
@@ -104,6 +121,10 @@ final readonly class ExportTenantStrategy
     public function downloadFileName(Model $request): string
     {
         if ($request instanceof PhysioExportRequest) {
+            return $request->file_name ?? 'export.'.$request->export_type->extension();
+        }
+
+        if ($request instanceof PatientExportRequest) {
             return $request->file_name ?? 'export.'.$request->export_type->extension();
         }
 

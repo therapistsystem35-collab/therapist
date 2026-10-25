@@ -14,6 +14,7 @@ use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Support\SharedExportLifecycle;
@@ -47,6 +48,7 @@ final class GeneratePhysioExportAction
         private readonly ExportAppointmentsDayPdfAction $appointmentsDayAction,
         private readonly ExportAppointmentsWeekPdfAction $appointmentsWeekAction,
         private readonly ExportAppointmentsMonthPdfAction $appointmentsMonthAction,
+        private readonly ExportExerciseProgramAction $exerciseProgramAction,
         private readonly TransactionService $transactionService,
         private readonly SharedExportLifecycle $exportLifecycle,
     ) {}
@@ -71,6 +73,7 @@ final class GeneratePhysioExportAction
             PhysioExportType::AppointmentsDayPdf => $this->generateAppointmentsDay($therapistId, $therapistName, $payload),
             PhysioExportType::AppointmentsWeekPdf => $this->generateAppointmentsWeek($therapistId, $therapistName, $payload),
             PhysioExportType::AppointmentsMonthPdf => $this->generateAppointmentsMonth($therapistId, $therapistName, $payload),
+            PhysioExportType::ExerciseProgramPdf => $this->generateExerciseProgram($therapistId, $payload),
         };
 
         $timestamp = now()->format('Ymd_His');
@@ -220,6 +223,26 @@ final class GeneratePhysioExportAction
             $pdf,
             'income-statement-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d').'.pdf',
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{contents: string, file_name: string, mime_type: string}
+     */
+    private function generateExerciseProgram(int $therapistId, array $payload): array
+    {
+        $patientId = (int) ($payload['patient_id'] ?? 0);
+        $caseId = (int) ($payload['case_id'] ?? 0);
+        $sessionId = (int) ($payload['session_id'] ?? 0);
+
+        $document = $this->exerciseProgramAction->execute(
+            $therapistId,
+            $patientId,
+            $caseId,
+            $sessionId,
+        );
+
+        return $this->fromPdf($document->pdf, $document->fileName);
     }
 
     /**

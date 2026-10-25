@@ -231,7 +231,9 @@ it('forbids therapist users from patient export routes', function (): void {
         ->assertRedirect();
 });
 
-it('streams a patient case report and writes a download audit log', function (): void {
+it('queues a patient case report export request', function (): void {
+    Queue::fake();
+
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
 
@@ -249,14 +251,15 @@ it('streams a patient case report and writes a download audit log', function ():
     $response = $this->actingAs($patientUser)
         ->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)));
 
-    $response->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+    $response->assertRedirect();
 
     expect(AuditLog::query()
-        ->where('action', 'patient.case_report_downloaded')
-        ->where('entity_id', $case->id)
+        ->where('action', 'patient.export_requested')
         ->where('user_id', $patientUser->id)
-        ->exists())->toBeTrue();
+        ->exists())->toBeTrue()
+        ->and(\App\Domains\Exports\Models\PatientExportRequest::query()
+            ->where('patient_user_id', $patientUser->id)
+            ->exists())->toBeTrue();
 });
 
 it('registers all admin, physio, and patient export routes on their panels', function (): void {
@@ -277,6 +280,7 @@ it('registers all admin, physio, and patient export routes on their panels', fun
         'filament.physio.exports.download',
         'filament.patient.exports.case',
         'filament.patient.exports.session',
+        'filament.patient.exports.download',
     ];
 
     foreach ($routeNames as $name) {

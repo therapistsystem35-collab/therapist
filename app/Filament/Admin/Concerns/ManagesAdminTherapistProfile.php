@@ -6,7 +6,6 @@ namespace App\Filament\Admin\Concerns;
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
@@ -240,7 +239,7 @@ trait ManagesAdminTherapistProfile
             }
 
             $this->notifySuccess(
-                'Activation link sent. The therapist will receive a WhatsApp message to set their password.',
+                'Activation WhatsApp queued. The therapist will receive a message to set their password shortly.',
             );
 
             $this->dispatch('therapist-updated');
@@ -248,13 +247,9 @@ trait ManagesAdminTherapistProfile
             $this->notifyWarning(
                 'Activation link already sent recently. Please wait before resending.',
             );
-        } catch (MessageDeliveryException) {
-            $this->notifyError(
-                'Could not send activation link. WhatsApp delivery failed — please try again later.',
-            );
         } catch (Throwable) {
             $this->notifyError(
-                'Could not send activation link. Please try again.',
+                'Could not queue activation link. Please try again.',
             );
         }
     }

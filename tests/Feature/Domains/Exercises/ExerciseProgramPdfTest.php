@@ -30,6 +30,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -1129,7 +1130,9 @@ describe('session panel', function (): void {
         ]);
     }
 
-    it('shows Download PDF only when the session has exercises and downloads the file', function (): void {
+    it('shows Download PDF only when the session has exercises and queues the export', function (): void {
+        Queue::fake();
+
         $context = programContext();
 
         programPanel($context)->assertDontSee('Download PDF');
@@ -1139,7 +1142,11 @@ describe('session panel', function (): void {
         programPanel($context)
             ->assertSee('Download PDF')
             ->call('downloadExerciseProgram')
-            ->assertFileDownloaded();
+            ->assertNotified();
+
+        expect(\App\Domains\Exports\Models\PhysioExportRequest::query()
+            ->where('export_type', \App\Domains\Exports\Enums\PhysioExportType::ExerciseProgramPdf)
+            ->exists())->toBeTrue();
     });
 
     it('keeps Download PDF on a closed case while hiding Create and Add', function (): void {
@@ -1174,7 +1181,9 @@ describe('session panel', function (): void {
         programPanel($context)->assertSee('2 exercises have no dose.');
     });
 
-    it('downloads directly when every exercise has a dose', function (): void {
+    it('queues directly when every exercise has a dose', function (): void {
+        Queue::fake();
+
         $context = programContext();
         programAssign($context['session'], programExercise(), ['sets' => 3]);
         programAssign($context['session'], programExercise(), ['duration_seconds' => 45]);
@@ -1184,7 +1193,7 @@ describe('session panel', function (): void {
             ->assertDontSee('open-exercise-program-confirm', false)
             ->assertSeeHtml('wire:click="downloadExerciseProgram"')
             ->call('downloadExerciseProgram')
-            ->assertFileDownloaded();
+            ->assertNotified();
     });
 
     it('shows an error instead of a broken file above 60 exercises', function (): void {

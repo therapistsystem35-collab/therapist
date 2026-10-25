@@ -4,68 +4,60 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Core\Audit\Services\AuditLogService;
-use App\Core\Export\ExportResponse;
 use App\Core\Support\EncryptedId;
+use App\Domains\Exports\Actions\RequestPatientExportAction;
+use App\Domains\Exports\DTO\RequestPatientExportData;
+use App\Domains\Exports\Enums\PatientExportType;
+use App\Domains\Exports\Exceptions\PatientExportAlreadyInProgressException;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
-use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use Filament\Notifications\Notification;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Queues patient case/session PDFs onto the exports worker (P8-01).
+ * Inline PDF viewing stays on PatientReportViewService (separate path).
+ */
 final class PatientExportController extends Controller
 {
-    public function caseReport(
-        string $injuryId,
-        RenderPatientCaseReportAction $action,
-        PatientPortalRepository $repository,
-        AuditLogService $auditLogService,
-    ): StreamedResponse {
-        $injuryId = EncryptedId::decode($injuryId);
+    public function __construct(
+        private readonly RequestPatientExportAction $requestExportAction,
+        private readonly PatientPortalRepository $repository,
+    ) {}
 
-        $userId = (int) auth()->id();
-        abort_unless(auth()->user()?->isPatient(), 403);
+    public function caseReport(string $injuryId): RedirectResponse
+    {
+        $injuryId = EncryptedId::decode($injuryId);
+        $userId = $this->assertPatientUser();
 
         $injury = Injury::query()->find($injuryId);
         abort_unless($injury instanceof Injury, Response::HTTP_NOT_FOUND);
 
         $patient = $this->resolvePatient($injury);
         abort_unless($patient instanceof Patient, Response::HTTP_NOT_FOUND);
-
-        abort_unless($repository->userOwnsPatient($userId, (int) $patient->id), Response::HTTP_FORBIDDEN);
+        abort_unless($this->repository->userOwnsPatient($userId, (int) $patient->id), Response::HTTP_FORBIDDEN);
         abort_unless(
             $patient->reports_access_status === PatientReportsAccessStatus::Approved,
             Response::HTTP_FORBIDDEN,
         );
-        abort_unless(
-            $injury->status === 'closed',
-            Response::HTTP_FORBIDDEN,
-        );
+        abort_unless($injury->status === 'closed', Response::HTTP_FORBIDDEN);
 
-        $pdf = $action->execute($injury);
-        $auditLogService->log('patient.case_report_downloaded', $injury, $userId);
-
-        return ExportResponse::streamPdf(
-            $pdf,
-            'case-report-'.$injuryId.'-'.now()->format('Y-m-d').'.pdf',
+        return $this->queue(
+            PatientExportType::CaseReportPdf,
+            $userId,
+            ['injury_id' => $injuryId],
         );
     }
 
-    public function sessionReport(
-        string $sessionId,
-        RenderPatientSessionReportAction $action,
-        PatientPortalRepository $repository,
-        AuditLogService $auditLogService,
-    ): StreamedResponse {
+    public function sessionReport(string $sessionId): RedirectResponse
+    {
         $sessionId = EncryptedId::decode($sessionId);
-
-        $userId = (int) auth()->id();
-        abort_unless(auth()->user()?->isPatient(), 403);
+        $userId = $this->assertPatientUser();
 
         $session = WorkoutSession::query()->with('injury')->find($sessionId);
         abort_unless($session instanceof WorkoutSession, Response::HTTP_NOT_FOUND);
@@ -75,20 +67,55 @@ final class PatientExportController extends Controller
 
         $patient = $this->resolvePatient($injury);
         abort_unless($patient instanceof Patient, Response::HTTP_NOT_FOUND);
-
-        abort_unless($repository->userOwnsPatient($userId, (int) $patient->id), Response::HTTP_FORBIDDEN);
+        abort_unless($this->repository->userOwnsPatient($userId, (int) $patient->id), Response::HTTP_FORBIDDEN);
         abort_unless(
             $patient->reports_access_status === PatientReportsAccessStatus::Approved,
             Response::HTTP_FORBIDDEN,
         );
 
-        $pdf = $action->execute($session);
-        $auditLogService->log('patient.session_report_downloaded', $session, $userId);
-
-        return ExportResponse::streamPdf(
-            $pdf,
-            'session-report-'.$sessionId.'-'.now()->format('Y-m-d').'.pdf',
+        return $this->queue(
+            PatientExportType::SessionReportPdf,
+            $userId,
+            ['session_id' => $sessionId],
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function queue(PatientExportType $type, int $userId, array $payload): RedirectResponse
+    {
+        try {
+            $this->requestExportAction->execute(new RequestPatientExportData(
+                exportType: $type,
+                patientUserId: $userId,
+                requestedBy: $userId,
+                payload: $payload,
+            ));
+        } catch (PatientExportAlreadyInProgressException $exception) {
+            Notification::make()
+                ->title('Export already in progress')
+                ->body($exception->getMessage())
+                ->warning()
+                ->send();
+
+            return back();
+        }
+
+        Notification::make()
+            ->title('Preparing your PDF')
+            ->body('You will get a notification with a download link when it is ready.')
+            ->success()
+            ->send();
+
+        return back();
+    }
+
+    private function assertPatientUser(): int
+    {
+        abort_unless(auth()->user()?->isPatient(), 403);
+
+        return (int) auth()->id();
     }
 
     private function resolvePatient(Injury $injury): ?Patient

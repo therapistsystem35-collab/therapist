@@ -7,6 +7,7 @@ use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
+use App\Http\Controllers\Rum\WebVitalsBeaconController;
 use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\BlogController;
@@ -31,6 +32,10 @@ use Laravel\Fortify\Http\Controllers\NewPasswordController;
 Route::post('/csp-violation-report', CspViolationReportController::class)
     ->middleware('throttle:30,1')
     ->name('csp.violation-report');
+
+Route::post('/rum/web-vitals', WebVitalsBeaconController::class)
+    ->middleware('throttle:60,1')
+    ->name('rum.web-vitals');
 
 Route::middleware(['web', ResolvePublicLocale::class])->group(function (): void {
     Route::any('/', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));

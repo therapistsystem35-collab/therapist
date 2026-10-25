@@ -108,6 +108,8 @@ class PatientPanelProvider extends PanelProvider
                         ->name('exports.case');
                     Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])
                         ->name('exports.session');
+                    Route::get('/exports/{exportRequest}/download', \App\Http\Controllers\Exports\PatientExportDownloadController::class)
+                        ->name('exports.download');
                 });
             })
             ->spa()
@@ -155,6 +157,10 @@ class PatientPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): string => view('filament.shared.loading-scripts')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.web-vitals-rum')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
