@@ -6,10 +6,20 @@ use App\Core\Database\PostgresStatementTimeout;
 use Illuminate\Support\Facades\DB;
 
 it('no-ops applyDefaults and raise on non-pgsql connections', function (): void {
-    expect(DB::connection()->getDriverName())->not->toBe('pgsql');
+    config([
+        'database.connections.sqlite_timeout_probe' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+        ],
+    ]);
 
-    PostgresStatementTimeout::applyDefaults();
-    PostgresStatementTimeout::raise();
+    $connection = DB::connection('sqlite_timeout_probe');
+
+    expect($connection->getDriverName())->not->toBe('pgsql');
+
+    PostgresStatementTimeout::applyDefaults($connection);
+    PostgresStatementTimeout::raise(connection: $connection);
 
     expect(true)->toBeTrue();
 });

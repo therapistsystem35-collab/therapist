@@ -63,18 +63,11 @@ function assertPostCommitCreateSucceededWithFailureReported(
 
 function assertPostCommitSuccessNotification($component): void
 {
+    // Match by title — Filament's Notification-object matcher compares id===bag key
+    // and can bind the wrong toast when multiple notifications share the session.
     $component
-        ->assertNotified(
-            Notification::make()
-                ->title('Therapist created successfully')
-                ->success(),
-        )
-        ->assertNotNotified(
-            Notification::make()
-                ->title('Could not create therapist')
-                ->body('An unexpected error occurred while creating the therapist. Please try again.')
-                ->danger(),
-        );
+        ->assertNotified('Therapist created successfully')
+        ->assertNotNotified('Could not create therapist');
 }
 
 describe('Therapist create post-commit failure handling', function (): void {
@@ -116,9 +109,13 @@ describe('Therapist create post-commit failure handling', function (): void {
     it('keeps creation successful when cache invalidation throws', function (): void {
         $logs = listenForLogEntries();
         $cacheManager = Mockery::mock(app('cache'))->makePartial();
+        // Only the post-commit stats key fails. Observer busts during the create
+        // transaction must still succeed or the whole create rolls back.
         $cacheManager->shouldReceive('forget')
+            ->with('admin:therapists:stats')
             ->once()
             ->andThrow(new RuntimeException('cache failed for patient@example.test'));
+        $cacheManager->shouldReceive('forget')->andReturnTrue();
         app()->instance('cache', $cacheManager);
 
         $email = 'postcommit-cache@example.test';

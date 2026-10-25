@@ -35,16 +35,16 @@ function e2eMhDeepFixture(string $suffix): array
     return compact('therapist', 'patient');
 }
 
-test('physio subjective info opens overview and mounts dymographic tab', function (): void {
+test('physio subjective info opens overview and mounts demographic tab', function (): void {
     ['therapist' => $therapist, 'patient' => $patient] = e2eMhDeepFixture('subjective');
 
     $page = PhysioPatientsBrowser::loginAndOpenSubjectiveInfo($therapist, (int) $patient->id);
     $page->resize(1280, 900)
         ->assertSee('Overview')
-        ->assertSee('Dymographic');
+        ->assertSee('Demographic');
 
-    DomClick::text($page, 'Dymographic');
-    $page->assertSee('Dymographic');
+    DomClick::text($page, 'Demographic');
+    $page->assertSee('Demographic');
 })->group('e2e', 'e2e-phase-4');
 
 test('physio medical history lists chronic row with edit and delete controls', function (): void {

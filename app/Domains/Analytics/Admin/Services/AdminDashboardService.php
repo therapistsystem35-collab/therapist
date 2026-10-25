@@ -6,6 +6,7 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Domains\Analytics\Admin\Support\AdminDashboardActivityPresenter;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
@@ -83,11 +84,6 @@ final class AdminDashboardService
      */
     public static function forgetCaches(): void
     {
-        cache()->forget(self::ATTENTION_STATS_CACHE_KEY);
-        cache()->forget(self::WHATSAPP_24H_CACHE_KEY);
-
-        foreach (self::RECENT_ACTIVITY_LIMITS as $limit) {
-            cache()->forget(self::RECENT_ACTIVITY_CACHE_PREFIX.$limit);
-        }
+        AdminDashboardCache::forget();
     }
 }

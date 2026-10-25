@@ -87,7 +87,6 @@ return [
             'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
         ],
 
-
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

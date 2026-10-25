@@ -125,6 +125,41 @@ class SubscriptionRepository
             ->first();
     }
 
+    /**
+     * Latest plan-backed subscription per therapist (one query for fan-out callers).
+     *
+     * @param  list<int>  $therapistUserIds
+     * @return Collection<int, Subscription> keyed by therapist_id
+     */
+    public function findLatestPlanSubscriptionsForTherapists(array $therapistUserIds): Collection
+    {
+        $therapistUserIds = array_values(array_unique(array_filter(
+            $therapistUserIds,
+            static fn (mixed $id): bool => is_int($id) ? $id > 0 : (int) $id > 0,
+        )));
+
+        if ($therapistUserIds === []) {
+            return new Collection;
+        }
+
+        $latestIds = Subscription::query()
+            ->selectRaw('MAX(id) as id')
+            ->whereIn('therapist_id', $therapistUserIds)
+            ->whereNotNull('plan_id')
+            ->groupBy('therapist_id')
+            ->pluck('id');
+
+        if ($latestIds->isEmpty()) {
+            return new Collection;
+        }
+
+        return Subscription::query()
+            ->with(['plan:id,name,max_patients,max_storage_mb,is_free_trial'])
+            ->whereIn('id', $latestIds)
+            ->get()
+            ->keyBy(static fn (Subscription $subscription): int => (int) $subscription->therapist_id);
+    }
+
     public function findTherapistUserIdsWithCurrentPlan(int $planId): array
     {
         if ($planId <= 0) {

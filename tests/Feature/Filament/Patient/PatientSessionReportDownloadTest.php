@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exports\Models\PatientExportRequest;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -34,7 +35,7 @@ function sessionReportPatient(TherapistProfile $profile, array $overrides = []):
     return ['user' => $patientUser, 'patient' => $patient];
 }
 
-it('downloads a session report via the direct export route', function (): void {
+it('queues a session report via the direct export route', function (): void {
     ['user' => $therapistUser, 'profile' => $profile] = sessionReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = sessionReportPatient($profile);
 
@@ -48,10 +49,12 @@ it('downloads a session report via the direct export route', function (): void {
 
     $this->actingAs($patientUser);
 
-    $response = $this->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)));
+    $this->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
+        ->assertRedirect();
 
-    $response->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+    expect(PatientExportRequest::query()
+        ->where('patient_user_id', $patientUser->id)
+        ->exists())->toBeTrue();
 });
 
 it('rejects download for a session outside the viewer approved relationships', function (): void {
@@ -114,7 +117,7 @@ it('rejects download for pending or declined relationships', function (): void {
         ->assertForbidden();
 });
 
-it('writes an audit log when a session report is downloaded directly', function (): void {
+it('writes an audit log when a session report export is queued', function (): void {
     ['user' => $therapistUser, 'profile' => $profile] = sessionReportTherapist();
     ['user' => $patientUser, 'patient' => $patient] = sessionReportPatient($profile);
 
@@ -127,11 +130,10 @@ it('writes an audit log when a session report is downloaded directly', function 
 
     $this->actingAs($patientUser)
         ->get(route('filament.patient.exports.session', EncryptedId::encode($session->id)))
-        ->assertOk();
+        ->assertRedirect();
 
     expect(AuditLog::query()
-        ->where('action', 'patient.session_report_downloaded')
-        ->where('entity_id', $session->id)
+        ->where('action', 'patient.export_requested')
         ->where('user_id', $patientUser->id)
         ->exists())->toBeTrue();
 });

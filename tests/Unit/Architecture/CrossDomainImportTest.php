@@ -182,8 +182,9 @@ test('Phase 2–9 removed known side-effect Action/Service imports; remaining au
         'App\\Domains\\Subscriptions\\Repositories\\SubscriptionRepository',
     );
 
-    // Phase 7 Option A: no cross-domain PatientPortal Action imports
-    expect($patientPortalActionImports)->toBeEmpty();
+    // Phase 7 Option A: PatientPortal Action imports stay on the accepted Exports orchestrator only.
+    expect(array_values(array_unique(array_column($patientPortalActionImports, 'file'))))
+        ->toBe(['Exports/Actions/GeneratePatientExportAction.php']);
     expect($therapistImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\AccountActivationService',
     );

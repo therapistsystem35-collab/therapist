@@ -37,4 +37,3 @@ return [
         'sample_rate' => max(0.0, min(1.0, (float) env('THERALINK_RUM_SAMPLE_RATE', 1.0))),
     ],
 ];
-

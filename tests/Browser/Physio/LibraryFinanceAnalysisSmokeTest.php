@@ -228,7 +228,8 @@ test('physio settings page renders with tabs and profile details', function (): 
     $page = AuthBrowser::openDashboard($therapist);
     $page->navigate(BrowserPath::fromUrl(Settings::getUrl(panel: 'physio')))
         ->assertSee('Profile')
-        ->assertSee('Appointment')
+        ->assertSee('Practice')
+        ->assertSee('Categories')
         ->assertSee('Security')
         ->assertPresent('#profile-first-name')
         ->assertPresent('#profile-last-name');

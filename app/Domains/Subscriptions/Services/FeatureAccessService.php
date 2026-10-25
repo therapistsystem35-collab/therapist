@@ -38,6 +38,37 @@ final class FeatureAccessService
         return $this->resolveCatalogPlan($therapistUserId)?->hasAutomation() ?? false;
     }
 
+    /**
+     * Warm the per-request subscription memo so fan-out callers avoid N+1 lookups.
+     *
+     * @param  list<int>  $therapistUserIds
+     */
+    public function preloadSubscriptions(array $therapistUserIds): void
+    {
+        $missing = [];
+
+        foreach ($therapistUserIds as $therapistUserId) {
+            $id = (int) $therapistUserId;
+
+            if ($id <= 0 || array_key_exists($id, $this->resolvedSubscriptions)) {
+                continue;
+            }
+
+            $missing[] = $id;
+        }
+
+        if ($missing === []) {
+            return;
+        }
+
+        $subscriptions = $this->subscriptionRepository
+            ->findLatestPlanSubscriptionsForTherapists($missing);
+
+        foreach ($missing as $id) {
+            $this->resolvedSubscriptions[$id] = $subscriptions->get($id);
+        }
+    }
+
     public function analyticsExportsEnabled(int $therapistUserId): bool
     {
         return $this->resolveCatalogPlan($therapistUserId)?->analyticsExportsEnabled() ?? false;

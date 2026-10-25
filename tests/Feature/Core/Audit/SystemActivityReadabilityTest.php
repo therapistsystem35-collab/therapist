@@ -118,7 +118,7 @@ it('keeps mixed-type resolution query count constant from 20 to 500 rows', funct
     $countFor = function (int $perPage) use ($service): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $service->paginate(1, $perPage, null, 'all', 'all', 'all', 'all', 'all', null, null);
+        $service->paginate($perPage, null, null, 'all', 'all', 'all', 'all', 'all', null, null);
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
 
