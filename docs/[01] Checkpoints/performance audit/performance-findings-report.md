@@ -17,8 +17,8 @@
 
 | Status | Meaning |
 |--------|---------|
-| *(no mark)* | Still open |
-| **PARTIAL** | Mitigated but residual cost remains |
+| ⚠️ | Still open / undone (scan for these) |
+| ⚠️ **PARTIAL** | Mitigated but residual cost remains |
 | ✅ | Closed since prior audit (kept for history) |
 
 Each open finding lists: **problem**, **where**, **suggested fix**, and related prompt IDs from `performance-audit.md`.
@@ -39,12 +39,12 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 
 ## Priority fix order (remaining)
 
-1. Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
-2. Kill remaining live remorphs — finish **P1-01** (draft until Save); fix **N1** medical-history live fields.
-3. Finish **N3** Admin Analytics typeahead (data layer capped; Livewire still dehydrates options).
-4. Cache correctness leftovers — finish **P6-01** Admin dashboard bust.
-5. Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-12 fan-out.
-6. Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
+1. ⚠️ Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
+2. ⚠️ Kill remaining live remorphs — finish **P1-01** (draft until Save); fix **N1** medical-history live fields.
+3. ⚠️ Finish **N3** Admin Analytics typeahead (data layer capped; Livewire still dehydrates options).
+4. ⚠️ Cache correctness leftovers — finish **P6-01** Admin dashboard bust.
+5. ⚠️ Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-12 fan-out.
+6. ⚠️ Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
 
 ---
 
@@ -52,7 +52,7 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 
 *Prompts 1–13. Stack mapping: Livewire re-renders, Alpine drafts, list virtualization, debounce/throttle, deferred mounts.*
 
-### P1-01 · Pain sliders still sync every tick (remorph avoided) · PARTIAL
+### ⚠️ P1-01 · Pain sliders still sync every tick (remorph avoided) · PARTIAL
 | | |
 |--|--|
 | **Severity** | Medium (was High) |
@@ -85,7 +85,7 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 | **Severity** | Low–Medium → **FIXED** |
 | **Evidence** | One delegated listener, rAF throttle, bind only while menu open (`admin-payments-table.blade.php`). |
 
-### N1 · Medical-history inline edits remorph via `wire:model.live` · NEW
+### ⚠️ N1 · Medical-history inline edits remorph via `wire:model.live` · NEW
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -172,7 +172,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Low → **FIXED** |
 | **Evidence** | ApexCharts/GSAP removed; `DeadVendorAssetGuardTest` asserts absence. |
 
-### N4 · Residual panel-wide `form-modal.css` (~70KB) · NEW
+### ⚠️ N4 · Residual panel-wide `form-modal.css` (~70KB) · NEW
 | | |
 |--|--|
 | **Severity** | Low–Medium |
@@ -205,7 +205,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** |
 | **Evidence** | `throttle:pdf-exports` (10/min/user) in `PatientPanelProvider` + `AppServiceProvider` rate limiter. |
 
-### N3 · Admin Analytics loads therapist list into public Livewire state · PARTIAL
+### ⚠️ N3 · Admin Analytics loads therapist list into public Livewire state · PARTIAL
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -221,7 +221,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 60–68.*
 
-### P6-01 · Admin analytics / dashboard: TTL-only, almost no write invalidation · PARTIAL
+### ⚠️ P6-01 · Admin analytics / dashboard: TTL-only, almost no write invalidation · PARTIAL
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -240,7 +240,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | | |
 |--|--|
 | **Severity** | High → **FIXED** (2026-10-25) |
-| **Evidence** | `AnalyticsRepository::getPendingFollowUps` + `pendingFollowUpsCacheKey`; Dashboard / `GetDailyBriefingAction` via `AnalyticsService::getPendingFollowUps`. Bust via `forgetPatientActivityListCaches` on the same observers as unbooked. Batch mail path stays uncached. P7-03 (correlated subquery rewrite) remains open. |
+| **Evidence** | `AnalyticsRepository::getPendingFollowUps` + `pendingFollowUpsCacheKey`; Dashboard / `GetDailyBriefingAction` via `AnalyticsService::getPendingFollowUps`. Bust via `forgetPatientActivityListCaches` on the same observers as unbooked. Batch mail path stays uncached. P7-03 join rewrite is ✅. |
 
 ---
 
@@ -314,7 +314,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** (2026-10-25) |
 | **Evidence** | `config/database.php` `statement_timeout` / `idle_in_transaction_session_timeout`; `PostgresStatementTimeout` on `ConnectionEstablished`; export jobs call `raise()` (120s). |
 
-### P7-12 · Lower-severity batch / fan-out gaps
+### ⚠️ P7-12 · Lower-severity batch / fan-out gaps
 | | |
 |--|--|
 | **Severity** | Low |
@@ -334,7 +334,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 85–94.*
 
-### P8-01 · Patient-portal PDFs render synchronously and buffer in memory
+### ⚠️ P8-01 · Patient-portal PDFs render synchronously and buffer in memory
 | | |
 |--|--|
 | **Severity** | High |
@@ -343,7 +343,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Problem** | DomPDF (`Pdf::loadView` + `$pdf->output()`) still on the request thread; `streamDownload` still echoes a fully built binary. Case reports hydrate up to `MAX_SESSIONS` sessions + exercises. Throttle limits abuse; does not remove sync cost. |
 | **Suggested fix** | Queue generate-to-storage (physio export pattern) or true chunked stream; short-lived signed download URL; cap/notify oversized graphs. |
 
-### N2 · Exercise-program PDF still sync on Livewire request · NEW
+### ⚠️ N2 · Exercise-program PDF still sync on Livewire request · NEW
 | | |
 |--|--|
 | **Severity** | Medium–High |
@@ -352,7 +352,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Problem** | DomPDF + `ExportResponse::streamPdf` runs on the physio session Livewire request (sibling of P8-01). Size gate exists (`ExerciseProgramTooLargeException`) but work is still sync. |
 | **Suggested fix** | Queue generate-to-storage + signed download, or keep sync only under the hard size gate with busy-button + dedicated throttle. |
 
-### P8-02 · Public contact form sends mail on the request path
+### ⚠️ P8-02 · Public contact form sends mail on the request path
 | | |
 |--|--|
 | **Severity** | High |
@@ -361,7 +361,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Problem** | After persist, `Mail::…->send(...)` runs inline. SMTP latency blocks the public POST. Waiting-list path correctly skips mail. |
 | **Suggested fix** | Persist → queue `SendContactFormMailJob` → return immediately; retry on failure. |
 
-### P8-03 · Admin create/resend WhatsApp synchronous
+### ⚠️ P8-03 · Admin create/resend WhatsApp synchronous
 | | |
 |--|--|
 | **Severity** | High |
@@ -370,7 +370,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Problem** | Twilio `messageChannel->send()` runs inside Livewire/admin request for “create with password” and activation resend. Event-based therapist creation already queues a listener; these paths do not. |
 | **Suggested fix** | Dispatch `ShouldQueue` jobs for login-ready / resend WhatsApp; UI success = “queued”. |
 
-### P8-04 · OpenAI client: 90s timeout, no circuit breaker
+### ⚠️ P8-04 · OpenAI client: 90s timeout, no circuit breaker
 | | |
 |--|--|
 | **Severity** | High |
@@ -379,7 +379,7 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Problem** | Fail-and-throw only. No open/half-open breaker or concurrency cap. Provider outage can pin queue workers for 90s each. |
 | **Suggested fix** | Circuit breaker + shorter connect timeout + limited concurrency; fast-fail to “brief unavailable” after N failures. |
 
-### P8-05 · Twilio REST client recreated per send
+### ⚠️ P8-05 · Twilio REST client recreated per send
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -403,7 +403,7 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 
 *Prompts 95–100. Unchanged — still open.*
 
-### P9-01 · No real-user performance monitoring (RUM)
+### ⚠️ P9-01 · No real-user performance monitoring (RUM)
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -412,7 +412,7 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | **Problem** | No LCP / CLS / INP / TTFB collection from real panel users — regressions are invisible until complained about. |
 | **Suggested fix** | Lightweight RUM (e.g. `web-vitals` → existing analytics/log sink) on Admin/Physio/Patient shells; segment by panel + route. |
 
-### P9-02 · No Lighthouse / lab baseline in repo workflow
+### ⚠️ P9-02 · No Lighthouse / lab baseline in repo workflow
 | | |
 |--|--|
 | **Severity** | Low–Medium |
@@ -421,7 +421,7 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | **Problem** | No automated capture of render-blocking / unused CSS / CLS opportunities on hot routes. |
 | **Suggested fix** | Run Lighthouse (or equivalent) on the five hot routes; fix top opportunities; store before/after in this folder. |
 
-### P9-03 · No performance budget in CI
+### ⚠️ P9-03 · No performance budget in CI
 | | |
 |--|--|
 | **Severity** | Medium |
@@ -461,21 +461,20 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - ✅ P5-01…P5-03 — session ownership once, Analysis series out of dehydrate, PDF throttle  
 
 ### Wave B — Request path & remorph leftovers (1–3 days)
-- P8-02 — queue contact mail  
-- P8-03 — queue WhatsApp create/resend  
-- P8-01 + **N2** — queue or gate PDFs  
-- Finish **P1-01** + **N1** — draft-until-Save  
-- P8-04, P8-05 — OpenAI breaker + Twilio singleton  
+- ⚠️ P8-02 — queue contact mail  
+- ⚠️ P8-03 — queue WhatsApp create/resend  
+- ⚠️ P8-01 + **N2** — queue or gate PDFs  
+- ⚠️ Finish **P1-01** + **N1** — draft-until-Save  
+- ⚠️ P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
 ### Wave C — Data layer & cache correctness
-- P7-12 — batch / fan-out gaps  
-- P6-01 (finish) — Admin dashboard bust  
-- **N3** (finish) — Admin Analytics typeahead / stop dehydrating options  
-
+- ⚠️ P7-12 — batch / fan-out gaps  
+- ⚠️ P6-01 (finish) — Admin dashboard bust  
+- ⚠️ **N3** (finish) — Admin Analytics typeahead / stop dehydrating options  
 
 ### Wave D — Guardrails
-- P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
-- **N4** — decide accept vs split `form-modal.css`  
+- ⚠️ P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
+- ⚠️ **N4** — decide accept vs split `form-modal.css`  
 
 ---
 
