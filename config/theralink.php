@@ -22,4 +22,19 @@ return [
         // Leave null/empty in production; phpunit.xml sets a small cap for tests.
         'livewire_per_minute_cap' => env('THERALINK_LIVEWIRE_RATE_LIMIT_CAP'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Real-user monitoring (Web Vitals)
+    |--------------------------------------------------------------------------
+    |
+    | First-party beacon from Admin/Physio/Patient shells → POST /rum/web-vitals
+    | → Log::channel('rum'). No SaaS vendor; CSP connect-src 'self' is enough.
+    |
+    */
+    'rum' => [
+        'enabled' => (bool) env('THERALINK_RUM_ENABLED', true),
+        'sample_rate' => max(0.0, min(1.0, (float) env('THERALINK_RUM_SAMPLE_RATE', 1.0))),
+    ],
 ];
+

@@ -158,13 +158,17 @@ final class WhatsAppChannel implements IMessageChannel
     }
 
     /**
+     * Prefer the injected / container singleton client. Fallback constructs once
+     * only when resolved outside the container (legacy tests).
+     *
      * @return Client|object
      */
     private function resolveClient(): object
     {
-        return $this->client ?? new Client(
-            (string) config('services.twilio.sid'),
-            (string) config('services.twilio.token'),
-        );
+        if ($this->client !== null) {
+            return $this->client;
+        }
+
+        return app(Client::class);
     }
 }

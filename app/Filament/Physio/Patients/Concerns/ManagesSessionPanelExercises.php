@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Core\Export\ExportResponse;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
+use App\Domains\Exports\Actions\RequestPhysioExportAction;
+use App\Domains\Exports\DTO\RequestPhysioExportData;
+use App\Domains\Exports\Enums\PhysioExportType;
+use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -16,7 +19,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Inline session-exercise table: pagination, edit row, remove confirm.
@@ -82,10 +84,10 @@ trait ManagesSessionPanelExercises
     }
 
     /**
-     * Streams this session's exercises as a PDF. The ids are locked and were
-     * authorised at mount; the existing guards and the action both re-check the whole chain.
+     * Queues this session's exercise program PDF (exports queue → R2 → notification).
+     * Size gate runs on the request path; DomPDF runs in GeneratePhysioExportJob.
      */
-    public function downloadExerciseProgram(): ?StreamedResponse
+    public function downloadExerciseProgram(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
@@ -96,20 +98,39 @@ trait ManagesSessionPanelExercises
         $this->authorizeCaseBelongsToPatient($this->caseId, (int) $patient->user_id);
         $this->authorizeSessionBelongsToCase($this->sessionId, $this->caseId);
 
-        try {
-            $document = app(ExportExerciseProgramAction::class)->execute(
-                $this->therapistUserId(),
-                $this->patientId,
-                $this->caseId,
-                $this->sessionId,
-            );
-        } catch (ExerciseProgramTooLargeException $exception) {
-            $this->notifyError($exception->getMessage());
+        $exerciseCount = SessionExercise::query()
+            ->where('session_id', $this->sessionId)
+            ->count();
 
-            return null;
+        if ($exerciseCount > ExportExerciseProgramAction::MAX_EXERCISES) {
+            $this->notifyError(
+                ExerciseProgramTooLargeException::overLimit(
+                    $exerciseCount,
+                    ExportExerciseProgramAction::MAX_EXERCISES,
+                )->getMessage(),
+            );
+
+            return;
         }
 
-        return ExportResponse::streamPdf($document->pdf, $document->fileName);
+        try {
+            app(RequestPhysioExportAction::class)->execute(new RequestPhysioExportData(
+                exportType: PhysioExportType::ExerciseProgramPdf,
+                therapistId: $this->therapistUserId(),
+                requestedBy: (int) auth()->id(),
+                payload: [
+                    'patient_id' => $this->patientId,
+                    'case_id' => $this->caseId,
+                    'session_id' => $this->sessionId,
+                ],
+            ));
+        } catch (PhysioExportAlreadyInProgressException $exception) {
+            $this->notifyWarning($exception->getMessage());
+
+            return;
+        }
+
+        $this->notifySuccess('Exercise program PDF queued. You will be notified when it is ready to download.');
     }
 
     public function getExercisesProperty(): Collection

@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domains\PublicIntake\Submissions\Jobs\SendContactFormMailJob;
 use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
 use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use App\Http\Controllers\PublicSite\ContactController;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 
 /**
  * @return array<string, mixed>
@@ -32,8 +34,8 @@ function validContactPayload(array $overrides = []): array
     ], $overrides);
 }
 
-it('sends exactly one synchronous mailable with correct recipients and headers', function (): void {
-    Mail::fake();
+it('queues exactly one contact mail job with correct recipients and headers', function (): void {
+    Queue::fake();
     config()->set('mail.from.address', 'verified-sender@theralink.test');
     config()->set('mail.from.name', 'TheraLink');
 
@@ -52,6 +54,15 @@ it('sends exactly one synchronous mailable with correct recipients and headers',
         ->assertRedirect(route('contact.show', ['locale' => 'en']))
         ->assertSessionHas('contact_success', 'Thank you. Your message has been received by the TheraLink team.');
 
+    $submission = ContactSubmission::query()->sole();
+
+    Queue::assertPushed(SendContactFormMailJob::class, function (SendContactFormMailJob $job) use ($submission): bool {
+        return $job->submissionId === (int) $submission->getKey();
+    });
+
+    Mail::fake();
+    (new SendContactFormMailJob((int) $submission->getKey()))->handle();
+
     Mail::assertSentCount(1);
     Mail::assertSent(ContactFormReceived::class, function (ContactFormReceived $mail): bool {
         $envelope = $mail->envelope();
@@ -64,9 +75,6 @@ it('sends exactly one synchronous mailable with correct recipients and headers',
 
         return $mail->hasTo(config('contact.to_email'));
     });
-    Mail::assertNothingQueued();
-
-    $submission = ContactSubmission::query()->sole();
 
     expect($submission->name)->toBe('Jane Therapist')
         ->and($submission->email)->toBe('jane@example.com')
@@ -166,17 +174,17 @@ it('silently discards invalid and implausibly fast timing tokens', function (): 
 });
 
 it('consumes a valid timing token once to prevent replayed duplicate mail', function (): void {
-    Mail::fake();
+    Queue::fake();
     $payload = validContactPayload();
 
     $this->post(route('contact.store', ['locale' => 'en']), $payload)->assertStatus(303);
     $this->post(route('contact.store', ['locale' => 'en']), $payload)->assertStatus(303);
 
-    Mail::assertSentCount(1);
+    Queue::assertPushed(SendContactFormMailJob::class, 1);
 });
 
 it('limits normalized email addresses to five submissions per hour', function (): void {
-    Mail::fake();
+    Queue::fake();
 
     foreach (range(1, 5) as $attempt) {
         $email = $attempt % 2 === 0 ? ' JANE@EXAMPLE.COM ' : 'jane@example.com';
@@ -196,11 +204,11 @@ it('limits normalized email addresses to five submissions per hour', function ()
         ->assertHeader('Retry-After')
         ->assertSee(ContactController::rateLimitMessage())
         ->assertSee('href="'.route('contact.show', ['locale' => 'en']).'"', false);
-    Mail::assertSentCount(5);
+    Queue::assertPushed(SendContactFormMailJob::class, 5);
 });
 
 it('limits a trusted client IP to twenty submissions per day', function (): void {
-    Mail::fake();
+    Queue::fake();
 
     foreach (range(1, 20) as $attempt) {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.25'])
@@ -218,5 +226,5 @@ it('limits a trusted client IP to twenty submissions per day', function (): void
         ]));
 
     $response->assertStatus(429)->assertHeader('Retry-After');
-    Mail::assertSentCount(20);
+    Queue::assertPushed(SendContactFormMailJob::class, 20);
 });

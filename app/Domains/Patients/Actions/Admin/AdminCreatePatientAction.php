@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Admin;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
+use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
@@ -305,7 +305,7 @@ class AdminCreatePatientAction
                     ['user_id' => (int) $patientUser->id],
                 );
 
-                app(SendLoginReadyMessageAction::class)->execute($patientUser);
+                SendLoginReadyWhatsAppJob::dispatch((int) $patientUser->id)->afterCommit();
             }
         }
 

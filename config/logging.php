@@ -78,6 +78,16 @@ return [
             ],
         ],
 
+        'rum' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/rum.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('RUM_LOG_DAYS', 14),
+            'replace_placeholders' => true,
+            'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
+        ],
+
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

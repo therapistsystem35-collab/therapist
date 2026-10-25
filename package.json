@@ -5,8 +5,11 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "budget": "node scripts/check-build-budget.mjs",
+        "lighthouse:baseline": "bash scripts/run-lighthouse-baseline.sh"
     },
+
     "dependencies": {
         "@fullcalendar/core": "^6.1.21",
         "@fullcalendar/daygrid": "^6.1.21",
