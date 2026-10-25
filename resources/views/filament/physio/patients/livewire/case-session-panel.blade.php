@@ -83,6 +83,16 @@
                 alpineShow: 'editSessionModalOpen',
                 wireResetMethod: 'resetEditSessionForm',
                 isSubmitting: (c) => c.editSessionSubmitting,
+                snapshotExtra() {
+                    return typeof window.theralinkReadSessionPainSliders === 'function'
+                        ? window.theralinkReadSessionPainSliders({
+                            beforeId: 'session-edit-pain-before',
+                            afterId: 'session-edit-pain-after',
+                            beforeProp: 'sessionEdit_pain_before',
+                            afterProp: 'sessionEdit_pain_after',
+                        })
+                        : {};
+                },
                 onAfterRestore() {
                     window.dispatchEvent(new CustomEvent('theralink-sync-session-pain-sliders'));
                 },

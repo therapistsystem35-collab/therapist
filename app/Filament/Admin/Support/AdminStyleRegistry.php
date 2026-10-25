@@ -41,7 +41,10 @@ use App\Filament\Admin\Pages\WhishPay;
  */
 final class AdminStyleRegistry
 {
-    /** Pattern A modals appear across most Admin pages + shared scripts. */
+    /**
+     * Pattern A chrome is panel-global (N4 accepted): body-end + page modals
+     * share one tm-* stylesheet; scoping it per page risks unstyled overlays.
+     */
     private const FORM_MODAL_CSS = 'css/filament/form-modal.css';
 
     private const BUNDLE_DASHBOARD = 'dashboard';

@@ -13,7 +13,16 @@
             if (editSessionSubmitting) return;
             if (! $el.reportValidity()) return;
             editSessionSubmitting = true;
-            $wire.saveSession()
+            const pushPain = typeof window.theralinkPushSessionPainSliders === 'function'
+                ? window.theralinkPushSessionPainSliders($wire, {
+                    beforeId: 'session-edit-pain-before',
+                    afterId: 'session-edit-pain-after',
+                    beforeProp: 'sessionEdit_pain_before',
+                    afterProp: 'sessionEdit_pain_after',
+                })
+                : Promise.resolve();
+            pushPain
+                .then(() => $wire.saveSession())
                 .then(() => {
                     editSessionModalOpen = false;
                     if (typeof editSessionDraftHandleSaved === 'function') {
@@ -93,9 +102,6 @@
                                     const n = Number($wire.sessionEdit_pain_before ?? 0);
                                     this.v = Number.isFinite(n) ? n : 0;
                                 },
-                                pushToWire() {
-                                    $wire.set('sessionEdit_pain_before', Number(this.v), false);
-                                },
                             }"
                             x-init="$watch(() => editSessionModalOpen, (open) => { if (open) pullFromWire(); })"
                             x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
@@ -109,7 +115,6 @@
                                 class="pcd-pain-slider__input @error('sessionEdit_pain_before') is-invalid @enderror"
                                 type="range"
                                 x-model.number="v"
-                                x-on:input="pushToWire()"
                                 min="0"
                                 max="10"
                                 step="1"
@@ -137,9 +142,6 @@
                                     const n = Number($wire.sessionEdit_pain_after ?? 0);
                                     this.v = Number.isFinite(n) ? n : 0;
                                 },
-                                pushToWire() {
-                                    $wire.set('sessionEdit_pain_after', Number(this.v), false);
-                                },
                             }"
                             x-init="$watch(() => editSessionModalOpen, (open) => { if (open) pullFromWire(); })"
                             x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
@@ -153,7 +155,6 @@
                                 class="pcd-pain-slider__input @error('sessionEdit_pain_after') is-invalid @enderror"
                                 type="range"
                                 x-model.number="v"
-                                x-on:input="pushToWire()"
                                 min="0"
                                 max="10"
                                 step="1"

@@ -32,32 +32,32 @@
                 <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td data-label="Condition">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
                     @error('editForm_condition')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_condition" :max="$this->rehabConditionMaxLength()" />
                   </div>
                 </td>
                 <td data-label="Treatment type">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
                     @error('editForm_treatment_type')<p class="mh-field-error">{{ $message }}</p>@enderror
                   </div>
                 </td>
                 <td data-label="Duration">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
                     @error('editForm_duration')<p class="mh-field-error">{{ $message }}</p>@enderror
                   </div>
                 </td>
                 <td data-label="Clinic / facility">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
                     @error('editForm_clinic')<p class="mh-field-error">{{ $message }}</p>@enderror
                   </div>
                 </td>
                 <td data-label="Notes">
                   <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
                   </div>
@@ -144,32 +144,32 @@
               <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + count($rehabRecords) + 1 }}</td>
               <td data-label="Condition">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
+                  <input type="text" class="mh-inp" wire:model.blur="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
                   @error('form_condition')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_condition" :max="$this->rehabConditionMaxLength()" />
                 </div>
               </td>
               <td data-label="Treatment type">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
+                  <input type="text" class="mh-inp" wire:model.blur="form_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
                   @error('form_treatment_type')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </div>
               </td>
               <td data-label="Duration">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
+                  <input type="text" class="mh-inp" wire:model.blur="form_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
                   @error('form_duration')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </div>
               </td>
               <td data-label="Clinic / facility">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
+                  <input type="text" class="mh-inp" wire:model.blur="form_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
                   @error('form_clinic')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </div>
               </td>
               <td data-label="Notes">
                 <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="form_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_rehab_notes" :max="$this->rehabNotesMaxLength()" />
                 </div>

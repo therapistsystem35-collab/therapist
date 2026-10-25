@@ -146,6 +146,7 @@ class TherapistUserSelectRepository
 
                 return [
                     'profile_id' => (int) $profile->id,
+                    'user_id' => (int) $profile->user_id,
                     'encrypted_id' => encrypt((int) $profile->id),
                     'name' => $name !== '' ? $name : '—',
                     'type' => $profile->type?->value,

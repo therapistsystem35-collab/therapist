@@ -75,9 +75,6 @@
                         const n = Number($wire.sessionForm_pain_before ?? 0);
                         this.v = Number.isFinite(n) ? n : 0;
                     },
-                    pushToWire() {
-                        $wire.set('sessionForm_pain_before', Number(this.v), false);
-                    },
                 }"
                 x-init="$watch(() => $wire.showSessionModal, (open) => { if (open) pullFromWire(); })"
                 x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
@@ -91,7 +88,6 @@
                     class="pcd-pain-slider__input @error('sessionForm_pain_before') is-invalid @enderror"
                     type="range"
                     x-model.number="v"
-                    x-on:input="pushToWire()"
                     min="0"
                     max="10"
                     step="1"
@@ -119,9 +115,6 @@
                         const n = Number($wire.sessionForm_pain_after ?? 0);
                         this.v = Number.isFinite(n) ? n : 0;
                     },
-                    pushToWire() {
-                        $wire.set('sessionForm_pain_after', Number(this.v), false);
-                    },
                 }"
                 x-init="$watch(() => $wire.showSessionModal, (open) => { if (open) pullFromWire(); })"
                 x-on:theralink-sync-session-pain-sliders.window="pullFromWire()"
@@ -135,7 +128,6 @@
                     class="pcd-pain-slider__input @error('sessionForm_pain_after') is-invalid @enderror"
                     type="range"
                     x-model.number="v"
-                    x-on:input="pushToWire()"
                     min="0"
                     max="10"
                     step="1"

@@ -6,6 +6,9 @@ namespace App\Filament\Admin\Pages;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
+use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use App\Filament\Concerns\HasAnalyticsPeriod;
 use BackedEnum;
@@ -36,17 +39,16 @@ class Analytics extends Page
     /** @var array<string, bool> sections whose data has been loaded for the current filters */
     public array $ready = [];
 
-    /** @var list<array{id:int,name:string}> */
-    public array $planOptions = [];
-
-    /** @var list<array{id:int,name:string}> */
-    public array $therapistOptions = [];
-
     protected AdminAnalyticsService $analytics;
 
-    public function boot(AdminAnalyticsService $analytics): void
-    {
+    protected TherapistUserSelectRepository $therapistUserSelectRepository;
+
+    public function boot(
+        AdminAnalyticsService $analytics,
+        TherapistUserSelectRepository $therapistUserSelectRepository,
+    ): void {
         $this->analytics = $analytics;
+        $this->therapistUserSelectRepository = $therapistUserSelectRepository;
     }
 
     public static function canAccess(): bool
@@ -58,11 +60,33 @@ class Analytics extends Page
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
 
-        $options = $this->analytics->getFilterOptions();
-        $this->planOptions = $options['plans'];
-        $this->therapistOptions = $options['therapists'];
-
         $this->queueSections();
+    }
+
+    /**
+     * Typeahead for the therapist filter. Results stay request-scoped — never
+     * assigned to a public Livewire property (N3).
+     *
+     * @return list<array{user_id: int, name: string}>
+     */
+    public function suggestTherapists(string $term): array
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        return collect($this->therapistUserSelectRepository->suggestTherapistsForAdminFilter(trim($term)))
+            ->map(static fn (array $row): array => [
+                'user_id' => (int) ($row['user_id'] ?? 0),
+                'name' => (string) ($row['name'] ?? '—'),
+            ])
+            ->filter(static fn (array $row): bool => $row['user_id'] > 0)
+            ->values()
+            ->all();
+    }
+
+    public function clearTherapistFilter(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+        $this->therapistId = '';
     }
 
     public function getHeading(): string|Htmlable|null
@@ -148,13 +172,39 @@ class Analytics extends Page
             }
         }
 
+        $options = $this->analytics->getFilterOptions();
+
         return array_merge(parent::getViewData(), [
             'sections' => $sections,
             'sectionKeys' => AdminAnalyticsService::SECTIONS,
+            'planOptions' => $options['plans'],
+            'selectedTherapistLabel' => $this->selectedTherapistLabel(),
             'therapistUrls' => $this->therapistUrls($sections),
             'periodSummary' => $period !== null ? $this->summarize($period) : '',
             'fingerprint' => $period?->fingerprint() ?? 'invalid',
         ]);
+    }
+
+    private function selectedTherapistLabel(): string
+    {
+        $id = $this->nullableId($this->therapistId);
+
+        if ($id === null) {
+            return '';
+        }
+
+        $user = User::query()
+            ->whereKey($id)
+            ->where('role', UserRole::Therapist->value)
+            ->first(['id', 'first_name', 'middle_name', 'last_name']);
+
+        if ($user === null) {
+            return '';
+        }
+
+        $name = trim($user->fullName());
+
+        return $name !== '' ? $name : 'Therapist #'.$id;
     }
 
     private function resolvePeriod(): AnalyticsPeriod

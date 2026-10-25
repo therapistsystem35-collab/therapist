@@ -92,6 +92,22 @@ it('hides top therapists when one therapist is selected', function (): void {
         ->assertDontSee('data-aa-chart="top"', false);
 });
 
+it('suggests therapists without dehydrating a full options list', function (): void {
+    $admin = User::factory()->admin()->create();
+    [$therapist] = aaTherapist(['user' => ['first_name' => 'Typeahead', 'last_name' => 'Thera']]);
+
+    $component = Livewire::actingAs($admin)->test(Analytics::class);
+    $page = $component->instance();
+
+    expect(property_exists($page, 'therapistOptions'))->toBeFalse()
+        ->and(property_exists($page, 'planOptions'))->toBeFalse();
+
+    $hits = $page->suggestTherapists('Typeahead');
+
+    expect($hits)->toBeArray()
+        ->and(collect($hits)->pluck('user_id')->all())->toContain($therapist->id);
+});
+
 it('applies trailing presets compare plan and therapist filters and reloads every section', function (): void {
     $admin = User::factory()->admin()->create();
     $plan = aaPlan();

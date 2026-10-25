@@ -12,13 +12,18 @@ use App\Domains\Therapists\Repositories\TherapistRepository;
 
 final class AdminDashboardService
 {
-    private const ATTENTION_STATS_CACHE_KEY = 'admin:dashboard:attention_stats';
+    public const string ATTENTION_STATS_CACHE_KEY = 'admin:dashboard:attention_stats';
 
     private const ATTENTION_STATS_CACHE_TTL = 60;
 
-    private const WHATSAPP_24H_CACHE_KEY = 'admin:dashboard:whatsapp_messages_24h';
+    public const string WHATSAPP_24H_CACHE_KEY = 'admin:dashboard:whatsapp_messages_24h';
 
     private const WHATSAPP_24H_CACHE_TTL = 60;
+
+    public const string RECENT_ACTIVITY_CACHE_PREFIX = 'admin:dashboard:recent_activity:';
+
+    /** Limits the Dashboard page may request (forget must cover them). */
+    private const RECENT_ACTIVITY_LIMITS = [5, 20];
 
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
@@ -49,7 +54,7 @@ final class AdminDashboardService
     public function recentActivity(int $limit = 5): array
     {
         return cache()->remember(
-            'admin:dashboard:recent_activity:'.$limit,
+            self::RECENT_ACTIVITY_CACHE_PREFIX.$limit,
             30,
             function () use ($limit): array {
                 return $this->auditLogRepository
@@ -70,5 +75,19 @@ final class AdminDashboardService
                 now()->subDay(),
             ),
         );
+    }
+
+    /**
+     * Drop TTL cards after therapist / payment / storage / audit writes so the
+     * Admin Dashboard does not wait out 30–60s stale windows (P6-01).
+     */
+    public static function forgetCaches(): void
+    {
+        cache()->forget(self::ATTENTION_STATS_CACHE_KEY);
+        cache()->forget(self::WHATSAPP_24H_CACHE_KEY);
+
+        foreach (self::RECENT_ACTIVITY_LIMITS as $limit) {
+            cache()->forget(self::RECENT_ACTIVITY_CACHE_PREFIX.$limit);
+        }
     }
 }

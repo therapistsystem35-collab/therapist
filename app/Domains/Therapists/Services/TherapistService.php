@@ -298,6 +298,7 @@ class TherapistService
     {
         cache()->forget(self::STATS_CACHE_KEY);
         cache()->forget(self::SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY);
+        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
     }
 
     private function systemUserId(): ?int

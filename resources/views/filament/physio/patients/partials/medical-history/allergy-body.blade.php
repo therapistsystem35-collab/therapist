@@ -26,7 +26,7 @@
                 <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
                 <td data-label="Allergy name">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
                     @error('editForm_allergies')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_allergies" :max="$this->nameMaxLength()" />
                   </div>
@@ -37,7 +37,7 @@
                 </td>
                 <td data-label="Notes">
                   <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="editForm_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_allergy_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_allergy_notes" :max="$this->notesMaxLength()" />
                   </div>
@@ -122,7 +122,7 @@
               <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + count($allergyRecords) + 1 }}</td>
               <td data-label="Allergy name">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
+                  <input type="text" class="mh-inp" wire:model.blur="form_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
                   @error('form_allergies')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_allergies" :max="$this->nameMaxLength()" />
                 </div>
@@ -133,7 +133,7 @@
               </td>
               <td data-label="Notes">
                 <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="form_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
                   @error('form_allergy_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_allergy_notes" :max="$this->notesMaxLength()" />
                 </div>
