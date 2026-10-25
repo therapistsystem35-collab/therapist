@@ -233,27 +233,51 @@
             </div>
         </section>
 
+        @php
+            $aboutFaqItems = collect(range(1, 4))->map(fn (int $index): array => [
+                'question' => __('public/about.faq_'.$index.'_question'),
+                'answer' => __('public/about.faq_'.$index.'_answer'),
+            ])->all();
+        @endphp
+
+        <section class="tl-about-section tl-about-faq" id="faq" aria-labelledby="about-faq-heading">
+            <div class="tl-about-container">
+                <div class="tl-about-section-heading">
+                    <p class="tl-about-eyebrow">{{ __('public/about.faq_kicker') }}</p>
+                    <h2 id="about-faq-heading">{{ __('public/about.faq_heading') }}</h2>
+                </div>
+
+                <div class="tl-faq">
+                    @foreach ($aboutFaqItems as $faq)
+                        <details class="tl-faq__item">
+                            <summary class="tl-faq__question">
+                                <span>{{ $faq['question'] }}</span>
+                                <span class="tl-faq__marker" aria-hidden="true"></span>
+                            </summary>
+                            <div class="tl-faq__answer">
+                                <p>{{ $faq['answer'] }}</p>
+                            </div>
+                        </details>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
         <script type="application/ld+json" nonce="{{ $cspNonce }}">
         {
             "@@context": "https://schema.org",
             "@@type": "FAQPage",
             "mainEntity": [
+                @foreach ($aboutFaqItems as $faq)
                 {
                     "@@type": "Question",
-                    "name": @json(__('public/about.faq_1_question')),
+                    "name": @json($faq['question']),
                     "acceptedAnswer": {
                         "@@type": "Answer",
-                        "text": @json(__('public/about.faq_1_answer'))
+                        "text": @json($faq['answer'])
                     }
-                },
-                {
-                    "@@type": "Question",
-                    "name": @json(__('public/about.faq_2_question')),
-                    "acceptedAnswer": {
-                        "@@type": "Answer",
-                        "text": @json(__('public/about.faq_2_answer'))
-                    }
-                }
+                }@if (! $loop->last),@endif
+                @endforeach
             ]
         }
         </script>

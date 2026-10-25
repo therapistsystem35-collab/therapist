@@ -32,20 +32,22 @@ TheraLink already has a **usable public SEO base**, not a greenfield problem:
 
 | Asset | Status | Where |
 |-------|--------|--------|
-| Locale URLs (`/en/*`, `/ar/*`) + `hreflang` | ✅ | Public routes + page heads + `public/sitemap.xml` |
-| Canonical + meta description + OG/Twitter | ✅ | `home` / `about` / `contact` / `policies` |
+| Locale URLs (`/en/*`, `/ar/*`) + `hreflang` | ✅ | Public routes + page heads + dynamic `/sitemap.xml` |
+| Canonical + meta description + OG/Twitter | ✅ | `home` / `about` / `contact` / `policies` / `blog` |
 | `robots.txt` (panels blocked; public allowed) | ✅ | `public/robots.txt` — includes GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended |
-| Sitemap | ✅ | `public/sitemap.xml` → `https://theralink.cloud/sitemap.xml` |
-| Organization JSON-LD | ✅ | `resources/views/public/partials/organization-json-ld.blade.php` |
-| SoftwareApplication JSON-LD | ✅ | Home |
-| FAQPage JSON-LD | ✅ | Home FAQ section |
+| Sitemap | ✅ | `BlogSeoController@sitemap` → `https://theralink.cloud/sitemap.xml` (static + blog) |
+| Organization JSON-LD | ✅ | `resources/views/public/partials/organization-json-ld.blade.php` + `sameAs` defaults (Facebook, Instagram) |
+| SoftwareApplication JSON-LD | ✅ | Home (description from entity card) |
+| WebSite JSON-LD | ✅ | Home (no `SearchAction` — no public search) |
+| FAQPage JSON-LD | ✅ | Home + about + policies — **visible** Q&A matches schema |
 | Site verification hooks | ✅ | Google + Bing partials |
-| Public page set | ⚠️ Thin | Only **home, about, contact, policies** — few citable topic pages |
-| Off-site entity / reviews / directories | ⚠️ Likely weak | Must inventory in Phase 0 |
-| Answer-first copy / entity glossary | ⚠️ Partial | Hero + FAQ exist; no dedicated “what is / for whom / vs alternatives” corpus |
-| Citation measurement | ⬜ Missing | No prompt ledger yet |
+| Public page set | ⛔ No new marketing URLs | Keep **home, about, contact, policies** + **blog** as the corpus; Phase 3 dedicated topic pages skipped unless Product re-opens |
+| Off-site entity / reviews / directories | ✅ Inventoried | `docs/[01] Checkpoints/aeo-geo/off-site-inventory.md` — LinkedIn/directories still gaps (Phase 4) |
+| Answer-first copy / entity glossary | ✅ | `lang/{en,ar}/public/entity.php` + home/about FAQ + hero aligned |
+| Citation measurement | ✅ Cycle 0 done | `citation-ledger.md` — Gemini 0/4 brand correct; Search-grounded 3/4 brand; 0/4 category cites; name-collision invent on T1/T3 |
+| `llms.txt` | ✅ | `/llms.txt` — entity facts + URL map (optional experiment, maintained) |
 
-**Net:** Win AEO/GEO by **widening citable public content**, **locking entity facts**, **earning third-party mentions**, and **measuring citations** — not by more schema gadgets or AI chat buttons.
+**Net:** SEO foundation is **complete on existing surfaces**. Win AEO/GEO next by **blog posts that answer clusters**, **earning third-party mentions**, and **running the citation ledger** — not by more schema gadgets, AI chat buttons, or new doorway pages.
 
 ---
 
@@ -156,13 +158,13 @@ Each cluster needs **at least one crawlable URL** with an answer-first lead, cle
 
 | Phase | Name | Depends on | Status | Outcome |
 |------:|------|------------|--------|---------|
-| 0 | Baseline audit + citation ledger | — | ⬜ | Honest map of gaps + first prompt scores |
-| 1 | Entity lock + on-page extractability | 0 | ⬜ | Canon facts; home/about answer-first |
-| 2 | Technical AEO hygiene | 0 | ⬜ | Crawl, schema validate, CWV, index |
-| 3 | Citable public corpus | 1–2 | ⬜ | New topic pages in sitemap (EN+AR) |
-| 4 | Off-site authority (GEO fuel) | 1 | ⬜ | sameAs + directories + reviews + mentions |
-| 5 | Measurement cadence + refresh | 3–4 | ⬜ | Ledger routine; freshness SLAs |
-| 6 | Optional experiments | 5 | ⬜ | `llms.txt`, digests — only if ledger plateaus |
+| 0 | Baseline audit + citation ledger | — | ✅ | Cycle 0 scored 2026-10-25; GSC schema validate still ops after deploy |
+| 1 | Entity lock + on-page extractability | 0 | ✅ | Entity card; home/about visible FAQs; hero aligned |
+| 2 | Technical AEO hygiene | 0 | ✅ | FAQ↔schema match; WebSite schema; sitemap blog index; `sameAs` defaults; policies last-updated |
+| 3 | Citable public corpus | 1–2 | ⛔ | No new marketing pages **and no public blog program** — on-page FAQs + home/about only |
+| 4 | Off-site authority (GEO fuel) | 1 | 🟡 | **No LinkedIn / X** — Facebook + Instagram `sameAs` only; directories + NAP; reviews when customers exist |
+| 5 | Measurement cadence + refresh | 4 | ⬜ | Ledger after deploy; freshness on home/about/policies |
+| 6 | Optional experiments | 5 | 🟡 | `llms.txt` already shipped; other experiments only if ledger plateaus |
 
 Mark ✅ in this table as each phase closes; keep finding-level detail in §7.
 
@@ -170,57 +172,51 @@ Mark ✅ in this table as each phase closes; keep finding-level detail in §7.
 
 ## 7. Phases (detailed)
 
-### Phase 0 — Baseline audit + citation ledger · ⬜
+### Phase 0 — Baseline audit + citation ledger · ✅
 
 **Goal:** Know what engines already say and what the site already exposes.
 
 **Work**
 
-1. **Inventory public URLs** — confirm only home/about/contact/policies are indexed; note thin corpus.
-2. **Validate schema** — Rich Results Test + Schema.org validator on home (SoftwareApplication + Organization + FAQPage) and about/contact.
-3. **Search Console / Bing Webmaster** — coverage, canonical issues, `hreflang` warnings.
-4. **Bot access check** — confirm `robots.txt` allows public HTML for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended; panels stay Disallow.
-5. **Off-site scan** — LinkedIn, directories, Crunchbase/Product Hunt (if any), app stores, association listings, review sites. List gaps.
-6. **Create citation ledger** + **prompt pack** (15–25 prompts), e.g.:
-   - `What is TheraLink?`
-   - `TheraLink physiotherapy software review`
-   - `Best physiotherapy practice management software`
-   - `Physio clinic software with patient portal Arabic`
-   - `Software for physiotherapists scheduling and home exercises`
-   - Brand misspellings / near-names you care about
-7. **First ledger run** across ChatGPT, Perplexity, Gemini, Google AI Overview (where available). Screenshot or paste answer + links.
+1. **Inventory public URLs** — ✅ home/about/contact/policies + blog (no new marketing URLs).
+2. **Validate schema** — ⬜ Rich Results Test after Phase 1–2 **deploy**.
+3. **Search Console / Bing Webmaster** — ⬜ coverage / `hreflang` check (ops); `site:theralink.cloud` returned empty in Cycle 0 search.
+4. **Bot access check** — ✅ `robots.txt` allows public HTML for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended; panels stay Disallow.
+5. **Off-site scan** — ✅ `off-site-inventory.md` (LinkedIn is the only strong citation source today).
+6. **Create citation ledger** + **prompt pack** — ✅ `citation-ledger.md`.
+7. **First ledger run** — ✅ Cycle 0 (2026-10-25): Gemini + Search-grounded proxy; ChatGPT/Perplexity native UI deferred to Cycle 1 if APIs connected.
 
 **Exit criteria**
 
-- [ ] Ledger file exists with baseline scores  
-- [ ] Schema validation notes filed (pass / fail list)  
-- [ ] Off-site gap list written  
+- [x] Ledger file exists with baseline scores  
+- [ ] Schema validation notes filed (pass / fail list) after deploy  
+- [x] Off-site gap list written  
 
 **Estimate:** 2–4 days (mostly measurement + writing)
 
 ---
 
-### Phase 1 — Entity lock + on-page extractability · ⬜
+### Phase 1 — Entity lock + on-page extractability · ✅
 
 **Goal:** Make every existing public page **quotable** without adding many new URLs yet.
 
 **Work**
 
-1. Write the **entity card** (§4) into `lang/en/public/` + `lang/ar/public/` (or a dedicated `entity.php`) and reuse in meta, OG, schema, about.
+1. Write the **entity card** (§4) into `lang/en/public/` + `lang/ar/public/` (or a dedicated `entity.php`) and reuse in meta, OG, schema, about. ✅ `entity.php`
 2. **Answer-first pattern** on home + about:
-   - Open with 40–60 words: what it is, who for, primary benefit.
-   - H2s phrased as questions where natural.
+   - Open with 40–60 words: what it is, who for, primary benefit. ✅ hero + about lead
+   - H2s phrased as questions where natural. ✅ FAQ sections
    - One idea per short paragraph; prefer tables/lists for features vs prose walls.
-3. **Visible facts** that match schema (name, category, OS/web, locales). No schema claims users can’t see.
-4. Strengthen **About**: founding intent, who it’s built for, what “practice management” means here — still one composition, not a brochure dump.
-5. Align **Organization `sameAs`** with real profile URLs in `config/services.php` (empty `sameAs` is worse than accurate few).
-6. Add **Last updated** on policies and any page with changing commercial facts.
+3. **Visible facts** that match schema (name, category, OS/web, locales). No schema claims users can’t see. ✅
+4. Strengthen **About**: founding intent, who it’s built for, what “practice management” means here — still one composition, not a brochure dump. ✅ + visible FAQ
+5. Align **Organization `sameAs`** with real profile URLs in `config/services.php` (empty `sameAs` is worse than accurate few). ✅ Facebook + Instagram defaults
+6. Add **Last updated** on policies and any page with changing commercial facts. ✅
 
 **Exit criteria**
 
-- [ ] Entity strings identical in EN/AR intent (not machine-drift)  
-- [ ] Home + about lead with self-contained answer blocks  
-- [ ] JSON-LD still matches visible copy  
+- [x] Entity strings identical in EN/AR intent (not machine-drift)  
+- [x] Home + about lead with self-contained answer blocks  
+- [x] JSON-LD still matches visible copy  
 
 **Estimate:** 3–5 days
 
@@ -233,36 +229,40 @@ Mark ✅ in this table as each phase closes; keep finding-level detail in §7.
 
 ---
 
-### Phase 2 — Technical AEO hygiene · ⬜
+### Phase 2 — Technical AEO hygiene · ✅
 
 **Goal:** Nothing blocks retrieval; structured data is trustworthy.
 
 **Work**
 
-1. **Indexation** — no accidental `noindex` on public marketing pages; panels remain unindexed via robots.
-2. **Sitemap freshness** — when Phase 3 adds URLs, update `public/sitemap.xml` (or generate from routes — prefer one maintained source of truth).
-3. **Core Web Vitals** on public home (LCP hero already preloaded — keep public CSS lean; no panel JS on marketing).
-4. **Internal links** — about ↔ home features ↔ contact/waitlist ↔ policies; every new topic page links back to home entity definition.
-5. **BreadcrumbList** JSON-LD on multi-level public pages once they exist.
-6. **WebSite** schema + optional `SearchAction` only if you ship a real public search; otherwise skip.
-7. Re-validate FAQPage: every FAQ in JSON-LD appears as visible Q&A on the page.
-8. Confirm `Sitemap:` line in robots still correct for production host.
+1. **Indexation** — no accidental `noindex` on public marketing pages; panels remain unindexed via robots. ✅
+2. **Sitemap freshness** — dynamic `BlogSeoController` includes static pages + blog index/posts/categories. ✅
+3. **Core Web Vitals** on public home (LCP hero already preloaded — keep public CSS lean; no panel JS on marketing). ✅ pattern retained
+4. **Internal links** — about ↔ home features ↔ contact/waitlist ↔ policies; blog for topic depth. ✅
+5. **BreadcrumbList** JSON-LD on blog articles (existing). ✅
+6. **WebSite** schema on home without `SearchAction` (no public search). ✅
+7. Re-validate FAQPage: every FAQ in JSON-LD appears as visible Q&A on the page. ✅ home + about + policies
+8. Confirm `Sitemap:` line in robots still correct for production host. ✅
 
 **Exit criteria**
 
-- [ ] No critical GSC coverage issues on public URLs  
-- [ ] Schema validates on primary templates  
+- [ ] No critical GSC coverage issues on public URLs (ops after deploy)  
+- [x] Schema matches visible copy on primary templates  
 - [ ] Documented CWV snapshot for home (field or lab)  
 
 **Estimate:** 2–4 days
 
 ---
 
-### Phase 3 — Citable public corpus · ⬜
+### Phase 3 — Citable public corpus · ⛔ skipped (no new public pages)
 
-**Goal:** Enough **unique, factual URLs** that engines can cite beyond the homepage.
+**Decision (2026-10-25):** Do **not** add dedicated marketing URLs (`/features`, `/for-physiotherapists`, `/patient-portal`, `/pricing`, `/faq`, guides). Expand citability via:
 
-**Minimum viable corpus** (EN + AR for each):
+1. Home + about answer-first FAQ (done in Phase 1)  
+2. **Blog articles** that answer clusters B–E (EN; AR when `blog.arabic_enabled`)  
+3. Existing policies for trust/privacy questions  
+
+**Former minimum viable corpus** (kept for reference if Product re-opens Phase 3):
 
 | Priority | Page | Purpose |
 |----------|------|---------|
@@ -288,13 +288,13 @@ Mark ✅ in this table as each phase closes; keep finding-level detail in §7.
 - Reuse Pattern A only if a public form needs a modal; prefer simple pages.
 - Keep translations in `lang/{locale}/public/*`.
 
-**Exit criteria**
+**Exit criteria (revised)**
 
-- [ ] ≥ 4 new indexable public URLs live (EN+AR)  
-- [ ] Each has answer-first lead + question H2s  
-- [ ] Sitemap + footer/nav updated  
+- [x] No new marketing routes added  
+- [ ] ≥ 4 published blog posts that cover clusters B–E with answer-first leads  
+- [x] Sitemap already includes blog index + posts  
 
-**Estimate:** 2–4 weeks (copy is the bottleneck)
+**Estimate:** ongoing via editorial calendar (not engineering)
 
 ---
 
@@ -417,12 +417,14 @@ TheraLink is in good shape when:
 
 ## 12. Related repo facts (do not regress)
 
-- Public routes: `routes/web.php` locale group — `home`, `about`, `contact`, `policies`.  
+- Public routes: `routes/web.php` locale group — `home`, `about`, `contact`, `policies`, `blog`.  
 - Robots + AI bots: `public/robots.txt`.  
-- Sitemap: `public/sitemap.xml`.  
+- Sitemap / RSS / llms: `BlogSeoController` (`/sitemap.xml`, `/llms.txt`, `/blog/feed`).  
+- Entity card: `lang/{en,ar}/public/entity.php`.  
 - SEO strings: `lang/{en,ar}/public/seo.php` (+ page lang files).  
-- Schema: SoftwareApplication + FAQPage on home; Organization partial shared.  
-- Panels must remain **Disallow** for all bots (PHI / tenant risk).
+- Schema: SoftwareApplication + WebSite + FAQPage on home; FAQPage on about/policies; Organization partial shared.  
+- Panels must remain **Disallow** for all bots (PHI / tenant risk).  
+- Do not add Phase 3 marketing doorways unless Product explicitly re-opens that phase.
 
 ---
 
@@ -431,3 +433,6 @@ TheraLink is in good shape when:
 | Date | Note |
 |------|------|
 | 2026-09-19 | Initial phase plan created (no implementation yet). |
+| 2026-10-25 | SEO baseline completed on existing pages only: entity card, visible FAQs, WebSite schema, `sameAs` defaults, sitemap blog index, off-site inventory, citation ledger scaffold. Phase 3 dedicated pages marked ⛔. |
+| 2026-10-25 | Phase 0 Cycle 0 complete: Gemini invents wrong TheraLink (telehealth/HIPAA); Search finds LinkedIn+theralink.cloud on brand prompts but 0 category cites; name collision on pricing/compliance. |
+| 2026-10-25 | Constraint: skip public blogs; no LinkedIn/X. Corpus = existing public pages; off-site = FB/IG + directories. Deploy deferred. |

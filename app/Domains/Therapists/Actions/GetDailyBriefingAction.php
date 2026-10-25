@@ -17,7 +17,6 @@ use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
-use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Therapists\DTO\DailyBriefingAppointmentRow;
 use App\Domains\Therapists\DTO\DailyBriefingData;
@@ -34,7 +33,6 @@ final class GetDailyBriefingAction
 
     public function __construct(
         private readonly AppointmentRepository $appointmentRepository,
-        private readonly PatientCaseMetricsRepository $patientRepository,
         private readonly PhysioPatientListService $patientListService,
         private readonly NotificationService $notificationService,
         private readonly AnalyticsService $analyticsService,
@@ -64,8 +62,8 @@ final class GetDailyBriefingAction
             ->values()
             ->all();
 
-        // Same bound as dashboard (limit 6, preview 5) for parity.
-        $followUpFetch = $this->patientRepository->findPendingFollowUpsForTherapist($therapistId, 6);
+        // Same bound as dashboard (limit 6, preview 5) for parity; cached via AnalyticsRepository.
+        $followUpFetch = $this->analyticsService->getPendingFollowUps($therapistId, 6);
         $followUpTotal = $followUpFetch->count();
         $followUpRows = $followUpFetch
             ->take(self::FOLLOW_UP_PREVIEW_LIMIT)

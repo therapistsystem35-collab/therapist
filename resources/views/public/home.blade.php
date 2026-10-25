@@ -83,10 +83,25 @@
         "@@type": "SoftwareApplication",
         "name": @json(__('public/seo.schema_name')),
         "url": @json($publicHomeUrl),
-        "description": @json(__('public/seo.schema_description')),
+        "description": @json(__('public/entity.one_line')),
         "applicationCategory": @json(__('public/seo.schema_application_category')),
         "operatingSystem": @json(__('public/seo.schema_operating_system')),
         "inLanguage": @json($locale ?? 'en')
+    }
+    </script>
+    <script type="application/ld+json" nonce="{{ $cspNonce }}">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "WebSite",
+        "name": @json(__('public/entity.name')),
+        "url": @json(rtrim((string) config('app.url'), '/')),
+        "inLanguage": @json([($locale ?? 'en') === 'ar' ? 'ar' : 'en', ($locale ?? 'en') === 'ar' ? 'en' : 'ar']),
+        "description": @json(__('public/entity.one_line')),
+        "publisher": {
+            "@@type": "Organization",
+            "name": @json(__('public/seo.organization_name')),
+            "url": @json(rtrim((string) config('app.url'), '/'))
+        }
     }
     </script>
     @include('public.partials.organization-json-ld')
@@ -640,6 +655,34 @@
 
     @include('public.partials.clinical-record')
 
+    @php
+        $homeFaqItems = collect(range(1, 7))->map(fn (int $index): array => [
+            'question' => __('public/home.faq_'.$index.'_question'),
+            'answer' => __('public/home.faq_'.$index.'_answer'),
+        ])->all();
+    @endphp
+
+    <section class="tl-section tl-section--faq" id="faq" aria-labelledby="tl-faq-heading">
+        <div class="tl-section__heading tl-reveal">
+            <p class="tl-kicker">{{ __('public/home.faq_kicker') }}</p>
+            <h2 id="tl-faq-heading">{{ __('public/home.faq_heading') }}</h2>
+        </div>
+
+        <div class="tl-faq tl-reveal">
+            @foreach ($homeFaqItems as $faq)
+                <details class="tl-faq__item">
+                    <summary class="tl-faq__question">
+                        <span>{{ $faq['question'] }}</span>
+                        <span class="tl-faq__marker" aria-hidden="true"></span>
+                    </summary>
+                    <div class="tl-faq__answer">
+                        <p>{{ $faq['answer'] }}</p>
+                    </div>
+                </details>
+            @endforeach
+        </div>
+    </section>
+
     @include('public.partials.closing-cta')
 
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
@@ -647,30 +690,16 @@
         "@@context": "https://schema.org",
         "@@type": "FAQPage",
         "mainEntity": [
+            @foreach ($homeFaqItems as $faq)
             {
                 "@@type": "Question",
-                "name": @json(__('public/home.faq_1_question')),
+                "name": @json($faq['question']),
                 "acceptedAnswer": {
                     "@@type": "Answer",
-                    "text": @json(__('public/home.faq_1_answer'))
+                    "text": @json($faq['answer'])
                 }
-            },
-            {
-                "@@type": "Question",
-                "name": @json(__('public/home.faq_2_question')),
-                "acceptedAnswer": {
-                    "@@type": "Answer",
-                    "text": @json(__('public/home.faq_2_answer'))
-                }
-            },
-            {
-                "@@type": "Question",
-                "name": @json(__('public/home.faq_3_question')),
-                "acceptedAnswer": {
-                    "@@type": "Answer",
-                    "text": @json(__('public/home.faq_3_answer'))
-                }
-            }
+            }@if (! $loop->last),@endif
+            @endforeach
         ]
     }
     </script>

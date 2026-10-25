@@ -644,6 +644,10 @@ body.tl-about-page .tl-about-hero h1 {
     text-transform: uppercase;
 }
 
+.tl-about-faq .tl-faq {
+    margin-top: 1.5rem;
+}
+
 /* =====================================================
    5. FINAL CTA
    ===================================================== */

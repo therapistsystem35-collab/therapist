@@ -74,3 +74,39 @@ it('keeps a typed guest name as walk-in when no owned patient matches', function
         ->and($resolution->isAmbiguous)->toBeFalse()
         ->and($resolution->patientId)->toBeNull();
 });
+
+it('matches exact full name when a middle name is present (SQL path)', function (): void {
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'Maya',
+        'middle_name' => 'El',
+        'last_name' => 'Khoury',
+    ]);
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+    ]);
+
+    // Decoy with same first+last but no middle — must not match.
+    $decoyUser = User::factory()->patient()->create([
+        'first_name' => 'Maya',
+        'middle_name' => null,
+        'last_name' => 'Khoury',
+    ]);
+    Patient::factory()->create([
+        'user_id' => $decoyUser->id,
+        'therapist_id' => $therapistUser->id,
+    ]);
+
+    $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
+        $therapistUser->id,
+        'maya el khoury',
+        app(PhysioPatientListRepository::class),
+    );
+
+    expect($resolution->isGuest)->toBeFalse()
+        ->and($resolution->isAmbiguous)->toBeFalse()
+        ->and($resolution->patientId)->toBe($patient->id);
+});

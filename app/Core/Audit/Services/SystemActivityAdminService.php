@@ -12,7 +12,8 @@ use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Core\Audit\Support\ActivityLabels;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Str;
 
 final class SystemActivityAdminService
@@ -105,9 +106,12 @@ final class SystemActivityAdminService
         return $this->present($log, ActivityResolutionContext::forPage(collect([$log]), $this->entityResolverRegistry));
     }
 
+    /**
+     * Keyset pagination on (created_at DESC, id DESC) — no OFFSET, no full COUNT.
+     */
     public function paginate(
-        int $page,
         int $perPage,
+        ?Cursor $cursor,
         ?string $search,
         string $panelCategory,
         string $action,
@@ -116,38 +120,12 @@ final class SystemActivityAdminService
         string $datePreset,
         ?string $dateFrom,
         ?string $dateTo,
-    ): LengthAwarePaginator {
+    ): CursorPaginator {
         $panelCategory = array_key_exists($panelCategory, self::PANEL_PREFIXES) ? $panelCategory : 'all';
         $action = $action !== '' ? $action : 'all';
         $actorId = $actorId !== '' ? $actorId : 'all';
         $entityType = $entityType !== '' ? $entityType : 'all';
 
-        return $this->presentPaginator($this->paginateAdvanced(
-            $page,
-            $perPage,
-            $search,
-            $panelCategory,
-            $action,
-            $actorId,
-            $entityType,
-            $datePreset,
-            $dateFrom,
-            $dateTo,
-        ));
-    }
-
-    private function paginateAdvanced(
-        int $page,
-        int $perPage,
-        ?string $search,
-        string $panelCategory,
-        string $action,
-        string $actorId,
-        string $entityType,
-        string $datePreset,
-        ?string $dateFrom,
-        ?string $dateTo,
-    ): LengthAwarePaginator {
         $perPage = max(1, $perPage);
 
         $query = AuditLog::query();
@@ -155,20 +133,10 @@ final class SystemActivityAdminService
         $query->orderByDesc($query->qualifyColumn('created_at'))
             ->orderByDesc($query->qualifyColumn('id'));
 
-        $total = (clone $query)->count();
-        $lastPage = max(1, (int) ceil($total / $perPage));
-        $page = max(1, min($page, $lastPage));
+        /** @var CursorPaginator $paginator */
+        $paginator = $query->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
 
-        return new LengthAwarePaginator(
-            (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get(),
-            $total,
-            $perPage,
-            $page,
-            [
-                'path' => LengthAwarePaginator::resolveCurrentPath(),
-                'pageName' => 'systemActivityPage',
-            ],
-        );
+        return $this->presentCursorPaginator($paginator);
     }
 
     private function applyFilters(
@@ -255,9 +223,8 @@ final class SystemActivityAdminService
         return false;
     }
 
-    private function presentPaginator(LengthAwarePaginator $paginator): LengthAwarePaginator
+    private function presentCursorPaginator(CursorPaginator $paginator): CursorPaginator
     {
-        $paginator->setPageName('systemActivityPage');
         $logs = $paginator->getCollection();
         $context = ActivityResolutionContext::forPage($logs, $this->entityResolverRegistry);
 

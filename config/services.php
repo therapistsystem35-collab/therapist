@@ -109,11 +109,14 @@ return [
     ],
 
     'theralink' => [
-        'facebook_url' => env('THERALINK_FACEBOOK_URL', 'https://www.facebook.com/theralink.lb'),
+        'facebook_url' => filled(env('THERALINK_FACEBOOK_URL'))
+            ? env('THERALINK_FACEBOOK_URL')
+            : 'https://www.facebook.com/theralink.lb',
+        // Empty env values must not wipe defaults (Laravel returns "" when the key exists).
         'social_links' => array_values(array_filter([
-            env('THERALINK_LINKEDIN_URL'),
-            env('THERALINK_FACEBOOK_URL'),
-            env('THERALINK_INSTAGRAM_URL'),
+            filled(env('THERALINK_LINKEDIN_URL')) ? env('THERALINK_LINKEDIN_URL') : null,
+            filled(env('THERALINK_FACEBOOK_URL')) ? env('THERALINK_FACEBOOK_URL') : 'https://www.facebook.com/theralink.lb',
+            filled(env('THERALINK_INSTAGRAM_URL')) ? env('THERALINK_INSTAGRAM_URL') : 'https://www.instagram.com/theralink.lb',
         ], static fn (?string $url): bool => filled($url))),
     ],
 

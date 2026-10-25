@@ -414,6 +414,16 @@ class PhysioPatientListRepository
             ->get();
     }
 
+    /**
+     * Exact full-name match for appointment guest→patient linking.
+     * Returns at most 2 ids (enough for callers to distinguish none / single /
+     * ambiguous) — never hydrates the caseload.
+     *
+     * SQL mirrors {@see \App\Domains\Users\Models\User::fullName()}: trim parts,
+     * drop empty middle, join with single spaces, case-insensitive compare.
+     *
+     * @return list<int>
+     */
     public function listOwnedPatientIdsByExactFullName(int $therapistUserId, string $fullName): array
     {
         $needle = mb_strtolower(trim($fullName));
@@ -423,15 +433,20 @@ class PhysioPatientListRepository
         }
 
         return Patient::query()
-            ->where('therapist_id', $therapistUserId)
-            ->select(self::LIST_COLUMNS)
-            ->with('user:id,first_name,middle_name,last_name')
-            ->get()
-            ->filter(
-                fn (Patient $patient): bool => mb_strtolower(trim($patient?->fullName() ?? '')) === $needle,
+            ->where('patients.therapist_id', $therapistUserId)
+            ->join('users', 'users.id', '=', 'patients.user_id')
+            ->whereRaw(
+                "LOWER(TRIM(CONCAT_WS(' ',
+                    NULLIF(TRIM(users.first_name), ''),
+                    NULLIF(TRIM(users.middle_name), ''),
+                    NULLIF(TRIM(users.last_name), '')
+                ))) = ?",
+                [$needle],
             )
-            ->map(fn (Patient $patient): int => (int) $patient->id)
-            ->values()
+            ->orderBy('patients.id')
+            ->limit(2)
+            ->pluck('patients.id')
+            ->map(static fn (mixed $id): int => (int) $id)
             ->all();
     }
 

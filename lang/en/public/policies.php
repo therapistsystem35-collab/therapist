@@ -9,6 +9,8 @@ return [
     'twitter_title' => 'Policies & Legal | TheraLink',
     'twitter_description' => 'TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions.',
     'page_title' => 'Policies & Legal',
+    'last_updated_label' => 'Last updated',
+    'last_updated_date' => '2026-09-19',
     'glance_eyebrow' => 'At a glance',
     'glance_heading' => 'The commitments that matter most.',
     'glance_lead' => 'How TheraLink handles your data, access, and platform use.',

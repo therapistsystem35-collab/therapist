@@ -495,31 +495,28 @@ class Analysis extends Page
         [$from, $to] = $this->resolveDateRange();
         $filter = new AnalyticsFilterData($therapistId, $from, $to);
         $access = $this->metricAccess;
+        $pack = $this->analyticsService->getFirstPaintDashboard($filter);
 
         return [
-            'statCards' => ($access['stat_cards'] ?? false)
-                ? $this->analyticsService->getStatCards($filter)
-                : null,
-            'caseCompletionRate' => ($access['case_completion_rate'] ?? false)
-                ? $this->analyticsService->getCaseCompletionRate($filter)
-                : null,
+            'statCards' => ($access['stat_cards'] ?? false) ? $pack['statCards'] : null,
+            'caseCompletionRate' => ($access['case_completion_rate'] ?? false) ? $pack['caseCompletionRate'] : null,
             'clinicalPainChange' => ($access[PhysioAnalyticsMetricGate::CLINICAL_PAIN_CHANGE] ?? false)
-                ? $this->analyticsService->getClinicalPainChange($filter)
+                ? $pack['clinicalPainChange']
                 : null,
             'unbookedPatients' => ($access[PhysioAnalyticsMetricGate::UNBOOKED_PATIENTS_LIST] ?? false)
-                ? $this->analyticsService->getUnbookedPatients($filter)
+                ? $pack['unbookedPatients']
                 : null,
             'remindersSent' => ($access[PhysioAnalyticsMetricGate::REMINDERS_SENT] ?? false)
-                ? $this->analyticsService->getRemindersSentStat($filter)
+                ? $pack['remindersSent']
                 : null,
             'exerciseUsage' => ($access[PhysioAnalyticsMetricGate::EXERCISE_USAGE] ?? false)
-                ? $this->analyticsService->getExerciseUsage($filter)
+                ? $pack['exerciseUsage']
                 : null,
             'bodyAreas' => ($access[PhysioAnalyticsMetricGate::CASE_BODY_AREAS] ?? false)
-                ? $this->analyticsService->getBodyAreas($filter)
+                ? $pack['bodyAreas']
                 : null,
             'keyInsight' => $this->metricGate->allowsKeyInsight($therapistId, $access)
-                ? $this->analyticsService->getKeyInsight($filter)
+                ? $pack['keyInsight']
                 : [],
         ];
     }

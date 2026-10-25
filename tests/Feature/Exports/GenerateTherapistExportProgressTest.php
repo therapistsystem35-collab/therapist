@@ -46,10 +46,13 @@ it('increases progress_percent monotonically across patients and only reaches 10
 
     $request->refresh();
 
+    // Progress is throttled (first patient + end of chunk / every N). With 3
+    // patients in one chunk: save after #1 and after #3 — mid-loop snapshots
+    // therefore rise once, then hold until the final Ready=100 write.
     expect($progressSnapshots)->toHaveCount(3)
         ->and($progressSnapshots[0])->toBe(0)
         ->and($progressSnapshots[1])->toBeGreaterThan($progressSnapshots[0])
-        ->and($progressSnapshots[2])->toBeGreaterThan($progressSnapshots[1])
+        ->and($progressSnapshots[2])->toBe($progressSnapshots[1])
         ->and($progressSnapshots[2])->toBeLessThan(100);
 
     expect($request->status)->toBe(TherapistExportStatus::Ready)
@@ -87,7 +90,9 @@ it('records total_patients, patients_processed, and export_started_at as the exp
 
     $request->refresh();
 
-    expect($processedSnapshots)->toBe([0, 1, 2])
+    // patients_processed persists on the same throttle as progress_percent
+    // (after #1 and end of chunk), so the mid-loop read before #3 still sees 1.
+    expect($processedSnapshots)->toBe([0, 1, 1])
         ->and($request->total_patients)->toBe(3)
         ->and($request->patients_processed)->toBe(3)
         ->and($request->export_started_at)->not->toBeNull()
