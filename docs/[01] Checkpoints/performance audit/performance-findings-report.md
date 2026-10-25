@@ -28,23 +28,20 @@ Each open finding lists: **problem**, **where**, **suggested fix**, and related 
 | | Count |
 |--|------:|
 | Prior actionable findings | ~41 |
-| **FIXED** | 21 |
-| **PARTIAL** | 3 |
-| **Still OPEN** | 17 |
+| **FIXED** | 26 |
+| **PARTIAL** | 0 |
+| **Still OPEN** | 15 |
 | **NEW** this checkup | 4 |
 
-Phases **2–4** (loading UX, media, bundles) from the prior report are effectively closed. Remaining blast radius is request-path I/O, DB rollups, cache leftovers, and measurement.
+Phases **2–4** (loading UX, media, bundles) from the prior report are effectively closed. Remaining blast radius is request-path I/O, queue fan-out, and measurement.
 
 ---
 
 ## Priority fix order (remaining)
 
 1. ⚠️ Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
-2. ⚠️ Kill remaining live remorphs — finish **P1-01** (draft until Save); fix **N1** medical-history live fields.
-3. ⚠️ Finish **N3** Admin Analytics typeahead (data layer capped; Livewire still dehydrates options).
-4. ⚠️ Cache correctness leftovers — finish **P6-01** Admin dashboard bust.
-5. ⚠️ Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-12 fan-out.
-6. ⚠️ Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
+2. ⚠️ Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-12 fan-out.
+3. ⚠️ Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget.
 
 ---
 
@@ -52,14 +49,11 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 
 *Prompts 1–13. Stack mapping: Livewire re-renders, Alpine drafts, list virtualization, debounce/throttle, deferred mounts.*
 
-### ⚠️ P1-01 · Pain sliders still sync every tick (remorph avoided) · PARTIAL
+### P1-01 · Pain sliders still sync every tick (remorph avoided) ✅
 | | |
 |--|--|
-| **Severity** | Medium (was High) |
-| **Prompts** | 1, 2, 3, 6, 11 |
-| **Where** | `resources/views/filament/physio/patients/partials/log-session-modal.blade.php` (~73–123); `edit-session-modal.blade.php` (same pattern) |
-| **Problem** | Alpine local draft + `$wire.set(..., false)` stopped full remorph (good). Sliders still push server state on every tick. Prefer draft-until-Save. |
-| **Suggested fix** | Keep value in Alpine only; submit via `$wire.*FromClient` on Save (Pattern A edit draft). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | Alpine-only `v` on create/edit session sliders; `theralinkPushSessionPainSliders` once on Save; client drafts use `snapshotExtra` / `theralinkReadSessionPainSliders`. |
 
 ### P1-02 · Create-exercise fields remorph the exercise library on typing ✅
 | | |
@@ -85,14 +79,11 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 | **Severity** | Low–Medium → **FIXED** |
 | **Evidence** | One delegated listener, rAF throttle, bind only while menu open (`admin-payments-table.blade.php`). |
 
-### ⚠️ N1 · Medical-history inline edits remorph via `wire:model.live` · NEW
+### N1 · Medical-history inline edits remorph via `wire:model.live` ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 1, 2, 3, 6 |
-| **Where** | `resources/views/filament/physio/patients/partials/medical-history/{rehab,surgical,chronic,allergy}-body.blade.php` (`wire:model.live.debounce.200ms` on edit/add fields); host `medical-history.blade.php` |
-| **Problem** | Typing in inline table editors syncs the full medical-history Livewire page every ~200ms. Pattern A wants Alpine draft / blur for edit, not live remorph of a multi-section folder page. |
-| **Suggested fix** | Alpine draft + `$wire.*FromClient` on Save (or at least `wire:model.blur` + `validateOnly`). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | rehab/surgical/chronic/allergy bodies use `wire:model.blur` (no live debounce remorph while typing). |
 
 ### Phase 1 — already in good shape (not findings)
 Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` / `tlPageLoader`, FullCalendar dynamic import, analytics chart IntersectionObserver.
@@ -172,14 +163,11 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Low → **FIXED** |
 | **Evidence** | ApexCharts/GSAP removed; `DeadVendorAssetGuardTest` asserts absence. |
 
-### ⚠️ N4 · Residual panel-wide `form-modal.css` (~70KB) · NEW
+### N4 · Residual panel-wide `form-modal.css` (~70KB) ✅
 | | |
 |--|--|
-| **Severity** | Low–Medium |
-| **Prompts** | 36, 38, 46 |
-| **Where** | `AdminStyleRegistry` / `PhysioStyleRegistry` always include `BUNDLE_MODALS` → `public/css/filament/form-modal.css` (~70KB) |
-| **Problem** | Case-detail CSS is scoped (P4 fixed), but Pattern A modal CSS still ships on nearly every panel page — largest remaining chrome CSS cost after Wave A. |
-| **Suggested fix** | Accept if body-end modals are truly global; otherwise split “shell chrome” vs page modal body CSS, or defer non-critical modal rules. |
+| **Severity** | Low–Medium → **ACCEPTED** (2026-10-25) |
+| **Evidence** | BODY_END Pattern A modals (referral gift, expiry, shared tm-* chrome) render on every panel page — documented in `AdminStyleRegistry` / `PhysioStyleRegistry`. Splitting would unstyle global overlays. |
 
 ---
 
@@ -205,15 +193,11 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** |
 | **Evidence** | `throttle:pdf-exports` (10/min/user) in `PatientPanelProvider` + `AppServiceProvider` rate limiter. |
 
-### ⚠️ N3 · Admin Analytics loads therapist list into public Livewire state · PARTIAL
+### N3 · Admin Analytics loads therapist list into public Livewire state ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 47, 48, 71, 80 |
-| **Where** | `app/Filament/Admin/Pages/Analytics.php` (`public $therapistOptions` / `$planOptions`, mount) |
-| **Problem** | Therapist options still dehydrate on every Analytics Livewire round-trip. |
-| **Mitigated** | `AdminAnalyticsRepository::filterOptions` now SQL-ordered + `THERAPIST_FILTER_OPTIONS_MAX = 200` (P7-08). |
-| **Remaining** | Typeahead / `suggestTherapistsForAdminFilter`; keep only selected IDs in public state. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | Removed public `$therapistOptions` / `$planOptions`; plans via view data; therapist filter is Alpine typeahead + `suggestTherapists()` (request-scoped). Only `therapistId` stays public. |
 
 ---
 
@@ -221,14 +205,11 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 60–68.*
 
-### ⚠️ P6-01 · Admin analytics / dashboard: TTL-only, almost no write invalidation · PARTIAL
+### P6-01 · Admin analytics / dashboard: TTL-only, almost no write invalidation ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 60, 63, 64, 75 |
-| **Where** | `AdminDashboardService.php` (~15–72) — `attention_stats` / WhatsApp / activity still TTL-only; Admin Analytics now versioned via `AdminAnalyticsSectionCache` + observers |
-| **Problem** | Analytics invalidation fixed; dashboard cards can still stale until 30–60s TTL after therapist/payment/storage writes. |
-| **Suggested fix** | Targeted `forget` on the three dashboard keys (mirror analytics observers / billing bust listener). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `AdminDashboardService::forgetCaches()`; wired from therapist/payment/storage/billing bust paths + analytics observers. |
 
 ### P6-02 · Physio Analysis cold path: many separate cached metrics ✅
 | | |
@@ -436,18 +417,18 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 
 | Phase | Area | Remaining (OPEN + PARTIAL + NEW) | Highest severity left |
 |------:|------|----------------------------------:|------------------------|
-| 1 | Frontend rendering | 1 PARTIAL + 1 NEW | Medium |
+| 1 | Frontend rendering | 0 | — |
 | 2 | Perceived loading UX | 0 | — |
 | 3 | Images / fonts / media | 0 | — |
-| 4 | Bundles / build | 1 NEW residual | Low–Medium |
-| 5 | Network / API | 1 NEW | Medium |
-| 6 | Caching | 1 PARTIAL + 2 OPEN | High |
-| 7 | Database | 12 OPEN | High |
+| 4 | Bundles / build | 0 (N4 accepted) | — |
+| 5 | Network / API | 0 | — |
+| 6 | Caching | 0 | — |
+| 7 | Database | 1 OPEN (P7-12) | Low |
 | 8 | Backend / concurrency | 5 OPEN + 1 NEW | High |
 | 9 | Measurement | 3 OPEN | Medium |
 
-**Still actionable:** ~26 (22 prior open + 2 partial + 4 new; partials counted once).  
-**Closed since 2026-10-03:** 17.
+**Still actionable:** ~15.  
+**Closed since 2026-10-03:** 26.
 
 ---
 
@@ -464,17 +445,14 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - ⚠️ P8-02 — queue contact mail  
 - ⚠️ P8-03 — queue WhatsApp create/resend  
 - ⚠️ P8-01 + **N2** — queue or gate PDFs  
-- ⚠️ Finish **P1-01** + **N1** — draft-until-Save  
 - ⚠️ P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
 ### Wave C — Data layer & cache correctness
 - ⚠️ P7-12 — batch / fan-out gaps  
-- ⚠️ P6-01 (finish) — Admin dashboard bust  
-- ⚠️ **N3** (finish) — Admin Analytics typeahead / stop dehydrating options  
 
 ### Wave D — Guardrails
 - ⚠️ P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
-- ⚠️ **N4** — decide accept vs split `form-modal.css`  
+
 
 ---
 
@@ -490,6 +468,7 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | P6-02, P6-03, P7-01, P7-02 | 2026-10-25 fix pass |
 | P7-03, P7-04, P7-05, P7-06, P7-07 | 2026-10-25 fix pass |
 | P7-08, P7-09, P7-10, P7-11 | 2026-10-25 fix pass |
+| P1-01, N1, N3, N4, P6-01 | 2026-10-25 fix pass |
 
 ---
 

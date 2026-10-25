@@ -433,6 +433,52 @@
         wireSet(wire, 'sessionForm_feedback', defaults.sessionForm_feedback);
     };
 
+    /**
+     * Pain sliders stay Alpine-local until Save (P1-01). Read DOM values for
+     * client drafts / one-shot push before createSession / saveSession.
+     *
+     * @param {{ beforeId: string, afterId: string, beforeProp: string, afterProp: string }} ids
+     * @returns {Record<string, number>}
+     */
+    window.theralinkReadSessionPainSliders = (ids) => {
+        const read = (elementId) => {
+            const el = document.getElementById(elementId);
+            const n = Number(el?.value ?? 0);
+
+            return Number.isFinite(n) ? n : 0;
+        };
+
+        return {
+            [ids.beforeProp]: read(ids.beforeId),
+            [ids.afterProp]: read(ids.afterId),
+        };
+    };
+
+    /**
+     * @param {object} wire
+     * @param {{ beforeId: string, afterId: string, beforeProp: string, afterProp: string }} ids
+     * @returns {Promise<void>}
+     */
+    window.theralinkPushSessionPainSliders = (wire, ids) => {
+        const values = window.theralinkReadSessionPainSliders(ids);
+
+        if (wire == null) {
+            return Promise.resolve();
+        }
+
+        if (typeof wire.set === 'function') {
+            return Promise.all([
+                wire.set(ids.beforeProp, values[ids.beforeProp], false),
+                wire.set(ids.afterProp, values[ids.afterProp], false),
+            ]).then(() => undefined);
+        }
+
+        wireSet(wire, ids.beforeProp, values[ids.beforeProp]);
+        wireSet(wire, ids.afterProp, values[ids.afterProp]);
+
+        return Promise.resolve();
+    };
+
     window.theralinkBodyScrollLock = (() => {
         const owners = new Map();
         let lockCount = 0;

@@ -16,6 +16,11 @@
             .admin-analytics__controls { display:contents }
             .admin-analytics__field { display:grid;gap:.35rem }
             .admin-analytics__field input,.admin-analytics__field select,.admin-analytics__switch-select { height:2.5rem;width:100%;border:1px solid var(--aa-border);border-radius:.55rem;background:var(--aa-bg);color:var(--aa-text);padding:0 .65rem;font-size:.82rem }
+            .admin-analytics__typeahead { position:relative }
+            .admin-analytics__typeahead-clear { position:absolute;right:.45rem;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--aa-muted);font-size:.72rem;font-weight:650;cursor:pointer;padding:.2rem .35rem }
+            .admin-analytics__typeahead-list { position:absolute;z-index:20;left:0;right:0;top:calc(100% + .25rem);margin:0;padding:.35rem;list-style:none;border:1px solid var(--aa-border);border-radius:.55rem;background:var(--aa-bg);box-shadow:0 8px 24px rgb(15 23 42/.12);max-height:14rem;overflow:auto }
+            .admin-analytics__typeahead-list button { display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:.4rem;padding:.45rem .55rem;color:var(--aa-text);font-size:.82rem;cursor:pointer }
+            .admin-analytics__typeahead-list button:hover,.admin-analytics__typeahead-list button:focus-visible { background:color-mix(in srgb,var(--aa-teal) 12%,transparent);outline:none }
             .admin-analytics__compare { display:flex;align-items:center;gap:.5rem;min-height:2.5rem;font-size:.82rem;white-space:nowrap }
             .admin-analytics__compare input { width:1.1rem;height:1.1rem }
             .admin-analytics__actions { display:flex;flex-wrap:wrap;align-items:end;gap:.55rem }
@@ -210,14 +215,78 @@
                     </select>
                     @error('planId') <p class="admin-analytics__error">{{ $message }}</p> @enderror
                 </div>
-                <div class="admin-analytics__field">
+                <div
+                    class="admin-analytics__field admin-analytics__field--typeahead"
+                    wire:ignore
+                    x-data="{
+                        q: @js($selectedTherapistLabel),
+                        open: false,
+                        suggestions: [],
+                        searchTimer: null,
+                        async search() {
+                            const term = String(this.q ?? '').trim();
+                            if (term.length < 1) {
+                                this.suggestions = [];
+                                this.open = false;
+                                return;
+                            }
+                            this.suggestions = await $wire.suggestTherapists(term);
+                            this.open = this.suggestions.length > 0;
+                        },
+                        queueSearch() {
+                            clearTimeout(this.searchTimer);
+                            this.searchTimer = setTimeout(() => this.search(), 250);
+                        },
+                        pick(row) {
+                            $wire.set('therapistId', String(row.user_id));
+                            this.q = row.name;
+                            this.suggestions = [];
+                            this.open = false;
+                        },
+                        clear() {
+                            $wire.clearTherapistFilter();
+                            this.q = '';
+                            this.suggestions = [];
+                            this.open = false;
+                        },
+                    }"
+                    x-on:click.outside="open = false"
+                >
                     <label for="admin-analytics-therapist">Therapist</label>
-                    <select id="admin-analytics-therapist" wire:model="therapistId">
-                        <option value="">All therapists</option>
-                        @foreach ($therapistOptions as $therapist)
-                            <option value="{{ $therapist['id'] }}">{{ $therapist['name'] }}</option>
-                        @endforeach
-                    </select>
+                    <div class="admin-analytics__typeahead">
+                        <input
+                            id="admin-analytics-therapist"
+                            type="search"
+                            class="admin-analytics__input"
+                            placeholder="Search therapists…"
+                            autocomplete="off"
+                            x-model="q"
+                            x-on:input="queueSearch()"
+                            x-on:focus="queueSearch()"
+                            aria-autocomplete="list"
+                            aria-controls="admin-analytics-therapist-suggestions"
+                        >
+                        <button
+                            type="button"
+                            class="admin-analytics__typeahead-clear"
+                            x-show="q !== ''"
+                            x-on:click="clear()"
+                            x-cloak
+                        >Clear</button>
+                        <ul
+                            id="admin-analytics-therapist-suggestions"
+                            class="admin-analytics__typeahead-list"
+                            x-show="open"
+                            x-cloak
+                            role="listbox"
+                        >
+                            <template x-for="row in suggestions" :key="row.user_id">
+                                <li role="option">
+                                    <button type="button" x-on:click="pick(row)" x-text="row.name"></button>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
                     @error('therapistId') <p class="admin-analytics__error">{{ $message }}</p> @enderror
                 </div>
 

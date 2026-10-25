@@ -97,6 +97,7 @@ final class FinalizeDocumentDeletionAction
     private function forgetAdminStorageCaches(): void
     {
         cache()->forget(self::ADMIN_STATS_CACHE_KEY);
+        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
         cache()->forget(self::ADMIN_THERAPISTS_USAGE_CACHE_KEY);
     }
 }

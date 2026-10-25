@@ -91,6 +91,7 @@ final class StorageService
 
         cache()->forget("therapist:{$data->therapistProfileId}:storage_used_bytes");
         cache()->forget(self::ADMIN_STATS_CACHE_KEY);
+        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
 
         if ($oldQuotaMb !== $data->quotaMb) {
             $profile = TherapistProfile::query()->find($data->therapistProfileId);

@@ -26,7 +26,7 @@
                 <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
                 <td data-label="Condition name">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
                     @error('editForm_chronic_disease')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_chronic_disease" :max="$this->nameMaxLength()" />
                   </div>
@@ -37,7 +37,7 @@
                 </td>
                 <td data-label="Notes">
                   <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="editForm_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_chronic_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_chronic_notes" :max="$this->notesMaxLength()" />
                   </div>
@@ -122,7 +122,7 @@
               <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + count($chronicRecords) + 1 }}</td>
               <td data-label="Condition name">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
+                  <input type="text" class="mh-inp" wire:model.blur="form_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
                   @error('form_chronic_disease')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_chronic_disease" :max="$this->nameMaxLength()" />
                 </div>
@@ -133,7 +133,7 @@
               </td>
               <td data-label="Notes">
                 <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="form_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_chronic_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_chronic_notes" :max="$this->notesMaxLength()" />
                 </div>

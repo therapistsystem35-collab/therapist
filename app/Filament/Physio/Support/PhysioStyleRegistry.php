@@ -29,7 +29,11 @@ final class PhysioStyleRegistry
 {
     private const DAILY_BRIEFING_CSS = 'css/filament/Physio/daily-briefing.css';
 
-    /** Panel-wide BODY_END modals (referral gift, expiry notice) render on every page. */
+    /**
+     * Pattern A chrome is panel-global (N4 accepted): BODY_END modals
+     * (referral gift, expiry notice) render on every page, so form-modal.css
+     * must stay in the head rather than page-scoped.
+     */
     private const FORM_MODAL_CSS = 'css/filament/form-modal.css';
 
     private const BUNDLE_DASHBOARD = 'dashboard';

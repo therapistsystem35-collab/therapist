@@ -194,6 +194,7 @@ final class CreateTherapistWithSubscriptionAction
             $postCommitStep = 'statistics cache invalidation';
             cache()->forget('admin:therapists:stats');
             cache()->forget('admin:dashboard:subscription_stats');
+            \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
 
             $adminPassword = trim((string) ($dto->password ?? ''));
 

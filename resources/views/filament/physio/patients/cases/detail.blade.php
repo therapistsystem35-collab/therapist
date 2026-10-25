@@ -218,6 +218,16 @@
                 key: `modal-new-session:${caseId}`,
                 fields: sessionFormFields,
                 isSubmitting: (c) => c.sessionSubmitting,
+                snapshotExtra() {
+                    return typeof window.theralinkReadSessionPainSliders === 'function'
+                        ? window.theralinkReadSessionPainSliders({
+                            beforeId: 'pcd-session-pain-before',
+                            afterId: 'pcd-session-pain-after',
+                            beforeProp: 'sessionForm_pain_before',
+                            afterProp: 'sessionForm_pain_after',
+                        })
+                        : {};
+                },
                 onAccidentalClose(wire) {
                     wire.closeSessionModal();
                 },
@@ -552,13 +562,25 @@
             }
 
             this.sessionSubmitting = true;
-            $wire.createSession().then(() => {
-                if (! $wire.showSessionModal) {
-                    this.newSessionDraftHandleSaved($wire);
-                }
-            }).finally(() => {
-                this.sessionSubmitting = false;
-            });
+            const pushPain = typeof window.theralinkPushSessionPainSliders === 'function'
+                ? window.theralinkPushSessionPainSliders($wire, {
+                    beforeId: 'pcd-session-pain-before',
+                    afterId: 'pcd-session-pain-after',
+                    beforeProp: 'sessionForm_pain_before',
+                    afterProp: 'sessionForm_pain_after',
+                })
+                : Promise.resolve();
+
+            pushPain
+                .then(() => $wire.createSession())
+                .then(() => {
+                    if (! $wire.showSessionModal) {
+                        this.newSessionDraftHandleSaved($wire);
+                    }
+                })
+                .finally(() => {
+                    this.sessionSubmitting = false;
+                });
         },
     });
 

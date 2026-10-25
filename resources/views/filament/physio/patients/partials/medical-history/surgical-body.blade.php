@@ -32,7 +32,7 @@
                 <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td data-label="Surgery name">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
                     @error('editForm_surgery_name')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_surgery_name" :max="$this->surgicalNameMaxLength()" />
                   </div>
@@ -43,19 +43,19 @@
                 </td>
                 <td data-label="Hospital">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
                     @error('editForm_hospital')<p class="mh-field-error">{{ $message }}</p>@enderror
                   </div>
                 </td>
                 <td data-label="Surgeon">
                   <div class="mh-field-stack">
-                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
+                    <input type="text" class="mh-inp" wire:model.blur="editForm_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
                     @error('editForm_surgeon')<p class="mh-field-error">{{ $message }}</p>@enderror
                   </div>
                 </td>
                 <td data-label="Notes">
                   <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                     <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
                   </div>
@@ -142,7 +142,7 @@
               <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + count($surgicalRecords) + 1 }}</td>
               <td data-label="Surgery name">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
+                  <input type="text" class="mh-inp" wire:model.blur="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
                   @error('form_surgery_name')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_surgery_name" :max="$this->surgicalNameMaxLength()" />
                 </div>
@@ -153,19 +153,19 @@
               </td>
               <td data-label="Hospital">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
+                  <input type="text" class="mh-inp" wire:model.blur="form_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
                   @error('form_hospital')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </div>
               </td>
               <td data-label="Surgeon">
                 <div class="mh-field-stack">
-                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
+                  <input type="text" class="mh-inp" wire:model.blur="form_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
                   @error('form_surgeon')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </div>
               </td>
               <td data-label="Notes">
                 <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.blur="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
                   <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
                 </div>
