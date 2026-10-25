@@ -5,6 +5,7 @@
     @push('styles')
         <link href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/settings.css')) }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">
     @endpush
 
     @php
@@ -13,6 +14,7 @@
             'practice' => ['label' => 'Practice', 'hint' => 'Locations and billing', 'icon' => 'building-office-2'],
             'reminders' => ['label' => 'Reminders', 'hint' => 'WhatsApp messages', 'icon' => 'chat-bubble-left-right'],
             'exercises' => ['label' => 'Exercises', 'hint' => 'Default library', 'icon' => 'play-circle'],
+            'categories' => ['label' => 'Categories', 'hint' => 'Income and expenses', 'icon' => 'tag'],
             'security' => ['label' => 'Security', 'hint' => 'Password and devices', 'icon' => 'shield-check'],
         ];
         $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
@@ -84,7 +86,7 @@
             <div>
                 <h1 class="tm-settings-page__title">Settings</h1>
                 <p class="tm-settings-page__subtitle">
-                    Manage your profile, appointments, exercise library and security.
+                    Manage your profile, appointments, exercise library, categories and security.
                 </p>
             </div>
         </header>
@@ -139,6 +141,10 @@
             </div>
 
             @livewire(\App\Filament\Physio\Livewire\PhysioSettingsExerciseLibraryTab::class, key('physio-settings-exercise-library'))
+
+            <div class="tm-settings-panel tm-tab-section" x-show="activeTab === 'categories'" x-cloak>
+                @livewire(\App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab::class, key('physio-settings-categories'))
+            </div>
         </div>
         </div>
     </div>

@@ -34,7 +34,7 @@ beforeEach(function (): void {
     $this->app->instance(DailyBriefingSeenStore::class, new DailyBriefingSeenStore('array'));
 });
 
-it('sets pendingAutoOpen when unseen and no higher-priority popup', function (): void {
+it('sets pendingAutoOpen without prefetching when unseen and no higher-priority popup', function (): void {
     Carbon::setTestNow('2026-09-12 10:00:00');
 
     $user = dailyBriefingTherapist();
@@ -43,10 +43,9 @@ it('sets pendingAutoOpen when unseen and no higher-priority popup', function ():
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('pendingAutoOpen', true)
         ->assertSet('deferOpen', false)
-        ->assertSet('open', false)
+        ->assertSet('loaded', false)
+        ->call('loadForOpen')
         ->assertSet('loaded', true)
-        ->call('openBriefing')
-        ->assertSet('open', true)
         ->assertSet('pendingAutoOpen', false)
         ->assertSee('Daily briefing')
         ->assertSee('Welcome back, Dr. Khoury.');
@@ -66,12 +65,12 @@ it('does not auto-open again after seen today', function (): void {
 
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('pendingAutoOpen', false)
-        ->assertSet('open', false);
+        ->assertSet('loaded', false);
 
     Carbon::setTestNow();
 });
 
-it('opens from header even after already seen', function (): void {
+it('signals client open from header even after already seen', function (): void {
     Carbon::setTestNow('2026-09-12 10:00:00');
 
     $user = dailyBriefingTherapist();
@@ -82,7 +81,10 @@ it('opens from header even after already seen', function (): void {
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('pendingAutoOpen', false)
         ->dispatch('open-daily-briefing')
-        ->assertSet('open', true)
+        ->assertSet('signalClientOpen', true)
+        ->call('loadForOpen')
+        ->assertSet('loaded', true)
+        ->assertSet('signalClientOpen', false)
         ->assertSee('Got it');
 
     Carbon::setTestNow();
@@ -101,7 +103,7 @@ it('defers auto-open while referral gift popup is pending', function (): void {
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true)
         ->assertSet('pendingAutoOpen', false)
-        ->assertSet('open', false);
+        ->assertSet('loaded', false);
 
     Carbon::setTestNow();
 });
@@ -117,7 +119,8 @@ it('arms pendingAutoOpen after higher-priority popups dismiss', function (): voi
     $this->actingAs($user->fresh(['therapistProfile']));
 
     $component = Livewire::test(PhysioDailyBriefing::class)
-        ->assertSet('deferOpen', true);
+        ->assertSet('deferOpen', true)
+        ->assertSet('loaded', false);
 
     app(TherapistSubscriptionPopupService::class)
         ->acknowledgeReferralGift($user->fresh(['therapistProfile']));
@@ -126,7 +129,8 @@ it('arms pendingAutoOpen after higher-priority popups dismiss', function (): voi
     $component
         ->dispatch('referral-gift-popup-dismissed')
         ->assertSet('deferOpen', false)
-        ->assertSet('pendingAutoOpen', true);
+        ->assertSet('pendingAutoOpen', true)
+        ->assertSet('loaded', false);
 
     Carbon::setTestNow();
 });

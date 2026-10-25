@@ -1,3 +1,13 @@
+@php
+    $chartType = $question->chartType;
+    $chartPayload = [
+        'type' => $chartType,
+        'labels' => array_column($question->buckets, 'label'),
+        'counts' => array_column($question->buckets, 'count'),
+        'percents' => array_column($question->buckets, 'percent'),
+    ];
+@endphp
+
 <article class="tpl-responses-card" wire:key="response-question-{{ $question->fieldId }}-{{ $mode }}">
     <header class="tpl-responses-card__header">
         <p class="tpl-responses-card__kicker">
@@ -22,36 +32,6 @@
                 </li>
             @endforeach
         </ul>
-
-        @if ($mode === 'overview' && $question->sampleTotal > count($question->samples))
-            <button
-                type="button"
-                class="tpl-responses-text-btn"
-                wire:click="setResponseQuestion({{ $question->fieldId }})"
-            >
-                View all
-            </button>
-        @endif
-
-        @if ($mode === 'question' && $question->sampleLastPage > 1)
-            <nav class="tpl-responses-pager" aria-label="Answer pages">
-                <button
-                    type="button"
-                    wire:click="gotoQuestionPage({{ $question->samplePage - 1 }})"
-                    @disabled($question->samplePage <= 1)
-                >
-                    Previous
-                </button>
-                <span>Page {{ $question->samplePage }} of {{ $question->sampleLastPage }}</span>
-                <button
-                    type="button"
-                    wire:click="gotoQuestionPage({{ $question->samplePage + 1 }})"
-                    @disabled($question->samplePage >= $question->sampleLastPage)
-                >
-                    Next
-                </button>
-            </nav>
-        @endif
     @else
         @if ($question->average !== null)
             <p class="tpl-responses-stats">
@@ -62,22 +42,35 @@
             </p>
         @endif
 
-        <ul class="tpl-responses-buckets" role="list">
-            @foreach ($question->buckets as $bucket)
-                <li class="tpl-responses-buckets__item">
-                    <div class="tpl-responses-buckets__label">
-                        <span>{{ $bucket['label'] }}</span>
-                        <span>{{ $bucket['count'] }} · {{ $bucket['percent'] }}%</span>
-                    </div>
-                    <div
-                        class="tpl-responses-bar"
-                        role="img"
-                        aria-label="{{ $bucket['label'] }} {{ $bucket['percent'] }} percent"
-                    >
-                        <span class="tpl-responses-bar__fill" style="width: {{ $bucket['percent'] }}%;"></span>
-                    </div>
-                </li>
-            @endforeach
-        </ul>
+        <div
+            class="tpl-responses-chart"
+            wire:ignore
+            x-data="tplResponseChart(@js($chartPayload))"
+            x-init="init()"
+        >
+            <div @class([
+                'tpl-responses-chart__frame',
+                'tpl-responses-chart__frame--doughnut' => $chartType === 'doughnut',
+                'tpl-responses-chart__frame--line' => $chartType === 'line',
+            ])>
+                <canvas aria-label="{{ $question->label }} distribution chart"></canvas>
+            </div>
+
+            @if ($chartType === 'doughnut')
+                <ul class="tpl-responses-chart__legend" role="list">
+                    @foreach ($question->buckets as $index => $bucket)
+                        <li class="tpl-responses-chart__legend-item">
+                            <span
+                                class="tpl-responses-chart__swatch"
+                                data-swatch-index="{{ $index }}"
+                                aria-hidden="true"
+                            ></span>
+                            <span class="tpl-responses-chart__legend-label">{{ $bucket['label'] }}</span>
+                            <span class="tpl-responses-chart__legend-meta">{{ $bucket['count'] }} · {{ $bucket['percent'] }}%</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
     @endif
 </article>

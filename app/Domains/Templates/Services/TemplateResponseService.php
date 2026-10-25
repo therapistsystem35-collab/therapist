@@ -66,11 +66,24 @@ class TemplateResponseService
         return $this->responses->findSubmission($entryId, $templateId, $therapistId);
     }
 
+    public function firstSubmissionId(int $templateId, int $therapistId): ?int
+    {
+        return $this->responses->firstSubmissionId($templateId, $therapistId);
+    }
+
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function submissionsForPicker(int $templateId, int $therapistId): Collection
+    {
+        return $this->responses->listSubmissionsForPicker($templateId, $therapistId);
+    }
+
     public function submissionCursor(
         int $entryId,
         int $templateId,
         int $therapistId,
-        string $search,
+        string $search = '',
     ): ?TemplateSubmissionCursorData {
         $cursor = $this->responses->submissionCursor($entryId, $templateId, $therapistId, $search);
 
@@ -90,9 +103,9 @@ class TemplateResponseService
      * Answered questions in template order, plus active info blocks.
      * Unanswered questions and deactivated questions this entry never answered are omitted.
      *
-     * @return list<array{kind: string, label: string, value: string, deactivated: bool}>
+     * @return list<array{kind: string, label: string, value: string, deactivated: bool, fieldId: int|null}>
      */
-    public function submissionLines(FormEntry $entry): array
+    public function submissionLines(FormEntry $entry, ?int $fieldId = null): array
     {
         $fields = $entry->template?->fields;
 
@@ -115,13 +128,22 @@ class TemplateResponseService
                 continue;
             }
 
+            if ($fieldId !== null && (int) $field->id !== $fieldId) {
+                continue;
+            }
+
             if ($type === TemplateFieldType::Section) {
+                if ($fieldId !== null) {
+                    continue;
+                }
+
                 if ($field->archived_at === null) {
                     $lines[] = [
                         'kind' => 'section',
                         'label' => (string) $field->label,
                         'value' => '',
                         'deactivated' => false,
+                        'fieldId' => (int) $field->id,
                     ];
                 }
 
@@ -139,6 +161,7 @@ class TemplateResponseService
                 'label' => (string) $field->label,
                 'value' => $this->formEntryService->displayValue($field, (string) $answer->value),
                 'deactivated' => $field->archived_at !== null,
+                'fieldId' => (int) $field->id,
             ];
         }
 
@@ -411,14 +434,26 @@ class TemplateResponseService
             }
         }
 
-        if ($type === TemplateFieldType::Date && count($counts) > 12) {
-            krsort($counts);
-            $top = array_slice($counts, 0, 12, true);
-            $rest = array_sum(array_slice($counts, 12, null, true));
-            $counts = $top;
+        if ($type === TemplateFieldType::Date) {
+            uksort($counts, function (string|int $left, string|int $right): int {
+                $leftTs = strtotime((string) $left);
+                $rightTs = strtotime((string) $right);
 
-            if ($rest > 0) {
-                $counts['Earlier'] = $rest;
+                if ($leftTs !== false && $rightTs !== false) {
+                    return $leftTs <=> $rightTs;
+                }
+
+                return strcmp((string) $left, (string) $right);
+            });
+
+            if (count($counts) > 12) {
+                $slice = array_slice($counts, -12, null, true);
+                $rest = array_sum(array_slice($counts, 0, -12, true));
+                $counts = $slice;
+
+                if ($rest > 0) {
+                    $counts = ['Earlier' => $rest] + $counts;
+                }
             }
         }
 
@@ -450,7 +485,22 @@ class TemplateResponseService
             sampleTotal: $tally['total'],
             samplePage: 1,
             sampleLastPage: 1,
+            chartType: $this->chartType($type, count($buckets)),
         );
+    }
+
+    /**
+     * @return 'doughnut'|'bar'|'line'
+     */
+    private function chartType(?TemplateFieldType $type, int $bucketCount): string
+    {
+        return match ($type) {
+            TemplateFieldType::Boolean => 'doughnut',
+            TemplateFieldType::Select, TemplateFieldType::Multiselect => $bucketCount <= 5 ? 'doughnut' : 'bar',
+            TemplateFieldType::Date => 'line',
+            TemplateFieldType::Scale, TemplateFieldType::Number => 'bar',
+            default => $bucketCount <= 4 ? 'doughnut' : 'bar',
+        };
     }
 
     /**
@@ -495,6 +545,7 @@ class TemplateResponseService
             sampleTotal: $total,
             samplePage: $page->currentPage(),
             sampleLastPage: max(1, (int) ceil($total / max(1, $perPage))),
+            chartType: 'none',
         );
     }
 

@@ -64,6 +64,7 @@ class Settings extends Page
             'reminders' => $this->appointmentRemindersEnabled() ? 'reminders' : 'practice',
             'appointment', 'practice', 'locations' => 'practice',
             'exercises' => 'exercises',
+            'categories' => 'categories',
             default => 'profile',
         };
     }

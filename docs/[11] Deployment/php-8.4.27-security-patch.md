@@ -46,7 +46,7 @@ In the app container: expect **≥ 8.4.27**.
 
 Login · Livewire save · file upload · PDF export · one queue job.
 
-### 6. Staging — trigger rebuild that pulls the new base
+### 6. Staging — trigger rebuild that pulls the new base ✅ (`pull: true` on `dev`; play merged into `dev` — watch Actions)
 
 Push to `dev` (or manually run **Deploy staging to VPS**). Ensure the GHCR build does not reuse a stale PHP base layer (`--pull` / no-cache on the PHP stage if cache kept 8.4.26).
 

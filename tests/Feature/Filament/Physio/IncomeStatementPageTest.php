@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
-use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
+use App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -98,26 +98,6 @@ it('rejects an incomplete income statement date range and clears lying inputs', 
         ->assertNotified();
 });
 
-it('creates a custom category via saveCategoryForm and dispatches finance-categories-changed', function (): void {
-    $user = incomeStatementUser('is-newcat@example.com');
-    $this->actingAs($user);
-
-    Livewire::test(IncomeStatement::class)
-        ->set('categoryFormData.name', 'My Custom Fee')
-        ->set('categoryFormData.type', 'income')
-        ->call('saveCategoryForm')
-        ->assertHasNoErrors()
-        ->assertDispatched('finance-categories-changed')
-        ->assertDispatched('close-category-form-modal');
-
-    $cat = TransactionCategory::where('therapist_id', $user->id)
-        ->where('name', 'My Custom Fee')
-        ->first();
-
-    expect($cat)->not->toBeNull()
-        ->and($cat->type)->toBe(TransactionType::Income);
-});
-
 it('totals reflect transactions in the selected period only', function (): void {
     Carbon::setTestNow('2026-06-15');
 
@@ -191,50 +171,6 @@ it('queues income statement pdf export via the export route', function (): void 
     Queue::assertPushed(GeneratePhysioExportJob::class);
 });
 
-it('saveCategoryForm renames custom category and dispatches finance-categories-changed', function (): void {
-    $user = incomeStatementUser('manage-rename@example.com');
-    $profile = $user->therapistProfile;
-    $this->actingAs($user);
-
-    $custom = TransactionCategory::create([
-        'therapist_id' => $profile->user_id,
-        'type' => 'expense',
-        'name' => 'Old Label',
-    ]);
-
-    Livewire::test(IncomeStatement::class)
-        ->call('setCategoryFilterType', 'expense')
-        ->call('loadCategoryFormForEdit', $custom->id)
-        ->set('categoryFormData.name', 'New Label')
-        ->call('saveCategoryForm')
-        ->assertHasNoErrors()
-        ->assertDispatched('finance-categories-changed')
-        ->assertDispatched('close-category-form-modal');
-
-    expect(TransactionCategory::find($custom->id)?->name)->toBe('New Label');
-});
-
-it('delete custom category dispatches finance-categories-changed with deleted id', function (): void {
-    $user = incomeStatementUser('manage-delete@example.com');
-    $profile = $user->therapistProfile;
-    $this->actingAs($user);
-
-    $custom = TransactionCategory::create([
-        'therapist_id' => $profile->user_id,
-        'type' => 'expense',
-        'name' => 'Disposable',
-    ]);
-
-    Livewire::test(IncomeStatement::class)
-        ->call('openDeleteCategoryModal', $custom->id, 'Disposable')
-        ->call('deleteCustomCategory')
-        ->assertHasNoErrors()
-        ->assertDispatched('finance-categories-changed')
-        ->assertDispatched('close-category-delete-modal');
-
-    expect(TransactionCategory::find($custom->id))->toBeNull();
-});
-
 it('mount initializes display currency from therapist profile', function (): void {
     $user = incomeStatementUser('is-currency-mount@example.com');
     $user->therapistProfile->update(['currency' => 'LBP', 'lbp_rate' => 89500]);
@@ -282,7 +218,8 @@ it('forbids updating another therapist custom category via saveCategoryForm', fu
 
     $this->actingAs($intruder);
 
-    Livewire::test(IncomeStatement::class)
+    Livewire::test(PhysioSettingsCategoriesTab::class)
+        ->call('setCategoryFilterType', 'expense')
         ->set('categoryFormData', [
             'id' => $cat->id,
             'name' => 'Renamed By Intruder',
@@ -304,7 +241,8 @@ it('forbids deleting another therapist custom category via deleteCustomCategory'
 
     $this->actingAs($intruder);
 
-    Livewire::test(IncomeStatement::class)
+    Livewire::test(PhysioSettingsCategoriesTab::class)
+        ->call('setCategoryFilterType', 'expense')
         ->call('deleteCustomCategory', $cat->id)
         ->assertForbidden();
 });

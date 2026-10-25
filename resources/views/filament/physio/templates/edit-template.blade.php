@@ -19,8 +19,10 @@
         $surveyPreviewJs = public_path('js/filament/physio/template-survey-preview.js');
         $questionsSortableJs = public_path('js/filament/physio/template-questions-sortable.js');
         $templateBuilderJs = public_path('js/filament/physio/template-builder.js');
+        $templateResponsesChartsJs = public_path('js/filament/physio/template-responses-charts.js');
         $templateBuilderJsVer = is_file($templateBuilderJs) ? (string) filemtime($templateBuilderJs) : (string) time();
         $questionsSortableJsVer = is_file($questionsSortableJs) ? (string) filemtime($questionsSortableJs) : (string) time();
+        $templateResponsesChartsJsVer = is_file($templateResponsesChartsJs) ? (string) filemtime($templateResponsesChartsJs) : (string) time();
     @endphp
     @if (file_exists($surveyPreviewJs))
         <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyPreviewJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
@@ -29,6 +31,9 @@
     @endif
     {{-- @assets: Livewire SPA waits for these before activating the page (avoids templateBuilderDraft race). --}}
     @assets
+        @if ($showBuilderTabs)
+            <x-chart-js-script defer :dataAttributes="['tpl-responses-chartjs' => '1']" />
+        @endif
         @if (is_file($templateBuilderJs))
             <script
                 src="{{ asset('js/filament/physio/template-builder.js') }}?v={{ $templateBuilderJsVer }}"
@@ -39,6 +44,13 @@
         @if (is_file($questionsSortableJs))
             <script
                 src="{{ asset('js/filament/physio/template-questions-sortable.js') }}?v={{ $questionsSortableJsVer }}"
+                data-navigate-once
+                nonce="{{ $cspNonce ?? '' }}"
+            ></script>
+        @endif
+        @if ($showBuilderTabs && is_file($templateResponsesChartsJs))
+            <script
+                src="{{ asset('js/filament/physio/template-responses-charts.js') }}?v={{ $templateResponsesChartsJsVer }}"
                 data-navigate-once
                 nonce="{{ $cspNonce ?? '' }}"
             ></script>
@@ -161,20 +173,21 @@
         </div>
 
         @if ($showBuilderTabs)
-            <nav class="tpl-builder-tabs" aria-label="Template sections">
+            <nav class="tpl-builder-tabs" aria-label="Template sections" x-ref="builderTabs">
+                <span class="tpl-builder-tabs__marker" x-ref="builderTabMarker" aria-hidden="true"></span>
                 <button
                     type="button"
                     class="tpl-builder-tabs__tab"
-                    x-on:click="formPane = 'questions'; if ($wire.builderTab === 'responses') $wire.setBuilderTab('questions')"
-                    x-bind:aria-current="formPane === 'questions' && $wire.builderTab !== 'responses' ? 'page' : false"
+                    x-on:click="openBuilderSection('questions')"
+                    x-bind:aria-current="activeBuilderSection() === 'questions' ? 'page' : false"
                 >
                     Questions
                 </button>
                 <button
                     type="button"
                     class="tpl-builder-tabs__tab"
-                    wire:click="setBuilderTab('responses')"
-                    @if ($this->builderTab === 'responses') aria-current="page" @endif
+                    x-on:click="openBuilderSection('responses')"
+                    x-bind:aria-current="activeBuilderSection() === 'responses' ? 'page' : false"
                 >
                     Responses
                 </button>
@@ -182,8 +195,8 @@
                     <button
                         type="button"
                         class="tpl-builder-tabs__tab"
-                        x-on:click="formPane = 'deactivated'; if ($wire.builderTab === 'responses') $wire.setBuilderTab('questions')"
-                        x-bind:aria-current="formPane === 'deactivated' && $wire.builderTab !== 'responses' ? 'page' : false"
+                        x-on:click="openBuilderSection('deactivated')"
+                        x-bind:aria-current="activeBuilderSection() === 'deactivated' ? 'page' : false"
                     >
                         Deactivated
                         <span
@@ -197,8 +210,28 @@
             </nav>
         @endif
 
-        <div @class(['tpl-builder-pane', 'tpl-builder-pane--off' => $showBuilderTabs && $this->builderTab === 'responses'])>
-        <div class="tpl-forms-stage" x-show="formPane === 'questions'">
+        <div
+            class="tpl-builder-pane"
+            @if ($showBuilderTabs)
+                x-show="activeBuilderSection() !== 'responses'"
+                x-transition:enter="tpl-x-enter"
+                x-transition:enter-start="tpl-x-enter-start"
+                x-transition:enter-end="tpl-x-enter-end"
+                x-transition:leave="tpl-x-leave"
+                x-transition:leave-start="tpl-x-leave-start"
+                x-transition:leave-end="tpl-x-leave-end"
+            @endif
+        >
+        <div
+            class="tpl-forms-stage"
+            x-show="formPane === 'questions'"
+            x-transition:enter="tpl-x-enter"
+            x-transition:enter-start="tpl-x-enter-start"
+            x-transition:enter-end="tpl-x-enter-end"
+            x-transition:leave="tpl-x-leave"
+            x-transition:leave-start="tpl-x-leave-start"
+            x-transition:leave-end="tpl-x-leave-end"
+        >
             <div class="tpl-forms-canvas">
                 {{-- Title / description card --}}
                 <div class="tpl-forms-card tpl-forms-card--title">
@@ -679,7 +712,17 @@
         </div>
 
         @if ($showBuilderTabs && ! $questionsReadOnly)
-            <div class="tpl-forms-stage" x-show="formPane === 'deactivated'" x-cloak>
+            <div
+                class="tpl-forms-stage"
+                x-show="formPane === 'deactivated'"
+                x-cloak
+                x-transition:enter="tpl-x-enter"
+                x-transition:enter-start="tpl-x-enter-start"
+                x-transition:enter-end="tpl-x-enter-end"
+                x-transition:leave="tpl-x-leave"
+                x-transition:leave-start="tpl-x-leave-start"
+                x-transition:leave-end="tpl-x-leave-end"
+            >
                 <div class="tpl-forms-canvas">
                     <div class="tpl-forms-empty" x-show="deactivatedCount() === 0">
                         <x-ui.empty-state
@@ -802,8 +845,20 @@
         @endunless
         </div>
 
-        @if ($showBuilderTabs && $this->builderTab === 'responses')
-            @include('filament.physio.templates.partials.template-responses-panel')
+        @if ($showBuilderTabs)
+            <div
+                class="tpl-responses-host"
+                x-show="activeBuilderSection() === 'responses'"
+                x-cloak
+                x-transition:enter="tpl-x-enter"
+                x-transition:enter-start="tpl-x-enter-start"
+                x-transition:enter-end="tpl-x-enter-end"
+                x-transition:leave="tpl-x-leave"
+                x-transition:leave-start="tpl-x-leave-start"
+                x-transition:leave-end="tpl-x-leave-end"
+            >
+                @include('filament.physio.templates.partials.template-responses-panel')
+            </div>
         @endif
 
         @include('filament.physio.templates.partials.template-survey-preview-modal')

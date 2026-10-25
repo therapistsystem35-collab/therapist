@@ -23,11 +23,14 @@ use Livewire\Component;
 
 final class PhysioDailyBriefing extends Component
 {
-    public bool $open = false;
-
     public bool $pendingAutoOpen = false;
 
     public bool $deferOpen = false;
+
+    /**
+     * Set by Livewire header dispatch; Alpine opens the sheet then clears it.
+     */
+    public bool $signalClientOpen = false;
 
     public bool $loaded = false;
 
@@ -74,7 +77,6 @@ final class PhysioDailyBriefing extends Component
     public function mount(
         DailyBriefingSeenStore $seenStore,
         TherapistSubscriptionPopupService $popupService,
-        GetDailyBriefingAction $action,
     ): void {
         $user = Auth::user();
 
@@ -98,41 +100,36 @@ final class PhysioDailyBriefing extends Component
             return;
         }
 
-        // Prefetch so auto-open only toggles visibility (no heavy Livewire morph mid-slide).
-        $this->loadBriefing($action, $user);
+        // Same as case AI brief: open the sheet first, load data after (no mount prefetch).
         $this->pendingAutoOpen = true;
     }
 
     #[On('open-daily-briefing')]
-    public function openFromHeader(
-        GetDailyBriefingAction $action,
-        DailyBriefingSeenStore $seenStore,
-    ): void {
-        $this->openBriefing($action, $seenStore);
+    public function openFromHeader(): void
+    {
+        $this->signalClientOpen = true;
     }
 
     #[On('referral-gift-popup-dismissed')]
     public function onReferralGiftDismissed(
         TherapistSubscriptionPopupService $popupService,
-        GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
-        $this->tryAutoOpenAfterHigherPriority($popupService, $action, $seenStore);
+        $this->tryAutoOpenAfterHigherPriority($popupService, $seenStore);
     }
 
     #[On('expiry-notice-popup-dismissed')]
     public function onExpiryNoticeDismissed(
         TherapistSubscriptionPopupService $popupService,
-        GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
-        $this->tryAutoOpenAfterHigherPriority($popupService, $action, $seenStore);
+        $this->tryAutoOpenAfterHigherPriority($popupService, $seenStore);
     }
 
     /**
-     * Called from the client after confirming desktop viewport (and no blocking overlays).
+     * Called from Alpine after the sheet is already open (case AI brief pattern).
      */
-    public function openBriefing(
+    public function loadForOpen(
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
@@ -141,20 +138,16 @@ final class PhysioDailyBriefing extends Component
         if (! $user instanceof User || ! $user->isPhysioTherapist()) {
             $this->pendingAutoOpen = false;
             $this->deferOpen = false;
+            $this->signalClientOpen = false;
 
             return;
         }
 
         $this->loadBriefing($action, $user);
         $seenStore->markSeenToday((int) $user->id);
-        $this->open = true;
         $this->pendingAutoOpen = false;
         $this->deferOpen = false;
-    }
-
-    public function close(): void
-    {
-        $this->open = false;
+        $this->signalClientOpen = false;
     }
 
     public function render(): View
@@ -164,7 +157,6 @@ final class PhysioDailyBriefing extends Component
 
     private function tryAutoOpenAfterHigherPriority(
         TherapistSubscriptionPopupService $popupService,
-        GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
         if (! $this->deferOpen && ! $this->pendingAutoOpen) {
@@ -194,8 +186,6 @@ final class PhysioDailyBriefing extends Component
             return;
         }
 
-        // Prefetch then hand off to client desktop gate via pendingAutoOpen.
-        $this->loadBriefing($action, $user);
         $this->deferOpen = false;
         $this->pendingAutoOpen = true;
     }

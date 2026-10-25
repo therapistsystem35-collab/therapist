@@ -1,6 +1,6 @@
 @php
-    $nameDisplayLimit = \App\Filament\Physio\Pages\Finance\IncomeStatement::categoryNameDisplayLimit();
-    $previewCount     = \App\Filament\Physio\Pages\Finance\IncomeStatement::lockedCategoryPreviewCount();
+    $nameDisplayLimit = \App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab::categoryNameDisplayLimit();
+    $previewCount     = \App\Filament\Physio\Livewire\PhysioSettingsCategoriesTab::lockedCategoryPreviewCount();
     $rows             = collect($this->categoryRows);
     $customRows       = $rows->where('isSystem', false)->values();
     $systemRows       = $rows->where('isSystem', true)->values();
