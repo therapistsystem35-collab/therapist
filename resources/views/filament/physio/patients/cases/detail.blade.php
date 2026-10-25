@@ -144,6 +144,7 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
+        activeTab: 'main',
         layoutSettingsModalOpen: false,
         layoutShowReferral: true,
         layoutShowPainProgression: true,
@@ -160,6 +161,36 @@
                 this.$el.__tlAssignWire = wire;
             }
             return wire;
+        },
+        goToTab(tab) {
+            const allowed = ['main', 'sessions', 'assessments'];
+            if (! allowed.includes(tab) || this.activeTab === tab) {
+                if (tab === 'sessions') {
+                    this.sessionsOpen = true;
+                    this.$nextTick(() => {
+                        setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
+                    });
+                }
+                if (tab === 'assessments') {
+                    this.layoutShowReferral = true;
+                    this.referralBackgroundOpen = true;
+                }
+                return;
+            }
+
+            this.activeTab = tab;
+
+            if (tab === 'sessions') {
+                this.sessionsOpen = true;
+                this.$nextTick(() => {
+                    setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
+                });
+            }
+
+            if (tab === 'assessments') {
+                this.layoutShowReferral = true;
+                this.referralBackgroundOpen = true;
+            }
         },
         init() {
             this.bindAssignWire();
@@ -263,10 +294,39 @@
                     ? true
                     : prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
 
+                const allowedTabs = ['main', 'sessions', 'assessments'];
+                try {
+                    const storedTab = localStorage.getItem(prefs.KEYS.caseDetailActiveTab);
+                    if (allowedTabs.includes(storedTab)) {
+                        this.activeTab = storedTab;
+                    }
+                } catch (e) {
+                    /* private mode / blocked storage */
+                }
+
+                if (autoOpenAssign) {
+                    this.activeTab = 'assessments';
+                }
+
+                if (this.activeTab === 'sessions') {
+                    this.sessionsOpen = true;
+                }
+                if (this.activeTab === 'assessments') {
+                    this.layoutShowReferral = true;
+                    this.referralBackgroundOpen = true;
+                }
+
+                this.$watch('activeTab', (value) => {
+                    try {
+                        localStorage.setItem(prefs.KEYS.caseDetailActiveTab, value);
+                    } catch (e) {
+                        /* private mode / blocked storage */
+                    }
+                });
                 this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
                 this.$watch('sessionsOpen', (value) => {
                     prefs.setBool(prefs.KEYS.caseDetailSessionsOpen, value);
-                    if (value) {
+                    if (value && this.activeTab === 'sessions') {
                         this.$nextTick(() => {
                             setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
                         });
@@ -280,7 +340,7 @@
                 this.$watch('layoutShowPainProgression', (value) => {
                     prefs.setBool(prefs.KEYS.caseDetailShowPainProgression, value);
                     this.broadcastLayoutPrefs();
-                    if (value && this.sessionsOpen) {
+                    if (value && this.sessionsOpen && this.activeTab === 'sessions') {
                         this.$nextTick(() => {
                             setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
                         });
@@ -303,6 +363,7 @@
             if (autoOpenAssign) {
                 this.layoutShowReferral = true;
                 this.referralBackgroundOpen = true;
+                this.activeTab = 'assessments';
                 this.openAssignTemplateModal();
                 const url = new URL(window.location.href);
                 if (url.searchParams.has('action')) {
@@ -469,15 +530,13 @@
                 });
         },
         scrollToCaseTemplates() {
-            this.layoutShowReferral = true;
-            this.referralBackgroundOpen = true;
+            this.goToTab('assessments');
             this.$nextTick(() => {
                 document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         },
         async openEditCaseReferralModal() {
-            this.layoutShowReferral = true;
-            this.referralBackgroundOpen = true;
+            this.goToTab('assessments');
             this.editCaseReferralSubmitting = false;
             const draftKey = `modal-edit-referral:${patientId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
@@ -537,7 +596,7 @@
                 return;
             }
 
-            this.sessionsOpen = true;
+            this.goToTab('sessions');
             const draftKey = `modal-new-session:${caseId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
 
@@ -652,6 +711,7 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
+        activeTab: 'main',
         layoutSettingsModalOpen: false,
         layoutShowReferral: true,
         layoutShowPainProgression: true,
@@ -667,6 +727,20 @@
                 this.$el.__tlAssignWire = wire;
             }
             return wire;
+        },
+        goToTab(tab) {
+            const allowed = ['main', 'sessions', 'assessments'];
+            if (! allowed.includes(tab)) {
+                return;
+            }
+            this.activeTab = tab;
+            if (tab === 'sessions') {
+                this.sessionsOpen = true;
+            }
+            if (tab === 'assessments') {
+                this.layoutShowReferral = true;
+                this.referralBackgroundOpen = true;
+            }
         },
         init() { this.bindAssignWire(); },
         openLayoutSettingsModal() { this.layoutSettingsModalOpen = true; },
@@ -698,8 +772,7 @@
                     });
             },
             scrollToCaseTemplates() {
-                this.layoutShowReferral = true;
-                this.referralBackgroundOpen = true;
+                this.goToTab('assessments');
                 this.$nextTick(() => {
                     document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 });
@@ -720,7 +793,7 @@
     x-on:open-fill-template-modal.window="if (($event.detail.context ?? null) === 'case') { $nextTick(() => { $store.fillTemplateModal.openFor('case') }) }"
     x-on:close-fill-template-modal.window="if (($event.detail.context ?? null) === 'case') { $store.fillTemplateModal.closeFor('case') }"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('case-detail', ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.isOpenFor('case'))))"
-    @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
+    @scroll-to-case-info.window="goToTab('main'); $nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
     @scroll-to-case-templates.window="scrollToCaseTemplates()"
 >
 
@@ -899,10 +972,55 @@
     </header>
 
     <nav class="patient-mobile-case-nav" aria-label="Case sections">
-        <a href="#case-info-section">Overview</a>
-        <a href="#patient-case-sessions" x-on:click="sessionsOpen = true">Sessions</a>
-        <button type="button" x-on:click="scrollToCaseTemplates()">Templates</button>
+        <button
+            type="button"
+            x-on:click="goToTab('main')"
+            :aria-current="activeTab === 'main' ? 'page' : false"
+        >Main</button>
+        <button
+            type="button"
+            x-on:click="goToTab('sessions')"
+            :aria-current="activeTab === 'sessions' ? 'page' : false"
+        >Sessions</button>
+        <button
+            type="button"
+            x-on:click="goToTab('assessments')"
+            :aria-current="activeTab === 'assessments' ? 'page' : false"
+        >Assessments</button>
         <a href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}" wire:navigate>Files</a>
+    </nav>
+
+    <nav class="pcd-tabs" role="tablist" aria-label="Case detail sections">
+        <button
+            type="button"
+            role="tab"
+            id="pcd-tab-main"
+            class="pcd-tab"
+            :class="{ 'pcd-tab--active': activeTab === 'main' }"
+            :aria-selected="activeTab === 'main'"
+            aria-controls="pcd-tab-panel-main"
+            x-on:click="goToTab('main')"
+        >Main</button>
+        <button
+            type="button"
+            role="tab"
+            id="pcd-tab-sessions"
+            class="pcd-tab"
+            :class="{ 'pcd-tab--active': activeTab === 'sessions' }"
+            :aria-selected="activeTab === 'sessions'"
+            aria-controls="pcd-tab-panel-sessions"
+            x-on:click="goToTab('sessions')"
+        >Sessions</button>
+        <button
+            type="button"
+            role="tab"
+            id="pcd-tab-assessments"
+            class="pcd-tab"
+            :class="{ 'pcd-tab--active': activeTab === 'assessments' }"
+            :aria-selected="activeTab === 'assessments'"
+            aria-controls="pcd-tab-panel-assessments"
+            x-on:click="goToTab('assessments')"
+        >Assessments</button>
     </nav>
 
     <div class="cd-page-stack">
@@ -945,6 +1063,15 @@
             ['label' => 'Assistive / Adaptive Devices', 'value' => $case->activities_devices],
         ])->filter(static fn (array $field): bool => filled($field['value']))->values()->all();
     @endphp
+
+    {{-- ═══ MAIN TAB ═══ --}}
+    <div
+        id="pcd-tab-panel-main"
+        class="pcd-tab-panel"
+        role="tabpanel"
+        aria-labelledby="pcd-tab-main"
+        x-show="activeTab === 'main'"
+    >
 
     {{-- ═══ CASE INFO + PAIN MAP ═══ --}}
     <section id="case-info-section" class="pcd-case-info-section" aria-label="Case info">
@@ -1066,6 +1193,20 @@
             </div>
         </div>
     </section>
+
+    @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
+
+    </div>{{-- /main tab --}}
+
+    {{-- ═══ ASSESSMENTS TAB ═══ --}}
+    <div
+        id="pcd-tab-panel-assessments"
+        class="pcd-tab-panel"
+        role="tabpanel"
+        aria-labelledby="pcd-tab-assessments"
+        x-show="activeTab === 'assessments'"
+        x-cloak
+    >
 
     <section
         id="pcd-referral-assessment"
@@ -1197,7 +1338,17 @@
         </div>
     </section>
 
-    @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
+    </div>{{-- /assessments tab --}}
+
+    {{-- ═══ SESSIONS TAB ═══ --}}
+    <div
+        id="pcd-tab-panel-sessions"
+        class="pcd-tab-panel"
+        role="tabpanel"
+        aria-labelledby="pcd-tab-sessions"
+        x-show="activeTab === 'sessions'"
+        x-cloak
+    >
 
     <div id="patient-case-sessions" class="pcd-card pcd-card--table pcd-section-card pcd-sessions-shell" aria-labelledby="pcd-sessions-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
@@ -1382,6 +1533,8 @@
             </div>
         </div>
     </div>
+
+    </div>{{-- /sessions tab --}}
 
     </div>{{-- end .cd-page-stack --}}
 
