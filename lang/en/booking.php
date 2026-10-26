@@ -19,8 +19,13 @@ return [
     'call_clinic' => 'Call the clinic: :phone',
     'whatsapp_clinic' => 'WhatsApp the clinic',
     'get_directions' => 'Get directions',
+    'get_directions_to' => 'Get directions to :name',
     'minutes' => ':count min',
     'zone_hint' => 'Times are in :zone.',
+    // Practice zones by IANA id. A zone missing here falls back to its ICU name in the page language.
+    'zones' => [
+        'Asia/Beirut' => 'Beirut time',
+    ],
 
     'landing' => [
         'title' => 'Book with :name',
@@ -35,14 +40,15 @@ return [
         'no_locations_next' => 'Please contact the clinic to book.',
         'next_available' => 'Next available: :when',
         'next_available_at' => 'Next available: :when, :location',
-        'when_today' => 'today at :time',
-        'when_tomorrow' => 'tomorrow at :time',
-        'when_day' => ':day at :time',
+        // One format for the landing line and the location cards (BookingNextAvailable).
+        'when_today' => 'Today, :time',
+        'when_tomorrow' => 'Tomorrow, :time',
+        'when_day' => ':day, :time',
     ],
 
     'location' => [
         'title' => 'Choose a location',
-        'next_available' => 'Next available: :date',
+        'next_available' => 'Next available: :when',
         'none' => 'No online times available',
         'soonest' => 'Soonest',
     ],
@@ -56,6 +62,8 @@ return [
         'legend_open' => 'Days with free times',
         'legend_today' => 'Today',
         'day_closed' => 'no times',
+        'day_beyond' => 'not open for booking yet',
+        'legend_beyond' => 'Not open for booking yet',
         'loading' => 'Loading times…',
         'available_on' => 'Available times, :date',
         'available_title' => 'Available times',
@@ -86,6 +94,7 @@ return [
         'no_match' => 'We couldn\'t find a file with these details.',
         'locked' => 'Please continue as a new patient or contact the clinic.',
         'continue_new' => 'Continue as a new patient',
+        'try_again' => 'Try again',
         'no_file' => 'Don\'t know your file number? Call the clinic:',
     ],
 
@@ -181,6 +190,7 @@ return [
         'slot_gone' => 'That time is no longer available. Please pick another.',
         'slot_gone_new' => 'A first visit needs a longer session and that time no longer fits. Please pick another time.',
         'turnstile' => 'We could not check that you are a person. Please try again.',
+        'turnstile_wait' => 'We are still checking that you are a person. Please wait a moment and press again.',
         'phone_invalid' => 'That does not look like a valid mobile number.',
         'phone_country' => 'Online booking accepts numbers from supported countries only. Please call the clinic.',
         'phone_not_mobile' => 'Please use a mobile number that has WhatsApp.',

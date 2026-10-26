@@ -175,7 +175,7 @@ it('puts the same footer with the year, Terms, Privacy and the logo on every boo
     foreach ($paths as $path) {
         $html = $this->get($path)->getContent();
 
-        expect([$path => str_contains($html, 'data-booking-footer') && str_contains($html, '© 2026 · Powered by')])->toBe([$path => true])
+        expect([$path => str_contains($html, 'data-booking-footer') && str_contains($html, '>© 2026</span>') && str_contains($html, '<span>Powered by</span>')])->toBe([$path => true])
             ->and($html)->toContain('href="'.url('/en/policies').'"')->toContain('#security-and-privacy')
             ->and($html)->toContain('tlb-tap')
             ->and($html)->toContain('data-booking-header');

@@ -75,6 +75,9 @@
     --tl-shadow-button: 0 8px 20px rgba(32, 127, 191, 0.28);
     --tl-shadow-button-hover: 0 10px 24px rgba(32, 127, 191, 0.34);
 
+    /* Press and state changes: a strong ease-out, so feedback starts at once. */
+    --tl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
     /* The brand rule under the header and over the footer: blue to green, as in the hero gradient. */
     --tl-brand-rule: linear-gradient(90deg, var(--tl-blue) 0%, var(--tl-green) 100%);
 }
@@ -404,11 +407,11 @@ html[dir='rtl'] {
         text-align: center;
         text-decoration: none;
         transition:
-            transform 0.18s ease,
-            box-shadow 0.18s ease,
-            border-color 0.18s ease,
-            background-color 0.18s ease,
-            color 0.18s ease;
+            transform 140ms var(--tl-ease-out),
+            box-shadow 140ms ease,
+            border-color 140ms ease,
+            background-color 140ms ease,
+            color 140ms ease;
     }
 
     .tlb-btn:active {
@@ -431,10 +434,11 @@ html[dir='rtl'] {
         cursor: not-allowed;
     }
 
+    /* White on --tl-blue-dark is 5.2:1 (the plain blue is 4.3:1, under the 4.5:1 a 0.95rem label needs). */
     .tlb-btn--primary {
         width: 100%;
         color: var(--tl-surface);
-        background: var(--tl-blue);
+        background: var(--tl-blue-dark);
         box-shadow: var(--tl-shadow-button);
     }
 
@@ -682,7 +686,11 @@ html[dir='rtl'] {
         padding: 1rem;
         color: inherit;
         text-align: start;
-        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        transition:
+            transform 120ms var(--tl-ease-out),
+            border-color 150ms ease,
+            background-color 150ms ease,
+            box-shadow 150ms ease;
     }
 
     .tlb-choice:active:not(:has(:disabled)) {
@@ -691,9 +699,23 @@ html[dir='rtl'] {
         transform: scale(0.99);
     }
 
-    .tlb-choice:has(:checked) {
+    /* Selected: the blue edge plus a tick, so it never depends on the colour, and never looks like hover. */
+    .tlb-choice:has(:checked),
+    .tlb-choice[data-chosen='true'] {
         border-color: var(--tl-blue);
         background: var(--tl-pale-blue);
+    }
+
+    .tlb-choice:has(:checked)::before,
+    .tlb-choice[data-chosen='true']::before {
+        content: '\2713';
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-end: 0.75rem;
+        color: var(--tl-blue-dark);
+        font-size: 0.85rem;
+        font-weight: 800;
+        line-height: 1;
     }
 
     .tlb-choice:focus-visible,
@@ -774,6 +796,7 @@ html[dir='rtl'] {
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         text-decoration: none;
+        transition: transform 100ms var(--tl-ease-out);
     }
 
     .tlb-day--off {
@@ -781,18 +804,39 @@ html[dir='rtl'] {
     }
 
     /* Open: a tint and an edge, so it stands apart from a closed day without relying on a pale fill. */
-    .tlb-day--open,
-    .tlb-legend-open {
+    .tlb-day--open {
         border-color: color-mix(in srgb, var(--tl-blue) 30%, transparent);
         background: var(--tl-pale-blue);
         color: var(--tl-blue-dark);
         cursor: pointer;
     }
 
-    .tlb-legend-open {
+    /* Past the booking horizon: lighter than a closed day, with a dashed edge, so "not open yet" never
+       reads as "the clinic is closed". */
+    .tlb-day--beyond {
+        border-style: dashed;
+        border-color: color-mix(in srgb, var(--tl-text-secondary) 35%, var(--tl-surface));
+        color: color-mix(in srgb, var(--tl-text-secondary) 45%, var(--tl-surface));
+        font-weight: 500;
+    }
+
+    /* The legend's swatch: a day tile at a smaller size, number included. */
+    .tlb-legend-day {
+        display: inline-flex;
+        width: 1.75rem;
+        height: 1.5rem;
+        align-items: center;
+        justify-content: center;
         border-width: 1px;
-        border-style: solid;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
         cursor: default;
+    }
+
+    .tlb-legend-day.tlb-day--open {
+        border-style: solid;
     }
 
     /* Before today: fainter than a future day with no times. */
@@ -803,6 +847,7 @@ html[dir='rtl'] {
 
     .tlb-day--open:active {
         background: color-mix(in srgb, var(--tl-blue) 22%, var(--tl-surface));
+        transform: scale(0.97);
     }
 
     .tlb-day--open:focus-visible {
@@ -820,12 +865,12 @@ html[dir='rtl'] {
         background: currentColor;
     }
 
-    /* Selected: filled, bold and ringed, so it reads without the colour. */
+    /* Selected: a solid fill and a heavier number, so it reads without the colour. Rings are kept for
+       :focus-visible only, so a selection never looks like focus. */
     .tlb-day[aria-current='true'] {
-        background: var(--tl-blue);
+        background: var(--tl-blue-dark);
         color: var(--tl-surface);
         font-weight: 800;
-        box-shadow: 0 0 0 2px var(--tl-surface), 0 0 0 4px var(--tl-blue-deep);
     }
 
     /* ─── Time chips: the radio is hidden, the label is the target ─────── */
@@ -844,18 +889,22 @@ html[dir='rtl'] {
         background: var(--tl-surface);
         color: var(--tl-blue-dark);
         font-weight: 700;
-        transition: background-color 0.15s ease, color 0.15s ease;
+        transition:
+            transform 100ms var(--tl-ease-out),
+            background-color 150ms ease,
+            color 150ms ease;
     }
 
     .tlb-chip:active {
         border-color: var(--tl-blue);
         background: var(--tl-pale-blue);
+        transform: scale(0.97);
     }
 
     /* Selected: filled, a thicker ring and a tick in the corner, so it reads without the colour. */
     .tlb-chip:has(:checked) {
         border-color: var(--tl-blue-deep);
-        background: var(--tl-blue);
+        background: var(--tl-blue-dark);
         color: var(--tl-surface);
         box-shadow: inset 0 0 0 1px var(--tl-blue-deep), var(--tl-shadow-button);
     }
@@ -1017,7 +1066,7 @@ html[dir='rtl'] {
         }
 
         .tlb-btn--primary:hover {
-            background: var(--tl-blue-dark);
+            background: var(--tl-blue-deep);
             box-shadow: var(--tl-shadow-button-hover);
         }
 
@@ -1040,8 +1089,9 @@ html[dir='rtl'] {
             color: var(--tl-blue-deep);
         }
 
-        .tlb-choice:hover {
-            border-color: var(--tl-blue);
+        /* Hover is a step past rest and short of selected: a lighter edge, no tick. */
+        .tlb-choice:not(:has(:checked), [data-chosen='true']):hover {
+            border-color: color-mix(in srgb, var(--tl-blue) 45%, transparent);
             box-shadow: var(--tl-shadow-button);
         }
 

@@ -19,8 +19,12 @@ return [
     'call_clinic' => 'اتصل بالعيادة: :phone',
     'whatsapp_clinic' => 'راسل العيادة عبر واتساب',
     'get_directions' => 'الاتجاهات',
+    'get_directions_to' => 'الاتجاهات إلى :name',
     'minutes' => ':count دقيقة',
-    'zone_hint' => 'الأوقات بتوقيت :zone.',
+    'zone_hint' => 'الأوقات حسب :zone.',
+    'zones' => [
+        'Asia/Beirut' => 'توقيت بيروت',
+    ],
 
     'landing' => [
         'title' => 'احجز مع :name',
@@ -35,14 +39,14 @@ return [
         'no_locations_next' => 'يرجى الاتصال بالعيادة للحجز.',
         'next_available' => 'أقرب موعد متاح: :when',
         'next_available_at' => 'أقرب موعد متاح: :when، :location',
-        'when_today' => 'اليوم الساعة :time',
-        'when_tomorrow' => 'غداً الساعة :time',
-        'when_day' => ':day الساعة :time',
+        'when_today' => 'اليوم، :time',
+        'when_tomorrow' => 'غداً، :time',
+        'when_day' => ':day، :time',
     ],
 
     'location' => [
         'title' => 'اختر الموقع',
-        'next_available' => 'أقرب موعد: :date',
+        'next_available' => 'أقرب موعد متاح: :when',
         'none' => 'لا توجد مواعيد متاحة عبر الإنترنت',
         'soonest' => 'الأقرب',
     ],
@@ -56,6 +60,8 @@ return [
         'legend_open' => 'أيام فيها أوقات متاحة',
         'legend_today' => 'اليوم',
         'day_closed' => 'لا أوقات',
+        'day_beyond' => 'لم يُفتح للحجز بعد',
+        'legend_beyond' => 'لم يُفتح للحجز بعد',
         'loading' => 'جارٍ تحميل الأوقات…',
         'available_on' => 'الأوقات المتاحة، :date',
         'available_title' => 'الأوقات المتاحة',
@@ -86,6 +92,7 @@ return [
         'no_match' => 'لم نجد ملفاً بهذه البيانات.',
         'locked' => 'يرجى المتابعة كمريض جديد أو التواصل مع العيادة.',
         'continue_new' => 'المتابعة كمريض جديد',
+        'try_again' => 'حاول مجدداً',
         'no_file' => 'لا تعرف رقم ملفك؟ اتصل بالعيادة:',
     ],
 
@@ -181,6 +188,7 @@ return [
         'slot_gone' => 'هذا الوقت لم يعد متاحاً. يرجى اختيار وقت آخر.',
         'slot_gone_new' => 'الزيارة الأولى تحتاج جلسة أطول ولم يعد هذا الوقت يناسبها. يرجى اختيار وقت آخر.',
         'turnstile' => 'تعذّر التحقق من أنك شخص حقيقي. يرجى المحاولة مجدداً.',
+        'turnstile_wait' => 'ما زلنا نتحقق من أنك شخص حقيقي. يرجى الانتظار قليلاً ثم الضغط مجدداً.',
         'phone_invalid' => 'لا يبدو هذا رقم موبايل صحيحاً.',
         'phone_country' => 'الحجز عبر الإنترنت يقبل أرقاماً من دول مدعومة فقط. يرجى الاتصال بالعيادة.',
         'phone_not_mobile' => 'يرجى استخدام رقم موبايل عليه واتساب.',

@@ -399,7 +399,8 @@ it('shows the warning in the tab and creates the block only after confirming', f
         ->assertSee('You already have appointments in this time.')
         ->assertSee('Waiting Person')
         ->assertSee('Keep them and add the block')
-        ->assertSee('Reject all with message');
+        ->assertSee('Reject all')
+        ->assertDontSee('Reject all with message');
 
     expect(BookingBlock::query()->count())->toBe(0);
 

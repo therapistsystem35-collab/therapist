@@ -34,7 +34,8 @@ it('rejects a pending request with the reason text, the decider and an audit eve
         ->and($request->decided_at)->not->toBeNull()
         ->and($log->actor_type)->toBe(AuditActorType::Therapist)
         ->and($log->user_id)->toBe($therapist->id)
-        ->and($log->new_values['reason'])->toBe('time_unavailable');
+        ->and($log->new_values['reason'])->toBe('time_unavailable')
+        ->and($log->new_values)->not->toHaveKey('reason_text');
 });
 
 it('uses the fixed text for each listed reason', function (string $code, string $text): void {
@@ -56,7 +57,11 @@ it('sanitizes the free text reason to one clean line', function (): void {
 
     reject([$request->id], 'other', "  I am away\n\n this   week\t\x07 sorry  ");
 
-    expect($request->refresh()->reject_reason)->toBe('I am away this week sorry');
+    $log = AuditLog::query()->where('action', 'booking_request.rejected')->sole();
+
+    expect($request->refresh()->reject_reason)->toBe('I am away this week sorry')
+        ->and($log->new_values['reason'])->toBe('other')
+        ->and($log->new_values['reason_text'])->toBe('I am away this week sorry');
 });
 
 it('refuses an empty or too long free text and an unknown reason without rejecting anything', function (string $code, ?string $text, string $key): void {

@@ -1,7 +1,7 @@
 {{-- Month calendar, Monday first. Open days are links (they work without JavaScript); the script
      loads the times for a day in place. Needs: $calendar, $slug. --}}
-<section aria-labelledby="calendar-title">
-    <h2 id="calendar-title" class="mt-0 mb-3 text-lg font-bold">{{ __('booking.time.choose_date') }}</h2>
+{{-- No heading of its own: the step title above already says "Pick a day and time". --}}
+<section aria-label="{{ __('booking.time.choose_date') }}">
 
     <div class="mb-3 flex items-center justify-between gap-2">
         @if ($calendar['prev'])
@@ -24,7 +24,7 @@
     </div>
 
     {{-- A plain table of links: no role="grid", which would promise arrow key moves it does not have. --}}
-    <table class="w-full table-fixed border-collapse text-center" aria-labelledby="calendar-title">
+    <table class="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center" aria-label="{{ $calendar['label'] }}">
         <thead>
             <tr>
                 @foreach ($calendar['weekdays'] as $weekday)
@@ -45,6 +45,8 @@
                                    @if ($day['selected']) aria-current="true" @endif
                                    aria-label="{{ $day['label'] }}"
                                    data-cal-day="{{ $day['date'] }}">{{ $day['day'] }}</a>
+                            @elseif ($day['beyond'])
+                                <span class="tlb-day tlb-day--beyond" data-day-beyond="{{ $day['date'] }}">{{ $day['day'] }}<span class="sr-only">, {{ __('booking.time.day_beyond') }}</span></span>
                             @else
                                 <span class="tlb-day tlb-day--off @if ($day['past']) tlb-day--past @endif @if ($day['today']) tlb-day--today @endif" data-day-off="{{ $day['date'] }}">{{ $day['day'] }}<span class="sr-only">, {{ __('booking.time.day_closed') }}</span></span>
                             @endif
@@ -55,7 +57,11 @@
         </tbody>
     </table>
     <p class="mt-2 mb-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tl-muted" aria-hidden="true">
-        <span class="inline-flex items-center gap-2"><span class="tlb-legend-open inline-block size-3.5 rounded-[4px]"></span>{{ __('booking.time.legend_open') }}</span>
+        {{-- Each swatch is a small day tile with a number, so it reads as a day and not as a checkbox. --}}
+        <span class="inline-flex items-center gap-2"><span class="tlb-legend-day tlb-day--open">12</span>{{ __('booking.time.legend_open') }}</span>
+        @if ($calendar['hasBeyond'])
+            <span class="inline-flex items-center gap-2"><span class="tlb-legend-day tlb-day--beyond">28</span>{{ __('booking.time.legend_beyond') }}</span>
+        @endif
         <span class="inline-flex items-center gap-2"><span class="inline-block size-1.5 rounded-full bg-tl-muted"></span>{{ __('booking.time.legend_today') }}</span>
     </p>
 </section>

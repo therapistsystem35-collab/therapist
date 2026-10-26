@@ -11,6 +11,7 @@ use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Booking\Support\BookingZoneLabel;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,7 +131,7 @@ final class BookingManageController
         $date = $appointment?->date->toDateString() ?? $request?->date->toDateString();
         $time = substr((string) ($appointment?->time ?? $request?->start_time), 0, 5);
         $zone = (string) ($request?->timezone_snapshot ?: 'UTC');
-        $zoneLabel = str_replace('_', ' ', (string) last(explode('/', $zone))).' time';
+        $zoneLabel = BookingZoneLabel::for($zone);
 
         $dateCarbon = $date !== null ? CarbonImmutable::parse($date) : null;
         $showDetails = $dateCarbon !== null && in_array($view->state, ['pending', 'confirmed', 'rejected', 'expired', 'voided', 'cancelled_by_patient', 'appointment_cancelled'], true);
@@ -151,7 +152,6 @@ final class BookingManageController
                 'time' => $time !== '' ? $time : null,
                 'duration' => (int) ($appointment?->duration ?? $request?->duration_min ?? 0),
                 'zone' => $zoneLabel,
-                'zoneId' => $zone,
                 'location' => $view->location,
                 'directions' => $directionsUrl,
             ],

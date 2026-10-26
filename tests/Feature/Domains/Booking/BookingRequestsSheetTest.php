@@ -366,7 +366,7 @@ it('renders the legend entries for pending requests and the online badge', funct
 
 // ─── Block with waiting requests: reject all (spec 5.4.2) ──────────────────
 
-it('rejects the waiting requests when the therapist picks "Reject all with message" on a block', function (): void {
+it('rejects the waiting requests when the therapist picks "Reject all" on a block', function (): void {
     [$therapist, [$location]] = acceptSetUp(capacities: [3]);
     $a = acceptPending($therapist, $location, '71 100 001');
     $b = acceptPending($therapist, $location, '71 100 002', 'Other Person', ['date' => '2026-11-10']);
@@ -378,7 +378,8 @@ it('rejects the waiting requests when the therapist picks "Reject all with messa
         ->set('blockForm.location_id', 'all')
         ->call('submitBlock');
 
-    $tab->assertSee('Reject all with message')->call('confirmBlockAndRejectRequests');
+    $tab->assertSee('Reject all')
+        ->assertSee('The patients are not messaged.')->call('confirmBlockAndRejectRequests');
 
     expect(BookingBlock::query()->count())->toBe(1)
         ->and($a->refresh()->status)->toBe(BookingRequestStatus::Rejected)
