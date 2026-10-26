@@ -427,7 +427,7 @@ final class PhysioSettingsBookingTab extends Component
     }
 
     /**
-     * "Reject all with message" (spec 5.4.2): saves the block, then rejects the requests the
+     * "Reject all" (spec 5.4.2): saves the block, then rejects the requests the
      * preview listed with one reason. A request answered meanwhile is skipped, never an error.
      */
     public function confirmBlockAndRejectRequests(CreateBookingBlockAction $action, RejectBookingRequestAction $reject): void

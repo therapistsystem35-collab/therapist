@@ -68,6 +68,8 @@ final class RejectBookingRequestAction
                     newValues: [
                         'status' => BookingRequestStatus::Rejected->value,
                         'reason' => $data->reasonCode,
+                        // The free text is already one clean line of 200 characters at most (reasonText()).
+                        ...($data->reasonCode === BookingRejectReason::Other->value ? ['reason_text' => $reason] : []),
                         'date' => $request->date->toDateString(),
                         'start_time' => substr((string) $request->start_time, 0, 5),
                     ],
@@ -86,7 +88,8 @@ final class RejectBookingRequestAction
     }
 
     /**
-     * The text the patient will be told. "Other" needs free text, 200 characters at most.
+     * The reason kept for the therapist's records and the audit; the patient never sees it (spec 10.8).
+     * "Other" needs free text, 200 characters at most.
      */
     private function reasonText(RejectBookingRequestData $data): string
     {
@@ -103,7 +106,7 @@ final class RejectBookingRequestAction
         $text = BookingText::line($data->otherText);
 
         if ($text === '') {
-            throw ValidationException::withMessages(['reason_text' => 'Write a short reason for the patient.']);
+            throw ValidationException::withMessages(['reason_text' => 'Write a short reason for your records.']);
         }
 
         if (mb_strlen($text) > BookingRejectReason::OTHER_MAX_LENGTH) {

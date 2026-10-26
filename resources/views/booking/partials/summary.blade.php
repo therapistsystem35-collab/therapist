@@ -1,7 +1,6 @@
 {{-- The booking summary card, shared by review, done and the manage page.
      Needs: $summary = [
         'therapist' => string, 'date' => ?CarbonImmutable, 'time' => ?string (H:i), 'duration' => int, 'zone' => ?string,
-        'zoneId' => ?string (IANA; the zone label hides when the browser is already in it),
         'location' => ?object (name, address), 'directions' => ?string, 'patient' => ?string, 'type' => ?string ].
      Optional: $changeLinks = ['when' => url, 'where' => ?url, 'patient' => url] puts a "Change" link at the
      end of those rows (review page); $showType = false leaves out the Visit row. --}}
@@ -9,7 +8,9 @@
 @php($change = fn (string $key, string $item): string => ! empty($changeLinks[$key])
     ? '<a class="tlb-link tlb-tap -my-2.5 shrink-0 font-semibold" href="'.e($changeLinks[$key]).'" aria-label="'.e(__('booking.review.change_label', ['item' => $item])).'" data-change="'.e($key).'">'.e(__('booking.review.change')).'</a>'
     : '')
-<dl class="my-0 grid w-full gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border [&>div]:grid [&>div]:grid-cols-[minmax(4.5rem,6.5rem)_minmax(0,1fr)] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
+{{-- A boxed list on a phone. From 40rem the page's own card frames it, so it drops its box and keeps
+     only the rules between rows: never a card inside a card. --}}
+<dl class="my-0 grid w-full gap-px overflow-hidden rounded-brand-card border border-tl-border bg-tl-border min-[40rem]:gap-0 min-[40rem]:rounded-none min-[40rem]:border-0 min-[40rem]:bg-transparent min-[40rem]:[&>div]:border-b min-[40rem]:[&>div]:border-tl-border min-[40rem]:[&>div]:px-0 min-[40rem]:[&>div:last-child]:border-b-0 [&>div]:grid [&>div]:grid-cols-[minmax(4.5rem,6.5rem)_minmax(0,1fr)] [&>div]:items-baseline [&>div]:gap-3 [&>div]:bg-white [&>div]:px-4 [&>div]:py-3 [&_dt]:text-sm [&_dt]:text-tl-muted [&_dd]:m-0 [&_dd]:font-semibold">
     @if (! empty($summary['therapist']))
         <div><dt>{{ __('booking.review.with') }}</dt><dd>{{ $summary['therapist'] }}</dd></div>
     @endif
@@ -17,7 +18,7 @@
     @if (($summary['date'] ?? null) || ! empty($summary['time']))
         <div><dt>{{ __('booking.review.when') }}</dt><dd class="flex items-baseline justify-between gap-3"><span>
             @if ($summary['date'] ?? null)<span class="block">{{ $summary['date']->translatedFormat('l j F Y') }}</span>@endif
-            @if (! empty($summary['time']))<span class="block">{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $summary['time'])->translatedFormat('g:i A') }}@if (! empty($summary['zone'])) <span class="font-normal text-tl-muted" data-zone="{{ $summary['zoneId'] ?? '' }}">({{ $summary['zone'] }})</span>@endif</span>@endif
+            @if (! empty($summary['time']))<span class="block">{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $summary['time'])->translatedFormat('g:i A') }}@if (! empty($summary['zone'])) <span class="font-normal text-tl-muted">({{ $summary['zone'] }})</span>@endif</span>@endif
         </span>{!! $change('when', __('booking.review.when')) !!}</dd></div>
     @endif
     @if (($summary['duration'] ?? 0) > 0)

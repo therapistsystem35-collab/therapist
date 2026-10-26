@@ -720,9 +720,12 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
 }
 
 
-/* Online booked badge on the calendar event, after the name (spec 10.10). */
+/* "Online booked" badge on week and day events, after the name (spec 10.11). In a narrow column the title
+   is cut with the rest of the line; the event's title and accessible name always carry the full text
+   (appointments-calendar.js, eventDidMount). */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--online .fc-event-title::after {
-    content: 'Online';
+    content: 'Online booked';
+    white-space: nowrap;
     margin-inline-start: 6px;
     padding: 0 5px;
     border-radius: 8px;

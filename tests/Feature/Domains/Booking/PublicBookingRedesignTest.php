@@ -148,7 +148,7 @@ it('lists locations as cards with address, next available day and directions', f
     $this->get("/book/{$slug}/location")
         ->assertOk()
         ->assertSee('Hamra Clinic')->assertSee('Hamra Street 5')
-        ->assertSee('Next available: Monday 2 November')
+        ->assertSee('Next available: Today, ')
         ->assertSee('Get directions')
         ->assertSee('name="location_id" value="'.$a->id.'"', false)
         ->assertSee('data-location-choice', false)

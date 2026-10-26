@@ -232,12 +232,11 @@
                     <x-heroicon-o-qr-code class="bkset__foot-icon" aria-hidden="true" />
                     <span class="bkset__qr-label">QR code</span>
                     <button type="button" class="bkset__text-btn" aria-label="Download QR code as PNG" wire:click="downloadQr('png')">PNG</button>
-                    <span class="bkset__dot" aria-hidden="true">·</span>
                     <button type="button" class="bkset__text-btn" aria-label="Download QR code as SVG" wire:click="downloadQr('svg')">SVG</button>
                 </span>
                 <span class="bkset__month" data-month-stats>
                     <x-heroicon-o-chart-bar class="bkset__foot-icon" aria-hidden="true" />
-                    <span><strong class="bkset__month-num">{{ number_format($monthStats['visits']) }}</strong> {{ \Illuminate\Support\Str::plural('visit', $monthStats['visits']) }}<span class="bkset__dot" aria-hidden="true"> · </span><span class="bkset__sr">, </span><strong class="bkset__month-num">{{ number_format($monthStats['bookings']) }}</strong> {{ $monthStats['bookings'] === 1 ? 'booking or request' : 'bookings and requests' }} this month</span>
+                    <span><strong class="bkset__month-num">{{ number_format($monthStats['visits']) }}</strong> {{ \Illuminate\Support\Str::plural('visit', $monthStats['visits']) }} and <strong class="bkset__month-num">{{ number_format($monthStats['bookings']) }}</strong> {{ $monthStats['bookings'] === 1 ? 'booking or request' : 'bookings or requests' }} this month</span>
                 </span>
             </div>
         </div>
@@ -663,7 +662,7 @@
                     @endif
                     @if ($blockPreview['requests'] !== [])
                         <p class="bkset__warning-title">These booking requests are still waiting for you.</p>
-                        <p class="bkset__hint">You can keep them waiting and answer each one from your Appointments page, or reject them all now. The patients are told "Time no longer available".</p>
+                        <p class="bkset__hint">You can keep them waiting and answer each one from your Appointments page, or reject them all now. The patients are not messaged. They will see the status on their booking link.</p>
                         <ul class="bkset__warning-list">
                             @foreach ($blockPreview['requests'] as $req)
                                 <li>{{ \Carbon\CarbonImmutable::parse($req['date'])->format('D j M') }}, {{ $req['time'] }} · {{ $req['patient'] }}</li>
@@ -673,7 +672,7 @@
                     <div class="bkset__actions">
                         <button type="button" class="tm-btn tm-btn--cancel" wire:click="cancelBlockPreview">Go back</button>
                         @if ($blockPreview['requests'] !== [])
-                            <button type="button" class="tm-btn tm-btn--danger" wire:click="confirmBlockAndRejectRequests">Reject all with message</button>
+                            <button type="button" class="tm-btn tm-btn--danger" wire:click="confirmBlockAndRejectRequests">Reject all</button>
                         @endif
                         <button type="button" class="tm-btn tm-btn--primary" wire:click="confirmBlock">
                             {{ $blockPreview['requests'] !== [] ? 'Keep them and add the block' : 'Add the block anyway' }}

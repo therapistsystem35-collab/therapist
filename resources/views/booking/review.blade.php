@@ -16,7 +16,7 @@
             @csrf
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
             <label class="tlb-choice mt-5 items-center @error('consent') border-tl-danger @enderror" data-consent-row>
-                <input type="checkbox" id="consent" name="consent" value="1" @error('consent') aria-invalid="true" aria-describedby="consent-error" @enderror required>
+                <input type="checkbox" id="consent" name="consent" value="1" data-required-message="{{ __('booking.errors.consent') }}" @error('consent') aria-invalid="true" aria-describedby="consent-error" @enderror required>
                 <span>{{ __('booking.review.consent') }}</span>
             </label>
             @include('booking.partials.field-error', ['name' => 'consent'])

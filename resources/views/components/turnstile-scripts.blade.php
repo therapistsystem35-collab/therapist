@@ -1,3 +1,8 @@
+@props([
+    // false: never disable the submit button. The page shows its own reason on submit instead (booking).
+    'gate' => true,
+])
+
 @php
     use Illuminate\Support\Facades\Vite;
 
@@ -17,6 +22,8 @@
 (function () {
     'use strict';
 
+    var gate = @js((bool) $gate);
+
     function getTurnstileForm() {
         var widget = document.querySelector('.cf-turnstile');
         return widget ? widget.closest('form') : null;
@@ -35,6 +42,9 @@
     }
 
     function disableSubmitOnly() {
+        if (!gate) {
+            return;
+        }
         var btn = getSubmitButton();
         if (btn) {
             btn.disabled = true;

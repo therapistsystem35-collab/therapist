@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Support\BookingZoneLabel;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -24,8 +25,8 @@ it('says today rather than the date when the next free time is today', function 
     [, , $slug] = publicFlowSetUp();
 
     $this->get("/book/{$slug}")->assertOk()
-        ->assertSee('Next available: today at')
-        ->assertDontSee('Next available: Monday 2 November')
+        ->assertSee('Next available: Today, ')
+        ->assertDontSee('Next available: Mon 2 Nov')
         ->assertSee('Booking takes about two minutes.');
 });
 
@@ -33,7 +34,7 @@ it('says tomorrow when nothing is left today', function (): void {
     [, [$location], $slug] = publicFlowSetUp();
     BookingWorkingHours::query()->where('therapist_location_id', $location->id)->where('weekday', 1)->delete();
 
-    $this->get("/book/{$slug}")->assertSee('Next available: tomorrow at 8:00 AM');
+    $this->get("/book/{$slug}")->assertSee('Next available: Tomorrow, 8:00 AM');
 });
 
 it('names the location in the next available line and shows the count as plain text when there are several', function (): void {
@@ -44,7 +45,7 @@ it('names the location in the next available line and shows the count as plain t
 
     $html = $this->get("/book/{$slug}")->assertOk()->getContent();
 
-    expect($html)->toContain('Next available: today at')->toContain(', Jounieh Clinic')
+    expect($html)->toContain('Next available: Today, ')->toContain(', Jounieh Clinic')
         ->and($html)->toContain('data-header-locations')->toContain('Available at 2 locations')
         ->and($html)->not->toContain('data-header-location>');
 });
@@ -177,7 +178,7 @@ it('names the brand once in the footer and drops the Online booking subtitle', f
 
     $html = $this->get("/book/{$slug}")->getContent();
 
-    expect($html)->toContain('© 2026 · Powered by')
+    expect($html)->toContain('>© 2026</span>')->toContain('<span>Powered by</span>')->not->toContain('© 2026 ·')
         ->and($html)->not->toContain('© 2026 TheraLink')
         ->and($html)->not->toContain('<p class="m-0 text-sm text-tl-muted">Online booking</p>')
         ->and($html)->toContain('data-busy-status data-label="Please wait…"');
@@ -311,17 +312,29 @@ it('fades the days before today and leaves out weeks that are all behind it', fu
     expect($html)->toMatch('/tlb-day--past[^"]*" data-day-off="2026-11-02"/')
         ->and($html)->toMatch('/tlb-day--past[^"]*" data-day-off="2026-11-03"/')
         ->and($html)->not->toContain('2026-11-01"')
-        ->and($html)->toContain('tlb-legend-open');
+        ->and($html)->toContain('tlb-legend-day tlb-day--open');
 });
 
-it('marks the zone hints with the practice zone, so the script can hide them at home', function (): void {
+it('always shows the zone label, with no hook for a script to hide it (spec 6.3 item 2)', function (): void {
     [, , $slug] = publicFlowSetUp();
     uxToReview($slug);
 
-    expect($this->get("/book/{$slug}/review")->getContent())->toContain('data-zone="Asia/Beirut"');
+    expect($this->get("/book/{$slug}/review")->getContent())->toContain('(Beirut time)')->not->toContain('data-zone');
 
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '10:00']);
-    expect($this->get("/book/{$slug}/times?date=2026-11-04")->getContent())->toContain('<span data-zone="Asia/Beirut">');
+    expect($this->get("/book/{$slug}/times?date=2026-11-04")->getContent())->toContain('Times are in Beirut time.')->not->toContain('data-zone');
+});
+
+it('names the zone in Arabic on the Arabic page, and falls back to the ICU name for a zone with no line', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    uxToReview($slug);
+
+    $html = $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/times?date=2026-11-04")->getContent();
+
+    expect($html)->toContain('الأوقات حسب توقيت بيروت.')->not->toContain('Beirut time')
+        ->and(BookingZoneLabel::for('Asia/Beirut', 'ar'))->toBe('توقيت بيروت')
+        ->and(BookingZoneLabel::for('Europe/Paris', 'en'))->toBe('France Time')
+        ->and(BookingZoneLabel::for('Europe/Paris', 'ar'))->toBe('توقيت فرنسا');
 });
 
 it('keeps the bot check invisible unless Cloudflare needs a click', function (): void {
@@ -329,4 +342,105 @@ it('keeps the bot check invisible unless Cloudflare needs a click', function ():
     publicFlowPickSlot($slug);
 
     expect($this->get("/book/{$slug}/details")->getContent())->toContain('data-appearance="interaction-only"')->not->toContain('min-h-[70px]');
+});
+
+it('shows the picked time as checked when the patient comes Back from details, on that day only (spec 7.2)', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    publicFlowPickSlot($slug, date: '2026-11-04', time: '10:00');
+
+    $page = $this->get("/book/{$slug}/time?date=2026-11-04")->getContent();
+    $fragment = $this->get("/book/{$slug}/times?date=2026-11-04")->getContent();
+    $otherDay = $this->get("/book/{$slug}/times?date=2026-11-05")->getContent();
+
+    expect($page)->toMatch('/value="10:00" required checked/')
+        ->and(substr_count($page, ' checked'))->toBe(1)
+        ->and($fragment)->toMatch('/value="10:00" required checked/')
+        ->and($otherDay)->not->toContain(' checked');
+});
+
+it('marks the days past the horizon as not open yet, apart from closed days, with their own legend entry', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    publicFlowPickSlot($slug);
+
+    // Today is 2 Nov and the horizon is 30 days, so 2 Dec is the last open day (today is day 0).
+    $december = $this->get("/book/{$slug}/time?month=2026-12")->getContent();
+    $november = $this->get("/book/{$slug}/time?month=2026-11")->getContent();
+
+    expect($december)->toContain('data-day-beyond="2026-12-03"')
+        ->and($december)->not->toContain('data-day-beyond="2026-12-02"')
+        ->and($december)->toContain('not open for booking yet')
+        ->and($december)->toContain('tlb-legend-day tlb-day--beyond')
+        ->and($november)->not->toContain('data-day-beyond')
+        ->and($november)->not->toContain('tlb-legend-day tlb-day--beyond')
+        ->and($november)->not->toContain('Choose a date</h2>')
+        ->and($november)->toContain('aria-label="Choose a date"');
+});
+
+it('uses one next available format on the landing page and the cards, with the time for the chosen type', function (): void {
+    // New 120 min, returning 30 min. Open 08:00 to 20:00, now Mon 2 Nov 10:00 with no notice: a block
+    // from 10:00 to 18:30 leaves 18:30 for a returning patient only, so a new patient's first time is tomorrow.
+    [$therapist, , $slug] = publicFlowSetUp(['new_duration_min' => 120, 'returning_duration_min' => 30, 'min_notice_hours' => 0], capacities: [1, 1]);
+    App\Domains\Booking\Models\BookingBlock::query()->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => null,
+        'start_date' => '2026-11-02', 'end_date' => '2026-11-02', 'start_time' => '00:00', 'end_time' => '18:30',
+    ]);
+
+    // Landing: the type is not known, so the shorter session decides.
+    $this->get("/book/{$slug}")->assertSee('Next available: Today, 6:30 PM');
+
+    $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
+    $this->get("/book/{$slug}/location")->assertSee('Next available: Tomorrow, 8:00 AM');
+
+    $this->post("/book/{$slug}/type", ['patient_type' => 'returning']);
+    $this->get("/book/{$slug}/location")->assertSee('Next available: Today, 6:30 PM');
+
+    expect(App\Domains\Booking\Support\BookingNextAvailable::when('2026-11-04', '10:30', '2026-11-02'))->toBe('Wed 4 Nov, 10:30 AM');
+});
+
+it('describes each location button with its address and next time, and names each directions link', function (): void {
+    [, [$a, $b], $slug] = publicFlowSetUp(capacities: [1, 1]);
+    $a->update(['name' => 'Hamra Clinic', 'address' => 'Hamra Street 5']);
+    $b->update(['name' => 'Jounieh Clinic', 'address' => '']);
+    $this->get("/book/{$slug}");
+    $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
+
+    $html = $this->get("/book/{$slug}/location")->getContent();
+
+    expect($html)->toContain('aria-describedby="loc-'.$a->id.'-address loc-'.$a->id.'-next"')
+        ->and($html)->toContain('id="loc-'.$a->id.'-address"')->toContain('id="loc-'.$a->id.'-next"')
+        ->and($html)->toContain('aria-describedby="loc-'.$b->id.'-next"');
+
+    expect($html)->toContain('aria-label="Get directions to Hamra Clinic"');
+});
+
+it('offers Try again next to Continue as a new patient after a miss', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    publicFlowPickSlot($slug, 'returning');
+    publicFlowReturningDetails($slug, 'P-0001', '71 555 000');
+
+    $this->get("/book/{$slug}/details")
+        ->assertSee("We couldn't find a file with these details.")
+        ->assertSee('href="#file_number" data-try-again="file_number"', false)
+        ->assertSee('Try again')->assertSee('Continue as a new patient');
+});
+
+it('keeps the booking submit buttons enabled and answers a too early submit next to the check', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    uxToReview($slug);
+
+    $this->get("/book/{$slug}/review")
+        ->assertSee('var gate = false;', false)
+        ->assertSee('data-turnstile-wait', false)
+        ->assertSee('data-required-message="Please agree to the cancellation policy to continue."', false);
+
+    // The sign in page keeps its gate.
+    expect($this->get('/login')->getContent())->toContain('var gate = true;');
+});
+
+it('names the zone on the done page in the language the page is shown in, not the one used to submit', function (): void {
+    [, , $slug] = publicFlowSetUp();
+    $key = uxToReview($slug);
+    $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '', 'idempotency_key' => $key]);
+
+    $this->withCookie('tl_locale', 'ar')->get("/book/{$slug}/done")->assertSee('(توقيت بيروت)')->assertDontSee('Beirut time');
 });

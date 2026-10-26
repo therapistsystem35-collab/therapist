@@ -582,8 +582,13 @@ async function buildCalendar($wire, generation) {
         eventDidMount: (info) => {
             const detail = info.event.extendedProps.detail;
             const timeLabel = detail?.timeLabel;
-            if (timeLabel) {
-                info.el.title = `${timeLabel} · ${info.event.title}`;
+            // The badge is CSS and may be cut in a narrow column, so the full "Online booked" lives here too.
+            const parts = [timeLabel, info.event.title, detail?.isOnlineBooked ? 'Online booked' : null].filter(Boolean);
+            if (timeLabel || detail?.isOnlineBooked) {
+                info.el.title = parts.join(', ');
+            }
+            if (detail?.isOnlineBooked) {
+                info.el.setAttribute('aria-label', parts.join(', '));
             }
         },
         eventClick: (info) => {

@@ -299,10 +299,12 @@ it('shows the Save bar only when the form is dirty and Discard puts everything b
 
     Livewire::test(PhysioSettingsBookingTab::class)
         ->assertDontSee('Save changes')
-        ->assertDontSee('Discard')
+        // The save bar is not rendered on a clean form. Match the button, not the word: the Alpine leave
+        // dialog's comment in x-data also says "Discard".
+        ->assertDontSeeHtml('wire:click="discardChanges"')
         ->set('form.buffer_min', 15)
         ->assertSee('Save changes')
-        ->assertSee('Discard')
+        ->assertSeeHtml('wire:click="discardChanges"')
         ->set('form.buffer_min', 0)
         ->assertDontSee('Save changes')
         // A new therapist starts with every location offered.

@@ -27,9 +27,11 @@ use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
+use App\Domains\Booking\Support\BookingNextAvailable;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;
+use App\Domains\Booking\Support\BookingZoneLabel;
 use App\Domains\Users\Models\User;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
@@ -101,8 +103,13 @@ final class BookingPublicController
             $this->visits->increment($therapistId, $this->clock->nowFor($therapistId)->toDateString());
         }
 
-        $locations = $this->pages->offeredLocations($therapistId, BookingPatientType::New);
-        $next = $this->pages->nextAvailable($therapistId, $locations);
+        // The patient type is not known yet: the shorter session fits the most times, so its first free
+        // time is the honest "from" for both.
+        $shorter = (int) $link->settings->returning_duration_min <= (int) $link->settings->new_duration_min
+            ? BookingPatientType::Returning
+            : BookingPatientType::New;
+        $locations = $this->pages->offeredLocations($therapistId, $shorter);
+        $next = $this->pages->nextAvailable($locations);
 
         return view('booking.landing', [
             'slug' => $slug,
@@ -163,12 +170,18 @@ final class BookingPublicController
             return redirect()->route('booking.public.landing', ['slug' => $slug]);
         }
 
-        $rows = $this->pages->offeredLocations((int) $link->settings->therapist_id, $state->patientType());
-        $soonest = collect($rows)->filter(fn (array $row): bool => $row['nextDate'] !== null)->sortBy('nextDate')->first();
+        $therapistId = (int) $link->settings->therapist_id;
+        $rows = $this->pages->offeredLocations($therapistId, $state->patientType());
+        $today = $this->today($therapistId);
+        $rows = array_map(fn (array $row): array => $row + [
+            'nextText' => $row['nextDate'] !== null ? BookingNextAvailable::when($row['nextDate'], (string) $row['nextTime'], $today) : null,
+        ], $rows);
+        $nextKey = fn (array $row): string => $row['nextDate'].' '.$row['nextTime'];
+        $soonest = collect($rows)->filter(fn (array $row): bool => $row['nextDate'] !== null)->sortBy($nextKey)->first();
 
         return view('booking.location', [
-            // Marked "Soonest" when the locations differ; a tie marks nothing.
-            'soonestId' => $soonest !== null && collect($rows)->where('nextDate', $soonest['nextDate'])->count() === 1 ? (int) $soonest['location']->id : null,
+            // Marked "Soonest" when the locations differ; a tie (same day and time) marks nothing.
+            'soonestId' => $soonest !== null && collect($rows)->filter(fn (array $row): bool => $row['nextDate'] !== null && $nextKey($row) === $nextKey($soonest))->count() === 1 ? (int) $soonest['location']->id : null,
             'slug' => $slug,
             'progress' => $this->progress('location', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
@@ -312,14 +325,15 @@ final class BookingPublicController
             'headerMode' => 'chosen',
             'headerLocation' => $location,
             'headerChangeUrl' => $this->pages->offeredCount($therapistId) > 1 ? route('booking.public.location', ['slug' => $slug]) : null,
-            'calendar' => $this->calendar($month, $today, $availableSet, $date, $firstMonth, $lastMonth),
+            'calendar' => $this->calendar($month, $today, $last, $availableSet, $date, $firstMonth, $lastMonth),
             'date' => $date,
             'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
             'grouped' => $grouped,
+            // Back from details lands here with the time still in the session: show it picked (spec 7.2).
+            'selectedTime' => $date !== null && $date === $state->date() ? $state->time() : null,
             'nextDate' => $nextDate,
             'duration' => $slots[0]->durationMin ?? ($type === BookingPatientType::Returning ? $link->settings->returning_duration_min : $link->settings->new_duration_min),
             'zoneLabel' => $slots[0]->zoneLabel ?? $this->zoneLabel($therapistId),
-            'zoneId' => $zone,
             'hasAny' => $available !== [],
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
             'notice' => session('booking_notice'),
@@ -332,7 +346,7 @@ final class BookingPublicController
      * @param  array<string, int>  $availableSet
      * @return array{label: string, month: string, prev: ?string, next: ?string, weekdays: list<string>, weeks: list<list<array{date: string, day: int, inMonth: bool, open: bool, today: bool, past: bool, selected: bool, label: string}>>}
      */
-    private function calendar(CarbonImmutable $month, CarbonImmutable $today, array $availableSet, ?string $date, CarbonImmutable $firstMonth, CarbonImmutable $lastMonth): array
+    private function calendar(CarbonImmutable $month, CarbonImmutable $today, CarbonImmutable $last, array $availableSet, ?string $date, CarbonImmutable $firstMonth, CarbonImmutable $lastMonth): array
     {
         $start = $month->startOfWeek(CarbonImmutable::MONDAY);
         $end = $month->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
@@ -347,6 +361,8 @@ final class BookingPublicController
                 'open' => $d->month === $month->month && isset($availableSet[$key]),
                 'today' => $key === $today->toDateString(),
                 'past' => $key < $today->toDateString(),
+                // Past the booking horizon: not closed, just not open for booking yet.
+                'beyond' => $key > $last->toDateString(),
                 'selected' => $key === $date,
                 'label' => $d->translatedFormat('l j F'),
             ];
@@ -354,6 +370,7 @@ final class BookingPublicController
 
         return [
             'label' => $month->translatedFormat('F Y'),
+            'hasBeyond' => collect($days)->contains(fn (array $day): bool => $day['inMonth'] && $day['beyond']),
             'month' => $month->format('Y-m'),
             'prev' => $month->gt($firstMonth) ? $month->subMonth()->format('Y-m') : null,
             'next' => $month->lt($lastMonth) ? $month->addMonth()->format('Y-m') : null,
@@ -652,7 +669,6 @@ final class BookingPublicController
                 'time' => (string) $state->time(),
                 'duration' => $duration,
                 'zone' => $this->zoneLabel($therapistId),
-                'zoneId' => $this->clock->practiceZone($therapistId),
                 'location' => $location,
                 'directions' => $location !== null ? $this->pages->directionsUrl($location) : null,
                 // A returning patient only ever sees the file's name masked (spec 7.2 step 4 item 3).
@@ -820,7 +836,6 @@ final class BookingPublicController
             'location_address' => (string) ($location?->address ?? ''),
             'directions_url' => $location !== null ? $this->pages->directionsUrl($location) : null,
             'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
-            'zone_label' => $this->zoneLabel((int) $link->settings->therapist_id),
             'token' => $token,
         ];
     }
@@ -841,7 +856,6 @@ final class BookingPublicController
             'location_address' => (string) ($location?->address ?? ''),
             'directions_url' => null,
             'clinic_phone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
-            'zone_label' => $this->zoneLabel((int) $link->settings->therapist_id),
             'token' => null,
         ];
     }
@@ -889,8 +903,8 @@ final class BookingPublicController
                 'date' => CarbonImmutable::parse((string) $result['date']),
                 'time' => (string) $result['time'],
                 'duration' => (int) ($result['duration'] ?? 0),
-                'zone' => (string) ($result['zone_label'] ?? ''),
-                'zoneId' => $this->clock->practiceZone((int) $link->settings->therapist_id),
+                // In the page language now, not the language of the submit (the patient may have switched).
+                'zone' => $this->zoneLabel((int) $link->settings->therapist_id),
                 'location' => $location->name !== '' ? $location : null,
                 'directions' => $result['directions_url'] ?? null,
             ],
@@ -997,33 +1011,28 @@ final class BookingPublicController
     }
 
     /**
-     * "Next available: today at 1:30 PM", in the practice's own zone. With more than one location it
+     * "Next available: Today, 1:30 PM", in the practice's own zone. With more than one location it
      * also names where.
      *
-     * @param  array{date: CarbonImmutable, time: string, location: mixed}  $next
+     * @param  array{date: string, time: string, location: mixed}  $next
      */
     private function nextAvailableText(int $therapistId, array $next, bool $nameLocation): string
     {
-        $today = CarbonImmutable::now($this->clock->practiceZone($therapistId))->toDateString();
-        $time = CarbonImmutable::createFromFormat('H:i', $next['time'])->translatedFormat('g:i A');
-        $day = $next['date']->toDateString();
-
-        $when = match (true) {
-            $day === $today => __('booking.landing.when_today', ['time' => $time]),
-            $day === CarbonImmutable::parse($today)->addDay()->toDateString() => __('booking.landing.when_tomorrow', ['time' => $time]),
-            default => __('booking.landing.when_day', ['day' => $next['date']->translatedFormat('l j F'), 'time' => $time]),
-        };
+        $when = BookingNextAvailable::when($next['date'], $next['time'], $this->today($therapistId));
 
         return $nameLocation
             ? __('booking.landing.next_available_at', ['when' => $when, 'location' => $next['location']->name])
             : __('booking.landing.next_available', ['when' => $when]);
     }
 
+    private function today(int $therapistId): string
+    {
+        return CarbonImmutable::now($this->clock->practiceZone($therapistId))->toDateString();
+    }
+
     private function zoneLabel(int $therapistId): string
     {
-        $name = last(explode('/', $this->clock->practiceZone($therapistId)));
-
-        return str_replace('_', ' ', $name).' time';
+        return BookingZoneLabel::for($this->clock->practiceZone($therapistId));
     }
 
     private function phoneError(string $reason): string

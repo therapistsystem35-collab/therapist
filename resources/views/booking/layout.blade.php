@@ -58,10 +58,10 @@
                     <p class="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>{{ isset($therapist) && $therapist ? ($therapistName ?? $therapist->fullName()) : __('booking.brand') }}</p>
                     {{-- Several locations, or the one the patient picked: a plain line, not a box. --}}
                     @if (($headerMode ?? 'auto') === 'chosen' && ($headerLocation ?? null))
-                        <p class="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-tl-muted" data-header-chosen>
-                            <x-heroicon-o-map-pin class="size-4 flex-none" aria-hidden="true" /><span class="truncate font-semibold text-tl-text">{{ $headerLocation->name }}</span>
+                        <p class="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-tl-muted" data-header-chosen>
+                            <span class="inline-flex min-w-0 items-center gap-1"><x-heroicon-o-map-pin class="size-4 flex-none" aria-hidden="true" /><span class="truncate font-semibold text-tl-text">{{ $headerLocation->name }}</span></span>
                             @if ($headerChangeUrl ?? null)
-                                <span aria-hidden="true">·</span><a class="tlb-link -my-3 inline-flex min-h-11 items-center font-semibold" href="{{ $headerChangeUrl }}">{{ __('booking.time.change_location') }}</a>
+                                <a class="tlb-link -my-3 inline-flex min-h-11 items-center font-semibold" href="{{ $headerChangeUrl }}">{{ __('booking.time.change_location') }}</a>
                             @endif
                         </p>
                     @elseif (($headerMode ?? 'auto') === 'auto' && ! ($headerLocation ?? null) && ($headerLocationCount ?? 0) > 1)
@@ -102,7 +102,8 @@
             </nav>
             {{-- The brand once: the year and the logo on one line. --}}
             <p class="m-0 inline-flex items-center gap-2">
-                <span>{{ \App\Support\Localization\PublicTranslator::trans('booking.copyright', ['year' => (int) now()->year]) }} · {{ __('booking.powered_by') }}</span>
+                <span class="me-2">{{ \App\Support\Localization\PublicTranslator::trans('booking.copyright', ['year' => (int) now()->year]) }}</span>
+                <span>{{ __('booking.powered_by') }}</span>
                 <a class="tl-nav__logo tlb-footer-logo" href="{{ route('public.home', ['locale' => $currentLocale]) }}">
                     <span class="tl-nav__logo-crop"><img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async" loading="lazy"></span>
                 </a>

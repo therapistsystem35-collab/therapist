@@ -14,8 +14,6 @@
  *                  into view and says what loaded. Any failure falls back to following the day's link.
  *  - form[method=post] the pressed button shows a spinner and a second press is ignored until the next page.
  *  - [aria-invalid] after a failed submit, the first field with an error gets the focus.
- *  - [data-zone]   "Times are in Beirut time" hides when the browser is already in that zone; it stays for a
- *                  patient abroad, who needs it. Without this file it always shows.
  *  - [data-therapist-id] the header photo follows a change made in Profile settings in another tab of the
  *                  same browser (BroadcastChannel), without a reload.
  */
@@ -297,20 +295,6 @@ function initCountry(select) {
     });
 }
 
-function hideLocalZone(root) {
-    let local = '';
-
-    try {
-        local = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-    } catch (error) {
-        return;
-    }
-
-    root.querySelectorAll('[data-zone]').forEach((hint) => {
-        hint.hidden = hint.dataset.zone !== '' && hint.dataset.zone === local;
-    });
-}
-
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Grey bars in the shape of the heading and two rows of chips, while a day's times load.
@@ -353,8 +337,11 @@ function initCalendar(root) {
 
             slot.innerHTML = await response.text();
             slot.removeAttribute('aria-busy');
+            // A short fade so the times do not snap in after the skeleton. Opacity only; none when motion is reduced.
+            if (!reducedMotion()) {
+                slot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+            }
             slot.querySelectorAll('form[method="post"]').forEach(initSubmitOnce);
-            hideLocalZone(slot);
             root.querySelectorAll('[data-cal-day]').forEach((day) => {
                 if (day.dataset.calDay === date) {
                     day.setAttribute('aria-current', 'true');
@@ -448,6 +435,81 @@ function initLivePhoto(root) {
 }
 
 /*
+ * Submit buttons stay enabled. A form sent before it can pass says why, next to the field that blocks:
+ * an unticked box with data-required-message, or a bot check that has no token yet. Nothing is sent, so
+ * the Turnstile token is not spent on a request that would fail anyway. The server checks both again.
+ */
+function showFieldError(field, message) {
+    const id = `${field.id}-error`;
+    let error = document.getElementById(id);
+
+    if (!error) {
+        error = document.createElement('p');
+        error.id = id;
+        error.className = 'mt-2 mb-0 text-sm font-semibold text-tl-danger';
+        error.setAttribute('data-field-error', '');
+        (field.closest('label') ?? field).insertAdjacentElement('afterend', error);
+    }
+
+    error.textContent = message;
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', id);
+}
+
+function initSubmitGate(form) {
+    form.addEventListener('submit', (event) => {
+        const unticked = form.querySelector('input[type="checkbox"][data-required-message]:not(:checked)');
+        const wait = form.querySelector('[data-turnstile-wait]');
+        const token = form.querySelector('[name="cf-turnstile-response"]');
+        const noToken = wait && form.querySelector('.cf-turnstile') && (!token || token.value === '');
+
+        if (wait) {
+            wait.hidden = !noToken;
+        }
+
+        if (!unticked && !noToken) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if (unticked) {
+            showFieldError(unticked, unticked.dataset.requiredMessage);
+            unticked.focus();
+        } else {
+            wait.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+        }
+    });
+
+    form.querySelectorAll('input[type="checkbox"][data-required-message]').forEach((box) => {
+        box.addEventListener('change', () => {
+            if (box.checked) {
+                box.removeAttribute('aria-invalid');
+                document.getElementById(`${box.id}-error`)?.remove();
+            }
+        });
+    });
+}
+
+/*
+ * After a no match: Try again clears the file number and puts the focus in it.
+ */
+function initTryAgain(link) {
+    link.addEventListener('click', (event) => {
+        const field = document.getElementById(link.dataset.tryAgain);
+
+        if (!field) {
+            return;
+        }
+
+        event.preventDefault();
+        field.value = '';
+        field.focus();
+    });
+}
+
+/*
  * One press per submit. The pressed button gets aria-busy (a spinner in the CSS) and any further submit of
  * that form is dropped until the next page. Buttons are not disabled: a disabled button would drop its own
  * name and value (the landing and location choices are those). Coming back with the browser's Back button
@@ -516,7 +578,10 @@ function initErrorFocus() {
 }
 
 document.querySelectorAll('[data-otp]').forEach(initOtp);
+// The gate first: it stops a submit before initSubmitOnce marks the form as sending.
+document.querySelectorAll('form[method="post"]').forEach(initSubmitGate);
 document.querySelectorAll('form[method="post"]').forEach(initSubmitOnce);
+document.querySelectorAll('[data-try-again]').forEach(initTryAgain);
 document.querySelectorAll('[data-booking-calendar]').forEach(initCalendar);
 document.querySelectorAll('[data-resend]').forEach(initResend);
 document.querySelectorAll('[data-country]').forEach(initCountry);
@@ -525,4 +590,3 @@ document.querySelectorAll('[data-share]').forEach(initShare);
 document.querySelectorAll('[data-persist-form]').forEach(initLanguagePersist);
 document.querySelectorAll('[data-therapist-id]').forEach(initLivePhoto);
 initErrorFocus();
-hideLocalZone(document);

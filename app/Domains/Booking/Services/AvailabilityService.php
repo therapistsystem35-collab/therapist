@@ -20,6 +20,7 @@ use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\AvailabilityContext;
 use App\Domains\Booking\Support\AvailabilityDiagnostics as D;
+use App\Domains\Booking\Support\BookingZoneLabel;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
@@ -485,9 +486,7 @@ final class AvailabilityService implements IAvailabilityService
 
     public static function zoneLabel(string $zone): string
     {
-        $parts = explode('/', $zone);
-
-        return str_replace('_', ' ', (string) end($parts)).' time';
+        return BookingZoneLabel::for($zone);
     }
 
     private function minutes(string $time): int

@@ -42,7 +42,7 @@ it('offers a repeated start time once on a fall back day and skips the one that 
         ->and(array_count_values($times)['02:00'])->toBe(1)
         ->and($diag->slots[2]->endTime)->toBe('02:30')
         ->and($diag->rejected[AvailabilityDiagnostics::REJECT_DST_TRANSITION])->toBe(1)
-        ->and($diag->slots[0]->zoneLabel)->toBe('Berlin time');
+        ->and($diag->slots[0]->zoneLabel)->toBe('Germany Time');
 });
 
 it('skips a spring candidate whose buffer alone crosses the clock change', function (): void {
@@ -97,7 +97,7 @@ it('keeps wall clock results after a practice zone change and relabels the zone'
     expect(array_map(fn ($s) => $s->startTime, $before))->toBe(['09:00', '11:00'])
         ->and(array_map(fn ($s) => $s->startTime, $after))->toBe(['09:00', '11:00'])
         ->and($before[0]->zoneLabel)->toBe('Beirut time')
-        ->and($after[0]->zoneLabel)->toBe('London time');
+        ->and($after[0]->zoneLabel)->toBe('United Kingdom Time');
 });
 
 it('applies the minimum notice in the practice zone, not the app zone', function (): void {

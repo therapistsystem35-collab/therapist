@@ -1,11 +1,13 @@
 {{-- The times for the picked day. Rendered with the page and on its own by /times when a day is
-     picked. Needs: $slug, $date, $dateCarbon, $grouped, $duration, $zoneLabel, $nextDate, $calendar. --}}
+     picked. Needs: $slug, $date, $dateCarbon, $grouped, $duration, $zoneLabel, $nextDate, $calendar.
+     Optional: $selectedTime (H:i) marks the time already in the session as picked. --}}
 <section class="tlb-times scroll-mt-4" aria-labelledby="times-title" data-times>
     @if ($dateCarbon)
         <h2 id="times-title" class="mt-0 mb-1 text-lg font-bold">{{ __('booking.time.available_on', ['date' => $dateCarbon->translatedFormat('l j F')]) }}</h2>
+        {{-- Two facts, two lines: the session length, then the zone. --}}
         <p class="mt-0 mb-4 text-sm text-tl-muted">
-            {{ __('booking.time.session', ['minutes' => __('booking.minutes', ['count' => $duration])]) }}
-            <span data-zone="{{ $zoneId ?? '' }}">· {{ __('booking.zone_hint', ['zone' => $zoneLabel]) }}</span>
+            <span class="block">{{ __('booking.time.session', ['minutes' => __('booking.minutes', ['count' => $duration])]) }}</span>
+            <span class="block">{{ __('booking.zone_hint', ['zone' => $zoneLabel]) }}</span>
         </p>
     @else
         <h2 id="times-title" class="mt-0 mb-1 text-lg font-bold">{{ __('booking.time.available_title') }}</h2>
@@ -31,7 +33,7 @@
                         <div class="tlb-chips">
                             @foreach ($grouped[$part] as $slot)
                                 <label class="tlb-chip">
-                                    <input type="radio" data-slot name="time" value="{{ $slot->startTime }}" required>
+                                    <input type="radio" data-slot name="time" value="{{ $slot->startTime }}" required @checked($slot->startTime === ($selectedTime ?? null))>
                                     <span>{{ \Carbon\CarbonImmutable::createFromFormat('H:i', $slot->startTime)->translatedFormat('g:i A') }}</span>
                                 </label>
                             @endforeach

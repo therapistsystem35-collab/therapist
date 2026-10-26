@@ -17,8 +17,13 @@
                 <p class="mt-1 mb-0">{{ __('booking.details.locked') }}</p>
             @endif
         </div>
-        <form method="post" action="{{ route('booking.public.details.new', ['slug' => $slug]) }}" class="mb-6">
+        {{-- The two ways on (spec 7.2 step 4 item 4, decision 23). Try again is a link to the field, so it
+             works without the script; with it, the field is also cleared. --}}
+        <form method="post" action="{{ route('booking.public.details.new', ['slug' => $slug]) }}" class="mb-6 flex flex-wrap gap-3">
             @csrf
+            @unless ($locked)
+                <a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="#file_number" data-try-again="file_number">{{ __('booking.details.try_again') }}</a>
+            @endunless
             <button type="submit" class="tlb-btn tlb-btn--secondary w-full sm:w-auto">{{ __('booking.details.continue_new') }}</button>
         </form>
     @endif

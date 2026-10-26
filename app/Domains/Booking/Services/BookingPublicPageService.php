@@ -12,7 +12,6 @@ use App\Domains\Booking\Support\BookingPhoneFormatter;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
-use Carbon\CarbonImmutable;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberType;
 use libphonenumber\PhoneNumberUtil;
@@ -34,10 +33,11 @@ final class BookingPublicPageService
     ) {}
 
     /**
-     * Offered, non deleted locations, default first. `nextDate` is the first day with a slot
-     * for the patient type, or null ("No online times available").
+     * Offered, non deleted locations, default first. `nextDate` is the first day with a slot for the
+     * patient type, or null ("No online times available"); `nextTime` is that day's first start for the
+     * same type, so the time shown always fits the session the patient will book.
      *
-     * @return list<array{location: TherapistLocation, nextDate: ?string}>
+     * @return list<array{location: TherapistLocation, nextDate: ?string, nextTime: ?string}>
      */
     public function offeredLocations(int $therapistId, BookingPatientType $type): array
     {
@@ -49,9 +49,15 @@ final class BookingPublicPageService
                 continue;
             }
 
+            $nextDate = $this->availability->nextAvailableDate($therapistId, (int) $location->id, $type);
+            $nextTime = $nextDate !== null
+                ? ($this->availability->slotsForDate(new SlotQueryData($therapistId, (int) $location->id, $nextDate, $type))[0]->startTime ?? null)
+                : null;
+
             $rows[] = [
                 'location' => $location,
-                'nextDate' => $this->availability->nextAvailableDate($therapistId, (int) $location->id, $type),
+                'nextDate' => $nextTime !== null ? $nextDate : null,
+                'nextTime' => $nextTime,
             ];
         }
 
@@ -59,41 +65,20 @@ final class BookingPublicPageService
     }
 
     /**
-     * The earliest free time across the offered locations for a first visit, the longer session: the
-     * landing page's "Next available" line. Null when nothing is free in the horizon.
+     * The earliest free time across the offered locations: the landing page's "Next available" line.
+     * Null when nothing is free in the horizon.
      *
-     * @param  list<array{location: TherapistLocation, nextDate: ?string}>  $locations  from offeredLocations()
-     * @return array{date: CarbonImmutable, time: string, location: TherapistLocation}|null
+     * @param  list<array{location: TherapistLocation, nextDate: ?string, nextTime: ?string}>  $locations  from offeredLocations()
+     * @return array{date: string, time: string, location: TherapistLocation}|null
      */
-    public function nextAvailable(int $therapistId, array $locations): ?array
+    public function nextAvailable(array $locations): ?array
     {
-        $best = null;
+        $best = collect($locations)
+            ->filter(fn (array $row): bool => $row['nextDate'] !== null && $row['nextTime'] !== null)
+            ->sortBy(fn (array $row): string => $row['nextDate'].' '.$row['nextTime'])
+            ->first();
 
-        foreach ($locations as $row) {
-            if ($row['nextDate'] === null) {
-                continue;
-            }
-
-            $slot = $this->availability->slotsForDate(new SlotQueryData($therapistId, (int) $row['location']->id, $row['nextDate'], BookingPatientType::New))[0] ?? null;
-
-            if ($slot === null) {
-                continue;
-            }
-
-            $key = $row['nextDate'].' '.$slot->startTime;
-
-            if ($best === null || $key < $best['key']) {
-                $best = ['key' => $key, 'date' => CarbonImmutable::parse($row['nextDate']), 'time' => $slot->startTime, 'location' => $row['location']];
-            }
-        }
-
-        if ($best === null) {
-            return null;
-        }
-
-        unset($best['key']);
-
-        return $best;
+        return $best !== null ? ['date' => $best['nextDate'], 'time' => $best['nextTime'], 'location' => $best['location']] : null;
     }
 
     public function offeredLocation(int $therapistId, ?int $locationId): ?TherapistLocation
