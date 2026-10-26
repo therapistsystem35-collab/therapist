@@ -30,6 +30,7 @@ use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Interface\Services\ISessionPhoneResolver;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Booking\Support\BookingFileNumber;
@@ -80,6 +81,7 @@ final class CreateBookingRequestAction
         private readonly IBookingConfirmationService $confirmation,
         private readonly BookingTokenService $tokens,
         private readonly IAppointmentClock $clock,
+        private readonly BookingPhoneLimits $limits,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -304,14 +306,10 @@ final class CreateBookingRequestAction
         $now = CarbonImmutable::now();
 
         // A direct confirm adds no pending row, so the one pending per phone limit skips it (edge 55).
-        if (! $direct && $this->requests->countLivePendingForPhone($therapistId, $phone->hash, $now) >= 1) {
-            return new CreateBookingRequestResult(CreateBookingRequestResult::PENDING_LIMIT);
-        }
+        $limit = $this->limits->reached($therapistId, $phone->hash, (int) $settings->max_upcoming_per_phone, $direct);
 
-        $nowLocal = $this->clock->nowFor($therapistId);
-
-        if ($this->requests->countUpcomingOnlineForPhone($therapistId, $phone->hash, $nowLocal) >= (int) $settings->max_upcoming_per_phone) {
-            return new CreateBookingRequestResult(CreateBookingRequestResult::UPCOMING_LIMIT);
+        if ($limit !== null) {
+            return new CreateBookingRequestResult($limit);
         }
 
         if ($this->requests->countLivePendingForTherapist($therapistId, $now) >= self::LINK_PAUSE_AT) {

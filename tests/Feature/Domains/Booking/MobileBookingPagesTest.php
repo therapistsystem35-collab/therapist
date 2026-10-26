@@ -107,7 +107,7 @@ it('puts the review and cancel confirmation actions in the sticky action bar', f
 
     expect($review)->toMatch('#class="tlb-actionbar">\s*<button type="submit" class="tlb-btn tlb-btn--primary">Send request#')
         ->and($review)->toContain('data-consent-row')
-        ->and($confirm)->toMatch('#class="tlb-actionbar">\s*<button type="submit" class="tlb-btn tlb-btn--primary">#');
+        ->and($confirm)->toMatch('#class="tlb-actionbar">\s*<button type="submit" class="tlb-btn tlb-btn--primary tlb-btn--danger">#');
 });
 
 it('styles the action bar sticky on phones with the safe area, and inline from tablet', function (): void {

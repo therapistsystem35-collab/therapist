@@ -42,6 +42,9 @@
     </header>
     <script src="{{ asset('js/filament/public/public-nav.js') }}?v={{ filemtime(public_path('js/filament/public/public-nav.js')) }}" nonce="{{ $cspNonce ?? '' }}"></script>
 
+    {{-- Said once when a form is sent and its button turns into a spinner (booking-public.js). --}}
+    <p class="sr-only" role="status" aria-live="polite" data-busy-status data-label="{{ __('booking.please_wait') }}"></p>
+
     <main class="tlb-gutter mx-auto w-full max-w-[640px] flex-1 pt-4 pb-8 sm:pt-8 sm:pb-10" id="main-content" tabindex="-1">
         {{-- Who you book with and where. Phone: flat, the location on one line. Tablet and up: a card. --}}
         <section class="tlb-card tlb-headcard flex flex-col gap-3" aria-label="{{ __('booking.online_booking') }}">
@@ -53,24 +56,32 @@
                 @endif
                 <div class="min-w-0">
                     <p class="m-0 truncate text-[1.05rem] leading-tight font-bold" data-therapist-name>{{ isset($therapist) && $therapist ? ($therapistName ?? $therapist->fullName()) : __('booking.brand') }}</p>
-                    <p class="m-0 text-sm text-tl-muted">{{ __('booking.online_booking') }}</p>
+                    {{-- Several locations, or the one the patient picked: a plain line, not a box. --}}
+                    @if (($headerMode ?? 'auto') === 'chosen' && ($headerLocation ?? null))
+                        <p class="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-tl-muted" data-header-chosen>
+                            <x-heroicon-o-map-pin class="size-4 flex-none" aria-hidden="true" /><span class="truncate font-semibold text-tl-text">{{ $headerLocation->name }}</span>
+                            @if ($headerChangeUrl ?? null)
+                                <span aria-hidden="true">·</span><a class="tlb-link -my-3 inline-flex min-h-11 items-center font-semibold" href="{{ $headerChangeUrl }}">{{ __('booking.time.change_location') }}</a>
+                            @endif
+                        </p>
+                    @elseif (($headerMode ?? 'auto') === 'auto' && ! ($headerLocation ?? null) && ($headerLocationCount ?? 0) > 1)
+                        <p class="m-0 mt-0.5 inline-flex items-center gap-1 text-sm text-tl-muted" data-header-locations>
+                            <x-heroicon-o-map-pin class="size-4 flex-none" aria-hidden="true" />{{ __('booking.landing.locations_count', ['count' => $headerLocationCount]) }}
+                        </p>
+                    @endif
                 </div>
             </div>
 
-            @if (($headerLocation ?? null) || ($headerLocationCount ?? 0) > 1)
+            @if (($headerMode ?? 'auto') === 'auto' && ($headerLocation ?? null))
                 {{-- Phone: pin, name and Directions on one line. Tablet and up: the address under the name. --}}
                 <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-2.5 sm:rounded-brand-control sm:border sm:border-tl-border sm:bg-tl-tint sm:px-3.5 sm:py-2.5" data-header-location>
                     <x-heroicon-o-map-pin class="size-5 flex-none text-tl-blue sm:row-span-3 sm:self-start" aria-hidden="true" />
-                    @if ($headerLocation ?? null)
-                        <p class="m-0 truncate font-bold">{{ $headerLocation->name }}</p>
-                        @if (trim((string) $headerLocation->address) !== '')
-                            <p class="m-0 hidden text-tl-muted sm:col-start-2 sm:block">{{ $headerLocation->address }}</p>
-                        @endif
-                        @if ($headerDirections ?? null)
-                            <a class="tlb-link tlb-tap font-semibold sm:col-start-2" href="{{ $headerDirections }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>
-                        @endif
-                    @else
-                        <p class="m-0 font-bold">{{ __('booking.landing.locations_count', ['count' => $headerLocationCount]) }}</p>
+                    <p class="m-0 truncate font-bold">{{ $headerLocation->name }}</p>
+                    @if (trim((string) $headerLocation->address) !== '')
+                        <p class="m-0 hidden text-tl-muted sm:col-start-2 sm:block">{{ $headerLocation->address }}</p>
+                    @endif
+                    @if ($headerDirections ?? null)
+                        <a class="tlb-link tlb-tap font-semibold sm:col-start-2" href="{{ $headerDirections }}" rel="noopener noreferrer" target="_blank">{{ __('booking.get_directions') }}</a>
                     @endif
                 </div>
             @endif
@@ -85,13 +96,13 @@
     <footer class="bg-white" data-booking-footer>
         <div class="tlb-brand-rule" aria-hidden="true"></div>
         <div class="tlb-gutter mx-auto flex max-w-[640px] flex-col items-center gap-1 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-xs text-tl-muted sm:flex-row sm:justify-between sm:gap-2 sm:text-start sm:text-sm">
-            <p class="m-0">{{ \App\Support\Localization\PublicTranslator::trans('booking.copyright', ['year' => (int) now()->year]) }}</p>
             <nav class="flex items-center justify-center gap-2" aria-label="{{ __('booking.footer_links') }}">
                 <a class="tlb-link tlb-tap justify-center px-2" href="{{ route('policies', ['locale' => $currentLocale]) }}">{{ __('booking.terms') }}</a>
                 <a class="tlb-link tlb-tap justify-center px-2" href="{{ route('policies', ['locale' => $currentLocale]) }}#security-and-privacy">{{ __('booking.privacy') }}</a>
             </nav>
+            {{-- The brand once: the year and the logo on one line. --}}
             <p class="m-0 inline-flex items-center gap-2">
-                <span>{{ __('booking.powered_by') }}</span>
+                <span>{{ \App\Support\Localization\PublicTranslator::trans('booking.copyright', ['year' => (int) now()->year]) }} · {{ __('booking.powered_by') }}</span>
                 <a class="tl-nav__logo tlb-footer-logo" href="{{ route('public.home', ['locale' => $currentLocale]) }}">
                     <span class="tl-nav__logo-crop"><img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async" loading="lazy"></span>
                 </a>

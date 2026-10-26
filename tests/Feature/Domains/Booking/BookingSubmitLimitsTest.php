@@ -235,27 +235,28 @@ it('blocks a new patient second submit while one is pending, and allows it again
     }
 });
 
-function limitsSubmitNew(string $slug): void
+function limitsSubmitNew(string $slug): Illuminate\Testing\TestResponse
 {
     test()->get("/book/{$slug}");
     test()->post("/book/{$slug}/type", ['patient_type' => 'new']);
     test()->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '10:00']);
-    publicFlowNewDetails($slug, 'Someone New', '71 123 456')->assertRedirect(route('booking.public.review', ['slug' => $slug]));
+
+    return publicFlowNewDetails($slug, 'Someone New', '71 123 456');
 }
 
 it('shows the new patient the pending limit message', function (): void {
     [, , $slug] = publicFlowSetUp(capacities: [3]);
     $review = ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''];
 
-    limitsSubmitNew($slug);
+    limitsSubmitNew($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->post("/book/{$slug}/review", $review)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
+    // Codes off: the typed number gets the answer on the details step, as the submit would give it.
     $this->flushSession();
-    limitsSubmitNew($slug);
 
-    $this->post("/book/{$slug}/review", $review)->assertOk()
+    limitsSubmitNew($slug)->assertOk()
         ->assertSee('You already have a request waiting')
-        ->assertSee('The clinic will contact you to confirm.')
+        ->assertSee('The clinic will contact you to confirm it.')
         ->assertDontSee('for this clinic');
 });
 

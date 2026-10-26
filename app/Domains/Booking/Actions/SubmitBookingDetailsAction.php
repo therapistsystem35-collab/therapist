@@ -14,6 +14,7 @@ use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingOtpService;
+use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Support\BookingFileNumber;
 use App\Domains\Booking\Support\BookingPatientName;
@@ -30,6 +31,10 @@ use Illuminate\Validation\ValidationException;
  *   checked only after a match, so it never tells a stranger that a phone exists.
  *   New: the full name. With codes on (spec 7.4) a WhatsApp code is sent through BookingOtpService.
  *
+ * The per phone limits (BookingPhoneLimits) are told here once the phone is proven: after a file match,
+ * or for a new patient with codes off (the submit would say the same for the same typed number). With
+ * codes on, a new patient's number is proven only by the code, so the code step checks them instead.
+ *
  * Nothing is created here. The submit matches the file again under the lock.
  */
 final class SubmitBookingDetailsAction
@@ -41,6 +46,7 @@ final class SubmitBookingDetailsAction
         private readonly IReturningPatientMatcher $matcher,
         private readonly IStrikeRepository $strikes,
         private readonly BookingOtpService $otps,
+        private readonly BookingPhoneLimits $limits,
     ) {}
 
     public function execute(BookingDetailsData $data): R
@@ -76,7 +82,11 @@ final class SubmitBookingDetailsAction
         }
 
         if ($returning) {
-            return $this->matchFile($data, $phone, $ipHash, (int) $settings->strike_limit);
+            $matched = $this->matchFile($data, $phone, $ipHash, (int) $settings->strike_limit);
+
+            return $matched->status === R::MATCHED
+                ? $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: true) ?? $matched
+                : $matched;
         }
 
         $name = BookingPatientName::clean($data->fullName);
@@ -86,7 +96,8 @@ final class SubmitBookingDetailsAction
         }
 
         if (! (bool) config('booking.otp_enabled')) {
-            return new R(R::ACCEPTED, phone: $phone, fullName: $name);
+            return $this->limited($data->therapistId, $phone, (int) $settings->max_upcoming_per_phone, direct: false)
+                ?? new R(R::ACCEPTED, phone: $phone, fullName: $name);
         }
 
         $sent = $this->otps->issue($data->therapistId, $phone, $ipHash);
@@ -97,6 +108,13 @@ final class SubmitBookingDetailsAction
             SendBookingOtpResult::RATE_LIMITED => new R(R::RATE_LIMITED, phone: $phone, fullName: $name, retryAfterSeconds: $sent->retryAfterSeconds),
             default => new R(R::CLOSED),
         };
+    }
+
+    private function limited(int $therapistId, BookingPhone $phone, int $maxUpcoming, bool $direct): ?R
+    {
+        $limit = $this->limits->reached($therapistId, $phone->hash, $maxUpcoming, $direct);
+
+        return $limit !== null ? new R($limit, phone: $phone) : null;
     }
 
     private function matchFile(BookingDetailsData $data, BookingPhone $phone, string $ipHash, int $strikeLimit): R

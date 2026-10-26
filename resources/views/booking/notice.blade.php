@@ -4,7 +4,12 @@
 
 @section('content')
     @include('booking.partials.status-page', [
-        'icon' => in_array($kind, ['rate_limited', 'rate_limited_slots'], true) ? 'clock' : ($kind === 'closed' ? 'lock' : 'alert'),
+        'icon' => match (true) {
+            in_array($kind, ['rate_limited', 'rate_limited_slots', 'pending_limit'], true) => 'clock',
+            $kind === 'upcoming_limit' => 'calendar',
+            $kind === 'closed' => 'lock',
+            default => 'alert',
+        },
         'title' => __('booking.notice.'.$kind.'_title'),
         'lead' => __('booking.notice.'.$kind.'_lead', $replace ?? []),
         'clinicPhone' => $clinicPhone ?? '',

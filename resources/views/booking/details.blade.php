@@ -27,31 +27,45 @@
         <form method="post" action="{{ route('booking.public.details.save', ['slug' => $slug]) }}" class="tlb-form" data-persist-form novalidate>
             @csrf
 
+            {{-- Each field names its hint and its error with aria-describedby, and is marked invalid. --}}
+            @php($describe = fn (string $name, ?string $hint = null): string => trim(($hint ?? '').' '.($errors->has($name) ? $name.'-error' : '')))
+            @php($country = collect($countries)->firstWhere('code', old('country', $countries[0]['code'])) ?? $countries[0])
+
             @unless ($returning)
                 <label class="tlb-label mt-0" for="full_name">{{ __('booking.details.name_label') }}</label>
-                <input class="tlb-input" id="full_name" name="full_name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="100" value="{{ old('full_name', $fullName) }}" required>
-                <p class="mt-2 mb-0 text-sm text-tl-muted">{{ __('booking.details.name_hint') }}</p>
+                <input class="tlb-input" id="full_name" name="full_name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="100" value="{{ old('full_name', $fullName) }}" aria-describedby="{{ $describe('full_name', 'full_name-hint') }}" @error('full_name') aria-invalid="true" @enderror required>
+                <p class="mt-2 mb-0 text-sm text-tl-muted" id="full_name-hint">{{ __('booking.details.name_hint') }}</p>
+                @include('booking.partials.field-error', ['name' => 'full_name'])
             @endunless
 
             <label class="tlb-label @if ($returning) mt-0 @endif" for="phone">{{ __('booking.details.phone_label') }}</label>
             <div class="flex gap-2" dir="ltr">
-                <div class="relative flex flex-none items-center">
-                    <img id="phone-flag" class="pointer-events-none absolute start-3 h-4 w-6 rounded-[2px] object-cover" src="https://flagcdn.com/w40/{{ strtolower($countries[0]['code']) }}.png" alt="" width="24" height="16">
-                    <select class="tlb-input w-auto max-w-[8.5rem] ps-11 pe-2" name="country" id="country" aria-label="{{ __('booking.details.country') }}" data-country="#phone-flag">
-                        @foreach ($countries as $country)
-                            <option value="{{ $country['code'] }}" @selected(old('country', $countries[0]['code']) === $country['code'])>+{{ $country['dial'] }}</option>
+                {{-- Every country, the same list and flags as the clinic's own phone fields. A native select
+                     (keyboard, type to find, the phone's own list picker) under a face that shows the flag
+                     and the code once booking-public.js runs; without it the select reads "Lebanon +961". --}}
+                <div class="tlb-country relative flex flex-none" data-country-picker>
+                    <span class="tlb-country__face tlb-input" aria-hidden="true">
+                        <img class="h-[18px] w-6 flex-none rounded-[2px] object-cover" src="{{ $country['flag'] }}" alt="" width="24" height="18" data-country-flag>
+                        <span class="tabular-nums" data-country-dial>+{{ $country['dial'] }}</span>
+                        <x-heroicon-m-chevron-down class="size-4 flex-none text-tl-muted" />
+                    </span>
+                    <select class="tlb-input tlb-country__select" name="country" id="country" aria-label="{{ __('booking.details.country') }}" data-country data-phone-field="#phone">
+                        @foreach ($countries as $option)
+                            <option value="{{ $option['code'] }}" data-flag="{{ $option['flag'] }}" data-dial="{{ $option['dial'] }}" data-example="{{ $option['example'] }}" @selected($country['code'] === $option['code'])>{{ $option['name'] }} +{{ $option['dial'] }}</option>
                         @endforeach
                     </select>
                 </div>
-                <input class="tlb-input min-w-0 flex-1" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="{{ $returning ? 'next' : 'done' }}" placeholder="71 123 456" dir="ltr" value="{{ old('phone', $phoneNational) }}" required>
+                <input class="tlb-input min-w-0 flex-1" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="{{ $returning ? 'next' : 'done' }}" placeholder="{{ $country['example'] }}" dir="ltr" value="{{ old('phone', $phoneNational) }}" aria-describedby="{{ $describe('phone', ! $returning && $otp ? 'phone-hint' : null) }}" @error('phone') aria-invalid="true" @enderror required>
             </div>
+            @include('booking.partials.field-error', ['name' => 'phone'])
 
             @if ($returning)
                 <label class="tlb-label" for="file_number">{{ __('booking.details.file_label') }}</label>
-                <input class="tlb-input" id="file_number" name="file_number" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="100" dir="ltr" placeholder="P-0042" required>
-                <p class="mt-2 mb-0 text-sm text-tl-muted">{{ __('booking.details.file_hint') }}</p>
+                <input class="tlb-input" id="file_number" name="file_number" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="100" dir="ltr" placeholder="P-0042" aria-describedby="{{ $describe('file_number', 'file_number-hint') }}" @error('file_number') aria-invalid="true" @enderror required>
+                <p class="mt-2 mb-0 text-sm text-tl-muted" id="file_number-hint">{{ __('booking.details.file_hint') }}</p>
+                @include('booking.partials.field-error', ['name' => 'file_number'])
             @elseif ($otp)
-                <p class="mt-2 mb-0 flex items-center gap-1.5 text-sm text-tl-muted"><x-heroicon-o-chat-bubble-left-ellipsis class="size-4 flex-none" aria-hidden="true" />{{ __('booking.details.code_note') }}</p>
+                <p class="mt-2 mb-0 flex items-center gap-1.5 text-sm text-tl-muted" id="phone-hint"><x-heroicon-o-chat-bubble-left-ellipsis class="size-4 flex-none" aria-hidden="true" />{{ __('booking.details.code_note') }}</p>
             @endif
 
             <div class="mt-4">

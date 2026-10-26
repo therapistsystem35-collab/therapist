@@ -9,9 +9,12 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\ILocationSettingsRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
+use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
+use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberType;
 use libphonenumber\PhoneNumberUtil;
 
 /**
@@ -22,6 +25,9 @@ use libphonenumber\PhoneNumberUtil;
  */
 final class BookingPublicPageService
 {
+    /** @var list<array{code: string, dial: string, name: string, example: string, flag: string}>|null */
+    private ?array $countries = null;
+
     public function __construct(
         private readonly ILocationSettingsRepository $locations,
         private readonly IAvailabilityService $availability,
@@ -142,28 +148,56 @@ final class BookingPublicPageService
     }
 
     /**
-     * Countries a booking phone may belong to, for the code select on the phone step. The first one is
-     * the default.
+     * Countries a booking phone may belong to, for the country select on the phone step: the same list and
+     * flags as the clinic's own phone fields (PhoneCountryHelper, config/phone_countries.php), narrowed by
+     * booking.allowed_country_codes ('*' keeps them all). The default country comes first, the rest by name
+     * in the page language. `example` is a mobile number of that country written the national way, for the
+     * field's placeholder.
      *
-     * @return list<array{code: string, dial: string, name: string}>
+     * @return list<array{code: string, dial: string, name: string, example: string, flag: string}>
      */
     public function phoneCountries(): array
     {
+        if ($this->countries !== null) {
+            return $this->countries;
+        }
+
         $util = PhoneNumberUtil::getInstance();
+        $allowed = config('booking.allowed_country_codes', ['LB']);
+        $allowed = $allowed === '*' ? null : array_map('strtoupper', (array) $allowed);
+        $default = strtoupper((string) config('booking.default_country', PhoneCountryHelper::DEFAULT_ISO));
+        $locale = app()->getLocale();
         $countries = [];
 
-        foreach ((array) config('booking.allowed_country_codes', ['LB']) as $region) {
-            $region = strtoupper((string) $region);
-            $name = class_exists(\Locale::class) ? \Locale::getDisplayRegion('-'.$region, app()->getLocale()) : $region;
+        foreach (PhoneCountryHelper::options() as $option) {
+            $region = $option['iso'];
+
+            if ($allowed !== null && ! in_array($region, $allowed, true)) {
+                continue;
+            }
+
+            $name = class_exists(\Locale::class) ? \Locale::getDisplayRegion('-'.$region, $locale) : '';
+            $example = $util->getExampleNumberForType($region, PhoneNumberType::MOBILE);
 
             $countries[] = [
                 'code' => $region,
-                'dial' => (string) $util->getCountryCodeForRegion($region),
-                'name' => $name !== '' ? $name : $region,
+                'dial' => $option['dial'],
+                'name' => $name !== '' && $name !== $region ? $name : $option['name'],
+                'example' => $example !== null ? $util->format($example, PhoneNumberFormat::NATIONAL) : '',
+                'flag' => $option['flag'],
             ];
         }
 
-        return $countries;
+        $collator = class_exists(\Collator::class) ? new \Collator($locale) : null;
+        usort($countries, function (array $a, array $b) use ($default, $collator): int {
+            if (($a['code'] === $default) !== ($b['code'] === $default)) {
+                return $a['code'] === $default ? -1 : 1;
+            }
+
+            return (int) ($collator?->compare($a['name'], $b['name']) ?: strcmp($a['name'], $b['name']));
+        });
+
+        return $this->countries = $countries;
     }
 
     /**

@@ -32,7 +32,7 @@ it('shows a Monday first month calendar with the first day with times picked and
     expect($html)->toContain('Choose a date')
         ->and($html)->toContain('data-cal-month="2026-11"')->toContain('November 2026')
         ->and($html)->toMatch('/<th scope="col"[^>]*>Mo<\/th>\s*<th scope="col"[^>]*>Tu<\/th>/')
-        ->and($html)->toMatch('/aria-pressed="true"[^>]*data-cal-day="2026-11-02"/')
+        ->and($html)->toMatch('/aria-current="true"[^>]*data-cal-day="2026-11-02"/')
         ->and($html)->toContain('tlb-day--today')
         ->and($html)->toContain('Available times, Monday 2 November')
         ->and($html)->not->toContain('snap-x')
@@ -48,8 +48,9 @@ it('greys out days with no times and never makes them a link', function (): void
 
     expect($html)->toContain('data-day-off="2026-11-08"')
         ->and($html)->not->toContain('data-cal-day="2026-11-08"')
-        // Days before today are not open either.
-        ->and($html)->toContain('data-day-off="2026-11-01"');
+        // The week of 26 Oct to 1 Nov is all behind today (Mon 2 Nov): it is not shown at all.
+        ->and($html)->not->toContain('data-day-off="2026-11-01"')
+        ->and($html)->not->toContain('data-cal-day="2026-11-01"');
 });
 
 it('disables the previous arrow on the current month and the next arrow past the booking horizon', function (): void {
@@ -174,7 +175,7 @@ it('puts the same footer with the year, Terms, Privacy and the logo on every boo
     foreach ($paths as $path) {
         $html = $this->get($path)->getContent();
 
-        expect([$path => str_contains($html, 'data-booking-footer') && str_contains($html, '© 2026 TheraLink')])->toBe([$path => true])
+        expect([$path => str_contains($html, 'data-booking-footer') && str_contains($html, '© 2026 · Powered by')])->toBe([$path => true])
             ->and($html)->toContain('href="'.url('/en/policies').'"')->toContain('#security-and-privacy')
             ->and($html)->toContain('tlb-tap')
             ->and($html)->toContain('data-booking-header');

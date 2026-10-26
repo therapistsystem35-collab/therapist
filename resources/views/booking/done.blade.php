@@ -7,7 +7,10 @@
 @section('content')
     <div class="w-full">
         <div class="text-center">
-            <span class="mx-auto flex size-20 items-center justify-center rounded-full @if ($confirmed) bg-tl-pale-green text-tl-green-dark @else bg-tl-tint text-tl-blue @endif" aria-hidden="true"><x-heroicon-o-check-circle class="size-12" /></span>
+            <span class="mx-auto flex size-20 items-center justify-center rounded-full @if ($confirmed) bg-tl-pale-green text-tl-green-dark @else bg-tl-tint text-tl-blue @endif" aria-hidden="true">
+                {{-- Waiting reads as waiting, not only as another colour. --}}
+                @if ($confirmed)<x-heroicon-o-check-circle class="size-12" data-icon-confirmed />@else<x-heroicon-o-clock class="size-12" data-icon-pending />@endif
+            </span>
             <h1 class="mt-5 mb-2 text-[clamp(1.375rem,6vw,1.75rem)] text-balance leading-tight font-bold">{{ $confirmed ? __('booking.done.confirmed_title') : __('booking.done.pending_title') }}</h1>
             <p class="mx-auto mt-0 mb-6 max-w-md text-tl-muted">{{ $confirmed ? __('booking.done.confirmed_lead') : __('booking.done.pending_lead') }}</p>
         </div>
@@ -35,7 +38,7 @@
 
         @if ($clinicPhone !== '')
             <div class="mt-6">
-                @include('booking.partials.phone-button', ['clinicPhone' => $clinicPhone])
+                @include('booking.partials.phone-button', ['clinicPhone' => $clinicPhone, 'quiet' => true])
             </div>
         @endif
 

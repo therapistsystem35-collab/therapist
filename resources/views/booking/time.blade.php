@@ -5,13 +5,6 @@
 @section('content')
     @include('booking.partials.progress', ['title' => __('booking.time.title')])
 
-    <p class="mt-0 mb-5 text-tl-muted">
-        {{ __('booking.time.location', ['name' => $location->name]) }}
-        @if ($multipleLocations)
-            · <a class="tlb-link tlb-tap" href="{{ route('booking.public.location', ['slug' => $slug]) }}">{{ __('booking.time.change_location') }}</a>
-        @endif
-    </p>
-
     @include('booking.partials.errors')
 
     @if (! $hasAny)
@@ -24,6 +17,9 @@
     @else
         <div class="grid gap-8" data-booking-calendar data-times-url="{{ route('booking.public.times', ['slug' => $slug]) }}">
             @include('booking.partials.calendar')
+            {{-- The times are swapped in place when a day is picked. A live region that is replaced is never
+                 read out, so this line stays and says what loaded (booking-public.js). --}}
+            <p class="sr-only" role="status" aria-live="polite" data-times-status data-loading-label="{{ __('booking.time.loading') }}"></p>
             <div data-times-slot>
                 @include('booking.partials.times')
             </div>

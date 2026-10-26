@@ -23,7 +23,8 @@
         @endif
     </div>
 
-    <table class="w-full table-fixed border-collapse text-center" role="grid" aria-labelledby="calendar-title">
+    {{-- A plain table of links: no role="grid", which would promise arrow key moves it does not have. --}}
+    <table class="w-full table-fixed border-collapse text-center" aria-labelledby="calendar-title">
         <thead>
             <tr>
                 @foreach ($calendar['weekdays'] as $weekday)
@@ -41,11 +42,11 @@
                             @elseif ($day['open'])
                                 <a class="tlb-day tlb-day--open @if ($day['today']) tlb-day--today @endif"
                                    href="{{ route('booking.public.time', ['slug' => $slug, 'date' => $day['date'], 'month' => $calendar['month']]) }}"
-                                   aria-pressed="{{ $day['selected'] ? 'true' : 'false' }}"
+                                   @if ($day['selected']) aria-current="true" @endif
                                    aria-label="{{ $day['label'] }}"
                                    data-cal-day="{{ $day['date'] }}">{{ $day['day'] }}</a>
                             @else
-                                <span class="tlb-day tlb-day--off @if ($day['today']) tlb-day--today @endif" aria-disabled="true" aria-label="{{ $day['label'] }}" data-day-off="{{ $day['date'] }}">{{ $day['day'] }}</span>
+                                <span class="tlb-day tlb-day--off @if ($day['past']) tlb-day--past @endif @if ($day['today']) tlb-day--today @endif" data-day-off="{{ $day['date'] }}">{{ $day['day'] }}<span class="sr-only">, {{ __('booking.time.day_closed') }}</span></span>
                             @endif
                         </td>
                     @endforeach
@@ -53,5 +54,8 @@
             @endforeach
         </tbody>
     </table>
-    <p class="mt-2 mb-0 flex items-center gap-2 text-xs text-tl-muted"><span class="inline-block size-3 rounded-[4px] bg-tl-tint" aria-hidden="true"></span>{{ __('booking.time.legend_open') }}</p>
+    <p class="mt-2 mb-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tl-muted" aria-hidden="true">
+        <span class="inline-flex items-center gap-2"><span class="tlb-legend-open inline-block size-3.5 rounded-[4px]"></span>{{ __('booking.time.legend_open') }}</span>
+        <span class="inline-flex items-center gap-2"><span class="inline-block size-1.5 rounded-full bg-tl-muted"></span>{{ __('booking.time.legend_today') }}</span>
+    </p>
 </section>

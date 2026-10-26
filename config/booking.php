@@ -39,14 +39,23 @@ return [
     | Allowed country codes
     |---------------------------------------------------------------------------
     |
-    | ISO 3166-1 alpha-2 codes a booking phone may belong to (spec 7.2.4.2).
-    | Deliberately narrow: it keeps spam and, with codes on, OTP pumping to
-    | premium numbers abroad out (spec 15.1, 19.20). Validated at the booking
-    | boundary by BookingPhoneService.
+    | ISO 3166-1 alpha-2 codes a booking phone may belong to (spec 7.2.4.2), as
+    | a comma list in BOOKING_ALLOWED_COUNTRIES, or '*' for every country
+    | libphonenumber knows (the default: patients abroad can book). A narrow list
+    | keeps spam and, with codes on, OTP pumping to premium numbers abroad out
+    | (spec 15.1, 19.20); the code rate limits still apply with '*'. Validated
+    | at the booking boundary by BookingPhoneService. `default_country` is the
+    | one selected first on the phone step.
     |
     */
 
-    'allowed_country_codes' => ['LB'],
+    'allowed_country_codes' => (static function (): array|string {
+        $value = trim((string) env('BOOKING_ALLOWED_COUNTRIES', '*'));
+
+        return $value === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', strtoupper($value)))));
+    })(),
+
+    'default_country' => strtoupper((string) env('BOOKING_DEFAULT_COUNTRY', 'LB')),
 
     /*
     |---------------------------------------------------------------------------

@@ -93,6 +93,7 @@ it('refuses a failed Turnstile check without sending', function (): void {
 });
 
 it('refuses an invalid phone with its reason', function (string $phone, string $reason): void {
+    config()->set('booking.allowed_country_codes', ['LB']);
     $therapist = otpTherapist();
     Queue::fake([SendBookingOtpJob::class]);
 

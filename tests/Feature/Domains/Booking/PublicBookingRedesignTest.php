@@ -46,7 +46,7 @@ it('shows the clinic phone in international format on the closed page as a tel b
 
 // ─── Header, body, footer ──────────────────────────────────────────────────
 
-it('has a white header with the therapist, the Online booking subtitle, the location and the language switch, and no navy bar', function (): void {
+it('has a white header with the therapist, the location and the language switch, and no navy bar', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     $location->update(['name' => 'Hamra Clinic', 'address' => 'Hamra Street 5', 'maps_url' => null]);
 
@@ -90,7 +90,7 @@ it('uses the same header and footer on the inactive page and the manage page', f
         $this->get($path)->assertSee('Online booking')->assertSee('Powered by')->assertSee('max-w-[640px]', false)->assertDontSee('bg-tl-navy', false);
     }
 
-    $this->get('/booking/'.$created->plainToken)->assertSee($therapist->fullName())->assertSee('Date')->assertSee('Time');
+    $this->get('/booking/'.$created->plainToken)->assertSee($therapist->fullName())->assertSee('When');
 });
 
 // ─── Step 1 ────────────────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ it('shows a day strip with today marked, times as chips by part of day, and the 
 
     $html = $this->get("/book/{$slug}/time?date=2026-11-04")->assertOk()->getContent();
 
-    expect($html)->toContain('aria-pressed="true"')
+    expect($html)->toContain('aria-current="true"')
         ->and($html)->toContain('tlb-day--today')
         ->and($html)->toContain('Available times, Wednesday 4 November')
         ->and($html)->not->toContain('data-day="')
@@ -212,8 +212,9 @@ it('has a +961 country code select with a flag and the number field, and no code
     $html = $this->get("/book/{$slug}/details")->assertOk()->getContent();
 
     expect($html)->toContain('name="country"')
-        ->and($html)->toContain('<option value="LB" selected>+961</option>')
-        ->and($html)->toContain('flagcdn.com/w40/lb.png')
+        ->and($html)->toMatch('/<option value="LB" data-flag="https:\/\/flagcdn\.com\/24x18\/lb\.png" data-dial="961" data-example="71 123 456" selected>Lebanon \+961<\/option>/')
+        ->and($html)->toContain('data-country-dial>+961</span>')
+        ->and($html)->toContain('placeholder="71 123 456"')
         ->and($html)->toContain('name="phone"')
         ->and($html)->not->toContain('We&#039;ll send a code on WhatsApp.')
         ->and($html)->toContain('cf-turnstile');
@@ -278,8 +279,7 @@ it('shows the review summary card with date, time, length, therapist, location a
     redesignToReview($slug);
 
     $this->get("/book/{$slug}/review")
-        ->assertSee('Date')->assertSee('Wednesday 4 November 2026')
-        ->assertSee('Time')->assertSee('10:00 AM')
+        ->assertSee('When')->assertSee('Wednesday 4 November 2026')->assertSee('10:00 AM')
         ->assertSee('Length')->assertSee('60 min')
         ->assertSee($therapist->fullName())->assertSee($location->name)->assertSee('Rami Khoury')
         ->assertSee('Get directions')
@@ -293,7 +293,7 @@ it('ends with a large check, the summary card, the manage link to save, a copy b
 
     $this->get("/book/{$slug}/done")
         ->assertOk()
-        ->assertSee('Request sent. The clinic will contact you to confirm.')
+        ->assertSee('The clinic will contact you to confirm the time.')
         ->assertSee('size-12', false)
         ->assertSee('Wednesday 4 November 2026')
         ->assertSee('Manage your booking')

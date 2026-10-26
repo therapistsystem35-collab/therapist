@@ -81,7 +81,7 @@ it('shows the next available day and time on the landing page', function (): voi
     [, , $slug] = publicFlowSetUp(['min_notice_hours' => 3]);
 
     // Now is Monday 2 Nov 10:00, three hours notice: the first free start is 13:00 the same day.
-    $this->get("/book/{$slug}")->assertSee('Next available: Monday 2 November at 1:00 PM');
+    $this->get("/book/{$slug}")->assertSee('Next available: today at 1:00 PM');
 });
 
 it('shows no next available line when nothing is free', function (): void {

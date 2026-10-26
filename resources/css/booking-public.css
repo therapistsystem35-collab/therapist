@@ -50,11 +50,20 @@
     --tl-danger: #DC2626;
     --tl-blue-dark: color-mix(in srgb, var(--tl-blue) 84%, var(--tl-text));
     --tl-blue-deep: color-mix(in srgb, var(--tl-blue) 68%, var(--tl-text));
-    --tl-green-dark: color-mix(in srgb, var(--tl-green) 72%, var(--tl-text));
+    /* Deep enough for small text on white (5.2:1) and on the pale green pill (4.8:1). */
+    --tl-green-dark: color-mix(in srgb, var(--tl-green) 58%, var(--tl-text));
     --tl-pale-blue: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface));
     --tl-pale-green: color-mix(in srgb, var(--tl-green) 10%, var(--tl-surface));
     --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
     --tl-input-border: color-mix(in srgb, var(--tl-text-secondary) 26%, var(--tl-surface));
+    /* Secondary text: the site's grey a step darker, so it still reads on the pale blue boxes (5:1). */
+    --tl-muted: color-mix(in srgb, var(--tl-text-secondary) 85%, var(--tl-text));
+    /* Warnings: amber, so they never look like the green "done" notice. */
+    --tl-warn: #B45309;
+    --tl-pale-warn: color-mix(in srgb, #F59E0B 10%, var(--tl-surface));
+    --tl-pale-danger: color-mix(in srgb, var(--tl-danger) 6%, var(--tl-surface));
+    /* A neutral box for answers that are over (passed, cancelled): no brand colour. */
+    --tl-page-soft: color-mix(in srgb, var(--tl-text-secondary) 6%, var(--tl-surface));
     --tl-border: rgba(31, 42, 55, 0.1);
     --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
     --tl-font: 'Manrope', 'Segoe UI', sans-serif;
@@ -86,13 +95,17 @@ html[dir='rtl'] {
     --color-tl-green-dark: var(--tl-green-dark);
     --color-tl-navy: var(--tl-navy);
     --color-tl-text: var(--tl-text);
-    --color-tl-muted: var(--tl-text-secondary);
+    --color-tl-muted: var(--tl-muted);
     --color-tl-line: var(--tl-input-border);
     --color-tl-border: var(--tl-border);
     --color-tl-page: var(--tl-page-bg);
     --color-tl-tint: var(--tl-pale-blue);
     --color-tl-pale-green: var(--tl-pale-green);
     --color-tl-danger: var(--tl-danger);
+    --color-tl-pale-danger: var(--tl-pale-danger);
+    --color-tl-warn: var(--tl-warn);
+    --color-tl-pale-warn: var(--tl-pale-warn);
+    --color-tl-page-soft: var(--tl-page-soft);
 
     --radius-brand-control: var(--tl-radius-control);
     --radius-brand-card: var(--tl-radius-card);
@@ -466,8 +479,60 @@ html[dir='rtl'] {
         }
     }
 
+    /* Sending: the label gives way to a spinner and the button takes no second press (booking-public.js). */
+    .tlb-btn[aria-busy='true'] {
+        position: relative;
+        color: transparent !important;
+        pointer-events: none;
+    }
+
+    .tlb-btn[aria-busy='true']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: auto;
+        border: 2px solid var(--tl-surface);
+        border-inline-end-color: transparent;
+        border-radius: 999px;
+        animation: tlb-spin 0.7s linear infinite;
+    }
+
+    .tlb-btn--secondary[aria-busy='true']::after {
+        border-color: var(--tl-blue);
+        border-inline-end-color: transparent;
+    }
+
+    @keyframes tlb-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
     .tlb-btn--primary:is(:disabled, [aria-disabled='true']) {
         background: color-mix(in srgb, var(--tl-blue) 55%, var(--tl-surface));
+    }
+
+    /* The confirm of a cancel: filled red, the only red button in the flow. */
+    .tlb-btn--danger {
+        background: var(--tl-danger);
+        box-shadow: 0 8px 20px color-mix(in srgb, var(--tl-danger) 24%, transparent);
+    }
+
+    .tlb-btn--danger:active {
+        background: color-mix(in srgb, var(--tl-danger) 80%, var(--tl-text));
+    }
+
+    /* The way to a cancel: red text on white, quieter than every other button on the page. */
+    .tlb-btn--danger-quiet {
+        border-color: color-mix(in srgb, var(--tl-danger) 30%, transparent);
+        background: var(--tl-surface);
+        color: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
+    }
+
+    .tlb-btn--danger-quiet:active {
+        background: var(--tl-pale-danger);
     }
 
     /* Quiet action next to a primary one: the brand border on white. */
@@ -492,8 +557,9 @@ html[dir='rtl'] {
         align-items: center;
     }
 
+    /* The darker brand blue: the plain one is 4.3:1 on white, under the 4.5:1 small text needs. */
     .tlb-link {
-        color: var(--tl-blue);
+        color: var(--tl-blue-dark);
         text-decoration: underline;
         text-underline-offset: 2px;
     }
@@ -530,6 +596,48 @@ html[dir='rtl'] {
         outline: 3px solid color-mix(in srgb, var(--tl-blue) 35%, transparent);
     }
 
+    .tlb-input[aria-invalid='true'],
+    .tlb-otp__box[aria-invalid='true'] {
+        border-color: var(--tl-danger);
+    }
+
+    .tlb-input[aria-invalid='true']:focus-visible,
+    .tlb-otp__box[aria-invalid='true']:focus-visible {
+        outline-color: color-mix(in srgb, var(--tl-danger) 35%, transparent);
+    }
+
+    /* ─── Phone country: a native select under a flag and code face ─────── */
+    .tlb-country__face {
+        display: none;
+    }
+
+    .tlb-country:not([data-enhanced]) .tlb-country__select {
+        max-width: 11rem;
+    }
+
+    .tlb-country[data-enhanced] .tlb-country__face {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: auto;
+        padding-inline: 0.75rem 0.5rem;
+        pointer-events: none;
+    }
+
+    /* The select stays the control: it covers the face, invisible, so a tap opens the phone's own list. */
+    .tlb-country[data-enhanced] .tlb-country__select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    .tlb-country[data-enhanced]:has(.tlb-country__select:focus-visible) .tlb-country__face {
+        border-color: var(--tl-blue);
+        outline: 3px solid color-mix(in srgb, var(--tl-blue) 35%, transparent);
+    }
+
     /* ─── Notices: the public site's .tl-notice, a danger tint for errors ─ */
     .tlb-alert {
         margin-block: 0.75rem;
@@ -552,8 +660,8 @@ html[dir='rtl'] {
     }
 
     .tlb-alert--warn {
-        border-inline-start-color: var(--tl-blue);
-        background: var(--tl-pale-green);
+        border-inline-start-color: var(--tl-warn);
+        background: var(--tl-pale-warn);
     }
 
     .tlb-alert--ok {
@@ -672,10 +780,25 @@ html[dir='rtl'] {
         color: color-mix(in srgb, var(--tl-text-secondary) 55%, var(--tl-surface));
     }
 
-    .tlb-day--open {
+    /* Open: a tint and an edge, so it stands apart from a closed day without relying on a pale fill. */
+    .tlb-day--open,
+    .tlb-legend-open {
+        border-color: color-mix(in srgb, var(--tl-blue) 30%, transparent);
         background: var(--tl-pale-blue);
         color: var(--tl-blue-dark);
         cursor: pointer;
+    }
+
+    .tlb-legend-open {
+        border-width: 1px;
+        border-style: solid;
+        cursor: default;
+    }
+
+    /* Before today: fainter than a future day with no times. */
+    .tlb-day--past {
+        color: color-mix(in srgb, var(--tl-text-secondary) 30%, var(--tl-surface));
+        font-weight: 500;
     }
 
     .tlb-day--open:active {
@@ -698,7 +821,7 @@ html[dir='rtl'] {
     }
 
     /* Selected: filled, bold and ringed, so it reads without the colour. */
-    .tlb-day[aria-pressed='true'] {
+    .tlb-day[aria-current='true'] {
         background: var(--tl-blue);
         color: var(--tl-surface);
         font-weight: 800;
@@ -792,8 +915,17 @@ html[dir='rtl'] {
         }
     }
 
-    .tlb-times[aria-busy='true'] {
-        opacity: 0.55;
+    /* While a day's times load: grey bars in the shape of the heading and the chips. */
+    .tlb-skeleton {
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-pale-blue);
+        animation: tlb-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes tlb-pulse {
+        50% {
+            opacity: 0.5;
+        }
     }
 
     /* ─── Progress and code boxes ───────────────────────────────────────── */
@@ -889,13 +1021,23 @@ html[dir='rtl'] {
             box-shadow: var(--tl-shadow-button-hover);
         }
 
+        .tlb-btn--danger:hover {
+            background: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--tl-danger) 30%, transparent);
+        }
+
+        .tlb-btn--danger-quiet:hover {
+            border-color: var(--tl-danger);
+            background: var(--tl-pale-danger);
+        }
+
         .tlb-btn--secondary:hover {
             border-color: var(--tl-blue);
             background: var(--tl-pale-blue);
         }
 
         .tlb-link:hover {
-            color: var(--tl-blue-dark);
+            color: var(--tl-blue-deep);
         }
 
         .tlb-choice:hover {
@@ -908,7 +1050,7 @@ html[dir='rtl'] {
             background: var(--tl-pale-blue);
         }
 
-        .tlb-day--open:not([aria-pressed='true']):hover {
+        .tlb-day--open:not([aria-current='true']):hover {
             box-shadow: inset 0 0 0 2px var(--tl-blue);
         }
 

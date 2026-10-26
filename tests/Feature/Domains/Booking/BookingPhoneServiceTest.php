@@ -69,6 +69,9 @@ it('matches users.phone_normalized for an allowed non Lebanese mobile', function
 });
 
 it('refuses invalid numbers, other countries and landlines with a reason', function (string $input, string $reason): void {
+    // The allowlist narrowed to Lebanon, as a clinic can set it (the default lets every country in).
+    config()->set('booking.allowed_country_codes', ['LB']);
+
     try {
         bookingPhones()->parse($input);
         $this->fail('Expected InvalidBookingPhoneException');
@@ -127,6 +130,8 @@ it('does not apply the Lebanese override when Lebanon is not allowed', function 
 });
 
 it('does not apply the Lebanese override to foreign numbers', function (): void {
+    config()->set('booking.allowed_country_codes', ['LB']);
+
     expect(fn () => bookingPhones()->parse('+33 6 12 34 56 78'))->toThrow(InvalidBookingPhoneException::class)
         ->and(fn () => bookingPhones()->parse('+44 78 1234 5678'))->toThrow(InvalidBookingPhoneException::class);
 });

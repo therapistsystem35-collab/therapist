@@ -647,6 +647,7 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
 .leg-dot--completed { background: var(--appt-status-completed-accent, #1a6b9e); }
 .leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
 .leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
+.leg-dot--online    { background: #0a6c74; }
 .leg-dot--pending   { background: repeating-linear-gradient(45deg, #cbd5e1, #cbd5e1 3px, #f1f5f9 3px, #f1f5f9 6px); border: 1px dashed #94a3b8; }
 
 /* "Online booked": small and quiet, never hides the patient name (spec 10.10, 20.5). */
