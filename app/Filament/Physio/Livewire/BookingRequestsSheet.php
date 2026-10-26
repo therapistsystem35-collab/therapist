@@ -59,6 +59,13 @@ final class BookingRequestsSheet extends Component
 
     public string $acceptName = '';
 
+    /**
+     * The waiting count the last render saw. The sheet polls every minute; when a patient sends or cancels a
+     * request in between, the count moves and the calendar is told to fetch again, so the faded request
+     * placeholder appears (or goes) without a page reload. -1 before the first render.
+     */
+    public int $knownCount = -1;
+
     public function mount(): void
     {
         abort_unless((bool) config('booking.enabled'), 404);
@@ -297,10 +304,17 @@ final class BookingRequestsSheet extends Component
     public function render(): View
     {
         $rows = $this->open ? $this->rows() : [];
+        $pendingCount = $this->open ? count($rows) : app(BookingRequestSheetService::class)->pendingCount((int) auth()->id());
+
+        if ($this->knownCount !== -1 && $this->knownCount !== $pendingCount) {
+            $this->refreshCalendar();
+        }
+
+        $this->knownCount = $pendingCount;
 
         return view('filament.physio.livewire.booking-requests-sheet', [
             'rows' => $rows,
-            'pendingCount' => $this->open ? count($rows) : app(BookingRequestSheetService::class)->pendingCount((int) auth()->id()),
+            'pendingCount' => $pendingCount,
             'rejectReasons' => BookingRejectReason::cases(),
             'acceptRow' => $this->acceptId !== null ? collect($rows)->firstWhere('id', $this->acceptId) : null,
         ]);

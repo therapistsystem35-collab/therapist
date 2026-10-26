@@ -24,6 +24,7 @@ use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IReturningPatientMatcher;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingOtpService;
+use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
@@ -36,6 +37,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use libphonenumber\NumberParseException;
+use libphonenumber\PhoneNumberFormat;
+use libphonenumber\PhoneNumberUtil;
 
 /**
  * The public booking pages (spec 7.1). Thin: every rule lives in an Action or Service. This class
@@ -75,6 +79,7 @@ final class BookingPublicController
         private readonly CreateBookingRequestAction $create,
         private readonly IBookingLinkVisitRepository $visits,
         private readonly IAppointmentClock $clock,
+        private readonly BookingPhoneLimits $limits,
     ) {}
 
     // ─── Step 1: landing ─────────────────────────────────────────────────────
@@ -97,12 +102,13 @@ final class BookingPublicController
         }
 
         $locations = $this->pages->offeredLocations($therapistId, BookingPatientType::New);
+        $next = $this->pages->nextAvailable($therapistId, $locations);
 
         return view('booking.landing', [
             'slug' => $slug,
             'therapist' => $link->therapist,
             'locations' => $locations,
-            'nextAvailable' => $this->pages->nextAvailable($therapistId, $locations),
+            'nextAvailable' => $next !== null ? $this->nextAvailableText($therapistId, $next, count($locations) > 1) : null,
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist),
             'chosen' => $state->patientType(),
         ]);
@@ -158,8 +164,11 @@ final class BookingPublicController
         }
 
         $rows = $this->pages->offeredLocations((int) $link->settings->therapist_id, $state->patientType());
+        $soonest = collect($rows)->filter(fn (array $row): bool => $row['nextDate'] !== null)->sortBy('nextDate')->first();
 
         return view('booking.location', [
+            // Marked "Soonest" when the locations differ; a tie marks nothing.
+            'soonestId' => $soonest !== null && collect($rows)->where('nextDate', $soonest['nextDate'])->count() === 1 ? (int) $soonest['location']->id : null,
             'slug' => $slug,
             'progress' => $this->progress('location', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
@@ -300,6 +309,9 @@ final class BookingPublicController
             'therapist' => $link->therapist,
             'location' => $location,
             'multipleLocations' => $this->pages->offeredCount($therapistId) > 1,
+            'headerMode' => 'chosen',
+            'headerLocation' => $location,
+            'headerChangeUrl' => $this->pages->offeredCount($therapistId) > 1 ? route('booking.public.location', ['slug' => $slug]) : null,
             'calendar' => $this->calendar($month, $today, $availableSet, $date, $firstMonth, $lastMonth),
             'date' => $date,
             'dateCarbon' => $date !== null ? CarbonImmutable::parse($date) : null,
@@ -307,6 +319,7 @@ final class BookingPublicController
             'nextDate' => $nextDate,
             'duration' => $slots[0]->durationMin ?? ($type === BookingPatientType::Returning ? $link->settings->returning_duration_min : $link->settings->new_duration_min),
             'zoneLabel' => $slots[0]->zoneLabel ?? $this->zoneLabel($therapistId),
+            'zoneId' => $zone,
             'hasAny' => $available !== [],
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
             'notice' => session('booking_notice'),
@@ -317,7 +330,7 @@ final class BookingPublicController
      * One month, Monday first, as weeks of seven days. A day is open only when it has times.
      *
      * @param  array<string, int>  $availableSet
-     * @return array{label: string, month: string, prev: ?string, next: ?string, weekdays: list<string>, weeks: list<list<array{date: string, day: int, inMonth: bool, open: bool, today: bool, selected: bool, label: string}>>}
+     * @return array{label: string, month: string, prev: ?string, next: ?string, weekdays: list<string>, weeks: list<list<array{date: string, day: int, inMonth: bool, open: bool, today: bool, past: bool, selected: bool, label: string}>>}
      */
     private function calendar(CarbonImmutable $month, CarbonImmutable $today, array $availableSet, ?string $date, CarbonImmutable $firstMonth, CarbonImmutable $lastMonth): array
     {
@@ -333,6 +346,7 @@ final class BookingPublicController
                 'inMonth' => $d->month === $month->month,
                 'open' => $d->month === $month->month && isset($availableSet[$key]),
                 'today' => $key === $today->toDateString(),
+                'past' => $key < $today->toDateString(),
                 'selected' => $key === $date,
                 'label' => $d->translatedFormat('l j F'),
             ];
@@ -344,7 +358,9 @@ final class BookingPublicController
             'prev' => $month->gt($firstMonth) ? $month->subMonth()->format('Y-m') : null,
             'next' => $month->lt($lastMonth) ? $month->addMonth()->format('Y-m') : null,
             'weekdays' => array_map(fn (int $i): string => $start->addDays($i)->isoFormat('dd'), range(0, 6)),
-            'weeks' => array_chunk($days, 7),
+            // A week that is all behind today has nothing to pick: it is left out, so this month opens on
+            // the days that matter.
+            'weeks' => array_values(array_filter(array_chunk($days, 7), fn (array $week): bool => ! $week[6]['past'])),
         ];
     }
 
@@ -409,6 +425,8 @@ final class BookingPublicController
             'slug' => $slug,
             'progress' => $this->progress('details', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
+            'headerMode' => 'chosen',
+            'headerLocation' => $location,
             'returning' => $returning,
             'countries' => $this->pages->phoneCountries(),
             'phoneNational' => BookingPhoneFormatter::national((string) $state->phone()?->e164),
@@ -492,6 +510,10 @@ final class BookingPublicController
             case Details::RATE_LIMITED:
                 return $back->withInput($input)->withErrors(['phone' => __('booking.errors.otp_rate_limited', ['minutes' => max(1, (int) ceil($result->retryAfterSeconds / 60))])]);
 
+            case Details::PENDING_LIMIT:
+            case Details::UPCOMING_LIMIT:
+                return $this->limitNotice($slug, $link, $location, $result->status);
+
             case Details::HONEYPOT:
                 // A bot sees the normal "request sent" screen. Nothing was looked up or stored.
                 $state->rememberResult($state->idempotencyKey(), $this->botPayload($link, $state, $location));
@@ -556,6 +578,8 @@ final class BookingPublicController
             'slug' => $slug,
             'progress' => $this->progress('code', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
+            'headerMode' => 'chosen',
+            'headerLocation' => $location,
             'cooldown' => BookingRateLimits::cooldownSeconds(),
             'clinicPhone' => $this->pages->clinicPhoneInternational($link->therapist, $location),
         ]);
@@ -578,6 +602,15 @@ final class BookingPublicController
 
         $back = redirect()->route('booking.public.code', ['slug' => $slug]);
         $result = $this->verifyOtp->execute($therapistId, $phone->e164, (string) $request->input('code'));
+
+        // The code proved the number: now the per phone limits can be told without telling a stranger.
+        if ($result->status === Verify::VERIFIED) {
+            $limit = $this->limits->reached($therapistId, $phone->phoneHash, (int) $link->settings->max_upcoming_per_phone, direct: false);
+
+            if ($limit !== null) {
+                return $this->limitNotice($slug, $link, $this->pages->offeredLocation($therapistId, $state->locationId()), $limit);
+            }
+        }
 
         return match ($result->status) {
             Verify::VERIFIED => $this->resume($link->settings, $state, $slug),
@@ -611,17 +644,26 @@ final class BookingPublicController
             'slug' => $slug,
             'progress' => $this->progress('review', $link->settings, $state, $slug),
             'therapist' => $link->therapist,
+            'headerMode' => 'chosen',
+            'headerLocation' => $location,
             'summary' => [
                 'therapist' => BookingTherapistName::for($link->therapist),
                 'date' => CarbonImmutable::parse((string) $state->date()),
                 'time' => (string) $state->time(),
                 'duration' => $duration,
                 'zone' => $this->zoneLabel($therapistId),
+                'zoneId' => $this->clock->practiceZone($therapistId),
                 'location' => $location,
                 'directions' => $location !== null ? $this->pages->directionsUrl($location) : null,
                 // A returning patient only ever sees the file's name masked (spec 7.2 step 4 item 3).
                 'patient' => $state->patientId() !== null ? $this->matcher->maskedName((int) $state->patientId()) : $state->fullName(),
                 'type' => $type->value,
+            ],
+            // "Change" next to a row goes back to the step that owns it; picking again comes back here.
+            'changeLinks' => [
+                'when' => route('booking.public.time', ['slug' => $slug, 'date' => $state->date()]),
+                'where' => $this->pages->offeredCount($therapistId) > 1 ? route('booking.public.location', ['slug' => $slug]) : null,
+                'patient' => route('booking.public.details', ['slug' => $slug]),
             ],
             'cutoffHours' => (int) $link->settings->cancel_cutoff_hours,
             'idempotencyKey' => $state->idempotencyKey(),
@@ -723,10 +765,8 @@ final class BookingPublicController
                 ]), 429);
 
             case R::PENDING_LIMIT:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'pending_limit'));
-
             case R::UPCOMING_LIMIT:
-                return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'upcoming_limit'));
+                return $this->limitNotice($slug, $link, $location, $result->status);
 
             case R::LINK_PAUSED:
                 return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, 'link_paused'));
@@ -743,6 +783,11 @@ final class BookingPublicController
     private function invalidInput(R $result, string $slug, BookingFlowState $state): RedirectResponse
     {
         $errors = $result->errors;
+
+        // The action words this one in English only.
+        if (isset($errors['consent'])) {
+            $errors['consent'] = [__('booking.errors.consent')];
+        }
 
         if (isset($errors['full_name']) || isset($errors['file_number']) || isset($errors['patient_id'])) {
             return redirect()->route('booking.public.details', ['slug' => $slug])->withErrors($errors);
@@ -836,6 +881,8 @@ final class BookingPublicController
         return view('booking.done', [
             'slug' => $slug,
             'therapist' => $link->therapist,
+            // The summary below names the location: the header keeps to the therapist.
+            'headerMode' => 'none',
             'result' => $result,
             'summary' => [
                 'therapist' => BookingTherapistName::for($link->therapist),
@@ -843,6 +890,7 @@ final class BookingPublicController
                 'time' => (string) $result['time'],
                 'duration' => (int) ($result['duration'] ?? 0),
                 'zone' => (string) ($result['zone_label'] ?? ''),
+                'zoneId' => $this->clock->practiceZone((int) $link->settings->therapist_id),
                 'location' => $location->name !== '' ? $location : null,
                 'directions' => $result['directions_url'] ?? null,
             ],
@@ -948,6 +996,29 @@ final class BookingPublicController
         return redirect()->route('booking.public.'.$this->resumeStep((int) $settings->therapist_id, $state), ['slug' => $slug]);
     }
 
+    /**
+     * "Next available: today at 1:30 PM", in the practice's own zone. With more than one location it
+     * also names where.
+     *
+     * @param  array{date: CarbonImmutable, time: string, location: mixed}  $next
+     */
+    private function nextAvailableText(int $therapistId, array $next, bool $nameLocation): string
+    {
+        $today = CarbonImmutable::now($this->clock->practiceZone($therapistId))->toDateString();
+        $time = CarbonImmutable::createFromFormat('H:i', $next['time'])->translatedFormat('g:i A');
+        $day = $next['date']->toDateString();
+
+        $when = match (true) {
+            $day === $today => __('booking.landing.when_today', ['time' => $time]),
+            $day === CarbonImmutable::parse($today)->addDay()->toDateString() => __('booking.landing.when_tomorrow', ['time' => $time]),
+            default => __('booking.landing.when_day', ['day' => $next['date']->translatedFormat('l j F'), 'time' => $time]),
+        };
+
+        return $nameLocation
+            ? __('booking.landing.next_available_at', ['when' => $when, 'location' => $next['location']->name])
+            : __('booking.landing.next_available', ['when' => $when]);
+    }
+
     private function zoneLabel(int $therapistId): string
     {
         $name = last(explode('/', $this->clock->practiceZone($therapistId)));
@@ -968,6 +1039,17 @@ final class BookingPublicController
      * @param  array<string, mixed>  $replace
      * @return array<string, mixed>
      */
+    /**
+     * "You already have a request waiting" or "Booking limit reached", with how many and with whom.
+     */
+    private function limitNotice(string $slug, BookingLinkResolution $link, mixed $location, string $kind): Response
+    {
+        return response()->view('booking.notice', $this->notice($slug, $link->therapist, $location, $kind, [
+            'count' => (int) $link->settings->max_upcoming_per_phone,
+            'therapist' => BookingTherapistName::for($link->therapist),
+        ]));
+    }
+
     private function notice(string $slug, User $therapist, mixed $location, string $kind, array $replace = []): array
     {
         return [
@@ -1014,12 +1096,21 @@ final class BookingPublicController
      */
     private function withCountryCode(string $input, string $country): string
     {
-        $dial = collect($this->pages->phoneCountries())->firstWhere('code', strtoupper($country))['dial'] ?? null;
+        $country = strtoupper($country);
+        $dial = collect($this->pages->phoneCountries())->firstWhere('code', $country)['dial'] ?? null;
 
         if ($dial === null || $input === '' || str_starts_with($input, '+') || str_starts_with($input, '00')) {
             return $input;
         }
 
-        return '+'.$dial.' '.ltrim($input, '0 ');
+        // Read the way that country writes its own numbers (its trunk prefix, if any). The booking phone
+        // service validates the result; this only puts the country code in front.
+        try {
+            $util = PhoneNumberUtil::getInstance();
+
+            return $util->format($util->parse($input, $country), PhoneNumberFormat::E164);
+        } catch (NumberParseException) {
+            return '+'.$dial.' '.ltrim($input, '0 ');
+        }
     }
 }

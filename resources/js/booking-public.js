@@ -7,9 +7,15 @@
  *  - [data-copy]   "Copy link" for the manage link. Without the clipboard API (or when it is refused) the link
  *                  field is selected for a press and hold. [data-share] adds the share sheet on touch devices.
  *  - [data-persist-form] a language switch keeps what was typed on the details step.
- *  - [data-country] the flag next to the country code follows the selected country.
+ *  - [data-country] shows the select as the flag and the code, which follow the choice, as does the
+ *                  number's placeholder.
  *  - [data-booking-calendar] picking a day loads its times in place (GET /book/{code}/times?date=)
- *                  instead of reloading the page. Any failure falls back to following the day's link.
+ *                  instead of reloading the page, with a skeleton while it loads, then scrolls the times
+ *                  into view and says what loaded. Any failure falls back to following the day's link.
+ *  - form[method=post] the pressed button shows a spinner and a second press is ignored until the next page.
+ *  - [aria-invalid] after a failed submit, the first field with an error gets the focus.
+ *  - [data-zone]   "Times are in Beirut time" hides when the browser is already in that zone; it stays for a
+ *                  patient abroad, who needs it. Without this file it always shows.
  *  - [data-therapist-id] the header photo follows a change made in Profile settings in another tab of the
  *                  same browser (BroadcastChannel), without a reload.
  */
@@ -31,8 +37,16 @@ function initOtp(root) {
     wrap.hidden = false;
     collector.disabled = false;
 
+    let sent = '';
+
+    // The sixth digit sends the form, once per code: a wrong code comes back as a new page anyway.
     const sync = () => {
         collector.value = boxes.map((box) => box.value).join('');
+
+        if (/^\d{6}$/.test(collector.value) && collector.value !== sent && typeof root.requestSubmit === 'function') {
+            sent = collector.value;
+            root.requestSubmit();
+        }
     };
 
     const fill = (start, digits) => {
@@ -82,6 +96,7 @@ function initOtp(root) {
         box.addEventListener('focus', () => box.select());
     });
 
+    // After a wrong code the first box is the one to type in again.
     boxes[0].focus();
 }
 
@@ -246,31 +261,83 @@ function initLanguagePersist(form) {
 }
 
 function initCountry(select) {
-    const flag = document.querySelector(select.dataset.country);
+    const picker = select.closest('[data-country-picker]');
+    const flag = picker?.querySelector('[data-country-flag]');
+    const dial = picker?.querySelector('[data-country-dial]');
+    const phone = document.querySelector(select.dataset.phoneField);
 
-    if (!flag) {
+    if (picker) {
+        picker.dataset.enhanced = 'true';
+    }
+
+    // A flag that does not load leaves the code on its own, never a broken image.
+    flag?.addEventListener('error', () => {
+        flag.hidden = true;
+    });
+
+    select.addEventListener('change', () => {
+        const option = select.selectedOptions[0];
+
+        if (!option) {
+            return;
+        }
+
+        if (flag && option.dataset.flag) {
+            flag.hidden = false;
+            flag.src = option.dataset.flag;
+        }
+
+        if (dial) {
+            dial.textContent = `+${option.dataset.dial ?? ''}`;
+        }
+
+        if (phone && option.dataset.example) {
+            phone.placeholder = option.dataset.example;
+        }
+    });
+}
+
+function hideLocalZone(root) {
+    let local = '';
+
+    try {
+        local = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+    } catch (error) {
         return;
     }
 
-    select.addEventListener('change', () => {
-        const code = select.selectedOptions[0]?.value.toLowerCase();
-
-        if (code) {
-            flag.src = `https://flagcdn.com/w40/${code}.png`;
-        }
+    root.querySelectorAll('[data-zone]').forEach((hint) => {
+        hint.hidden = hint.dataset.zone !== '' && hint.dataset.zone === local;
     });
+}
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Grey bars in the shape of the heading and two rows of chips, while a day's times load.
+function timesSkeleton() {
+    const wrap = document.createElement('div');
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = '<div class="tlb-skeleton mb-2 h-6 w-3/5"></div><div class="tlb-skeleton mb-5 h-4 w-2/5"></div>'
+        + `<div class="tlb-chips">${'<div class="tlb-skeleton h-12"></div>'.repeat(8)}</div>`;
+
+    return wrap;
 }
 
 function initCalendar(root) {
     const url = root.dataset.timesUrl;
     const slot = root.querySelector('[data-times-slot]');
+    const status = root.querySelector('[data-times-status]');
 
     if (!url || !slot) {
         return;
     }
 
     const pick = async (date, link) => {
-        slot.querySelector('[data-times]')?.setAttribute('aria-busy', 'true');
+        slot.setAttribute('aria-busy', 'true');
+        slot.replaceChildren(timesSkeleton());
+        if (status) {
+            status.textContent = status.dataset.loadingLabel ?? '';
+        }
 
         try {
             const response = await fetch(`${url}?date=${encodeURIComponent(date)}`, {
@@ -285,10 +352,28 @@ function initCalendar(root) {
             }
 
             slot.innerHTML = await response.text();
+            slot.removeAttribute('aria-busy');
+            slot.querySelectorAll('form[method="post"]').forEach(initSubmitOnce);
+            hideLocalZone(slot);
             root.querySelectorAll('[data-cal-day]').forEach((day) => {
-                day.setAttribute('aria-pressed', day.dataset.calDay === date ? 'true' : 'false');
+                if (day.dataset.calDay === date) {
+                    day.setAttribute('aria-current', 'true');
+                } else {
+                    day.removeAttribute('aria-current');
+                }
             });
             window.history.replaceState(null, '', link.href);
+
+            // The new section is not a live region (it was just replaced), so the status line says it.
+            if (status) {
+                status.textContent = slot.querySelector('#times-title')?.textContent.trim() ?? '';
+            }
+
+            // On a phone the times land under the calendar, off screen: bring the top of them up.
+            const times = slot.querySelector('[data-times]');
+            if (times && times.getBoundingClientRect().top > window.innerHeight * 0.6) {
+                times.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+            }
         } catch (error) {
             window.location.assign(link.href);
         }
@@ -356,13 +441,82 @@ function initLivePhoto(root) {
             root.prepend(next);
         }
 
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof next.animate === 'function') {
+        if (!reducedMotion() && typeof next.animate === 'function') {
             next.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
         }
     });
 }
 
+/*
+ * One press per submit. The pressed button gets aria-busy (a spinner in the CSS) and any further submit of
+ * that form is dropped until the next page. Buttons are not disabled: a disabled button would drop its own
+ * name and value (the landing and location choices are those). Coming back with the browser's Back button
+ * restores the page from its cache, so the state is cleared on pageshow.
+ */
+function initSubmitOnce(form) {
+    const live = document.querySelector('[data-busy-status]');
+
+    form.addEventListener('submit', (event) => {
+        if (form.dataset.submitting === 'true') {
+            event.preventDefault();
+
+            return;
+        }
+
+        const button = event.submitter ?? form.querySelector('button[type="submit"]');
+        form.dataset.submitting = 'true';
+        button?.setAttribute('aria-busy', 'true');
+        if (live) {
+            live.textContent = live.dataset.label ?? '';
+        }
+    });
+
+    window.addEventListener('pageshow', () => {
+        delete form.dataset.submitting;
+        form.querySelectorAll('[aria-busy="true"]').forEach((button) => button.removeAttribute('aria-busy'));
+        if (live) {
+            live.textContent = '';
+        }
+    });
+}
+
+/*
+ * After a failed submit: the first field with an error gets the focus, so it is on screen and its error is
+ * read with it. The links in the error list at the top go to their field; the code boxes stand in for the
+ * plain code field when they replaced it.
+ */
+function fieldFor(name) {
+    const field = document.getElementById(name);
+
+    if (field && !field.hidden && !field.disabled) {
+        return field;
+    }
+
+    return name === 'code' ? document.querySelector('[data-otp-box]') : null;
+}
+
+function initErrorFocus() {
+    document.querySelectorAll('[data-error-link]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            const field = fieldFor(link.dataset.errorLink);
+
+            if (field) {
+                event.preventDefault();
+                field.focus();
+            }
+        });
+    });
+
+    const first = document.querySelector('[data-error-link]');
+    const field = first ? fieldFor(first.dataset.errorLink) : null;
+
+    if (field && !field.matches('[data-otp-box]')) {
+        field.focus();
+    }
+}
+
 document.querySelectorAll('[data-otp]').forEach(initOtp);
+document.querySelectorAll('form[method="post"]').forEach(initSubmitOnce);
 document.querySelectorAll('[data-booking-calendar]').forEach(initCalendar);
 document.querySelectorAll('[data-resend]').forEach(initResend);
 document.querySelectorAll('[data-country]').forEach(initCountry);
@@ -370,3 +524,5 @@ document.querySelectorAll('[data-copy]').forEach(initCopy);
 document.querySelectorAll('[data-share]').forEach(initShare);
 document.querySelectorAll('[data-persist-form]').forEach(initLanguagePersist);
 document.querySelectorAll('[data-therapist-id]').forEach(initLivePhoto);
+initErrorFocus();
+hideLocalZone(document);

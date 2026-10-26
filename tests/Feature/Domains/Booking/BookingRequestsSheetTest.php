@@ -385,3 +385,14 @@ it('rejects the waiting requests when the therapist picks "Reject all with messa
         ->and($a->reject_reason)->toBe('Time no longer available')
         ->and($b->refresh()->status)->toBe(BookingRequestStatus::Pending);
 });
+
+it('tells the calendar to fetch again when the poll finds a new request, and not when nothing changed', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [3]);
+
+    $sheet = Livewire::test(BookingRequestsSheet::class);
+    $sheet->call('$refresh')->assertNotDispatched('appointments-updated');
+
+    // A patient sends a request between two polls: the faded placeholder has to appear without a reload.
+    acceptPending($therapist, $location, '71 100 003');
+    $sheet->call('$refresh')->assertDispatched('appointments-updated');
+});

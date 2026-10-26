@@ -41,6 +41,12 @@ final readonly class BookingDetailsResult
     /** Codes on: too many codes asked for. */
     public const string RATE_LIMITED = 'rate_limited';
 
+    /** The phone already has a request waiting (spec 7.3), told before the patient goes on. */
+    public const string PENDING_LIMIT = 'pending_limit';
+
+    /** The phone has the most upcoming online bookings allowed (spec 7.3). */
+    public const string UPCOMING_LIMIT = 'upcoming_limit';
+
     /** A bot filled the hidden field. Nothing was looked up or stored. */
     public const string HONEYPOT = 'honeypot';
 

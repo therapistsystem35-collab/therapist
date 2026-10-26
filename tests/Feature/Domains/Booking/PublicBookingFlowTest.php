@@ -258,6 +258,7 @@ it('asks a returning patient for the phone and the file number', function (): vo
 
 it('maps phone errors to messages with a next step', function (string $phone, string $message): void {
     [, , $slug] = publicFlowSetUp();
+    config()->set('booking.allowed_country_codes', ['LB']);
     publicFlowPickSlot($slug);
 
     publicFlowNewDetails($slug, 'Rami Khoury', $phone)
@@ -288,7 +289,7 @@ it('shows a bot that fills the honeypot the normal request sent screen and store
 
     expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone())->toBeNull()
         ->and(BookingRequest::query()->count())->toBe(0);
-    $this->get("/book/{$slug}/done")->assertSee('Request sent. The clinic will contact you to confirm.')->assertDontSee(url('/booking/'), false);
+    $this->get("/book/{$slug}/done")->assertSee('The clinic will contact you to confirm the time.')->assertDontSee(url('/booking/'), false);
 });
 
 it('validates the name', function (string $name): void {
@@ -321,7 +322,7 @@ it('keeps the phone after "Continue as a new patient" and asks only for the name
     $this->get("/book/{$slug}/details")->assertSee('name="full_name"', false)->assertSee('value="71 123 456"', false)->assertDontSee('name="file_number"', false);
 
     publicFlowNewDetails($slug, 'Sara Aoun')->assertRedirect(route('booking.public.review', ['slug' => $slug]));
-    $this->get("/book/{$slug}/review")->assertSee('New patient')->assertSee('Sara Aoun')->assertSee('60 min');
+    $this->get("/book/{$slug}/review")->assertSee('Send request')->assertSee('Sara Aoun')->assertSee('60 min');
 });
 
 // ─── Review and submit: every outcome ──────────────────────────────────────
@@ -350,7 +351,7 @@ it('shows the review summary with the cancellation policy line, consent and the 
         ->assertDontSee('WhatsApp, not by email');
 });
 
-it('creates a pending request for a new patient and shows "Request sent. The clinic will contact you to confirm."', function (): void {
+it('creates a pending request for a new patient and shows Request sent and that the clinic will confirm', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp();
     $this->get("/book/{$slug}?utm_source=instagram&utm_campaign=autumn&other=x");
     publicFlowToReview($slug);
@@ -365,7 +366,7 @@ it('creates a pending request for a new patient and shows "Request sent. The cli
 
     $done = $this->get("/book/{$slug}/done");
     $done->assertOk()
-        ->assertSee('Request sent. The clinic will contact you to confirm.')
+        ->assertSee('Request sent')->assertSee('The clinic will contact you to confirm the time.')
         ->assertSee('Save this link to check or cancel your booking.')
         ->assertSee(url('/booking/'), false)
         ->assertSee($location->phone)
@@ -402,7 +403,7 @@ it('shows the same done screen on a double submit and creates nothing twice', fu
     publicFlowSubmit($slug)->assertRedirect();
 
     expect(BookingRequest::query()->count())->toBe(1);
-    expect($this->get("/book/{$slug}/done")->getContent())->toContain('Request sent. The clinic will contact you to confirm.');
+    expect($this->get("/book/{$slug}/done")->getContent())->toContain('The clinic will contact you to confirm the time.');
 });
 
 it('shows "This time was just taken" with the next three times and lets the patient pick one', function (): void {
@@ -427,13 +428,14 @@ it('refuses a second request while one is pending, with the edge 55 message', fu
     publicFlowToReview($slug);
     publicFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
-    // The phone stays in the session, so a second booking only asks for the name again.
+    // The phone stays in the session, so a second booking only asks for the name again. The limit is told
+    // on the details step, before the patient checks and sends anything.
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '12:00'])->assertRedirect(route('booking.public.details', ['slug' => $slug]));
-    publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    publicFlowSubmit($slug)->assertOk()
-        ->assertSee('You already have a request waiting. The clinic will contact you to confirm.')
+    publicFlowNewDetails($slug)->assertOk()
+        ->assertSee('You already have a request waiting')
+        ->assertSee('The clinic will contact you to confirm it.')
         ->assertSee($location->phone);
     expect(BookingRequest::query()->count())->toBe(1);
 });
@@ -486,7 +488,7 @@ it('shows a bot the normal request sent screen at submit and creates nothing', f
     publicFlowSubmit($slug, ['website' => 'http://spam'])->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
     expect(BookingRequest::query()->count())->toBe(0);
-    $this->get("/book/{$slug}/done")->assertSee('Request sent. The clinic will contact you to confirm.')->assertDontSee(url('/booking/'), false);
+    $this->get("/book/{$slug}/done")->assertSee('The clinic will contact you to confirm the time.')->assertDontSee(url('/booking/'), false);
 });
 
 it('renders the done screen in Arabic with right to left', function (): void {
@@ -494,7 +496,7 @@ it('renders the done screen in Arabic with right to left', function (): void {
     publicFlowToReview($slug);
     publicFlowSubmit($slug);
 
-    $this->get("/book/{$slug}/done?lang=ar")->assertSee('dir="rtl"', false)->assertSee('تم إرسال الطلب. ستتواصل معك العيادة لتأكيد الموعد.');
+    $this->get("/book/{$slug}/done?lang=ar")->assertSee('dir="rtl"', false)->assertSee('تم إرسال الطلب')->assertSee('ستتواصل معك العيادة لتأكيد الموعد.');
 });
 
 it('keeps picks when the patient goes back (spec 7.2 steps 1 to 3.2)', function (): void {
@@ -502,7 +504,7 @@ it('keeps picks when the patient goes back (spec 7.2 steps 1 to 3.2)', function 
     publicFlowToReview($slug);
 
     $this->get("/book/{$slug}/details")->assertSee('value="Rami Khoury"', false)->assertSee('value="71 123 456"', false);
-    $this->get("/book/{$slug}/time")->assertOk()->assertSee('aria-pressed="true"', false);
+    $this->get("/book/{$slug}/time")->assertOk()->assertSee('aria-current="true"', false);
 });
 
 it('uses no tracking scripts and loads only the Turnstile script from outside', function (): void {

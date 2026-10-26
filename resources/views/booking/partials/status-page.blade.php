@@ -6,6 +6,7 @@
             @case('lock')<x-heroicon-o-lock-closed class="size-8" />@break
             @case('link')<x-heroicon-o-link-slash class="size-8" />@break
             @case('clock')<x-heroicon-o-clock class="size-8" />@break
+            @case('calendar')<x-heroicon-o-calendar-days class="size-8" />@break
             @default<x-heroicon-o-exclamation-circle class="size-8" />
         @endswitch
     </span>

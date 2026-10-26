@@ -3,8 +3,9 @@
 <div class="sr-only" aria-hidden="true">
     <label>Leave this field empty <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label>
 </div>
-<div class="tlb-turnstile my-4 min-h-[70px] [&_.turnstile-status-text]:block [&_.turnstile-status-text]:text-[0.85rem] [&_.turnstile-status-text]:text-tl-muted" data-turnstile-box>
-    <x-turnstile-widget />
+{{-- Invisible unless Cloudflare needs a click, so no grey "Success!" box in the form; no space is kept for it. --}}
+<div class="tlb-turnstile my-2 [&_.turnstile-status-text]:block [&_.turnstile-status-text]:text-[0.85rem] [&_.turnstile-status-text]:text-tl-muted" data-turnstile-box>
+    <x-turnstile-widget appearance="interaction-only" />
 </div>
 {{-- The normal widget is 300px wide and a 320px screen leaves 288px. Under 360px it is rendered compact
      (150px). This runs while the page is parsed, before the Turnstile script renders the widget. --}}

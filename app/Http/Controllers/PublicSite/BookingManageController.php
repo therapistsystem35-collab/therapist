@@ -133,13 +133,17 @@ final class BookingManageController
         $zoneLabel = str_replace('_', ' ', (string) last(explode('/', $zone))).' time';
 
         $dateCarbon = $date !== null ? CarbonImmutable::parse($date) : null;
+        $showDetails = $dateCarbon !== null && in_array($view->state, ['pending', 'confirmed', 'rejected', 'expired', 'voided', 'cancelled_by_patient', 'appointment_cancelled'], true);
         $directionsUrl = $view->location !== null ? $this->pages->directionsUrl($view->location) : null;
 
         return [
             'token' => $token,
             'view' => $view,
             'therapist' => $view->therapist,
+            // The summary names the location when it is shown; otherwise the header does.
+            'headerMode' => $showDetails && $view->location !== null ? 'none' : 'chosen',
             'headerLocation' => $view->location,
+            'showDetails' => $showDetails,
             'dateCarbon' => $dateCarbon,
             'summary' => [
                 'therapist' => $view->therapist !== null ? \App\Domains\Booking\Support\BookingTherapistName::for($view->therapist) : null,
@@ -147,6 +151,7 @@ final class BookingManageController
                 'time' => $time !== '' ? $time : null,
                 'duration' => (int) ($appointment?->duration ?? $request?->duration_min ?? 0),
                 'zone' => $zoneLabel,
+                'zoneId' => $zone,
                 'location' => $view->location,
                 'directions' => $directionsUrl,
             ],

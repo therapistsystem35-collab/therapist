@@ -1,11 +1,11 @@
 {{-- The times for the picked day. Rendered with the page and on its own by /times when a day is
      picked. Needs: $slug, $date, $dateCarbon, $grouped, $duration, $zoneLabel, $nextDate, $calendar. --}}
-<section class="tlb-times" aria-labelledby="times-title" aria-live="polite" data-times>
+<section class="tlb-times scroll-mt-4" aria-labelledby="times-title" data-times>
     @if ($dateCarbon)
         <h2 id="times-title" class="mt-0 mb-1 text-lg font-bold">{{ __('booking.time.available_on', ['date' => $dateCarbon->translatedFormat('l j F')]) }}</h2>
         <p class="mt-0 mb-4 text-sm text-tl-muted">
             {{ __('booking.time.session', ['minutes' => __('booking.minutes', ['count' => $duration])]) }}
-            · {{ __('booking.zone_hint', ['zone' => $zoneLabel]) }}
+            <span data-zone="{{ $zoneId ?? '' }}">· {{ __('booking.zone_hint', ['zone' => $zoneLabel]) }}</span>
         </p>
     @else
         <h2 id="times-title" class="mt-0 mb-1 text-lg font-bold">{{ __('booking.time.available_title') }}</h2>

@@ -18,9 +18,9 @@
             <p class="mt-0 mb-6 text-center text-tl-muted">{{ __('booking.landing.lead') }}</p>
 
             @if ($nextAvailable)
-                <p class="mx-auto mt-0 mb-6 flex w-fit items-center gap-2 rounded-full bg-tl-pale-green px-4 py-1.5 text-sm font-semibold text-tl-green-dark" data-next-available>
+                <p class="mx-auto mt-0 mb-6 flex w-fit items-center gap-2 rounded-2xl bg-tl-pale-green px-4 py-1.5 text-sm font-semibold text-tl-green-dark" data-next-available>
                     <x-heroicon-o-calendar-days class="size-4 flex-none" aria-hidden="true" />
-                    <span>{{ __('booking.landing.next_available', ['day' => $nextAvailable['date']->translatedFormat('l j F'), 'time' => \Carbon\CarbonImmutable::createFromFormat('H:i', $nextAvailable['time'])->translatedFormat('g:i A')]) }}</span>
+                    <span>{{ $nextAvailable }}</span>
                 </p>
             @endif
 

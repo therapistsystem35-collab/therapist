@@ -146,7 +146,13 @@ final class BookingPhoneService
 
     private function isAllowedRegion(string $region): bool
     {
-        return in_array($region, array_map('strtoupper', (array) config('booking.allowed_country_codes', [])), true);
+        $allowed = config('booking.allowed_country_codes', []);
+
+        if ($allowed === '*') {
+            return $region !== '' && $region !== 'ZZ';
+        }
+
+        return in_array($region, array_map('strtoupper', (array) $allowed), true);
     }
 
     /**

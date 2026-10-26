@@ -921,7 +921,7 @@
                 <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-online-heading">
                     <h3 id="appt-legends-online-heading" class="appt-legends-dialog__title">Source</h3>
                     <div class="appt-legends-dialog__items">
-                        <div class="leg"><span class="appt-online-pill">Online booked</span> Booked by the patient through your booking link</div>
+                        <div class="leg"><span class="appt-online-pill">Online booked</span> Booked by the patient through your booking link. In month view a <span class="leg-dot leg-dot--online" aria-hidden="true"></span> teal dot before the time.</div>
                     </div>
                 </section>
             @endif

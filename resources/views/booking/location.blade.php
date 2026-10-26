@@ -12,10 +12,18 @@
         @csrf
         @foreach ($rows as $row)
             @php($location = $row['location'])
-            <div class="tlb-choice flex-col gap-1 @if ($row['nextDate'] === null) cursor-not-allowed opacity-60 @endif">
+            <div class="tlb-choice flex-col gap-1 pe-12 @if ($row['nextDate'] === null) cursor-not-allowed opacity-60 @endif">
                 <button type="submit" name="location_id" value="{{ $location->id }}" class="tlb-choice__stretch cursor-pointer border-0 bg-transparent p-0 text-start text-[1.05rem] font-bold text-inherit disabled:cursor-not-allowed" @disabled($row['nextDate'] === null) data-location-choice>
-                    <span class="inline-flex items-center gap-1.5"><x-heroicon-o-map-pin class="size-5 flex-none text-tl-blue" aria-hidden="true" />{{ $location->name }}</span>
+                    <span class="inline-flex flex-wrap items-center gap-1.5"><x-heroicon-o-map-pin class="size-5 flex-none text-tl-blue" aria-hidden="true" />{{ $location->name }}
+                        @if ($soonestId === $location->id)
+                            <span class="rounded-full bg-tl-pale-green px-2 py-0.5 text-xs font-bold text-tl-green-dark" data-soonest>{{ __('booking.location.soonest') }}</span>
+                        @endif
+                    </span>
                 </button>
+                @if ($row['nextDate'] !== null)
+                    {{-- The whole card is the button: the arrow says so. --}}
+                    <x-heroicon-o-chevron-right class="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-tl-blue rtl:rotate-180" aria-hidden="true" />
+                @endif
                 @if (trim((string) $location->address) !== '')
                     <span class="text-tl-muted">{{ $location->address }}</span>
                 @endif

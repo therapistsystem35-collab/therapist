@@ -732,6 +732,23 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
     vertical-align: middle;
 }
 
+/* Month view: a cell is too narrow for the word after a name (it was cut to "Oi"). The mark becomes a teal
+   dot before the time instead, which nothing pushes out; the legend explains it. */
+.appointments-page .appt-fc-root .fc-daygrid-event.appt-fc-event--online .fc-event-title::after {
+    content: none;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-event.appt-fc-event--online .fc-event-time::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 4px;
+    border-radius: 50%;
+    background: #0a6c74;
+    vertical-align: middle;
+}
+
 /* Pending booking request placeholder: faded, dashed, not draggable (spec 10.9). */
 .appointments-page .appt-fc-root .fc-event.appt-fc-event--pending {
     background-color: rgba(148, 163, 184, 0.14) !important;

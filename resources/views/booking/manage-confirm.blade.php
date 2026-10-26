@@ -13,7 +13,7 @@
         <form method="post" action="{{ route('booking.manage.cancel', ['token' => $token, 'kind' => $kind]) }}" class="tlb-form">
             @csrf
             <div class="tlb-actionbar">
-                <button type="submit" class="tlb-btn tlb-btn--primary">{{ __('booking.manage.confirm_yes') }}</button>
+                <button type="submit" class="tlb-btn tlb-btn--primary tlb-btn--danger">{{ __('booking.manage.confirm_yes') }}</button>
             </div>
         </form>
         <p class="mt-3 mb-0"><a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="{{ route('booking.manage.show', ['token' => $token]) }}">{{ __('booking.manage.confirm_no') }}</a></p>
