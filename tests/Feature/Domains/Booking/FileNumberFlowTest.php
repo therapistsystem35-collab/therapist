@@ -211,7 +211,10 @@ it('lets two new patients request the same time; both wait, and accepting one bl
         ->and(app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($second->id))->status)->toBe(Accept::SLOT_FULL)
         ->and($second->refresh()->status)->toBe(BookingRequestStatus::Pending)
         ->and(AppointmentSchedule::query()->count())->toBe(1)
-        ->and($this->channel->sent)->toBe([]);
+        // Spec v1.7: only the accepted new patient gets booking_confirmed; the blocked one gets nothing.
+        ->and($this->channel->sent)->toHaveCount(1)
+        ->and($this->channel->sent[0]->template?->template)->toBe(App\Domains\Automation\Enums\WhatsAppTemplate::BookingConfirmed)
+        ->and($this->channel->sent[0]->to)->toBe('+96171100001');
 });
 
 it('blocks the accept and shows a conflict when the time filled meanwhile (edge 53)', function (string $filler): void {

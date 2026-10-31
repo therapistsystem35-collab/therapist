@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  * 1. The whole feature is off behind BOOKING_ENABLED: 404.
  * 2. The booking routes sit outside the {locale} prefix, so the language comes from the
  *    tl_locale cookie. `?lang=en|ar` switches it and rewrites the cookie. `dir` follows the locale.
- * 3. noindex, no referrer (the manage link carries a secret), never cached.
+ * 3. noindex, no referrer (the manage link carries a secret), never cached: PrivatePageHeaders,
+ *    which the routes list right after this middleware.
  */
 final class BookingPublicPage
 {
@@ -46,9 +47,7 @@ final class BookingPublicPage
             ));
         }
 
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('Cache-Control', 'no-store, private');
+        // The language comes from the tl_locale cookie.
         $response->headers->set('Vary', 'Cookie', false);
 
         return $response;

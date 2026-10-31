@@ -139,6 +139,8 @@ final class ActivityPresenterRegistry
             'booking_request.accepted' => $actor.' accepted an online booking request.',
             'booking_request.rejected' => $actor.' rejected an online booking request.',
             'booking_request.confirmed_direct' => 'A returning patient booked an appointment online and it was confirmed automatically.',
+            'booking_request.confirmation_whatsapp_sent' => 'A WhatsApp confirmation was sent to a new patient whose online booking was accepted.',
+            'whatsapp.inbound_autoreplied' => 'Someone wrote to the TheraLink WhatsApp number and got the automatic reply.',
             'booking_strike.added' => 'A missed online booking was recorded as a no-show.',
             'booking_strike.removed' => 'A no-show was removed because the appointment is no longer marked missed.',
             'booking_strike.reset' => $actor.' reset the no-shows of a phone number for online booking.',
@@ -198,6 +200,7 @@ final class ActivityPresenterRegistry
         return match ($action) {
             'reminder.sent' => "A {$channel}reminder was sent for {$session}.",
             'reminder.failed_final', 'reminder.mark_failed_after_delivery' => "A {$channel}reminder for {$session} could not be completed.",
+            'reminder.delivery_failed' => "A {$channel}reminder for {$session} was sent but WhatsApp could not deliver it.",
             'reminder.skipped_no_contact' => "A reminder for {$session} was skipped because no contact method was available.",
             'reminder.skipped_feature_gate', 'reminder.skipped_subscription_lockout' => "A reminder for {$session} was skipped because the feature was unavailable.",
             'reminder.skipped_whatsapp_reminders_disabled' => "A reminder for {$session} was skipped because WhatsApp reminders were turned off.",

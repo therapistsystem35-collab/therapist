@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\PublicSite\AppointmentLinkController;
 use App\Http\Controllers\PublicSite\BookingManageController;
 use App\Http\Controllers\PublicSite\BookingPublicController;
 use App\Http\Controllers\PublicSite\ContactController;
@@ -16,11 +17,14 @@ use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\TherapistPhotoController;
 use App\Http\Controllers\PublicSite\WaitingListController;
+use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\BookingPublicPage;
+use App\Http\Middleware\PrivatePageHeaders;
 use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
+use App\Http\Middleware\VerifyMetaWebhookSignature;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
@@ -133,6 +137,27 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->name('admin.api.exercises.session-usage');
     });
 
+// Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or
+// phone, and expires 7 days after the appointment.
+Route::middleware(['throttle:appointment-links', PrivatePageHeaders::class])
+    ->where(['code' => '[A-Za-z0-9_-]{22}'])
+    ->name('appointment-links.')
+    ->group(function (): void {
+        Route::get('/map/{code}', [AppointmentLinkController::class, 'map'])->name('map');
+        Route::get('/contact/{code}', [AppointmentLinkController::class, 'contact'])->name('contact');
+    });
+
+// Meta WhatsApp Cloud API webhook: GET subscription check, POST statuses and inbound messages.
+Route::middleware('throttle:meta-webhook')
+    ->prefix('webhooks/meta/whatsapp')
+    ->name('webhooks.meta-whatsapp.')
+    ->group(function (): void {
+        Route::get('/', [MetaWhatsAppWebhookController::class, 'verify'])->name('verify');
+        Route::post('/', [MetaWhatsAppWebhookController::class, 'receive'])
+            ->middleware(VerifyMetaWebhookSignature::class)
+            ->name('receive');
+    });
+
 // Therapist profile photos (booking pages, panel avatar). Versioned URLs, cached for a year.
 Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class, 'show'])
     ->whereNumber('therapist')
@@ -140,8 +165,9 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
     ->name('therapist-photo');
 
 // Online booking, public flow (spec 7). Outside the {locale} prefix: the language comes from the
-// tl_locale cookie. 404 while BOOKING_ENABLED is off.
-Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class])
+// tl_locale cookie. 404 while BOOKING_ENABLED is off (BookingPublicPage runs first, so that 404 keeps
+// the default headers).
+Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class, PrivatePageHeaders::class])
     ->prefix('book/{slug}')
     ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
     ->name('booking.public.')
@@ -164,7 +190,7 @@ Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class])
     });
 
 // The patient's private manage link (spec 13). Same wrapper: flag 404, noindex, no referrer, no cache.
-Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class])
+Route::middleware(['web', 'throttle:booking-public', BookingPublicPage::class, PrivatePageHeaders::class])
     ->prefix('booking/{token}')
     ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
     ->name('booking.manage.')

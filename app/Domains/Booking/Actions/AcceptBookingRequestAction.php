@@ -10,12 +10,14 @@ use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
 use App\Domains\Booking\DTO\BookingConfirmationResult;
 use App\Domains\Booking\DTO\SlotQueryData;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Exceptions\BookingAcceptStopped;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Interface\Services\IBookingConfirmationService;
 use App\Domains\Booking\Interface\Services\IBookingLockService;
+use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
 use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Support\ResolvesBookingTherapist;
 use Carbon\CarbonImmutable;
@@ -126,7 +128,13 @@ final class AcceptBookingRequestAction
 
     private function accepted(BookingConfirmationResult $confirmed): R
     {
-        // Nothing goes to the patient (spec 12). AppointmentService::create() armed the normal reminder.
+        // A new patient gets the booking_confirmed WhatsApp (spec 12.1), queued after commit so a
+        // rolled back accept sends nothing. Returning patients get nothing from booking.
+        // AppointmentService::create() armed the normal reminder for both.
+        if ($confirmed->request?->patient_type === BookingPatientType::New && $confirmed->appointment !== null) {
+            SendBookingConfirmedWhatsAppJob::dispatch((int) $confirmed->request->id, (int) $confirmed->appointment->id)->afterCommit();
+        }
+
         return new R(R::ACCEPTED, 'Appointment booked.', $confirmed->request, $confirmed->appointment);
     }
 }

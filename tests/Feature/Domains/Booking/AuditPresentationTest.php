@@ -16,6 +16,7 @@ use App\Domains\Users\Models\User;
 const BOOKING_AUDIT_EVENTS = [
     'booking_request.created', 'booking_request.confirmed_direct', 'booking_request.accepted', 'booking_request.rejected',
     'booking_request.expired', 'booking_request.cancelled_by_patient', 'booking_request.voided', 'booking_request.purged',
+    'booking_request.confirmation_whatsapp_sent',
     'booking_settings.updated', 'booking_link.slug_changed', 'booking_link.reset', 'booking_block.created', 'booking_block.deleted',
     'appointment.cancelled_by_patient', 'booking_strike.added', 'booking_strike.removed', 'booking_strike.reset',
 ];

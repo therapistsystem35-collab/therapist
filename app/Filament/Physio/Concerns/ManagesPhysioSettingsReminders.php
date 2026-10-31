@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Concerns;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -464,6 +465,8 @@ trait ManagesPhysioSettingsReminders
             'previewLocation' => $previewLocation,
             'previewSampleAppointmentDate' => $previewSampleStart->format('M j, Y'),
             'previewSampleAppointmentTime' => $previewSampleStart->format('g:i A'),
+            'previewSampleAppointmentDateAr' => LevantineArabicDate::date($previewSampleStart),
+            'previewSampleAppointmentTimeAr' => LevantineArabicDate::time($previewSampleStart),
             'reminderTherapistName' => $this->reminderTherapistName(),
             'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
             'upcomingScheduledAppointmentCount' => $this->upcomingScheduledAppointmentCount(),
@@ -569,16 +572,23 @@ trait ManagesPhysioSettingsReminders
         $this->previewReminderPhoneLine = $this->formatReminderPhoneLineForPreview($location);
     }
 
+    /**
+     * The WhatsApp reminder carries the address text only; the map link is the message's map button.
+     */
     private function formatReminderLocationLineForPreview(TherapistLocation $location): string
     {
-        $line = $location->formattedReminderLocationLine();
+        $address = trim((string) ($location->address ?? ''));
 
-        return $line === 'Clinic location' ? 'Not set' : $line;
+        return $address !== '' ? $address : 'Not set';
     }
 
+    /**
+     * Same order as the message: the location phone, then the therapist's own phone.
+     */
     private function formatReminderPhoneLineForPreview(TherapistLocation $location): string
     {
         $phone = trim((string) ($location->phone ?? ''));
+        $phone = $phone !== '' ? $phone : trim((string) (Auth::user()?->phone ?? ''));
 
         if ($phone === '') {
             return 'Not set';

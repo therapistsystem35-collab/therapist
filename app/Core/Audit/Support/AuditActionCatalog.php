@@ -38,6 +38,7 @@ final class AuditActionCatalog
         'booking_link.reset',
         'booking_link.slug_changed',
         'booking_request.accepted',
+        'booking_request.confirmation_whatsapp_sent',
         'booking_request.confirmed_direct',
         'booking_request.cancelled_by_patient',
         'booking_request.created',
@@ -114,6 +115,7 @@ final class AuditActionCatalog
         'physio.export_requested',
         'reminder.armed',
         'reminder.armed_immediate_fixed_time_fallback',
+        'reminder.delivery_failed',
         'reminder.failed_final',
         'reminder.mark_failed_after_delivery',
         'reminder.resend_suppressed_same_window',
@@ -190,6 +192,7 @@ final class AuditActionCatalog
         'user.other_sessions_revoked_on_reset',
         'user.password_reset_completed',
         'user.phone_leading_zero_backfilled',
+        'whatsapp.inbound_autoreplied',
     ];
 
     /** @return list<string> */

@@ -6,7 +6,7 @@ namespace App\Domains\Appointments\Services;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\DTO\AppointmentWhatsAppMessage;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
@@ -16,17 +16,16 @@ use App\Domains\Appointments\Support\AppointmentReminderClaimToken;
 use App\Domains\Appointments\Support\AppointmentReminderEligibility;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
 use App\Domains\Appointments\Support\AppointmentReminderWindow;
+use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
-use App\Domains\Patients\Support\PhoneDisplayFormatter;
+use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Enums\ReminderMode;
-use App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -34,7 +33,6 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use Throwable;
-use Twilio\Exceptions\TwilioException;
 
 class AppointmentReminderService
 {
@@ -50,8 +48,7 @@ class AppointmentReminderService
         private readonly AppointmentReminderEligibility $reminderEligibility,
         private readonly TherapistLocationService $therapistLocationService,
         private readonly IAppointmentClock $clock,
-        private readonly IClinicLocationLinkResolver $clinicLocationLinkResolver,
-        private readonly WhatsAppVariableSanitizer $variableSanitizer,
+        private readonly AppointmentWhatsAppMessageBuilder $messageBuilder,
     ) {}
 
     public function arm(
@@ -335,7 +332,7 @@ class AppointmentReminderService
         }
 
         $template = $this->templateResolver->resolve($appointment->location_type);
-        $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
+        $message = $this->buildReminderMessage($appointment, $recipient->recipientName);
         $claimToken = AppointmentReminderClaimToken::mint();
 
         if (! $this->repository->claimForSend($appointmentId, $jobId, $claimToken)) {
@@ -346,8 +343,10 @@ class AppointmentReminderService
             $this->messageChannel->send(new MessageData(
                 to: $recipient->phone,
                 body: '',
-                variables: $variables,
+                variables: $message->variables,
                 contentSid: $template->contentSid,
+                template: $message->meta,
+                context: new MessageContext(MessageContext::APPOINTMENT, $appointmentId),
             ));
         } catch (Throwable $failure) {
             $this->repository->restoreClaimForRetry($appointmentId, $claimToken, $jobId);
@@ -364,7 +363,7 @@ class AppointmentReminderService
             $recipient->recipientKind,
             $template->templateName,
             $template->contentSid,
-            $variables,
+            $message,
         );
     }
 
@@ -394,7 +393,7 @@ class AppointmentReminderService
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
                 'location_type' => $appointment->location_type->value,
                 'template' => $metadata->templateName,
-                'content_sid' => $metadata->contentSid !== '' ? $metadata->contentSid : null,
+                'content_sid' => $metadata->contentSid !== '' && ! WhatsAppProvider::isMeta() ? $metadata->contentSid : null,
                 'failure_reason' => $this->classifyFailureReason($failure),
                 'channel' => 'whatsapp',
             ],
@@ -446,7 +445,7 @@ class AppointmentReminderService
         }
 
         $template = $this->templateResolver->resolve($appointment->location_type);
-        $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
+        $message = $this->buildReminderMessage($appointment, $recipient->recipientName);
 
         $this->persistSentStateOrFailAfterDelivery(
             $appointment,
@@ -457,14 +456,11 @@ class AppointmentReminderService
             $recipient->recipientKind,
             $template->templateName,
             $template->contentSid,
-            $variables,
+            $message,
             recoveredFromPersistFailure: true,
         );
     }
 
-    /**
-     * @param  array<string, string>  $variables
-     */
     private function persistSentStateOrFailAfterDelivery(
         AppointmentSchedule $appointment,
         int $appointmentId,
@@ -474,7 +470,7 @@ class AppointmentReminderService
         string $recipientKind,
         string $templateName,
         string $contentSid,
-        array $variables,
+        AppointmentWhatsAppMessage $message,
         bool $recoveredFromPersistFailure = false,
     ): void {
         if ($this->markSentWithRetries($appointmentId, $claimToken)) {
@@ -485,7 +481,7 @@ class AppointmentReminderService
                 $attempt,
                 $templateName,
                 $contentSid,
-                $variables,
+                $message,
                 $recoveredFromPersistFailure,
             );
 
@@ -501,9 +497,6 @@ class AppointmentReminderService
         );
     }
 
-    /**
-     * @param  array<string, string>  $variables
-     */
     private function finalizeSuccessfulDelivery(
         AppointmentSchedule $appointment,
         int $appointmentId,
@@ -511,9 +504,12 @@ class AppointmentReminderService
         int $attempt,
         string $templateName,
         string $contentSid,
-        array $variables,
+        AppointmentWhatsAppMessage $message,
         bool $recoveredFromPersistFailure = false,
     ): void {
+        $variables = $message->variables;
+        $meta = WhatsAppProvider::isMeta();
+
         $appointment->forceFill([
             'reminder_job_id' => null,
             'reminder_sent_at' => $this->clock->storageNow(),
@@ -525,11 +521,15 @@ class AppointmentReminderService
             'recipient_kind' => $recipientKind,
             'attempt' => $attempt,
             'template' => $templateName,
-            'content_sid' => $contentSid,
+            'content_sid' => $meta ? null : $contentSid,
             'location_type' => $appointment->location_type->value,
             'appointment_start' => $this->clock->startAt($appointment)->toIso8601String(),
             'content_variable_2' => $variables['2'],
-            'content_variables' => $this->auditReminderContentVariables($variables),
+            // What was actually sent: the Twilio map, or the Meta body (English then Arabic half).
+            // Button codes are never stored.
+            'content_variables' => $meta
+                ? $this->auditMetaBodyParameters($message)
+                : $this->auditReminderContentVariables($variables),
         ];
 
         if ($recoveredFromPersistFailure) {
@@ -587,7 +587,11 @@ class AppointmentReminderService
             return 'template_sid_not_configured';
         }
 
-        if ($failure->getPrevious() instanceof TwilioException) {
+        if (str_contains($failure->getMessage(), 'Meta template is not set')) {
+            return 'meta_template_not_set';
+        }
+
+        if ($failure->providerRejected()) {
             return 'provider_rejected';
         }
 
@@ -761,6 +765,28 @@ class AppointmentReminderService
     }
 
     /**
+     * Redacted copy of the Meta body parameters for durable audit storage, keyed "1" onwards like
+     * the Twilio map. Each slot gets the same mask as its Twilio counterpart.
+     *
+     * @return array<string, string>
+     */
+    private function auditMetaBodyParameters(AppointmentWhatsAppMessage $message): array
+    {
+        $redacted = [];
+
+        foreach ($message->meta->bodyParameters as $index => $value) {
+            $redacted[(string) ($index + 1)] = match ($message->metaSlots[$index] ?? null) {
+                AppointmentWhatsAppMessage::SLOT_DATE, AppointmentWhatsAppMessage::SLOT_TIME => $value,
+                AppointmentWhatsAppMessage::SLOT_NAME => LogRedactor::maskContact($value) ?? '***',
+                AppointmentWhatsAppMessage::SLOT_LOCATION, AppointmentWhatsAppMessage::SLOT_PHONE => $this->auditReminderContactOrLocationVariable($value),
+                default => LogRedactor::maskSensitiveSubstrings($value),
+            };
+        }
+
+        return $redacted;
+    }
+
+    /**
      * Redacted copy of Twilio content variables for durable audit storage.
      *
      * @param  array<string, string>  $variables
@@ -799,64 +825,16 @@ class AppointmentReminderService
         return LogRedactor::maskSensitiveSubstrings($trimmed);
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function buildReminderVariables(AppointmentSchedule $appointment, string $recipientName): array
+    private function buildReminderMessage(AppointmentSchedule $appointment, string $recipientName): AppointmentWhatsAppMessage
     {
-        $therapistName = TherapistProfilePresenter::reminderDisplayName(
-            $appointment->therapist?->therapistProfile,
-            $appointment->therapist
+        $template = $this->templateResolver->resolveMetadata($appointment->location_type);
+
+        return $this->messageBuilder->build(
+            $appointment,
+            $this->resolveClinicLocation($appointment),
+            $recipientName,
+            $template->metaTemplate,
         );
-
-        $variables = [
-            '1' => $recipientName,
-            '2' => $this->formatReminderAppointmentDate($appointment),
-            '3' => Carbon::parse((string) $appointment->time)->format('g:i A'),
-            '4' => (string) ($therapistName !== '' ? $therapistName : 'Therapist'),
-        ];
-
-        if ($appointment->location_type !== AppointmentLocationType::Clinic) {
-            $variables['5'] = $this->formatClinicContactPhoneVariable(null, $appointment);
-
-            return $this->sanitizeReminderVariables($variables, clinic: false);
-        }
-
-        $location = $this->resolveClinicLocation($appointment);
-        $locationLine = $this->formatClinicLocationVariable($location);
-
-        $variables['5'] = (string) ($locationLine !== '' ? $locationLine : 'Clinic location');
-        $variables['6'] = $this->formatClinicContactPhoneVariable($location, $appointment);
-
-        return $this->sanitizeReminderVariables($variables, clinic: true);
-    }
-
-    private function formatReminderAppointmentDate(AppointmentSchedule $appointment): string
-    {
-        $date = $appointment->date;
-
-        if ($date === null) {
-            return '';
-        }
-
-        return $date->format('M j, Y');
-    }
-
-    /**
-     * @param  array<string, string>  $variables
-     * @return array<string, string>
-     */
-    private function sanitizeReminderVariables(array $variables, bool $clinic): array
-    {
-        // No length cap: reminder output stays byte for byte what it was before the shared sanitizer.
-        return $this->variableSanitizer->sanitize($variables, [
-            '1' => 'Patient',
-            '2' => 'soon',
-            '3' => 'soon',
-            '4' => 'Therapist',
-            '5' => $clinic ? 'Clinic location' : 'Contact your clinic',
-            '6' => 'Contact your clinic',
-        ], maxLength: null);
     }
 
     private function resolveClinicLocation(AppointmentSchedule $appointment): ?TherapistLocation
@@ -872,31 +850,5 @@ class AppointmentReminderService
         }
 
         return $this->therapistLocationService->defaultLocationForTherapistUser($therapist);
-    }
-
-    private function formatClinicLocationVariable(?TherapistLocation $location): string
-    {
-        return $this->clinicLocationLinkResolver->reminderLocationLine($location);
-    }
-
-    private function formatClinicContactPhoneVariable(
-        ?TherapistLocation $location,
-        AppointmentSchedule $appointment,
-    ): string {
-        if ($location !== null) {
-            $locationPhone = trim((string) ($location->phone ?? ''));
-
-            if ($locationPhone !== '') {
-                return app(PhoneDisplayFormatter::class)->format($locationPhone);
-            }
-        }
-
-        $therapistPhone = trim((string) ($appointment->therapist?->phone ?? ''));
-
-        if ($therapistPhone !== '') {
-            return app(PhoneDisplayFormatter::class)->format($therapistPhone);
-        }
-
-        return 'Contact your clinic';
     }
 }

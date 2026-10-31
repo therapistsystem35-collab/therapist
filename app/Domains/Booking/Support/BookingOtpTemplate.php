@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Picks the booking OTP template for the patient's language. Booking never
  * uses the password reset template: its wording is wrong for patients.
+ * Twilio needs one Content SID per language. Meta sends the shared
+ * verification_code template, which exists in English only.
  */
 final class BookingOtpTemplate
 {

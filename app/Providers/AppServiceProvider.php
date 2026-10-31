@@ -17,6 +17,8 @@ use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimezoneChangedListener;
 use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
+use App\Domains\Appointments\Listeners\RecordFailedReminderDeliveryListener;
+use App\Domains\Automation\Events\WhatsAppMessageFailed;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
@@ -278,6 +280,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\PatientPortal\Policies\AccountActivationTokenPolicy::class,
         );
 
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Automation\Models\WhatsAppMessage::class,
+            \App\Domains\Automation\Policies\WhatsAppMessagePolicy::class,
+        );
+
         // Non-model domain abilities (Phase 6) — no empty Policies/ folders.
         \Illuminate\Support\Facades\Gate::define(
             'downloadDatabaseBackup',
@@ -314,6 +321,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
         Event::listen(TherapistReminderTimingChanged::class, RearmUpcomingRemindersOnTimingChangedListener::class);
         Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
+        Event::listen(WhatsAppMessageFailed::class, RecordFailedReminderDeliveryListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 
@@ -327,6 +335,22 @@ class AppServiceProvider extends ServiceProvider
             'appointment-reminders',
             function (): \Illuminate\Cache\RateLimiting\Limit {
                 return \Illuminate\Cache\RateLimiting\Limit::perSecond(25)->by('twilio-whatsapp');
+            },
+        );
+
+        // Map and contact buttons of WhatsApp appointment messages (/map/{code}, /contact/{code}).
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'appointment-links',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by((string) $request->ip());
+            },
+        );
+
+        // Meta WhatsApp webhook. Meta sends in bursts; generous, but not unbounded.
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'meta-webhook',
+            function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
+                return \Illuminate\Cache\RateLimiting\Limit::perMinute(600)->by((string) $request->ip());
             },
         );
 

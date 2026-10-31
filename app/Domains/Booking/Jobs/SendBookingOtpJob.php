@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Jobs;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Exceptions\BookingOtpDeliveryException;
 use Illuminate\Bus\Queueable;
@@ -37,8 +38,13 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
     public function __construct(
         public readonly string $e164,
         public readonly string $code,
-        /** Booking OTP template for the patient's language. Null only with MESSAGE_CHANNEL=log. */
+        /** Twilio booking OTP template for the patient's language. Null with MESSAGE_CHANNEL=log or WHATSAPP_PROVIDER=meta. */
         public readonly ?string $contentSid,
+        /**
+         * Not used for the send: Meta verification_code is English only. Kept with its 'en' default
+         * so payloads already queued with it still unserialize.
+         */
+        public readonly string $locale = 'en',
     ) {}
 
     /**
@@ -61,6 +67,8 @@ final class SendBookingOtpJob implements ShouldBeEncrypted, ShouldQueue
                 // the body and the copy code button.
                 variables: ['1' => $this->code],
                 contentSid: $this->contentSid,
+                // Meta verification_code is English only, whatever the page language.
+                template: WhatsAppTemplateMessage::verificationCode($this->code),
             ));
         } catch (Throwable $failure) {
             $safe = $this->scrub($failure->getMessage());

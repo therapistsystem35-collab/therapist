@@ -88,10 +88,11 @@
                     class="tm-settings-card appt-preview-card tm-settings-card--compact"
                     x-data="{
                         template: 'clinic',
-                        lang: 'en',
                         samplePatientName: 'Patient',
                         sampleAppointmentDate: @js($previewSampleAppointmentDate),
                         sampleAppointmentTime: @js($previewSampleAppointmentTime),
+                        sampleAppointmentDateAr: @js($previewSampleAppointmentDateAr),
+                        sampleAppointmentTimeAr: @js($previewSampleAppointmentTimeAr),
                         reminderLocationLine: $wire.entangle('previewReminderLocationLine').live,
                         reminderPhoneLine: $wire.entangle('previewReminderPhoneLine').live,
                         savedTherapistName: $wire.entangle('previewReminderTherapistName').live,
@@ -149,27 +150,6 @@
                                         x-on:click="template = 'private'"
                                     >
                                         Private
-                                    </button>
-                                </div>
-                                <div class="appt-template-toggle appt-lang-toggle" role="group" aria-label="Preview language">
-                                    <button
-                                        type="button"
-                                        class="appt-template-toggle__btn"
-                                        x-bind:class="{ 'is-selected': lang === 'en' }"
-                                        x-bind:aria-pressed="lang === 'en'"
-                                        x-on:click="lang = 'en'"
-                                    >
-                                        English
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="appt-template-toggle__btn"
-                                        x-bind:class="{ 'is-selected': lang === 'ar' }"
-                                        x-bind:aria-pressed="lang === 'ar'"
-                                        x-on:click="lang = 'ar'"
-                                        lang="ar"
-                                    >
-                                        العربية
                                     </button>
                                 </div>
                             @endif

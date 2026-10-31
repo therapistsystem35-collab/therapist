@@ -7,6 +7,7 @@ namespace App\Core\Auth\Jobs;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Users\Models\User;
@@ -61,6 +62,8 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
                     body: '',
                     variables: ['1' => $this->plainOtp],
                     contentSid: (string) config('services.twilio.whatsapp_otp_template'),
+                    // verification_code is approved in English only.
+                    template: WhatsAppTemplateMessage::verificationCode($this->plainOtp),
                 ));
             } else {
                 $user->notify(new ResetPasswordNotification($this->plainOtp));
