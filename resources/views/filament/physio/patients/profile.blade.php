@@ -313,10 +313,29 @@
             <div class="pp-header">
                 <div class="pp-header-identity">
                     <div class="pp-avatar" aria-hidden="true">{{ $patient?->user?->initials() ?? '' }}</div>
-                    <h1 class="pp-header-name">{{ $patient?->fullName() ?? '' }}</h1>
-                    @unless ($this->remindersEnabled)
-                        <span class="pp-reminders-badge">Reminders off</span>
-                    @endunless
+                    <div class="pp-header-titles">
+                        <h1 class="pp-header-name">{{ $patient?->fullName() ?? '' }}</h1>
+                        @unless ($this->remindersEnabled)
+                            <span class="pp-reminders-badge">Reminders off</span>
+                        @endunless
+                        @if ($patient?->file_no)
+                            {{-- Returning patients book online with this number (online booking spec 7.5). --}}
+                            <p class="pp-file-no" x-data="{ copied: false }">
+                                <span class="pp-file-no__label">File</span>
+                                <span class="pp-file-no__value" dir="ltr" data-file-no>{{ $patient->file_no }}</span>
+                                <button
+                                    type="button"
+                                    class="pp-file-no__copy"
+                                    x-on:click="navigator.clipboard?.writeText(@js($patient->file_no)).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
+                                    aria-label="Copy file number"
+                                >
+                                    <x-heroicon-o-clipboard-document class="pp-file-no__icon" aria-hidden="true" x-show="! copied" />
+                                    <x-heroicon-o-check class="pp-file-no__icon" aria-hidden="true" x-show="copied" x-cloak />
+                                    <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+                                </button>
+                            </p>
+                        @endif
+                    </div>
                 </div>
                 <div class="pp-header-actions">
                     <a href="#section-cases" x-on:click.prevent="scrollToCases()" class="patient-mobile-action pp-btn-secondary">Cases</a>
@@ -418,6 +437,10 @@
                     ],
                 ],
             ])
+
+            @if (config('booking.enabled'))
+                @livewire(\App\Filament\Physio\Livewire\PatientBookingStrikes::class, ['patientId' => (int) $patient->id], key('patient-booking-strikes-'.$patient->id))
+            @endif
 
             {{-- Cases --}}
             <div id="section-cases" class="pp-card pp-card--cases mb-4">

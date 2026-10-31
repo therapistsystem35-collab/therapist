@@ -352,6 +352,8 @@ final class NotificationRepository
             'export_ready' => 'success',
             'export_failed' => 'danger',
             'backup_failed' => 'danger',
+            'booking_link_paused' => 'warning',
+            'booking_confirmation_failed', 'booking_request_expiring' => 'warning',
             default => null,
         };
     }

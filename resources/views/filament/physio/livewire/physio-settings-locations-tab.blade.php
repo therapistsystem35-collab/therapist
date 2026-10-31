@@ -21,8 +21,6 @@
         linkPin: { status: 'idle', token: 0, timer: null },
         locationRowsById: @js($locationRowsById),
         locationsCount: @js($locations->count()),
-        locationFormExampleAddress: @js($locationFormExampleAddress),
-        locationFormExamplePhone: @js($locationFormExamplePhone),
         locationDeleteConfirmOpen: false,
         locationDeleteSubmitting: false,
         pendingDeleteLocationId: null,

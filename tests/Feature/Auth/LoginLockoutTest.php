@@ -24,6 +24,8 @@ function postFailedLogin(string $email, string $password = 'wrong-password'): \I
 }
 
 it('locks a known account after five failed attempts and rejects further logins with retry messaging', function (): void {
+    // Frozen, so the minutes in the message cannot change between the request and the assertion.
+    $this->freezeTime();
     $user = User::factory()->create();
 
     for ($i = 1; $i <= 5; $i++) {

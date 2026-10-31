@@ -51,7 +51,9 @@ final class SystemErrorReporter
         }
 
         try {
-            $logContext = $context;
+            // The file log gets the same redaction as the system_errors row: a URL or message in the
+            // context never carries a phone, an email or a manage link token.
+            $logContext = self::redactContext($context);
             if ($exception !== null) {
                 $logContext = array_merge(
                     LogRedactor::exceptionContext($exception, $url, $userId),
@@ -190,7 +192,7 @@ final class SystemErrorReporter
             return null;
         }
 
-        return $url !== '' ? $url : null;
+        return $url !== '' ? LogRedactor::maskSensitiveSubstrings($url) : null;
     }
 
     /**

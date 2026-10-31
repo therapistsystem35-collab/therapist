@@ -32,6 +32,15 @@
     --appt-status-cancelled-text: #6b7280;
     --appt-status-cancelled-accent: #9ca3af;
 
+    /* ── Online booked (spec 10.11): a teal edge and a globe, apart from the status blues ── */
+    --appt-online-accent: #0a6c74;
+    --appt-online-pill-bg: rgba(10, 108, 116, 0.16);
+    --appt-pending-bg: rgba(148, 163, 184, 0.14);
+    --appt-pending-border: #64748b;
+    --appt-pending-text: #334155;
+    /* Heroicons outline globe-alt, drawn as a mask so it takes the accent colour. */
+    --appt-globe-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418'/%3E%3C/svg%3E");
+
     /* ── Location theme tokens removed from chromatic use — icons are
        monochrome via --appt-fc-muted. ClassNames appt-loc-fc-event--*
        remain as CSS hooks for the icon masks below. ── */
@@ -61,6 +70,12 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
     --appt-status-cancelled-text: #94a3b8;
     --appt-status-cancelled-accent: #64748b;
+
+    --appt-online-accent: #5fd0d8;
+    --appt-online-pill-bg: rgba(95, 208, 216, 0.18);
+    --appt-pending-bg: rgba(148, 163, 184, 0.1);
+    --appt-pending-border: #94a3b8;
+    --appt-pending-text: #cbd5e1;
 }
 
 .appointments-page .appt-fc-root {
@@ -717,4 +732,68 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
         color: var(--appt-muted);
     }
     .appointments-page .appt-week-agenda__empty { margin: 0; }
+}
+
+
+/* ── Online booked (spec 10.10, 10.11) ──────────────────────────────
+   Teal left edge instead of the scheduled / completed blue. Missed and cancelled keep their red and grey
+   edge, because that status matters more; the globe still marks them. The globe replaces the clinic
+   icon before the name (online booking is clinic only). Week and day add the small badge after the
+   name; its words come from the page language (--appt-online-label, set by appointments-calendar.js).
+   In a narrow column the badge is cut with the rest of the line; the event's title and accessible name
+   always carry the full text (eventDidMount). */
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--online.appt-fc-event--scheduled,
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--online.appt-fc-event--completed {
+    border-left-color: var(--appt-online-accent) !important;
+}
+
+.appointments-page .appt-fc-root .fc-event.appt-fc-icon--globe .fc-event-title::before {
+    background-color: var(--appt-online-accent);
+    -webkit-mask-image: var(--appt-globe-mask);
+    mask-image: var(--appt-globe-mask);
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-event.appt-fc-event--online .fc-event-title::after {
+    content: var(--appt-online-label, 'Online booked');
+    white-space: nowrap;
+    margin-inline-start: 6px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--appt-online-pill-bg);
+    font-size: 0.625rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+/* Pending booking request placeholder on its slot: faded, dashed, not draggable (spec 10.9). The text stays
+   at 4.5:1 or more; the fading is in the fill and the border, not in the words. */
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--pending {
+    background-color: var(--appt-pending-bg) !important;
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(148, 163, 184, 0.12) 6px 12px);
+    border: 1px dashed var(--appt-pending-border) !important;
+    border-left-width: 3px !important;
+    color: var(--appt-pending-text) !important;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--pending .fc-event-title {
+    font-weight: 500;
+    font-style: italic;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-event.appt-fc-event--pending .fc-daygrid-event-dot {
+    border-style: dashed;
+    border-color: var(--appt-pending-border);
+}
+
+/* Phone agenda rows for the same two cases. */
+.appointments-page .appt-month-agenda__event--pending {
+    border-style: dashed !important;
+    opacity: 0.9;
+}
+
+.appointments-page .appt-month-agenda__badge {
+    color: var(--appt-online-accent);
+    font-weight: 700;
 }

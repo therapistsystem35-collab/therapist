@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Events\AppointmentPatientChanged;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Services\IAppointmentClock;
@@ -41,7 +43,14 @@ final class AppointmentService
     // Status starts as Scheduled in the repository, then resolves from the
     // appointment window: past end time → Completed, otherwise Scheduled.
 
-    public function create(CreateAppointmentData $data): AppointmentSchedule
+    /**
+     * @param  bool  $bySystem  True when the system creates the appointment on nobody's
+     *                          behalf (online booking direct confirm, spec 11.2): the first
+     *                          status event, the audit row and the reminder arming record
+     *                          source `system` and no actor instead of the therapist.
+     *                          Defaulted so every existing caller is unchanged.
+     */
+    public function create(CreateAppointmentData $data, bool $bySystem = false): AppointmentSchedule
     {
         $data = $this->coerceGuestNameToOwnedPatient($data);
 
@@ -69,7 +78,9 @@ final class AppointmentService
             abort_if($data->injuryId !== null, 403);
         }
 
-        return DB::transaction(function () use ($data): AppointmentSchedule {
+        $actorId = $bySystem ? null : $data->therapistId;
+
+        return DB::transaction(function () use ($data, $bySystem, $actorId): AppointmentSchedule {
             $appointment = $this->repository->create([
                 'therapist_id' => $data->therapistId,
                 'patient_id' => $data->patientId,
@@ -85,9 +96,14 @@ final class AppointmentService
                 'location_type' => $data->locationType->value,
                 'therapist_location_id' => $data->therapistLocationId,
                 'notes' => $data->notes,
+                'source' => $data->source->value,
             ]);
 
-            $this->repository->recordInitialStatus($appointment, AppointmentStatusSource::Therapist, $data->therapistId);
+            $this->repository->recordInitialStatus(
+                $appointment,
+                $bySystem ? AppointmentStatusSource::System : AppointmentStatusSource::Therapist,
+                $actorId,
+            );
 
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
                 AppointmentStatus::Scheduled,
@@ -102,16 +118,18 @@ final class AppointmentService
             $this->auditLogService->log(
                 'appointment.location_type.set',
                 $appointment,
-                $data->therapistId,
+                $actorId,
                 [],
                 ['location_type' => $appointment->location_type->value],
+                actorType: $bySystem ? AuditActorType::System : null,
+                withoutActor: $bySystem,
             );
 
             if ($appointment->status === AppointmentStatus::Scheduled) {
                 $this->scheduleAutoClose($appointment);
             }
 
-            $this->reminderService->arm($appointment, 'create', $data->therapistId);
+            $this->reminderService->arm($appointment, 'create', $actorId);
 
             return $appointment->refresh();
         });
@@ -260,7 +278,26 @@ final class AppointmentService
             }
         }
 
+        if ($patientChanged) {
+            $this->announcePatientChanged((int) $updated->id, $therapistId, $originalPatientId, $updated->patient_id !== null ? (int) $updated->patient_id : null);
+        }
+
         return $updated->refresh();
+    }
+
+    /**
+     * After commit, like AppointmentStatusChanged: a listener that cannot even be built must not turn a
+     * saved edit into an error, so a failure is reported and the edit stands.
+     */
+    private function announcePatientChanged(int $appointmentId, int $therapistId, ?int $fromPatientId, ?int $toPatientId): void
+    {
+        DB::afterCommit(function () use ($appointmentId, $therapistId, $fromPatientId, $toPatientId): void {
+            try {
+                AppointmentPatientChanged::dispatch($appointmentId, $therapistId, $fromPatientId, $toPatientId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     private function assertPatientBelongsToTherapist(?int $patientId, int $therapistId): void
@@ -357,7 +394,28 @@ final class AppointmentService
 
         $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist, $therapistId);
 
-        $this->reminderService->invalidate($id);
+        // A cancel racing an in-flight reminder send must not wipe that send's claim (spec 13.8, edge 38).
+        $this->reminderService->invalidateKeepingClaim($id);
+    }
+
+    /**
+     * The patient cancelled through their manage link (spec 13.5.2): the same steps as cancel() with the
+     * status event recording the patient as the actor. No user id, the patient has no session.
+     * Audit, the cutoff and the therapist notice belong to the booking Action that calls this.
+     */
+    public function cancelByPatient(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($id, null);
+        }
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Patient, null);
+
+        $this->reminderService->invalidateKeepingClaim($id);
     }
 
     public function markNoShow(int $id, int $therapistId): void
@@ -538,6 +596,7 @@ final class AppointmentService
             notes: $data->notes,
             locationType: $data->locationType,
             therapistLocationId: $data->therapistLocationId,
+            source: $data->source,
         );
     }
 

@@ -16,6 +16,16 @@
 /* top header */
 .pp-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .pp-header-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pp-header-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-file-no { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8125rem; color: #5b6b7a; }
+.pp-file-no__label { font-weight: 500; }
+.pp-file-no__value { font-weight: 600; color: #1f2d3a; font-variant-numeric: tabular-nums; }
+.pp-file-no__copy { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid #d5dde5; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.pp-file-no__copy:hover { background: #f3f6f9; }
+.pp-file-no__icon { width: 14px; height: 14px; flex: none; }
+html[data-theme='dark'] .fi-panel-physio .pp-file-no { color: #9fb0c0; }
+html[data-theme='dark'] .fi-panel-physio .pp-file-no__value { color: #e6edf3; }
+html[data-theme='dark'] .fi-panel-physio .pp-file-no__copy { background: transparent; border-color: #3a4652; }
 .pp-header-name {
     margin: 0;
     font-size: var(--tl-type-name-size, 16px);

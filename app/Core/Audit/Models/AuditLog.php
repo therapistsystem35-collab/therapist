@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Models;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ class AuditLog extends Model
 
     protected $fillable = [
         'user_id',
+        'actor_type',
         'action',
         'entity_type',
         'entity_id',
@@ -29,6 +31,7 @@ class AuditLog extends Model
         return [
             'old_values' => 'array',
             'new_values' => 'array',
+            'actor_type' => AuditActorType::class,
         ];
     }
 

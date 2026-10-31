@@ -65,6 +65,8 @@ class Settings extends Page
             'appointment', 'practice', 'locations' => 'practice',
             'exercises' => 'exercises',
             'categories' => 'categories',
+            // Hidden entirely behind the feature flag (spec 4): a direct link falls back to Profile.
+            'booking' => $this->bookingTabEnabled() ? 'booking' : 'profile',
             default => 'profile',
         };
     }
@@ -76,7 +78,13 @@ class Settings extends Page
     {
         return array_merge(parent::getViewData(), [
             'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
+            'bookingTabEnabled' => $this->bookingTabEnabled(),
         ]);
+    }
+
+    private function bookingTabEnabled(): bool
+    {
+        return (bool) config('booking.enabled') && (bool) auth()->user()?->isPhysioTherapist();
     }
 
     private function appointmentRemindersEnabled(): bool

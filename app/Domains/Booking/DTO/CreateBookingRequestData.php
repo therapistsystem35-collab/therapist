@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Booking\DTO;
+
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestSource;
+
+/**
+ * Everything the review screen sends on submit. The phone is deliberately absent:
+ * the action reads the session phone itself and never trusts one from the client.
+ */
+final readonly class CreateBookingRequestData
+{
+    /**
+     * @param  array<string, mixed>|null  $utm
+     */
+    public function __construct(
+        /** Resolved from the slug by the caller, never taken from the client directly. */
+        public int $therapistId,
+        public int $therapistLocationId,
+        /** Practice local date, Y-m-d. */
+        public string $date,
+        /** Practice local wall clock, H:i. */
+        public string $startTime,
+        public BookingPatientType $patientType,
+        /** Portal only: the viewer's visible patient. The public link never sends an id. */
+        public ?int $patientId,
+        /** New patients only. */
+        public ?string $fullName,
+        public bool $consent,
+        /** Random per review screen, so a double click or refresh replays. */
+        public string $idempotencyKey,
+        public string $turnstileToken,
+        /** The hidden "website" field. Anything in it means a bot. */
+        public ?string $honeypot,
+        public ?string $ip,
+        public ?array $utm = null,
+        /** Public link, returning only: the file number from the details step, matched again under the lock. */
+        public ?string $fileNumber = null,
+        /** The portal passes PatientPortal. Everything else is the public link. */
+        public BookingRequestSource $source = BookingRequestSource::PublicLink,
+        /** The patient's language, en or ar. The therapist's WhatsApp prefill text uses it. */
+        public string $locale = 'en',
+    ) {}
+}

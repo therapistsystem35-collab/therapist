@@ -42,6 +42,32 @@ return [
         'short_link_redirects' => (int) env('MAPS_SHORT_LINK_REDIRECTS', 3),
     ],
 
+    /*
+    | How app messages leave the system: "whatsapp" sends through the provider
+    | in whatsapp_provider (Twilio or Meta), "log"
+    | writes them to the "messages" log channel (staging only, refused in
+    | production by AutomationServiceProvider). Spec 12.3.2.
+    */
+    'message_channel' => env('MESSAGE_CHANNEL', 'whatsapp'),
+
+    /*
+    | Which WhatsApp provider sends when message_channel is "whatsapp": "twilio" (Content
+    | Templates by SID) or "meta" (WhatsApp Cloud API, templates by name and language).
+    | Twilio stays the default until cutover and stays the rollback.
+    */
+    'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'twilio'),
+
+    'meta_whatsapp' => [
+        'access_token' => env('META_WA_ACCESS_TOKEN'),
+        'phone_number_id' => env('META_WA_PHONE_NUMBER_ID'),
+        'waba_id' => env('META_WA_WABA_ID'),
+        'api_version' => env('META_WA_API_VERSION', 'v26.0'),
+        'verify_token' => env('META_WA_VERIFY_TOKEN'),
+        'app_secret' => env('META_APP_SECRET'),
+        'base_url' => env('META_WA_BASE_URL', 'https://graph.facebook.com'),
+        'timeout' => (int) env('META_WA_TIMEOUT', 15),
+    ],
+
     'twilio' => [
         'sid' => env('TWILIO_ACCOUNT_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
@@ -50,6 +76,11 @@ return [
         'whatsapp_activation_template' => env('TWILIO_WHATSAPP_ACTIVATION_TEMPLATE_SID'),
         'whatsapp_login_ready_template' => env('TWILIO_WHATSAPP_LOGIN_READY_TEMPLATE_SID', ''),
         'whatsapp_otp_template' => env('TWILIO_WHATSAPP_OTP_TEMPLATE_SID'),
+        // Online booking phone verification, only used when booking.otp_enabled is on (spec 7.4):
+        // WhatsApp Authentication templates, {{1}} = the code (body and copy code button). One per
+        // language; never the password reset template above.
+        'whatsapp_booking_otp_template_en' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_EN', ''),
+        'whatsapp_booking_otp_template_ar' => env('TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_AR', ''),
         'whatsapp_account_locked_template' => env('TWILIO_WHATSAPP_ACCOUNT_LOCKED_TEMPLATE_SID', ''),
         'whatsapp_appointment_reminder_template' => env(
             'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',
