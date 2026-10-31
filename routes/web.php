@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
 use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
+use App\Http\Controllers\PublicSite\AppointmentLinkController;
 use App\Http\Controllers\PublicSite\BlogController;
 use App\Http\Controllers\PublicSite\BlogMediaController;
 use App\Http\Controllers\PublicSite\BlogPreviewController;
@@ -18,13 +19,16 @@ use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\ExerciseShareController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
+use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
 use App\Http\Controllers\Webhooks\TwilioStatusCallbackController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\MarkExerciseShareResponse;
+use App\Http\Middleware\PrivatePageHeaders;
 use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\RedirectArabicBlog;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
+use App\Http\Middleware\VerifyMetaWebhookSignature;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
@@ -175,4 +179,25 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
             ->middleware('throttle:exercises-api')
             ->whereNumber('exercise')
             ->name('admin.api.exercises.session-usage');
+    });
+
+// Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or
+// phone, and expires 7 days after the appointment.
+Route::middleware([PrivatePageHeaders::class, 'throttle:appointment-links'])
+    ->where(['code' => '[A-Za-z0-9_-]{22}'])
+    ->name('appointment-links.')
+    ->group(function (): void {
+        Route::get('/map/{code}', [AppointmentLinkController::class, 'map'])->name('map');
+        Route::get('/contact/{code}', [AppointmentLinkController::class, 'contact'])->name('contact');
+    });
+
+// Meta WhatsApp Cloud API webhook: GET subscription check, POST statuses and inbound messages.
+Route::middleware('throttle:meta-webhook')
+    ->prefix('webhooks/meta/whatsapp')
+    ->name('webhooks.meta-whatsapp.')
+    ->group(function (): void {
+        Route::get('/', [MetaWhatsAppWebhookController::class, 'verify'])->name('verify');
+        Route::post('/', [MetaWhatsAppWebhookController::class, 'receive'])
+            ->middleware(VerifyMetaWebhookSignature::class)
+            ->name('receive');
     });

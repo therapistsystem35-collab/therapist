@@ -26,6 +26,12 @@ $testEnv = [
     'OPENAI_LOG_ENABLED' => 'false',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
+    // WhatsApp: Twilio unless a test switches to Meta itself, and never a real Meta token or app
+    // secret from a developer .env (a Meta test without Http::fake must not reach Graph).
+    'WHATSAPP_PROVIDER' => 'twilio',
+    'META_WA_ACCESS_TOKEN' => '',
+    'META_WA_VERIFY_TOKEN' => '',
+    'META_APP_SECRET' => '',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
     // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.

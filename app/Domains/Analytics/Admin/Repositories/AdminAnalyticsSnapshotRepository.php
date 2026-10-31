@@ -9,6 +9,7 @@ use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsSnapshotRe
 use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Automation\Models\OutboundMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -155,6 +156,7 @@ final class AdminAnalyticsSnapshotRepository implements IAdminAnalyticsSnapshotR
 
         $messages = DB::table('outbound_messages')
             ->whereIn('therapist_id', $ids)
+            ->where('template_key', '!=', OutboundMessage::TEMPLATE_AUTO_REPLY)
             ->where('created_at', '>=', $from)
             ->where('created_at', '<', $to)
             ->groupBy('therapist_id', 'template_key')

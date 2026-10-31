@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Automation\Actions;
+
+use App\Core\Audit\Services\AuditLogService;
+use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
+use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
+use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
+use App\Domains\Automation\Interface\Support\IInboundSenderContactResolver;
+use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Support\WhatsAppProvider;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Someone wrote to the TheraLink sender. It only sends notifications, so it answers once per
+ * sender per 24 hours, in English and Arabic, and points to the therapist: by number when the
+ * sender is a patient (or guardian) with a recent or upcoming appointment. The inbound text is
+ * never read, echoed or stored. Free-form text is allowed because the sender opened the window.
+ */
+final class HandleInboundWhatsAppMessageAction
+{
+    public const string AUTO_REPLY_TEMPLATE = OutboundMessage::TEMPLATE_AUTO_REPLY;
+
+    private const int WINDOW_SECONDS = 86_400;
+
+    /** Not a message from a person: a reaction to one of ours, or a type WhatsApp could not read. */
+    private const array IGNORED_TYPES = ['reaction', 'unsupported', 'system', 'ephemeral'];
+
+    public function __construct(
+        private readonly IMetaWhatsAppClient $client,
+        private readonly IInboundSenderContactResolver $contacts,
+        private readonly IOutboundMessageRepository $messages,
+        private readonly AuditLogService $auditLogService,
+    ) {}
+
+    public function execute(string $fromDigits, string $type = 'text'): void
+    {
+        $digits = preg_replace('/\D+/', '', $fromDigits) ?? '';
+
+        if ($digits === '' || in_array($type, self::IGNORED_TYPES, true)) {
+            return;
+        }
+
+        $key = 'whatsapp:auto-reply:'.hash('sha256', $digits);
+
+        if (! Cache::add($key, true, self::WINDOW_SECONDS)) {
+            return;
+        }
+
+        $sender = '+'.$digits;
+        $therapistPhone = $this->contacts->therapistPhoneFor($sender);
+
+        try {
+            $wamid = $this->client->sendText($digits, self::text($therapistPhone));
+        } catch (MetaWhatsAppApiException $e) {
+            // Let the next message from this sender try again.
+            Cache::forget($key);
+
+            try {
+                SystemErrorReporter::report('whatsapp.auto_reply_failed', 'warning', [
+                    'graph_code' => $e->graphCode,
+                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+                ], $e);
+            } catch (\Throwable) {
+                // Logging must never throw.
+            }
+
+            return;
+        }
+
+        // Logged for delivery status; analytics leave auto replies out of every count.
+        $this->messages->recordAccepted($wamid, self::AUTO_REPLY_TEMPLATE, null, null, 'accepted', WhatsAppProvider::META);
+
+        $this->auditLogService->log(
+            'whatsapp.inbound_autoreplied',
+            null,
+            null,
+            [],
+            [
+                'channel' => 'whatsapp',
+                'sender_masked' => LogRedactor::maskPhone($sender),
+                'therapist_matched' => $therapistPhone !== null,
+            ],
+        );
+    }
+
+    public static function text(?string $therapistPhone): string
+    {
+        if ($therapistPhone === null) {
+            return __('whatsapp.auto_reply', [], 'en')."\n\n".__('whatsapp.auto_reply', [], 'ar');
+        }
+
+        return __('whatsapp.auto_reply_with_therapist', ['phone' => $therapistPhone], 'en')
+            ."\n\n"
+            .__('whatsapp.auto_reply_with_therapist', ['phone' => $therapistPhone], 'ar');
+    }
+}

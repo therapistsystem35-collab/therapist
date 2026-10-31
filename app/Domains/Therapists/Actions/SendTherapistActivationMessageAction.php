@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -57,6 +58,8 @@ final class SendTherapistActivationMessageAction
             contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
             therapistId: (int) $user->id,
             userId: (int) $user->id,
+            template: ActivationWhatsAppVariables::metaMessage($activationLink->token),
+            context: new MessageContext(MessageContext::USER, (int) $user->id),
         ));
 
         return true;
