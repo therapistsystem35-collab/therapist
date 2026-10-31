@@ -177,6 +177,32 @@
     --tl-width-modal-md: 32rem;
     --tl-width-modal-lg: 42rem;
     --tl-width-sidebar: 16rem;
+    --tl-width-sidebar-icon: 3rem;
+    --tl-width-sidebar-mobile: 18rem;
+
+    /* ---- Shell / LaralCN frame (Filament parity) ------------------------- */
+    --tl-brand-frame-blue: #2080be;
+    --tl-brand-frame-green: #4eae92;
+    --tl-shell-gap: 0.5rem;
+    --tl-shell-inset-radius: 0.875rem;
+    --tl-shell-topbar-height: 4.25rem;
+
+    /* Defaults = physio colored frame; panel selectors override */
+    --tl-frame-from: var(--tl-brand-frame-blue);
+    --tl-frame-to: var(--tl-brand-frame-green);
+    --tl-frame-gradient: linear-gradient(
+        to bottom left,
+        var(--tl-frame-to) 0%,
+        color-mix(in srgb, var(--tl-frame-from) 50%, var(--tl-frame-to)) 52%,
+        var(--tl-frame-from) 100%
+    );
+    --tl-sidebar-bg: var(--tl-frame-from);
+    --tl-sidebar-text: #ffffff;
+    --tl-sidebar-border: rgba(255, 255, 255, 0.18);
+    --tl-sidebar-accent: color-mix(in srgb, var(--tl-brand-frame-blue) 42%, transparent);
+    --tl-sidebar-accent-text: #ffffff;
+    --tl-sidebar-muted: color-mix(in srgb, #ffffff 75%, transparent);
+    --tl-shell-mode: framed; /* framed | light */
 
     /* ---- Z-index --------------------------------------------------------- */
     --tl-z-base: 0;
@@ -189,13 +215,24 @@
     --tl-z-tooltip: 70;
 }
 
-/* Panel accent (10%) */
+/* Panel accent (10%) + shell chrome */
 .tl-app[data-panel='admin'] {
     --tl-accent: var(--tl-brand-admin);
     --tl-accent-hover: var(--tl-brand-admin-hover);
     --tl-accent-soft: var(--tl-brand-admin-soft);
     --tl-accent-soft-text: var(--tl-brand-admin-soft-text);
     --tl-surface-muted: #eef2f9;
+    /* Admin LaralCN: light sidebar, no gradient frame */
+    --tl-shell-mode: light;
+    --tl-frame-from: #f8fafc;
+    --tl-frame-to: #f1f5f9;
+    --tl-frame-gradient: #f8fafc;
+    --tl-sidebar-bg: #f8fafc;
+    --tl-sidebar-text: #0f172a;
+    --tl-sidebar-border: #e5e7eb;
+    --tl-sidebar-accent: #e8eef7;
+    --tl-sidebar-accent-text: #0f172a;
+    --tl-sidebar-muted: #6b7280;
 }
 
 .tl-app[data-panel='physio'] {
@@ -204,6 +241,15 @@
     --tl-accent-soft: var(--tl-brand-physio-soft);
     --tl-accent-soft-text: var(--tl-brand-physio-soft-text);
     --tl-surface-muted: #eef5fa;
+    --tl-shell-mode: framed;
+    --tl-frame-from: var(--tl-brand-frame-blue);
+    --tl-frame-to: var(--tl-brand-frame-green);
+    --tl-sidebar-bg: var(--tl-frame-from);
+    --tl-sidebar-text: #ffffff;
+    --tl-sidebar-border: rgba(255, 255, 255, 0.18);
+    --tl-sidebar-accent: color-mix(in srgb, var(--tl-brand-frame-blue) 42%, transparent);
+    --tl-sidebar-accent-text: #ffffff;
+    --tl-sidebar-muted: color-mix(in srgb, #ffffff 75%, transparent);
 }
 
 .tl-app[data-panel='patient'] {
@@ -212,6 +258,15 @@
     --tl-accent-soft: var(--tl-brand-patient-soft);
     --tl-accent-soft-text: var(--tl-brand-patient-soft-text);
     --tl-surface-muted: #f0f9ff;
+    --tl-shell-mode: framed;
+    --tl-frame-from: var(--tl-brand-frame-blue);
+    --tl-frame-to: var(--tl-brand-frame-green);
+    --tl-sidebar-bg: var(--tl-frame-from);
+    --tl-sidebar-text: #ffffff;
+    --tl-sidebar-border: rgba(255, 255, 255, 0.18);
+    --tl-sidebar-accent: color-mix(in srgb, var(--tl-brand-frame-blue) 42%, transparent);
+    --tl-sidebar-accent-text: #ffffff;
+    --tl-sidebar-muted: color-mix(in srgb, #ffffff 75%, transparent);
 }
 
 /* Mobile denser page chrome; keep control min height for touch */

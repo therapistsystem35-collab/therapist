@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CreateTherapistModal } from '../../components/admin/CreateTherapistModal';
 import { DataTableShell } from '../../components/lists/DataTableShell';
 import { FilterBar } from '../../components/lists/FilterBar';
@@ -63,7 +64,7 @@ export function TherapistsListPage() {
         <div>
             <PageHeader
                 title="Therapists"
-                description="Admin directory — detail edits stay Filament for now."
+                description="Admin therapist directory."
                 actions={
                     <Button type="button" onClick={() => setCreateOpen(true)}>
                         Add therapist
@@ -157,7 +158,12 @@ export function TherapistsListPage() {
                             {rows.map((row) => (
                                 <tr key={row.id} className="border-b border-zinc-100 last:border-0">
                                     <td className="px-3 py-2.5">
-                                        <div className="font-medium text-zinc-900">{row.name}</div>
+                                        <Link
+                                            to={`/admin/therapists/${row.id}`}
+                                            className="font-medium text-sky-700 hover:underline"
+                                        >
+                                            {row.name}
+                                        </Link>
                                         <div className="text-xs text-zinc-500">{row.type ?? '—'}</div>
                                     </td>
                                     <td className="px-3 py-2.5 text-zinc-600">

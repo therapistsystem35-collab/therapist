@@ -7,8 +7,11 @@ import { useAuth } from './lib/auth/AuthContext';
 import { resolveHome } from './lib/routing';
 import { AdminAnalyticsPage } from './pages/admin/AnalyticsPage';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { AdminOpsPage } from './pages/admin/AdminOpsPage';
 import { AdminPatientsListPage } from './pages/admin/PatientsListPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { PatientDetailPage as AdminPatientDetailPage } from './pages/admin/PatientDetailPage';
+import { TherapistDetailPage } from './pages/admin/TherapistDetailPage';
 import { TherapistsListPage } from './pages/admin/TherapistsListPage';
 import { LoginPage } from './pages/LoginPage';
 import { PatientCasePage } from './pages/patient/PatientCasePage';
@@ -18,15 +21,18 @@ import { PatientTherapistPage } from './pages/patient/PatientTherapistPage';
 import { AnalyticsPage } from './pages/physio/AnalyticsPage';
 import { AppointmentsPage } from './pages/physio/AppointmentsPage';
 import { CaseOverviewPage } from './pages/physio/CaseOverviewPage';
+import { ExercisesLibraryPage } from './pages/physio/ExercisesLibraryPage';
 import { IncomeStatementPage } from './pages/physio/IncomeStatementPage';
 import { MedicalHistoryPage } from './pages/physio/MedicalHistoryPage';
 import { PatientAppointmentsPage } from './pages/physio/PatientAppointmentsPage';
 import { PatientCasesPage } from './pages/physio/PatientCasesPage';
+import { PatientProfilePage } from './pages/physio/PatientProfilePage';
 import { PhysioHomePage } from './pages/physio/PhysioHomePage';
 import { PatientsListPage } from './pages/physio/PatientsListPage';
 import { PhysioSettingsPage } from './pages/physio/PhysioSettingsPage';
 import { PhysioSubscriptionPage } from './pages/physio/PhysioSubscriptionPage';
 import { SessionWorkspacePage } from './pages/physio/SessionWorkspacePage';
+import { TemplatesLibraryPage } from './pages/physio/TemplatesLibraryPage';
 import { NotificationsPage } from './pages/shared/NotificationsPage';
 import { TwoFactorChallengePage } from './pages/TwoFactorChallengePage';
 
@@ -53,8 +59,11 @@ export function App() {
                     <Route element={<RequireRole roles={['admin']} />}>
                         <Route path="admin" element={<AdminHomePage />} />
                         <Route path="admin/therapists" element={<TherapistsListPage />} />
+                        <Route path="admin/therapists/:therapistId" element={<TherapistDetailPage />} />
                         <Route path="admin/patients" element={<AdminPatientsListPage />} />
+                        <Route path="admin/patients/:patientId" element={<AdminPatientDetailPage />} />
                         <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
+                        <Route path="admin/ops/:section" element={<AdminOpsPage />} />
                         <Route path="admin/notifications" element={<NotificationsPage />} />
                         <Route path="admin/settings" element={<AdminSettingsPage />} />
                     </Route>
@@ -63,6 +72,7 @@ export function App() {
                         <Route path="physio" element={<PhysioHomePage />} />
                         <Route path="physio/subscription" element={<PhysioSubscriptionPage />} />
                         <Route path="physio/patients" element={<PatientsListPage />} />
+                        <Route path="physio/patients/:patientId" element={<PatientProfilePage />} />
                         <Route
                             path="physio/patients/:patientId/appointments"
                             element={<PatientAppointmentsPage />}
@@ -84,6 +94,8 @@ export function App() {
                             element={<SessionWorkspacePage />}
                         />
                         <Route path="physio/appointments" element={<AppointmentsPage />} />
+                        <Route path="physio/exercises" element={<ExercisesLibraryPage />} />
+                        <Route path="physio/templates" element={<TemplatesLibraryPage />} />
                         <Route path="physio/analytics" element={<AnalyticsPage />} />
                         <Route path="physio/income" element={<IncomeStatementPage />} />
                         <Route path="physio/notifications" element={<NotificationsPage />} />

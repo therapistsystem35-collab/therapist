@@ -158,8 +158,17 @@
     </div>
 
     <x-loading.css-gate />
-    @include('filament.shared.loading-styles')
-    @include('filament.shared.loading-scripts')
+    @php
+        $pageLoaderCssPath = public_path('css/shared/page-loader.css');
+        $pageLoaderCssVer = is_file($pageLoaderCssPath) ? (string) filemtime($pageLoaderCssPath) : (string) time();
+        $loadingCssPath = public_path('css/shared/loading.css');
+        $loadingCssVer = is_file($loadingCssPath) ? (string) filemtime($loadingCssPath) : (string) time();
+        $loadingJsPath = public_path('js/shared/loading-actions.js');
+        $loadingJsVer = is_file($loadingJsPath) ? (string) filemtime($loadingJsPath) : (string) time();
+    @endphp
+    <link href="{{ asset('css/shared/page-loader.css') }}?v={{ $pageLoaderCssVer }}" rel="stylesheet">
+    <link href="{{ asset('css/shared/loading.css') }}?v={{ $loadingCssVer }}" rel="stylesheet">
+    <script src="{{ asset('js/shared/loading-actions.js') }}?v={{ $loadingJsVer }}" nonce="{{ $cspNonce }}"></script>
     <script src="{{ asset('js/login.js') }}" nonce="{{ $cspNonce }}"></script>
 </body>
 </html>

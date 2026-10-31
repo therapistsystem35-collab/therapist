@@ -42,10 +42,10 @@ export function TwoFactorChallengePage() {
 
     return (
         <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-tl-text">
                 {mode === 'code' ? 'Authentication code' : 'Recovery code'}
             </h1>
-            <p className="mt-1 text-sm text-zinc-600">
+            <p className="mt-1 text-sm text-tl-muted">
                 {mode === 'code'
                     ? 'Enter the code from your authenticator app.'
                     : 'Enter one of your emergency recovery codes.'}
@@ -84,7 +84,7 @@ export function TwoFactorChallengePage() {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <button
                     type="button"
-                    className="text-sky-700 hover:underline"
+                    className="text-tl-accent hover:underline"
                     onClick={() => {
                         setMode((current) => (current === 'code' ? 'recovery' : 'code'));
                         setError(undefined);
@@ -92,7 +92,7 @@ export function TwoFactorChallengePage() {
                 >
                     {mode === 'code' ? 'Use a recovery code' : 'Use an authenticator code'}
                 </button>
-                <Link to="/login" className="text-zinc-600 hover:underline">
+                <Link to="/login" className="text-tl-muted hover:underline">
                     Back to sign in
                 </Link>
             </div>

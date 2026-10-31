@@ -15,6 +15,7 @@ import {
 } from '../../components/ui';
 import { ApiError } from '../../lib/api/errors';
 import { CASE_BODY_AREAS, fetchCaseOverview, fetchPatient } from '../../lib/physio/casesApi';
+import { CaseAgentBriefPanel } from '../../components/physio/CaseAgentBriefPanel';
 import { PainMapModal } from '../../components/physio/PainMapModal';
 import { SurveyFillModal } from '../../components/physio/SurveyFillModal';
 import {
@@ -299,6 +300,10 @@ export function CaseOverviewPage() {
             ) : null}
 
             {caseQuery.isLoading ? <Loading label="Loading case…" /> : null}
+
+            {patientId && caseId ? (
+                <CaseAgentBriefPanel patientId={patientId} caseId={caseId} />
+            ) : null}
 
             {injury ? (
                 <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-4">

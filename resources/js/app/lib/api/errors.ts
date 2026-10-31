@@ -13,8 +13,8 @@ export class ApiError extends Error {
     }
 
     firstError(field?: string): string | undefined {
-        if (field && this.fieldErrors[field]?.[0]) {
-            return this.fieldErrors[field][0];
+        if (field !== undefined) {
+            return this.fieldErrors[field]?.[0];
         }
 
         const firstField = Object.keys(this.fieldErrors)[0];

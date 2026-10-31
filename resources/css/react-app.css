@@ -6,6 +6,7 @@
  */
 @import 'tailwindcss' source(none);
 @import './react-theme.css';
+@import './react-shell.css';
 
 @source '../js/app';
 

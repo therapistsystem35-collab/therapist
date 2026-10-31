@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CreateAdminPatientModal } from '../../components/admin/CreatePatientModal';
 import { DataTableShell } from '../../components/lists/DataTableShell';
 import { FilterBar } from '../../components/lists/FilterBar';
@@ -151,7 +152,16 @@ export function AdminPatientsListPage() {
                                     className="border-b border-zinc-100 last:border-0"
                                 >
                                     <td className="px-3 py-2.5">
-                                        <div className="font-medium text-zinc-900">{row.name}</div>
+                                        {row.id ? (
+                                            <Link
+                                                to={`/admin/patients/${row.id}`}
+                                                className="font-medium text-sky-700 hover:underline"
+                                            >
+                                                {row.name}
+                                            </Link>
+                                        ) : (
+                                            <div className="font-medium text-zinc-900">{row.name}</div>
+                                        )}
                                         <div className="text-xs text-zinc-500">{row.file_no ?? '—'}</div>
                                     </td>
                                     <td className="px-3 py-2.5 text-zinc-600">

@@ -6,12 +6,31 @@ function readCookie(name: string): string | null {
     return match ? decodeURIComponent(match[1]) : null;
 }
 
-function csrfToken(): string | null {
-    return (
-        readCookie('XSRF-TOKEN') ??
-        document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ??
-        null
-    );
+function xsrfCookie(): string | null {
+    return readCookie('XSRF-TOKEN');
+}
+
+function csrfMetaToken(): string | null {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? null;
+}
+
+/**
+ * Laravel VerifyCsrfToken checks X-CSRF-TOKEN as a *plain* session token first.
+ * The XSRF-TOKEN cookie is *encrypted* — it must only go in X-XSRF-TOKEN.
+ * Putting the cookie value into X-CSRF-TOKEN causes "CSRF token mismatch".
+ */
+function applyCsrfHeaders(headers: Record<string, string>): void {
+    const xsrf = xsrfCookie();
+    if (xsrf) {
+        headers['X-XSRF-TOKEN'] = xsrf;
+
+        return;
+    }
+
+    const meta = csrfMetaToken();
+    if (meta) {
+        headers['X-CSRF-TOKEN'] = meta;
+    }
 }
 
 type RequestOptions = {
@@ -27,11 +46,7 @@ async function request<T>(url: string, options: RequestOptions = {}): Promise<T>
         ...options.headers,
     };
 
-    const token = csrfToken();
-    if (token) {
-        headers['X-XSRF-TOKEN'] = token;
-        headers['X-CSRF-TOKEN'] = token;
-    }
+    applyCsrfHeaders(headers);
 
     if (options.body !== undefined) {
         headers['Content-Type'] = 'application/json';
@@ -95,11 +110,7 @@ export async function apiUpload<T>(url: string, formData: FormData): Promise<T> 
         'X-Requested-With': 'XMLHttpRequest',
     };
 
-    const token = csrfToken();
-    if (token) {
-        headers['X-XSRF-TOKEN'] = token;
-        headers['X-CSRF-TOKEN'] = token;
-    }
+    applyCsrfHeaders(headers);
 
     let response: Response;
 

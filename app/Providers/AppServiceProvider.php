@@ -98,8 +98,9 @@ class AppServiceProvider extends ServiceProvider
                     };
                 }
 
-                // Local without Cloudflare keys: accept non-empty tokens (React uses "local-dev").
-                if ($app->environment('local') && blank(config('services.turnstile.secret_key'))) {
+                // Local: accept non-empty tokens (React SPA uses "local-dev" on localhost).
+                // Keeps real keys in .env without blocking login when Cloudflare rejects localhost.
+                if ($app->environment('local')) {
                     return new class implements \App\Core\Security\Interface\Services\ITurnstileService
                     {
                         public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { SimpleBarChart } from '../../components/charts/SimpleBarChart';
+import { TransactionCategoriesSection } from '../../components/physio/TransactionCategoriesSection';
 import { Alert, Button, Loading, PageHeader, SelectField } from '../../components/ui';
 import { ApiError } from '../../lib/api/errors';
 import {
@@ -139,6 +140,8 @@ export function IncomeStatementPage() {
                     </section>
                 </>
             ) : null}
+
+            <TransactionCategoriesSection />
         </div>
     );
 }

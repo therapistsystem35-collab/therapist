@@ -85,6 +85,9 @@ Do **not** migrate clinical UI before this works.
 - **G:** medical history CRUD + sleep (`/physio/patients/:id/medical-history`); case pain-map GET/PUT; SurveyJS fill for assigned case/session entries (`GET/PUT /api/physio/form-entries/{entry}`). Template designer + subjective intake still Filament.
 - **H:** physio analytics + Chart.js + income statement (`/physio/analytics`, `/physio/income`); appointment day/week/month PDF queue; admin analytics sections + CSV (`/admin/analytics`). Routes live in `routes/spa-api-batch-h.php` to avoid colliding with parallel G edits on `spa-api.php`. Transaction category CRUD stays Filament.
 - **I:** patient home (relationships + approve/decline access + notices); therapist detail + cases; case detail + session exercises. PDF case/session reports stay **H**; guardian transfer / reminders stay Filament. Owns `Api/Patient/**` + `pages/patient/**` only (shared `App.tsx` / `spa-api.php` patient block appends).
+- **Wave 1 (portal gaps):** physio locations CRUD + reminder timing; security (password `/api/me/password`, Fortify 2FA, devices); income category CRUD; subscription billing history; patient pin/reorder/link-existing; patient guardian transfer + reminders; admin therapist/patient detail edit + destructive actions. Routes: `routes/spa-api-wave1.php` (+ password in wave3).
+- **Wave 2 (library):** exercises list/pin, templates list + SurveyJS ensure, patient profile + subjective fields, case AI brief panel. Routes: `routes/spa-api-wave2.php`.
+- **Wave 3 (admin ops):** platform settings, broadcast, admins CRUD, plans/expenses/leads/contacts/storage/AI/activity/errors/blog list surfaces via `AdminOpsPage` + `/api/admin/ops/*` (`routes/spa-api-wave3.php`). Public Batch **J** still parked.
 
 ### Cutover (big-bang)
 
@@ -109,6 +112,14 @@ Do **not** migrate clinical UI before this works.
 1. ✅ Uninstalled `filament/filament` (and Livewire-via-Filament). Deleted `app/Filament`, `app/Livewire`, panel providers, panel CSS (kept `public/css/filament/public` for Blade marketing).
 2. ✅ Dropped Alpine/Livewire panel chrome; SPA is sole panel UI. Gaps that were **Partial/Filament-only** (admin ops, exercise library designer, Whish billing UI, etc.) need new SPA batches — not restored Filament.
 3. ✅ Updated `.cursor/rules/theralink.mdc` for SPA-only panels.
+
+---
+
+## Design clone (post Phase 5 wipe)
+
+Filament UI trees are gone; SPA chrome/pages must still **match** the old LaralCN look and full page/action inventory:
+
+→ **[8-filament-react-design-clone-plan.md](./8-filament-react-design-clone-plan.md)** — phased plan (auth → chrome → admin MISSING → physio nested depth → patient → QA), theme tokens, shell geometry, and every Admin/Physio/Patient page with actions + Done/Partial/MISSING status.
 
 ---
 

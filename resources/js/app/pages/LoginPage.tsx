@@ -60,8 +60,16 @@ export function LoginPage() {
 
     return (
         <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Sign in</h1>
-            <p className="mt-1 text-sm text-zinc-600">Use your TheraLink email or patient phone.</p>
+            <div className="mb-6 flex justify-center">
+                <img
+                    src="/Images/Logo-dashboards.webp"
+                    alt="TheraLink"
+                    className="h-10 w-auto"
+                    decoding="async"
+                />
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-tl-text">Sign in</h1>
+            <p className="mt-1 text-sm text-tl-muted">Use your TheraLink email or patient phone.</p>
 
             <form className="mt-6 space-y-4" onSubmit={onSubmit}>
                 {error ? <Alert tone="danger">{error}</Alert> : null}
@@ -101,8 +109,8 @@ export function LoginPage() {
                 </Button>
             </form>
 
-            <p className="mt-4 text-sm text-zinc-600">
-                <a href="/forgot-password" className="text-sky-700 hover:underline">
+            <p className="mt-4 text-sm text-tl-muted">
+                <a href="/forgot-password" className="text-tl-accent hover:underline">
                     Forgot password?
                 </a>
             </p>

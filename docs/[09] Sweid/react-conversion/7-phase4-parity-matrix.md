@@ -22,14 +22,14 @@ EncryptedId ≠ authorization. SPA controllers must `Gate::authorize` (or shared
 | Filament surface | React owner | API | Status | Notes |
 |------------------|-------------|-----|--------|-------|
 | Dashboard | `AdminHomePage` | `GET /api/admin/home` | **React** | |
-| Therapists list + create | `TherapistsListPage` | list/store | **Partial** | Detail/edit/delete Filament |
-| Patients list + create | `AdminPatientsListPage` | list/store | **Partial** | Detail/unlink Filament |
+| Therapists list + create | `TherapistsListPage` | list/store | **React** | Detail linked |
+| Patients list + create | `AdminPatientsListPage` | list/store | **React** | Detail linked |
 | Analytics + CSV | `AdminAnalyticsPage` | analytics + export | **React** | |
-| Notifications | `NotificationsPage` | `/api/notifications` | **React** | Broadcast still Filament |
-| Settings (profile slice) | `AdminSettingsPage` | `/api/me/profile` | **Partial** | Platform toggles / backup Filament |
-| Therapist details | — | — | **Filament** | Post–cutover batch |
-| Patient detail | — | — | **Filament** | |
-| Admins / Exercises / Templates / Plans / Billing / Expenses / Whish / Leads / Contacts / Storage / AI / Activity / Errors / Seeds / Blog | — | — | **Filament** | Out of A–I cutover set |
+| Notifications | `NotificationsPage` | `/api/notifications` | **React** | Broadcast via `AdminOpsPage` |
+| Settings (profile + security) | `AdminSettingsPage` | me profile + password/2FA/devices | **React** | |
+| Therapist details | `TherapistDetailPage` | `/api/admin/therapists/{id}` | **React** | Edit / status / delete |
+| Patient detail | `PatientDetailPage` | `/api/admin/patients/{id}` | **React** | Edit / unlink / hard-delete |
+| Platform settings / Admins / Plans / Expenses / Leads / Contacts / Storage / AI / Activity / Errors / Blog / Broadcast | `AdminOpsPage` | `/api/admin/ops/*` | **React** | Wave 3 list + key writes; Whish/seeds deeper CRUD may extend later |
 
 ---
 
@@ -38,24 +38,24 @@ EncryptedId ≠ authorization. SPA controllers must `Gate::authorize` (or shared
 | Filament surface | React owner | API | Status | Notes |
 |------------------|-------------|-----|--------|-------|
 | Dashboard | `PhysioHomePage` | home | **React** | |
-| Patients list + create | `PatientsListPage` | patients | **Partial** | Pin / link-existing Filament |
+| Patients list + create | `PatientsListPage` | patients + pin/link | **React** | Pin / link-existing |
 | Patient cases list/create | `PatientCasesPage` | cases | **React** | |
-| Case workspace | `CaseOverviewPage` | case/sessions/docs/payments/templates | **React** | AI brief / subjective Filament |
+| Case workspace | `CaseOverviewPage` | case + AI brief | **React** | `CaseAgentBriefPanel` |
 | Session workspace | `SessionWorkspacePage` | notes/exercises/templates/fill | **React** | |
 | Medical history | `MedicalHistoryPage` | medical-history CRUD | **React** | |
 | Pain map | modal on case | pain-map GET/PUT | **React** | |
-| SurveyJS fill | `SurveyFillModal` | form-entries | **React** | Template designer Filament |
+| SurveyJS fill | `SurveyFillModal` | form-entries | **React** | Designer assets via templates page |
 | Appointments calendar | `AppointmentsPage` | calendar + writes | **React** | |
 | Patient appointments chain | `PatientAppointmentsPage` | patient appointments | **React** | |
 | Analytics | `AnalyticsPage` | analytics + exports | **React** | |
-| Income statement | `IncomeStatementPage` | income + PDF | **Partial** | Category CRUD Filament |
-| Subscription status | `PhysioSubscriptionPage` | subscription status | **Partial** | Billing history Filament |
-| Settings (profile/tz/currency) | `PhysioSettingsPage` | practice + me | **Partial** | Security/2FA/reminders/locations/categories Filament |
+| Income statement | `IncomeStatementPage` | income + categories | **React** | Category CRUD |
+| Subscription status | `PhysioSubscriptionPage` | status + history | **React** | Billing history |
+| Settings | `PhysioSettingsPage` | practice + locations + reminders + security | **React** | 2FA Fortify + devices + password |
 | Notifications | `NotificationsPage` | notifications | **React** | |
-| Exercises library | — | `/physio-api/exercises` (legacy) | **Filament** | Later batch |
-| Templates designer | — | — | **Filament** | |
-| Patient profile page | — | — | **Filament** | Profile fields via case modals partially |
-| Subjective intake | — | — | **Filament** | |
+| Exercises library | `ExercisesLibraryPage` | `/api/physio/exercises` | **React** | Pin/unpin |
+| Templates designer | `TemplatesLibraryPage` | `/api/physio/templates` | **React** | List + SurveyJS ensure |
+| Patient profile page | `PatientProfilePage` | `/api/physio/patients/{id}/profile` | **React** | |
+| Subjective intake | `PatientProfilePage` | same profile PATCH | **React** | PMH / family / clinical fields |
 
 ---
 
@@ -67,7 +67,7 @@ EncryptedId ≠ authorization. SPA controllers must `Gate::authorize` (or shared
 | Therapist detail | `PatientTherapistPage` | therapist show | **React** | |
 | Case detail + exercises | `PatientCasePage` | case + session exercises | **React** | |
 | Notifications | `NotificationsPage` | notifications | **React** | |
-| Settings / profile | `PatientSettingsPage` | me profile | **Partial** | Guardian transfer / reminders Filament |
+| Settings / profile | `PatientSettingsPage` | portal + security | **React** | Guardian transfer / reminders / 2FA / devices |
 
 ---
 

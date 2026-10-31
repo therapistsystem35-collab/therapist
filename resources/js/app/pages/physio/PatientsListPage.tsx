@@ -1,14 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DataTableShell } from '../../components/lists/DataTableShell';
 import { FilterBar } from '../../components/lists/FilterBar';
 import { ListPager } from '../../components/lists/ListPager';
 import { CreatePatientModal } from '../../components/physio/CreatePatientModal';
+import { LinkExistingPatientModal } from '../../components/physio/LinkExistingPatientModal';
 import { Badge, Button, PageHeader, SelectField, TextField } from '../../components/ui';
 import { ApiError } from '../../lib/api/errors';
 import { useDeferredFilters } from '../../lib/lists/useDeferredFilters';
-import { fetchPhysioPatients } from '../../lib/physio/patientsApi';
+import {
+    fetchPhysioPatients,
+    pinPhysioPatient,
+    unpinPhysioPatient,
+} from '../../lib/physio/patientsApi';
 
 const FILTER_DEFAULTS = {
     search: '',
@@ -18,9 +23,11 @@ const FILTER_DEFAULTS = {
 };
 
 export function PatientsListPage() {
+    const queryClient = useQueryClient();
     const filters = useDeferredFilters(FILTER_DEFAULTS);
     const [cursor, setCursor] = useState<string | null>(null);
     const [createOpen, setCreateOpen] = useState(false);
+    const [linkOpen, setLinkOpen] = useState(false);
 
     const query = useQuery({
         queryKey: ['physio', 'patients', filters.applied, cursor],
@@ -32,6 +39,17 @@ export function PatientsListPage() {
                 practice: filters.applied.practice,
                 cursor,
             }),
+    });
+
+    const pinMutation = useMutation({
+        mutationFn: async ({ id, pinned }: { id: string; pinned: boolean }) => {
+            if (pinned) {
+                await unpinPhysioPatient(id);
+            } else {
+                await pinPhysioPatient(id);
+            }
+        },
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['physio', 'patients'] }),
     });
 
     const rows = query.data?.data ?? [];
@@ -49,15 +67,21 @@ export function PatientsListPage() {
         <div>
             <PageHeader
                 title="Patients"
-                description="Caseload list — pin/reorder and link-existing stay Filament for now."
+                description="Caseload list with pin and link-existing."
                 actions={
-                    <Button type="button" onClick={() => setCreateOpen(true)}>
-                        Add patient
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="secondary" onClick={() => setLinkOpen(true)}>
+                            Link existing
+                        </Button>
+                        <Button type="button" onClick={() => setCreateOpen(true)}>
+                            Add patient
+                        </Button>
+                    </div>
                 }
             />
 
             <CreatePatientModal open={createOpen} onClose={() => setCreateOpen(false)} />
+            <LinkExistingPatientModal open={linkOpen} onClose={() => setLinkOpen(false)} />
 
             <FilterBar
                 busy={query.isFetching && !query.isLoading}
@@ -142,16 +166,17 @@ export function PatientsListPage() {
                                 <th className="px-3 py-2 font-medium">Portal</th>
                                 <th className="px-3 py-2 font-medium">Case</th>
                                 <th className="px-3 py-2 font-medium">Links</th>
+                                <th className="px-3 py-2 font-medium">Pin</th>
                             </tr>
                         </thead>
                         <tbody>
                             {rows.map((row) => (
-                                <tr key={row.id} className="border-b border-zinc-100 last:border-0">
+                                <tr key={row.id} className="border-b border-tl-border last:border-0">
                                     <td className="px-3 py-2.5">
-                                        <div className="font-medium text-zinc-900">{row.name}</div>
+                                        <div className="font-medium text-tl-text">{row.name}</div>
                                         {row.is_pinned ? <Badge tone="info">Pinned</Badge> : null}
                                     </td>
-                                    <td className="px-3 py-2.5 text-zinc-600">{row.phone ?? '—'}</td>
+                                    <td className="px-3 py-2.5 text-tl-muted">{row.phone ?? '—'}</td>
                                     <td className="px-3 py-2.5">
                                         <Badge
                                             tone={row.portal_status === 'active' ? 'success' : 'warning'}
@@ -168,17 +193,39 @@ export function PatientsListPage() {
                                         <div className="flex flex-wrap gap-3">
                                             <Link
                                                 to={`/physio/patients/${row.id}/cases`}
-                                                className="text-sky-700 hover:underline"
+                                                className="text-tl-accent hover:underline"
                                             >
                                                 Cases
                                             </Link>
                                             <Link
                                                 to={`/physio/patients/${row.id}/appointments`}
-                                                className="text-sky-700 hover:underline"
+                                                className="text-tl-accent hover:underline"
                                             >
                                                 Appointments
                                             </Link>
+                                            <Link
+                                                to={`/physio/patients/${row.id}`}
+                                                className="text-tl-accent hover:underline"
+                                            >
+                                                Profile
+                                            </Link>
                                         </div>
+                                    </td>
+                                    <td className="px-3 py-2.5">
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            className="!px-2 !py-1 text-xs"
+                                            busy={pinMutation.isPending}
+                                            onClick={() =>
+                                                pinMutation.mutate({
+                                                    id: row.id,
+                                                    pinned: row.is_pinned,
+                                                })
+                                            }
+                                        >
+                                            {row.is_pinned ? 'Unpin' : 'Pin'}
+                                        </Button>
                                     </td>
                                 </tr>
                             ))}

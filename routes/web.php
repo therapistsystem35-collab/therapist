@@ -197,6 +197,9 @@ Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
 
 require __DIR__.'/spa-api.php';
 require __DIR__.'/spa-api-batch-h.php';
+require __DIR__.'/spa-api-wave1.php';
+require __DIR__.'/spa-api-wave2.php';
+require __DIR__.'/spa-api-wave3.php';
 require __DIR__.'/legacy-panel-exports.php';
 
 // React SPA shell under /app/* (client router). Phase 5: panels are SPA-only.

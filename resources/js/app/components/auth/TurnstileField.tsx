@@ -26,14 +26,23 @@ function siteKey(): string {
     return document.querySelector('meta[name="turnstile-site-key"]')?.getAttribute('content')?.trim() ?? '';
 }
 
+function isLocalBrowserHost(): boolean {
+    const host = window.location.hostname;
+
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
 export function TurnstileField({ onToken }: TurnstileFieldProps) {
     const hostRef = useRef<HTMLDivElement | null>(null);
     const widgetIdRef = useRef<string | null>(null);
     const reactId = useId();
     const key = siteKey();
+    const bypassLocal = !key || isLocalBrowserHost();
 
     useEffect(() => {
-        if (!key) {
+        // Real Cloudflare widgets often fail on localhost hostnames; SPA submit
+        // stays disabled until a token arrives — bypass locally so login works.
+        if (bypassLocal) {
             onToken('local-dev');
 
             return;
@@ -82,12 +91,15 @@ export function TurnstileField({ onToken }: TurnstileFieldProps) {
                 window.turnstile.remove(widgetIdRef.current);
             }
         };
-    }, [key, onToken]);
+    }, [bypassLocal, key, onToken]);
 
-    if (!key) {
+    if (bypassLocal) {
         return (
-            <p className="text-xs text-zinc-500" data-testid={`turnstile-local-${reactId}`}>
-                Local Turnstile bypass (no site key configured).
+            <p
+                className="rounded-tl-md border border-tl-border bg-tl-surface-alt px-3 py-2 text-xs text-tl-muted"
+                data-testid={`turnstile-local-${reactId}`}
+            >
+                Cloudflare Turnstile is skipped on localhost (dev bypass).
             </p>
         );
     }

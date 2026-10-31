@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '../api/client';
+import { apiDelete, apiGet, apiPost } from '../api/client';
 import { buildListQuery } from '../api/query';
 import type { ListResponse } from '../lists/types';
 
@@ -54,6 +54,28 @@ export async function createPhysioPatient(
     payload: CreatePhysioPatientPayload,
 ): Promise<PhysioPatientListItem> {
     const response = await apiPost<{ data: PhysioPatientListItem }>('/api/physio/patients', payload);
+
+    return response.data;
+}
+
+export async function pinPhysioPatient(id: string): Promise<void> {
+    await apiPost(`/api/physio/patients/${id}/pin`);
+}
+
+export async function unpinPhysioPatient(id: string): Promise<void> {
+    await apiDelete(`/api/physio/patients/${id}/pin`);
+}
+
+export async function searchLinkPatients(payload: Record<string, string>): Promise<{
+    state: string;
+    results: Array<Record<string, unknown>>;
+    too_many?: boolean;
+}> {
+    return apiPost('/api/physio/patients/link/search', payload);
+}
+
+export async function linkPhysioPatient(payload: Record<string, unknown>): Promise<PhysioPatientListItem> {
+    const response = await apiPost<{ data: PhysioPatientListItem }>('/api/physio/patients/link', payload);
 
     return response.data;
 }
