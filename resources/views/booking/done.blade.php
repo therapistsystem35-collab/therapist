@@ -19,9 +19,7 @@
 
         @if ($calendarUrls)
             <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="{{ $calendarUrls['google'] }}" target="_blank" rel="noopener noreferrer"><x-heroicon-o-calendar-days class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.google') }}</span></a>
-                <a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="{{ $calendarUrls['ics'] }}" data-no-busy><x-heroicon-o-arrow-down-tray class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.ics') }}</span></a>
-            </div>
+                <a class="tlb-btn tlb-btn--secondary w-full sm:w-auto" href="{{ $calendarUrls['google'] }}" target="_blank" rel="noopener noreferrer"><x-heroicon-o-calendar-days class="size-5" aria-hidden="true" /><span>{{ __('booking.calendar.google') }}</span></a>            </div>
         @endif
 
         @if ($manageUrl)

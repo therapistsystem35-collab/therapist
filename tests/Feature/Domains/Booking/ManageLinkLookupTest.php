@@ -91,7 +91,7 @@ it('answers an unknown token and one past its days with the same status, headers
     'page' => ['GET', ''],
     'cancel confirm' => ['GET', '/cancel/request'],
     'cancel' => ['POST', '/cancel/request'],
-    'calendar' => ['GET', '/calendar/ics'],
+    'calendar' => ['GET', '/calendar/google'],
 ]);
 
 it('treats every way a link runs out like an unknown token', function (Closure $expire): void {

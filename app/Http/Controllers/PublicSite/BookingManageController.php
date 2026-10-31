@@ -113,9 +113,9 @@ final class BookingManageController
     }
 
     /**
-     * Add to calendar for a confirmed appointment: Google Calendar or an .ics file.
+     * Add to Google Calendar for a confirmed appointment.
      */
-    public function calendar(Request $request, string $token, string $kind): Response|RedirectResponse
+    public function calendar(Request $request, string $token): Response|RedirectResponse
     {
         if (! BookingRateLimits::attemptManage(BookingRateLimits::ipHash($request->ip()))) {
             return response()->view('booking.manage-limited', [], 429);
@@ -133,17 +133,7 @@ final class BookingManageController
             return redirect()->route('booking.manage.show', ['token' => $token]);
         }
 
-        if ($kind === 'google') {
-            return redirect()->away($event->googleUrl());
-        }
-
-        // Inline, not attachment: iOS Safari then opens its "Add to Calendar" sheet straight away, and Android
-        // browsers, which cannot show a calendar, download the file and offer it to the calendar app.
-        return response($event->ics(), 200, [
-            'Content-Type' => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'inline; filename="appointment.ics"',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return redirect()->away($event->googleUrl());
     }
 
     /**
@@ -183,8 +173,7 @@ final class BookingManageController
             'clinicPhone' => $view->therapist !== null ? $this->pages->clinicPhoneInternational($view->therapist, $view->location) : '',
             'bookUrl' => $this->links->bookUrlFor($view),
             'calendarUrls' => $screen->addToCalendar && $this->links->calendarEventFor($view) !== null ? [
-                'google' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'google']),
-                'ics' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'ics']),
+                'google' => route('booking.manage.calendar', ['token' => $token]),
             ] : null,
             'notice' => session('manage_notice'),
         ];

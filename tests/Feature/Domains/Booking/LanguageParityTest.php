@@ -73,7 +73,7 @@ it('has every translation key the views build at run time, in both languages', f
     $en = flatLang('booking', 'en');
     $ar = flatLang('booking', 'ar');
 
-    $keys = ['prefill.request', 'calendar.google', 'calendar.ics', 'manage.calendar_title', 'manage.book_again', 'whatsapp_clinic', 'landing.next_available', 'landing.next_available_at', 'landing.when_today', 'landing.when_tomorrow', 'landing.when_day'];
+    $keys = ['prefill.request', 'calendar.google', 'manage.calendar_title', 'manage.book_again', 'whatsapp_clinic', 'landing.next_available', 'landing.next_available_at', 'landing.when_today', 'landing.when_tomorrow', 'landing.when_day'];
     foreach (['closed', 'blocked', 'pending_limit', 'upcoming_limit', 'link_paused', 'rate_limited', 'rate_limited_slots'] as $kind) {
         $keys[] = "notice.{$kind}_title";
         $keys[] = "notice.{$kind}_lead";

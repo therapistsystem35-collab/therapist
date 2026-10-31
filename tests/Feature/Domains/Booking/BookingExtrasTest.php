@@ -110,21 +110,18 @@ it('shows Call and WhatsApp the clinic wherever the clinic phone shows', functio
     $this->get("/book/{$slug}")->assertSee('href="tel:+96171999888"', false)->assertSee('https://wa.me/96171999888', false)->assertSee('WhatsApp the clinic');
 });
 
-it('writes a valid calendar file: escaped text, folded long lines, UTC times', function (): void {
+it('writes a Google Calendar link with UTC times and encoded text', function (): void {
     $event = new BookingCalendarEvent(
-        uid: 'abc@theralink',
         start: CarbonImmutable::parse('2026-11-04 10:00', 'Asia/Beirut'),
         end: CarbonImmutable::parse('2026-11-04 10:45', 'Asia/Beirut'),
         title: 'Appointment with Dr. Rana; Haddad, PT',
-        location: str_repeat('Hamra Street ', 10),
+        location: 'Hamra Street 5, Beirut',
     );
 
-    $ics = $event->ics();
-
-    expect($ics)->toContain("DTSTART:20261104T080000Z\r\n")->toContain("DTEND:20261104T084500Z\r\n")
-        ->and($ics)->toContain('SUMMARY:Appointment with Dr. Rana\; Haddad\, PT')
-        ->and(collect(explode("\r\n", $ics))->every(fn (string $line): bool => strlen($line) <= 75))->toBeTrue()
-        ->and($event->googleUrl())->toContain('dates=20261104T080000Z%2F20261104T084500Z');
+    expect($event->googleUrl())->toStartWith('https://calendar.google.com/calendar/render?action=TEMPLATE')
+        ->toContain('dates=20261104T080000Z%2F20261104T084500Z')
+        ->toContain('text=Appointment%20with%20Dr.%20Rana%3B%20Haddad%2C%20PT')
+        ->toContain('location=Hamra%20Street%205%2C%20Beirut');
 });
 
 // ─── File number input ─────────────────────────────────────────────────────

@@ -148,7 +148,6 @@ return [
 
     'calendar' => [
         'google' => 'إضافة إلى تقويم Google',
-        'ics' => 'إضافة إلى التقويم (.ics)',
     ],
 
     'taken' => [

@@ -62,7 +62,7 @@ it('splits the System Activity actor filter into System and Patient', function (
     $therapistLog = $mk('booking_request.rejected', AuditActorType::Therapist, $therapist->id);
 
     $ids = function (string $actor): array {
-        $page = app(SystemActivityAdminService::class)->paginate(1, 50, null, 'all', 'all', $actor, 'all', 'all', null, null);
+        $page = app(SystemActivityAdminService::class)->paginate(50, null, null, 'all', 'all', $actor, 'all', 'all', null, null);
 
         return collect($page->items())->pluck('id')->sort()->values()->all();
     };

@@ -207,28 +207,11 @@ final class BookingManageLinkService
         $place = array_filter([trim((string) $view->location?->name), trim((string) $view->location?->address)]);
 
         return new BookingCalendarEvent(
-            uid: $view->request->uuid.'@theralink',
             start: $this->clock->startAt($view->appointment, $zone),
             end: $this->clock->endAt($view->appointment, $zone),
             title: __('booking.manage.calendar_title', ['therapist' => $view->therapist !== null ? BookingTherapistName::for($view->therapist) : '']),
             location: implode(', ', $place),
-            sequence: $this->sequence($view->appointment),
         );
-    }
-
-    /**
-     * Calendars replace an entry they imported only when the new file has the same UID and a higher SEQUENCE
-     * (RFC 5545 3.8.7.4). Derived from the appointment instead of a stored counter: every write to the row
-     * (a new time, length or location, a status change) moves `updated_at` forward, so the seconds from its
-     * creation to its last change only ever grow. A 31 bit INTEGER holds 68 years of them.
-     */
-    private function sequence(AppointmentSchedule $appointment): int
-    {
-        if ($appointment->created_at === null || $appointment->updated_at === null) {
-            return 0;
-        }
-
-        return max(0, $appointment->updated_at->getTimestamp() - $appointment->created_at->getTimestamp());
     }
 
     /**
