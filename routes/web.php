@@ -256,5 +256,5 @@ Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, '
         Route::get('/', [BookingManageController::class, 'show'])->name('show');
         Route::get('/cancel/{kind}', [BookingManageController::class, 'confirm'])->where('kind', 'request|appointment')->name('confirm');
         Route::post('/cancel/{kind}', [BookingManageController::class, 'cancel'])->where('kind', 'request|appointment')->name('cancel');
-        Route::get('/calendar/{kind}', [BookingManageController::class, 'calendar'])->where('kind', 'google|ics')->name('calendar');
+        Route::get('/calendar/google', [BookingManageController::class, 'calendar'])->name('calendar');
     });

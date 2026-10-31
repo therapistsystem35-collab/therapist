@@ -132,7 +132,7 @@ it('keeps every :hover rule inside the hover media query', function (): void {
     expect($outside)->not->toContain(':hover');
 });
 
-it('serves the .ics as a calendar with a filename so iOS and Android open or download it', function (): void {
+it('opens Add to Google Calendar in a new tab from the manage page', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
     $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
     publicFlowPickSlot($slug, 'returning', '2026-11-04', '10:00');
@@ -141,16 +141,11 @@ it('serves the .ics as a calendar with a filename so iOS and Android open or dow
     preg_match('#/booking/([A-Za-z0-9_-]{20,128})#', $this->get("/book/{$slug}/done")->getContent(), $m);
 
     $manage = $this->get("/booking/{$m[1]}")->assertOk();
-    $manage->assertSee("/booking/{$m[1]}/calendar/ics", false);
+    $manage->assertSee("/booking/{$m[1]}/calendar/google", false)->assertDontSee('/calendar/ics', false);
     $manage->assertSee('target="_blank" rel="noopener noreferrer"', false);
 
-    $ics = $this->get("/booking/{$m[1]}/calendar/ics")->assertOk();
-    expect($ics->headers->get('Content-Type'))->toBe('text/calendar; charset=utf-8')
-        ->and($ics->headers->get('Content-Disposition'))->toBe('inline; filename="appointment.ics"')
-        ->and($ics->headers->get('X-Content-Type-Options'))->toBe('nosniff')
-        ->and($ics->getContent())->toContain('BEGIN:VCALENDAR');
-
     $this->get("/booking/{$m[1]}/calendar/google")->assertRedirect();
+    $this->get("/booking/{$m[1]}/calendar/ics")->assertNotFound();
 });
 
 it('offers copy, a selectable link field for browsers without the clipboard, and share on the done and manage pages', function (): void {

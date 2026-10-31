@@ -211,32 +211,29 @@ it('shows a confirmed appointment with the cancel button outside the cutoff', fu
     $this->get("/booking/{$token}")->assertOk()->assertSee('Confirmed')->assertSee('Cancel appointment')->assertDontSee('Cancel request');
 });
 
-it('offers Add to calendar for a confirmed appointment: a Google link and an .ics file (Part 4)', function (): void {
+it('offers Add to Google Calendar for a confirmed appointment, and no .ics file (Part 4)', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     [$token, $appointment] = manageTokenConfirmed($therapist, $location);
 
-    $this->get("/booking/{$token}")->assertSee('Add to Google Calendar')->assertSee('Add to calendar (.ics)');
+    $this->get("/booking/{$token}")->assertSee('Add to Google Calendar')->assertDontSee('.ics');
 
     $google = $this->get("/booking/{$token}/calendar/google");
     $google->assertRedirect();
     expect($google->headers->get('Location'))->toStartWith('https://calendar.google.com/calendar/render?action=TEMPLATE')
-        ->toContain('dates=20261104T080000Z%2F20261104T084500Z');
+        ->toContain('dates=20261104T080000Z%2F20261104T084500Z')
+        ->toContain('text='.rawurlencode('Appointment with Dr. '.$therapist->fullName()))
+        ->toContain('location='.rawurlencode($location->name))
+        ->not->toContain('961');
 
-    $ics = $this->get("/booking/{$token}/calendar/ics");
-    $ics->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
-    expect($ics->getContent())->toContain("BEGIN:VCALENDAR\r\n")
-        ->toContain('DTSTART:20261104T080000Z')->toContain('DTEND:20261104T084500Z')
-        ->toContain('SUMMARY:Appointment with Dr. '.$therapist->fullName())
-        ->toContain('LOCATION:'.$location->name)
-        ->not->toContain('+961');
+    $this->get("/booking/{$token}/calendar/ics")->assertNotFound();
 });
 
-it('offers no calendar file for a request that is not confirmed', function (): void {
+it('offers no calendar link for a request that is not confirmed', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     [$token] = manageTokenPending($therapist, $location);
 
-    $this->get("/booking/{$token}/calendar/ics")->assertRedirect(route('booking.manage.show', ['token' => $token]));
-    $this->get('/booking/'.str_repeat('z', 48).'/calendar/ics')->assertNotFound();
+    $this->get("/booking/{$token}/calendar/google")->assertRedirect(route('booking.manage.show', ['token' => $token]));
+    $this->get('/booking/'.str_repeat('z', 48).'/calendar/google')->assertNotFound();
 });
 
 it('cancels an appointment: status event with actor patient, close job cleared, audit, event after commit', function (): void {
@@ -340,7 +337,7 @@ it('shows "The clinic cancelled this appointment" with no actions when the thera
         ->assertSee('Wednesday 4 November 2026')->assertSee($location->phone)
         ->assertDontSee('Cancel appointment')->assertDontSee('Add to Google Calendar')->assertDontSee('Book another time');
     $this->get("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
-    $this->get("/booking/{$token}/calendar/ics")->assertRedirect("/booking/{$token}");
+    $this->get("/booking/{$token}/calendar/google")->assertRedirect("/booking/{$token}");
 });
 
 it('answers a patient cancel after the clinic cancelled with who cancelled, and never "The clinic has been told" (A8)', function (): void {
@@ -785,7 +782,7 @@ it('tells a completed appointment from a passed one and offers no calendar or ca
         ->assertSee('Wednesday 4 November 2026')
         ->assertDontSee('Add to Google Calendar')->assertDontSee('Cancel appointment');
 
-    $this->get("/booking/{$token}/calendar/ics")->assertRedirect("/booking/{$token}");
+    $this->get("/booking/{$token}/calendar/google")->assertRedirect("/booking/{$token}");
     $this->get("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
 });
 

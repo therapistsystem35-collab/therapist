@@ -51,16 +51,9 @@ function truthConfirmed(User $therapist, TherapistLocation $location, string $ph
     return [$result->plainToken, AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request, $patient];
 }
 
-function truthIcs(string $token): string
+function truthGoogle(string $token): string
 {
-    return (string) test()->get("/booking/{$token}/calendar/ics")->assertOk()->getContent();
-}
-
-function truthSequence(string $ics): int
-{
-    preg_match('/^SEQUENCE:(\d+)\r$/m', $ics, $m);
-
-    return (int) ($m[1] ?? -1);
+    return (string) test()->get("/booking/{$token}/calendar/google")->assertRedirect()->headers->get('Location');
 }
 
 function truthUpcoming(User $therapist, string $rawPhone): int
@@ -72,10 +65,9 @@ function truthUpcoming(User $therapist, string $rawPhone): int
 
 // ─── A6: reschedule, location, length ──────────────────────────────────────
 
-it('shows a rescheduled appointment on the manage page, the calendar file and the Google link, with a higher SEQUENCE', function (): void {
+it('shows a rescheduled appointment on the manage page and the Google link', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
     [$token, $appointment] = truthConfirmed($therapist, $location);
-    $before = truthIcs($token);
 
     $this->travel(10)->minutes();
     bookingEditAppointment($therapist, $appointment, ['date' => '2026-11-06', 'time' => '14:30:00']);
@@ -84,21 +76,13 @@ it('shows a rescheduled appointment on the manage page, the calendar file and th
         ->assertSee('Friday 6 November 2026')->assertSee('2:30 PM')
         ->assertDontSee('Wednesday 4 November 2026')->assertDontSee('10:00 AM');
 
-    $after = truthIcs($token);
-    expect($after)->toContain('DTSTART:20261106T123000Z')->toContain('DTEND:20261106T131500Z')
-        ->and(truthSequence($before))->toBe(0)
-        ->and(truthSequence($after))->toBeGreaterThan(truthSequence($before))
-        // The same entry: calendars replace it instead of adding a second one.
-        ->and(preg_match('/^UID:(.*)$/m', $before, $a))->toBe(1)
-        ->and($after)->toContain(trim($a[0]));
-
-    expect($this->get("/booking/{$token}/calendar/google")->headers->get('Location'))->toContain('dates=20261106T123000Z%2F20261106T131500Z');
+    expect(truthGoogle($token))->toContain('dates=20261106T123000Z%2F20261106T131500Z');
 
     // The request keeps what was asked for: it is only the intake.
     expect(BookingRequest::query()->sole()->date->toDateString())->toBe('2026-11-04');
 });
 
-it('shows a new location with its address, directions and clinic phone, and puts it in the calendar file', function (): void {
+it('shows a new location with its address, directions and clinic phone, and puts it in the Google link', function (): void {
     [$therapist, [$a, $b]] = createRequestSetUp(capacities: [1, 1]);
     $a->update(['name' => 'Hamra Clinic', 'address' => 'Hamra Street 5', 'phone' => '+9611111111']);
     $b->update(['name' => 'Jounieh Clinic', 'address' => 'Main Road 9', 'maps_url' => 'https://maps.example/jounieh', 'phone' => '+9619222222']);
@@ -112,7 +96,7 @@ it('shows a new location with its address, directions and clinic phone, and puts
         ->assertSee('tel:+9619222222', false)->assertDontSee('tel:+9611111111', false)
         ->assertDontSee('Hamra Clinic')->assertDontSee('Hamra Street 5');
 
-    expect(truthIcs($token))->toContain('LOCATION:Jounieh Clinic\, Main Road 9')->not->toContain('Hamra');
+    expect(truthGoogle($token))->toContain('location=Jounieh%20Clinic%2C%20Main%20Road%209')->not->toContain('Hamra');
 });
 
 it('shows a new length on the manage page and ends the calendar entry with it', function (): void {
@@ -123,7 +107,7 @@ it('shows a new length on the manage page and ends the calendar entry with it', 
     bookingEditAppointment($therapist, $appointment, ['duration' => 90]);
 
     $this->get("/booking/{$token}")->assertOk()->assertSee('90 min')->assertDontSee('45 min');
-    expect(truthIcs($token))->toContain('DTSTART:20261104T080000Z')->toContain('DTEND:20261104T093000Z');
+    expect(truthGoogle($token))->toContain('dates=20261104T080000Z%2F20261104T093000Z');
 });
 
 it('lists the rescheduled date, time and place in the portal "Your bookings"', function (): void {
@@ -184,10 +168,10 @@ it('turns the requester link view only, without details, cancel or calendar, onc
         ->assertSee('The clinic has changed this booking. Please contact the clinic for the details.')
         ->assertSee($location->phone)
         ->assertDontSee('Friday 6 November 2026')->assertDontSee('Wednesday 4 November 2026')->assertDontSee($other->user->fullName())
-        ->assertDontSee('Cancel appointment')->assertDontSee('Add to Google Calendar')->assertDontSee('Add to calendar (.ics)');
+        ->assertDontSee('Cancel appointment')->assertDontSee('Add to Google Calendar');
 
     $this->get("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
-    $this->get("/booking/{$token}/calendar/ics")->assertRedirect("/booking/{$token}");
+    $this->get("/booking/{$token}/calendar/google")->assertRedirect("/booking/{$token}");
     $this->post("/booking/{$token}/cancel/appointment")->assertRedirect("/booking/{$token}");
 
     expect($appointment->refresh()->status)->toBe(AppointmentStatus::Scheduled)

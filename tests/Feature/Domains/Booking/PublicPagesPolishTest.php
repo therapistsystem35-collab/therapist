@@ -331,9 +331,6 @@ it('gives every form a busy state and every link button a busy state that ignore
         ->toContain('initBusyLinks();')
         // The old "press again" branch is gone: the bot check holds the press instead.
         ->not->toContain('data-turnstile-wait');
-
-    // The calendar file opens in place: no spinner that would never stop.
-    expect((string) file_get_contents(resource_path('views/booking/done.blade.php')))->toContain("\$calendarUrls['ics'] }}\" data-no-busy");
 });
 
 // ─── C9: accessibility that markup can show ────────────────────────────────

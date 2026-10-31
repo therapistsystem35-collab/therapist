@@ -394,7 +394,7 @@ it('confirms a returning patient by phone and file number and shows "Your appoin
 
     $this->get("/book/{$slug}/done")
         ->assertSee('Your appointment is confirmed')
-        ->assertSee('Add to Google Calendar')->assertSee('Add to calendar (.ics)')
+        ->assertSee('Add to Google Calendar')->assertDontSee('.ics')
         ->assertSee(url('/booking/'), false)
         ->assertDontSee('WhatsApp.');
 });

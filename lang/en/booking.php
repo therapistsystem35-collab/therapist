@@ -151,7 +151,6 @@ return [
 
     'calendar' => [
         'google' => 'Add to Google Calendar',
-        'ics' => 'Add to calendar (.ics)',
     ],
 
     'taken' => [

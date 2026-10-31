@@ -912,8 +912,7 @@ final class BookingPublicController
             ],
             'manageUrl' => $token !== '' ? route('booking.manage.show', ['token' => $token]) : null,
             'calendarUrls' => $token !== '' && ($result['status'] ?? '') === 'confirmed' ? [
-                'google' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'google']),
-                'ics' => route('booking.manage.calendar', ['token' => $token, 'kind' => 'ics']),
+                'google' => route('booking.manage.calendar', ['token' => $token]),
             ] : null,
             'clinicPhone' => (string) ($result['clinic_phone'] ?? ''),
         ]);
