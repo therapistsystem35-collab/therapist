@@ -1,6 +1,6 @@
 # Online Appointment Booking: Feature Spec
 
-Version 1.6.4, October 2026 (Phase 2 review decisions: zone label always shown, edge 35 choice, limits answered at submit, manage link after the appointment, rule sources, see section 25)
+Version 1.7, October 2026 (Meta WhatsApp: `booking_confirmed` to new patients on accept, booking OTP through `verification_code`, see section 25)
 Location in repo: `docs/najdi/specs/online-booking-spec.md`
 T0 recon findings were folded into v1.1.
 
@@ -33,7 +33,7 @@ The feature must:
 5. Patient self reschedule (patient cancels and books again instead).
 6. Overlap checks for manual appointments beyond the capacity warning in section 10.
 7. New patients creating their own account or portal login during booking.
-8. WhatsApp messages to the patient about a booking (received, accepted, rejected, expired, voided). Dropped in v1.6. The therapist contacts new patients directly (section 10), and confirmed appointments only get the normal reminder.
+8. WhatsApp messages to the patient about a booking received, rejected, expired or voided. Dropped in v1.6. The therapist contacts new patients directly (section 10). Since v1.7 a new patient whose request is accepted gets one `booking_confirmed` WhatsApp (section 12); everything else only gets the normal reminder.
 
 ---
 
@@ -420,7 +420,7 @@ After commit: dispatch the therapist notifications per section 12. Nothing is se
 
 ## 12. Notifications
 
-v1.6: TheraLink sends no booking messages to the patient. The therapist is told by email (toggle) and in-app. New patients are contacted by the therapist from the pending sheet (section 10). Confirmed appointments get only the normal reminder.
+v1.7: TheraLink sends one booking message to the patient: `booking_confirmed`, to a **new** patient when the therapist accepts their request. Everything else is as in v1.6: the therapist is told by email (toggle) and in-app, new patients are contacted by the therapist from the pending sheet (section 10), and returning patients confirmed directly get only the normal reminder.
 
 ### 12.1 Messages
 
@@ -430,9 +430,10 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 | New patient request (pending) | Therapist | Email + in-app | `BookingRequestMail`: "{name} wants to book an appointment on {day} at {time} at {location}. Contact them to confirm, then accept or reject the request." |
 | Patient cancelled request | Therapist | In-app only | none |
 | Patient cancelled appointment | Therapist | Email + in-app | `BookingCancelledByPatientMail` |
-| Confirmed directly or accepted | Patient | Nothing from booking | The done screen and manage link show it. The normal appointment reminder is armed by `AppointmentService::create()` |
+| Accepted, new patient (`booking_requests.patient_type = new`) | Patient | WhatsApp (Meta only) | `booking_confirmed`: same parameters and map/contact buttons as `appointment_reminder`, built by `AppointmentWhatsAppMessageBuilder`. `SendBookingConfirmedWhatsAppJob`, dispatched after commit from `AcceptBookingRequestAction`, sent to the request's phone. Skipped with `WHATSAPP_PROVIDER=twilio` (no Twilio template) and when admin WhatsApp messages are off. Audit `booking_request.confirmation_whatsapp_sent`. The normal reminder is armed too |
+| Confirmed directly (returning patient) | Patient | Nothing from booking | The done screen and manage link show it. The normal appointment reminder is armed by `AppointmentService::create()` |
 | Pending, rejected, expired, voided | Patient | Nothing | The manage link page shows the status in plain words (section 13) |
-| OTP requested (only with `booking.otp_enabled`) | Patient | WhatsApp | `booking_otp` (Authentication category, `TWILIO_WHATSAPP_OTP_TEMPLATE_SID`), section 7.4 |
+| OTP requested (only with `booking.otp_enabled`) | Patient | WhatsApp | Twilio: `TWILIO_WHATSAPP_BOOKING_OTP_TEMPLATE_SID_EN/_AR`. Meta: `verification_code` (Authentication category), English only whatever the page language, code in the body and the copy code button. Section 7.4 |
 
 1. **Therapist emails:**
     1. Sent to `users.email` through Laravel Mail as queued Mailables, dispatched after commit.
@@ -442,7 +443,7 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
     5. Retries, then final failure into `failed_jobs`, same as the reminder job. Never swallowed silently.
 2. In-app notifications go through the existing `NotificationService` (not Filament database notifications). System notices use the therapist's id as both `from_user_id` and `to_user_id`.
 3. Therapists get no WhatsApp messages about bookings. The `therapist_booking_request` and `therapist_booking_cancelled` WhatsApp templates are dropped.
-4. **Out of scope (dropped in v1.6):** the patient templates `booking_request_received`, `booking_accepted` and `booking_rejected`; the reminder window rule for booking confirmations (old 12.2); `AppointmentReminderService::sendNowAndMarkSent()` and the read only reminder send time method. `booking_otp` stays only for the optional OTP feature.
+4. **Out of scope (dropped in v1.6):** the patient templates `booking_request_received`, `booking_accepted` and `booking_rejected`; the reminder window rule for booking confirmations (old 12.2); `AppointmentReminderService::sendNowAndMarkSent()` and the read only reminder send time method. `booking_otp` stays only for the optional OTP feature. v1.7 adds `booking_confirmed` for accepted new patients only; there is still no message on receive, reject, expiry or void.
 5. `WhatsAppVariableSanitizer` (already extracted, reminders use it with identical output) stays. It is used by the OTP template when enabled. The pending sheet prefill text uses the same newline sanitizing and length cap.
 
 ### 12.2 Reminders for booked appointments
@@ -456,7 +457,8 @@ v1.6: TheraLink sends no booking messages to the patient. The therapist is told 
 1. `BOOKING_ENABLED=true` on staging only.
 2. `MESSAGE_CHANNEL=log` binds `LogMessageChannel implements IMessageChannel`, which logs recipient (masked), template SID and sanitized variables instead of sending. Default stays `whatsapp`. Needed only for reminders and the optional OTP.
 3. Staging uses `MAIL_MAILER=log` (or the existing staging mail setup) so booking emails can be checked without reaching real inboxes.
-4. The default booking flow needs no Meta template approval, since it sends no patient WhatsApp messages.
+4. The default booking flow sends one patient WhatsApp message, `booking_confirmed`, and only with `WHATSAPP_PROVIDER=meta`. With `MESSAGE_CHANNEL=log` it is written to the log like the OTP.
+5. The map and contact buttons open `https://theralink.cloud/map/{code}` and `/contact/{code}`, so on staging they lead to production, where staging codes do not exist. Check buttons on production with a test appointment.
 
 ---
 
@@ -715,7 +717,7 @@ Every interface that exists (polymorphic drivers only, rule 8) is bound in `Book
 
 ## 21. Audit events
 
-`booking_request.created`, `booking_request.confirmed_direct`, `booking_request.accepted`, `booking_request.rejected`, `booking_request.expired`, `booking_request.cancelled_by_patient`, `booking_request.voided`, `booking_request.purged`, `booking_settings.updated`, `booking_link.slug_changed`, `booking_link.reset`, `booking_block.created`, `booking_block.deleted`, `appointment.cancelled_by_patient`, `booking_strike.added`, `booking_strike.removed`, `booking_strike.reset`.
+`booking_request.created`, `booking_request.confirmed_direct`, `booking_request.accepted`, `booking_request.rejected`, `booking_request.expired`, `booking_request.cancelled_by_patient`, `booking_request.voided`, `booking_request.purged`, `booking_request.confirmation_whatsapp_sent` (v1.7), `booking_settings.updated`, `booking_link.slug_changed`, `booking_link.reset`, `booking_block.created`, `booking_block.deleted`, `appointment.cancelled_by_patient`, `booking_strike.added`, `booking_strike.removed`, `booking_strike.reset`.
 
 1. Each event sets `actor_type`, actor id (null for system and patient), entity (the request or appointment) and changed fields.
 2. Each action is registered in `AuditActionCatalog::ACTIONS` with a presenter in `ActivityPresenterRegistry`, using whatever shape the System Activity refactor lands with. Re-check that API before the first task that writes audit events.
@@ -810,6 +812,14 @@ Each task follows the usual workflow: scoped implementation, two identical Pest 
 ---
 
 ## 25. Changelog
+
+### v1.7 (Meta WhatsApp Cloud API)
+
+WhatsApp moves from Twilio to the Meta Cloud API behind `WHATSAPP_PROVIDER` (`docs/najdi/audits/whatsapp-meta-cloud-api-migration.md`). Twilio stays the default and the rollback.
+
+1. `booking_confirmed` goes to a new patient (`patient_type = new`) when the therapist accepts their request, Meta only (12.1).
+2. The booking OTP sends Meta `verification_code`, which is approved in English only, so it is always `en`; with Meta, booking stays open without a Twilio booking SID (12.1).
+3. New audit event `booking_request.confirmation_whatsapp_sent` (21).
 
 ### v1.6.4 (Phase 2 review decisions)
 

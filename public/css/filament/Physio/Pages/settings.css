@@ -1394,12 +1394,11 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     margin-bottom: 0;
 }
 
-.appt-phone__bubble span {
+.appt-phone__bubble strong {
     font-weight: 800;
 }
 
-.appt-phone__headline,
-.appt-phone__rtl:first-of-type {
+.appt-phone__headline {
     font-weight: 900;
 }
 
@@ -1408,6 +1407,41 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     border: 0;
     background: rgba(15, 23, 42, 0.12);
     margin: 0.72rem 0;
+}
+
+/* The template footer: small grey line under the body, as WhatsApp draws it. */
+.appt-phone__bubble .appt-phone__footer {
+    margin-top: 0.4rem;
+    color: #6b7280;
+    font-size: 0.72rem;
+}
+
+/* Meta template URL buttons, drawn the way WhatsApp shows them under the bubble. */
+.appt-phone__buttons {
+    display: grid;
+    gap: 2px;
+    max-width: 92%;
+    margin: 2px 0 0 auto;
+}
+
+.appt-phone__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0b84c6;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.appt-phone__button svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex: none;
 }
 
 .appt-phone__homebar {

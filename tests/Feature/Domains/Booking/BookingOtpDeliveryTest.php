@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Automation\AutomationServiceProvider;
 use App\Domains\Automation\Channels\LogMessageChannel;
-use App\Domains\Automation\Channels\WhatsAppChannel;
+use App\Domains\Automation\Channels\TwilioWhatsAppChannel;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
@@ -40,14 +40,15 @@ function otpMessagesLogFile(): string
 
 // ─── 7.5 Channel ───────────────────────────────────────────────────────────
 
-it('binds the log channel for MESSAGE_CHANNEL=log and WhatsApp otherwise', function (): void {
+it('binds the log channel for MESSAGE_CHANNEL=log and the Twilio WhatsApp channel otherwise', function (): void {
     (new AutomationServiceProvider(app()))->register();
+    config()->set('services.whatsapp_provider', 'twilio');
 
     config()->set('services.message_channel', 'log');
     expect(app(IMessageChannel::class))->toBeInstanceOf(LogMessageChannel::class);
 
     config()->set('services.message_channel', 'whatsapp');
-    expect(app(IMessageChannel::class))->toBeInstanceOf(WhatsAppChannel::class);
+    expect(app(IMessageChannel::class))->toBeInstanceOf(TwilioWhatsAppChannel::class);
 });
 
 it('refuses to boot with the log channel in production', function (): void {

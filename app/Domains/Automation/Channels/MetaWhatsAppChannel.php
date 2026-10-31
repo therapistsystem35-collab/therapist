@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Automation\Channels;
+
+use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Core\Logging\LogRedactor;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
+use App\Domains\Automation\Interface\Repositories\IWhatsAppMessageRepository;
+use App\Domains\Automation\Support\WhatsAppRecipientNumber;
+use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
+
+/**
+ * Sends through the Meta WhatsApp Cloud API: approved templates by name and language, with body
+ * and URL button parameters. Bound when WHATSAPP_PROVIDER=meta. Reads only `$data->template`;
+ * the Twilio `contentSid` and `variables` are ignored.
+ */
+final class MetaWhatsAppChannel implements IMessageChannel
+{
+    public function __construct(
+        private readonly IMetaWhatsAppClient $client,
+        private readonly IWhatsAppMessageRepository $messages,
+        private readonly WhatsAppVariableSanitizer $sanitizer,
+        private readonly WhatsAppRecipientNumber $recipientNumber,
+    ) {}
+
+    public function send(MessageData $data): void
+    {
+        $message = $data->template ?? throw new MessageDeliveryException(
+            'WhatsApp delivery failed: Meta template is not set for this message.',
+        );
+
+        $e164 = $this->recipientNumber->toE164($data->to) ?? throw new MessageDeliveryException(
+            'WhatsApp delivery failed: recipient '.LogRedactor::maskPhone($data->to).' is not a valid international number.',
+        );
+
+        try {
+            $wamid = $this->client->sendTemplate($this->payload(ltrim($e164, '+'), $message));
+        } catch (MetaWhatsAppApiException $e) {
+            try {
+                SystemErrorReporter::report('whatsapp.send_failed', 'error', [
+                    'provider' => 'meta',
+                    'template' => $message->template->metaName(),
+                    'graph_code' => $e->graphCode,
+                    'exception_class' => $e::class,
+                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+                    'url' => request()?->fullUrl(),
+                    'user_id' => auth()->id(),
+                ], $e);
+            } catch (\Throwable) {
+                // Logging must never mask the original delivery failure.
+            }
+
+            throw new MessageDeliveryException('WhatsApp delivery failed: '.$e->getMessage(), (int) $e->getCode(), $e);
+        }
+
+        // The message is out. A failure to record it must not throw, or the caller would retry
+        // and the patient would get it twice.
+        try {
+            $this->messages->recordAccepted($wamid, $message->template->metaName(), $e164, $data->context);
+        } catch (\Throwable $e) {
+            try {
+                SystemErrorReporter::report('whatsapp.message_record_failed', 'warning', [
+                    'exception_class' => $e::class,
+                    'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+                ], $e);
+            } catch (\Throwable) {
+                // Logging must never throw.
+            }
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(string $toDigits, WhatsAppTemplateMessage $message): array
+    {
+        $components = [];
+
+        if ($message->bodyParameters !== []) {
+            $body = $this->sanitizer->sanitize(array_values($message->bodyParameters));
+
+            $components[] = [
+                'type' => 'body',
+                'parameters' => array_map(
+                    static fn (string $text): array => ['type' => 'text', 'text' => $text],
+                    array_values($body),
+                ),
+            ];
+        }
+
+        $buttons = $message->buttonParameters;
+        ksort($buttons);
+
+        foreach ($buttons as $index => $suffix) {
+            $components[] = [
+                'type' => 'button',
+                'sub_type' => 'url',
+                'index' => (string) $index,
+                'parameters' => [['type' => 'text', 'text' => trim($suffix)]],
+            ];
+        }
+
+        $template = [
+            'name' => $message->template->metaName(),
+            'language' => ['code' => $message->language],
+        ];
+
+        if ($components !== []) {
+            $template['components'] = $components;
+        }
+
+        return [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $toDigits,
+            'type' => 'template',
+            'template' => $template,
+        ];
+    }
+}

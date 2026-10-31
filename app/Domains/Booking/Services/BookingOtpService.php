@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Interface\IBookingOtpRepository;
@@ -50,10 +51,11 @@ final class BookingOtpService
         }
 
         // Chosen here, in the patient's request, where the app locale is theirs.
-        // No booking template for this language: closed, never the password one.
+        // No Twilio booking template for this language: closed, never the password one.
+        // Meta sends verification_code by name, in English only, so it needs no SID.
         $contentSid = BookingOtpTemplate::sid();
 
-        if ($contentSid === null && config('services.message_channel') !== 'log') {
+        if ($contentSid === null && ! WhatsAppProvider::isMeta() && config('services.message_channel') !== 'log') {
             BookingOtpTemplate::reportMissing();
 
             return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);

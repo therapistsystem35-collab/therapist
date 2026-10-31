@@ -6,7 +6,10 @@ namespace App\Core\Auth\Jobs;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Users\Models\User;
@@ -57,6 +60,8 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
                     body: 'We noticed repeated failed login attempts on your TheraLink account. For your protection, sign-in has been temporarily locked.',
                     variables: [],
                     contentSid: (string) config('services.twilio.whatsapp_account_locked_template'),
+                    template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked),
+                    context: new MessageContext(MessageContext::USER, (int) $user->id),
                 ));
             } else {
                 $user->notify(new AccountLockedNotification);

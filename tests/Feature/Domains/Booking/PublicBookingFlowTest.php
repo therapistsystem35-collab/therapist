@@ -517,5 +517,8 @@ it('uses no tracking scripts and loads only the Turnstile script from outside', 
     foreach ($m[1] as $src) {
         expect(str_starts_with($src, 'https://challenges.cloudflare.com/') || str_starts_with($src, url('/js/')) || str_starts_with($src, url('/build/')))->toBeTrue($src);
     }
-    expect($html)->not->toContain('google-analytics')->not->toContain('gtag')->not->toContain('fbq');
+    // The real tracking code, not the bare letters, which a random CSRF token or nonce can contain.
+    expect($html)->not->toContain('google-analytics')
+        ->not->toContain('gtag(')->not->toContain('googletagmanager.com')
+        ->not->toContain('fbq(')->not->toContain('connect.facebook.net');
 });

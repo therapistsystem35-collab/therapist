@@ -17,6 +17,7 @@
 @import 'tailwindcss' source(none);
 
 @source '../views/booking';
+@source '../views/appointment-links';
 
 @font-face {
     font-family: 'Manrope';

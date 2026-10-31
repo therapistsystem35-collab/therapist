@@ -22,6 +22,8 @@ final class LogMessageChannel implements IMessageChannel
         Log::channel('messages')->info('message.logged', [
             'to' => self::maskRecipient($data->to),
             'content_sid' => $data->contentSid,
+            'template' => $data->template?->template->metaName(),
+            'language' => $data->template?->language,
             // Defensive: never write variables in production, even if bound there. A manage link token is masked in any mode.
             'variables' => app()->isProduction() ? '[redacted]' : array_map(static fn (mixed $value): mixed => is_string($value) ? LogRedactor::maskManageLinkToken($value) : $value, $data->variables),
         ]);

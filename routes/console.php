@@ -86,6 +86,9 @@ Schedule::command('theralink:send-fixed-time-appointment-reminders')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Delete WhatsApp map and contact link codes 7 days after their appointment.
+Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
+
 // Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
 Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();
 

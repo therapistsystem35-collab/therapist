@@ -12,7 +12,7 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use Twilio\Exceptions\TwilioException;
 use Twilio\Rest\Client;
 
-final class WhatsAppChannel implements IMessageChannel
+final class TwilioWhatsAppChannel implements IMessageChannel
 {
     /**
      * @param  Client|object|null  $client  Pass a real Client in production.

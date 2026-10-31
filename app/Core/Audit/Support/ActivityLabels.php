@@ -32,6 +32,7 @@ final class ActivityLabels
         'booking_link.reset' => 'Booking Link Reset',
         'booking_link.slug_changed' => 'Booking Link Changed',
         'booking_request.accepted' => 'Online Booking Accepted',
+        'booking_request.confirmation_whatsapp_sent' => 'Booking Confirmation Sent',
         'booking_request.confirmed_direct' => 'Online Booking Confirmed',
         'booking_request.cancelled_by_patient' => 'Online Booking Cancelled By Patient',
         'booking_request.created' => 'Online Booking Requested',
@@ -118,6 +119,8 @@ final class ActivityLabels
         'therapist.subscription_manual_days' => 'Manual Validity Days Added',
         'therapist.subscription_subscribed_demo' => 'Demo Subscription Started',
         'user.account_lockout_notified' => 'Account Lockout Notified',
+        'reminder.delivery_failed' => 'Reminder Not Delivered',
+        'whatsapp.inbound_autoreplied' => 'WhatsApp Auto Reply Sent',
         'user.other_sessions_revoked_on_reset' => 'Other Sessions Revoked',
         'user.password_reset_completed' => 'Password Reset Completed',
     ];

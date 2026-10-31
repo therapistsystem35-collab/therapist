@@ -88,7 +88,11 @@ it('sends noindex, no referrer and no cache and uses no tracking scripts', funct
     foreach ($scripts[1] as $attributes) {
         expect($attributes)->toMatch('#src="'.preg_quote(url('/'), '#').'/(js|build)/#');
     }
-    expect($response->getContent())->not->toContain('gtag')->not->toContain('fbq');
+    // The real tracking code, not the bare letters: the page prints the random manage token and a
+    // random nonce, and about 1 in 4,900 tokens contains "fbq" or "gtag". A token never holds "(" or ".".
+    expect($response->getContent())
+        ->not->toContain('gtag(')->not->toContain('googletagmanager.com')
+        ->not->toContain('fbq(')->not->toContain('connect.facebook.net');
 });
 
 it('limits manage page requests per IP', function (): void {
