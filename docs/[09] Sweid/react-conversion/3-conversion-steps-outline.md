@@ -52,7 +52,7 @@ Do **not** migrate clinical UI before this works.
 | **B** ✅ | Simple Admin/Physio **read lists** (patients/therapists indexes) | Low write risk; proves tables/filters |
 | **C** ✅ | Simple **CRUD modals** on those lists | Replaces Pattern A create/edit |
 | **D** ✅ | Settings / profile / notifications | Medium; shared everywhere |
-| **E** 🟡 | Appointments + FullCalendar | Isolated but complex UI — **read calendar** landed; book/drag/status later |
+| **E** ✅ | Appointments + FullCalendar | Isolated but complex UI |
 | **F** | Case detail + session panel | Many Actions — **sub-batch** (overview → notes → payments → exercises) |
 | **G** | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
 | **H** | Analytics/charts + exports/PDF | Mostly read + download endpoints |
@@ -67,13 +67,13 @@ Do **not** migrate clinical UI before this works.
 4. Feature-test API; smoke-test UI (staging / internal).
 5. Keep Filament as live UI until full parity for the cutover set.
 
-### Landed so far (A–D)
+### Landed so far (A–E)
 
 - Auth shell + role homes; Blade keeps forgot/reset/activate.
 - Read lists + shared FilterBar / DataTableShell / ListPager.
 - Create modals: physio patient, admin therapist, admin patient (`FormModal` + POST APIs). Link-existing / pin / detail edits still Filament.
 - **D:** shared notifications inbox + unread badge; `/api/me/profile` (role-aware); physio practice timezone/currency; subscription status page. Deeper settings tabs (security/2FA, reminders, locations, categories) and admin platform toggles stay Filament.
-- **E (partial):** `GET /api/physio/appointments/calendar` + React FullCalendar read-only page. Booking modal, drag-reschedule, status/delete, patient chain still Filament.
+- **E:** physio calendar (FullCalendar) + book/edit modal + drag/resize schedule + detail status/delete + patient appointment chain. Day/week/month PDF exports stay for Batch H.
 
 ### Cutover (big-bang)
 

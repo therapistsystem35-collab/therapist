@@ -59,5 +59,5 @@ it('returns encrypted calendar events for the acting therapist only', function (
     expect(EncryptedId::decode($event['id']))->toBe((int) $mine->id)
         ->and(EncryptedId::decode($event['extendedProps']['appointment_id']))->toBe((int) $mine->id)
         ->and($event['extendedProps'])->not->toHaveKey('detail')
-        ->and($event['editable'])->toBeFalse();
+        ->and($event['editable'])->toBeTrue();
 });

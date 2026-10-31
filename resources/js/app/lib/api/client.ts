@@ -81,4 +81,8 @@ export async function apiPatch<T>(url: string, body?: unknown): Promise<T> {
     return request<T>(url, { method: 'PATCH', body: body ?? {} });
 }
 
+export async function apiDelete<T>(url: string): Promise<T> {
+    return request<T>(url, { method: 'DELETE' });
+}
+
 export { ApiError };

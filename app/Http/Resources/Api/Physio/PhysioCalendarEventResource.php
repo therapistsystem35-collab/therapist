@@ -50,9 +50,9 @@ final class PhysioCalendarEventResource extends JsonResource
             'title' => $displayName !== '' ? $displayName : '—',
             'start' => $startWall->format(self::CALENDAR_WALL_FORMAT),
             'end' => $displayEnd->format(self::CALENDAR_WALL_FORMAT),
-            'editable' => false,
-            'startEditable' => false,
-            'durationEditable' => false,
+            'editable' => true,
+            'startEditable' => true,
+            'durationEditable' => true,
             'classNames' => $classNames,
             'extendedProps' => [
                 'status' => $appt->status->value,

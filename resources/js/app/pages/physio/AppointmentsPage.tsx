@@ -1,14 +1,28 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
+import { AppointmentBookingModal } from '../../components/physio/AppointmentBookingModal';
+import { AppointmentDetailPanel } from '../../components/physio/AppointmentDetailPanel';
 import { AppointmentsCalendar } from '../../components/physio/AppointmentsCalendar';
-import { Alert, PageHeader, SelectField } from '../../components/ui';
+import { Alert, Button, PageHeader, SelectField } from '../../components/ui';
 import { ApiError } from '../../lib/api/errors';
-import { fetchCalendarEvents } from '../../lib/physio/appointmentsApi';
+import {
+    fetchAppointment,
+    fetchCalendarEvents,
+    rescheduleAppointment,
+    type AppointmentDetail,
+} from '../../lib/physio/appointmentsApi';
 
 export function AppointmentsPage() {
+    const queryClient = useQueryClient();
     const [range, setRange] = useState<{ start: string; end: string } | null>(null);
     const [status, setStatus] = useState('all');
     const [location, setLocation] = useState('all');
+    const [bookingOpen, setBookingOpen] = useState(false);
+    const [bookingInitial, setBookingInitial] = useState<{ date: string; time: string } | null>(
+        null,
+    );
+    const [editing, setEditing] = useState<AppointmentDetail | null>(null);
+    const [detail, setDetail] = useState<AppointmentDetail | null>(null);
 
     const onRangeChange = useCallback((start: string, end: string) => {
         setRange({ start, end });
@@ -26,6 +40,23 @@ export function AppointmentsPage() {
             }),
     });
 
+    const moveMutation = useMutation({
+        mutationFn: ({
+            id,
+            date,
+            time,
+            duration,
+        }: {
+            id: string;
+            date: string;
+            time: string;
+            duration?: number;
+        }) => rescheduleAppointment(id, { date, time, duration }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['physio', 'appointments'] });
+        },
+    });
+
     const errorMessage = useMemo(() => {
         if (!query.error) {
             return undefined;
@@ -38,7 +69,19 @@ export function AppointmentsPage() {
         <div className="space-y-4">
             <PageHeader
                 title="Appointments"
-                description="Read-only calendar feed. Booking, drag-reschedule, and status actions stay in Filament for now."
+                description="Calendar with booking, drag-reschedule, and status actions."
+                actions={
+                    <Button
+                        type="button"
+                        onClick={() => {
+                            setEditing(null);
+                            setBookingInitial(null);
+                            setBookingOpen(true);
+                        }}
+                    >
+                        Book appointment
+                    </Button>
+                }
             />
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -74,10 +117,51 @@ export function AppointmentsPage() {
                 </Alert>
             ) : null}
 
+            {moveMutation.error instanceof ApiError ? (
+                <Alert tone="danger" title="Could not reschedule">
+                    {moveMutation.error.message}
+                </Alert>
+            ) : null}
+
             <AppointmentsCalendar
                 events={query.data ?? []}
-                loading={query.isFetching}
+                loading={query.isFetching || moveMutation.isPending}
                 onRangeChange={onRangeChange}
+                onSelectSlot={(date, time) => {
+                    setEditing(null);
+                    setBookingInitial({ date, time });
+                    setBookingOpen(true);
+                }}
+                onEventClick={(id) => {
+                    void fetchAppointment(id)
+                        .then((row) => setDetail(row))
+                        .catch(() => undefined);
+                }}
+                onEventMove={async (id, date, time, duration) => {
+                    await moveMutation.mutateAsync({ id, date, time, duration });
+                }}
+            />
+
+            <AppointmentBookingModal
+                open={bookingOpen}
+                onClose={() => {
+                    setBookingOpen(false);
+                    setEditing(null);
+                    setBookingInitial(null);
+                }}
+                initial={bookingInitial}
+                editing={editing}
+            />
+
+            <AppointmentDetailPanel
+                appointment={detail}
+                onClose={() => setDetail(null)}
+                onEdit={(row) => {
+                    setDetail(null);
+                    setEditing(row);
+                    setBookingInitial(null);
+                    setBookingOpen(true);
+                }}
             />
         </div>
     );

@@ -19,12 +19,20 @@ use App\Http\Controllers\Api\Notifications\NotificationMarkAllAsReadController;
 use App\Http\Controllers\Api\Notifications\NotificationMarkAsReadController;
 use App\Http\Controllers\Api\Notifications\NotificationUnreadCountController;
 use App\Http\Controllers\Api\Patient\PatientHomeController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentDestroyController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentScheduleController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentShowController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentStatusController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentStoreController;
+use App\Http\Controllers\Api\Physio\PhysioAppointmentUpdateController;
 use App\Http\Controllers\Api\Physio\PhysioAppointmentsCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioHomeController;
+use App\Http\Controllers\Api\Physio\PhysioPatientAppointmentsController;
 use App\Http\Controllers\Api\Physio\PhysioPatientListController;
 use App\Http\Controllers\Api\Physio\PhysioPatientStoreController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioSubscriptionStatusController;
+use App\Http\Controllers\Api\Physio\PhysioTherapistLocationsController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -81,6 +89,23 @@ Route::prefix('api')->group(function (): void {
             Route::post('/patients', PhysioPatientStoreController::class)->name('api.physio.patients.store');
             Route::get('/appointments/calendar', PhysioAppointmentsCalendarController::class)
                 ->name('api.physio.appointments.calendar');
+            Route::get('/appointments/locations', PhysioTherapistLocationsController::class)
+                ->name('api.physio.appointments.locations');
+            Route::post('/appointments', PhysioAppointmentStoreController::class)
+                ->name('api.physio.appointments.store');
+            Route::get('/appointments/{appointment}', PhysioAppointmentShowController::class)
+                ->name('api.physio.appointments.show');
+            Route::patch('/appointments/{appointment}', PhysioAppointmentUpdateController::class)
+                ->name('api.physio.appointments.update');
+            Route::patch('/appointments/{appointment}/schedule', PhysioAppointmentScheduleController::class)
+                ->name('api.physio.appointments.schedule');
+            Route::post('/appointments/{appointment}/{action}', PhysioAppointmentStatusController::class)
+                ->whereIn('action', ['complete', 'cancel', 'miss', 'revert-scheduled'])
+                ->name('api.physio.appointments.status');
+            Route::delete('/appointments/{appointment}', PhysioAppointmentDestroyController::class)
+                ->name('api.physio.appointments.destroy');
+            Route::get('/patients/{patient}/appointments', PhysioPatientAppointmentsController::class)
+                ->name('api.physio.patients.appointments');
             Route::get('/settings/practice', [PhysioPracticeSettingsController::class, 'show'])
                 ->name('api.physio.settings.practice.show');
             Route::patch('/settings/timezone', [PhysioPracticeSettingsController::class, 'updateTimezone'])

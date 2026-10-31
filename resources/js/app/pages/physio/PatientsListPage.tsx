@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { DataTableShell } from '../../components/lists/DataTableShell';
 import { FilterBar } from '../../components/lists/FilterBar';
 import { ListPager } from '../../components/lists/ListPager';
@@ -140,6 +141,7 @@ export function PatientsListPage() {
                                 <th className="px-3 py-2 font-medium">Phone</th>
                                 <th className="px-3 py-2 font-medium">Portal</th>
                                 <th className="px-3 py-2 font-medium">Case</th>
+                                <th className="px-3 py-2 font-medium">Appointments</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -161,6 +163,14 @@ export function PatientsListPage() {
                                         <Badge tone={row.has_open_case ? 'info' : 'neutral'}>
                                             {row.has_open_case ? 'Open' : 'Closed'}
                                         </Badge>
+                                    </td>
+                                    <td className="px-3 py-2.5">
+                                        <Link
+                                            to={`/physio/patients/${row.id}/appointments`}
+                                            className="text-sky-700 hover:underline"
+                                        >
+                                            View
+                                        </Link>
                                     </td>
                                 </tr>
                             ))}
