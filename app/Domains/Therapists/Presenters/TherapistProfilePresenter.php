@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Presenters;
 
-use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Domains\Users\Models\User;
 
 final class TherapistProfilePresenter

@@ -8,8 +8,6 @@ use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Therapists\Support\TherapistTitledName;
-use App\Filament\Physio\Livewire\PhysioSettingsProfileTab;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
