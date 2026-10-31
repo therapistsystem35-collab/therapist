@@ -142,7 +142,11 @@ final class PhysioFormEntryFillController extends Controller
         if ($entry->session_id !== null) {
             $session = WorkoutSession::query()->findOrFail((int) $entry->session_id);
             Gate::authorize($viewOnly ? 'view' : 'update', $session);
+
+            return;
         }
+
+        abort(403, 'Form entry is missing case or session context.');
     }
 
     private function assertOpenForWrite(FormEntry $entry, PhysioCaseSessionGuard $guard): void

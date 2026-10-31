@@ -7,11 +7,13 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\AppointmentReminderEligibility;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Gate;
 
 final class PhysioTherapistLocationsController extends Controller
 {
@@ -20,6 +22,8 @@ final class PhysioTherapistLocationsController extends Controller
         TherapistLocationService $locations,
         AppointmentReminderEligibility $reminderEligibility,
     ): JsonResponse {
+        Gate::authorize('viewAny', TherapistLocation::class);
+
         /** @var User $user */
         $user = $request->user();
         $rows = $locations->locationsForTherapistUser($user)

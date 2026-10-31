@@ -8,6 +8,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Thin React Batch D subscription summary (billing UI still Filament).
@@ -21,6 +22,7 @@ final class PhysioSubscriptionStatusController extends Controller
         $profile = $user->therapistProfile;
 
         abort_if($profile === null, 404, 'Therapist profile not found.');
+        Gate::authorize('view', $profile);
 
         $endsAt = $profile->subscription_ends_at;
         $now = now();

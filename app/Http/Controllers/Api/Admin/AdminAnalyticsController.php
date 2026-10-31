@@ -22,6 +22,8 @@ final class AdminAnalyticsController extends Controller
 {
     public function options(AdminAnalyticsService $analytics): JsonResponse
     {
+        Gate::authorize('viewAny', AdminExportRequest::class);
+
         return response()->json([
             'data' => $analytics->getFilterOptions(),
             'meta' => [
@@ -33,6 +35,7 @@ final class AdminAnalyticsController extends Controller
 
     public function section(Request $request, string $section, AdminAnalyticsService $analytics): JsonResponse
     {
+        Gate::authorize('viewAny', AdminExportRequest::class);
         abort_unless(in_array($section, AdminAnalyticsService::SECTIONS, true), 404);
 
         $validated = $request->validate([

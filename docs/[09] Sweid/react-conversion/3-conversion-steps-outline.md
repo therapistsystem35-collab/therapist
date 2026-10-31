@@ -57,7 +57,7 @@ Do **not** migrate clinical UI before this works.
 | **G** ✅ | Clinical (SurveyJS, pain-map, medical history) | Specialized widgets |
 | **H** ✅ | Analytics/charts + exports/PDF | Physio analytics + income + appointment PDFs; admin analytics sections + CSV |
 | **I** ✅ | Patient portal | Separate panel; reuse patterns |
-| **J** | Public site — Blade live; **J0–J1 ✅** | Freeze pack + `/__react` shadow shell. Plan: [6-public-site-quiet-transfer-plan.md](./6-public-site-quiet-transfer-plan.md). J2+ markup port next. |
+| **J** | Public site — Blade live; **J0–J1 ✅** (parked) | Freeze pack + `/__react` shadow shell landed. Plan: [6-public-site-quiet-transfer-plan.md](./6-public-site-quiet-transfer-plan.md). J2+ markup port next (does not block panel Phase 4). |
 
 ### Parallel agents (G–I vs J)
 
@@ -94,13 +94,13 @@ Do **not** migrate clinical UI before this works.
 
 ---
 
-## Phase 4 — Hardening
+## Phase 4 — Hardening (in progress)
 
-1. Parity pass: every old route has a React owner (or deliberate drop).
-2. Perf: keep repo pagination/eager-load — don’t reintroduce N+1 in API resources.
-3. Security: every endpoint `authorize` + therapist tenant checks (same as today).
-4. Remove Filament panel providers, Livewire components, dead Blade for migrated areas.
-5. CI: Pest for API + React checks as you adopt them.
+1. ✅ Parity pass (cutover set): [7-phase4-parity-matrix.md](./7-phase4-parity-matrix.md) — React / Partial / Filament stay / Drop.
+2. ⬜ Perf: keep repo pagination/eager-load — don’t reintroduce N+1 in API resources.
+3. ✅ Security (first pass): explicit `Gate::authorize` on SPA reads that were middleware-only; orphan form-entry context → 403; `SpaApiAuthorizePresenceGuardTest`.
+4. ⬜ Remove Filament panel providers, Livewire components, dead Blade for migrated areas — **after** big-bang flip is stable.
+5. ✅ CI: Pest `tests/Feature/Spa/*` + authorize presence architecture guard.
 
 ---
 

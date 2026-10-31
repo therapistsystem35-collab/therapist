@@ -12,7 +12,9 @@ use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Exceptions\PhysioExportNotAvailableException;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Finance\Models\Transaction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Http\Support\Spa\SpaEncryptedId;
@@ -146,6 +148,7 @@ final class PhysioExportsController extends Controller
      */
     private function incomePayload(Request $request, int $therapistId): array
     {
+        Gate::authorize('viewStatement', Transaction::class);
         abort_unless($this->features->documentExportsEnabled($therapistId), 403);
 
         $validated = $request->validate([
@@ -169,6 +172,7 @@ final class PhysioExportsController extends Controller
      */
     private function appointmentDayPayload(Request $request, int $therapistId): array
     {
+        Gate::authorize('viewAny', AppointmentSchedule::class);
         abort_unless($this->features->documentExportsEnabled($therapistId), 403);
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
@@ -188,6 +192,7 @@ final class PhysioExportsController extends Controller
      */
     private function appointmentWeekPayload(Request $request, int $therapistId): array
     {
+        Gate::authorize('viewAny', AppointmentSchedule::class);
         abort_unless($this->features->documentExportsEnabled($therapistId), 403);
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
@@ -207,6 +212,7 @@ final class PhysioExportsController extends Controller
      */
     private function appointmentMonthPayload(Request $request, int $therapistId): array
     {
+        Gate::authorize('viewAny', AppointmentSchedule::class);
         abort_unless($this->features->documentExportsEnabled($therapistId), 403);
         $validated = $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],

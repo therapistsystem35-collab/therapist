@@ -12,6 +12,7 @@ use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Concerns\ResolvesPhysioCaseContext;
@@ -30,6 +31,8 @@ final class PhysioCaseTemplatesController extends Controller
         Request $request,
         TemplateService $templates,
     ): JsonResponse {
+        Gate::authorize('viewAny', Template::class);
+
         $therapistId = (int) $request->user()?->getAuthIdentifier();
         $context = (string) $request->query('context', 'case');
         abort_unless(in_array($context, ['case', 'session'], true), 404);

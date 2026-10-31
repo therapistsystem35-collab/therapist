@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Actions\AssertExerciseAssignableAction;
 use App\Domains\Exercises\Exceptions\ExerciseNotAssignableException;
+use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
@@ -140,6 +141,8 @@ final class PhysioSessionExercisesController extends Controller
         Request $request,
         ExerciseRepository $repository,
     ): JsonResponse {
+        Gate::authorize('viewAny', Exercise::class);
+
         $therapistId = (int) $request->user()?->getAuthIdentifier();
         $search = trim((string) $request->query('search', ''));
 
